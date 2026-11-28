@@ -112,14 +112,17 @@
       const [a, b] = B.edges[hb.edge];
       const va = B.verts[a], vb = B.verts[b];
       const mx = (va.x + vb.x) / 2, my = (va.y + vb.y) / 2;
-      const len = Math.hypot(mx, my) || 1;
-      return { hb, a, b, x: mx + (mx / len) * 0.78, y: my + (my / len) * 0.78 };
+      // out to sea along the edge's perpendicular bisector: both piers then meet the port at the same length
+      let nx = -(vb.y - va.y), ny = vb.x - va.x;
+      const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+      if (nx * mx + ny * my < 0) { nx = -nx; ny = -ny; }
+      return { hb, a, b, x: mx + nx * 0.74, y: my + ny * 0.74 };
     });
     const pts = [...B.verts.map((p) => [p.x, p.y]), ...harbors.flatMap((h) => [[h.x - 0.42, h.y - 0.42], [h.x + 0.42, h.y + 0.42]])];
     const x0 = Math.min(...pts.map((p) => p[0])) - 0.15, x1 = Math.max(...pts.map((p) => p[0])) + 0.15;
     const y0 = Math.min(...pts.map((p) => p[1])) - 0.15, y1 = Math.max(...pts.map((p) => p[1])) + 0.15;
     const defs = `<defs>${[...RES, 'desert'].map((r) => `<radialGradient id="ri-g-${r}" cx=".5" cy=".38" r=".78"><stop offset="0" stop-color="${TONE[r][0]}"/><stop offset="1" stop-color="${TONE[r][1]}"/></radialGradient>`).join('')}
-      <filter id="ri-shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy=".04" stdDeviation=".035" flood-color="#04182e" flood-opacity=".5"/></filter></defs>`;
+      <filter id="ri-shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy=".025" stdDeviation=".05" flood-color="#04182e" flood-opacity=".32"/></filter></defs>`;
     const water = B.hexes.map((hx) => `<polygon points="${grow(hx, 1.3)}" class="ri-shallow"/>`).join('');
     const sand = B.hexes.map((hx) => `<polygon points="${grow(hx, 1.09)}" class="ri-sand"/>`).join('');
     const lands = B.hexes.map((hx, i) => {

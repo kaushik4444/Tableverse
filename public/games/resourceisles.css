@@ -34,8 +34,8 @@
 .ri .ri-board { display: block; width: 100%; height: auto; touch-action: manipulation; overflow: visible; }
 .ri .ri-shallow { fill: rgba(134, 239, 172, .22); }
 .ri .ri-sand { fill: #f3e3b0; stroke: #f3e3b0; stroke-width: .04; stroke-linejoin: round; }
-.ri .ri-land { stroke: rgba(255, 252, 236, .8); stroke-width: .04; stroke-linejoin: round; }
-.ri .ri-token { fill: #fbf4df; stroke: #8a7447; stroke-width: .03; filter: drop-shadow(0 .03px .03px rgba(0, 0, 0, .5)); }
+.ri .ri-land { stroke: rgba(255, 252, 236, .45); stroke-width: .03; stroke-linejoin: round; }
+.ri .ri-token { fill: #fbf4df; stroke: #b9a27a; stroke-width: .025; filter: drop-shadow(0 .02px .03px rgba(4, 24, 18, .35)); }
 .ri .ri-num { font: 800 .36px system-ui, sans-serif; text-anchor: middle; fill: #26303d; }
 .ri .ri-tok.hot .ri-num { fill: #c62323; }
 .ri .ri-pip { fill: #5a4d33; }
@@ -43,7 +43,7 @@
 .ri .ri-icon { pointer-events: none; }
 .ri .ri-robber { pointer-events: none; filter: drop-shadow(0 .03px .03px rgba(0, 0, 0, .5)); }
 .ri .ri-glow { fill: rgba(255, 244, 150, .28); stroke: #fff6b8; stroke-width: .08; pointer-events: none; }
-.ri .ri-pier { stroke: #9a7a4e; stroke-width: .06; stroke-linecap: round; }
+.ri .ri-pier { stroke: #b08a57; stroke-width: .05; stroke-linecap: round; stroke-opacity: .9; }
 .ri .ri-port { fill: #fbf4df; stroke-width: .07; }
 .ri .ri-port-t { font: 800 .2px system-ui, sans-serif; text-anchor: middle; fill: #26303d; }
 .ri .ri-port-q { font: 800 .3px system-ui, sans-serif; text-anchor: middle; fill: #2f6fe4; }
@@ -137,3 +137,14 @@
   .ri .ri-seats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .ri .ri-tab b { font-size: 14px; }
 }
+
+/* softer, more natural finish: thin edges, gentle shadows, rounder cards */
+.ri .ri-icon [stroke], .ri .ri-piece [stroke] { stroke-opacity: .55; }
+.ri .ri-piece path[stroke="#0b1220"] { stroke: #2a1d10; stroke-opacity: .4; stroke-width: .03; }
+.ri .ri-hcard { border-radius: 12px; border-color: rgba(255, 255, 255, .22); box-shadow: 0 4px 10px rgba(4, 24, 18, .3); }
+
+/* smooth presses and hovers; nothing moves for people who ask for reduced motion */
+.ri .ri-act, .ri .ri-chip, .ri .ri-hcard, .ri .ri-hex-hit, .ri .ri-spot-hit, .ri .ri-edge-hit {
+  transition: transform .2s ease, box-shadow .25s ease, background-color .25s ease, fill .25s ease, opacity .25s ease; }
+.ri .ri-act:active:not(:disabled), .ri .ri-chip:active { transform: translateY(1px) scale(.98); }
+@media (prefers-reduced-motion: reduce) { .ri, .ri * { transition: none !important; animation: none !important; } }
