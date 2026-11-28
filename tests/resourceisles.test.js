@@ -127,5 +127,201 @@ test('a player who reaches the target on someone else\'s turn wins when their ow
   assert.equal(E.viewFor(g, 'p0').winner, 1);
 });
 
+// ---- options, development cards, largest army, player trades ----
+
+const withOpts = (opts, seed = 2) => E.createGame([0, 1, 2, 3].map((i) => ({ id: 'p' + i, name: 'P' + i })), opts, rng(seed));
+const zero = () => ({ timber: 0, clay: 0, wool: 0, grain: 0, stone: 0 });
+const cards = (over) => ({ ...zero(), ...over });
+const devs = (over) => ({ knight: 0, victory: 0, road: 0, plenty: 0, monopoly: 0, ...over });
+/** A finished setup, in the main phase, seat 0 to move, with empty hands and no development cards. */
+function mainGame(seed = 4) {
+  const g = setupDone(seed);
+  g.phase = 'main';
+  g.turn = 0;
+  g.hand = [zero(), zero(), zero(), zero()];
+  return g;
+}
+/** A rng that returns the values given, then 0.5 (dice and steals use it). */
+const seqRng = (...vals) => () => (vals.length ? vals.shift() : 0.5);
+
+test('win target and card limit come from the options, with the standard values as defaults', () => {
+  assert.equal(withOpts({ points: '14', handLimit: '9' }).target, 14);
+  assert.equal(withOpts({ points: '12', handLimit: '5' }).handLimit, 5);
+  assert.equal(withOpts({}).target, 10);
+  assert.equal(withOpts({}).handLimit, 7);
+  assert.equal(withOpts({ length: 'short' }).target, 8); // rooms made before the Points option still work
+  assert.equal(withOpts({ points: '13', handLimit: '3' }).target, 10);
+  assert.equal(withOpts({ points: '13', handLimit: '3' }).handLimit, 7);
+});
+
+test('the card limit decides who discards on a 7: holding more than the limit discards half', () => {
+  const g = mainGame();
+  g.phase = 'roll';
+  g.handLimit = 5;
+  g.hand[0] = cards({ wool: 3, grain: 3 }); // six cards, over a limit of five
+  g.hand[1] = cards({ wool: 2, grain: 2, stone: 1 }); // five cards, not over the limit
+  assert.equal(E.applyAction(g, 'p0', { type: 'roll' }, seqRng(0.4, 0.5)).ok, true); // 3 + 4 = 7
+  assert.deepEqual(g.owed, [3, 0, 0, 0]);
+  assert.equal(g.phase, 'discard');
+});
+
+test('the deck has 25 development cards in the standard mix', () => {
+  const count = (k) => E.DEV_DECK.filter((x) => x === k).length;
+  assert.equal(E.DEV_DECK.length, 25);
+  assert.equal(count('knight'), 14);
+  assert.equal(count('victory'), 5);
+  assert.equal(count('road'), 2);
+  assert.equal(count('plenty'), 2);
+  assert.equal(count('monopoly'), 2);
+});
+
+test('a development card costs sheep, wheat and stone; a card bought this turn cannot be played until the next', () => {
+  const g = mainGame();
+  g.hand[0] = cards({ wool: 1, grain: 1, stone: 1 });
+  g.deck = ['road', 'knight']; // cards are drawn from the end
+  assert.equal(E.applyAction(g, 'p0', { type: 'buyDev' }, rng(1)).ok, true);
+  assert.deepEqual(g.hand[0], zero());
+  assert.equal(g.devNew[0].knight, 1);
+  assert.equal(E.applyAction(g, 'p0', { type: 'playDev', card: 'knight' }, rng(1)).ok, false);
+  assert.equal(E.applyAction(g, 'p0', { type: 'endTurn' }, rng(1)).ok, true);
+  assert.equal(g.devHand[0].knight, 1);
+  assert.equal(g.devNew[0].knight, 0);
+});
+
+test('only one development card (not a victory card) can be played per turn', () => {
+  const g = mainGame();
+  g.devHand[0] = devs({ plenty: 2 });
+  assert.equal(E.applyAction(g, 'p0', { type: 'playDev', card: 'plenty', take: ['wool', 'wool'] }, rng(1)).ok, true);
+  assert.equal(E.applyAction(g, 'p0', { type: 'playDev', card: 'plenty', take: ['wool', 'wool'] }, rng(1)).ok, false);
+});
+
+test('a knight moves the robber, and three knights hold the largest army (two points); a tie keeps the holder', () => {
+  const g = mainGame();
+  g.devHand[0] = devs({ knight: 1 });
+  g.knights = [2, 0, 0, 0];
+  const before = E.vpOf(g, 0);
+  assert.equal(E.applyAction(g, 'p0', { type: 'playDev', card: 'knight' }, rng(1)).ok, true);
+  assert.equal(g.phase, 'robber');
+  assert.equal(g.army, 0);
+  assert.equal(E.vpOf(g, 0), before + 2);
+  const legal = E.viewFor(g, 'p0').legal.robber;
+  const move = legal[0];
+  assert.equal(E.applyAction(g, 'p0', { type: 'robber', hex: move.hex, victim: move.victims[0] }, rng(1)).ok, true);
+  assert.equal(g.phase, 'main');
+  // a tie at three knights keeps the army with its holder
+  const h = mainGame();
+  h.knights = [2, 3, 0, 0];
+  h.army = 1;
+  h.devHand[0] = devs({ knight: 1 });
+  E.applyAction(h, 'p0', { type: 'playDev', card: 'knight' }, rng(1));
+  assert.equal(h.knights[0], 3);
+  assert.equal(h.army, 1);
+});
+
+test('road building places two free roads, with no cards paid', () => {
+  const g = mainGame();
+  g.devHand[0] = devs({ road: 1 });
+  const hand = JSON.stringify(g.hand[0]);
+  assert.equal(E.applyAction(g, 'p0', { type: 'playDev', card: 'road' }, rng(1)).ok, true);
+  assert.equal(g.phase, 'free');
+  assert.equal(g.freeRoads, 2);
+  const [first] = E.viewFor(g, 'p0').legal.road;
+  assert.equal(E.applyAction(g, 'p0', { type: 'buildRoad', edge: first }, rng(1)).ok, true);
+  assert.equal(g.phase, 'free');
+  const [second] = E.viewFor(g, 'p0').legal.road;
+  assert.equal(E.applyAction(g, 'p0', { type: 'buildRoad', edge: second }, rng(1)).ok, true);
+  assert.equal(g.phase, 'main');
+  assert.equal(JSON.stringify(g.hand[0]), hand);
+});
+
+test('year of plenty takes two cards from the bank; monopoly takes every card of one kind from the others', () => {
+  const g = mainGame();
+  g.devHand[0] = devs({ plenty: 1, monopoly: 1 });
+  g.hand[1] = cards({ wool: 2 });
+  g.hand[2] = cards({ wool: 3 });
+  g.hand[3] = cards({ wool: 1, stone: 4 });
+  assert.equal(E.applyAction(g, 'p0', { type: 'playDev', card: 'plenty', take: ['clay', 'stone'] }, rng(1)).ok, true);
+  assert.equal(g.hand[0].clay, 1);
+  assert.equal(g.hand[0].stone, 1);
+  const g2 = mainGame();
+  g2.devHand[0] = devs({ monopoly: 1 });
+  g2.hand[1] = cards({ wool: 2 });
+  g2.hand[2] = cards({ wool: 3 });
+  g2.hand[3] = cards({ wool: 1, stone: 4 });
+  assert.equal(E.applyAction(g2, 'p0', { type: 'playDev', card: 'monopoly', res: 'wool' }, rng(1)).ok, true);
+  assert.equal(g2.hand[0].wool, 6);
+  assert.equal(g2.hand[1].wool + g2.hand[2].wool + g2.hand[3].wool, 0);
+  assert.equal(g2.hand[3].stone, 4); // other kinds are left alone
+});
+
+test('a player-to-player offer is accepted by another player, cancelled by the proposer, and cleared at the end of the turn', () => {
+  const g = mainGame();
+  g.hand[0] = cards({ wool: 1 });
+  g.hand[1] = cards({ stone: 2 });
+  assert.equal(E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 } }, rng(1)).ok, true);
+  assert.equal(E.viewFor(g, 'p1').offer.from, 0);
+  // the proposer cannot take their own offer, and a card cannot be on both sides
+  assert.equal(E.applyAction(g, 'p0', { type: 'acceptOffer' }, rng(1)).ok, false);
+  assert.equal(E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { wool: 1 } }, rng(1)).ok, false);
+  // another player accepts: the cards swap
+  assert.equal(E.applyAction(g, 'p1', { type: 'acceptOffer' }, rng(1)).ok, true);
+  assert.equal(g.hand[0].stone, 1);
+  assert.equal(g.hand[0].wool, 0);
+  assert.equal(g.hand[1].wool, 1);
+  assert.equal(g.hand[1].stone, 1);
+  assert.equal(g.offer, null);
+  // cancel: only the proposer can
+  g.hand[0] = cards({ wool: 1 });
+  E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 } }, rng(1));
+  assert.equal(E.applyAction(g, 'p1', { type: 'cancelOffer' }, rng(1)).ok, false);
+  assert.equal(E.applyAction(g, 'p0', { type: 'cancelOffer' }, rng(1)).ok, true);
+  assert.equal(g.offer, null);
+  // an open offer ends with the turn
+  E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 } }, rng(1));
+  assert.equal(E.applyAction(g, 'p0', { type: 'endTurn' }, rng(1)).ok, true);
+  assert.equal(g.offer, null);
+});
+
+test('a player cannot offer cards they do not hold, and an offer cannot be accepted when the proposer no longer has them', () => {
+  const g = mainGame();
+  assert.equal(E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 } }, rng(1)).ok, false);
+  g.hand[0] = cards({ wool: 1 });
+  E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 } }, rng(1));
+  g.hand[0].wool = 0;
+  g.hand[1] = cards({ stone: 1 });
+  assert.equal(E.applyAction(g, 'p1', { type: 'acceptOffer' }, rng(1)).ok, false);
+  assert.equal(g.offer, null);
+});
+
+test('victory cards count toward the win but stay hidden from the other players until the game ends', () => {
+  const g = mainGame();
+  g.devHand[0] = devs({ victory: 2 });
+  const publicPoints = E.viewFor(g, 'p1').players[0].vp;
+  assert.equal(E.vpOf(g, 0), publicPoints + 2);
+  assert.equal(E.viewFor(g, 'p0').players[0].vp, publicPoints);
+  g.phase = 'gameOver';
+  g.winner = 0;
+  assert.equal(E.viewFor(g, 'p1').players[0].vp, publicPoints + 2);
+  assert.equal(E.results(g)[0].score, publicPoints + 2);
+});
+
+test('bot-only games with every option and development cards finish with no rejected moves', () => {
+  let games = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const g = withOpts({ points: ['8', '10', '12', '14'][seed % 4], handLimit: String(5 + (seed % 5)) }, seed);
+    const r = rng(seed * 31);
+    let steps = 0;
+    while (g.phase !== 'gameOver' && steps++ < 6000) {
+      for (const id of E.awaiting(g)) {
+        const a = E.botAction(g, id, r);
+        assert.equal(E.applyAction(g, id, a, r).ok, true, `seed ${seed} phase ${g.phase} ${JSON.stringify(a)}`);
+      }
+    }
+    assert.equal(g.phase, 'gameOver', `seed ${seed} did not finish`);
+    games++;
+  }
+  assert.equal(games, 40);
+});
+
 console.log(`${passed} Resource Isles engine tests passed${failed ? `, ${failed} FAILED` : ''}`);
 if (failed) process.exit(1);

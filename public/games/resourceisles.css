@@ -151,3 +151,21 @@
 
 /* settlements and cities: a light rim so they stand out from the roads of the same colour */
 .ri .ri-piece path { stroke: #fffaf0; stroke-opacity: .9; stroke-width: .05; stroke-linejoin: round; }
+
+/* player offers, development cards and the offer bar */
+.ri .ri-offer { display: grid; gap: 6px; }
+.ri .ri-orow { display: grid; grid-template-columns: minmax(70px, 1fr) auto auto; align-items: center; gap: 6px; }
+.ri .ri-ostep { display: inline-flex; align-items: center; gap: 4px; }
+.ri .ri-ostep small { opacity: .75; min-width: 26px; }
+.ri .ri-ostep b { min-width: 16px; text-align: center; }
+.ri .ri-acts.wrap { flex-wrap: wrap; }
+.ri .ri-offerbar { align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ri .ri-offerbar .ri-tray-h { margin: 0; }
+.ri .ri-devcard { border-color: rgba(255, 255, 255, .3); }
+.ri .ri-devcard small { font-size: 10px; line-height: 1.15; padding: 0 4px; text-align: center; overflow-wrap: anywhere; }
+.ri .ri-devcard .ri-cnt { margin-top: 2px; }
+.ri .ri-devcard.k-victory { background: linear-gradient(#fbe7a1, #e9b949); color: #3b2a06; }
+.ri .ri-devcard.k-knight { background: linear-gradient(#d7e4f7, #8fa9c9); color: #14233a; }
+.ri .ri-devcard.k-road { background: linear-gradient(#cfe9d6, #7fb992); color: #12301c; }
+.ri .ri-devcard.k-plenty { background: linear-gradient(#f9e0c1, #e0a470); color: #3a200c; }
+.ri .ri-devcard.k-monopoly { background: linear-gradient(#e7d1f2, #b08bc9); color: #2c1239; }

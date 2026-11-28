@@ -3,10 +3,15 @@ const engine = require('./engine');
 const { scrubDeep } = require('../scrub');
 const { TIME_LIMIT_OPTION } = require('../common');
 
-const LENGTH = { key: 'length', type: 'select', label: 'Points to win', default: 'classic', choices: [
-  { value: 'classic', label: '10 points', desc: 'The full game. Build up to ten points first.' },
-  { value: 'short', label: '8 points', desc: 'A shorter island: eight points win.' },
+const POINTS = { key: 'points', type: 'select', label: 'Points to win', default: '10', choices: [
+  { value: '8', label: '8 points', desc: 'A short island: eight points win.' },
+  { value: '10', label: '10 points', desc: 'The standard game.' },
+  { value: '12', label: '12 points', desc: 'A longer game.' },
+  { value: '14', label: '14 points', desc: 'The longest game: fourteen points win.' },
 ] };
+const HAND_LIMIT = { key: 'handLimit', type: 'select', label: 'Card limit', default: '7', choices: [5, 6, 7, 8, 9].map((n) => ({
+  value: String(n), label: `${n} cards`, desc: n === 7 ? 'The standard limit: holding more than seven cards means discarding half on a 7.' : `Holding more than ${n} cards means discarding half on a 7.`,
+})) };
 
 module.exports = {
   id: 'resourceisles',
@@ -17,16 +22,17 @@ module.exports = {
   rules: [
     'Four players, each with a colour. Settle the island in turn: two settlements and two roads each. The second settlement brings a card from each land it touches.',
     'On your turn roll two dice. Every land showing the number gives a card to each settlement and city on it (a city gives two). A roll of 7 moves the robber.',
-    'A 7: anyone holding more than seven cards discards half. Then move the robber to another land and take a card from a player with a building there.',
+    'A 7: anyone holding more than the card limit (seven by default) discards half. Then move the robber to another land and take a card from a player with a building there.',
     'Build with cards: a road costs wood and brick, a settlement wood, brick, sheep and wheat, a city two wheat and three stone. A road must join your own roads or settlements, and settlements must be two corners apart.',
-    'Trade with the bank: four cards for one, or three for one (or two for one of a kind) with a harbour your settlement touches.',
-    'Points: each settlement is one, each city two, and the longest road of five or more is two. Be first to the points target on your turn. If nobody can place another piece, the most points wins.',
-    'This is a draft: development cards and player-to-player trading are not in this version.',
+    'Development cards cost sheep, wheat and stone. The 25 cards: 14 knights (move the robber and take a card), 2 road building (place two roads free), 2 year of plenty (take any two cards from the bank), 2 monopoly (take every card of one kind from the others), and 5 victory points (hidden until the game ends). Play one per turn, and not a card bought that turn.',
+    'Three knights played give the largest army: two points, held until someone else plays more.',
+    'Trade with the bank: four cards for one, or three for one (or two for one of a kind) with a harbour your settlement touches. On your turn you can also offer cards to the other players, and anyone can accept; you can cancel your offer until it is taken.',
+    'Points: each settlement is one, each city two, the longest road of five or more is two, the largest army is two, and each victory card is one. Be first to the points target on your turn. If nobody can place another piece or buy a card, the most points wins.',
   ],
   seats: { min: 4, max: 4, default: 4 },
   seatLabel: (i) => ['Blue', 'Red', 'Orange', 'Black'][i],
   stats: { kind: 'none', bestLabel: null, bestOf: null },
-  options: [LENGTH, TIME_LIMIT_OPTION],
+  options: [POINTS, HAND_LIMIT, TIME_LIMIT_OPTION],
   create(players, options, rng) {
     const g = engine.createGame(players, options, rng);
     return {

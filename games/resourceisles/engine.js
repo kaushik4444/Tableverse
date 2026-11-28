@@ -5,7 +5,8 @@
  *
  * Pure: no sockets, no timers. All randomness comes from the rng passed in, so a game can be replayed from its seed.
  *
- * Draft scope (also listed in the rules text): no development cards, no player-to-player trading and no bank supply limit.
+ * Development cards, a largest army, player-to-player trade offers, a configurable win target and card limit are all here.
+ * There is no bank supply limit.
  */
 
 const SEATS = 4;
@@ -35,12 +36,28 @@ const COST = {
 const LONGEST_MIN = 5;
 const LONGEST_BONUS = 2;
 const TARGET = { classic: 10, short: 8 };
+// the table can choose the win target and the card limit (holding more than the limit means discarding half on a 7)
+const POINTS = [8, 10, 12, 14];
+const HAND_LIMITS = [5, 6, 7, 8, 9];
+const DEFAULT_HAND_LIMIT = 7;
+// the development deck: 14 knights, 5 victory points (hidden), and two each of road building, year of plenty and monopoly
+const DEV_DECK = [
+  ...Array(14).fill('knight'), ...Array(5).fill('victory'), ...Array(2).fill('road'), ...Array(2).fill('plenty'), ...Array(2).fill('monopoly'),
+];
+const DEV_KINDS = ['knight', 'victory', 'road', 'plenty', 'monopoly'];
+const DEV_PLAYABLE = ['knight', 'road', 'plenty', 'monopoly'];
+const DEV_COST = { wool: 1, grain: 1, stone: 1 };
+const ARMY_MIN = 3;
+const ARMY_BONUS = 2;
+const TRADE_MAX = 5;
 const SQ3 = Math.sqrt(3);
 
 const fail = (error) => ({ ok: false, error });
 const isInt = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
 const emptyHand = () => Object.fromEntries(RESOURCES.map((r) => [r, 0]));
 const total = (hand) => RESOURCES.reduce((n, r) => n + hand[r], 0);
+const emptyDev = () => Object.fromEntries(DEV_KINDS.map((k) => [k, 0]));
+const devTotal = (hand) => DEV_KINDS.reduce((n, k) => n + hand[k], 0);
 
 function shuffle(list, rng) {
   const a = list.slice();
@@ -150,15 +167,27 @@ function buildBoard(rng) {
 
 function createGame(players, options, rng) {
   const board = buildBoard(rng);
+  const opts = options || {};
+  const points = Number(opts.points);
+  const limit = Number(opts.handLimit);
   const g = {
     players: players.slice(0, SEATS).map((p) => ({ id: p.id, name: p.name })),
-    target: TARGET[options && options.length] || TARGET.classic,
+    target: POINTS.includes(points) ? points : TARGET[opts.length] || TARGET.classic,
+    handLimit: HAND_LIMITS.includes(limit) ? limit : DEFAULT_HAND_LIMIT,
     board,
     vertOwner: board.verts.map(() => null), // { seat, city } per corner
     edgeOwner: board.edges.map(() => null), // seat per edge
     hand: Array.from({ length: SEATS }, emptyHand),
+    deck: shuffle(DEV_DECK, rng), // the face-down development cards, drawn from the end
+    devHand: Array.from({ length: SEATS }, emptyDev), // cards a seat may play
+    devNew: Array.from({ length: SEATS }, emptyDev), // cards bought this turn: playable from the next turn
+    knights: Array(SEATS).fill(0), // knights played
+    army: null, // seat holding the largest army
+    devPlayed: false, // one development card (not a victory card) per turn
+    offer: null, // { seat, give, get }: the proposer gives `give` and gets `get`; any other player may accept it this turn
+    freeRoads: 0,
     robber: board.hexes.findIndex((h) => h.res === DESERT),
-    phase: 'setup', // setup | roll | discard | robber | main | gameOver
+    phase: 'setup', // setup | roll | discard | robber | free | main | gameOver
     turn: SETUP_ORDER[0],
     step: 0,
     turnNo: 0, // counts every turn and setup placement; the server restarts the time limit when it changes
@@ -178,7 +207,11 @@ function emit(g, type, seat, extra = {}) {
 }
 
 /** One readable line for the shared Log sheet, e.g. "Aarav built a road". */
-const LOG_VERB = { settle: 'built a settlement', road: 'built a road', city: 'built a city', roll: 'rolled', discard: 'discarded', robber: 'moved the robber', steal: 'took a card', trade: 'traded with the bank', end: 'ended the turn' };
+const LOG_VERB = {
+  settle: 'built a settlement', road: 'built a road', city: 'built a city', roll: 'rolled', discard: 'discarded', robber: 'moved the robber', steal: 'took a card',
+  trade: 'traded with the bank', end: 'ended the turn', buydev: 'bought a development card', knight: 'played a knight', roadcard: 'played road building',
+  plenty: 'played year of plenty', monopoly: 'played monopoly', offer: 'offered a trade', deal: 'traded with another player',
+};
 function logLine(g, e) {
   const who = (g.players[e.seat] && g.players[e.seat].name) || 'A player';
   const verb = LOG_VERB[e.kind] || '';
@@ -200,7 +233,14 @@ function countOf(g, seat) {
   return { settlements, cities, roads };
 }
 
-const vpOf = (g, seat) => { const c = countOf(g, seat); return c.settlements + 2 * c.cities + (g.longest === seat ? LONGEST_BONUS : 0); };
+/** Points everyone can see: buildings, the longest road and the largest army. */
+const publicVpOf = (g, seat) => {
+  const c = countOf(g, seat);
+  return c.settlements + 2 * c.cities + (g.longest === seat ? LONGEST_BONUS : 0) + (g.army === seat ? ARMY_BONUS : 0);
+};
+/** Victory cards are hidden until the game ends, but they count toward the win. */
+const hiddenVpOf = (g, seat) => g.devHand[seat].victory + g.devNew[seat].victory;
+const vpOf = (g, seat) => publicVpOf(g, seat) + hiddenVpOf(g, seat);
 
 /** Players who must discard, or whose turn it is to rob, for the current state. */
 function awaitingSeats(g) {
@@ -268,6 +308,20 @@ function refreshLongest(g) {
   const holder = g.longest;
   if (holder !== null && lens[holder] >= LONGEST_MIN && lens[holder] === max) return;
   g.longest = max >= LONGEST_MIN && top.length === 1 ? top[0] : null;
+}
+
+/** Who holds the largest army: three knights or more, the holder keeps it on a tie, and a newcomer needs a strict lead. */
+function refreshArmy(g) {
+  const max = Math.max(...g.knights);
+  if (g.army !== null && g.knights[g.army] >= ARMY_MIN && g.knights[g.army] === max) return;
+  const top = g.knights.map((n, i) => (n === max ? i : -1)).filter((i) => i >= 0);
+  g.army = max >= ARMY_MIN && top.length === 1 ? top[0] : null;
+}
+
+/** Free corners a road of the seat may use right now (none once its roads are all placed). */
+function roadSpots(g, seat) {
+  if (countOf(g, seat).roads >= PIECES.road) return [];
+  return g.board.edges.map((_, e) => e).filter((e) => roadLegal(g, seat, e));
 }
 
 function bankRate(g, seat, res) {
@@ -404,8 +458,126 @@ function applyRobber(g, seat, action, rng) {
   return { ok: true };
 }
 
+/** Road building: two roads for no cards, placed one after the other. */
+function applyFree(g, seat, action) {
+  if (action.type !== 'buildRoad') return fail('Place a free road');
+  const e = action.edge;
+  if (!isInt(e, 0, g.board.edges.length - 1)) return fail('Pick an edge');
+  if (!roadSpots(g, seat).includes(e)) return fail('A road must join your own roads or settlements');
+  g.edgeOwner[e] = seat;
+  g.freeRoads--;
+  note(g, seat, 'road');
+  emit(g, 'build', seat, { piece: 'road', at: e });
+  refreshLongest(g);
+  if (g.freeRoads <= 0 || !roadSpots(g, seat).length) { g.freeRoads = 0; g.phase = 'main'; }
+  return checkedWin(g, seat);
+}
+
+/** A tradeable side: counts of each card, up to TRADE_MAX per card; null when it is empty or malformed. */
+function tradeSide(side) {
+  if (!side || typeof side !== 'object') return null;
+  const out = {};
+  let n = 0;
+  for (const r of RESOURCES) {
+    const k = side[r] === undefined ? 0 : side[r];
+    if (!isInt(k, 0, TRADE_MAX)) return null;
+    out[r] = k;
+    n += k;
+  }
+  return n > 0 ? out : null;
+}
+
+/** The turn player offers `give` for `get`. A new offer replaces the open one. */
+function propose(g, seat, action) {
+  const give = tradeSide(action.give);
+  const get = tradeSide(action.get);
+  if (!give || !get) return fail(`Pick cards to give and to get (up to ${TRADE_MAX} of each)`);
+  if (RESOURCES.some((r) => give[r] && get[r])) return fail('Offer and ask for different cards');
+  if (!canAfford(g, seat, give)) return fail('You do not have those cards to give');
+  g.offer = { seat, give, get };
+  note(g, seat, 'offer');
+  return { ok: true };
+}
+
+/** Another player accepts the open offer: the cards swap at once. */
+function acceptOffer(g, seat) {
+  if (g.phase !== 'main' || !g.offer) return fail('No trade is open');
+  if (seat === g.offer.seat) return fail('You cannot accept your own offer');
+  const { give, get } = g.offer;
+  const proposer = g.offer.seat;
+  if (!canAfford(g, proposer, give)) { g.offer = null; return fail('The offer is no longer possible'); }
+  if (!canAfford(g, seat, get)) return fail('You do not have the cards asked for');
+  for (const r of RESOURCES) {
+    g.hand[proposer][r] += (get[r] || 0) - (give[r] || 0);
+    g.hand[seat][r] += (give[r] || 0) - (get[r] || 0);
+  }
+  g.offer = null;
+  note(g, seat, 'deal');
+  emit(g, 'trade', seat, { give, get, from: proposer });
+  return { ok: true };
+}
+
+/** Play a development card (one per turn). A card bought this turn is not in devHand yet, so it cannot be played. */
+function playDev(g, seat, action) {
+  const card = action.card;
+  if (!DEV_PLAYABLE.includes(card)) return fail('Pick a card to play');
+  if (g.devPlayed) return fail('One development card per turn');
+  if (g.devHand[seat][card] < 1) return fail('You have no such card to play (cards bought this turn wait until next turn)');
+  if (card === 'road' && !roadSpots(g, seat).length) return fail('No road can be placed');
+  if (card === 'plenty') {
+    const take = action.take;
+    if (!Array.isArray(take) || take.length !== 2 || take.some((r) => !RESOURCES.includes(r))) return fail('Pick two cards from the bank');
+  }
+  if (card === 'monopoly' && !RESOURCES.includes(action.res)) return fail('Pick the card to take from everyone');
+  g.devHand[seat][card]--;
+  g.devPlayed = true;
+  g.offer = null;
+  emit(g, 'dev', seat, { card });
+  if (card === 'knight') {
+    g.knights[seat]++;
+    refreshArmy(g);
+    note(g, seat, 'knight');
+    g.phase = 'robber';
+  } else if (card === 'road') {
+    note(g, seat, 'roadcard');
+    g.freeRoads = Math.min(2, PIECES.road - countOf(g, seat).roads);
+    g.phase = 'free';
+  } else if (card === 'plenty') {
+    for (const r of action.take) g.hand[seat][r]++;
+    note(g, seat, 'plenty');
+  } else {
+    // monopoly: every other player hands over all of that card
+    let n = 0;
+    for (let o = 0; o < SEATS; o++) {
+      if (o === seat) continue;
+      n += g.hand[o][action.res];
+      g.hand[seat][action.res] += g.hand[o][action.res];
+      g.hand[o][action.res] = 0;
+    }
+    note(g, seat, 'monopoly', n);
+  }
+  return checkedWin(g, seat);
+}
+
 function applyMain(g, seat, action) {
   switch (action.type) {
+    case 'buyDev': {
+      if (!g.deck.length) return fail('No development cards left');
+      if (!canAfford(g, seat, DEV_COST)) return fail('Not enough cards for a development card');
+      pay(g, seat, DEV_COST);
+      g.devNew[seat][g.deck.pop()]++;
+      note(g, seat, 'buydev');
+      emit(g, 'dev', seat, {});
+      return checkedWin(g, seat);
+    }
+    case 'playDev':
+      return playDev(g, seat, action);
+    case 'propose':
+      return propose(g, seat, action);
+    case 'cancelOffer':
+      if (!g.offer || g.offer.seat !== seat) return fail('No trade of yours is open');
+      g.offer = null;
+      return { ok: true };
     case 'buildRoad': {
       const e = action.edge;
       if (!isInt(e, 0, g.board.edges.length - 1)) return fail('Pick an edge');
@@ -468,6 +640,10 @@ function applyMain(g, seat, action) {
         emit(g, 'over', g.winner);
         return { ok: true };
       }
+      // an open offer ends with the turn; cards bought this turn can be played from the next turn
+      g.offer = null;
+      g.devPlayed = false;
+      for (const k of DEV_KINDS) { g.devHand[seat][k] += g.devNew[seat][k]; g.devNew[seat][k] = 0; }
       g.phase = 'roll';
       g.turn = (g.turn + 1) % SEATS;
       g.turnNo++;
@@ -480,9 +656,10 @@ function applyMain(g, seat, action) {
   }
 }
 
-/** True when no seat has a legal settlement, city or road left (the piece limits are part of the check). */
+/** True when no seat has a legal settlement, city or road left (the piece limits are part of the check), and no one can still buy a development card. */
 function noBuildLeft(g) {
-  return Array.from({ length: SEATS }, (_, s) => legalFor(g, s)).every((l) => !l.settle.length && !l.city.length && !l.road.length);
+  const devOpen = g.deck.length > 0 && Array.from({ length: SEATS }, (_, s) => canAfford(g, s, DEV_COST)).some(Boolean);
+  return !devOpen && Array.from({ length: SEATS }, (_, s) => legalFor(g, s)).every((l) => !l.settle.length && !l.city.length && !l.road.length);
 }
 
 function checkedWin(g, seat) {
@@ -498,6 +675,8 @@ function applyAction(g, playerId, action, rng) {
   const seat = seatOf(g, playerId);
   if (seat < 0) return fail('You are not playing');
   if (!action || typeof action !== 'object') return fail('Invalid action');
+  // any other player may take up the open trade offer during the turn (it is not their move to make)
+  if (action.type === 'acceptOffer') return acceptOffer(g, seat);
   if (!awaitingSeats(g).includes(seat)) return fail('Not your move');
   switch (g.phase) {
     case 'setup':
@@ -506,6 +685,8 @@ function applyAction(g, playerId, action, rng) {
       return applyDiscard(g, seat, action);
     case 'robber':
       return applyRobber(g, seat, action, rng);
+    case 'free':
+      return applyFree(g, seat, action);
     case 'roll': {
       if (action.type !== 'roll') return fail('Roll the dice first');
       const d = [1 + Math.floor(rng() * 6), 1 + Math.floor(rng() * 6)];
@@ -514,7 +695,7 @@ function applyAction(g, playerId, action, rng) {
       note(g, seat, 'roll', sum);
       emit(g, 'roll', seat, { dice: d, sum });
       if (sum === 7) {
-        g.owed = g.hand.map((h) => (total(h) > 7 ? Math.floor(total(h) / 2) : 0));
+        g.owed = g.hand.map((h) => (total(h) > g.handLimit ? Math.floor(total(h) / 2) : 0));
         g.phase = g.owed.some((n) => n > 0) ? 'discard' : 'robber';
       } else {
         produce(g, sum);
@@ -538,6 +719,8 @@ function legalFor(g, seat) {
     else out.road = g.board.verts[g.setupVertex].edges.filter((e) => g.edgeOwner[e] === null);
   } else if (g.phase === 'robber') {
     out.robber = g.board.hexes.map((_, hex) => hex).filter((hex) => hex !== g.robber).map((hex) => ({ hex, victims: victimsOf(g, seat, hex) }));
+  } else if (g.phase === 'free') {
+    out.road = roadSpots(g, seat);
   } else if (g.phase === 'main') {
     // a piece the seat has used up is not offered (the limits are part of the legal moves)
     const c = countOf(g, seat);
@@ -558,10 +741,21 @@ function viewFor(g, playerId) {
     me,
     myTurn,
     target: g.target,
+    handLimit: g.handLimit,
+    devLeft: g.deck.length,
+    devPlayed: g.devPlayed,
+    freeRoads: g.freeRoads,
     players: g.players.map((p, i) => {
       const c = countOf(g, i);
-      return { id: p.id, name: p.name, vp: vpOf(g, i), settlements: c.settlements, cities: c.cities, roads: c.roads, road: longestRoad(g, i), cards: total(g.hand[i]), longest: g.longest === i, owed: g.owed[i] };
+      // victory cards stay hidden until the game is over; only the number of development cards is public
+      return {
+        id: p.id, name: p.name, vp: g.phase === 'gameOver' ? vpOf(g, i) : publicVpOf(g, i), settlements: c.settlements, cities: c.cities, roads: c.roads,
+        road: longestRoad(g, i), cards: total(g.hand[i]), longest: g.longest === i, owed: g.owed[i],
+        knights: g.knights[i], army: g.army === i, devCards: devTotal(g.devHand[i]) + devTotal(g.devNew[i]),
+      };
     }),
+    offer: g.offer ? { from: g.offer.seat, give: { ...g.offer.give }, get: { ...g.offer.get } } : null,
+    dev: me >= 0 ? { playable: { ...g.devHand[me] }, fresh: { ...g.devNew[me] } } : null,
     board: {
       hexes: g.board.hexes.map((h) => ({ x: h.x, y: h.y, res: h.res, num: h.num, verts: h.verts })),
       verts: g.board.verts.map((v) => ({ x: v.x, y: v.y })),
@@ -605,6 +799,8 @@ function botAction(g, playerId, rng) {
     }
     case 'roll':
       return { type: 'roll' };
+    case 'free':
+      return { type: 'buildRoad', edge: legalFor(g, seat).road[0] };
     case 'discard': {
       const cards = emptyHand();
       const h = { ...g.hand[seat] };
@@ -627,6 +823,17 @@ function botAction(g, playerId, rng) {
       if (legal.road.length && canAfford(g, seat, COST.road) && countOf(g, seat).roads < PIECES.road) {
         return { type: 'buildRoad', edge: legal.road[Math.floor(rng() * legal.road.length)] };
       }
+      // development cards: buy one when the cards allow, then play the ones that help (one per turn)
+      if (g.deck.length && canAfford(g, seat, DEV_COST)) return { type: 'buyDev' };
+      const held = g.devHand[seat];
+      if (!g.devPlayed) {
+        if (held.knight) return { type: 'playDev', card: 'knight' };
+        if (held.road && legal.road.length) return { type: 'playDev', card: 'road' };
+        const others = (r) => g.hand.reduce((n, h, o) => n + (o === seat ? 0 : h[r]), 0);
+        const top = RESOURCES.reduce((b, r) => (others(r) > others(b) ? r : b), RESOURCES[0]);
+        if (held.monopoly && others(top) > 0) return { type: 'playDev', card: 'monopoly', res: top };
+        if (held.plenty) return { type: 'playDev', card: 'plenty', take: [...RESOURCES].sort((a, b) => g.hand[seat][a] - g.hand[seat][b]).slice(0, 2) };
+      }
       // short of cards for the next build: trade a card that is spare (beyond that build's cost) for one it lacks
       const want = [['city', COST.city, legal.city.length], ['settlement', COST.settlement, legal.settle.length], ['road', COST.road, legal.road.length]];
       for (const [, cost, possible] of want) {
@@ -645,7 +852,7 @@ function botAction(g, playerId, rng) {
 }
 
 module.exports = {
-  SEATS, RESOURCES, DESERT, TARGET, PIECES, COST, PIPS,
+  SEATS, RESOURCES, DESERT, TARGET, PIECES, COST, PIPS, POINTS, HAND_LIMITS, DEV_DECK, DEV_COST, ARMY_MIN, ARMY_BONUS, TRADE_MAX,
   createGame, applyAction, awaiting, botAction, viewFor, results,
   buildTopology, longestRoad, bankRate, vpOf, countOf, victimsOf, canSettle, roadLegal, settleLegal, legalFor, awaitingSeats,
 };
