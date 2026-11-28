@@ -148,3 +148,6 @@
   transition: transform .2s ease, box-shadow .25s ease, background-color .25s ease, fill .25s ease, opacity .25s ease; }
 .ri .ri-act:active:not(:disabled), .ri .ri-chip:active { transform: translateY(1px) scale(.98); }
 @media (prefers-reduced-motion: reduce) { .ri, .ri * { transition: none !important; animation: none !important; } }
+
+/* settlements and cities: a light rim so they stand out from the roads of the same colour */
+.ri .ri-piece path { stroke: #fffaf0; stroke-opacity: .9; stroke-width: .05; stroke-linejoin: round; }

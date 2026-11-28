@@ -161,7 +161,8 @@
     const pieces = v.buildings.map((o, i) => {
       if (!o) return '';
       const c = SEAT_FILL[o.seat], dark = SEAT_DARK[o.seat];
-      const at = `translate(${B.verts[i].x.toFixed(3)} ${B.verts[i].y.toFixed(3)})`;
+      // a little larger than the roads, so the house reads against them
+      const at = `translate(${B.verts[i].x.toFixed(3)} ${B.verts[i].y.toFixed(3)}) scale(1.3)`;
       const body = o.city
         ? `<path d="M-.3 .2 V-.04 H.3 V.2 Z" fill="${c}"/><path d="M-.3 -.04 V-.16 L-.15 -.28 L0 -.16 V-.04 Z" fill="${c}"/><path d="M-.3 -.04 V-.16 L-.15 -.28 L0 -.16 V-.04 Z" fill="${dark}" opacity=".25"/><rect x="-.11" y=".02" width=".06" height=".06" rx=".02" fill="${dark}" opacity=".55"/><rect x=".05" y=".02" width=".06" height=".06" rx=".02" fill="${dark}" opacity=".55"/>`
         : `<path d="M-.2 .18 V-.02 H.2 V.18 Z" fill="${c}"/><path d="M-.25 -.01 L0 -.26 L.25 -.01 Z" fill="${dark}"/><rect x="-.05" y=".06" width=".1" height=".12" rx=".03" fill="${dark}" opacity=".5"/>`;
