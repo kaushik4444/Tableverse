@@ -18,7 +18,7 @@ module.exports = {
     'Four players, each with a colour. Settle the island in turn: two settlements and two roads each. The second settlement brings a card from each land it touches.',
     'On your turn roll two dice. Every land showing the number gives a card to each settlement and city on it (a city gives two). A roll of 7 moves the robber.',
     'A 7: anyone holding more than seven cards discards half. Then move the robber to another land and take a card from a player with a building there.',
-    'Build with cards: a road costs timber and clay, a settlement timber, clay, wool and grain, a city two grain and three stone. A road must join your own roads or settlements, and settlements must be two corners apart.',
+    'Build with cards: a road costs wood and brick, a settlement wood, brick, sheep and wheat, a city two wheat and three stone. A road must join your own roads or settlements, and settlements must be two corners apart.',
     'Trade with the bank: four cards for one, or three for one (or two for one of a kind) with a harbour your settlement touches.',
     'Points: each settlement is one, each city two, and the longest road of five or more is two. Be first to the points target on your turn. If nobody can place another piece, the most points wins.',
     'This is a draft: development cards and player-to-player trading are not in this version.',

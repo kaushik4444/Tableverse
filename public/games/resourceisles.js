@@ -6,7 +6,7 @@
   const { esc } = window.CardTable;
   const ui = { root: null, ctx: null, v: null, mode: null, tray: null, victim: null, cards: null, owedKey: null, trade: { give: 'clay', get: 'timber' }, seq: null, glowSeq: null, rollSeq: null, logOpen: false, resultSeen: null };
   const RES = ['timber', 'clay', 'wool', 'grain', 'stone'];
-  const RES_NAME = { timber: 'Timber', clay: 'Clay', wool: 'Wool', grain: 'Grain', stone: 'Stone', desert: 'Desert' };
+  const RES_NAME = { timber: 'Wood', clay: 'Brick', wool: 'Sheep', grain: 'Wheat', stone: 'Stone', desert: 'Desert' };
   // light and dark end of each tile, and the same pair used for the cards in hand
   const TONE = { timber: ['#4fae52', '#2a7a35'], clay: ['#ec8445', '#c45a29'], wool: ['#bde35f', '#92c23f'], grain: ['#f8cf55', '#e1a722'], stone: ['#b5bdc4', '#8a929a'], desert: ['#f2e5b6', '#decb8c'] };
   const SEAT = ['Blue', 'Red', 'Orange', 'Black'];
@@ -18,6 +18,31 @@
   const nameOf = (v, i) => (i === v.me ? 'You' : esc(v.players[i].name));
 
   /* ---------- little pictures, all in a 1-unit box centred on 0,0. Soft shapes, a light and a shadow, no hard outlines ---------- */
+  // buildings: cream plaster walls and a coloured tile roof in the seat's colour, with windows, a door and a chimney
+  const WALL = '#f3e8d2', WALL_EDGE = '#8b7a60', WALL_SHADE = '#d8c8a8', GLASS = '#8fc6dd', DOOR = '#6b4a2e';
+  const houseArt = (c, dark) => '<ellipse cx="0" cy=".21" rx=".27" ry=".045" fill="#04182e" opacity=".3"/>'
+    + `<rect x="-.19" y="-.02" width=".38" height=".22" rx=".02" fill="${WALL}" stroke="${WALL_EDGE}" stroke-width=".018"/>`
+    + `<rect x=".09" y="-.02" width=".1" height=".22" fill="${WALL_SHADE}" opacity=".75"/>`
+    + '<rect x=".07" y="-.27" width=".07" height=".14" fill="#9a6548"/>'
+    + `<path d="M-.27 .0 L0 -.27 L.27 .0 Z" fill="${c}"/>`
+    + `<path d="M0 -.27 L.27 0 L0 0 Z" fill="${dark}" opacity=".35"/>`
+    + `<rect x="-.29" y="-.03" width=".58" height=".05" rx=".02" fill="${dark}"/>`
+    + `<rect x="-.15" y=".03" width=".07" height=".07" rx=".01" fill="${GLASS}" stroke="#fffaf0" stroke-width=".016"/>`
+    + `<rect x=".1" y=".03" width=".07" height=".07" rx=".01" fill="${GLASS}" stroke="#fffaf0" stroke-width=".016"/>`
+    + `<rect x="-.045" y=".07" width=".09" height=".13" rx=".035" fill="${DOOR}"/>`;
+  const cityArt = (c, dark) => '<ellipse cx="0" cy=".22" rx=".37" ry=".05" fill="#04182e" opacity=".3"/>'
+    + `<rect x="-.32" y="-.04" width=".64" height=".26" rx=".02" fill="${WALL}" stroke="${WALL_EDGE}" stroke-width=".018"/>`
+    + `<rect x=".14" y="-.04" width=".18" height=".26" fill="${WALL_SHADE}" opacity=".7"/>`
+    + `<rect x="-.19" y="-.3" width=".38" height=".27" rx=".02" fill="${WALL}" stroke="${WALL_EDGE}" stroke-width=".018"/>`
+    + `<rect x=".07" y="-.3" width=".12" height=".27" fill="${WALL_SHADE}" opacity=".7"/>`
+    + `<rect x="-.35" y="-.08" width=".7" height=".05" rx=".02" fill="${dark}"/>`
+    + `<path d="M-.23 -.3 L0 -.46 L.23 -.3 Z" fill="${c}"/>`
+    + `<path d="M0 -.46 L.23 -.3 L0 -.3 Z" fill="${dark}" opacity=".35"/>`
+    + '<line x1="0" y1="-.46" x2="0" y2="-.66" stroke="#4b5563" stroke-width=".02" stroke-linecap="round"/>'
+    + `<path d="M0 -.66 L.13 -.61 L0 -.56 Z" fill="${c}"/>`
+    + [-.14, .02].map((x) => `<rect x="${x}" y="-.22" width=".08" height=".09" rx=".01" fill="${GLASS}" stroke="#fffaf0" stroke-width=".016"/>`).join('')
+    + [-.26, -.13, .1].map((x) => `<rect x="${x}" y=".02" width=".08" height=".07" rx=".01" fill="${GLASS}" stroke="#fffaf0" stroke-width=".016"/>`).join('')
+    + `<rect x="-.04" y=".09" width=".08" height=".13" rx=".03" fill="${DOOR}"/>`;
   const shadowUnder = (w, y) => `<ellipse cx="0" cy="${y}" rx="${w}" ry=".035" fill="#0b2a14" opacity=".16"/>`;
   const treeAt = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${shadowUnder(0.2, 0.44)}<rect x="-.045" y=".2" width=".09" height=".24" rx=".045" fill="#8a5d36"/><circle cx="0" cy="-.08" r=".25" fill="#2f8a3f"/><circle cx="-.14" cy=".06" r=".19" fill="#2f8a3f"/><circle cx=".14" cy=".06" r=".19" fill="#2c7f3b"/><circle cx="-.07" cy="-.17" r=".13" fill="#63b96a" opacity=".85"/></g>`;
   const brickAt = (x, y, w) => `<rect x="${x}" y="${y}" width="${w}" height=".16" rx=".05" fill="#dd7448"/><rect x="${(x + .025).toFixed(3)}" y="${(y + .018).toFixed(3)}" width="${(w - .05).toFixed(3)}" height=".035" rx=".02" fill="#f5a77f" opacity=".75"/>`;
@@ -163,9 +188,7 @@
       const c = SEAT_FILL[o.seat], dark = SEAT_DARK[o.seat];
       // a little larger than the roads, so the house reads against them
       const at = `translate(${B.verts[i].x.toFixed(3)} ${B.verts[i].y.toFixed(3)}) scale(1.3)`;
-      const body = o.city
-        ? `<path d="M-.3 .2 V-.04 H.3 V.2 Z" fill="${c}"/><path d="M-.3 -.04 V-.16 L-.15 -.28 L0 -.16 V-.04 Z" fill="${c}"/><path d="M-.3 -.04 V-.16 L-.15 -.28 L0 -.16 V-.04 Z" fill="${dark}" opacity=".25"/><rect x="-.11" y=".02" width=".06" height=".06" rx=".02" fill="${dark}" opacity=".55"/><rect x=".05" y=".02" width=".06" height=".06" rx=".02" fill="${dark}" opacity=".55"/>`
-        : `<path d="M-.2 .18 V-.02 H.2 V.18 Z" fill="${c}"/><path d="M-.25 -.01 L0 -.26 L.25 -.01 Z" fill="${dark}"/><rect x="-.05" y=".06" width=".1" height=".12" rx=".03" fill="${dark}" opacity=".5"/>`;
+      const body = o.city ? cityArt(c, dark) : houseArt(c, dark);
       return `<g transform="${at}" class="ri-piece" filter="url(#ri-shadow)">${body}<title>${SEAT[o.seat]} ${o.city ? 'city' : 'settlement'}</title></g>`;
     }).join('');
     const isEdge = tgt.kind === 'setupRoad' || tgt.kind === 'buildRoad';
