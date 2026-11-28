@@ -253,8 +253,14 @@ function awaitingSeats(g) {
   return [g.turn];
 }
 
+/**
+ * Who the table waits for. While an offer is open to one player, that player is waited for as well: a bot answers it
+ * (accept or decline), and a person answers it from their own screen.
+ */
 function awaiting(g) {
-  return awaitingSeats(g).map((s) => g.players[s].id);
+  const seats = awaitingSeats(g);
+  if (g.phase === 'main' && g.offer && g.offer.to !== null && !seats.includes(g.offer.to)) seats.push(g.offer.to);
+  return seats.map((s) => g.players[s].id);
 }
 
 /** Free corner with no neighbour taken: the distance rule. */
@@ -849,8 +855,18 @@ function results(g) {
 }
 
 /** The move a bot would make now. Always a legal move for the phase: the turn can always end. */
+/** A bot answers an offer sent to it: it accepts when it gets at least as many cards as it gives, and both sides can pay. */
+function botOfferReply(g, seat) {
+  const o = g.offer;
+  const gets = RESOURCES.reduce((n, r) => n + (o.give[r] || 0), 0);
+  const pays = RESOURCES.reduce((n, r) => n + (o.get[r] || 0), 0);
+  const fair = gets >= pays && canAfford(g, seat, o.get) && canAfford(g, o.seat, o.give);
+  return fair ? { type: 'acceptOffer' } : { type: 'cancelOffer' };
+}
+
 function botAction(g, playerId, rng) {
   const seat = seatOf(g, playerId);
+  if (g.phase === 'main' && g.offer && g.offer.to === seat && seat !== g.turn) return botOfferReply(g, seat);
   const pips = (v) => g.board.verts[v].hexes.reduce((n, i) => n + (PIPS[g.board.hexes[i].num] || 0), 0);
   const best = (list, score) => list.reduce((b, x) => (b === null || score(x) > score(b) ? x : b), null);
   switch (g.phase) {

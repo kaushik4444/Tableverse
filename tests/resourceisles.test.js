@@ -430,5 +430,26 @@ test('the player an offer was sent to can counter it; the proposer then accepts 
   assert.equal(g.offer, null);
 });
 
+test('an offer sent to a bot: the table waits for it, and the bot accepts a fair offer or declines an unfair one', () => {
+  const g = mainGame();
+  g.hand[0] = cards({ wool: 2 });
+  g.hand[1] = cards({ stone: 2 });
+  E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 }, to: 1 }, rng(1));
+  assert.ok(E.awaiting(g).includes('p1'));
+  // fair: it gets one card and gives one
+  const fair = E.botAction(g, 'p1', rng(1));
+  assert.deepEqual(fair, { type: 'acceptOffer' });
+  assert.equal(E.applyAction(g, 'p1', fair, rng(1)).ok, true);
+  assert.equal(g.hand[1].wool, 1);
+  assert.equal(E.awaiting(g).includes('p1'), false);
+  // unfair: it would give two cards for one
+  g.hand[1] = cards({ stone: 2 });
+  E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 2 }, to: 1 }, rng(1));
+  const unfair = E.botAction(g, 'p1', rng(1));
+  assert.deepEqual(unfair, { type: 'cancelOffer' });
+  assert.equal(E.applyAction(g, 'p1', unfair, rng(1)).ok, true);
+  assert.equal(g.offer, null);
+});
+
 console.log(`${passed} Resource Isles engine tests passed${failed ? `, ${failed} FAILED` : ''}`);
 if (failed) process.exit(1);

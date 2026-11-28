@@ -1256,6 +1256,8 @@ function start(opts = {}) {
             // One answer ends a batch (a double, redouble or accept): the rest of the list no longer waits, so no bot acts for it.
             const now = publicState(g);
             if (now.phase !== before.phase || now.turn !== before.turn) break;
+            // an answer earlier in the list may have settled this one already (e.g. an offer withdrawn): skip it then
+            if (!awaitingOf(g).includes(id)) continue;
             const m = room.members.find((x) => x.id === id);
             const r = g.act(id, g.botAction(id));
             if (!r.ok) res = r;
