@@ -531,6 +531,25 @@ function propose(g, seat, action) {
   return { ok: true };
 }
 
+/**
+ * The player an offer was sent to (or any other player, for an offer to anyone) counters it: their own terms go back to the
+ * proposer, who then accepts or declines. The counter replaces the open offer.
+ */
+function counterOffer(g, seat, action) {
+  if (g.phase !== 'main' || !g.offer) return fail('No trade is open');
+  const open = g.offer;
+  if (seat === open.seat) return fail('Wait for a reply, or cancel your offer');
+  if (open.to !== null && open.to !== seat) return fail('That offer is for another player');
+  const give = tradeSide(action.give);
+  const get = tradeSide(action.get);
+  if (!give || !get) return fail(`Pick cards to give and to get (up to ${TRADE_MAX} of each)`);
+  if (RESOURCES.some((r) => give[r] && get[r])) return fail('Offer and ask for different cards');
+  if (!canAfford(g, seat, give)) return fail('You do not have those cards to give');
+  g.offer = { seat, give, get, to: open.seat };
+  note(g, seat, 'offer');
+  return { ok: true };
+}
+
 /** Another player accepts the open offer: the cards swap at once. */
 function acceptOffer(g, seat) {
   if (g.phase !== 'main' || !g.offer) return fail('No trade is open');
@@ -611,10 +630,6 @@ function applyMain(g, seat, action) {
       return playDev(g, seat, action);
     case 'propose':
       return propose(g, seat, action);
-    case 'cancelOffer':
-      if (!g.offer || g.offer.seat !== seat) return fail('No trade of yours is open');
-      g.offer = null;
-      return { ok: true };
     case 'buildRoad': {
       const e = action.edge;
       if (!isInt(e, 0, g.board.edges.length - 1)) return fail('Pick an edge');
@@ -717,6 +732,13 @@ function applyAction(g, playerId, action, rng) {
   if (!action || typeof action !== 'object') return fail('Invalid action');
   // any other player may take up the open trade offer during the turn (it is not their move to make)
   if (action.type === 'acceptOffer') return acceptOffer(g, seat);
+  if (action.type === 'counter') return counterOffer(g, seat, action);
+  if (action.type === 'cancelOffer') {
+    // the proposer withdraws it; the player it was sent to can decline it; the turn player can clear it
+    if (!g.offer || (g.offer.seat !== seat && g.offer.to !== seat && g.turn !== seat)) return fail('No trade of yours is open');
+    g.offer = null;
+    return { ok: true };
+  }
   if (!awaitingSeats(g).includes(seat)) return fail('Not your move');
   switch (g.phase) {
     case 'setup':

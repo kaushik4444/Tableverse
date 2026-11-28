@@ -4,7 +4,8 @@
 (() => {
   'use strict';
   const { esc } = window.CardTable;
-  const ui = { root: null, ctx: null, v: null, mode: null, tray: null, victim: null, cards: null, owedKey: null, trade: { give: 'clay', get: 'timber' }, seq: null, glowSeq: null, rollSeq: null, logOpen: false, resultSeen: null, offer: null, pick: null };
+  const ui = { root: null, ctx: null, v: null, mode: null, tray: null, victim: null, cards: null, owedKey: null, trade: { give: 'clay', get: 'timber' }, seq: null, glowSeq: null, rollSeq: null, logOpen: false, resultSeen: null, offer: null, counter: null, pick: null };
+  const blankSide = () => Object.fromEntries(RES.map((r) => [r, 0]));
   const RES = ['timber', 'clay', 'wool', 'grain', 'stone'];
   const RES_NAME = { timber: 'Wood', clay: 'Brick', wool: 'Sheep', grain: 'Wheat', stone: 'Stone', desert: 'Desert' };
   // light and dark end of each tile, and the same pair used for the cards in hand
@@ -275,9 +276,10 @@
   const sideText = (side) => RES.filter((r) => side[r] > 0).map((r) => `${side[r]} ${RES_NAME[r]}`).join(' + ') || 'nothing';
 
   /** Offer cards to the other players. Anyone can accept it during this turn; the offer can be cancelled until it is taken. */
-  function playerOfferHTML(v) {
-    if (!ui.offer) ui.offer = { give: Object.fromEntries(RES.map((r) => [r, 0])), get: Object.fromEntries(RES.map((r) => [r, 0])), to: null };
-    const o = ui.offer;
+  function playerOfferHTML(v, kind = 'offer') {
+    if (kind === 'counter') { if (!ui.counter) ui.counter = { give: blankSide(), get: blankSide(), to: null }; }
+    else if (!ui.offer) ui.offer = { give: blankSide(), get: blankSide(), to: null };
+    const o = kind === 'counter' ? ui.counter : ui.offer;
     const giveFull = sideSum(o.give) >= TRADE_MAX, getFull = sideSum(o.get) >= TRADE_MAX;
     const rows = RES.map((r) => {
       const canGiveMore = !giveFull && o.give[r] < v.hand[r] && o.get[r] === 0;
@@ -291,10 +293,10 @@
     const picker = `<label class="ri-victim">Send to <select data-of-to>
       <option value="any" ${o.to === null ? 'selected' : ''}>Anyone</option>
       ${others.map((i) => `<option value="${i}" ${o.to === i ? 'selected' : ''}>${nameOf(v, i)}</option>`).join('')}</select></label>`;
-    return `<p class="ri-tray-h" style="margin-top:12px">Offer cards to the other players</p>${picker}
+    return `<div data-bk="${kind}"><p class="ri-tray-h" style="margin-top:12px">${kind === 'counter' ? 'Counter-offer: your terms go back to them' : 'Offer cards to the other players'}</p>${kind === 'offer' ? picker : ''}
       <div class="ri-offer">${rows}</div>
       <p class="hint">${ok ? `You give ${sideText(o.give)} for ${sideText(o.get)}` : `Up to ${TRADE_MAX} of each side. A card can be on one side only.`}</p>
-      <button class="btn ri-go" data-ra="propose" ${ok ? '' : 'disabled'}>Offer this trade</button>`;
+      <button class="btn ri-go" data-ra="${kind === 'counter' ? 'counter' : 'propose'}" ${ok ? '' : 'disabled'}>${kind === 'counter' ? 'Send counter-offer' : 'Offer this trade'}</button></div>`;
   }
 
   /** The open offer: the proposer can cancel it, the others can accept it if they hold the cards asked for. */
@@ -307,7 +309,13 @@
     const text = `${who}: ${sideText(v.offer.give)} for ${sideText(v.offer.get)}`;
     if (v.offer.from === v.me) return `<div class="ri-acts one ri-offerbar"><p class="ri-tray-h">${text}</p><button class="btn ghost" data-ra="cancelOffer">Cancel offer</button></div>`;
     const can = RES.every((r) => v.hand[r] >= v.offer.get[r]);
-    return `<div class="ri-acts one ri-offerbar"><p class="ri-tray-h">${text}</p><button class="btn ri-go" data-ra="acceptOffer" ${can ? '' : 'disabled'}>${can ? 'Accept' : 'You lack the cards'}</button></div>`;
+    // the player it was sent to (or anyone, for an offer to everyone) may counter; the one it was sent to may also decline
+    const counterable = v.offer.to === null || v.offer.to === v.me;
+    const decline = v.offer.to === v.me ? '<button class="btn ghost" data-ra="cancelOffer">Decline</button>' : '';
+    const counterBtn = counterable ? `<button class="btn ghost" data-ra="toggleCounter" aria-expanded="${!!ui.counter}">${ui.counter ? 'Close counter' : 'Counter'}</button>` : '';
+    return `<div class="ri-acts one ri-offerbar"><p class="ri-tray-h">${text}</p>
+      <div class="ri-acts">${counterBtn}${decline}<button class="btn ri-go" data-ra="acceptOffer" ${can ? '' : 'disabled'}>${can ? 'Accept' : 'You lack the cards'}</button></div></div>
+      ${counterable && ui.counter ? playerOfferHTML(v, 'counter') : ''}`;
   }
 
   /** Development cards: buy one, or play one that is ready (one per turn). */
@@ -428,6 +436,7 @@
     if (!v.myTurn || v.phase !== 'main') { ui.mode = null; ui.tray = null; ui.pick = null; }
     // a new turn starts with an empty offer, and an offer that the server has cleared is forgotten
     if (!v.myTurn) ui.offer = null;
+    if (!v.offer) ui.counter = null;
     if (v.phase !== 'robber') ui.victim = null;
     const active = root.ownerDocument.activeElement;
     const focusKey = active && root.contains(active) && active.getAttribute ? (active.getAttribute('data-ra') || active.getAttribute('data-mode') || active.getAttribute('data-tr') || null) : null;
@@ -477,7 +486,8 @@
     // offer builder: +/- on a card for the side it is on, never past the limit or onto both sides
     if (el.dataset.of !== undefined) {
       const [side, r, d] = el.dataset.of.split(':');
-      const o = ui.offer;
+      // the builder the button is in (the offer or the counter-offer) owns the counts
+      const o = el.closest('[data-bk]') && el.closest('[data-bk]').dataset.bk === 'counter' ? ui.counter : ui.offer;
       const other = side === 'give' ? 'get' : 'give';
       o[side][r] = Math.max(0, Math.min(TRADE_MAX, o[side][r] + Number(d)));
       if (Number(d) > 0) o[other][r] = 0;
@@ -519,6 +529,13 @@
           break;
         }
         case 'cancelOffer': send({ type: 'cancelOffer' }); break;
+        case 'toggleCounter': ui.counter = ui.counter ? null : { give: blankSide(), get: blankSide(), to: null }; rerender(); break;
+        case 'counter': {
+          const c = ui.counter;
+          ui.counter = null;
+          if (c) send({ type: 'counter', give: { ...c.give }, get: { ...c.get } });
+          break;
+        }
         case 'acceptOffer': send({ type: 'acceptOffer' }); break;
       }
       return;

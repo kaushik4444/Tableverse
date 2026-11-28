@@ -404,5 +404,31 @@ test('an offer sent to one player can only be accepted by that player; you canno
   assert.equal(g.hand[0].stone, 1);
 });
 
+test('the player an offer was sent to can counter it; the proposer then accepts the counter or cancels it', () => {
+  const g = mainGame();
+  g.hand[0] = cards({ wool: 1 });
+  g.hand[1] = cards({ stone: 2 });
+  g.hand[2] = cards({ stone: 2 });
+  E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 }, to: 1 }, rng(1));
+  // only the player it was sent to may counter, and the proposer cannot counter their own offer
+  assert.equal(E.applyAction(g, 'p2', { type: 'counter', give: { stone: 1 }, get: { wool: 1 } }, rng(1)).ok, false);
+  assert.equal(E.applyAction(g, 'p0', { type: 'counter', give: { wool: 1 }, get: { stone: 1 } }, rng(1)).ok, false);
+  assert.equal(E.applyAction(g, 'p1', { type: 'counter', give: { stone: 2 }, get: { wool: 1 } }, rng(1)).ok, true);
+  assert.equal(g.offer.seat, 1);
+  assert.equal(g.offer.to, 0);
+  // the counter goes back to the proposer, who accepts: the cards swap
+  assert.equal(E.applyAction(g, 'p0', { type: 'acceptOffer' }, rng(1)).ok, true);
+  assert.equal(g.hand[0].stone, 2);
+  assert.equal(g.hand[0].wool, 0);
+  assert.equal(g.hand[1].wool, 1);
+  assert.equal(g.hand[1].stone, 0);
+  // a counter can be declined by the proposer
+  g.hand[0] = cards({ wool: 1 });
+  E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 } }, rng(1));
+  E.applyAction(g, 'p1', { type: 'counter', give: { stone: 1 }, get: { wool: 1 } }, rng(1));
+  assert.equal(E.applyAction(g, 'p0', { type: 'cancelOffer' }, rng(1)).ok, true);
+  assert.equal(g.offer, null);
+});
+
 console.log(`${passed} Resource Isles engine tests passed${failed ? `, ${failed} FAILED` : ''}`);
 if (failed) process.exit(1);
