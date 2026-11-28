@@ -59,7 +59,7 @@ const api = (role) => ({
     hourly: { UTC: Array.from({ length: 24 }, (_, h) => (h === 19 ? 9 : 0)), 'Europe/Berlin': Array.from({ length: 24 }, (_, h) => (h === 20 ? 9 : 0)), 'Asia/Kolkata': Array.from({ length: 24 }, (_, h) => (h === 0 ? 9 : 0)) },
     recent: [{ gameId: 'ludo', at: '2026-11-08T08:00:00Z', seats: 4, won: true, draw: false, leftEarly: false, unknown: false, minutes: 22 },
       { gameId: 'ludo', at: '2026-11-07T08:00:00Z', seats: 4, won: false, draw: false, leftEarly: false, unknown: true, minutes: 18 }] }),
-  'GET /api/admin/overview?days=30': () => ({ ok: true, days: 30, labels: ['2026-11-08', '2026-11-09', '2026-11-10'], activeDaily: [3, 7, 5], series: { error: [0, 2, 1], session: [1, 5, 2], game_finished: [0, 2, 1], registration: [0, 1, 0] }, totals: { registration: 4, session: 8, game_finished: 3, error: 1 }, active: { dau: 2, wau: 5, mau: 9 }, accounts: { registered: 12, registered_24h: 1, staff: 2 }, popularGames: [{ name: 'wizard', total: 3 }], startedGames: [], errors: [{ name: 'ws_handler', total: 1 }], retention: { activeDays: 35, dailyDays: 400 } }),
+  'GET /api/admin/overview?days=30': () => ({ ok: true, days: 30, labels: ['2026-11-08', '2026-11-09', '2026-11-10'], activeDaily: [3, 7, 5], series: { error: [0, 2, 1], session: [1, 5, 2], game_finished: [0, 2, 1], registration: [0, 1, 0] }, totals: { registration: 4, session: 8, game_finished: 3, error: 1, invite_created: 6, invite_joined: 4, share_clicked: 9, guest_created: 20, guest_upgraded: 5 }, active: { dau: 2, wau: 5, mau: 9 }, accounts: { registered: 12, registered_24h: 1, staff: 2 }, popularGames: [{ name: 'wizard', total: 3 }], startedGames: [], errors: [{ name: 'ws_handler', total: 1 }], invitesJoinedBy: [{ name: 'link', total: 3 }, { name: 'friend', total: 1 }], sharedBy: [{ name: 'whatsapp', total: 7 }, { name: '<b>x</b>', total: 2 }], retention: { activeDays: 35, dailyDays: 400 } }),
   'GET /api/admin/overview?days=7': () => ({ ok: true, days: 7, labels: ['2026-11-08', '2026-11-09', '2026-11-10'], activeDaily: [3, 7, 5], series: { error: [0, 2, 1], session: [1, 5, 2], game_finished: [0, 2, 1], registration: [0, 1, 0] }, totals: { registration: 4, session: 8, game_finished: 3, error: 1 }, active: { dau: 2, wau: 5, mau: 9 }, accounts: { registered: 12, registered_24h: 1, staff: 2 }, popularGames: [{ name: 'wizard', total: 3 }], startedGames: [], errors: [{ name: 'ws_handler', total: 1 }], retention: { activeDays: 35, dailyDays: 400 } }),
   'GET /api/admin/users?q=&page=1': () => ({ ok: true, total: 3, pageSize: 25, users: [U({ id: 'u1', display_name: EVIL }), U({ id: 'u2', username: 'bob', display_name: 'Bob', role: 'admin' }), U({ id: 'u3', username: 'own', display_name: 'Owner', role: 'owner' })] }),
   'GET /api/admin/feedback?status=&page=1': () => ({ ok: true, total: 1, pageSize: 25, items: [{ id: 'f1', category: 'bug', status: 'new', message: EVIL, created_at: '2026-11-08T08:00:00Z', username: null }] }),
@@ -150,6 +150,18 @@ const api = (role) => ({
       await tab(s.page, name);
       await until(async () => text.test(await s.page.textContent('#adMain')), name);
     }
+    assert.deepEqual(s.errors, []);
+    await s.close();
+  });
+  await test('the overview shows invites, sharing and guest conversion: counts, labelled dimensions, and stored text as text', async () => {
+    const s = await open('admin');
+    await s.page.waitForSelector('#growthTiles');
+    const tiles = await s.page.textContent('#growthTiles');
+    for (const [n, label] of [['6', 'invitations sent'], ['4', 'joined through'], ['9', 'share buttons'], ['20', 'guest sessions'], ['5', 'guests who made an account'], ['25%', 'share']]) assert.ok(new RegExp(n.replace('%', '%') + '[\\s\\S]*' + label).test(tiles), n + ' ' + label);
+    const main = await s.page.textContent('#adMain');
+    assert.match(main, /Table link/); assert.match(main, /Friend invitation/); assert.match(main, /WhatsApp/);
+    assert.ok(main.includes('<b>x</b>'), 'an odd dimension is shown as text');
+    assert.equal(await s.page.locator('#adMain b:text-is("x")').count(), 0, 'and does not become markup');
     assert.deepEqual(s.errors, []);
     await s.close();
   });
@@ -711,7 +723,8 @@ const api = (role) => ({
       await until(() => s.page.locator('[data-gmove="up"]').evaluateAll((buttons) => buttons.map((b) => b.dataset.gid).join(',')).then((ids) => ids === 'ludo,wizard,poker'), 'saved order');
       await until(() => s.page.locator('[data-gsave]').count().then((n) => n === 0), 'draft cleared after save');
       assert.equal(await s.page.inputValue('[data-gaccess="ludo"]'), 'owner');
-      assert.equal(await s.page.isDisabled('[data-gid="wizard"][data-gmove="up"]'), false);
+      // the moves unlock when the tab has redrawn from the server, which can finish after the draft has cleared
+      await until(() => s.page.isDisabled('[data-gid="wizard"][data-gmove="up"]').then((d) => !d), 'moves unlocked after save');
       await s.page.click('[data-gid="ludo"][data-gmove="down"]');
       assert.equal(requests.length, 1, 'a second move is again only a draft');
       await s.page.click('[data-gsave]');
@@ -739,6 +752,52 @@ const api = (role) => ({
       assert.equal(await s.page.locator('[data-gsave]').count(), 1, 'the draft is still there to retry');
       await s.page.click('[data-gsave]');
       await until(() => attempts === 2, 'retry');
+    } finally { await s.close(); }
+  });
+
+  await test('Beta has a name per game and keeps the saved checkbox state when Games cannot refresh', async () => {
+    const s = await open('owner');
+    const games = [
+      { id: 'wizard', name: 'Wizard & "Friends"', access: 'on', beta: false },
+      { id: 'ludo', name: 'Ludo', access: 'on', beta: true },
+    ];
+    let failRead = '';
+    let rejectSave = false;
+    const readError = (error) => ({ status: 503, json: { ok: false, error } });
+    await s.page.route('**/api/admin/games?days=30', (route) => route.fulfill(
+      failRead === 'games' ? readError('Game counts unavailable') : { json: gamesFixture(30) }));
+    await s.page.route('**/api/admin/game-flags', (route) => route.fulfill(
+      failRead === 'flags' ? readError('Game flags unavailable') : { json: { ok: true, modes: ['on'], games } }));
+    await s.page.route('**/api/admin/game-beta', (route) => {
+      const { gameId, beta } = route.request().postDataJSON();
+      if (rejectSave) return route.fulfill({ status: 503, json: { ok: false, error: 'Save unavailable' } });
+      games.find((g) => g.id === gameId).beta = beta;
+      return route.fulfill({ json: { ok: true, gameId, beta } });
+    });
+    try {
+      await tab(s.page, 'games');
+      const wizard = s.page.getByRole('checkbox', { name: 'Beta for Wizard & "Friends"', exact: true });
+      const ludo = s.page.getByRole('checkbox', { name: 'Beta for Ludo', exact: true });
+      await wizard.waitFor();
+      assert.equal(await wizard.isChecked(), false);
+      assert.equal(await ludo.isChecked(), true);
+
+      failRead = 'games';
+      await wizard.check();
+      await s.page.getByRole('alert').filter({ hasText: /Game counts unavailable.*Beta saved/ }).waitFor();
+      assert.equal(await wizard.isChecked(), true);
+      assert.equal(await ludo.isChecked(), true);
+
+      failRead = 'flags';
+      await ludo.uncheck();
+      await s.page.getByRole('alert').filter({ hasText: /Game flags unavailable.*Beta saved/ }).waitFor();
+      assert.equal(await wizard.isChecked(), true);
+      assert.equal(await ludo.isChecked(), false);
+
+      rejectSave = true;
+      await wizard.click();
+      await s.page.getByRole('alert').filter({ hasText: /could not be refreshed.*Beta mark could not be saved/ }).waitFor();
+      assert.equal(await wizard.isChecked(), true);
     } finally { await s.close(); }
   });
 
