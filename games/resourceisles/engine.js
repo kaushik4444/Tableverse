@@ -523,7 +523,10 @@ function propose(g, seat, action) {
   if (!give || !get) return fail(`Pick cards to give and to get (up to ${TRADE_MAX} of each)`);
   if (RESOURCES.some((r) => give[r] && get[r])) return fail('Offer and ask for different cards');
   if (!canAfford(g, seat, give)) return fail('You do not have those cards to give');
-  g.offer = { seat, give, get };
+  // an offer goes to anyone (to: null) or to one other player
+  const to = action.to === undefined || action.to === null ? null : action.to;
+  if (to !== null && (!isInt(to, 0, SEATS - 1) || to === seat)) return fail('Send the offer to another player');
+  g.offer = { seat, give, get, to };
   note(g, seat, 'offer');
   return { ok: true };
 }
@@ -532,6 +535,7 @@ function propose(g, seat, action) {
 function acceptOffer(g, seat) {
   if (g.phase !== 'main' || !g.offer) return fail('No trade is open');
   if (seat === g.offer.seat) return fail('You cannot accept your own offer');
+  if (g.offer.to !== null && g.offer.to !== seat) return fail('That offer is for another player');
   const { give, get } = g.offer;
   const proposer = g.offer.seat;
   if (!canAfford(g, proposer, give)) { g.offer = null; return fail('The offer is no longer possible'); }
@@ -793,7 +797,7 @@ function viewFor(g, playerId) {
         knights: g.knights[i], army: g.army === i, devCards: devTotal(g.devHand[i]) + devTotal(g.devNew[i]),
       };
     }),
-    offer: g.offer ? { from: g.offer.seat, give: { ...g.offer.give }, get: { ...g.offer.get } } : null,
+    offer: g.offer ? { from: g.offer.seat, to: g.offer.to, give: { ...g.offer.give }, get: { ...g.offer.get } } : null,
     dev: me >= 0 ? { playable: { ...g.devHand[me] }, fresh: { ...g.devNew[me] } } : null,
     board: {
       hexes: g.board.hexes.map((h) => ({ x: h.x, y: h.y, res: h.res, num: h.num, verts: h.verts })),

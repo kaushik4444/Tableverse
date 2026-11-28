@@ -390,5 +390,19 @@ test('bot-only games keep every resource accounted for (hands plus bank)', () =>
   }
 });
 
+test('an offer sent to one player can only be accepted by that player; you cannot send one to yourself', () => {
+  const g = mainGame();
+  g.hand[0] = cards({ wool: 1 });
+  g.hand[1] = cards({ stone: 1 });
+  g.hand[2] = cards({ stone: 1 });
+  assert.equal(E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 }, to: 0 }, rng(1)).ok, false);
+  assert.equal(E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 }, to: 2 }, rng(1)).ok, true);
+  assert.equal(E.viewFor(g, 'p2').offer.to, 2);
+  assert.equal(E.applyAction(g, 'p1', { type: 'acceptOffer' }, rng(1)).ok, false);
+  assert.equal(E.applyAction(g, 'p2', { type: 'acceptOffer' }, rng(1)).ok, true);
+  assert.equal(g.hand[2].wool, 1);
+  assert.equal(g.hand[0].stone, 1);
+});
+
 console.log(`${passed} Resource Isles engine tests passed${failed ? `, ${failed} FAILED` : ''}`);
 if (failed) process.exit(1);

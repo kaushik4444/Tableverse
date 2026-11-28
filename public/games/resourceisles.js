@@ -276,7 +276,7 @@
 
   /** Offer cards to the other players. Anyone can accept it during this turn; the offer can be cancelled until it is taken. */
   function playerOfferHTML(v) {
-    if (!ui.offer) ui.offer = { give: Object.fromEntries(RES.map((r) => [r, 0])), get: Object.fromEntries(RES.map((r) => [r, 0])) };
+    if (!ui.offer) ui.offer = { give: Object.fromEntries(RES.map((r) => [r, 0])), get: Object.fromEntries(RES.map((r) => [r, 0])), to: null };
     const o = ui.offer;
     const giveFull = sideSum(o.give) >= TRADE_MAX, getFull = sideSum(o.get) >= TRADE_MAX;
     const rows = RES.map((r) => {
@@ -287,7 +287,11 @@
         <span class="ri-ostep"><small>get</small><button class="btn ghost small" data-of="get:${r}:-1" ${o.get[r] ? '' : 'disabled'} aria-label="Ask for one fewer ${RES_NAME[r]}">−</button><b>${o.get[r]}</b><button class="btn ghost small" data-of="get:${r}:1" ${canGetMore ? '' : 'disabled'} aria-label="Ask for one more ${RES_NAME[r]}">+</button></span></div>`;
     }).join('');
     const ok = sideSum(o.give) > 0 && sideSum(o.get) > 0;
-    return `<p class="ri-tray-h" style="margin-top:12px">Offer cards to the other players</p>
+    const others = v.players.map((_, i) => i).filter((i) => i !== v.me);
+    const picker = `<label class="ri-victim">Send to <select data-of-to>
+      <option value="any" ${o.to === null ? 'selected' : ''}>Anyone</option>
+      ${others.map((i) => `<option value="${i}" ${o.to === i ? 'selected' : ''}>${nameOf(v, i)}</option>`).join('')}</select></label>`;
+    return `<p class="ri-tray-h" style="margin-top:12px">Offer cards to the other players</p>${picker}
       <div class="ri-offer">${rows}</div>
       <p class="hint">${ok ? `You give ${sideText(o.give)} for ${sideText(o.get)}` : `Up to ${TRADE_MAX} of each side. A card can be on one side only.`}</p>
       <button class="btn ri-go" data-ra="propose" ${ok ? '' : 'disabled'}>Offer this trade</button>`;
@@ -296,7 +300,10 @@
   /** The open offer: the proposer can cancel it, the others can accept it if they hold the cards asked for. */
   function offerHTML(v) {
     if (!v.offer || v.phase !== 'main' || v.me < 0) return '';
-    const who = v.offer.from === v.me ? 'Your offer' : `${nameOf(v, v.offer.from)} offers`;
+    // an offer to one player is only shown to that player and to the proposer
+    if (v.offer.to !== null && v.offer.to !== v.me && v.offer.from !== v.me) return '';
+    const target = v.offer.to === null ? '' : ` to ${esc(v.players[v.offer.to].name)}`;
+    const who = v.offer.from === v.me ? `Your offer${target}` : `${nameOf(v, v.offer.from)} offers`;
     const text = `${who}: ${sideText(v.offer.give)} for ${sideText(v.offer.get)}`;
     if (v.offer.from === v.me) return `<div class="ri-acts one ri-offerbar"><p class="ri-tray-h">${text}</p><button class="btn ghost" data-ra="cancelOffer">Cancel offer</button></div>`;
     const can = RES.every((r) => v.hand[r] >= v.offer.get[r]);
@@ -508,7 +515,7 @@
         case 'propose': {
           const o = ui.offer;
           ui.offer = null;
-          send({ type: 'propose', give: { ...o.give }, get: { ...o.get } });
+          send({ type: 'propose', give: { ...o.give }, get: { ...o.get }, to: o.to });
           break;
         }
         case 'cancelOffer': send({ type: 'cancelOffer' }); break;
@@ -537,6 +544,7 @@
   function onChange(e) {
     const el = e.target;
     if (el.dataset.rs === 'victim') ui.victim = Number(el.value);
+    if (el.dataset.ofTo !== undefined && ui.offer) { ui.offer.to = el.value === 'any' ? null : Number(el.value); }
   }
 
   /** Enter or Space on a focused target acts like a tap. */
