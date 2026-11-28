@@ -102,6 +102,7 @@
    * ("played 12", "folds", "bids 16"). Showing `card` alone is what dropped the names.
    */
   const logLine = (e) => {
+    if (typeof e === 'string') return e.trim();
     const text = String((e && (e.card || e.text)) || '').trim();
     const by = String((e && e.by) || '').trim();
     if (!by || by === 'System' || by === 'Table' || text.startsWith(by)) return text;
@@ -1124,7 +1125,7 @@
     toast(`Joining ${(game && game.name) || 'private'} table…`);
     const code = invitation.room_code || invitation.roomCode;
     if (!code) { hideBusy(); return toast('This invitation has no table code. Ask the host to invite you again.'); }
-    joinTable(code, 'join');
+    joinTable(code, 'join', 'friend');
   }
 
   function recentTablesHTML() {
@@ -1365,9 +1366,9 @@
   }
 
   /** Joining any table (directory, recent, code box or invite link) goes through the same gate: guests are asked to log in first. */
-  function askJoinMode(code, t) {
-    if (!authed()) return gateLogin(() => askJoinMode(code, tableByCode(code)));
-    openJoinModeDialog(code, t, (mode) => joinTable(code, mode));
+  function askJoinMode(code, t, via) {
+    if (!authed()) return gateLogin(() => askJoinMode(code, tableByCode(code), via));
+    openJoinModeDialog(code, t, (mode) => joinTable(code, mode, via));
   }
 
   function publicTableAction(t) {
@@ -1387,10 +1388,12 @@
     return `<section class="home-section public-tables-panel"><div class="row" style="justify-content:space-between;align-items:center"><div><h2 class="section">Open tables <span class="session-count">${count}</span></h2></div><button class="btn ghost small" data-act="toggleSessions" aria-expanded="${S.sessionListOpen}">${S.sessionListOpen ? 'Hide' : 'Show'}</button></div>${S.sessionListOpen ? count ? `<div class="public-tables">${rows}</div>` : emptyState('🪑', 'No open tables', 'Create a table and make it public, and it appears here for everyone.') : ''}</section>`;
   }
 
-  function joinTable(code, mode) {
+  /** `via` says how the person arrived, for the invite counter only: 'link' (a shared table link) or 'friend' (an accepted invitation). */
+  function joinTable(code, mode, via) {
     if (!S.named || !S.name) return toast('Choose your player name first');
     const msg = { t: 'join', code, name: S.name, avatar: S.avatar || undefined };
     if (mode === 'spectate') msg.spectate = true;
+    if (via === 'link' || via === 'friend') msg.via = via;
     send(msg);
   }
 
@@ -1498,7 +1501,7 @@
         const code = hashCode();
         if (code && !S.room && !queue.length) {
           const t = tableByCode(code);
-          askJoinMode(code, t);
+          askJoinMode(code, t, 'link'); // arrived through a table link (#CODE)
         }
         break;
       }
@@ -2607,6 +2610,22 @@
     const bell = document.createElement('span'); bell.innerHTML = S.guest || !pendingSocial() ? '' : bellHTML(); // friend requests and invitations waiting
     bar.replaceChildren(...[chat, emote, ...bell.children, ...vc.children, wrap, leave].filter(Boolean)); // chat, reactions, voice, ⋯, then leave as the last button
   }
+  // A game can redraw its own page between full renders (a timer that turns cards back, a click that shows a move at once).
+  // Those redraws leave the bar as the game drew it, without the ⋯ menu, voice and the shared order. Whenever the bar turns
+  // up without its menu it is tidied again. unifyToolbar leaves a menu behind, so this does not repeat itself.
+  let toolbarWatch = null;
+  function watchToolbar() {
+    if (toolbarWatch || typeof MutationObserver === 'undefined') return;
+    toolbarWatch = new MutationObserver(() => {
+      const bar = $app.querySelector('.wz-top > .row, .ludo-tools');
+      if (bar && !bar.querySelector(':scope > .tb-more-wrap')) {
+        unifyToolbar();
+        // the game's redraw took its Game settings item with the old menu; put it back once (never twice)
+        if (!$app.querySelector('.gs-chip')) addSettingsChip();
+      }
+    });
+    toolbarWatch.observe($app, { childList: true, subtree: true });
+  }
   function setTools(open) {
     S.toolsOpen = open;
     const btn = $app.querySelector('.tb-more-btn'); const pop = $app.querySelector('.tb-pop');
@@ -3068,7 +3087,7 @@
       <article class="game-card${open ? '' : ' is-locked'}" style="--accent:${esc(g.accent || '#7b4bd0')}">
         <div class="game-art" aria-hidden="true">${gameMark(g)}</div>
         <div class="game-body">
-          <h3>${esc(g.name)} <small>${range(g.seats)}</small></h3>
+          <h3>${esc(g.name)} ${g.beta ? '<span class="beta-tag" title="Experimental: still being improved">Beta</span> ' : ''}<small>${range(g.seats)}</small></h3>
           <p>${esc(g.tagline)}</p>${note}
           <div class="row game-actions">
             <button class="btn small${devOff ? ' is-off' : ''}" type="button" data-act="create" data-game="${esc(g.id)}"${open || guestLocked ? '' : ' aria-disabled="true"'}${devOff ? ` title="${DEV_OFF_TEXT}"` : ''}>Create table</button>
@@ -3383,7 +3402,7 @@
   }
 
   function openActivityLog() {
-    const entries = (S.view && S.view.log) || [];
+    const entries = (S.view && (S.view.playLog || S.view.log)) || []; // playLog: lines written for the sheet (a game's log can be its feed's raw events)
     const overlay = document.createElement('div');
     overlay.className = 'overlay activity-overlay';
     overlay.innerHTML = `<div class="sheet activity-sheet" data-stop="1"><div class="row" style="justify-content:space-between"><h2>Game log</h2><button class="btn ghost small" data-log-close>Close</button></div>${entries.length ? `<ol class="activity-list">${entries.slice(-60).reverse().map((e) => `<li><span>${esc(logLine(e))}</span></li>`).join('')}</ol>` : '<p class="hint">No plays yet.</p>'}</div>`;
@@ -3552,6 +3571,7 @@
     placeReady();
     markStandIns($app);
     watchStandIns();
+    watchToolbar();
     const statusText = $app.querySelector('.ludo-status b, .tm-status-guidance, .wz-status > span');
     announceStatus(statusText ? statusText.textContent : '');
     unifyToolbar();
@@ -3978,6 +3998,7 @@
     logout: () => { S.menuOpen = false; doLogout(); },
     logoutAll: () => { S.menuOpen = false; doLogoutAll(); },
     copyLink: async () => {
+      send({ t: 'share', channel: 'copy' }); // counter only
       const url = safeTableUrl();
       try {
         await navigator.clipboard.writeText(url);
@@ -3987,6 +4008,7 @@
       }
     },
     whatsapp: () => {
+      send({ t: 'share', channel: 'whatsapp' });
       const g = gameMeta(S.room.gameId);
       const url = safeTableUrl();
       const text = S.room.visibility === 'public'
@@ -3995,6 +4017,7 @@
       window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
     },
     share: () => {
+      send({ t: 'share', channel: 'native' });
       const url = safeTableUrl();
       const text = S.room.visibility === 'public' ? `Join my table (code ${S.room.code})` : 'I will send you a private table invitation in the app.';
       navigator.share({ title: 'Tableverse', text, url }).catch(() => {});
