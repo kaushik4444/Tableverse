@@ -11,23 +11,26 @@
   const TONE = { timber: ['#4fae52', '#2a7a35'], clay: ['#ec8445', '#c45a29'], wool: ['#bde35f', '#92c23f'], grain: ['#f8cf55', '#e1a722'], stone: ['#b5bdc4', '#8a929a'], desert: ['#f2e5b6', '#decb8c'] };
   const SEAT = ['Blue', 'Red', 'Orange', 'Black'];
   const SEAT_FILL = ['#2f6fe4', '#e0382f', '#f08224', '#2b3445'];
+  const SEAT_DARK = ['#1d4ea8', '#9e1f19', '#b35a12', '#161b26'];
   const PIPS = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1 };
   const COSTS = { road: { timber: 1, clay: 1 }, settlement: { timber: 1, clay: 1, wool: 1, grain: 1 }, city: { grain: 2, stone: 3 } };
   const PHASE_LABEL = { setup: 'Placing', roll: 'Rolling', discard: 'Waiting', robber: 'Robber', main: 'Building' };
   const nameOf = (v, i) => (i === v.me ? 'You' : esc(v.players[i].name));
 
-  /* ---------- little pictures, all in a 1-unit box centred on 0,0 ---------- */
-  const pine = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -.5 L.2 -.18 H.1 L.26 .12 H.08 L.3 .38 H-.3 L-.08 .12 H-.26 L-.1 -.18 H-.2Z" fill="#1f7a34" stroke="#0e4220" stroke-width=".035" stroke-linejoin="round"/><rect x="-.05" y=".38" width=".1" height=".13" fill="#6d4c2f"/></g>`;
-  const brick = (x, y, w) => `<rect x="${x}" y="${y}" width="${w}" height=".17" rx=".025" fill="#f6b99a" stroke="#8a3512" stroke-width=".03"/>`;
+  /* ---------- little pictures, all in a 1-unit box centred on 0,0. Soft shapes, a light and a shadow, no hard outlines ---------- */
+  const shadowUnder = (w, y) => `<ellipse cx="0" cy="${y}" rx="${w}" ry=".035" fill="#0b2a14" opacity=".16"/>`;
+  const treeAt = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${shadowUnder(0.2, 0.44)}<rect x="-.045" y=".2" width=".09" height=".24" rx=".045" fill="#8a5d36"/><circle cx="0" cy="-.08" r=".25" fill="#2f8a3f"/><circle cx="-.14" cy=".06" r=".19" fill="#2f8a3f"/><circle cx=".14" cy=".06" r=".19" fill="#2c7f3b"/><circle cx="-.07" cy="-.17" r=".13" fill="#63b96a" opacity=".85"/></g>`;
+  const brickAt = (x, y, w) => `<rect x="${x}" y="${y}" width="${w}" height=".16" rx=".05" fill="#dd7448"/><rect x="${(x + .025).toFixed(3)}" y="${(y + .018).toFixed(3)}" width="${(w - .05).toFixed(3)}" height=".035" rx=".02" fill="#f5a77f" opacity=".75"/>`;
+  const cloudPuff = (x, y, r, c = '#fbfbf6') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
   const ICON = {
-    timber: () => pine(-0.2, 0, 0.8) + pine(0.24, 0.07, 0.62),
-    clay: () => [-0.3, -0.1, 0.1].map((y, r) => (r % 2 === 0
-      ? brick(-0.48, y, 0.3) + brick(-0.15, y, 0.3) + brick(0.18, y, 0.3)
-      : brick(-0.5, y, 0.14) + brick(-0.33, y, 0.3) + brick(0.0, y, 0.3) + brick(0.33, y, 0.17))).join(''),
-    wool: () => '<g stroke="#4b5563" stroke-width=".025"><circle cx="-.16" cy=".02" r=".14" fill="#fff"/><circle cx=".0" cy="-.06" r=".19" fill="#fff"/><circle cx=".15" cy=".03" r=".15" fill="#fff"/><circle cx="-.02" cy=".08" r=".16" fill="#fff"/></g><ellipse cx=".3" cy="-.02" rx=".085" ry=".11" fill="#374151"/><rect x="-.12" y=".18" width=".05" height=".15" rx=".02" fill="#374151"/><rect x=".08" y=".18" width=".05" height=".15" rx=".02" fill="#374151"/>',
-    grain: () => '<path d="M0 .46 V-.34" stroke="#8a5a12" stroke-width=".055" stroke-linecap="round"/>' + [-0.22, -0.1, 0.02, 0.14].map((y) => `<ellipse cx="-.1" cy="${y}" rx=".07" ry=".13" transform="rotate(-35 -.1 ${y})" fill="#b7791f" stroke="#7a4d0b" stroke-width=".02"/><ellipse cx=".1" cy="${y}" rx=".07" ry=".13" transform="rotate(35 .1 ${y})" fill="#b7791f" stroke="#7a4d0b" stroke-width=".02"/>`).join('') + '<ellipse cx="0" cy="-.38" rx=".065" ry=".13" fill="#b7791f" stroke="#7a4d0b" stroke-width=".02"/>',
-    stone: () => '<path d="M-.46 .3 L-.34 -.02 L-.08 -.14 L.14 .02 L.2 .3Z" fill="#e4e8eb" stroke="#5f6870" stroke-width=".035" stroke-linejoin="round"/><path d="M0 .3 L.1 .04 L.3 -.04 L.48 .3Z" fill="#cdd3d8" stroke="#5f6870" stroke-width=".035" stroke-linejoin="round"/><path d="M-.22 -.1 L-.06 -.34 L.14 -.22 L.12 -.04Z" fill="#f1f4f6" stroke="#5f6870" stroke-width=".035" stroke-linejoin="round"/>',
-    desert: () => '<g fill="#4f9a4a" stroke="#2b5e29" stroke-width=".03"><rect x="-.07" y="-.34" width=".14" height=".7" rx=".07"/><rect x="-.27" y="-.12" width=".22" height=".09" rx=".045"/><rect x="-.27" y="-.26" width=".09" height=".23" rx=".045"/><rect x=".05" y=".02" width=".22" height=".09" rx=".045"/><rect x=".18" y="-.12" width=".09" height=".23" rx=".045"/></g>',
+    timber: () => treeAt(-0.19, 0.05, 0.8) + treeAt(0.21, 0.12, 0.62),
+    clay: () => `<rect x="-.5" y="-.36" width="1" height=".7" rx=".08" fill="#f1e2d6" opacity=".35"/>` + [-0.28, -0.08, 0.12].map((y, r) => (r % 2 === 0
+      ? brickAt(-0.44, y, 0.29) + brickAt(-0.12, y, 0.29) + brickAt(0.2, y, 0.25)
+      : brickAt(-0.44, y, 0.13) + brickAt(-0.27, y, 0.29) + brickAt(0.06, y, 0.29) + brickAt(0.38, y, 0.07))).join(''),
+    wool: () => shadowUnder(0.3, 0.36) + cloudPuff(-0.17, 0.02, 0.15, '#e6e8df') + cloudPuff(0, -0.05, 0.2, '#e6e8df') + cloudPuff(0.16, 0.02, 0.15, '#e6e8df') + cloudPuff(-0.16, 0, 0.15) + cloudPuff(0, -0.08, 0.2) + cloudPuff(0.15, 0, 0.15) + cloudPuff(-0.02, 0.08, 0.16) + '<ellipse cx=".31" cy="-.02" rx=".1" ry=".12" fill="#4b5563"/><circle cx=".29" cy="-.06" r=".025" fill="#fff" opacity=".8"/><rect x="-.12" y=".2" width=".05" height=".14" rx=".025" fill="#4b5563"/><rect x=".08" y=".2" width=".05" height=".14" rx=".025" fill="#4b5563"/>',
+    grain: () => `<path d="M0 .46 V-.34" stroke="#b58528" stroke-width=".04" stroke-linecap="round"/>` + [-0.22, -0.1, 0.02, 0.14].map((y) => `<ellipse cx="-.11" cy="${y}" rx=".075" ry=".13" transform="rotate(-35 -.11 ${y})" fill="#f0c15a"/><ellipse cx=".11" cy="${y}" rx=".075" ry=".13" transform="rotate(35 .11 ${y})" fill="#f0c15a"/><ellipse cx="-.1" cy="${(y - .03).toFixed(3)}" rx=".025" ry=".07" transform="rotate(-35 -.1 ${y})" fill="#fbe39a" opacity=".8"/>`).join('') + '<ellipse cx="0" cy="-.38" rx=".068" ry=".135" fill="#f6cd6a"/><ellipse cx="-.02" cy="-.41" rx=".022" ry=".06" fill="#fdeaa8" opacity=".85"/>',
+    stone: () => shadowUnder(0.42, 0.33) + '<path d="M-.44 .3 C-.47 .08 -.3 -.07 -.12 -.04 C.02 -.1 .18 -.04 .2 .12 C.26 .24 .2 .3 .1 .3 Z" fill="#c4ccd3"/><path d="M-.3 .28 C-.3 .12 -.2 .02 -.08 .02 C.02 .02 .1 .1 .1 .28 Z" fill="#aab4bd" opacity=".55"/><ellipse cx="-.24" cy="-.0" rx=".1" ry=".045" fill="#eef2f5" opacity=".8"/><path d="M.02 .3 C.06 .12 .18 .02 .34 .04 C.46 .08 .5 .2 .48 .3 Z" fill="#a4aeb7"/><ellipse cx=".26" cy=".1" rx=".07" ry=".03" fill="#dbe2e7" opacity=".8"/>',
+    desert: () => `<ellipse cx="0" cy=".36" rx=".28" ry=".05" fill="#c9ae6a" opacity=".5"/><rect x="-.075" y="-.36" width=".15" height=".72" rx=".075" fill="#6fae6a"/><rect x="-.3" y="-.12" width=".24" height=".1" rx=".05" fill="#6fae6a"/><rect x="-.3" y="-.28" width=".1" height=".26" rx=".05" fill="#6fae6a"/><rect x=".06" y="-.02" width=".24" height=".1" rx=".05" fill="#6fae6a"/><rect x=".2" y="-.2" width=".1" height=".23" rx=".05" fill="#6fae6a"/><rect x="-.035" y="-.32" width=".05" height=".66" rx=".025" fill="#a7d49b" opacity=".6"/>`,
   };
   const iconAt = (res, x, y, s) => `<g transform="translate(${x.toFixed(3)} ${y.toFixed(3)}) scale(${s})" class="ri-icon">${ICON[res]()}</g>`;
   const miniIcon = (res, cls = '') => `<svg class="${cls}" viewBox="-.62 -.56 1.24 1.12" aria-hidden="true" focusable="false">${ICON[res]()}</svg>`;
@@ -157,11 +160,12 @@
     }).join('');
     const pieces = v.buildings.map((o, i) => {
       if (!o) return '';
-      const c = SEAT_FILL[o.seat];
+      const c = SEAT_FILL[o.seat], dark = SEAT_DARK[o.seat];
       const at = `translate(${B.verts[i].x.toFixed(3)} ${B.verts[i].y.toFixed(3)})`;
-      return o.city
-        ? `<g transform="${at}" class="ri-piece" filter="url(#ri-shadow)"><path d="M-.3 .2 V-.16 L-.15 -.3 L0 -.16 V-.04 H.3 V.2Z" fill="${c}" stroke="#0b1220" stroke-width=".045" stroke-linejoin="round"/><path d="M-.3 -.02 L-.15 -.16 L0 -.02" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".03"/><title>${SEAT[o.seat]} city</title></g>`
-        : `<g transform="${at}" class="ri-piece" filter="url(#ri-shadow)"><path d="M-.2 .17 V-.04 L0 -.24 L.2 -.04 V.17Z" fill="${c}" stroke="#0b1220" stroke-width=".045" stroke-linejoin="round"/><path d="M-.2 -.04 L0 -.24 L.2 -.04" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".03"/><title>${SEAT[o.seat]} settlement</title></g>`;
+      const body = o.city
+        ? `<path d="M-.3 .2 V-.04 H.3 V.2 Z" fill="${c}"/><path d="M-.3 -.04 V-.16 L-.15 -.28 L0 -.16 V-.04 Z" fill="${c}"/><path d="M-.3 -.04 V-.16 L-.15 -.28 L0 -.16 V-.04 Z" fill="${dark}" opacity=".25"/><rect x="-.11" y=".02" width=".06" height=".06" rx=".02" fill="${dark}" opacity=".55"/><rect x=".05" y=".02" width=".06" height=".06" rx=".02" fill="${dark}" opacity=".55"/>`
+        : `<path d="M-.2 .18 V-.02 H.2 V.18 Z" fill="${c}"/><path d="M-.25 -.01 L0 -.26 L.25 -.01 Z" fill="${dark}"/><rect x="-.05" y=".06" width=".1" height=".12" rx=".03" fill="${dark}" opacity=".5"/>`;
+      return `<g transform="${at}" class="ri-piece" filter="url(#ri-shadow)">${body}<title>${SEAT[o.seat]} ${o.city ? 'city' : 'settlement'}</title></g>`;
     }).join('');
     const isEdge = tgt.kind === 'setupRoad' || tgt.kind === 'buildRoad';
     const hits = tgt.kind && tgt.kind !== 'robber' ? tgt.list.map((i) => {
