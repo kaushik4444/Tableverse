@@ -50,6 +50,8 @@ const DEV_COST = { wool: 1, grain: 1, stone: 1 };
 const ARMY_MIN = 3;
 const ARMY_BONUS = 2;
 const TRADE_MAX = 5;
+// the bank holds 19 cards of each resource; cards paid out leave it, and cards paid back return to it
+const BANK_START = 19;
 const SQ3 = Math.sqrt(3);
 
 const fail = (error) => ({ ok: false, error });
@@ -186,6 +188,8 @@ function createGame(players, options, rng) {
     devPlayed: false, // one development card (not a victory card) per turn
     offer: null, // { seat, give, get }: the proposer gives `give` and gets `get`; any other player may accept it this turn
     freeRoads: 0,
+    bank: Object.fromEntries(RESOURCES.map((r) => [r, BANK_START])),
+    afterRobber: null, // where the turn resumes after the robber ('roll' after a knight played before the roll)
     robber: board.hexes.findIndex((h) => h.res === DESERT),
     phase: 'setup', // setup | roll | discard | robber | free | main | gameOver
     turn: SETUP_ORDER[0],
@@ -345,18 +349,42 @@ function victimsOf(g, seat, hex) {
   return [...out].sort((a, b) => a - b);
 }
 
+/**
+ * Cards for a roll, from the bank. When the bank cannot cover everyone owed one kind, nobody gets that kind,
+ * unless only one player is owed it: then they get what is left.
+ */
 function produce(g, roll) {
+  const owed = Object.fromEntries(RESOURCES.map((r) => [r, Array(SEATS).fill(0)]));
   g.board.hexes.forEach((h, i) => {
-    if (h.num !== roll || i === g.robber) return;
+    if (h.num !== roll || i === g.robber || h.res === DESERT) return;
     for (const v of h.verts) {
       const o = g.vertOwner[v];
-      if (o) g.hand[o.seat][h.res] += o.city ? 2 : 1;
+      if (o) owed[h.res][o.seat] += o.city ? 2 : 1;
     }
   });
+  for (const r of RESOURCES) {
+    const need = owed[r];
+    const sum = need.reduce((a, b) => a + b, 0);
+    if (!sum) continue;
+    const due = need.map((n, s) => (n > 0 ? s : -1)).filter((s) => s >= 0);
+    if (sum <= g.bank[r]) {
+      need.forEach((n, s) => { g.hand[s][r] += n; });
+      g.bank[r] -= sum;
+    } else if (due.length === 1 && g.bank[r] > 0) {
+      const s = due[0];
+      const n = Math.min(need[s], g.bank[r]);
+      g.hand[s][r] += n;
+      g.bank[r] -= n;
+    }
+  }
 }
 
+/** Cards paid out by a seat (building, buying) go back to the bank. */
 function pay(g, seat, cost) {
-  for (const r of RESOURCES) g.hand[seat][r] -= cost[r] || 0;
+  for (const r of RESOURCES) {
+    g.hand[seat][r] -= cost[r] || 0;
+    g.bank[r] += cost[r] || 0;
+  }
 }
 
 const canAfford = (g, seat, cost) => RESOURCES.every((r) => g.hand[seat][r] >= (cost[r] || 0));
@@ -390,7 +418,7 @@ function applySetup(g, seat, action) {
     // the second settlement brings one card from each land it touches
     if (g.step >= SEATS) {
       for (const h of g.board.verts[v].hexes.map((i) => g.board.hexes[i])) {
-        if (h.res !== DESERT) g.hand[seat][h.res]++;
+        if (h.res !== DESERT && g.bank[h.res] > 0) { g.hand[seat][h.res]++; g.bank[h.res]--; }
       }
     }
     note(g, seat, 'settle');
@@ -423,7 +451,7 @@ function applyDiscard(g, seat, action) {
     sum += n;
   }
   if (sum !== g.owed[seat]) return fail(`Discard exactly ${g.owed[seat]} cards`);
-  for (const r of RESOURCES) g.hand[seat][r] -= cards[r] || 0;
+  for (const r of RESOURCES) { g.hand[seat][r] -= cards[r] || 0; g.bank[r] += cards[r] || 0; }
   g.owed[seat] = 0;
   note(g, seat, 'discard', sum);
   if (g.owed.every((n) => n === 0)) g.phase = 'robber';
@@ -454,7 +482,8 @@ function applyRobber(g, seat, action, rng) {
     emit(g, 'robber', seat, { victim: null, hex });
   }
   note(g, seat, 'robber');
-  g.phase = 'main';
+  g.phase = g.afterRobber || 'main';
+  g.afterRobber = null;
   return { ok: true };
 }
 
@@ -527,6 +556,8 @@ function playDev(g, seat, action) {
   if (card === 'plenty') {
     const take = action.take;
     if (!Array.isArray(take) || take.length !== 2 || take.some((r) => !RESOURCES.includes(r))) return fail('Pick two cards from the bank');
+    const asked = take.reduce((m, r) => ({ ...m, [r]: (m[r] || 0) + 1 }), {});
+    if (Object.entries(asked).some(([r, n]) => g.bank[r] < n)) return fail('The bank does not have those cards');
   }
   if (card === 'monopoly' && !RESOURCES.includes(action.res)) return fail('Pick the card to take from everyone');
   g.devHand[seat][card]--;
@@ -537,13 +568,15 @@ function playDev(g, seat, action) {
     g.knights[seat]++;
     refreshArmy(g);
     note(g, seat, 'knight');
+    // a knight played before the roll is resolved first, and then the turn goes on to the roll
+    g.afterRobber = g.phase === 'roll' ? 'roll' : 'main';
     g.phase = 'robber';
   } else if (card === 'road') {
     note(g, seat, 'roadcard');
     g.freeRoads = Math.min(2, PIECES.road - countOf(g, seat).roads);
     g.phase = 'free';
   } else if (card === 'plenty') {
-    for (const r of action.take) g.hand[seat][r]++;
+    for (const r of action.take) { g.hand[seat][r]++; g.bank[r]--; }
     note(g, seat, 'plenty');
   } else {
     // monopoly: every other player hands over all of that card
@@ -622,8 +655,11 @@ function applyMain(g, seat, action) {
       if (!RESOURCES.includes(give) || !RESOURCES.includes(get) || give === get) return fail('Pick two different cards');
       const rate = bankRate(g, seat, give);
       if (g.hand[seat][give] < rate) return fail(`The bank takes ${rate} ${give} for one`);
+      if (g.bank[get] < 1) return fail(`The bank has no ${get} left`);
       g.hand[seat][give] -= rate;
+      g.bank[give] += rate;
       g.hand[seat][get]++;
+      g.bank[get]--;
       note(g, seat, 'trade');
       emit(g, 'trade', seat, { give, get });
       return { ok: true };
@@ -688,6 +724,8 @@ function applyAction(g, playerId, action, rng) {
     case 'free':
       return applyFree(g, seat, action);
     case 'roll': {
+      // a knight may be played before the roll; nothing else may
+      if (action.type === 'playDev' && action.card === 'knight') return playDev(g, seat, action);
       if (action.type !== 'roll') return fail('Roll the dice first');
       const d = [1 + Math.floor(rng() * 6), 1 + Math.floor(rng() * 6)];
       const sum = d[0] + d[1];
@@ -742,6 +780,7 @@ function viewFor(g, playerId) {
     myTurn,
     target: g.target,
     handLimit: g.handLimit,
+    bank: { ...g.bank },
     devLeft: g.deck.length,
     devPlayed: g.devPlayed,
     freeRoads: g.freeRoads,
@@ -798,6 +837,7 @@ function botAction(g, playerId, rng) {
       return { type: 'setupRoad', edge: edges[Math.floor(rng() * edges.length)] };
     }
     case 'roll':
+      if (!g.devPlayed && g.devHand[seat].knight) return { type: 'playDev', card: 'knight' };
       return { type: 'roll' };
     case 'free':
       return { type: 'buildRoad', edge: legalFor(g, seat).road[0] };
@@ -832,13 +872,14 @@ function botAction(g, playerId, rng) {
         const others = (r) => g.hand.reduce((n, h, o) => n + (o === seat ? 0 : h[r]), 0);
         const top = RESOURCES.reduce((b, r) => (others(r) > others(b) ? r : b), RESOURCES[0]);
         if (held.monopoly && others(top) > 0) return { type: 'playDev', card: 'monopoly', res: top };
-        if (held.plenty) return { type: 'playDev', card: 'plenty', take: [...RESOURCES].sort((a, b) => g.hand[seat][a] - g.hand[seat][b]).slice(0, 2) };
+        const inBank = RESOURCES.filter((r) => g.bank[r] > 0).sort((a, b) => g.hand[seat][a] - g.hand[seat][b]);
+        if (held.plenty && inBank.length >= 2) return { type: 'playDev', card: 'plenty', take: inBank.slice(0, 2) };
       }
       // short of cards for the next build: trade a card that is spare (beyond that build's cost) for one it lacks
       const want = [['city', COST.city, legal.city.length], ['settlement', COST.settlement, legal.settle.length], ['road', COST.road, legal.road.length]];
       for (const [, cost, possible] of want) {
         if (!possible) continue;
-        const lacks = RESOURCES.find((r) => g.hand[seat][r] < (cost[r] || 0));
+        const lacks = RESOURCES.find((r) => g.hand[seat][r] < (cost[r] || 0) && g.bank[r] > 0);
         if (!lacks) continue;
         const give = RESOURCES.filter((r) => (g.hand[seat][r] - (cost[r] || 0)) >= bankRate(g, seat, r))
           .sort((a, b) => g.hand[seat][b] - g.hand[seat][a])[0];
@@ -852,7 +893,7 @@ function botAction(g, playerId, rng) {
 }
 
 module.exports = {
-  SEATS, RESOURCES, DESERT, TARGET, PIECES, COST, PIPS, POINTS, HAND_LIMITS, DEV_DECK, DEV_COST, ARMY_MIN, ARMY_BONUS, TRADE_MAX,
+  SEATS, RESOURCES, DESERT, TARGET, PIECES, COST, PIPS, POINTS, HAND_LIMITS, DEV_DECK, DEV_COST, ARMY_MIN, ARMY_BONUS, TRADE_MAX, BANK_START, produce,
   createGame, applyAction, awaiting, botAction, viewFor, results,
   buildTopology, longestRoad, bankRate, vpOf, countOf, victimsOf, canSettle, roadLegal, settleLegal, legalFor, awaitingSeats,
 };

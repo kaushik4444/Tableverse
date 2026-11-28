@@ -139,6 +139,7 @@ function mainGame(seed = 4) {
   g.phase = 'main';
   g.turn = 0;
   g.hand = [zero(), zero(), zero(), zero()];
+  g.bank = Object.fromEntries(E.RESOURCES.map((r) => [r, E.BANK_START]));
   return g;
 }
 /** A rng that returns the values given, then 0.5 (dice and steals use it). */
@@ -321,6 +322,72 @@ test('bot-only games with every option and development cards finish with no reje
     games++;
   }
   assert.equal(games, 40);
+});
+
+test('the bank: when it cannot cover everyone owed a kind, nobody gets it; a lone player gets what is left', () => {
+  const g = mainGame();
+  const hex = g.board.hexes.findIndex((h) => h.res === 'wool' && h.num !== null);
+  const h = g.board.hexes[hex];
+  g.robber = g.board.hexes.findIndex((x) => x.res === E.DESERT);
+  g.vertOwner = g.board.verts.map(() => null);
+  g.vertOwner[h.verts[0]] = { seat: 1, city: false };
+  g.vertOwner[h.verts[1]] = { seat: 2, city: false };
+  g.bank.wool = 1;
+  E.produce(g, h.num);
+  assert.deepEqual([g.hand[1].wool, g.hand[2].wool, g.bank.wool], [0, 0, 1]);
+  g.bank.wool = 2;
+  E.produce(g, h.num);
+  assert.deepEqual([g.hand[1].wool, g.hand[2].wool, g.bank.wool], [1, 1, 0]);
+  g.vertOwner[h.verts[1]] = null;
+  g.bank.wool = 3;
+  g.hand[1].wool = 0;
+  E.produce(g, h.num);
+  assert.deepEqual([g.hand[1].wool, g.bank.wool], [1, 2]);
+});
+
+test('the bank: a trade needs a card in the bank; paying and discarding put cards back into it', () => {
+  const g = mainGame();
+  // seat 0 holds four wool (taken from the bank), and seat 1 holds all the grain the bank does not have
+  g.hand[0] = cards({ wool: 4 });
+  g.bank.wool -= 4;
+  g.hand[1] = cards({ grain: E.BANK_START });
+  g.bank.grain = 0;
+  assert.equal(E.applyAction(g, 'p0', { type: 'trade', give: 'wool', get: 'grain' }, rng(1)).ok, false);
+  g.hand[1].grain = 17;
+  g.bank.grain = 2;
+  assert.equal(E.applyAction(g, 'p0', { type: 'trade', give: 'wool', get: 'grain' }, rng(1)).ok, true);
+  assert.equal(g.bank.wool, E.BANK_START); // the four wool went back to the bank
+  assert.equal(g.bank.grain, 1);
+  const total = (k) => g.hand.reduce((n, h) => n + h[k], 0) + g.bank[k];
+  for (const k of E.RESOURCES) assert.equal(total(k), E.BANK_START);
+});
+
+test('a knight may be played before the roll; the turn then goes on to the roll', () => {
+  const g = setupDone(4);
+  g.phase = 'roll';
+  g.turn = 0;
+  g.hand = [zero(), zero(), zero(), zero()];
+  g.devHand[0] = devs({ knight: 1 });
+  assert.equal(E.applyAction(g, 'p0', { type: 'playDev', card: 'plenty', take: ['wool', 'wool'] }, rng(1)).ok, false);
+  assert.equal(E.applyAction(g, 'p0', { type: 'playDev', card: 'knight' }, rng(1)).ok, true);
+  assert.equal(g.phase, 'robber');
+  const move = E.viewFor(g, 'p0').legal.robber[0];
+  assert.equal(E.applyAction(g, 'p0', { type: 'robber', hex: move.hex, victim: move.victims[0] }, rng(1)).ok, true);
+  assert.equal(g.phase, 'roll');
+  assert.equal(E.applyAction(g, 'p0', { type: 'roll' }, rng(3)).ok, true);
+});
+
+test('bot-only games keep every resource accounted for (hands plus bank)', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const g = withOpts({ points: '10', handLimit: '6' }, seed);
+    const r = rng(seed * 13);
+    let steps = 0;
+    while (g.phase !== 'gameOver' && steps++ < 6000) {
+      for (const id of E.awaiting(g)) assert.equal(E.applyAction(g, id, E.botAction(g, id, r), r).ok, true);
+      for (const k of E.RESOURCES) assert.equal(g.hand.reduce((n, h) => n + h[k], 0) + g.bank[k], E.BANK_START);
+    }
+    assert.equal(g.phase, 'gameOver', `seed ${seed}`);
+  }
 });
 
 console.log(`${passed} Resource Isles engine tests passed${failed ? `, ${failed} FAILED` : ''}`);

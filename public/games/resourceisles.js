@@ -264,6 +264,7 @@
       return `<button class="ri-chip ${on ? 'on' : ''}" data-tr="${kind}:${r}" aria-pressed="${on}" style="--a:${TONE[r][0]};--b:${TONE[r][1]}" aria-label="${kind === 'give' ? `Give ${RES_NAME[r]}, ${v.rates[r]} for 1` : `Get ${RES_NAME[r]}`}">${miniIcon(r, 'ri-chip-art')}${kind === 'give' ? `<b>${v.rates[r]}:1</b><small>×${v.hand[r]}</small>` : `<small>${RES_NAME[r]}</small>`}</button>`;
     };
     return `<div class="ri-tray trade" role="group" aria-label="Trade with the bank">
+      <p class="hint">In the bank: ${RES.map((r) => `${v.bank[r]} ${RES_NAME[r]}`).join(' · ')}</p>
       <p class="ri-tray-h">Give <b>${rate}</b> ${RES_NAME[ui.trade.give]} for 1</p><div class="ri-chips">${RES.map((r) => chip('give', r)).join('')}</div>
       <p class="ri-tray-h">Get</p><div class="ri-chips">${RES.map((r) => chip('get', r)).join('')}</div>
       <button class="btn ri-go" data-ra="trade" ${can ? '' : 'disabled'}>Trade ${rate} ${RES_NAME[ui.trade.give]} for 1 ${RES_NAME[ui.trade.get]}</button>
@@ -345,7 +346,11 @@
 
   function dockHTML(v) {
     if (v.me < 0 || !v.myTurn || v.phase === 'gameOver') return '';
-    if (v.phase === 'roll') return `<div class="ri-acts one"><button class="ri-act primary" data-ra="roll">${glyph('dice')}<span>Roll the dice</span></button></div>`;
+    if (v.phase === 'roll') {
+      // a knight may be played before the roll
+      const knight = v.dev && v.dev.playable.knight > 0 && !v.devPlayed;
+      return `<div class="ri-acts ${knight ? '' : 'one'}"><button class="ri-act primary" data-ra="roll">${glyph('dice')}<span>Roll the dice</span></button>${knight ? `<button class="ri-act" data-ra="playDev" data-card="knight">${glyph('army')}<span>Play a knight</span></button>` : ''}</div>`;
+    }
     if (v.phase === 'discard') return discardHTML(v);
     if (v.phase === 'robber') return robberHTML(v);
     if (v.phase === 'free') return `<div class="ri-acts one"><p class="ri-tray-h">Place a free road on a glowing edge</p></div>`;
