@@ -225,9 +225,9 @@
   const hexAt = (cx, cy, fill) => `<polygon points="${hexPts(cx, cy)}" fill="${fill}" stroke="#fff8e7" stroke-width="2"/>`;
   const island = () => hexAt(120, 60, '#3f7d3a') + hexAt(154, 80, '#e9b949') + hexAt(120, 100, '#a7d26a') + hexAt(154, 120, '#9aa3ab');
   A.resourceisles = pick([
-    () => felt(island() + '<circle cx="120" cy="38" r="6" fill="#2563eb"/>' + T(160, 150, 'Settle on a corner of two lands', 10, '#fff')),
-    () => felt(island() + '<line x1="120" y1="38" x2="154" y2="58" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>' + T(160, 150, 'Roads join your settlements', 10, '#fff')),
-    () => felt(island() + '<rect x="148" y="70" width="12" height="12" rx="2" fill="#ea580c"/>' + T(160, 150, '🌾 Cities score two points', 10, '#fff')),
+    () => felt(island() + '<circle cx="120" cy="38" r="6" fill="#2563eb"/>' + T(160, 150, 'Settle on a corner of two lands', 10, '#fff'), 170),
+    () => felt(island() + '<line x1="120" y1="38" x2="154" y2="58" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>' + T(160, 150, 'Roads join your settlements', 10, '#fff'), 170),
+    () => felt(island() + '<rect x="148" y="70" width="12" height="12" rx="2" fill="#ea580c"/>' + T(160, 150, '🌾 Cities score two points', 10, '#fff'), 170),
   ]);
 
   A.gofish = pick([

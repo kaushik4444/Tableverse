@@ -16,7 +16,7 @@ module.exports = {
   tagline: 'Settle an archipelago, gather what the dice bring, build roads and cities, and be first to the points.',
   rules: [
     'Four players, each with a colour. Settle the island in turn: two settlements and two roads each. The second settlement brings a card from each land it touches.',
-    'On your turn roll two dice. Every land showing the number gives a card to each settlement and city on it (a city gives two). A roll of 7 moves the robber.',
+    'On your turn roll two dice. Every land showing the number gives a card to each settlement and city on it (a city gives two), except a land the robber sits on. A roll of 7 moves the robber.',
     'A 7: anyone holding more than seven cards discards half. Then move the robber to another land and take a card from a player with a building there.',
     'Build with cards: a road costs timber and clay, a settlement timber, clay, wool and grain, a city two grain and three stone. A road must join your own roads or settlements, and settlements must be two corners apart.',
     'Trade with the bank: four cards for one, or three for one (or two for one of a kind) with a harbour your settlement touches.',

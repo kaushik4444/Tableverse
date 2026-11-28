@@ -586,7 +586,12 @@ function viewFor(g, playerId) {
 
 /** Points that the table computes for each seat (public, so the result is the same for everyone). */
 function results(g) {
-  return g.players.map((_, i) => ({ score: vpOf(g, i), winner: g.winner === i }));
+  const vp = g.players.map((_, i) => vpOf(g, i));
+  // place 1 is the declared winner (a longest-road hand-over can lift a rival to the target during another seat's build);
+  // the other seats rank by points below the winner, and ties share a place
+  const base = g.winner === null ? 1 : 2;
+  const ahead = (i) => vp.filter((v, j) => j !== i && j !== g.winner && v > vp[i]).length;
+  return g.players.map((_, i) => ({ score: vp[i], winner: g.winner === i, place: g.winner === i ? 1 : base + ahead(i) }));
 }
 
 /** The move a bot would make now. Always a legal move for the phase: the turn can always end. */

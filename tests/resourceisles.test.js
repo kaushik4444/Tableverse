@@ -69,10 +69,13 @@ test('a bot-only game finishes with no rejected moves (short and classic)', () =
         assert.equal(r.ok, true, `seed ${seed}: ${r.error}`);
       }
     }
-    if (g.phase === 'gameOver') {
+    assert.equal(g.phase, 'gameOver', `seed ${seed} did not finish within the iteration limit`);
+    {
       const res = E.results(g);
       assert.equal(res.length, 4);
       if (g.winner !== null) assert.ok(E.vpOf(g, g.winner) >= g.target, 'the winner reached the target');
+      if (g.winner !== null) assert.equal(res[g.winner].place, 1, 'the declared winner is place 1');
+      assert.ok(res.every((r) => Number.isInteger(r.place) && r.place >= 1 && r.place <= 4), 'every seat has a place');
     }
   }
 });

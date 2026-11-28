@@ -222,7 +222,9 @@
   }
 
   function discardHTML(v) {
-    if (ui.owedKey !== v.owed) { ui.cards = Object.fromEntries(RES.map((r) => [r, 0])); ui.owedKey = v.owed; }
+    // a new discard (a different owed total or hand) starts with nothing selected; a re-render of the same discard keeps the picks
+    const discardKey = `${v.owed}|${RES.map((r) => v.hand[r]).join(',')}`;
+    if (ui.owedKey !== discardKey) { ui.cards = Object.fromEntries(RES.map((r) => [r, 0])); ui.owedKey = discardKey; }
     const sum = RES.reduce((n, r) => n + ui.cards[r], 0);
     const rows = RES.filter((r) => v.hand[r] > 0).map((r) => `<span class="ri-step"><span class="ri-step-name">${miniIcon(r, 'ri-chip-art')}${RES_NAME[r]} <b>${ui.cards[r]}</b>/${v.hand[r]}</span>
       <button class="btn ghost small" data-dc="${r}:-1" ${ui.cards[r] ? '' : 'disabled'} aria-label="Put back one ${RES_NAME[r]}">−</button>
@@ -304,7 +306,7 @@
     if (!v.myTurn || v.phase !== 'main') { ui.mode = null; ui.tray = null; }
     if (v.phase !== 'robber') ui.victim = null;
     const active = root.ownerDocument.activeElement;
-    const focusKey = active && root.contains(active) && active.getAttribute ? (active.getAttribute('data-ra') || active.getAttribute('data-mode') || active.getAttribute('data-tr') || null) : null;
+    const focusKey = active && root.contains(active) && active.getAttribute ? (active.getAttribute('data-ra') || active.getAttribute('data-mode') || active.getAttribute('data-tr') || active.getAttribute('data-dc') || null) : null;
     root.innerHTML = `<div class="wz ri" data-game="resourceisles">
       <div class="wz-top"><div class="wz-round"><b>Resource Isles</b><span class="label"> · first to ${v.target}</span></div>
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-ri="rules">Rules</button>', 'ri')}</div>
@@ -318,8 +320,13 @@
     root.onchange = onChange;
     root.onkeydown = onKey;
     if (focusKey) {
-      const again = root.querySelector(`[data-ra="${focusKey}"],[data-mode="${focusKey}"],[data-tr="${focusKey}"]`);
+      const again = root.querySelector(`[data-ra="${focusKey}"],[data-mode="${focusKey}"],[data-tr="${focusKey}"],[data-dc="${focusKey}"]`);
       if (again && !again.disabled) again.focus({ preventScroll: true });
+      else if (active.hasAttribute && active.hasAttribute('data-dc')) {
+        // the adjusted discard button is now disabled (zero, or the owed total or hand limit): keep keyboard focus on an enabled one
+        const other = root.querySelector('[data-dc]:not([disabled])');
+        if (other) other.focus({ preventScroll: true });
+      }
     }
   }
 
