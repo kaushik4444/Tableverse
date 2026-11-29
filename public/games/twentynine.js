@@ -275,12 +275,14 @@
       </div>
       ${scoreStrip(v)}
       ${tableHTML(v, ctx)}
-      <div class="wz-status ${v.myTurn ? 'mine' : ''}"><div class="t29-mini-trump">${miniTrumpHTML(v)}</div><span>${statusText(v)}</span>
-        ${v.canReveal ? '<button class="btn small" data-t9="reveal">Show trump</button>' : ''}
-        ${v.canDeclareMarriage ? `<button class="btn small" data-t9="marriage">${v.options.marriageBid ? 'Declare K–Q (changes bid)' : 'Declare K–Q (+4)'}</button>` : ''}
-        ${canPlay ? '<button class="btn small" data-t9="play">Play</button>' : ''}</div>
-      ${controlsHTML(v)}
-      <div class="hand"><div class="hand-in">${handHTML(v, z)}</div></div>
+      <div class="wz-side">
+        <div class="wz-status ${v.myTurn ? 'mine' : ''}"><div class="t29-mini-trump">${miniTrumpHTML(v)}</div><span>${statusText(v)}</span>
+          ${v.canReveal ? '<button class="btn small" data-t9="reveal">Show trump</button>' : ''}
+          ${v.canDeclareMarriage ? `<button class="btn small" data-t9="marriage">${v.options.marriageBid ? 'Declare K–Q (changes bid)' : 'Declare K–Q (+4)'}</button>` : ''}
+          ${canPlay ? '<button class="btn small" data-t9="play">Play</button>' : ''}</div>
+        ${controlsHTML(v)}
+        <div class="hand"><div class="hand-in">${handHTML(v, z)}</div></div>
+      </div>
       ${overlayHTML(v)}
     </div>`;
     const h2 = root.querySelector('.hand');

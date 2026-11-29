@@ -81,3 +81,10 @@
   .sl .sl-pname small { display: none; }
   .sl .sl-panel .sl-roll { grid-column: auto; }
 }
+
+/* A short landscape phone: the board keeps the height of the screen and the roll bar and players sit beside it, not under it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .sl .sl-layout { grid-template-columns: minmax(0, 1fr) minmax(230px, 300px); gap: 10px; }
+  .sl .sl-board-wrap { max-width: min(100%, calc(100dvh - 96px)); }
+  .sl .sl-players { grid-template-columns: minmax(0, 1fr); }
+}
