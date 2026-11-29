@@ -1242,7 +1242,11 @@ function start(opts = {}) {
     if (!g || room.status !== 'playing' || g.isOver()) return;
     // a game that paces its bots by seat (Sudoku) learns which seats are bots now, so a seat that a person left is paced too
     if (typeof g.syncBots === 'function') g.syncBots(room.members.filter((m) => m.bot).map((m) => m.id));
-    if (!humans(room).some(isConnected)) return; // nobody watching: pause
+    if (!humans(room).some(isConnected)) { // nobody watching: pause (a clock-based game stops its clock too)
+      if (typeof g.pauseClock === 'function') g.pauseClock(Date.now());
+      return;
+    }
+    if (typeof g.resumeClock === 'function') g.resumeClock(Date.now()); // someone is back: the time away is not counted
     // Ready-up: the first round, and each round boundary (the game waits only for its "continue"), wait until everybody has pressed Ready.
     const boundaryAuto = typeof g.autoAction === 'function' ? g.autoAction() : null;
     const boundary = !!boundaryAuto && boundaryAuto.type === 'continue';

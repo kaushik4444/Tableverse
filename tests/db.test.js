@@ -86,3 +86,18 @@ run().catch((err) => {
   console.error(err);
   process.exit(1);
 });
+
+(async () => {
+  const dbPlayers = require('../db/players');
+  const created = await dbPlayers.createAnonymousPlayer({ displayName: 'PromoteGuard' });
+  const before = { ...created.player };
+  const was = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  try {
+    assert.equal(dbPlayers.memoryPromoteToAccount(created.player.id, 'Promoted'), false, 'production never promotes a memory account');
+  } finally { process.env.NODE_ENV = was; }
+  const now = await dbPlayers.authenticateToken(created.rawToken);
+  assert.equal(now.is_anonymous, before.is_anonymous, 'the refused call leaves the row unchanged');
+  assert.equal(now.username, before.username);
+  console.log('  ok  production refuses to promote a memory account, and the row is unchanged');
+})();
