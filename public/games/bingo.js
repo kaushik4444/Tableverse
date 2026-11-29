@@ -7,7 +7,7 @@
   const { esc, pt } = window.CardTable;
   const LETTERS = ['B', 'I', 'N', 'G', 'O'];
   const PATTERN = { line: 'a full line across, down or diagonal', full: 'every square of the card' };
-  const ui = { ctx: null, latest: null, seq: null, feeds: new Map(), called: null, over: false, prevSq: new Map() };
+  const ui = { ctx: null, latest: null, seq: null, feeds: new Map(), called: null, over: false, prevSq: new Map(), roll: null };
 
   const letterOf = (n) => LETTERS[Math.floor((n - 1) / 15)];
   const nameOf = (v, i) => (i === v.me ? 'You' : (v.players[i] ? esc(v.players[i].name) : 'Someone'));
@@ -57,12 +57,29 @@
     });
   }
 
-  /** The last number called, in the middle of the table, with how many are still to come (like the Go Fish stock). */
+  const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  /** How long one ball takes to roll in, rest in the middle and roll out: just under the gap between calls (at most 4.2 s). */
+  const rollMs = (v) => Math.max(1400, Math.min(4200, ((v.options && v.options.speed && SPEED_MS[v.options.speed]) || 3500) - 150));
+  const SPEED_MS = { slow: 5000, normal: 3500, quick: 2200 };
+
+  /** The number just called: a ball rolls in from the left, rests in the middle, then rolls out to the right before the next one.
+   *  A re-render while it is rolling carries on from where it is (a negative delay), instead of starting again. With reduced
+   *  motion the ball simply sits in the middle until the next call. There is no count of numbers left: that only confused. */
   function callHTML(v) {
-    const ball = v.lastCall
-      ? `<span class="bg-ball" aria-label="Last number called: ${letterOf(v.lastCall)} ${v.lastCall}"><small>${letterOf(v.lastCall)}</small>${v.lastCall}</span>`
-      : '<span class="bg-ball slot" aria-label="No number called yet"></span>';
-    return `<section class="bg-call"><div class="bg-pile">${ball}</div><div class="bg-count"><b>${v.toGo}</b><small>still to call</small></div></section>`;
+    const r = ui.roll;
+    const ms = rollMs(v);
+    const age = r ? Date.now() - r.start : Infinity;
+    // only a call this view has seen is shown: a player who joins mid-game gets no ball until the next call
+    const seen = Boolean(r && v.lastCall === r.n);
+    const still = reduced() && seen;
+    const live = seen && age < ms;
+    let ball = '';
+    if (live || still) {
+      const n = r.n;
+      const style = still ? '' : ` style="animation-duration:${ms}ms;animation-delay:-${Math.round(age)}ms"`;
+      ball = `<span class="bg-ball roll" role="img"${style} aria-label="Last number called: ${letterOf(n)} ${n}"><small>${letterOf(n)}</small>${n}</span>`;
+    }
+    return `<section class="bg-call" aria-label="Number caller"><div class="bg-track"><span class="bg-slot" aria-hidden="true"></span>${ball}</div></section>`;
   }
 
   /** Each player's matrix: 25 squares, blank until marked, then filled. Positions only: no numbers are shown to anyone but the card's owner. */
@@ -89,7 +106,7 @@
   }
 
 
-  /** Your card: the header letters, then the squares. A called number you have not marked is tappable (unless Mark for me is on). */
+  /** Your card: the header letters, then the squares. Tap a number to mark it once it has been called (unless Mark for me is on); the card does not show which are called. */
   function cardHTML(v) {
     const manual = !v.options.autoMark;
     const head = LETTERS.map((l) => `<span class="bg-h" aria-hidden="true">${l}</span>`).join('');
@@ -99,10 +116,10 @@
     const near = new Set(me ? me.near || [] : []);
     const squares = v.card.map((c, k) => {
       if (c.free) return `<span class="bg-sq free on${full.has(k) ? ' line' : ''}" aria-label="Free square">★</span>`;
-      const called = v.called.includes(c.n);
-      const tappable = manual && called && !c.marked && v.phase === 'playing';
-      const cls = `bg-sq${called ? ' called' : ''}${c.marked ? ' on' : ''}${full.has(k) ? ' line' : ''}${near.has(k) && !c.marked ? ' near' : ''}${tappable ? ' ready' : ''}`;
-      if (tappable) return `<button type="button" class="${cls}" data-bg="mark" data-n="${c.n}" aria-label="${c.n}, tap to mark">${c.n}</button>`;
+      // the card never shows which numbers have been called: keeping track and marking them is the player's job
+      const tappable = manual && !c.marked && v.phase === 'playing';
+      const cls = `bg-sq${c.marked ? ' on' : ''}${full.has(k) ? ' line' : ''}${near.has(k) && !c.marked ? ' near' : ''}`;
+      if (tappable) return `<button type="button" class="${cls}" data-bg="mark" data-n="${c.n}" aria-label="${c.n}, tap to mark it">${c.n}</button>`;
       return `<span class="${cls}" aria-label="${c.n}${c.marked ? ', marked' : ''}">${c.n}</span>`;
     }).join('');
     return `<div class="bg-head">${head}</div><div class="bg-card">${squares}</div>`;
@@ -171,6 +188,7 @@
       const said = `${letterOf(v.lastCall)} ${v.lastCall} called${urgent ? `. ${guidance(v)}` : ''}`;
       setTimeout(() => window.CardTable.announceStatus(said), 0);
     }
+    if (v.called.length > ui.called && v.lastCall) ui.roll = { n: v.lastCall, start: Date.now() };
     ui.called = v.called.length;
     ui.over = over;
   }
