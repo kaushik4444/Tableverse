@@ -64,20 +64,20 @@
 @media (prefers-reduced-motion: reduce) { .sb .sb-hull.sunk .flame, .sb .sb-hull.sunk .smoke { animation: none; } }
 .sb .sb-hull.picked svg { filter: sepia(.45) saturate(1.6) brightness(1.15) drop-shadow(0 2px 1.5px rgba(0, 0, 0, .35)); }
 /* while the battle is on, my fleet is a small sea that stays in view under the attack sea (beside it on a wide screen): no switching */
-.sb[data-placing="0"] .sb-board.mine .sb-grid { width: min(42vw, 160px); gap: 1px; padding: 2px; border-radius: 6px; }
-.sb[data-placing="0"] .sb-board.mine .sb-cell { border-radius: 1px; }
-.sb[data-placing="0"] .sb-board.mine .sb-hull { margin: 1px; }
-.sb[data-placing="0"] .sb-board.mine .sb-cell.hit::after, .sb[data-placing="0"] .sb-board.mine .sb-cell.sunk::after, .sb[data-placing="0"] .sb-board.mine .sb-cell.miss::after, .sb[data-placing="0"] .sb-board.mine .sb-cell.fresh::before { font-size: 9px; }
+.sb .sb-board.mine .sb-grid { width: min(42vw, 160px); gap: 1px; padding: 2px; border-radius: 6px; }
+.sb .sb-board.mine .sb-cell { border-radius: 1px; }
+.sb .sb-board.mine .sb-hull { margin: 1px; }
+.sb .sb-board.mine .sb-cell.hit::after, .sb .sb-board.mine .sb-cell.sunk::after, .sb .sb-board.mine .sb-cell.miss::after, .sb .sb-board.mine .sb-cell.fresh::before { font-size: 9px; }
 /* placing: the ship chooser and the placement buttons */
 .sb .sb-controls .btn:disabled { opacity: .45; }
 @media (min-width: 700px) {
   .sb .sb-boards { flex-direction: row; justify-content: center; align-items: flex-start; gap: 28px; }
   .sb .sb-grid { width: min(38vw, 320px); }
-  .sb[data-placing="0"] .sb-board.mine .sb-grid { width: min(20vw, 190px); }
+  .sb .sb-board.mine .sb-grid { width: min(20vw, 190px); }
 }
 @media (max-height: 700px) {
   .sb .sb-grid { width: min(70vw, 250px); }
-  .sb[data-placing="0"] .sb-board.mine .sb-grid { width: min(34vw, 120px); }
+  .sb .sb-board.mine .sb-grid { width: min(34vw, 120px); }
   /* placing on a short phone: the chooser, controls and status need the room, so the sea is smaller (CI fonts run taller).
      Below about 400 px of height the page scrolls to reach the controls. */
   .sb[data-placing="1"] .sb-grid { width: min(84vw, 340px, max(36vh, 220px)); }
