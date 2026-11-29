@@ -13,7 +13,7 @@ const ui = window.TVHomeUI({
   pendingSocial: () => 0,
 });
 const html = ui.comingSoonHTML();
-const buildOrder = ['Cup Pong', 'Resource Isles — 4 players'];
+const buildOrder = ['Cup Pong', 'Resource Isles'];
 const additional = ['Secret Clues', 'Place Animal Thing', 'Pool', 'Bowling'];
 assert.equal((html.match(/class="soon-card[ "]/g) || []).length, 6);
 assert.ok(!html.includes('Falling Blocks'), 'Falling Blocks has shipped and is not coming soon');

@@ -146,7 +146,7 @@ let incomingReq = []; let incomingInv = []; let outgoing = []; let friendList = 
     for (const n of ['Bingo', 'Sea Battle', 'Falling Blocks']) assert.ok(!soon.includes(n), `${n} has shipped and is not coming soon`);
     assert.equal(await page.$('.soon-card button'), null, 'coming-soon cards are not playable');
     assert.equal(await page.locator('.soon-card').count(), 6, 'only the six planned games are listed (the shipped games are playable now)');
-    assert.deepEqual(await page.locator('.soon-card b').allTextContents(), ['Cup Pong', 'Resource Isles — 4 players', 'Secret Clues', 'Place Animal Thing', 'Pool', 'Bowling'], 'the rendered titles are exactly the six planned games');
+    assert.deepEqual(await page.locator('.soon-card b').allTextContents(), ['Cup Pong', 'Resource Isles', 'Secret Clues', 'Place Animal Thing', 'Pool', 'Bowling'], 'the rendered titles are exactly the six planned games');
     await page.click('.friends-strip [data-act="openFriendsPage"]');
     await page.waitForSelector('#friends-panel');
     assert.equal(new URL(page.url()).hash, '#friends');
