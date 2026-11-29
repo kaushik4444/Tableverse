@@ -119,7 +119,9 @@
     if (!e || e.seq === ui.seq) return;
     ui.seq = e.seq;
     // somebody's block locked: show it falling from the top (your own drop already started its fall when you tapped Drop)
-    if (e.type === 'lock' && e.kind && Number.isInteger(e.y) && !(e.by === v.me && ui.fall && ui.fall.mine) && ui.prev && ui.prev[e.by]) {
+    const ownAck = e.type === 'lock' && e.by === v.me && (ui.ownDrops || 0) > 0;
+    if (ownAck) ui.ownDrops -= 1;
+    if (e.type === 'lock' && e.kind && Number.isInteger(e.y) && !ownAck && !(e.by === v.me && ui.fall && ui.fall.mine) && ui.prev && ui.prev[e.by]) {
       startFall({ i: e.by, kind: e.kind, rot: e.rot, x: e.x, yEnd: e.y, hold: ui.prev[e.by] });
     }
     if (!snd) return;
@@ -187,7 +189,9 @@
     ui.fallTimer = null;
     const had = ui.fall;
     ui.fall = null;
-    if (redraw && had && ui.root && ui.v) render(ui.root, ui.v, ui.ctx);
+    // a player who left during the fall may be on another screen now: only redraw while this game is still on the page
+    const still = ui.root && ui.root.isConnected && ui.root.querySelector('[data-game="fallingblocks"]');
+    if (redraw && had && still && ui.v) render(ui.root, ui.v, ui.ctx);
   }
 
   /** Moves the piece to column x and turn r if it fits there. */
@@ -224,6 +228,8 @@
         // one drop per view: a second activation before the next view is ignored, and the drop names the piece shown
         if (v && ui.dropFor !== v && landingY(v.boards[v.me], v.shapes[v.current][ui.rot], ui.x, v) >= 0) {
           ui.dropFor = v;
+          // this drop's lock acknowledgment is owed: it must not replay the fall, even if the local fall has already finished
+          ui.ownDrops = (ui.ownDrops || 0) + 1;
           // the fall starts at once, so a slow connection does not make the drop feel stuck; the server's answer then redraws
           startFall({ i: v.me, kind: v.current, rot: ui.rot, x: ui.x, yEnd: landingY(v.boards[v.me], v.shapes[v.current][ui.rot], ui.x, v), hold: v.boards[v.me], mine: true });
           ctx.act({ type: 'drop', piece: v.players[v.me].pieces, x: ui.x, rot: ui.rot });
