@@ -67,6 +67,7 @@ function createGame(players, options, rng = Math.random) {
     marks: players.map(() => new Set()), // called numbers each player has marked
     deck: shuffled(rng, 1, 75),
     called: [], // in call order
+    lastCallAt: null, // server time (ms) of the latest call, so every player's ball rolls from the same moment
     phase: 'playing', // playing | gameOver
     winners: [],
     event: null, // the latest event: { type: 'call', n, seq } or { type: 'over', winners, by, calls, seq }
@@ -106,9 +107,10 @@ function callNext(g) {
   }
   const n = g.deck.pop();
   g.called.push(n);
+  g.lastCallAt = Date.now();
   g.seq++;
   g.event = { type: 'call', n, seq: g.seq };
-  say(g, 'Table', `${letterOf(n)}${n} called`, 'call');
+  say(g, 'Table', 'A number was called', 'call'); // the log never names the number: nobody can read the calls so far back from it
   g.players.forEach((p, i) => {
     if ((p.bot || g.options.autoMark) && g.cards[i].includes(n)) g.marks[i].add(n);
   });
@@ -211,6 +213,7 @@ function viewFor(g, playerId) {
     card: me >= 0 ? g.cards[me].map((n, k) => ({ n, free: k === FREE, marked: isMarked(g, me, k) })) : [],
     called: g.called.slice(),
     lastCall: g.called.length ? g.called[g.called.length - 1] : null,
+    lastCallAt: g.lastCallAt,
     lastLetter: g.called.length ? letterOf(g.called[g.called.length - 1]) : null,
     toGo: g.deck.length,
     canClaim: !over && me >= 0 && hasBingo(g, me),

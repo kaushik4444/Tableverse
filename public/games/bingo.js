@@ -62,24 +62,35 @@
   const rollMs = (v) => Math.max(1400, Math.min(4200, ((v.options && v.options.speed && SPEED_MS[v.options.speed]) || 3500) - 150));
   const SPEED_MS = { slow: 5000, normal: 3500, quick: 2200 };
 
-  /** The number just called: a ball rolls in from the left, rests in the middle, then rolls out to the right before the next one.
-   *  A re-render while it is rolling carries on from where it is (a negative delay), instead of starting again. With reduced
-   *  motion the ball simply sits in the middle until the next call. There is no count of numbers left: that only confused. */
+  /** Two dotted places on top: the previous call (left) and the call now (right). Each new call rolls in from the right, into the
+   *  call-now place, and at the same time the call that was there rolls one place left, and the one that was on the left fades
+   *  out. The call now then holds in its place until the next call. A re-render during the roll
+   *  carries on from where it is (a negative delay), instead of starting again. With reduced motion the balls simply sit in place.
+   *  Only a call this view has seen is shown: a player who joins mid-game sees no ball until the next call. */
   function callHTML(v) {
     const r = ui.roll;
     const ms = rollMs(v);
     const age = r ? Date.now() - r.start : Infinity;
-    // only a call this view has seen is shown: a player who joins mid-game gets no ball until the next call
     const seen = Boolean(r && v.lastCall === r.n);
-    const still = reduced() && seen;
-    const live = seen && age < ms;
-    let ball = '';
-    if (live || still) {
-      const n = r.n;
-      const style = still ? '' : ` style="animation-duration:${ms}ms;animation-delay:-${Math.round(age)}ms"`;
-      ball = `<span class="bg-ball roll" role="img"${style} aria-label="Last number called: ${letterOf(n)} ${n}"><small>${letterOf(n)}</small>${n}</span>`;
+    const rolling = seen && !reduced() && age < ms;
+    const n = v.called.length;
+    const before = seen && n >= 2 ? v.called[n - 2] : null; // the call before this one
+    const earlier = seen && n >= 3 ? v.called[n - 3] : null; // the call before that, fading out during the roll
+    // the fading-out duplicate is hidden from screen readers; the previous call itself stays readable
+    const ball = (k, cls, label, style = '') => `<span class="bg-ball ${cls}"${style}${cls === 'out' ? ' aria-hidden="true"' : ''} role="img" aria-label="${label}: ${letterOf(k)} ${k}"><small>${letterOf(k)}</small>${k}</span>`;
+    const timing = (delay) => ` style="animation-duration:${ms}ms;animation-delay:-${Math.round(Math.min(delay, ms))}ms"`;
+    let left = '';
+    let mid = '';
+    if (seen) mid = ball(r.n, 'roll', 'Last number called', reduced() ? '' : timing(age));
+    if (rolling) {
+      if (earlier !== null) left += ball(earlier, 'out', 'Previous number', timing(age));
+      if (before !== null) left += ball(before, 'shift', 'Previous number', timing(age));
+    } else if (seen && before !== null) {
+      left = ball(before, 'prev', 'Previous number');
     }
-    return `<section class="bg-call" aria-label="Number caller"><div class="bg-track"><span class="bg-slot" aria-hidden="true"></span>${ball}</div></section>`;
+    return `<section class="bg-call" aria-label="Number caller"><div class="bg-track">`
+      + `<span class="bg-slot bg-prev">${left}</span>`
+      + `<span class="bg-slot bg-cur">${mid}</span></div></section>`;
   }
 
   /** Each player's matrix: 25 squares, blank until marked, then filled. Positions only: no numbers are shown to anyone but the card's owner. */
@@ -106,6 +117,9 @@
   }
 
 
+  /** While the table waits for everybody to press Ready, nothing on the card or the Bingo button is active. */
+  const gated = () => Boolean(ui.ctx && ui.ctx.gate);
+
   /** Your card: the header letters, then the squares. Tap a number to mark it once it has been called (unless Mark for me is on); the card does not show which are called. */
   function cardHTML(v) {
     const manual = !v.options.autoMark;
@@ -117,7 +131,7 @@
     const squares = v.card.map((c, k) => {
       if (c.free) return `<span class="bg-sq free on${full.has(k) ? ' line' : ''}" aria-label="Free square">★</span>`;
       // the card never shows which numbers have been called: keeping track and marking them is the player's job
-      const tappable = manual && !c.marked && v.phase === 'playing';
+      const tappable = manual && !c.marked && v.phase === 'playing' && !gated();
       const cls = `bg-sq${c.marked ? ' on' : ''}${full.has(k) ? ' line' : ''}${near.has(k) && !c.marked ? ' near' : ''}`;
       if (tappable) return `<button type="button" class="${cls}" data-bg="mark" data-n="${c.n}" aria-label="${c.n}, tap to mark it">${c.n}</button>`;
       return `<span class="${cls}" aria-label="${c.n}${c.marked ? ', marked' : ''}">${c.n}</span>`;
@@ -132,23 +146,9 @@
     // the button comes straight after the header so it is in view on a phone, above the card
     return `<div class="bg-ask panel">
       <div class="bg-row"><span class="label">Your card</span><span class="hint">${hint}</span></div>
-      <button class="btn big" data-bg="claim" ${v.canClaim ? '' : 'disabled'}>Bingo!</button>
+      <button class="btn big" data-bg="claim" ${v.canClaim && !gated() ? '' : 'disabled'}>Bingo!</button>
       ${cardHTML(v)}
     </div>`;
-  }
-
-  /** Every number called so far, one row per letter, so the board reads like a bingo caller's sheet. */
-  function boardHTML(v) {
-    const called = new Set(v.called);
-    const rows = LETTERS.map((l, r) => {
-      const cells = Array.from({ length: 15 }, (_, k) => {
-        const n = 15 * r + k + 1;
-        return `<span class="bg-n${called.has(n) ? ' on' : ''}${n === v.lastCall ? ' last' : ''}">${n}</span>`;
-      }).join('');
-      return `<div class="bg-line"><b aria-hidden="true">${l}</b>${cells}</div>`;
-    }).join('');
-    return `<section class="panel bg-board" aria-label="Numbers called">
-      <div class="bg-row"><span class="label">Called so far</span><span class="hint">${v.called.length} of 75</span></div>${rows}</section>`;
   }
 
   function overlayHTML(v) {
@@ -172,7 +172,7 @@
   }
 
   /** A chime for each new number, and win or lose when the game ends. The first render plays nothing (no replay on reconnect). */
-  function react(v) {
+  function react(v, ctx) {
     const snd = window.CardTable.sound;
     const over = v.phase === 'gameOver';
     if (ui.called === null) { ui.called = v.called.length; ui.over = over; return; }
@@ -188,16 +188,25 @@
       const said = `${letterOf(v.lastCall)} ${v.lastCall} called${urgent ? `. ${guidance(v)}` : ''}`;
       setTimeout(() => window.CardTable.announceStatus(said), 0);
     }
-    if (v.called.length > ui.called && v.lastCall) ui.roll = { n: v.lastCall, start: Date.now() };
+    if (v.called.length > ui.called && v.lastCall) ui.roll = { n: v.lastCall, start: rollStart(v, ctx) };
     ui.called = v.called.length;
     ui.over = over;
+  }
+
+  /** When the latest call was made, on this device's clock. The server sends its own clock with each update and the time of the
+   *  call, so the age of the call is measured on the server: every player's ball rolls from the same moment, whatever their ping.
+   *  Without those times it starts now. */
+  function rollStart(v, ctx) {
+    const serverNow = ctx && ctx.room && typeof ctx.room.now === 'number' ? ctx.room.now : null;
+    const age = serverNow !== null && typeof v.lastCallAt === 'number' ? Math.max(0, serverNow - v.lastCallAt) : 0;
+    return Date.now() - age;
   }
 
   function render(root, v, ctx) {
     ui.ctx = ctx;
     ui.latest = v;
     feedSync(v);
-    react(v);
+    react(v, ctx);
     const pattern = v.options.pattern === 'full' ? 'Full card' : 'Any line';
     // the page is rebuilt on every update: keep the control the person was using, so keyboard focus is not lost
     const had = root.contains(document.activeElement) ? document.activeElement : null;
@@ -213,7 +222,6 @@
       ${eventText(v) ? `<p class="bg-event" role="status">${eventText(v)}</p>` : ''}
       <div class="wz-status ${v.canClaim && v.phase === 'playing' ? 'mine' : ''}"><span>${guidance(v)}</span></div>
       ${controlsHTML(v)}
-      ${boardHTML(v)}
       ${overlayHTML(v)}
     </div>`;
     if (focusKey) { // the same control again, if it is still there and can take focus
@@ -233,8 +241,8 @@
     const ctx = ui.ctx;
     if (!el || !v || !ctx) return;
     switch (el.dataset.bg) {
-      case 'mark': ctx.act({ type: 'mark', n: Number(el.dataset.n) }); break;
-      case 'claim': if (v.canClaim && v.phase === 'playing') ctx.act({ type: 'claim' }); break;
+      case 'mark': if (!ctx.gate) ctx.act({ type: 'mark', n: Number(el.dataset.n) }); break;
+      case 'claim': if (v.canClaim && v.phase === 'playing' && !ctx.gate) ctx.act({ type: 'claim' }); break;
       case 'rules': ctx.showRules(); break;
       case 'again': ctx.rematch(); break;
       case 'leave': ctx.leave(); break;

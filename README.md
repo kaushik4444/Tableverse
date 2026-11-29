@@ -74,7 +74,7 @@ What changes for the public beta. Code and docs are in this branch; the settings
   2. Render: `GUEST_PLAY_ENABLED=true`, then redeploy or restart.
   3. Admin console, Games tab: Carrom and every game you want open set to Enabled.
   4. Admin console, Guests tab: confirm the guest limits you want (private tables, profiles and blocking stay locked for guests).
-- **What's new** gets the launch items under the date `2026-11-28`.
+- **What's new** gets each release's player-facing items under its date in `public/whats-new-data.js`. Admin-only work is not listed there.
 
 ## Released 2026-11-25 (on `main`)
 
@@ -129,7 +129,7 @@ This is the release record for the day. It is wider than what players see: the i
 - **Up to 8 people.** Voice supports up to eight people in a table. Spectators can watch; take a seat to join the conversation.
 - **No installation.** Voice runs in your browser. Open Tableverse over HTTPS, allow microphone access when asked, and use a headset where possible to reduce echo.
 - **How it works.** Audio is peer-to-peer using WebRTC. Tableverse's server helps browsers establish the connection but does not carry the audio itself. Some networks require a relay to connect; connection quality depends on the networks and devices involved.
-- **Your choice.** Voice is off until you choose to join. As with other peer-to-peer calls, the other participants' browsers may learn network connection information such as IP addresses.
+- **Your choice.** Voice is off until you choose to join. It is offered only when the site has Audio / Voice on and the table's host has voice on for that table, and only signed-in players seated at the table can join. Guests, spectators and bots cannot join or receive voice connection details. As with other peer-to-peer calls, the other participants' browsers may learn network connection information such as IP addresses.
 
 ## What's new in v0.13 — shared feed and crowns
 

@@ -32,6 +32,7 @@ test('every game finishes when only bots play its default options, and every bot
     let seed = seed0 + id.length;
     const rng = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000;
     const g = reg.create(players, defaults, rng);
+    if (id === 'fallingblocks') g.syncBots(players.map((p) => p.id)); // every seat is a bot: its blocks are dropped on the table clock
     let steps = 0;
     while (!g.isOver() && steps < 20000) {
       steps++;

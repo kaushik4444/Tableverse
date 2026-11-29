@@ -28,7 +28,26 @@
         level: 'minor',
         ico: '🧱',
         title: 'Falling Blocks: watch the blocks fall',
-        text: 'Blocks now fall row by row down every well, and Drop sends one straight to the bottom.'
+        text: 'Blocks now fall row by row down every well, and Drop sends one straight to the bottom. Drop lands a block at once, and then it has 1.5 seconds to be moved or turned before it locks.'
+      },
+      {
+        level: 'minor',
+        ico: '✅',
+        title: 'Ready before play',
+        text: 'Every game waits until you press Ready. Until then the board and its controls are dimmed and taps do nothing.'
+      },
+      {
+        level: 'minor',
+        ico: '📊',
+        title: 'Take 5: totals as the round goes',
+        text: 'The totals on the main Take 5 table include the penalty points taken so far in the round being played.'
+      },
+      {
+        level: 'minor',
+        ico: '🎤',
+        voice: true,
+        title: 'Voice is for signed-in players',
+        text: 'Guests can play, but cannot join table voice. Voice needs a signed-in account.'
       }
     ]
   },

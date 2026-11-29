@@ -199,24 +199,53 @@ Only with owner approval. Recovery replaces what players see; decide first, then
 5. Escalate to the owner immediately for: any data-loss suspicion, any need to restore, any change to Neon or Render settings, or any request to disable email verification (never done in an incident).
 6. Afterwards, write a short note: timeline, cause, what was lost, and which check would have caught it earlier.
 
-## Voice chat connectivity (TURN) — verify in production
-Voice is peer to peer. With only STUN (the default), players on some mobile carriers or office networks cannot hear each other.
-- Check: Render > service > Environment has `TURN_URL`, `TURN_USERNAME`, `TURN_CREDENTIAL` (or `ICE_SERVERS`). Status: **configured** (Metered.ca free tier, set on Render, 2026-11-06).
-- Security: the current static pair is sent to every visitor in the welcome message. Status: **code ready, not switched on (needs your approval)**.
-- Preferred: Metered's official REST API (`lib/meteredTurn.js`). Per Metered's docs (https://metered.ca/docs/turn-rest-api/post-create-credential) the call is `POST https://<app>.metered.live/api/v1/turn/credential?secretKey=…` with optional JSON `expiryInSeconds` and `label`, returning `username` and `password`. The server fetches credentials ahead of use and keeps them valid; a new credential takes up to 2 minutes to propagate, so it is only handed out after that. An earlier note in this file named `mla2.metered.live`; confirm the host in the Metered dashboard before switching on.
-- Switch-over (needs your approval; do these in one redeploy, never a half-switched state):
-  1. Set on Render (secret values only in Render's secret environment, never in the repository or logs): `METERED_APP_NAME` (the app name, not a URL), `METERED_SECRET_KEY`, keep `TURN_URL`.
-  2. Remove `ICE_SERVERS` if it is set; it overrides every other TURN setting.
-  3. Keep `TURN_USERNAME` and `TURN_CREDENTIAL` set during validation. While no Metered login is ready (startup, or after failures) the server offers the static pair as a fallback, so voice keeps working; once a Metered login is ready the static pair is no longer sent. After one successful, approved test (below), remove both variables and rotate the static credential at Metered so the old pair stops working. Do not remove them before that approval: without them, voice falls back to STUN only whenever Metered is not ready.
-  4. Check the welcome message of a test connection: the TURN entry must carry a fresh Metered `username` and no static login. Logs show only the kind of failure (`HTTP 401`, `timeout`, `network error`), never the key.
-  5. Run the two-phone test below, and a table open for over an hour, before calling it done.
-- Quota (Metered free tier, checked on the dashboard by the owner on 2026-11-09): 500 MB of relay traffic per month; 309 MB used (62%), 191 MB left; renews 2026-12-06. When the quota is used up the relay stops until the next cycle, and there are no overage charges at $0/GB. The app cannot read relay usage itself: watch the dashboard. Players see a notice when the relay is unavailable (`turnStatus` `unavailable`) or out of quota (`quota`); voice then works only where a direct connection is possible.
-- Retries are bounded: failures back off from 30 s up to 15 min, and a 402, 403 or 429 waits one hour. Credential requests never run in a loop. Tests use stubs only and never call Metered, so they do not use quota.
-- Fallback: `TURN_SHARED_SECRET` (HMAC `<expiry>:<player id>` logins) remains for a provider that documents the coturn `use-auth-secret` scheme. Metered does not use that scheme.
-- Refresh: a per-player login lasts one hour by default. The browser asks for a new one ten minutes before it ends (`ice` request, answered at most once per 20 seconds) and applies it to open connections, so no re-login is needed. Check after a deploy: a table that stays open for more than an hour keeps its audio. Raise `TURN_TTL_SECONDS` only if the provider or a reconnect cost makes that necessary; the maximum is 24 hours.
-- Metered REST logins (when `METERED_APP_NAME` and `METERED_SECRET_KEY` are set; the paragraph above is for `TURN_SHARED_SECRET`): each login lasts 48 hours and is replaced every 24 hours, as Metered recommends. A replacement becomes usable 2 minutes after it is created. Old logins are left to expire, because Metered's expiry is a hard cutoff. Checks after a deploy: `GET /readyz` is unaffected; the welcome message carries `turnStatus: ready` within about 2 minutes of start-up.
-- Test: two phones on different mobile networks join one table, both tap the microphone; each must hear the other. Status: **passed** (2026-11-06).
-- If it fails only on some networks, TURN is missing or misconfigured (wrong port or protocol, expired credential).
+## Audio / Voice switch and table voice (rollout)
+Voice is off until both of these allow it. Nothing here changes production by itself: the owner makes each step.
+1. **Deployment switch**: `VOICE_ENABLED` must be exactly `true` on Render. It stays the kill switch for the deployment; leaving it unset turns voice off whatever the console says.
+2. **Site switch**: admin console > **Games & Features** > *Site features* > **Audio / Voice enabled**. Owner and admins can change it. It is OFF by default, including when no row exists. While it is off, nobody can join voice at any table, and turning it off takes everybody out of voice at once and stops TURN logins being handed out. Re-enabling it keeps every table's setting.
+3. **Default for new tables**: the same section, **New tables start with voice on** (OFF by default). It is read when a table is created and stored with that table, so a new table starts with voice on and eligible players can join without the owner changing the table switch. Changing it never changes a table that already exists. It has no effect while Audio / Voice enabled is off.
+4. **Table switch**: while the site switch is on, the table owner sees **Voice: on/off at this table** in the lobby. Players cannot join voice until the owner turns it on for that table. The owner cannot turn it on while the site switch is off. The owner needs to turn it on only when the table starts with voice off. The in-game toolbar does not show the owner's switch (no room on small phones): a switch made in the lobby stays for the rest of the game.
+5. **Who may use voice**: only a signed-in, seated player who has joined voice may receive TURN logins. Guests (including a guest who owns the table), spectators and bots are refused on the server for joining voice, for the owner's switch and for relayed signals, and they never receive TURN logins. Hiding the buttons is not the control; the server checks each action.
+6. **Migration 042** (`db/migrations/042_site_switches.sql`): creates the `site_switches` table, one row per switch (`enabled` defaults to false). The default for new tables reuses this table as a second row (`voice_default`), so no further migration is needed. The migration is additive, runs in the normal `db/migrate.js` transaction under its advisory lock, has no foreign key and needs no backfill. Old code never reads the table, and a missing row reads as OFF. Backup: restoring a database from before the migration also loses everything written after that backup (accounts, match results and more), not only the switch rows, which then read OFF. Follow the recovery procedure in this runbook before any restore.
+7. **Production steps, in order (owner only)**: deploy the merged `main` (the migration runs with it); confirm in the admin console that Audio / Voice enabled and New tables start with voice on are both OFF; then, only when you choose, switch Audio / Voice on and test at one table with two signed-in accounts.
+
+### Admin reference: Games & Features (site features)
+- Who: the owner and admins. Other players get HTTP 403 on `GET` and `POST /api/admin/site-switches`, and the request is refused before any change is stored.
+- What each switch does:
+  - **Audio / Voice enabled** (`audio_voice`): the site-wide on/off for table voice. Default OFF.
+  - **New tables start with voice on** (`voice_default`): the starting value for tables created afterwards. Default OFF.
+- Each change takes effect at once on the server that handles it. Other server instances pick it up at their next read (the same as the guest switches), so a change may take a short while to reach every instance.
+- Unknown switch names and non-boolean values are refused with HTTP 400 and change nothing. There is no per-game audio setting.
+- Changes are recorded in the audit log (`site.switch`) with the changer and the switch.
+
+## Voice relay test (staging) — before voice is ever enabled on the live site
+Before any microphone test: in the admin console open **Games & Features** and switch **Audio / Voice enabled** on (a fresh database starts OFF). Then, as the table owner, in the lobby switch **Voice: off at this table** to on. Nobody can join voice until both are on.
+Set `TURN_TTL_SECONDS` before the test call starts: it is read at start-up, and changing it needs a restart, which ends the table and the call.
+Replacement logins: after 30 minutes, check that a replacement was applied and not only that audio continues. The `ice` message carries a new `iceExpiresAt`, and Metered's status stays `ready`. A failed refresh keeps the old logins until they run out.
+Voice stays off on the live site (`VOICE_ENABLED` unset). Test the relay on a separate deployment or a local run, never with the live database.
+- **Settings** (Render environment of the test deployment; secrets only there, never in the repo, logs or chat):
+
+| Variable | Value |
+|---|---|
+| `VOICE_ENABLED` | `true` |
+| `APP_ENV` | `staging` (needed because Render runs with `NODE_ENV=production`; a local run needs neither) |
+| `VOICE_RELAY_ONLY` | `true`: audio must go through the relay or not at all |
+| `METERED_APP_NAME` | the app name only (the `<app>` in `<app>.metered.live`) |
+| `METERED_SECRET_KEY` | the Secret Key from the Metered dashboard (not the API key) |
+| `TURN_URLS` | JSON array from the Metered dashboard, e.g. `["turn:HOST:80","turn:HOST:80?transport=tcp","turn:HOST:443","turns:HOST:443?transport=tcp"]` |
+| `ICE_SERVERS`, `TURN_SHARED_SECRET` | unset |
+| `TURN_USERNAME`, `TURN_CREDENTIAL` | unset (ignored: a static login is never sent; remove them and rotate the old pair at Metered) |
+
+- **Check the start-up log**: no `[voice]` warning other than `relay-only test mode is ON`. A warning names the problem (`TURN_URLS ... is not valid`, `Metered is only partly set up`); it never prints a value. `[turn] Metered credential request failed (HTTP 401 ...)`: check the app name and the Secret Key (not the API key) first. The cause of the earlier 401 is still unproven, so also compare the app's Metered dashboard and look at the failure kind in the log before changing anything.
+- **Two phones**, each on mobile data (not the same Wi-Fi), signed in as two different test accounts:
+  1. Phone A creates a table; phone B joins it.
+  2. Both tap the microphone and allow it. A toast says "Voice test mode: audio is forced through the relay."
+  3. Each must hear the other for a minute. Then both leave voice and join again.
+  4. Metered dashboard > usage: the relay traffic counter must have gone up. That proves the audio went through TURN (relay-only allows no other path).
+  5. Optional, on a computer with Chrome: open `chrome://webrtc-internals` during the call; the selected candidate pair must be of type `relay`.
+  6. Leave a table open for over an hour, with both still in voice: the audio must continue (the logins are replaced in place). Metered logins are replaced every 24 hours, so to see a replacement within the test, set `TURN_TTL_SECONDS=900` on the test deployment BEFORE it starts (the value is read at start-up, and a restart ends every table), then create the table and keep the call going for 30 minutes (the shortest allowed lifetime; replaced about 7 minutes in): audio must continue across at least one replacement. Audio alone does not prove it (a call keeps its old login if the refresh fails and the relay still accepts it), so also confirm the replacement itself: in the browser's network tab (WebSocket frames) a new `ice` message arrives about 7 minutes in with a different TURN `username`, and the Metered dashboard lists a new credential labelled `tableverse-voice` created during the call. Record the step as passed only when the new login and continuous audio are both seen. Remove the setting afterwards.
+- **Failure checks**: with a wrong `METERED_SECRET_KEY`, voice buttons still work but the app says the relay is unavailable, and no static login is offered (look at the `ice` message in the browser's network tab: no TURN entry).
+- **Afterwards**: remove `VOICE_RELAY_ONLY` and `APP_ENV` from the test deployment. Voice on the live site needs the owner's approval, the 20 GB plan confirmed on the Metered dashboard, and this test passed.
 
 ## Failed deployment (added 2026-11-10)
 - A new instance that fails its migrations or cannot reach the database refuses to start. Render keeps the previous instance serving, so players are usually not affected. Confirm with `/readyz` and the Render events page.

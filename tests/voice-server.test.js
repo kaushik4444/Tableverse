@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const WebSocket = require('ws');
 const { registerAndVerify } = require('./helpers/auth');
 const { start } = require('../server');
+const siteSwitches = require('../lib/siteSwitches');
 
 const guard = setTimeout(() => { console.error('FAIL voice server test timed out'); process.exit(1); }, 60000);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -38,10 +39,11 @@ function client(port, token) {
 }
 
 (async () => {
+  siteSwitches.setOne('audio_voice', true); // the owner's site switch (default OFF)
   const srv = await start({ port: 0, trustProxy: false, env: { ...process.env, VOICE_ENABLED: 'true' }, botDelay: [0, 3], autoAdvanceMs: 20, trickPauseMs: 0, forcedMs: 0, timeScale: 0.01, absentMs: 60000, maxMsgsPerSec: Infinity, matchLog: { log() {}, warn() {}, error() {} } });
   const all = [];
   const mk = async (name) => {
-    const u = await registerAndVerify(srv.port, { email: `${name.toLowerCase()}@test.local`, displayName: name, password: 'TestPass123!' });
+    const u = await registerAndVerify(srv.port, { memoryAccount: true, email: `${name.toLowerCase()}@test.local`, displayName: name, password: 'TestPass123!' });
     const c = client(srv.port, u.token); all.push(c);
     await until(() => c.id, name + ' welcome');
     return c;
@@ -53,19 +55,27 @@ function client(port, token) {
     const code = host.room.code;
     for (const [c, s] of [[ann, false], [bea, false], [spec, true]]) { c.send({ t: 'join', code, spectate: s }); await until(() => c.room && c.room.code === code, 'joined'); }
 
-    await test('the browser is told which ICE servers to use', async () => {
-      assert.ok(Array.isArray(host.ice) && host.ice.length >= 1 && host.ice[0].urls, 'welcome carries ice servers');
+    await test('the welcome carries no ICE servers; they come when a seated player joins voice', async () => {
+      assert.deepEqual(host.ice, [], 'welcome has no ice servers');
+      host.send({ t: 'tableVoice', on: true }); host.send({ t: 'voice', on: true });
+      await until(() => ann.room && ann.room.voiceTable === true, 'table voice seen by ann'); // her join must come after the table is open
+      ann.send({ t: 'voice', on: true, muted: true });
+      await until(() => host.iceReplies.length >= 1 && ann.iceReplies.length >= 1, 'ice after joining');
+      assert.ok(ann.iceReplies[0].ice.length >= 1 && ann.iceReplies[0].ice[0].urls, 'joining voice brings the ice servers');
     });
 
-    await test('a browser can ask again for ICE servers, and an immediate second ask is ignored', async () => {
+    await test('a player in voice can ask again for ICE servers, and an immediate second ask is ignored', async () => {
       const before = ann.iceReplies.length;
       ann.send({ t: 'ice' });
-      await until(() => ann.iceReplies.length > before, 'ice reply');
-      assert.deepEqual(ann.iceReplies[before].ice, ann.ice, 'the same list as the welcome (no expiry in this test setup)');
-      assert.equal(ann.iceReplies[before].iceExpiresAt, null);
-      ann.send({ t: 'ice' });
       await sleep(150);
-      assert.equal(ann.iceReplies.length, before + 1, 'a second request straight away gets no answer');
+      assert.equal(ann.iceReplies.length, before, 'asked straight after the login that came with joining: ignored');
+    });
+
+    await test('somebody who is not in voice gets no ICE servers when they ask', async () => {
+      const before = bea.iceReplies.length;
+      bea.send({ t: 'ice' });
+      await sleep(150);
+      assert.equal(bea.iceReplies.length, before, 'no answer');
     });
 
     await test('without a database there are no blocks to list, and the list request is answered', async () => {
@@ -75,7 +85,7 @@ function client(port, token) {
     });
 
     await test('joining voice tells everyone at the table, spectators included', async () => {
-      host.send({ t: 'voice', on: true });
+      host.send({ t: 'tableVoice', on: true }); host.send({ t: 'voice', on: true });
       ann.send({ t: 'voice', on: true, muted: true });
       await until(() => spec.inVoice().length === 2, 'spectator sees the list');
       assert.deepEqual(spec.inVoice(), [ann.id, host.id].sort());
@@ -112,7 +122,7 @@ function client(port, token) {
       await until(() => !host.inVoice().includes(bea.id), 'bea out');
       ann.send({ t: 'leave' });
       await until(() => !host.inVoice().includes(ann.id), 'ann out after leaving the table');
-      host.send({ t: 'voice', on: true });
+      host.send({ t: 'tableVoice', on: true }); host.send({ t: 'voice', on: true });
       bea.send({ t: 'join', code, spectate: false }); await until(() => bea.room && bea.room.code === code, 'bea back');
       bea.send({ t: 'voice', on: true });
       await until(() => host.inVoice().includes(bea.id), 'bea in again');
@@ -130,7 +140,7 @@ function client(port, token) {
     });
 
     await test('kicking a player frees their voice slot at once, tells the table, and stops their signalling both ways', async () => {
-      const eveUser = await registerAndVerify(srv.port, { email: 'eve.kick@test.local', displayName: 'Eve', password: 'TestPass123!' });
+      const eveUser = await registerAndVerify(srv.port, { memoryAccount: true, email: 'eve.kick@test.local', displayName: 'Eve', password: 'TestPass123!' });
       const eve = client(srv.port, eveUser.token); all.push(eve);
       await until(() => eve.id, 'eve welcome');
       eve.send({ t: 'join', code, spectate: false }); await until(() => eve.room && eve.room.code === code, 'eve joined');

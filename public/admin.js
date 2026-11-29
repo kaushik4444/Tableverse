@@ -525,8 +525,53 @@
       <div id="tablesList"></div>
       <p><button class="ad-btn" id="tablesMore" hidden>Load older tables</button></p></div>`);
     loadTables(gen, null).catch(() => {}); // not awaited: owner game switches must not wait for the table history
+    featuresSection(gen).catch(() => {}); // not awaited: the game switches below do not wait for it
     if (gen !== state.gen) return;
     if (state.me.isOwner) await gameSwitches(switches);
+  }
+
+  // Site features (owner and admins): switches that apply to every game. Off is the default, and the server decides.
+  async function featuresSection(gen) {
+    let o;
+    let slow = null;
+    try {
+      // a request that never answers shows the retry box, not a blank page (the timer is cleared once the request settles)
+      o = await Promise.race([api('/api/admin/site-switches'), new Promise((_, reject) => { slow = setTimeout(() => reject(new Error('the server took too long to answer')), 8000); })]);
+    } catch (e) {
+      clearTimeout(slow);
+      if (gen !== state.gen) return;
+      const box = document.createElement('section');
+      box.id = 'featuresSection';
+      box.innerHTML = `<h3 style="margin-top:24px">Site features</h3><div class="ad-msg err" role="alert">Site features could not be loaded: ${esc(e.message || 'try again')}.</div><p><button class="ad-btn" id="featuresRetry">Try again</button></p>`;
+      main.appendChild(box);
+      box.querySelector('#featuresRetry').onclick = () => { box.remove(); featuresSection(gen).catch(() => {}); };
+      return;
+    }
+    clearTimeout(slow);
+    if (gen !== state.gen) return;
+    const rows = o.switches.map((f) => `<tr>
+        <td data-l="Feature"><b>${esc(f.label)}</b><div class="ad-muted">${esc(f.hint)}</div></td>
+        <td data-l="On"><label class="ad-row"><input type="checkbox" data-sw="${esc(f.key)}" ${f.enabled ? 'checked' : ''} aria-label="${esc(f.label)}"> <span>${f.enabled ? 'On' : 'Off'}</span></label></td>
+        <td data-l="Last changed">${esc(f.updatedAt ? when(f.updatedAt) : 'Never changed')}</td></tr>`).join('');
+    const sec = document.createElement('section');
+    sec.id = 'featuresSection';
+    sec.innerHTML = `<h3 style="margin-top:24px">Site features</h3>
+      <p class="ad-muted">These apply to every game. Off is the default: nobody can join voice until you turn this on. Then each table owner decides for their own table, and each player must join voice and allow the microphone.</p>
+      <div id="swMsg" class="ad-msg" role="status"></div>
+      <div class="ad-scroll"><table class="ad-t stack"><thead><tr><th>Feature</th><th>On</th><th>Last changed</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    main.appendChild(sec);
+    sec.querySelectorAll('input[data-sw]').forEach((box) => {
+      box.onchange = async () => {
+        const want = box.checked;
+        box.disabled = true;
+        try {
+          await api('/api/admin/site-switches', { feature: box.dataset.sw, enabled: want });
+          // the view may have been replaced while the save was in flight: only the section still on screen is updated
+          if (box.isConnected) { box.closest('label').querySelector('span').textContent = want ? 'On' : 'Off'; say('swMsg', 'Saved. Players see the change at once; voice is cleared everywhere when it is turned off.', 'ok'); }
+        } catch (e) { if (box.isConnected) { box.checked = !want; say('swMsg', e.message, 'err'); } }
+        finally { box.disabled = false; }
+      };
+    });
   }
 
   // one page of tables hosted; the next page is asked for with the cursor the server gave (the list keeps growing down the page)

@@ -27,6 +27,7 @@ const dbRatings = require('./db/ratings');
 const { createMatchQueue, defaultSpoolDir } = require('./db/matchQueue');
 const gameFlags = require('./lib/gameFlags');
 const guestFeatures = require('./lib/guestFeatures'); // what guests may do, switched by the owner (Guests tab)
+const siteSwitches = require('./lib/siteSwitches'); // site-wide switches (Games & Features tab), e.g. Audio / Voice: OFF until switched on
 const guestPolicy = require('./lib/guestPolicy');
 const gameAccess = require('./public/game-access');
 const { makeAuthEmailSender } = require('./lib/email');
@@ -129,15 +130,31 @@ function start(opts = {}) {
   // ICE servers for table voice, sent in each welcome. TURN may get a login made for that player (see lib/voiceRelay.js).
   // Metered REST credentials are created ahead of use (lib/meteredTurn.js); null unless METERED_APP_NAME, METERED_SECRET_KEY and TURN_URL are set
   // a new Metered credential is pushed to every connected signed-in player the moment it becomes usable (no reconnect needed)
-  const pushIceToAll = () => {
+  /** Sends fresh ICE to people in voice. `everyone` also tells signed-in people who are not in voice whether voice is available
+   *  (iceMsg gives them no logins), so a site switch shows at once without a reload. */
+  const pushIceToAll = (everyone = false) => {
     for (const ws of wss.clients) {
       const p = ws.player;
-      if (p && ws.authToken && !ws.revoked && ws.readyState === 1) send(ws, { t: 'ice', ...iceMsg(p.id) });
+      // only a seated person who is in voice gets TURN logins; everybody else has nothing to be sent
+      if (p && ws.authToken && !ws.revoked && ws.readyState === 1 && (everyone || inVoice(p))) send(ws, { t: 'ice', ...iceMsg(p.id) });
     }
   };
-  const metered = opts.metered !== undefined ? opts.metered : meteredTurn.fromEnv(env, { log: opts.log || console, onReady: pushIceToAll, onChange: pushIceToAll });
+  // When the owner switches audio off, everybody leaves voice at once (and the TURN logins stop being handed out).
+  const unsubscribeSiteSwitches = siteSwitches.onChange(() => {
+    if (!audioOn()) for (const room of rooms.values()) clearVoiceAt(room);
+    pushIceToAll(true);
+  });
+  const metered = opts.metered !== undefined ? opts.metered : meteredTurn.fromEnv(env, { log: opts.log || console, onReady: () => pushIceToAll(), onChange: () => pushIceToAll() }); // no arguments: a status string must not widen who is told
   // Table voice is off unless VOICE_ENABLED=true (fail closed). While off, no TURN login or ICE list is handed out and voice messages are refused.
-  const voiceOn = opts.voiceEnabled ?? voiceRelay.voiceEnabled(env);
+  const voiceOn = opts.voiceEnabled ?? voiceRelay.voiceEnabled(env); // the deployment's switch (VOICE_ENABLED=true); the admin console's switch is checked too
+  /** Audio and voice are available only when the deployment allows them AND the owner has switched Audio / Voice on (default OFF). */
+  const audioOn = () => voiceOn && siteSwitches.allowed('audio_voice');
+  /** Why voice is off, in the words the client shows: the deployment, or the site switch. */
+  const voiceOffReason = () => (!voiceOn ? 'Voice chat is not available on this server' : 'Voice chat is not available on this site');
+  /** Guests never take part in voice: only a signed-in account (not a guest, not a bot) may join, and only then is it given TURN logins. */
+  // A guest has a real session token and an anonymous player row (is_anonymous), whose role reads as 'user': both the flag and the
+  // role are checked, so a guest session is never eligible, whatever role the database row carries.
+  const voiceEligible = (p) => Boolean(p && p.ws && p.ws.authToken && p.isAnonymous !== true && p.role !== 'guest' && !p.bot);
   // The Impressum is off unless LEGAL_IMPRESSUM_PUBLISHED=true (fail closed); see lib/legalPages.js.
   // Reported as on only when the page can actually be rendered (flag on and every detail set), so the links never point at a 404.
   const impressumOn = (opts.impressumPublished ?? legalPages.impressumPublished(env)) && legalPages.detailsComplete(env);
@@ -154,11 +171,29 @@ function start(opts = {}) {
   /** The ICE list for one player, with the time its TURN login stops working (null when it does not expire). */
   // A list given through opts (tests, or a fixed deployment) is static: nothing in it is treated as expiring.
   // turnStatus tells the browser what voice can rely on: ready | pending | unavailable | quota (Metered), static, or none
-  const turnStatus = () => (metered ? metered.status() : (env.TURN_URL ? 'static' : 'none'));
+  // Metered set up but not working is 'unavailable' even when the instance could not be built (a half-set or malformed setting): never 'static'
+  const turnCfg = voiceRelay.turnUrls(env);
+  const relayMode = voiceRelay.relayOnly(env);
+  const turnStatus = () => (metered ? metered.status() : (env.METERED_APP_NAME || env.METERED_SECRET_KEY) ? 'unavailable' : turnCfg.urls.length ? (env.TURN_SHARED_SECRET ? 'static' : 'unavailable') : 'none');
+  if (voiceOn) {
+    // one line at start-up for a setting that cannot work; it never repeats a value
+    if (turnCfg.error) console.warn(`[voice] ${turnCfg.error}: no TURN relay is offered until it is fixed`);
+    if ((env.METERED_APP_NAME || env.METERED_SECRET_KEY) && !metered) console.warn('[voice] Metered is only partly set up (METERED_APP_NAME, METERED_SECRET_KEY and a TURN URL are all needed): no TURN relay is offered');
+    if (env.TURN_USERNAME || env.TURN_CREDENTIAL) console.warn('[voice] TURN_USERNAME and TURN_CREDENTIAL are ignored: a static TURN login is never sent. Use Metered (METERED_APP_NAME, METERED_SECRET_KEY, TURN_URLS)');
+    if (env.ICE_SERVERS && /"(username|credential)"/.test(env.ICE_SERVERS)) console.warn('[voice] entries of ICE_SERVERS that carry a username or credential are ignored');
+    if (relayMode.ignored) console.warn('[voice] VOICE_RELAY_ONLY is ignored outside a test environment');
+    if (relayMode.on) console.warn('[voice] relay-only test mode is ON: audio must go through the TURN relay');
+  }
+  /** True for a seated person who is in voice at their table: the only one who is given TURN logins or may ask again. */
+  const inVoice = (p) => { if (!p || !voiceEligible(p)) return false; const room = rooms.get(p.room); return Boolean(room) && room.voiceTable === true && voiceRelay.mayHaveTurn(room, p.id); };
+  // iceOnJoin: the list is sent when a seated player joins voice (not in the welcome), so a browser waits for it before it calls anyone.
+  // relayOnly is the server's test setting (see voiceRelay.relayOnly); a browser cannot turn it on.
   const iceMsg = (playerId) => {
-    if (!voiceOn) return { ice: [], turnStatus: 'off', iceExpiresAt: null, voiceEnabled: false };
+    if (!audioOn()) return { ice: [], turnStatus: 'off', iceExpiresAt: null, voiceEnabled: false };
+    const p = players.get(playerId);
+    if (!inVoice(p)) return { ice: [], turnStatus: turnStatus(), iceExpiresAt: null, voiceEnabled: true, iceOnJoin: true, relayOnly: false };
     const ice = iceFor(playerId);
-    return { ice, turnStatus: turnStatus(), iceExpiresAt: opts.iceServers ? null : voiceRelay.iceExpiresAt(ice, env, metered), voiceEnabled: true };
+    return { ice, turnStatus: turnStatus(), iceExpiresAt: opts.iceServers ? null : voiceRelay.iceExpiresAt(ice, env, metered), voiceEnabled: true, iceOnJoin: true, relayOnly: relayMode.on };
   };
   const ICE_REFRESH_MIN_MS = 20000; // a browser may ask for fresh logins at most this often (see the 'ice' handler)
   assertSafeDebugConfig(env); // refuses test mode or a non-production NODE_ENV on a hosted deployment, before anything listens
@@ -414,6 +449,11 @@ function start(opts = {}) {
       for (const c of room.chat || []) {
         if (c.id === playerId) { c.name = DELETED_NAME; c.avatar = '🧙'; }
         if (typeof c.text === 'string') c.text = scrubText(c.text, nameList, DELETED_NAME);
+        // a reply keeps its own copy of the quoted message: anonymise that copy too
+        if (c.reply && typeof c.reply === 'object') {
+          if (c.reply.id === playerId) { c.reply.id = null; c.reply.name = DELETED_NAME; }
+          if (typeof c.reply.text === 'string') c.reply.text = scrubText(c.reply.text, nameList, DELETED_NAME);
+        }
       }
       const seated = [...new Set([...room.members, ...room.spectators, ...(room.seated || [])])].filter((m) => m.id === playerId);
       if (!seated.length && (!p || p.room !== room.code)) continue;
@@ -862,6 +902,8 @@ function start(opts = {}) {
       options: room.options,
       visibility: room.visibility,
       seats: room.seats,
+      voiceTable: room.voiceTable === true, // the table owner's switch for voice at this table (off until they turn it on)
+      audioOn: audioOn(), // the site switch (and the deployment's): voice controls are shown only when this is true
       min: def.seats.min,
       max: def.seats.max,
       seatLabels: def.seatLabel ? Array.from({ length: room.seats }, (_, i) => def.seatLabel(i, room.seats)) : null,
@@ -1019,7 +1061,7 @@ function start(opts = {}) {
     for (const v of viewers(room)) {
       const p = players.get(v.id);
       // a viewer never receives chat from an account they have blocked (server-enforced, not a client-side mute)
-      if (p && p.connected && moderation.shouldDeliver(m, effectiveBlocked(p))) send(p.ws, { t: 'chat', m });
+      if (p && p.connected && moderation.shouldDeliver(m, effectiveBlocked(p))) send(p.ws, { t: 'chat', m: moderation.forViewer(m, effectiveBlocked(p)) });
     }
   }
   const sys = (room, text) => pushChat(room, { sys: true, text });
@@ -1037,6 +1079,14 @@ function start(opts = {}) {
   /** Re-sends this viewer's chat history after a block or unblock, so the change shows at once. */
   const resyncChat = (p) => { const room = rooms.get(p.room); if (room) send(p.ws, { t: 'chatlog', messages: moderation.visibleChat(room.chat, effectiveBlocked(p)) }); };
   /** Tell everyone at the table who is in voice (and who is muted), leaving out anyone blocked with that viewer. */
+  /** Takes everybody out of voice at a table (the owner turned it off, or the site switched audio off) and tells them. */
+  function clearVoiceAt(room) {
+    const was = room.voice ? [...room.voice.keys()] : [];
+    if (!was.length) return;
+    room.voice.clear();
+    for (const id of was) { const q = players.get(id); if (q && q.connected) send(q.ws, { t: 'ice', ...iceMsg(id) }); }
+    broadcastVoice(room);
+  }
   function broadcastVoice(room) {
     for (const v of viewers(room)) {
       const q = players.get(v.id);
@@ -1192,7 +1242,11 @@ function start(opts = {}) {
     if (!g || room.status !== 'playing' || g.isOver()) return;
     // a game that paces its bots by seat (Sudoku) learns which seats are bots now, so a seat that a person left is paced too
     if (typeof g.syncBots === 'function') g.syncBots(room.members.filter((m) => m.bot).map((m) => m.id));
-    if (!humans(room).some(isConnected)) return; // nobody watching: pause
+    if (!humans(room).some(isConnected)) { // nobody watching: pause (a clock-based game stops its clock too)
+      if (typeof g.pauseClock === 'function') g.pauseClock(Date.now());
+      return;
+    }
+    if (typeof g.resumeClock === 'function') g.resumeClock(Date.now()); // someone is back: the time away is not counted
     // Ready-up: the first round, and each round boundary (the game waits only for its "continue"), wait until everybody has pressed Ready.
     const boundaryAuto = typeof g.autoAction === 'function' ? g.autoAction() : null;
     const boundary = !!boundaryAuto && boundaryAuto.type === 'continue';
@@ -1633,16 +1687,41 @@ function start(opts = {}) {
 
     /** Join or leave the table's voice chat, or change mute. The audio itself never passes through the server. */
     voice(p, msg) {
-      if (!voiceOn) return sendError(p, 'Voice chat is not available on this server');
       const room = rooms.get(p.room);
       if (!room) return;
+      // joining needs audio on, voice switched on at this table, and a signed-in account; leaving is always allowed
+      if (msg.on === true) {
+        if (!audioOn()) return sendError(p, voiceOffReason());
+        if (!room.voiceTable) return sendError(p, 'The table owner has not turned voice on for this table');
+        if (!voiceEligible(p)) return sendError(p, 'Voice needs a signed-in account. Guests can play, but not talk.');
+      }
+      const wasIn = inVoice(p);
       const r = voiceRelay.setVoice(room, p.id, msg.on === true, msg.muted === true);
       if (!r.ok) return sendError(p, r.error);
+      // joining voice is what earns the TURN logins (sent before the list, so the browser has them when it starts calling);
+      // leaving takes them away from the browser, and the server no longer answers its requests for more
+      if (!wasIn && inVoice(p)) { p.lastIceRefresh = Date.now(); send(p.ws, { t: 'ice', ...iceMsg(p.id) }); }
+      else if (wasIn && !inVoice(p)) send(p.ws, { t: 'ice', ...iceMsg(p.id) });
       if (r.changed) broadcastVoice(room);
+    },
+
+    /** The table owner turns voice on or off for this table. Turning it off takes everybody out of voice here. */
+    tableVoice(p, msg) {
+      const room = rooms.get(p.room);
+      if (!room) return;
+      if (room.hostId !== p.id) return sendError(p, 'Only the table owner can turn voice on for this table');
+      if (!voiceEligible(p)) return sendError(p, 'Voice needs a signed-in account. Guests can play, but not talk.');
+      const on = msg.on === true;
+      if (on && !audioOn()) return sendError(p, voiceOffReason());
+      if (room.voiceTable === on) return;
+      room.voiceTable = on;
+      if (!on) clearVoiceAt(room);
+      broadcast(room);
     },
 
     /** The browser asks for fresh TURN logins before its current ones run out. Answered at most once per ICE_REFRESH_MIN_MS. */
     ice(p) {
+      if (!audioOn() || !inVoice(p)) return; // not in voice: no logins, and no answer
       const now = Date.now();
       if (p.lastIceRefresh && now - p.lastIceRefresh < ICE_REFRESH_MIN_MS) return;
       p.lastIceRefresh = now;
@@ -1651,7 +1730,7 @@ function start(opts = {}) {
 
     /** One setup message (offer, answer, ICE) for another person in voice at the same table. */
     rtc(p, msg) {
-      if (!voiceOn) return sendError(p, 'Voice chat is not available on this server');
+      if (!audioOn()) return sendError(p, voiceOffReason());
       const room = rooms.get(p.room);
       if (!room) return;
       // refused with the same answer as "not in voice", so the sender cannot tell a block from an absent person
@@ -1671,8 +1750,33 @@ function start(opts = {}) {
       const now = Date.now();
       if (now - (p.lastChat || 0) < 500) return sendError(p, 'Slow down a little');
       p.lastChat = now;
+      // A reply quotes a message from this same table's chat. The server builds the quote from its own copy, so a client
+      // cannot forge what someone said, and an id from another table or an old message is simply ignored.
+      let reply;
+      if (typeof msg.replyTo === 'string' && msg.replyTo.length <= 64) {
+        const orig = room.chat.find((x) => x.mid === msg.replyTo && !x.sys);
+        if (orig && !blocksPlayer(p, orig.id) && !(players.get(orig.id) && blocksPlayer(players.get(orig.id), p.id))) {
+          reply = { mid: orig.mid, id: orig.id, name: orig.name, text: orig.text.slice(0, 80) };
+        }
+      }
       // mid identifies the message for reports; the server keeps the text, so a report cannot carry different content
-      pushChat(room, { mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, text, spec: isSpec(room, p.id) });
+      pushChat(room, { mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, text, spec: isSpec(room, p.id), ...(reply ? { reply } : {}) });
+    },
+
+    // "Name is typing": nothing is stored. Shown to this table only, never to someone who blocked the typist, and rate-limited.
+    typing(p) {
+      const room = rooms.get(p.room);
+      if (!room) return;
+      const now = Date.now();
+      if (now - (p.typingAt || 0) < 1500) return;
+      p.typingAt = now;
+      for (const v of viewers(room)) {
+        if (v.id === p.id) continue;
+        const q = players.get(v.id);
+        if (!q || !q.connected) continue;
+        if (blocksPlayer(q, p.id) || blocksPlayer(p, q.id)) continue;
+        send(q.ws, { t: 'typing', id: p.id, name: p.name });
+      }
     },
 
     // Report a table chat message. The server looks the message up in its own copy of the table's chat.
@@ -1765,6 +1869,8 @@ function start(opts = {}) {
         createdAt: Date.now(),
         lastActivity: Date.now(),
         idleSince: null,
+        // the table's voice starts at the site's default for NEW tables; later default changes never touch this table
+        voiceTable: siteSwitches.allowed('voice_default'),
         gameId: def.id,
         visibility: visibilityForNewTable(msg.visibility), // public unless the request asks for private (lib/roomAccess.js)
         hostId: p.id,
@@ -2730,6 +2836,7 @@ function start(opts = {}) {
 
   async function close({ drainMs = 0 } = {}) {
     clearInterval(statsTimer);
+    unsubscribeSiteSwitches();
     shuttingDown = true;
     const deadline = Date.now() + drainMs;
     const httpClosed = new Promise((resolve) => server.close(resolve));
@@ -2795,13 +2902,16 @@ function start(opts = {}) {
         // a new server lifecycle in this process starts with no snapshot: a failed first read must not leave the last one in force
         gameFlags.reset();
         guestFeatures.reset();
+        siteSwitches.reset();
         // resolves true when the read worked; a failure is logged and reported as false (never thrown)
         const refreshFlags = () => {
           if (flagsStopped) return Promise.resolve(true);
           const token = gameFlags.begin(); // reads are applied in the order they started
           const gToken = guestFeatures.begin();
+          const sToken = siteSwitches.begin();
+          const siteRead = dbAdmin.listSiteSwitches ? dbAdmin.listSiteSwitches().then((rows) => { if (!flagsStopped) siteSwitches.apply(rows, sToken); }) : Promise.resolve();
           const guestRead = dbAdmin.listGuestFeatures ? dbAdmin.listGuestFeatures().then((rows) => { if (!flagsStopped) guestFeatures.apply(rows, gToken); }) : Promise.resolve();
-          return Promise.all([dbAdmin.listGameFlags().then((rows) => { if (!flagsStopped) gameFlags.apply(rows, token); }), guestRead])
+          return Promise.all([dbAdmin.listGameFlags().then((rows) => { if (!flagsStopped) gameFlags.apply(rows, token); }), guestRead, siteRead])
             .then(() => true, (e) => {
               (opts.log || console).error('[games] switches not loaded (games stay unavailable until they are): ' + e.message);
               return false;

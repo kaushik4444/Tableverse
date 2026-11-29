@@ -7,6 +7,7 @@
  *   voice.updateList([{ id, muted }])   a `voice` message from the server
  *   voice.handleRtc(from, data)         an `rtc` message from the server
  *   voice.toggleMic() / voice.toggleSpeaker() / voice.leave()
+ *   o.ready() / o.relayOnly() / o.onEnd()  optional: wait for the TURN logins, the server's relay-only test setting, and forget the logins when voice ends
  *   voice.state                         { supported, joined, muted, deafened, error, list, speaking:Set }
  * `rtc` and `media` can be replaced in tests (RTCPeerConnection and navigator.mediaDevices).
  */
@@ -104,7 +105,8 @@ window.TVVoice = function TVVoice(o) {
     if (p.audio) { p.audio.srcObject = null; p.audio.remove(); }
   }
   function makePeer(id, answering) {
-    const pc = new rtc({ iceServers: (o.getIce && o.getIce()) || [] });
+    // relayOnly is the server's test setting: audio must then go through the TURN relay (never chosen by the browser itself)
+    const pc = new rtc({ iceServers: (o.getIce && o.getIce()) || [], ...(o.relayOnly && o.relayOnly() ? { iceTransportPolicy: 'relay' } : {}) });
     // iceKey: the logins this connection is configured with now; restartedKey: the logins its last restart (or first set-up) used
     const p = { pc, audio: null, pending: [], analyser: null, iceKey: iceKeyNow(), restartedKey: null, restartChain: null };
     p.restartedKey = p.iceKey;
@@ -163,10 +165,12 @@ window.TVVoice = function TVVoice(o) {
   /** Make the set of connections match the list: close those who left, call the ones we should call. The person with the
    *  smaller id always makes the offer, so two people never call each other at the same moment. */
   function reconcile() {
+    // Calls with people who have left, or every call when voice is switched off, end first: this never waits for TURN logins.
+    for (const id of [...peers.keys()]) if (!inList(id)) closePeer(id);
+    if (o.ready && !o.ready()) return; // the TURN logins come with joining voice: nobody is called before they have arrived
     if (!state.joined) return;
     const mine = me();
     if (!inList(mine)) announce(); // the server forgot us (we reconnected): say we are here again
-    for (const id of [...peers.keys()]) if (!inList(id)) closePeer(id);
     for (const v of state.list) {
       if (v.id === mine || peers.has(v.id)) continue;
       if (mine < v.id) offerTo(v.id);
@@ -252,6 +256,7 @@ window.TVVoice = function TVVoice(o) {
     stopMeter();
     failures.clear();
     state.joined = false; state.muted = true; state.deafened = false; state.error = '';
+    if (o.onEnd) o.onEnd();
     if (was) o.send({ t: 'voice', on: false });
     changed();
   }
@@ -259,6 +264,7 @@ window.TVVoice = function TVVoice(o) {
   function reset() {
     for (const id of [...peers.keys()]) closePeer(id);
     releaseMic(); stopMeter(); failures.clear();
+    if (o.onEnd) o.onEnd();
     state.joined = false; state.muted = true; state.deafened = false; state.error = ''; state.list = [];
     changed();
   }
@@ -325,5 +331,5 @@ window.TVVoice = function TVVoice(o) {
     } catch { /* the next update or the connection's own failure handling tries again */ }
   }
 
-  return { state, join, toggleMic, toggleSpeaker, leave, reset, updateList, handleRtc, resumeAudio, refreshIce, _peers: peers };
+  return { state, join, toggleMic, toggleSpeaker, leave, reset, updateList, handleRtc, resumeAudio, refreshIce, reconcile, _peers: peers };
 };

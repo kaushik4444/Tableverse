@@ -39,7 +39,7 @@ async function run(label, env, body) {
   const all = [];
   try {
     const mk = async (name) => {
-      const u = await registerAndVerify(srv.port, { email: `${label}-${name.toLowerCase()}@test.local`, displayName: name, password: 'TestPass123!' });
+      const u = await registerAndVerify(srv.port, { memoryAccount: true, email: `${label}-${name.toLowerCase()}@test.local`, displayName: name, password: 'TestPass123!' });
       const c = client(srv.port, u.token); all.push(c);
       await until(() => c.id, name + ' welcome');
       return c;
@@ -88,20 +88,25 @@ async function run(label, env, body) {
     });
   });
 
+  // the flag on, with the owner's site switch on (default OFF); the table owner then opens voice at the table
+  require('../lib/siteSwitches').setOne('audio_voice', true);
   await run('on', { ...baseEnv, VOICE_ENABLED: 'true' }, async (host) => {
-    await test('with VOICE_ENABLED=true, the welcome says voice is on and carries ICE servers', async () => {
+    await test('with VOICE_ENABLED=true, the welcome says voice is on; the ICE servers come when voice is joined', async () => {
       assert.equal(host.welcome.voiceEnabled, true);
-      assert.ok(Array.isArray(host.welcome.ice) && host.welcome.ice.length >= 1, 'ICE servers present');
+      assert.equal(host.welcome.iceOnJoin, true);
+      assert.deepEqual(host.welcome.ice, [], 'no logins in the welcome');
     });
 
     await test('with the flag on, a seated player can join voice', async () => {
       host.send({ t: 'create', gameId: 'wizard', visibility: 'public' });
       await until(() => host.room, 'table created');
+      host.send({ t: 'tableVoice', on: true });
       host.send({ t: 'voice', on: true, muted: false });
       await until(() => host.voice && host.voice.some((v) => v.id === host.id), 'listed in voice');
     });
   });
 
+  require('../lib/siteSwitches').reset();
   console.log(`\n${passed} voice flag tests passed`);
   clearTimeout(guard);
   process.exit(process.exitCode || 0);
