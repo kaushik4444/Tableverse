@@ -112,6 +112,9 @@ async function bottomOf(page, selector, text) {
     await page.goto(url + '/');
     await page.waitForSelector('.tb-more-btn', { timeout: 8000 });
     await page.waitForTimeout(300);
+    // the test must not pass on an empty or hidden bid box: at least one bid button has to be visible to check
+    const shown = await page.evaluate(() => [...document.querySelectorAll('.bidbox button')].filter((b) => b.offsetParent).length);
+    assert.ok(shown > 0, 'the bid controls are shown while you bid');
     const low = await page.evaluate(() => [...document.querySelectorAll('.bidbox button')].filter((b) => b.offsetParent && b.getBoundingClientRect().bottom > innerHeight).map((b) => b.textContent.trim()));
     assert.deepEqual(low, [], 'bid buttons below the fold');
     await ctx.close();
