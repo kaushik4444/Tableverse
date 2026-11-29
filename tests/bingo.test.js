@@ -326,3 +326,12 @@ test('a manual table with nobody completing ends on the next call after the last
   assert.equal(g.phase, 'gameOver');
   assert.deepEqual(g.winners, []);
 });
+
+test('the game log says a number was called without naming it, so the calls so far cannot be read back from the log', () => {
+  const g = E.createGame(people(3), {}, mulberry32(7));
+  must(g, null, { type: 'call' });
+  const n = g.called[0];
+  const calls = g.log.filter((l) => l.kind === 'call');
+  assert.equal(calls.length, 1);
+  assert.doesNotMatch(calls[0].card, new RegExp('\\b' + n + '\\b'), 'the number is not in the log');
+});
