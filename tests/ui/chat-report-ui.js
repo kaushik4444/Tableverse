@@ -124,6 +124,8 @@ const newer = () => ({ id: 'b', name: 'Bo', text: 'a newer message arrives', mid
     });
     await page.goto(url + '/');
     await page.waitForSelector('.code-card');
+    // the scripted chatlog replaces the history, so wait for it before adding the overflowing history
+    await page.waitForSelector('#chat-list .msg', { state: 'attached' });
     await page.evaluate(() => {
       for (let i = 0; i < 35; i++) window.__push({ t: 'chat', m: { id: 'b', name: 'Bo', text: 'history ' + i, mid: crypto.randomUUID() } });
     });
