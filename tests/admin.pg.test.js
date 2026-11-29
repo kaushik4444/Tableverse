@@ -670,7 +670,7 @@ const OWNER_EMAIL = 'boss.admin@test.local';
       await q('INSERT INTO match_participants (match_id, player_id, player_name, seat, is_winner) VALUES ($1,$2,$3,0,TRUE)', [m, v.id, 'Gone Player']);
       await q("UPDATE players SET last_seen_at = NOW() - INTERVAL '200 days', created_at = NOW() - INTERVAL '300 days' WHERE id = $1", [v.id]);
       // the stale filter finds it (and not an active account), oldest first
-      const stale = (await boss().browser.get('/api/admin/users?stale=90')).json;
+      const stale = (await boss().browser.get(`/api/admin/users?stale=90&q=${encodeURIComponent(me.username)}`)).json; // this account only: other quiet accounts in the shared test database can fill page one
       assert.ok(stale.users.some((u) => u.id === v.id), 'the quiet account is listed');
       assert.ok(!stale.users.some((u) => u.id === keep.id), 'an account seen today is not');
       assert.ok(stale.users.every((u) => u.role === 'user' && !u.is_anonymous));
