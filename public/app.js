@@ -1592,12 +1592,15 @@
         S.room = m.room;
         S.view = m.view;
         // the game context changes its session only when a view from a new connection, or a new table, arrives
+        const newSession = viewConnection !== connectionId || !prevRoom || prevRoom.code !== m.room.code;
         viewConnection = connectionId;
         if (!prevRoom || prevRoom.code !== m.room.code) tableVisit += 1;
         // a seat change is confirmed when the table shows a new order; an error or the fallback timeout also ends the wait
         if (S.seatChange && (Date.now() > S.seatChange.until || m.room.members.map((x) => x.id).join() !== S.seatChange.from)) S.seatChange = null;
         S.skew = (m.room.now || Date.now()) - Date.now();
-        if (same) break; // identical to what is on screen (a presence or ping tick): keep the DOM, the focus and any animation
+        // identical to what is on screen (a presence or ping tick): keep the DOM, the focus and any animation; a new connection still
+        // redraws, so the game learns its new session before the next change arrives
+        if (same) { if (newSession && S.room) render(); break; }
         setHash(m.room.code);
         roomSoundsFor(prevRoom, m.room);
         soundsFor(prevView, m.view);

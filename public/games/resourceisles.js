@@ -563,6 +563,7 @@
     }
     // year of plenty and monopoly: choose the cards first
     if (el.dataset.pk !== undefined) {
+      if (!ui.pick) { rerender(); return; } // the picker was cleared by another action
       const [kind, r, d] = el.dataset.pk.split(':');
       if (kind === 'take') ui.pick.take[r] += Number(d);
       else ui.pick.res = r;
@@ -588,6 +589,7 @@
           if (p.card === 'plenty') send({ type: 'playDev', card: 'plenty', take: RES.flatMap((r) => Array(p.take[r]).fill(r)) });
           else send({ type: 'playDev', card: 'monopoly', res: p.res });
           ui.pick = null;
+          rerender(); // the picker's controls go now, so no stale control can read the cleared pick
           break;
         }
         case 'propose': {
@@ -605,6 +607,7 @@
           const c = ui.counter;
           ui.counter = null;
           if (c && v.offer && c.offer === v.offer.id) send({ type: 'counter', offer: c.offer, give: { ...c.give }, get: { ...c.get } });
+          rerender(); // the counter's step controls go now, so no stale control can read the cleared draft
           break;
         }
         case 'acceptOffer': if (v.offer) send({ type: 'acceptOffer', offer: v.offer.id }); break;
