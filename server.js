@@ -1056,7 +1056,7 @@ function start(opts = {}) {
     for (const v of viewers(room)) {
       const p = players.get(v.id);
       // a viewer never receives chat from an account they have blocked (server-enforced, not a client-side mute)
-      if (p && p.connected && moderation.shouldDeliver(m, effectiveBlocked(p))) send(p.ws, { t: 'chat', m });
+      if (p && p.connected && moderation.shouldDeliver(m, effectiveBlocked(p))) send(p.ws, { t: 'chat', m: moderation.forViewer(m, effectiveBlocked(p)) });
     }
   }
   const sys = (room, text) => pushChat(room, { sys: true, text });
@@ -1741,8 +1741,34 @@ function start(opts = {}) {
       const now = Date.now();
       if (now - (p.lastChat || 0) < 500) return sendError(p, 'Slow down a little');
       p.lastChat = now;
+      // A reply quotes a message from this same table's chat. The server builds the quote from its own copy, so a client
+      // cannot forge what someone said, and an id from another table or an old message is simply ignored.
+      let reply;
+      if (typeof msg.replyTo === 'string' && msg.replyTo.length <= 64) {
+        const orig = room.chat.find((x) => x.mid === msg.replyTo && !x.sys);
+        if (orig && !blocksPlayer(p, orig.id) && !(players.get(orig.id) && blocksPlayer(players.get(orig.id), p.id))) {
+          reply = { mid: orig.mid, id: orig.id, name: orig.name, text: orig.text.slice(0, 80) };
+        }
+      }
+      p.typingAt = 0;
       // mid identifies the message for reports; the server keeps the text, so a report cannot carry different content
-      pushChat(room, { mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, text, spec: isSpec(room, p.id) });
+      pushChat(room, { mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, text, spec: isSpec(room, p.id), ...(reply ? { reply } : {}) });
+    },
+
+    // "Name is typing": nothing is stored. Shown to this table only, never to someone who blocked the typist, and rate-limited.
+    typing(p) {
+      const room = rooms.get(p.room);
+      if (!room) return;
+      const now = Date.now();
+      if (now - (p.typingAt || 0) < 1500) return;
+      p.typingAt = now;
+      for (const v of viewers(room)) {
+        if (v.id === p.id) continue;
+        const q = players.get(v.id);
+        if (!q || !q.connected) continue;
+        if (blocksPlayer(q, p.id) || blocksPlayer(p, q.id)) continue;
+        send(q.ws, { t: 'typing', id: p.id, name: p.name });
+      }
     },
 
     // Report a table chat message. The server looks the message up in its own copy of the table's chat.
