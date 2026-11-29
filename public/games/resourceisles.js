@@ -277,7 +277,8 @@
 
   /** Offer cards to the other players. Anyone can accept it during this turn; the offer can be cancelled until it is taken. */
   function playerOfferHTML(v, kind = 'offer') {
-    if (kind === 'counter') { if (!ui.counter) ui.counter = { give: blankSide(), get: blankSide(), to: null }; }
+    // a counter draft belongs to the offer it was opened for: a replaced offer starts a fresh draft
+    if (kind === 'counter') { if (!ui.counter || ui.counter.offer !== (v.offer ? v.offer.id : null)) ui.counter = { give: blankSide(), get: blankSide(), to: null, offer: v.offer ? v.offer.id : null }; }
     else if (!ui.offer) ui.offer = { give: blankSide(), get: blankSide(), to: null };
     const o = kind === 'counter' ? ui.counter : ui.offer;
     const giveFull = sideSum(o.give) >= TRADE_MAX, getFull = sideSum(o.get) >= TRADE_MAX;
@@ -330,7 +331,8 @@
         const taken = RES.reduce((n, r) => n + ui.pick.take[r], 0);
         pick = `<p class="ri-tray-h">Year of plenty: take two cards (${taken}/2)</p><div class="ri-chips">${RES.map((r) => `<span class="ri-chipset">
           <button class="ri-chip ${ui.pick.take[r] ? 'on' : ''}" data-pk="take:${r}:1" ${taken < 2 ? '' : 'disabled'} style="--a:${TONE[r][0]};--b:${TONE[r][1]}" aria-label="Take one more ${RES_NAME[r]}">${miniIcon(r, 'ri-chip-art')}<b>${ui.pick.take[r]}</b><small>${RES_NAME[r]}</small></button>
-          <button class="btn ghost small" data-pk="take:${r}:-1" ${ui.pick.take[r] ? '' : 'disabled'} aria-label="Take one fewer ${RES_NAME[r]}">−</button></span>`).join('')}</div>`;
+          <button class="btn ghost small" data-pk="take:${r}:-1" ${ui.pick.take[r] ? '' : 'disabled'} aria-label="Take one fewer ${RES_NAME[r]}">−</button></span>`).join('')}</div>
+          <div class="ri-acts one"><button class="btn ri-go" data-ra="confirmPick" ${taken === 2 ? '' : 'disabled'}>Take two</button><button class="btn ghost" data-ra="cancelPick">Cancel</button></div>`;
       } else {
         pick = `<p class="ri-tray-h">Monopoly: choose a card. Everyone else gives you all of it.</p><div class="ri-chips">${RES.map((r) => `<button class="ri-chip ${ui.pick.res === r ? 'on' : ''}" data-pk="res:${r}" style="--a:${TONE[r][0]};--b:${TONE[r][1]}" aria-label="Take all ${RES_NAME[r]}">${miniIcon(r, 'ri-chip-art')}<small>${RES_NAME[r]}</small></button>`).join('')}</div>
           <div class="ri-acts one"><button class="btn ri-go" data-ra="confirmPick" ${ui.pick.res ? '' : 'disabled'}>Take all</button><button class="btn ghost" data-ra="cancelPick">Cancel</button></div>`;
@@ -538,11 +540,11 @@
           break;
         }
         case 'cancelOffer': send({ type: 'cancelOffer' }); break;
-        case 'toggleCounter': ui.counter = ui.counter ? null : { give: blankSide(), get: blankSide(), to: null }; rerender(); break;
+        case 'toggleCounter': ui.counter = ui.counter ? null : { give: blankSide(), get: blankSide(), to: null, offer: v.offer ? v.offer.id : null }; rerender(); break;
         case 'counter': {
           const c = ui.counter;
           ui.counter = null;
-          if (c && v.offer) send({ type: 'counter', offer: v.offer.id, give: { ...c.give }, get: { ...c.get } });
+          if (c && v.offer && c.offer === v.offer.id) send({ type: 'counter', offer: c.offer, give: { ...c.give }, get: { ...c.get } });
           break;
         }
         case 'acceptOffer': if (v.offer) send({ type: 'acceptOffer', offer: v.offer.id }); break;

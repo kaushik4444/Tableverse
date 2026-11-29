@@ -726,7 +726,9 @@ function applyMain(g, seat, action) {
 /** True when no seat has a legal settlement, city or road left (the piece limits are part of the check), and no one can still buy a development card. */
 function noBuildLeft(g) {
   const devOpen = g.deck.length > 0 && Array.from({ length: SEATS }, (_, s) => canAfford(g, s, DEV_COST)).some(Boolean);
-  return !devOpen && Array.from({ length: SEATS }, (_, s) => legalFor(g, s)).every((l) => !l.settle.length && !l.city.length && !l.road.length);
+  // a knight in a hand (or bought and waiting) can still change the largest army, so the game is not over while one is held
+  const knightHeld = Array.from({ length: SEATS }, (_, s) => g.devHand[s].knight + g.devNew[s].knight > 0).some(Boolean);
+  return !devOpen && !knightHeld && Array.from({ length: SEATS }, (_, s) => legalFor(g, s)).every((l) => !l.settle.length && !l.city.length && !l.road.length);
 }
 
 function checkedWin(g, seat) {
