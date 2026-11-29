@@ -5,15 +5,16 @@ const { slips } = require('../botSkill');
  * ends when your well tops out, and your score is the rows you cleared.
  *
  * Everybody builds in their own 10 x 20 well and gets the same piece sequence (seven-bag, from the game's random source).
- * Nobody takes turns: each player places their own piece whenever they like. A move is a drop: choose a rotation and a
- * column, and the piece falls as far as it can. A full row clears. Clearing two, three or four rows at once sends one, two
- * or four garbage rows to every other player still building. A garbage row is full except for one gap. A piece that cannot
- * appear at the top of the well tops the player out, and they are out. The game ends as soon as one player is still
- * building: that player wins. A game is never a draw, so the score (rows cleared) only matters for the results table.
+ * Nobody takes turns. The block in hand falls one row every FALL_MS, on the table's clock (tick). A player moves it left or
+ * right, turns it and drops it whenever they like. Once it touches the stack it has LOCK_MS to be moved, turned or dropped;
+ * then it locks in place and the next block starts falling at the top. A full row clears. Clearing two, three or four rows
+ * at once sends one, two or four garbage rows to every other player still building. A garbage row is full except for one
+ * gap. A block that cannot appear at the top of the well tops the player out, and they are out. The game ends as soon as one
+ * player is still building: that player wins. A game is never a draw, so the score (rows cleared) only matters for the results.
  *
- * Cells are numbered r * W + c. A piece is a list of [row, column] cells with the top-left at (0, 0); `rot` 0..3 turns it a
- * quarter at a time. Bots choose their drop with the usual board scores (rows cleared, height, holes, bumpiness); their
- * turns are paced by the `pace` option, and the server asks awaiting() and botDelayMs() for them.
+ * Cells are numbered r * W + c. A block is a list of [row, column] cells with the top-left at (0, 0); `rot` 0..3 turns it a
+ * quarter at a time. Bots (the seats the table plays for, see syncBots) drop their blocks at once, when their time comes,
+ * with the usual board scores (rows cleared, height, holes, bumpiness); their pace is set by the `pace` option.
  */
 
 const W = 10;
@@ -21,9 +22,11 @@ const H = 20;
 const SPAWN_X = 3;
 const KINDS = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
 const GARBAGE = { 2: 1, 3: 2, 4: 4 };       // rows cleared at once -> garbage rows sent to each other player
-// the time between a bot's drops: long enough to follow every well, so a person can read the table
-const PACE_MS = { slow: 4000, normal: 3000, quick: 2000 };
+// the time between a bot's moves (one step a turn, a column, or a rotation): slow enough to follow every well
+const PACE_MS = { slow: 600, normal: 350, quick: 180 };
 const MAX_PLAYERS = 4;
+const FALL_MS = 1000;   // a falling block drops one row this often
+const LOCK_MS = 1500;   // once a block touches the stack, it has this long to be moved, turned or dropped before it locks
 
 const BASE = {
   I: [[0, 0], [0, 1], [0, 2], [0, 3]],
@@ -117,21 +120,21 @@ function createGame(players, options = {}, rng = Math.random, now = Date.now) {
     lines: players.map(() => 0),                    // rows cleared by each player
     out: players.map(() => false),
     skill: players.map(() => 0.85 + rng() * 0.3),   // some bots are a little quicker than others
-    due: players.map(() => 0),                      // when each player's next move is due (bots use it)
+    due: players.map(() => 0),                      // when each bot's next drop is due
+    cur: players.map(() => null),                   // the block in hand per seat: { x, rot, y, fallAt, lockAt } (its kind is the next in the sequence)
+    target: players.map(() => null),                // a bot's chosen drop for its block in hand: { piece, x, rot }
+    bots: new Set(),                                // the seats the table plays for (set by the server, see syncBots)
     startedAt,
     phase: 'playing', // playing | gameOver
     winner: null,
     event: null, seq: 0, version: 0,
   };
-  g.due = players.map((_, i) => startedAt + botGap(g, i));
-  ensurePieces(g, 3); // the piece in hand and the next two
+  ensurePieces(g, 3); // the block in hand and the next two
+  g.players.forEach((_, i) => spawn(g, i, null)); // null: the clock starts with the first tick (after everybody is ready)
   return g;
 }
 
-/** The time a bot takes over its next piece. */
-function botGap(g, i) {
-  return PACE_MS[g.options.pace] * g.skill[i] * (0.75 + g.rng() * 0.5);
-}
+
 
 const alive = (g) => g.players.map((_, i) => i).filter((i) => !g.out[i]);
 
@@ -165,53 +168,200 @@ function addGarbage(g, i, rows) {
     const gap = Math.floor(g.rng() * W);
     for (let c = 0; c < W; c++) board.push(c === gap ? null : 'G');
   }
-  // the piece already in hand must still be able to appear at the top, the same rule a drop applies; otherwise
-  // the player could be stuck with no legal move and never be topped out
-  if (!g.out[i] && !fits(board, ROTATIONS[pieceAt(g, g.count[i])][0], SPAWN_X, 0)) topOut(g, i);
+  // the block in hand is pushed up with the stack if the rows have risen into it; with no room to rise, the player is out
+  const c = g.cur[i];
+  if (c && !g.out[i]) {
+    const cells = ROTATIONS[pieceAt(g, g.count[i])][c.rot];
+    while (c.y > 0 && !fits(board, cells, c.x, c.y)) c.y--;
+    if (!fits(board, cells, c.x, c.y)) topOut(g, i);
+  }
 }
 
+/** Puts a new block at the top of player i's well, falling from `at` (null: the clock has not started, so it waits there).
+ *  If it cannot appear there, the player is out. */
+function spawn(g, i, at) {
+  const cells = ROTATIONS[pieceAt(g, g.count[i])][0];
+  const board = g.boards[i];
+  if (!fits(board, cells, SPAWN_X, 0)) { g.cur[i] = null; topOut(g, i); return; }
+  g.cur[i] = {
+    x: SPAWN_X, rot: 0, y: 0,
+    fallAt: at === null ? null : at + FALL_MS,
+    lockAt: at !== null && !fits(board, cells, SPAWN_X, 1) ? at + LOCK_MS : null,
+  };
+  g.due[i] = at === null ? 0 : at + botMoveGap(g, i);
+}
+
+/** Moves the block in hand of player i along the clock: it falls a row each FALL_MS, and once it rests on the stack it locks
+ *  LOCK_MS after it touched down (moves, turns and drops in that time still count). */
+function settle(g, i, now, { afterMove = false } = {}) {
+  const c = g.cur[i];
+  if (!c) return;
+  if (c.fallAt === null) c.fallAt = now + FALL_MS; // start the clock now, including the lock delay if already grounded
+  const board = g.boards[i];
+  const kind = pieceAt(g, g.count[i]);
+  let touchdownAt = now;
+  for (let step = 0; step <= H + 2; step++) {
+    if (fits(board, ROTATIONS[kind][c.rot], c.x, c.y + 1)) {
+      c.lockAt = null;
+      if (now < c.fallAt) return;
+      c.y++;
+      if (!afterMove) touchdownAt = c.fallAt;
+      c.fallAt += FALL_MS;
+      continue;
+    }
+    // A move can release a block from a ledge, so any immediate touchdown is at the move time.
+    // Uninterrupted gravity uses the last scheduled fall time.
+    if (c.lockAt === null) c.lockAt = touchdownAt + LOCK_MS;
+    if (now >= c.lockAt) lockPiece(g, i, now, { x: c.x, rot: c.rot, y: c.y });
+    return;
+  }
+}
+
+/** Locks the block at (x, rot, y) into player i's well, clears full rows, sends garbage, and brings the next block to the top. */
+function lockPiece(g, i, now, { x, rot, y }) {
+  const kind = pieceAt(g, g.count[i]);
+  const board = g.boards[i];
+  g.cur[i] = null;
+  for (const [r, c] of ROTATIONS[kind][rot]) board[(y + r) * W + x + c] = kind;
+  const cleared = clearRows(board);
+  g.lines[i] += cleared;
+  if (cleared) say(g, i, `cleared ${cleared} line${cleared > 1 ? 's' : ''}`, 'lines');
+  g.count[i]++;
+  ensurePieces(g, g.count[i] + 3);
+  g.version++;
+  const sent = GARBAGE[cleared] || 0;
+  // the garbage goes first: a player who is hit can be topped out before anyone's next block appears
+  if (sent) g.players.forEach((_, j) => { if (j !== i && !g.out[j]) addGarbage(g, j, sent); });
+  if (g.phase === 'gameOver') return;
+  // kind and y (the row the block landed on, before any row cleared) let every page show the drop
+  emit(g, { type: 'lock', by: i, cleared, sent, x, rot, kind, y });
+  if (!g.out[i]) spawn(g, i, now);
+}
+
+/** Drops the block in hand of player i in column x, turned to rot: it falls from where it is as far as it can, and locks. */
+function dropTo(g, i, x, rot, now) {
+  const c = g.cur[i];
+  const cells = ROTATIONS[pieceAt(g, g.count[i])][rot];
+  if (!fits(g.boards[i], cells, x, c.y)) return false;
+  let y = c.y;
+  while (fits(g.boards[i], cells, x, y + 1)) y++;
+  lockPiece(g, i, now, { x, rot, y });
+  return true;
+}
+
+/** One step of the block in hand: left, right, or a turn (with a small kick off a wall or the stack). False when it is blocked. */
+function tryMove(g, i, type) {
+  const c = g.cur[i];
+  const kind = pieceAt(g, g.count[i]);
+  const board = g.boards[i];
+  let next = null;
+  if (type === 'rotate') {
+    const rot = (c.rot + 1) % 4;
+    // turning next to a wall or the stack may shift the block back into the well
+    for (const dx of [0, -1, 1, -2, 2]) if (fits(board, ROTATIONS[kind][rot], c.x + dx, c.y)) { next = { x: c.x + dx, rot }; break; }
+  } else {
+    const x = c.x + (type === 'left' ? -1 : 1);
+    if (fits(board, ROTATIONS[kind][c.rot], x, c.y)) next = { x, rot: c.rot };
+  }
+  if (!next) return false;
+  c.x = next.x;
+  c.rot = next.rot;
+  return true;
+}
+
+/** The time a bot takes over its next move. */
+function botMoveGap(g, i) {
+  return PACE_MS[g.options.pace] * g.skill[i] * (0.75 + g.rng() * 0.5);
+}
+
+/** A bot's move: first turn toward the drop it chose for this block, then step across to its column. */
+function botStep(g, i) {
+  const id = g.players[i].id;
+  let t = g.target[i];
+  if (!t || t.piece !== g.count[i]) {
+    const a = botAction(g, id);
+    if (!a) return;
+    t = { piece: g.count[i], x: a.x, rot: a.rot };
+    g.target[i] = t;
+  }
+  const c = g.cur[i];
+  if (c.rot !== t.rot) tryMove(g, i, 'rotate');
+  else if (c.x < t.x) tryMove(g, i, 'right');
+  else if (c.x > t.x) tryMove(g, i, 'left');
+}
+
+/** The table's clock: every block falls along settle() and locks after LOCK_MS. A bot also takes its step when its time comes. */
+function tick(g, now) {
+  for (let i = 0; i < g.players.length && g.phase === 'playing'; i++) {
+    if (g.out[i] || !g.cur[i]) continue;
+    settle(g, i, now);
+    if (g.phase === 'playing' && g.cur[i] && !g.out[i] && g.bots.has(g.players[i].id) && now >= g.due[i]) {
+      botStep(g, i);
+      g.due[i] = now + botMoveGap(g, i);
+      settle(g, i, now, { afterMove: true });
+    }
+  }
+  return { ok: true };
+}
+
+/**
+ * A player's move. Drop names a column and rotation; drop-current uses the block's current position and rotation.
+ * Those actions, left, right and rotate all name the block the client showed (`piece`).
+ * The block has fallen along the clock before the move is judged, so a move arriving late still lands on the
+ * right row. `{ type: 'tick' }` is the table's clock (see tick): nobody's move.
+ */
 function applyAction(g, playerId, action) {
+  if (playerId === null && action && action.type === 'tick') return tick(g, typeof action.at === 'number' ? action.at : g.now());
   const who = g.players.findIndex((p) => p.id === playerId);
   if (who < 0) return { ok: false, error: 'You are not a player in this game' };
   if (g.phase === 'gameOver') return { ok: false, error: 'The game is over' };
   if (g.out[who]) return { ok: false, error: 'You are out of the game' };
-  if (!action || typeof action !== 'object' || action.type !== 'drop') return { ok: false, error: 'Unknown action' };
-  const { x, rot } = action;
-  if (!Number.isInteger(x) || !Number.isInteger(rot) || rot < 0 || rot > 3) return { ok: false, error: 'Invalid drop' };
-  // the drop names the piece the client showed; a drop aimed at an earlier piece is refused, never placed on the next one
-  if (action.piece !== g.count[who]) return { ok: false, error: 'That block has already been placed. Drop the one in hand' };
+  if (!action || typeof action !== 'object' || !['drop', 'drop-current', 'left', 'right', 'rotate'].includes(action.type)) return { ok: false, error: 'Unknown action' };
+  if (action.type === 'drop' && (!Number.isInteger(action.x) || !Number.isInteger(action.rot) || action.rot < 0 || action.rot > 3)) return { ok: false, error: 'Invalid drop' };
+  const now = g.now();
+  settle(g, who, now);
+  if (g.phase === 'gameOver') return { ok: false, error: 'The game is over' };
+  if (g.out[who]) return { ok: false, error: 'You are out of the game' };
+  // the move names the block the client showed; a move aimed at an earlier block is refused, never placed on the next one
+  if (action.piece !== g.count[who]) return { ok: false, error: 'That block has already been placed. Move the one in hand' };
+  if (action.type === 'drop' || action.type === 'drop-current') {
+    const { x, rot } = action.type === 'drop-current' ? g.cur[who] : action;
+    return dropTo(g, who, x, rot, now) ? { ok: true } : { ok: false, error: 'That piece does not fit there' };
+  }
 
-  const board = g.boards[who];
-  const kind = pieceAt(g, g.count[who]);
-  const cells = ROTATIONS[kind][rot];
-  const y = landingY(board, cells, x);
-  if (y < 0) return { ok: false, error: 'That piece does not fit there' };
-
-  for (const [r, c] of cells) board[(y + r) * W + x + c] = kind;
-  const cleared = clearRows(board);
-  g.lines[who] += cleared;
-  if (cleared) say(g, who, `cleared ${cleared} line${cleared > 1 ? 's' : ''}`, 'lines');
-  g.count[who]++;
-  ensurePieces(g, g.count[who] + 3);
-  g.version++;
-  const sent = GARBAGE[cleared] || 0;
-
-  // the garbage goes first: a player who is hit can be topped out before anyone's next piece appears
-  if (sent) g.players.forEach((_, j) => { if (j !== who && !g.out[j]) addGarbage(g, j, sent); });
-  if (g.phase === 'gameOver') return { ok: true };
-
-  // the next piece appears at the top; if it cannot, the player is out
-  const next = ROTATIONS[pieceAt(g, g.count[who])][0];
-  if (!fits(board, next, SPAWN_X, 0)) { topOut(g, who); return { ok: true }; }
-
-  g.due[who] = g.now() + botGap(g, who);
-  if (g.phase !== 'gameOver') // kind and y (the row the piece landed on, before any row cleared) let every page animate the fall
-  emit(g, { type: 'lock', by: who, cleared, sent, x, rot, kind, y });
+  if (!tryMove(g, who, action.type)) return { ok: false, error: 'That move is blocked' };
+  settle(g, who, now, { afterMove: true }); // a block moved onto the stack starts its lock delay; one moved off it falls again
   return { ok: true };
 }
 
-/** Everybody still building is asked for their next piece. */
-const awaiting = (g) => (g.phase === 'gameOver' ? [] : alive(g).map((i) => g.players[i].id));
+/** Nobody is asked for a move: every block falls on the table's clock (tick), so no seat is awaited. */
+const awaiting = () => [];
+
+/** The table's clock: the server calls it whenever a block is due to move. */
+// the tick carries the time it is due, so it is judged at that moment (not whenever the server gets round to it)
+const autoAction = (g) => (g.phase === 'gameOver' ? null : { type: 'tick', at: g.now() + autoDelayMs(g) });
+
+/** How long until the next block is due to move: a fall, a lock, or a bot's drop. */
+function autoDelayMs(g) {
+  const now = g.now();
+  let due = Infinity;
+  g.players.forEach((p, i) => {
+    const c = g.cur[i];
+    if (g.out[i] || !c) return;
+    if (c.fallAt === null) { due = Math.min(due, now); return; } // the clock starts now
+    if (g.bots.has(p.id)) due = Math.min(due, g.due[i]);
+    const touching = !fits(g.boards[i], ROTATIONS[pieceAt(g, g.count[i])][c.rot], c.x, c.y + 1);
+    due = Math.min(due, touching && c.lockAt !== null ? c.lockAt : c.fallAt);
+  });
+  return due === Infinity ? FALL_MS : Math.max(1, due - now);
+}
+
+/** The seats the table plays for: bots, and people who have left. A seat that becomes a bot drops its block at its own pace. */
+function syncBots(g, ids) {
+  const now = g.now();
+  g.players.forEach((p, i) => { if (ids.includes(p.id) && !g.bots.has(p.id) && g.cur[i]) g.due[i] = now + botMoveGap(g, i); });
+  g.bots = new Set(ids);
+}
 
 /** The time until a bot's next move. */
 function botDelayMs(g, playerId) {
@@ -267,7 +417,12 @@ function viewFor(g, playerId) {
   const current = me >= 0 && !g.out[me] && g.phase === 'playing' ? peekPiece(g, g.count[me]) : null;
   return {
     me, phase: g.phase, options: { ...g.options }, W, H, spawnX: SPAWN_X, shapes: ROTATIONS,
-    players: g.players.map((p, i) => ({ id: p.id, name: p.name, lines: g.lines[i], out: g.out[i], pieces: g.count[i] })),
+    players: g.players.map((p, i) => ({
+      id: p.id, name: p.name, lines: g.lines[i], out: g.out[i], pieces: g.count[i],
+      // the block falling in this well, public like the wells
+      piece: g.cur[i] && g.phase === 'playing' && !g.out[i]
+        ? { kind: peekPiece(g, g.count[i]), x: g.cur[i].x, rot: g.cur[i].rot, y: g.cur[i].y } : null,
+    })),
     boards: g.boards.map((b) => b.slice()),
     current,
     next: me >= 0 ? [peekPiece(g, g.count[me] + 1), peekPiece(g, g.count[me] + 2)] : [],
@@ -284,7 +439,7 @@ function results(g) {
 }
 
 module.exports = {
-  W, H, SPAWN_X, KINDS, GARBAGE, PACE_MS, ROTATIONS,
-  createGame, applyAction, awaiting, botAction, botDelayMs, viewFor, results, ensurePieces,
+  W, H, SPAWN_X, KINDS, GARBAGE, PACE_MS, FALL_MS, LOCK_MS, ROTATIONS,
+  createGame, applyAction, awaiting, autoAction, autoDelayMs, syncBots, botAction, botDelayMs, viewFor, results, ensurePieces,
   fits, landingY, clearRows, addGarbage,
 };
