@@ -8,6 +8,9 @@ const WebSocket = require('ws');
 const { start } = require('../server');
 const siteSwitches = require('../lib/siteSwitches');
 
+// A Metered stand-in, so TURN logins exist and the negative checks below can actually fail if one leaks.
+const TURN_URLS = ['turn:relay.example.test:80', 'turns:relay.example.test:443?transport=tcp'];
+const meteredStub = { snapshot: () => ({ username: 'metered-user-abc', password: 'metered-pass-abc', expiresAt: Date.now() + 3600000 }), status: () => 'ready', start() {}, stop() {} };
 const guard = setTimeout(() => { console.error('FAIL voice settings test timed out'); process.exit(1); }, 120000);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(fn, label, ms = 8000) {
@@ -48,7 +51,7 @@ const hasLogin = (c) => c.iceReplies.some((m) => (m.ice || []).some((s) => s.use
 
 (async () => {
   siteSwitches.reset();
-  const srv = await start({ port: 0, trustProxy: false, env: { ...process.env, VOICE_ENABLED: 'true', GUEST_PLAY_ENABLED: 'true' }, botDelay: [0, 3], autoAdvanceMs: 20, trickPauseMs: 0, forcedMs: 0, timeScale: 0.01, absentMs: 60000, maxMsgsPerSec: Infinity, matchLog: { log() {}, warn() {}, error() {} } });
+  const srv = await start({ port: 0, trustProxy: false, env: { ...process.env, VOICE_ENABLED: 'true', GUEST_PLAY_ENABLED: 'true', TURN_URLS: JSON.stringify(TURN_URLS), METERED_APP_NAME: 'x', METERED_SECRET_KEY: 'k' }, metered: meteredStub, botDelay: [0, 3], autoAdvanceMs: 20, trickPauseMs: 0, forcedMs: 0, timeScale: 0.01, absentMs: 60000, maxMsgsPerSec: Infinity, matchLog: { log() {}, warn() {}, error() {} } });
   const all = [];
   const mk = async (name) => {
     const u = await registerAndVerify(srv.port, { memoryAccount: true, email: `vs-${name.toLowerCase()}@test.local`, displayName: name, password: 'TestPass123!' });
@@ -81,6 +84,19 @@ const hasLogin = (c) => c.iceReplies.some((m) => (m.ice || []).some((s) => s.use
       oldHost.send({ t: 'chat', text: 'hello' }); // any message keeps the old table current
       await sleep(50);
       assert.equal(oldHost.room.voiceTable, false, 'existing table keeps its setting');
+      siteSwitches.setOne('voice_default', false);
+    });
+
+    await test('a signed-in player who joins voice gets the TURN logins', async () => {
+      siteSwitches.setOne('audio_voice', true);
+      siteSwitches.setOne('voice_default', true);
+      const host = await mk('Credited');
+      await openTable(host, 'credited');
+      assert.equal(host.room.voiceTable, true, 'the table starts on');
+      host.send({ t: 'voice', on: true });
+      await until(() => host.inVoice().includes(host.id), 'host in voice');
+      host.send({ t: 'ice' });
+      await until(() => hasLogin(host), 'host got TURN logins');
       siteSwitches.setOne('voice_default', false);
     });
 
@@ -168,6 +184,7 @@ const hasLogin = (c) => c.iceReplies.some((m) => (m.ice || []).some((s) => s.use
       guest.send({ t: 'ice' });
       await sleep(100);
       assert.equal(hasLogin(guest), false, 'a guest gets no TURN logins');
+      assert.equal(JSON.stringify(guest.welcome).includes('metered-pass-abc'), false, 'the guest welcome carries no login');
       assert.deepEqual(host.inVoice(), [], 'the guest is not in anyone\'s voice');
     });
 
