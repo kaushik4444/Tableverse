@@ -1568,7 +1568,13 @@
       case 'rtc':
         voice.handleRtc(m.from, m.data);
         break;
+      case 'typing':
+        onTyping(m);
+        break;
       case 'chatlog':
+        clearTypers();
+        S.replyTo = null;
+        drawReply();
         S.chat = m.messages || [];
         S.unread = 0;
         drawChat();
@@ -1990,6 +1996,8 @@
   $chat.hidden = true;
   $chat.innerHTML = `<div class="chat-head"><b>Table chat</b><span class="chat-watch"></span><button type="button" class="chat-x" data-chat="close" aria-label="Close chat">✕</button></div>
     <div class="chat-list" id="chat-list" aria-live="polite"></div>
+    <div class="chat-typing" id="chat-typing" aria-live="polite"></div>
+    <div class="chat-replying" id="chat-replying" hidden><span class="rq"></span><button type="button" class="chat-x" data-mod="reply-cancel" aria-label="Cancel reply">✕</button></div>
     <form class="chat-form" id="chat-form"><input id="chat-input" type="text" maxlength="200" placeholder="Say something…" autocomplete="off"><button class="btn small" type="submit">Send</button></form>`;
   document.body.appendChild($chat);
   const $watch = document.createElement('button');
@@ -2010,7 +2018,12 @@
     // Block and report are enforced by the server; these buttons only send the request.
     const actions = mine ? '' : `<span class="mod-actions"><button type="button" class="mod-btn" data-mod="block" data-id="${esc(m.id)}"${lockAttr('blocking')} data-mid="${esc(m.mid || '')}" title="Hide this player's table chat and voice from you, and stop invitations between you. You can still share a table. They are not told." aria-label="Block ${esc(m.name)}">Block</button>${m.mid ? `<button type="button" class="mod-btn" data-mod="report-open" data-mid="${esc(m.mid)}"${lockAttr('reports')}>Report</button>` : ''}</span>`;
     const menu = !mine && m.mid && S.reportMenuFor === m.mid ? reportMenuHTML(m.mid) : '';
-    return `<div class="msg ${mine ? 'mine' : ''}"><span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b><p>${esc(m.text)}</p>${actions}${menu}</div></div>`;
+    // a reply shows who and what it answers; tapping the quote jumps to the original if it is still in the history
+    const q = m.reply ? (m.reply.hidden
+      ? '<div class="quote gone">Message hidden</div>'
+      : `<button type="button" class="quote" data-mod="goto" data-mid="${esc(m.reply.mid)}" aria-label="Reply to ${esc(m.reply.name)}: go to the message"><b>${esc(m.reply.name)}</b> ${esc(m.reply.text)}</button>`) : '';
+    const replyBtn = m.mid ? `<button type="button" class="mod-btn" data-mod="reply" data-mid="${esc(m.mid)}">Reply</button>` : '';
+    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}"><span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${q}<p>${esc(m.text)}</p><span class="mod-actions">${replyBtn}</span>${actions}${menu}</div></div>`;
   }
   const REPORT_REASONS = [['harassment', 'Harassment'], ['hate', 'Hate'], ['threats', 'Threats'], ['sexual', 'Sexual content'], ['spam', 'Spam'], ['other', 'Other']];
   function reportMenuHTML(mid) {
@@ -2065,6 +2078,37 @@
     const w = S.room && S.room.spectators && S.room.spectators.length ? `👁 ${S.room.spectators.map((x) => esc(x.name)).join(', ')} watching` : '';
     $chat.querySelector('.chat-watch').innerHTML = w;
   }
+  // ---- reply and "is typing" (nothing here is stored; the server checks and builds every quote)
+  function drawReply() {
+    const bar = document.getElementById('chat-replying');
+    if (!bar) return;
+    const r = S.replyTo;
+    bar.hidden = !r;
+    if (r) bar.querySelector('.rq').innerHTML = `Replying to <b>${esc(r.name)}</b> ${esc(r.text.slice(0, 60))}`;
+  }
+  const typers = new Map(); // player id -> { name, timer }
+  function drawTyping() {
+    const el = document.getElementById('chat-typing');
+    if (!el) return;
+    const names = [...typers.values()].map((t) => t.name);
+    el.textContent = !names.length ? '' : names.length === 1 ? `${names[0]} is typing…` : names.length === 2 ? `${names[0]} and ${names[1]} are typing…` : 'Several people are typing…';
+  }
+  function clearTyper(id) {
+    const t = typers.get(id);
+    if (t) { clearTimeout(t.timer); typers.delete(id); drawTyping(); }
+  }
+  function clearTypers() {
+    for (const t of typers.values()) clearTimeout(t.timer);
+    typers.clear();
+    drawTyping();
+  }
+  function onTyping(m) {
+    if (!m || typeof m.id !== 'string' || m.id === S.id || muted.has(m.id)) return;
+    const old = typers.get(m.id);
+    if (old) clearTimeout(old.timer);
+    typers.set(m.id, { name: String(m.name || '').slice(0, 40), timer: setTimeout(() => clearTyper(m.id), 4000) });
+    drawTyping();
+  }
   function updateBadges() {
     document.querySelectorAll('[data-act="chat"] .cb').forEach((el) => {
       el.textContent = S.unread;
@@ -2072,6 +2116,7 @@
     });
   }
   function onChat(m) {
+    if (m.id) clearTyper(m.id); // their message arrived, so they have stopped typing
     S.chat.push(m);
     if (S.chat.length > 60) S.chat.shift();
     if (S.chatOpen) drawChat();
@@ -2094,13 +2139,33 @@
   function closeChat() {
     S.chatOpen = false;
     S.reportMenuFor = null;
+    S.replyTo = null;
+    drawReply();
+    clearTypers();
     $chat.hidden = true;
   }
   $chat.addEventListener('click', (e) => {
     if (e.target.closest('[data-chat="close"]')) return closeChat();
     const b = e.target.closest('[data-mod]');
     if (!b) return;
-    if (b.dataset.mod === 'block') {
+    if (b.dataset.mod === 'reply') {
+      const orig = S.chat.find((x) => x.mid === b.dataset.mid);
+      if (orig && !orig.sys) {
+        S.replyTo = { mid: orig.mid, name: orig.name, text: orig.text };
+        drawReply();
+        const inp = document.getElementById('chat-input');
+        if (inp) inp.focus();
+      }
+    } else if (b.dataset.mod === 'reply-cancel') {
+      S.replyTo = null;
+      drawReply();
+    } else if (b.dataset.mod === 'goto') {
+      const target = [...document.querySelectorAll('#chat-list .msg[data-mid]')].find((x) => x.dataset.mid === b.dataset.mid);
+      if (!target) return toast('That message is no longer available.');
+      target.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      target.classList.add('flash');
+      setTimeout(() => target.classList.remove('flash'), 1500);
+    } else if (b.dataset.mod === 'block') {
       send({ t: 'block', id: b.dataset.id });
     } else if (b.dataset.mod === 'report-open') {
       S.reportMenuFor = S.reportMenuFor === b.dataset.mid ? null : b.dataset.mid;
@@ -2120,8 +2185,19 @@
     e.preventDefault();
     const inp = document.getElementById('chat-input');
     const text = inp.value.trim();
-    if (text) send({ t: 'chat', text });
+    if (text) send({ t: 'chat', text, ...(S.replyTo ? { replyTo: S.replyTo.mid } : {}) });
     inp.value = '';
+    S.replyTo = null;
+    drawReply();
+  });
+  // tell the table we are typing, at most every 2 seconds and only while there is text
+  let typingSentAt = 0;
+  $chat.addEventListener('input', (e) => {
+    if (e.target.id !== 'chat-input' || !e.target.value.trim()) return;
+    const now = Date.now();
+    if (now - typingSentAt < 2000) return;
+    typingSentAt = now;
+    send({ t: 'typing' });
   });
   $watch.addEventListener('click', openChat);
 
