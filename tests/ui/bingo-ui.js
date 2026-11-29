@@ -192,6 +192,15 @@ const cardNumber = (view) => view.card.find((c) => !c.free).n;
     await ctx.close();
   });
 
+  await test('before everybody presses Ready, no square can be marked and the Bingo button is off', async () => {
+    const msgs = tableMessages('bingo', four);
+    msgs[1].room.gate = { ready: [], waiting: ['Aarav', 'Bo'] };
+    const { page, ctx } = await open(msgs);
+    assert.equal(await page.locator('[data-bg="mark"]').count(), 0, 'no square is tappable');
+    assert.equal(await page.locator('[data-bg="claim"]').isDisabled(), true, 'the Bingo button is off');
+    await ctx.close();
+  });
+
   await server.close();
   await browser.close();
   console.log(failed ? `${failed} failed, ${passed} passed` : `bingo UI: all ${passed} passed`);

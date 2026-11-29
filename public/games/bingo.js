@@ -116,6 +116,9 @@
   }
 
 
+  /** While the table waits for everybody to press Ready, nothing on the card or the Bingo button is active. */
+  const gated = () => Boolean(ui.ctx && ui.ctx.gate);
+
   /** Your card: the header letters, then the squares. Tap a number to mark it once it has been called (unless Mark for me is on); the card does not show which are called. */
   function cardHTML(v) {
     const manual = !v.options.autoMark;
@@ -127,7 +130,7 @@
     const squares = v.card.map((c, k) => {
       if (c.free) return `<span class="bg-sq free on${full.has(k) ? ' line' : ''}" aria-label="Free square">★</span>`;
       // the card never shows which numbers have been called: keeping track and marking them is the player's job
-      const tappable = manual && !c.marked && v.phase === 'playing';
+      const tappable = manual && !c.marked && v.phase === 'playing' && !gated();
       const cls = `bg-sq${c.marked ? ' on' : ''}${full.has(k) ? ' line' : ''}${near.has(k) && !c.marked ? ' near' : ''}`;
       if (tappable) return `<button type="button" class="${cls}" data-bg="mark" data-n="${c.n}" aria-label="${c.n}, tap to mark it">${c.n}</button>`;
       return `<span class="${cls}" aria-label="${c.n}${c.marked ? ', marked' : ''}">${c.n}</span>`;
@@ -142,7 +145,7 @@
     // the button comes straight after the header so it is in view on a phone, above the card
     return `<div class="bg-ask panel">
       <div class="bg-row"><span class="label">Your card</span><span class="hint">${hint}</span></div>
-      <button class="btn big" data-bg="claim" ${v.canClaim ? '' : 'disabled'}>Bingo!</button>
+      <button class="btn big" data-bg="claim" ${v.canClaim && !gated() ? '' : 'disabled'}>Bingo!</button>
       ${cardHTML(v)}
     </div>`;
   }
@@ -237,8 +240,8 @@
     const ctx = ui.ctx;
     if (!el || !v || !ctx) return;
     switch (el.dataset.bg) {
-      case 'mark': ctx.act({ type: 'mark', n: Number(el.dataset.n) }); break;
-      case 'claim': if (v.canClaim && v.phase === 'playing') ctx.act({ type: 'claim' }); break;
+      case 'mark': if (!ctx.gate) ctx.act({ type: 'mark', n: Number(el.dataset.n) }); break;
+      case 'claim': if (v.canClaim && v.phase === 'playing' && !ctx.gate) ctx.act({ type: 'claim' }); break;
       case 'rules': ctx.showRules(); break;
       case 'again': ctx.rematch(); break;
       case 'leave': ctx.leave(); break;
