@@ -1,6 +1,6 @@
 'use strict';
-// Sea Battle in a real browser: the attack and fleet boards, tapping a square to fire, turns, the phone
-// tabs, shots shown on both seas, the result sheet, and watchers.
+// Sea Battle in a real browser: the attack sea and the small always-visible fleet sea, wrecks of sunk ships, tapping a square to
+// fire, turns, shots shown on both seas, the result sheet, and watchers.
 const assert = require('node:assert/strict');
 const { serve, scriptedPage, loadPlaywright, welcome, sessionOk } = require('./harness');
 const games = require('../../games');
@@ -109,21 +109,70 @@ function table(setup = () => {}, { viewer = 'me', placing = false, placed = fals
     await ctx.close();
   });
 
-  await test('on a 360 px phone one sea shows at a time, the tabs switch them, and nothing scrolls sideways', async () => {
+  await test('on a 360 px phone both seas show at once, no tabs: the attack sea large and your fleet small below it, and nothing scrolls sideways', async () => {
     const { page, ctx } = await open(table(), { width: 360, height: 640 });
-    assert.equal(await page.locator('.sb-tabs').isVisible(), true);
+    assert.equal(await page.locator('.sb-tabs, [data-sb^="tab-"]').count(), 0, 'no tabs');
     assert.equal(await page.locator('.sb-board.attack').isVisible(), true);
-    assert.equal(await page.locator('.sb-board.mine').isVisible(), false);
-    await page.locator('[data-sb="tab-mine"]').click();
     assert.equal(await page.locator('.sb-board.mine').isVisible(), true);
-    assert.equal(await page.locator('.sb-board.attack').isVisible(), false);
+    const a = await page.locator('.sb-board.attack .sb-grid').boundingBox();
+    const m = await page.locator('.sb-board.mine .sb-grid').boundingBox();
+    assert.ok(m.width < a.width * 0.7, `the fleet sea (${Math.round(m.width)}px) is the smaller one (${Math.round(a.width)}px)`);
+    assert.ok(m.y >= a.y + a.height - 1, 'below the attack sea on a phone');
+    assert.ok(m.x >= 0 && m.x + m.width <= 360, 'inside the screen');
+    assert.equal(await page.locator('.sb-board.mine .sb-hull').count(), 5, 'the five hulls are drawn in the small sea');
     const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
     assert.ok(scroll <= 360, `page is ${scroll}px wide`);
-    for (const sel of ['[data-sb="tab-attack"]', '[data-sb="tab-mine"]']) {
-      const box = await page.locator(sel).boundingBox();
-      assert.ok(box.height >= 44, `${sel} is ${box.height}px tall`);
-    }
     await ctx.close();
+  });
+
+  await test('on a wide screen the small fleet sea sits beside the attack sea', async () => {
+    const { page, ctx } = await open(table(), { width: 1100, height: 800 });
+    const a = await page.locator('.sb-board.attack .sb-grid').boundingBox();
+    const m = await page.locator('.sb-board.mine .sb-grid').boundingBox();
+    assert.ok(m.x >= a.x + a.width - 1, 'to the side');
+    assert.ok(m.width < a.width, 'and smaller');
+    await ctx.close();
+  });
+
+  await test('the small fleet sea keeps showing their shots on my ships while I aim', async () => {
+    const { page, ctx } = await open(table((g) => { g.shots[0][g.fleets[0][0].cells[0]] = 'hit'; g.shots[0][99] = 'miss'; }), { width: 390, height: 844 });
+    assert.equal(await page.locator('.sb-board.mine .sb-cell.hit').count(), 1);
+    assert.equal(await page.locator('.sb-board.mine .sb-cell.miss').count(), 1);
+    assert.match(await page.locator('.sb-board.mine .sb-cap').innerText(), /Your fleet · 5 ships afloat/);
+    await ctx.close();
+  });
+
+  /** A game in which "me" has sunk the other player's destroyer (the last ship in the fleet list) and only hit the carrier. */
+  const sunkDestroyer = () => table((g) => {
+    const f = g.fleets[1];
+    for (const k of f[4].cells) { g.turn = 0; E.applyAction(g, 'me', { type: 'fire', r: Math.floor(k / 10), c: k % 10 }); }
+    g.turn = 0; E.applyAction(g, 'me', { type: 'fire', r: Math.floor(f[0].cells[0] / 10), c: f[0].cells[0] % 10 });
+  });
+
+  await test('a ship I have sunk is shown whole on their sea, wrecked, over exactly the squares it covered', async () => {
+    const { page, ctx } = await open(sunkDestroyer());
+    assert.equal(await page.locator('.sb-board.attack .sb-hull.wreck').count(), 1, 'only the sunk ship, not the one that was merely hit');
+    assert.equal(await page.locator('.sb-board.attack .sb-hull.wreck').getAttribute('data-ship'), 'Destroyer');
+    const hull = await page.locator('.sb-board.attack .sb-hull.wreck').boundingBox();
+    const cells = await page.locator('.sb-board.attack .sb-cell.wrecked').evaluateAll((els) => els.map((e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, r: b.right, b: b.bottom }; }));
+    assert.equal(cells.length, 2, 'the destroyer is two squares');
+    const left = Math.min(...cells.map((c) => c.x)), top = Math.min(...cells.map((c) => c.y)), right = Math.max(...cells.map((c) => c.r)), bottom = Math.max(...cells.map((c) => c.b));
+    assert.ok(hull.x >= left - 3 && hull.y >= top - 3 && hull.x + hull.width <= right + 3 && hull.y + hull.height <= bottom + 3, 'the hull lies inside the squares it covers');
+    assert.ok(hull.width * hull.height > (right - left) * (bottom - top) * 0.5, 'and fills most of them');
+    assert.equal(await page.locator('.sb-board.attack .sb-cell.wrecked.sunk').count(), 2, 'the burst marks stay on the squares');
+    assert.equal(await page.locator('.sb-board.attack .sb-hull:not(.wreck)').count(), 0, 'no ship that is still afloat is revealed');
+    assert.match(await page.locator('.sb-board.attack .sb-cell.wrecked').first().getAttribute('aria-label'), /part of the sunk Destroyer/);
+    await ctx.close();
+  });
+
+  await test('a watcher sees a wreck on the sea it was sunk in', async () => {
+    const watched = table((g) => {
+      for (const k of g.fleets[1][4].cells) { g.turn = 0; E.applyAction(g, 'me', { type: 'fire', r: Math.floor(k / 10), c: k % 10 }); }
+    }, { viewer: 'nobody' });
+    const w = await open(watched);
+    assert.equal(await w.page.locator('.sb-hull.wreck').count(), 1);
+    assert.equal(await w.page.locator('.sb-board').count(), 2);
+    await w.ctx.close();
   });
 
   await test('when the game is over the winner is named and the scores are listed', async () => {
