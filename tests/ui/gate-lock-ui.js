@@ -84,6 +84,27 @@ const people = [{ name: 'Aarav' }, { name: 'Bo' }];
         await page.waitForFunction(() => window.__sent.some((m) => m.t === 'create' && m.gameId === 'carrom'));
       } finally { await ctx.close(); }
     });
+    for (const gameId of ['memorymatch', 'dotsboxes', 'sudoku', 'resourceisles']) {
+      await test(`${gameId}: before Ready the board looks inactive, and clicking every control sends nothing`, async () => {
+        const { page, ctx } = await open(waiting(gameId));
+        try {
+          const clicked = await page.evaluate(() => {
+            const sel = '#app .wz > :not(.wz-top):not(.wz-status):not(.ready-slot):not(.overlay) button';
+            const buttons = [...document.querySelectorAll(sel)];
+            buttons.forEach((b) => b.click());
+            return buttons.length;
+          });
+          await page.waitForTimeout(150);
+          assert.ok(clicked > 0, 'the board has controls to click');
+          assert.equal(await acts(page), 0, 'an action was sent while Ready is pending');
+          const inert = await page.evaluate(() => {
+            const board = document.querySelector('#app .wz > :not(.wz-top):not(.wz-status):not(.ready-slot):not(.overlay)');
+            return board ? getComputedStyle(board).pointerEvents : 'none';
+          });
+          assert.equal(inert, 'none', 'the board takes no taps before Ready');
+        } finally { await ctx.close(); }
+      });
+    }
     await test('Ready itself is sent, and nothing else is', async () => {
       const { page, ctx } = await open(waiting('carrom'));
       try {

@@ -492,6 +492,8 @@ li .standin { margin-left: 6px; vertical-align: middle; flex: 0 0 auto; font-siz
 .ready-box .btn { min-height: 44px; min-width: 96px; flex: none; }
 /* until this seat presses Ready the table itself takes no touch, so nothing can be set or pulled (the script guard is the main check) */
 .gate-locked .cb-slider, .gate-locked .cb-board-wrap, .gate-locked .wz-hand, .gate-locked .controls { pointer-events: none; }
+/* and for every game with a .wz page: its board and controls look inactive (dimmed, no taps) until the gate opens; the status line, top bar and sheets stay */
+.gate-locked .wz > :not(.wz-top):not(.wz-status):not(.ready-slot):not(.overlay):not(:has([data-ready-here])) { pointer-events: none; opacity: .6; }
 /* until this seat presses Ready, its Ready button blinks so it is not missed */
 .gate-locked .ready-box .btn { animation: readyBlink 1.1s ease-in-out infinite; }
 .gate-locked .ready-box .btn { background: linear-gradient(#fb923c, #f97316); color: #2a0f00; }
