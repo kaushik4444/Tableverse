@@ -56,13 +56,13 @@ function client(port, token) {
       assert.equal(host.welcome.voiceEnabled, false);
       host.send({ t: 'voice', on: true });
       await until(() => host.errors.length > 0, 'refusal');
-      assert.match(host.errors[host.errors.length - 1], /off on this site/);
+      assert.match(host.errors[host.errors.length - 1], /not available on this site/);
       assert.deepEqual(host.inVoice(), []);
     });
 
     await test('the owner cannot open voice at a table while the site is OFF', async () => {
       host.send({ t: 'tableVoice', on: true });
-      await until(() => host.errors.some((e) => /off on this site/.test(e)), 'refused tableVoice');
+      await until(() => host.errors.some((e) => /not available on this site/.test(e)), 'refused tableVoice');
       assert.equal(host.room.voiceTable, false);
     });
 

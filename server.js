@@ -147,6 +147,8 @@ function start(opts = {}) {
   const voiceOn = opts.voiceEnabled ?? voiceRelay.voiceEnabled(env); // the deployment's switch (VOICE_ENABLED=true); the admin console's switch is checked too
   /** Audio and voice are available only when the deployment allows them AND the owner has switched Audio / Voice on (default OFF). */
   const audioOn = () => voiceOn && siteSwitches.allowed('audio_voice');
+  /** Why voice is off, in the words the client shows: the deployment, or the site switch. */
+  const voiceOffReason = () => (!voiceOn ? 'Voice chat is not available on this server' : 'Voice chat is not available on this site');
   /** Guests never take part in voice: only a signed-in account (not a guest, not a bot) may join, and only then is it given TURN logins. */
   const voiceEligible = (p) => Boolean(p && p.ws && p.ws.authToken && p.role !== 'guest' && !p.bot);
   // The Impressum is off unless LEGAL_IMPRESSUM_PUBLISHED=true (fail closed); see lib/legalPages.js.
@@ -1676,7 +1678,7 @@ function start(opts = {}) {
       if (!room) return;
       // joining needs audio on, voice switched on at this table, and a signed-in account; leaving is always allowed
       if (msg.on === true) {
-        if (!audioOn()) return sendError(p, 'Audio and voice are off on this site');
+        if (!audioOn()) return sendError(p, voiceOffReason());
         if (!room.voiceTable) return sendError(p, 'The table owner has not turned voice on for this table');
         if (!voiceEligible(p)) return sendError(p, 'Voice needs a signed-in account. Guests can play, but not talk.');
       }
@@ -1696,7 +1698,7 @@ function start(opts = {}) {
       if (!room) return;
       if (room.hostId !== p.id) return sendError(p, 'Only the table owner can turn voice on for this table');
       const on = msg.on === true;
-      if (on && !audioOn()) return sendError(p, 'Audio and voice are off on this site');
+      if (on && !audioOn()) return sendError(p, voiceOffReason());
       if (room.voiceTable === on) return;
       room.voiceTable = on;
       if (!on) clearVoiceAt(room);
@@ -1714,7 +1716,7 @@ function start(opts = {}) {
 
     /** One setup message (offer, answer, ICE) for another person in voice at the same table. */
     rtc(p, msg) {
-      if (!audioOn()) return sendError(p, 'Audio and voice are off on this site');
+      if (!audioOn()) return sendError(p, voiceOffReason());
       const room = rooms.get(p.room);
       if (!room) return;
       // refused with the same answer as "not in voice", so the sender cannot tell a block from an absent person

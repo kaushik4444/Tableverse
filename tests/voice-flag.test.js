@@ -88,6 +88,8 @@ async function run(label, env, body) {
     });
   });
 
+  // the flag on, with the owner's site switch on (default OFF); the table owner then opens voice at the table
+  require('../lib/siteSwitches').setOne('audio_voice', true);
   await run('on', { ...baseEnv, VOICE_ENABLED: 'true' }, async (host) => {
     await test('with VOICE_ENABLED=true, the welcome says voice is on; the ICE servers come when voice is joined', async () => {
       assert.equal(host.welcome.voiceEnabled, true);
@@ -98,11 +100,13 @@ async function run(label, env, body) {
     await test('with the flag on, a seated player can join voice', async () => {
       host.send({ t: 'create', gameId: 'wizard', visibility: 'public' });
       await until(() => host.room, 'table created');
+      host.send({ t: 'tableVoice', on: true });
       host.send({ t: 'voice', on: true, muted: false });
       await until(() => host.voice && host.voice.some((v) => v.id === host.id), 'listed in voice');
     });
   });
 
+  require('../lib/siteSwitches').reset();
   console.log(`\n${passed} voice flag tests passed`);
   clearTimeout(guard);
   process.exit(process.exitCode || 0);
