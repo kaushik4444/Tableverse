@@ -440,15 +440,20 @@
   // browsers (iOS Safari) do not play audio from an element that is not rendered.
   voiceAudio.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
   document.body.appendChild(voiceAudio);
-  const voice = window.TVVoice({ send, getIce: () => S.ice, myId: () => S.id, onChange: () => { refreshVoiceUI(); if (voice.state.error && voice.state.error !== lastVoiceError) toast(voice.state.error); lastVoiceError = voice.state.error; }, audioRoot: voiceAudio });
+  const voice = window.TVVoice({ send, getIce: () => S.ice, myId: () => S.id, ready: () => !S.iceOnJoin || S.iceFresh, relayOnly: () => S.relayOnly, onEnd: () => { S.iceFresh = false; S.ice = []; S.relayOnly = false; }, onChange: () => { refreshVoiceUI(); if (voice.state.error && voice.state.error !== lastVoiceError) toast(voice.state.error); lastVoiceError = voice.state.error; }, audioRoot: voiceAudio });
   let lastVoiceError = '';
   /** Microphone and speaker buttons: shown in the lobby header and in every game's toolbar. */
   function voiceButtonsHTML() {
     const st = voice.state;
-    if (!S.voiceEnabled || !st.supported || (S.room && isSpectator())) return ''; // off on the server (VOICE_ENABLED), or watchers can listen to nobody and talk to nobody: take a seat first
+    const r = S.room;
+    // The table owner's switch for voice at this table: shown to the owner in the lobby only (the game toolbar has no room for it on small phones), and only when the site allows voice.
+    const ownerSwitch = (r && r.hostId === S.id && !S.isGuest && S.voiceEnabled && r.status === 'lobby') ? `<button type="button" class="btn ghost small vc-table" data-act="tableVoice" aria-pressed="${r.voiceTable === true}">${r.voiceTable === true ? 'Voice: on at this table' : 'Voice: off at this table'}</button>` : '';
+    // Off on the site (the owner's Audio / Voice switch, or VOICE_ENABLED), off at this table, for guests, or for watchers
+    // (who can listen to nobody and talk to nobody: take a seat first).
+    if (!S.voiceEnabled || !st.supported || S.isGuest || !(r && r.voiceTable === true) || (S.room && isSpectator())) return ownerSwitch;
     const talking = st.joined && !st.muted;
     const hearing = st.joined && !st.deafened;
-    return `<button type="button" class="btn ghost small vc-btn vc-mic ${talking ? 'on' : st.joined ? 'muted' : ''}" data-act="voiceMic" aria-pressed="${talking}" aria-label="${talking ? 'Mute your microphone' : st.joined ? 'Unmute your microphone' : 'Join voice chat and talk'}" title="${talking ? 'Microphone on: tap to mute' : st.joined ? 'Microphone muted: tap to talk' : 'Talk to the table'}">🎙️</button>`
+    return ownerSwitch + `<button type="button" class="btn ghost small vc-btn vc-mic ${talking ? 'on' : st.joined ? 'muted' : ''}" data-act="voiceMic" aria-pressed="${talking}" aria-label="${talking ? 'Mute your microphone' : st.joined ? 'Unmute your microphone' : 'Join voice chat and talk'}" title="${talking ? 'Microphone on: tap to mute' : st.joined ? 'Microphone muted: tap to talk' : 'Talk to the table'}">🎙️</button>`
       + `<button type="button" class="btn ghost small vc-btn vc-spk ${hearing ? 'on' : st.joined ? 'muted' : ''}" data-act="voiceSpeaker" aria-pressed="${hearing}" aria-label="${hearing ? 'Silence the other players' : st.joined ? 'Hear the other players' : 'Join voice chat and listen'}" title="${hearing ? 'Hearing everyone: tap to silence' : st.joined ? 'Silenced: tap to hear' : 'Listen to the table'}">${hearing ? '🔊' : '🔈'}</button>`;
   }
   /** Update the voice buttons, the little mic next to people in voice, and the ring around whoever is talking, in place. */
@@ -460,8 +465,8 @@
     const mic = root.querySelector('.vc-mic'), spk = root.querySelector('.vc-spk');
     if (mic && spk && html) {
       const tmp = document.createElement('div'); tmp.innerHTML = html;
-      mic.className = tmp.children[0].className; mic.setAttribute('aria-pressed', tmp.children[0].getAttribute('aria-pressed')); mic.setAttribute('aria-label', tmp.children[0].getAttribute('aria-label')); mic.title = tmp.children[0].title;
-      spk.className = tmp.children[1].className; spk.setAttribute('aria-pressed', tmp.children[1].getAttribute('aria-pressed')); spk.setAttribute('aria-label', tmp.children[1].getAttribute('aria-label')); spk.title = tmp.children[1].title; spk.textContent = tmp.children[1].textContent;
+      mic.className = tmp.querySelector('.vc-mic').className; mic.setAttribute('aria-pressed', tmp.querySelector('.vc-mic').getAttribute('aria-pressed')); mic.setAttribute('aria-label', tmp.querySelector('.vc-mic').getAttribute('aria-label')); mic.title = tmp.querySelector('.vc-mic').title;
+      spk.className = tmp.querySelector('.vc-spk').className; spk.setAttribute('aria-pressed', tmp.querySelector('.vc-spk').getAttribute('aria-pressed')); spk.setAttribute('aria-label', tmp.querySelector('.vc-spk').getAttribute('aria-label')); spk.title = tmp.querySelector('.vc-spk').title; spk.textContent = tmp.querySelector('.vc-spk').textContent;
     }
     const byId = new Map(st.list.map((v) => [v.id, v]));
     root.querySelectorAll('[data-vid], .pseat[data-pid]').forEach((el) => {
@@ -1488,6 +1493,8 @@
         S.ice = Array.isArray(m.ice) ? m.ice : [];
         S.iceExpiresAt = typeof m.iceExpiresAt === 'number' ? m.iceExpiresAt : null;
         S.voiceEnabled = m.voiceEnabled === true; // the server decides; voice controls stay hidden unless it says yes
+        S.iceOnJoin = m.iceOnJoin === true; // the TURN logins come when voice is joined, not with the welcome
+        S.iceFresh = false; S.relayOnly = false;
         noteTurnStatus(m.turnStatus);
         scheduleIceRefresh();
         if (!S.name) S.name = m.name;
@@ -1530,9 +1537,14 @@
         S.ice = Array.isArray(m.ice) ? m.ice : [];
         S.iceExpiresAt = typeof m.iceExpiresAt === 'number' ? m.iceExpiresAt : null;
         S.voiceEnabled = m.voiceEnabled === true;
+        S.iceOnJoin = m.iceOnJoin === true;
+        S.iceFresh = S.ice.length > 0; // logins for a call have arrived (an empty list is what leaving voice sends)
+        const wasRelayOnly = S.relayOnly;
+        S.relayOnly = m.relayOnly === true; // set by the server for testing only
+        if (S.relayOnly && !wasRelayOnly) toast('Voice test mode: audio is forced through the relay.');
         noteTurnStatus(m.turnStatus);
         scheduleIceRefresh();
-        if (voice) voice.refreshIce();
+        if (voice) { voice.refreshIce(); voice.reconcile(); }
         break;
       case 'tables': {
         const key = JSON.stringify([m.tables, m.rejoin]);
@@ -3939,6 +3951,7 @@
     emotes: () => toggleEmoteBar(),
     activityLog: () => { if (!S.room || S.room.gameId !== 'gofish') openActivityLog(); },
     voiceMic: () => voice.toggleMic(),
+    tableVoice: () => { if (S.room && S.room.hostId === S.id) send({ t: 'tableVoice', on: S.room.voiceTable !== true }); },
     voiceSpeaker: () => voice.toggleSpeaker(),
     sound: () => { CardTable.sound.toggle(); render(); },
     create: (el) => {

@@ -222,13 +222,14 @@ const flush = () => new Promise((r) => setImmediate(r));
     assert.ok(fromEnv({ METERED_APP_NAME: 'a', METERED_SECRET_KEY: 'b', TURN_URL: 'turn:x:3478' }));
   });
 
-  await test('the static pair is the fallback until a Metered login is ready, and is not sent once it is', async () => {
+  await test('until a Metered login is ready there is no TURN entry (the static pair is never a fallback), and it is sent once ready', async () => {
     const h = harness();
     const env = { TURN_URL: 'turn:global.relay.metered.ca:80', TURN_USERNAME: 'static', TURN_CREDENTIAL: 'static-pass' };
     h.m.start(); await flush();
     const early = voiceRelay.iceServers(env, { playerId: 'p1', metered: h.m });
-    assert.ok(early.some((s) => s.username === 'static'), 'fallback while propagating: voice keeps working');
+    assert.ok(!early.some((s) => s.username === 'static') && !JSON.stringify(early).includes('static-pass'), 'no static login while propagating');
     assert.ok(!early.some((s) => s.username === 'u1'), 'no Metered login before it is ready');
+    assert.equal(early.filter((s) => s.urls === env.TURN_URL).length, 0, 'STUN only for now');
     h.advance(PROPAGATION_MS);
     const ready = voiceRelay.iceServers(env, { playerId: 'p1', metered: h.m });
     const turn = ready.filter((s) => s.urls === env.TURN_URL);
@@ -268,11 +269,11 @@ const flush = () => new Promise((r) => setImmediate(r));
     m.stop();
   });
 
-  await test('a failed refresh does not stop voice: the fallback keeps being offered and a later success is still pushed', async () => {
+  await test('a failed refresh does not stop voice: it stays STUN-only without the static login, and a later success is still pushed', async () => {
     const env = { TURN_URL: 'turn:x:3478', TURN_USERNAME: 'static', TURN_CREDENTIAL: 'static-pass' };
     const h = harness({ answers: [new Error('down'), { status: 200, body: { username: 'later', password: 'l', expiryInSeconds: 3600 } }] });
     h.m.start(); await flush();
-    assert.ok(voiceRelay.iceServers(env, { playerId: 'p', metered: h.m }).some((s) => s.username === 'static'));
+    assert.ok(!JSON.stringify(voiceRelay.iceServers(env, { playerId: 'p', metered: h.m })).includes('static'), 'no static login after a failure');
     h.advance(31_000); h.m.refresh(); await flush();
     h.advance(PROPAGATION_MS);
     assert.equal(h.m.snapshot().username, 'later');
@@ -348,11 +349,11 @@ const flush = () => new Promise((r) => setImmediate(r));
     h.m.stop();
   });
 
-  await test('with Metered unavailable, voice still works on the fallbacks and the status is what the browser is told', async () => {
+  await test('with Metered unavailable, voice has STUN only (never the static login) and the status is what the browser is told', async () => {
     const h = harness({ answers: [new Error('down')] });
     h.m.start(); await flush();
     const withStatic = { TURN_URL: 'turn:x:3478', TURN_USERNAME: 'static', TURN_CREDENTIAL: 'static-pass' };
-    assert.ok(voiceRelay.iceServers(withStatic, { playerId: 'p', metered: h.m }).some((s) => s.username === 'static'));
+    assert.ok(!JSON.stringify(voiceRelay.iceServers(withStatic, { playerId: 'p', metered: h.m })).includes('static'), 'no static login');
     assert.equal(h.m.status(), 'unavailable');
     const noFallback = { TURN_URL: 'turn:x:3478' };
     const list = voiceRelay.iceServers(noFallback, { playerId: 'p', metered: h.m });
