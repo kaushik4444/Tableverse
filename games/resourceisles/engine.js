@@ -750,6 +750,8 @@ function applyAction(g, playerId, action, rng) {
   if (action.type === 'cancelOffer') {
     // the proposer withdraws it; the player it was sent to can decline it; the turn player can clear it
     if (!g.offer || (g.offer.seat !== seat && g.offer.to !== seat && g.turn !== seat)) return fail('No trade of yours is open');
+    // the id names the offer the player saw, so a late cancel cannot clear a replacement offer
+    if (action.offer !== g.offer.id) return fail('That trade has already changed');
     g.offer = null;
     return { ok: true };
   }
@@ -874,7 +876,7 @@ function botOfferReply(g, seat) {
   const gets = RESOURCES.reduce((n, r) => n + (o.give[r] || 0), 0);
   const pays = RESOURCES.reduce((n, r) => n + (o.get[r] || 0), 0);
   const fair = gets >= pays && canAfford(g, seat, o.get) && canAfford(g, o.seat, o.give);
-  return fair ? { type: 'acceptOffer', offer: o.id } : { type: 'cancelOffer' };
+  return fair ? { type: 'acceptOffer', offer: o.id } : { type: 'cancelOffer', offer: o.id };
 }
 
 function botAction(g, playerId, rng) {
