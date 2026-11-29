@@ -13,7 +13,7 @@ const people = [{ name: 'Aarav' }, { name: 'Bo' }];
   const { server, url } = await serve({ 'GET /api/auth/session': () => sessionOk() });
   const browser = await chromium.launch();
   const waiting = (gameId, ready = []) => {
-    const seats = gameId === 'wizard' ? [...people, { name: 'Cy' }] : people;
+    const seats = gameId === 'wizard' ? [...people, { name: 'Cy' }] : gameId === 'twentynine' ? [...people, { name: 'Cy' }, { name: 'Dee' }] : people;
     const ids = seats.map((_, i) => (i === 0 ? 'me' : 'p' + i));
     return tableMessages(gameId, seats, { roomExtra: { status: 'playing', gate: { ready, waiting: ids.filter((x) => !ready.includes(x)) } } });
   };
@@ -59,6 +59,18 @@ const people = [{ name: 'Aarav' }, { name: 'Bo' }];
         assert.notEqual(anim, 'none', 'the Ready button should blink');
       } finally { await ctx.close(); }
     });
+    for (const gameId of ['wizard', 'twentynine']) {
+      await test(`${gameId}: player cards open before Ready while the table remains locked`, async () => {
+        const { page, ctx } = await open(waiting(gameId));
+        try {
+          assert.equal(await page.locator('.pt').evaluate((el) => getComputedStyle(el).pointerEvents), 'none');
+          await page.locator('.pt [data-act="playerCard"][data-pid="p1"] .av').click({ timeout: 3000 });
+          await page.waitForSelector('#modal-overlay .modal-body[data-card="p1"]');
+          assert.equal(await page.locator('#app.gate-locked').count(), 1);
+          assert.equal(await acts(page), 0, 'opening a player card must not send a game action');
+        } finally { await ctx.close(); }
+      });
+    }
     await test('keyboard navigation and rules work before Ready, and home actions work after leaving', async () => {
       const { page, ctx } = await open(waiting('carrom'));
       try {
@@ -84,6 +96,27 @@ const people = [{ name: 'Aarav' }, { name: 'Bo' }];
         await page.waitForFunction(() => window.__sent.some((m) => m.t === 'create' && m.gameId === 'carrom'));
       } finally { await ctx.close(); }
     });
+    for (const gameId of ['memorymatch', 'dotsboxes', 'sudoku', 'resourceisles']) {
+      await test(`${gameId}: before Ready the board looks inactive, and clicking every control sends nothing`, async () => {
+        const { page, ctx } = await open(waiting(gameId));
+        try {
+          const clicked = await page.evaluate(() => {
+            const sel = '#app .wz > :not(.wz-top):not(.wz-status):not(.ready-slot):not(.overlay) button';
+            const buttons = [...document.querySelectorAll(sel)];
+            buttons.forEach((b) => b.click());
+            return buttons.length;
+          });
+          await page.waitForTimeout(150);
+          assert.ok(clicked > 0, 'the board has controls to click');
+          assert.equal(await acts(page), 0, 'an action was sent while Ready is pending');
+          const inert = await page.evaluate(() => {
+            const board = document.querySelector('#app .wz > :not(.wz-top):not(.wz-status):not(.ready-slot):not(.overlay)');
+            return board ? getComputedStyle(board).pointerEvents : 'none';
+          });
+          assert.equal(inert, 'none', 'the board takes no taps before Ready');
+        } finally { await ctx.close(); }
+      });
+    }
     await test('Ready itself is sent, and nothing else is', async () => {
       const { page, ctx } = await open(waiting('carrom'));
       try {
