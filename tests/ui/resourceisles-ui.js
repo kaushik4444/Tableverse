@@ -112,7 +112,7 @@ function table(setup = () => {}, { viewer = 'me', seed = 21 } = {}) {
   await test('an offer sent to you can be accepted, declined, or countered; the counter goes back to the proposer', async () => {
     const { page, ctx } = await open(table((g) => {
       g.phase = 'main'; g.turn = 1; g.hand[0] = cardsOf({ stone: 2 });
-      g.offer = { seat: 1, to: 0, give: cardsOf({ wool: 1 }), get: cardsOf({ stone: 1 }) };
+      g.offer = { id: 1, seat: 1, to: 0, give: cardsOf({ wool: 1 }), get: cardsOf({ stone: 1 }) }; g.offerNo = 1;
     }));
     assert.equal(await page.locator('button[data-ra="acceptOffer"]').count(), 1);
     assert.equal(await page.locator('button[data-ra="cancelOffer"]').count(), 1, 'the recipient can decline');
@@ -122,6 +122,7 @@ function table(setup = () => {}, { viewer = 'me', seed = 21 } = {}) {
     await page.locator('[data-bk="counter"] button[data-ra="counter"]').click();
     const sentAction = (await sent(page)).at(-1).action;
     assert.equal(sentAction.type, 'counter');
+    assert.equal(sentAction.offer, 1, 'the counter names the offer it answers');
     assert.equal(sentAction.give.stone, 1);
     assert.equal(sentAction.get.wool, 1);
     await ctx.close();
