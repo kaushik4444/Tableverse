@@ -49,5 +49,7 @@
     spotTimer = setTimeout(() => el.remove(), ms);
   }
 
-  window.GameFeed = { add, html, spotlight };
+  /** Forgets one room's entries (a new game starts with an empty feed). */
+  function clear(key) { feeds.delete(key); }
+  window.GameFeed = { add, html, spotlight, clear };
 })();

@@ -45,8 +45,8 @@ module.exports = {
       },
       awaiting: () => engine.awaiting(g),
       botAction: (playerId) => engine.botAction(g, playerId, rng),
-      // quick for the many small steps (setup, discards, trades, builds), slower for the dice and the robber so they can be followed
-      botDelayMs: () => ({ setup: 800, roll: 1100, discard: 700, robber: 1000 }[g.phase] || 700) + rng() * 400,
+      // paced like a person at the table: a moment of thought for each step, longer for the dice and the robber so they can be followed
+      botDelayMs: () => ({ setup: 1300, roll: 1600, discard: 1100, robber: 1700 }[g.phase] || 1300) + rng() * 700,
       autoAction: () => null,
       isOver: () => g.phase === 'gameOver',
       results: () => engine.results(g),
