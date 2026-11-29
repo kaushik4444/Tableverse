@@ -25,6 +25,23 @@ function build(gameId, n, untilMine = false) {
     members: players.map((p) => ({ id: p.id, name: p.name, bot: false, avatar: p.avatar, connected: true })) };
   return [welcome({ games: games.list(), voiceEnabled: true }), { t: 'state', room, view: g.view('me') }];
 }
+
+/** The same table, but the bots play the seats until it is the human's turn in the given phase (so cards can be played). */
+function buildUntil(gameId, n, untilPhase) {
+  const def = games.get(gameId);
+  const players = NAMES.slice(0, n).map((nm, i) => ({ id: i ? 'p' + i : 'me', name: nm, avatar: '🧙' }));
+  let a = 3; const rng = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const g = def.create(players, Object.fromEntries((def.options || []).filter((o) => o.default !== undefined).map((o) => [o.key, o.default])), rng);
+  for (let steps = 0; steps < 800 && !g.isOver(); steps++) {
+    const aw = g.awaiting();
+    if (aw.includes('me') && untilPhase(g.view('me'))) break;
+    if (!aw.length) { const au = g.autoAction && g.autoAction(); if (!au) break; g.act(null, au); continue; }
+    const act = g.botAction(aw[0]); if (!act) break; g.act(aw[0], act);
+  }
+  const room = { code: 'ABCDEF', gameId, hostId: 'me', status: 'playing', options: {}, visibility: 'public', seats: n, min: def.seats.min, max: def.seats.max, seatLabels: null, deadline: null, now: Date.now(), spectators: [],
+    members: players.map((p) => ({ id: p.id, name: p.name, bot: false, avatar: p.avatar, connected: true })) };
+  return [welcome({ games: games.list(), voiceEnabled: true }), { t: 'state', room, view: g.view('me') }];
+}
 let failed = 0; let passed = 0;
 async function test(name, fn) { try { await fn(); passed++; console.log('  ok  ' + name); } catch (e) { failed++; console.error('FAIL  ' + name + '\n' + (e.stack || e)); } }
 
@@ -86,6 +103,17 @@ async function bottomOf(page, selector, text) {
     const { page, ctx } = await open('propertyrivals', 4, 320, 568);
     const bottom = await bottomOf(page, 'button', '🎲 Roll dice');
     assert.ok(bottom !== null && bottom <= 568, `Roll dice ends at ${bottom}px on a 568px screen`);
+    await ctx.close();
+  });
+
+  // Guard: while the bid is being made, the bid controls are on screen at 320x568.
+  await test('wizard: the bid controls are on screen while you bid at 320x568', async () => {
+    const { page, ctx } = await scriptedPage(browser, { viewport: { width: 320, height: 568 }, messages: buildUntil('wizard', 4, (v) => v.phase === 'bidding' || /bid/i.test(String(v.phase))) });
+    await page.goto(url + '/');
+    await page.waitForSelector('.tb-more-btn', { timeout: 8000 });
+    await page.waitForTimeout(300);
+    const low = await page.evaluate(() => [...document.querySelectorAll('.bidbox button')].filter((b) => b.offsetParent && b.getBoundingClientRect().bottom > innerHeight).map((b) => b.textContent.trim()));
+    assert.deepEqual(low, [], 'bid buttons below the fold');
     await ctx.close();
   });
 
