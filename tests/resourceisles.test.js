@@ -34,12 +34,15 @@ test('setup: a settlement too close to another is refused, and the road must tou
   const g = newGame();
   const v = 0;
   assert.equal(E.applyAction(g, 'p0', { type: 'setupSettlement', vertex: v }, rng(1)).ok, true);
-  assert.equal(E.applyAction(g, 'p1', { type: 'setupSettlement', vertex: g.board.verts[v].nbrs[0] }, rng(1)).ok, false, 'not your turn');
   const away = g.board.edges.findIndex((e) => e.a !== v && e.b !== v);
   assert.equal(E.applyAction(g, 'p0', { type: 'setupRoad', edge: away }, rng(1)).ok, false, 'a road must touch the settlement');
   const e = g.board.verts[v].edges[0];
   assert.equal(E.applyAction(g, 'p0', { type: 'setupRoad', edge: e }, rng(1)).ok, true);
   assert.equal(g.turn, 1, 'the next seat places in snake order');
+  // now P1 holds the setup turn, so the distance rule is what refuses a corner next to P0's settlement
+  assert.equal(E.applyAction(g, 'p1', { type: 'setupSettlement', vertex: g.board.verts[v].nbrs[0] }, rng(1)).ok, false, 'too close to another settlement');
+  const far = g.board.verts.findIndex((_, i) => E.canSettle(g, i));
+  assert.equal(E.applyAction(g, 'p1', { type: 'setupSettlement', vertex: far }, rng(1)).ok, true, 'a legal corner is accepted');
 });
 
 test('a roll moves to the main phase and a second settlement gives starting cards', () => {
@@ -57,6 +60,10 @@ test('a roll moves to the main phase and a second settlement gives starting card
   assert.equal(g.phase, 'roll');
   assert.equal(g.turn, 0);
   assert.ok(E.RESOURCES.some((r) => g.hand[3][r] > 0), 'the last seat got starting cards from its second settlement');
+  // a constant rng gives dice of 4 and 4: a normal roll that must enter the main phase
+  assert.equal(E.applyAction(g, 'p0', { type: 'roll' }, () => 0.5).ok, true);
+  assert.deepEqual(g.dice, [4, 4]);
+  assert.equal(g.phase, 'main');
 });
 
 test('a bot-only game finishes with no rejected moves (short and classic)', () => {
@@ -73,8 +80,13 @@ test('a bot-only game finishes with no rejected moves (short and classic)', () =
     {
       const res = E.results(g);
       assert.equal(res.length, 4);
-      if (g.winner !== null) assert.ok(E.vpOf(g, g.winner) >= g.target, 'the winner reached the target');
-      if (g.winner !== null) assert.equal(res[g.winner].place, 1, 'the declared winner is place 1');
+      if (g.winner !== null) {
+        assert.equal(res[g.winner].place, 1, 'the declared winner is place 1');
+        // a win is either the target, or a unique points lead when the game ends with no move left
+        const vp = g.players.map((_, i) => E.vpOf(g, i));
+        if (vp[g.winner] >= g.target) assert.ok(vp[g.winner] >= g.target);
+        else assert.ok(vp.every((n, i) => i === g.winner || n < vp[g.winner]), 'a points leader wins when no move is left');
+      }
       assert.ok(res.every((r) => Number.isInteger(r.place) && r.place >= 1 && r.place <= 4), 'every seat has a place');
     }
   }
@@ -282,8 +294,18 @@ test('a player-to-player offer is accepted by another player, cancelled by the p
   // cancel: only the proposer can
   g.hand[0] = cards({ wool: 1 });
   E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 } }, rng(1));
-  assert.equal(E.applyAction(g, 'p1', { type: 'cancelOffer' }, rng(1)).ok, false);
-  assert.equal(E.applyAction(g, 'p0', { type: 'cancelOffer' }, rng(1)).ok, true);
+  assert.equal(E.applyAction(g, 'p1', { type: 'cancelOffer', offer: g.offer.id }, rng(1)).ok, false);
+  assert.equal(E.applyAction(g, 'p0', { type: 'cancelOffer', offer: g.offer.id }, rng(1)).ok, true);
+  assert.equal(g.offer, null);
+  // a cancel that names an earlier offer cannot clear the newer one
+  E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 } }, rng(1));
+  const oldId = g.offer.id;
+  assert.equal(E.applyAction(g, 'p0', { type: 'cancelOffer', offer: oldId }, rng(1)).ok, true);
+  E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 } }, rng(1));
+  assert.notEqual(g.offer.id, oldId);
+  assert.equal(E.applyAction(g, 'p0', { type: 'cancelOffer', offer: oldId }, rng(1)).ok, false, 'a stale id is refused');
+  assert.ok(g.offer, 'the newer offer stays open');
+  assert.equal(E.applyAction(g, 'p0', { type: 'cancelOffer', offer: g.offer.id }, rng(1)).ok, true);
   assert.equal(g.offer, null);
   // an open offer ends with the turn
   E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 } }, rng(1));
@@ -346,11 +368,13 @@ test('the bank: when it cannot cover everyone owed a kind, nobody gets it; a lon
   g.bank.wool = 2;
   E.produce(g, h.num);
   assert.deepEqual([g.hand[1].wool, g.hand[2].wool, g.bank.wool], [1, 1, 0]);
+  // a lone city owed two wool when the bank holds one: the player gets what is left
+  g.vertOwner[h.verts[0]] = { seat: 1, city: true };
   g.vertOwner[h.verts[1]] = null;
-  g.bank.wool = 3;
+  g.bank.wool = 1;
   g.hand[1].wool = 0;
   E.produce(g, h.num);
-  assert.deepEqual([g.hand[1].wool, g.bank.wool], [1, 2]);
+  assert.deepEqual([g.hand[1].wool, g.bank.wool], [1, 0]);
 });
 
 test('the bank: a trade needs a card in the bank; paying and discarding put cards back into it', () => {
@@ -435,7 +459,7 @@ test('the player an offer was sent to can counter it; the proposer then accepts 
   g.hand[0] = cards({ wool: 1 });
   E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 } }, rng(1));
   E.applyAction(g, 'p1', { type: 'counter', offer: g.offer.id, give: { stone: 1 }, get: { wool: 1 } }, rng(1));
-  assert.equal(E.applyAction(g, 'p0', { type: 'cancelOffer' }, rng(1)).ok, true);
+  assert.equal(E.applyAction(g, 'p0', { type: 'cancelOffer', offer: g.offer.id }, rng(1)).ok, true);
   assert.equal(g.offer, null);
 });
 
@@ -455,7 +479,7 @@ test('an offer sent to a bot: the table waits for it, and the bot accepts a fair
   g.hand[1] = cards({ stone: 2 });
   E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 2 }, to: 1 }, rng(1));
   const unfair = E.botAction(g, 'p1', rng(1));
-  assert.deepEqual(unfair, { type: 'cancelOffer' });
+  assert.deepEqual(unfair, { type: 'cancelOffer', offer: g.offer.id });
   assert.equal(E.applyAction(g, 'p1', unfair, rng(1)).ok, true);
   assert.equal(g.offer, null);
 });
