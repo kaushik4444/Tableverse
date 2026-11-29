@@ -39,7 +39,7 @@ async function run(label, env, body) {
   const all = [];
   try {
     const mk = async (name) => {
-      const u = await registerAndVerify(srv.port, { email: `${label}-${name.toLowerCase()}@test.local`, displayName: name, password: 'TestPass123!' });
+      const u = await registerAndVerify(srv.port, { memoryAccount: true, email: `${label}-${name.toLowerCase()}@test.local`, displayName: name, password: 'TestPass123!' });
       const c = client(srv.port, u.token); all.push(c);
       await until(() => c.id, name + ' welcome');
       return c;

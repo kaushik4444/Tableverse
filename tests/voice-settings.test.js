@@ -51,7 +51,7 @@ const hasLogin = (c) => c.iceReplies.some((m) => (m.ice || []).some((s) => s.use
   const srv = await start({ port: 0, trustProxy: false, env: { ...process.env, VOICE_ENABLED: 'true', GUEST_PLAY_ENABLED: 'true' }, botDelay: [0, 3], autoAdvanceMs: 20, trickPauseMs: 0, forcedMs: 0, timeScale: 0.01, absentMs: 60000, maxMsgsPerSec: Infinity, matchLog: { log() {}, warn() {}, error() {} } });
   const all = [];
   const mk = async (name) => {
-    const u = await registerAndVerify(srv.port, { email: `vs-${name.toLowerCase()}@test.local`, displayName: name, password: 'TestPass123!' });
+    const u = await registerAndVerify(srv.port, { memoryAccount: true, email: `vs-${name.toLowerCase()}@test.local`, displayName: name, password: 'TestPass123!' });
     const c = client(srv.port, u.token); all.push(c);
     await until(() => c.id, name + ' welcome');
     return c;
