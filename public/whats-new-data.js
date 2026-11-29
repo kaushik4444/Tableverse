@@ -28,7 +28,7 @@
         level: 'minor',
         ico: '🧱',
         title: 'Falling Blocks: watch the blocks fall',
-        text: 'Blocks now fall row by row down every well, and Drop sends one straight to the bottom. A block that touches the stack has 1.5 seconds to be moved or turned before it locks.'
+        text: 'Blocks now fall row by row down every well, and Drop sends one straight to the bottom. Drop lands a block at once, and then it has 1.5 seconds to be moved or turned before it locks.'
       },
       {
         level: 'minor',
