@@ -167,7 +167,7 @@ const cardNumber = (view) => view.card.find((c) => !c.free).n;
     const { page, ctx } = await open(msgs);
     assert.equal(await page.locator('.bg-card').count(), 0);
     assert.match(await page.textContent('.wz-status'), /Watching the game/);
-    assert.equal(await page.locator('.bg-board .bg-n').count(), 75);
+    assert.equal(await page.locator('.bg-board').count(), 0, 'no list of called numbers');
     await ctx.close();
   });
 
@@ -181,12 +181,24 @@ const cardNumber = (view) => view.card.find((c) => !c.free).n;
     await ctx.close();
   });
 
-  await test('the called-numbers board shows each called number as lit', async () => {
+  // Players must follow the calls as they happen: the numbers already called are not listed anywhere on the table
+  await test('the numbers called so far are not listed: a player has to keep up with the calls', async () => {
     const msgs = tableMessages('bingo', four);
     msgs[1].view.called = [1, 16, 75]; msgs[1].view.lastCall = 75;
     const { page, ctx } = await open(msgs);
-    assert.equal(await page.locator('.bg-board .bg-n.on').count(), 3);
-    assert.equal(await page.locator('.bg-board .bg-n.last').count(), 1);
+    assert.equal(await page.locator('.bg-board').count(), 0);
+    assert.equal(await page.locator('.bg-n').count(), 0);
+    assert.doesNotMatch(await page.textContent('.bg'), /Called so far/);
+    await ctx.close();
+  });
+
+  await test('before everybody presses Ready, no square can be marked and the Bingo button is off', async () => {
+    const msgs = tableMessages('bingo', four);
+    msgs[1].view.canClaim = true; // a claimable card, so the disabled button shows the gate is what blocks it
+    msgs[1].room.gate = { ready: [], waiting: ['Aarav', 'Bo'] };
+    const { page, ctx } = await open(msgs);
+    assert.equal(await page.locator('[data-bg="mark"]').count(), 0, 'no square is tappable');
+    assert.equal(await page.locator('[data-bg="claim"]').isDisabled(), true, 'the Bingo button is off');
     await ctx.close();
   });
 
