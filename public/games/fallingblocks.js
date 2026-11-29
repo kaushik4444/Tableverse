@@ -200,7 +200,15 @@
     // your own landed block stays where it landed until the server's view (a new piece for you) arrives, so it cannot jump back to the top
     // (only while the server has not answered yet: if its view already arrived during the fall, there is nothing to keep)
     const stillIn = ui.v && ui.v.phase === 'playing' && ui.v.me >= 0 && !ui.v.players[ui.v.me].out;
-    if (had && had.mine && stillIn && ui.piece === had.piecesAt) had.done = true; else delete ui.falls[i];
+    if (had && had.mine && stillIn && ui.piece === had.piecesAt) {
+      had.done = true;
+      // the kept block gives way after a while even with no answer (a rejected drop does not advance the count): the real board shows then
+      setTimeout(() => {
+        if (ui.falls[i] !== had) return;
+        delete ui.falls[i];
+        if (ui.root && ui.root.isConnected && ui.v) render(ui.root, ui.v, ui.ctx);
+      }, 2500);
+    } else delete ui.falls[i];
     // a player who left during the fall may be on another screen now: only redraw while this game is still on the page
     const still = ui.root && ui.root.isConnected && ui.root.querySelector('[data-game="fallingblocks"]');
     if (redraw && had && still && ui.v) render(ui.root, ui.v, ui.ctx);
