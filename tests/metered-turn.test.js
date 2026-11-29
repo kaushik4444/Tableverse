@@ -424,6 +424,24 @@ const flush = () => new Promise((r) => setImmediate(r));
     both.stop();
   });
 
+  await test('a timed-out secret-key request uses a fresh timeout signal for API-key fallback', async () => {
+    const calls = [];
+    const both = createMeteredTurn({
+      appName: 'tableverse', secretKey: SECRET, apiKey: 'ak_timeout_fallback',
+      fetchImpl: async (url, init) => {
+        calls.push({ url, init });
+        if (calls.length === 1) { const e = new Error('timed out'); e.name = 'AbortError'; throw e; }
+        assert.equal(init.signal.aborted, false, 'fallback gets its own non-aborted signal');
+        return { ok: true, status: 200, json: async () => [{ username: 'after-timeout', credential: 'pass' }] };
+      },
+      now: () => 1_000_000, log: null, timeoutMs: 1000, setTimer: () => ({ unref() {} }),
+    });
+    both.start(); await flush();
+    assert.equal(calls.length, 2);
+    assert.equal(both.stats().failed, 0);
+    both.stop();
+  });
+
   await test('a malformed secret-key response also falls back to API key, while two failures are counted once', async () => {
     const calls = [];
     const both = createMeteredTurn({
