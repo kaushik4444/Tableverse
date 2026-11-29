@@ -24,7 +24,7 @@ module.exports = {
         { value: 'short', label: 'Short', desc: 'The game ends when someone reaches 35 penalty points (20 with simple scoring).' },
         { value: 'standard', label: 'Standard', desc: 'The game ends when someone reaches 66 penalty points (35 with simple scoring).' },
         { value: 'long', label: 'Long', desc: 'The game ends when someone reaches 100 penalty points (50 with simple scoring).' },
-        { value: 'countdown', label: 'Starting score 66', desc: 'Everyone starts with 66 points and penalty points are taken away. When someone reaches 0 the round is played out, then the game ends: whoever reached 0 loses, and the player with the most points left wins. If everyone reaches 0 in the same round, they all lose and nobody wins.' },
+        { value: 'countdown', label: 'Starting score 66', desc: 'Everyone starts with 66 points and penalty points are taken away. When someone reaches 0 the round is played out, then the game ends: every player who reached 0 loses, and the player with the most points left wins. If everyone reaches 0 in the same round, all of them lose and nobody wins.' },
       ],
     },
     {
@@ -89,7 +89,7 @@ module.exports = {
     'Placing a card: a card goes onto the row whose last card is the highest number still lower than it. A row is full at five cards by default (four or six under Cards per row). If a full row is the one your card would go onto, you take that whole row as penalty points, and your card starts a new row.',
     'Below every row: if your card is lower than the last card of every row, it fits nowhere. You then take one row of your choice (with the Cheapest row option the game chooses the row with the fewest penalty points for you). Your card starts that row.',
     'Scoring a round: when everyone has played their hand, the penalty points each player took are added to their total. A new round is dealt until someone reaches the game-length target: 66 by default, or as set under Game length.',
-    'Winning: the lowest total wins, and equal totals share the win. With Starting score 66 everyone starts with 66 points instead, and penalty points are taken away. When someone reaches 0 the round is played out, then the game ends: whoever reached 0 loses, and the player with the most points left wins. If everyone reaches 0 in the same round, they all lose and nobody wins.',
+    'Winning: the lowest total wins, and equal totals share the win. With Starting score 66 everyone starts with 66 points instead, and penalty points are taken away. When someone reaches 0 the round is played out, then the game ends: every player who reached 0 loses, and the player with the most points left wins. If two or more reach 0 together, they all lose; if everyone reaches 0, nobody wins.',
     'The table options change these numbers: cards in hand, cards per row, scoring (simple scoring gives every card 1 point), game length, what happens to a card below every row, and pace (how long each card stays on the table).',
     'Take 5 is Tableverse\'s own game, made with our own cards, wording and artwork. It is not affiliated with, endorsed by or licensed by the publisher of any similar game.',
   ],
