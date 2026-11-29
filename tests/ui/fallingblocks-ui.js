@@ -87,8 +87,10 @@ function clockTable(setup = () => {}, { viewer = 'me', pieces = ['T', 'O', 'L', 
     assert.equal(c.act('me', (await sent(page)).at(-1).action).ok, true);
     // Drop before either move is reflected in a new browser view.
     await page.locator('[data-fb="drop"]').click();
+    assert.equal(c.act('me', (await sent(page)).at(-1).action).ok, true, 'the first drop lands the block');
+    await page.locator('[data-fb="drop"]').click();
     const act = (await sent(page)).at(-1).action;
-    assert.equal(c.act('me', act).ok, true);
+    assert.equal(c.act('me', act).ok, true, 'a second drop on the landed block locks it');
     assert.equal(c.g.event.type, 'lock');
     assert.equal(c.g.event.rot, 1, 'the turn the server applied');
     assert.equal(c.g.event.x, 5, 'the column the server applied');

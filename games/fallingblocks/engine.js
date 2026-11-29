@@ -6,7 +6,7 @@ const { slips } = require('../botSkill');
  *
  * Everybody builds in their own 10 x 20 well and gets the same piece sequence (seven-bag, from the game's random source).
  * Nobody takes turns. The block in hand falls one row every FALL_MS, on the table's clock (tick). A player moves it left or
- * right, turns it and drops it whenever they like. Once it touches the stack it has LOCK_MS to be moved, turned or dropped;
+ * right, turns it and drops it whenever they like. A drop lands it at once, and once it touches the stack it has LOCK_MS to be moved or turned;
  * then it locks in place and the next block starts falling at the top. A full row clears. Clearing two, three or four rows
  * at once sends one, two or four garbage rows to every other player still building. A garbage row is full except for one
  * gap. A block that cannot appear at the top of the well tops the player out, and they are out. The game ends as soon as one
@@ -238,14 +238,19 @@ function lockPiece(g, i, now, { x, rot, y }) {
   if (!g.out[i]) spawn(g, i, now);
 }
 
-/** Drops the block in hand of player i in column x, turned to rot: it falls from where it is as far as it can, and locks. */
+/** Drops the block in hand of player i in column x, turned to rot: it falls from where it is as far as it can and lands there.
+ *  Landing starts the usual lock delay, so it can still be moved sideways or turned before it locks. A drop on a block that is
+ *  already resting in that spot locks it at once. */
 function dropTo(g, i, x, rot, now) {
   const c = g.cur[i];
   const cells = ROTATIONS[pieceAt(g, g.count[i])][rot];
   if (!fits(g.boards[i], cells, x, c.y)) return false;
   let y = c.y;
   while (fits(g.boards[i], cells, x, y + 1)) y++;
-  lockPiece(g, i, now, { x, rot, y });
+  if (c.lockAt !== null && x === c.x && rot === c.rot && y === c.y) { lockPiece(g, i, now, { x, rot, y }); return true; }
+  c.x = x; c.rot = rot; c.y = y;
+  c.fallAt = now + FALL_MS; // a block moved off the stack after landing falls again from here
+  c.lockAt = now + LOCK_MS;
   return true;
 }
 
