@@ -147,20 +147,6 @@
     </div>`;
   }
 
-  /** Every number called so far, one row per letter, so the board reads like a bingo caller's sheet. */
-  function boardHTML(v) {
-    const called = new Set(v.called);
-    const rows = LETTERS.map((l, r) => {
-      const cells = Array.from({ length: 15 }, (_, k) => {
-        const n = 15 * r + k + 1;
-        return `<span class="bg-n${called.has(n) ? ' on' : ''}${n === v.lastCall ? ' last' : ''}">${n}</span>`;
-      }).join('');
-      return `<div class="bg-line"><b aria-hidden="true">${l}</b>${cells}</div>`;
-    }).join('');
-    return `<section class="panel bg-board" aria-label="Numbers called">
-      <div class="bg-row"><span class="label">Called so far</span><span class="hint">${v.called.length} of 75</span></div>${rows}</section>`;
-  }
-
   function overlayHTML(v) {
     if (v.phase !== 'gameOver') return '';
     const won = v.winners.includes(v.me);
@@ -232,7 +218,6 @@
       ${eventText(v) ? `<p class="bg-event" role="status">${eventText(v)}</p>` : ''}
       <div class="wz-status ${v.canClaim && v.phase === 'playing' ? 'mine' : ''}"><span>${guidance(v)}</span></div>
       ${controlsHTML(v)}
-      ${boardHTML(v)}
       ${overlayHTML(v)}
     </div>`;
     if (focusKey) { // the same control again, if it is still there and can take focus
