@@ -276,3 +276,28 @@ test('placing time limit: when the clock runs out a bot finishes a partly placed
   assert.equal(g.phase, 'placing', 'b has not placed yet');
   assert.deepEqual(E.awaiting(g), ['b']);
 });
+
+test('a sunk ship is listed whole in wrecks for everybody; a ship that is only hit is not', () => {
+  const g = known();
+  const view = (id) => E.viewFor(g, id);
+  assert.deepEqual(view('a').wrecks, [[], []], 'nothing sunk at the start');
+  fire(g, 'a', 0); // a hit on the two-square ship: not sunk yet
+  assert.deepEqual(view('a').wrecks[1], []);
+  fire(g, 'a', 1); // and now it is sunk
+  for (const id of ['a', 'b', 'nobody']) {
+    const w = view(id).wrecks[1];
+    assert.equal(w.length, 1, id + ' sees the wreck');
+    assert.deepEqual(w[0].cells, [0, 1], 'every square of the ship');
+    assert.equal(w[0].slot, 0);
+    assert.equal(typeof w[0].vertical, 'boolean');
+  }
+  assert.deepEqual(view('a').wrecks[0], [], 'a has lost nothing');
+  assert.ok(!('hits' in view('a').wrecks[1][0]), 'nothing but the ship\'s place is sent');
+  // the squares still afloat on the other ship are not revealed
+  assert.equal(JSON.stringify(view('a').wrecks).includes('50'), false);
+});
+
+test('wrecks is empty arrays while the fleets are still being placed', () => {
+  const g = E.createGame(P(), {}, rng());
+  assert.deepEqual(E.viewFor(g, 'a').wrecks, [[], []]);
+});
