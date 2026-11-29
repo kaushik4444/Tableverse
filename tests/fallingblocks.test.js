@@ -303,15 +303,36 @@ test('a block that touches the stack locks LOCK_MS later; a move in that time ke
   assert.equal(at(), 18000);
   assert.equal(E.viewFor(g, 'p0').players[0].piece.y, E.H - 2, 'the O is on the bottom');
   assert.equal(g.count[0], 0, 'it has not locked yet');
-  tick(500); // 18.5 s: inside the lock delay, which ends at 18 s + LOCK_MS = 19 s
+  tick(1200); // 19.2 s: still inside the 1.5 s lock delay
   assert.equal(g.count[0], 0, 'still inside the lock delay');
   assert.equal(E.applyAction(g, 'p0', { type: 'left', piece: 0 }).ok, true, 'it can still be moved while it rests on the stack');
-  tick(300); // 18.8 s: the move did not restart the delay
+  tick(299); // one millisecond before the original deadline
   assert.equal(g.count[0], 0, 'still inside the lock delay');
-  tick(300); // 19.1 s: past the delay
+  tick(1); // 19.5 s: the move did not restart the delay
   assert.equal(g.count[0], 1, 'it locks once the delay is over');
   assert.equal(cellsOf(g, 0, E.H - 1, 2), 'O', 'where it rested, one column left');
   assert.equal(E.viewFor(g, 'p0').players[0].piece.y, 0, 'the next block is at the top and falling');
+});
+
+test('a late tick locks from the scheduled touchdown time after catching up multiple rows', () => {
+  const { g, tick } = clocked(['O', 'O']);
+  const touchdown = (E.H - 2) * E.FALL_MS;
+  tick(touchdown + 1499);
+  assert.equal(g.cur[0].y, E.H - 2, 'the block caught up to the bottom');
+  assert.equal(g.count[0], 0, 'still in hand one millisecond before the deadline');
+  tick(1);
+  assert.equal(g.count[0], 1, 'locked 1.5 seconds after the scheduled touchdown');
+});
+
+test('moving onto the stack starts the lock delay at the time of the move', () => {
+  const { g, tick } = clocked(['O', 'O']);
+  g.boards[0][3 * E.W + E.SPAWN_X + 2] = 'X';
+  tick(E.FALL_MS + 250);
+  assert.equal(E.applyAction(g, 'p0', { type: 'right', piece: 0 }).ok, true);
+  tick(E.LOCK_MS - 1);
+  assert.equal(g.count[0], 0, 'still in hand one millisecond before the deadline');
+  tick(1);
+  assert.equal(g.count[0], 1, 'locked one delay after the move');
 });
 
 test('a block dropped during the fall lands at once, on the row it reaches', () => {
@@ -395,7 +416,7 @@ test('bots play by the same rules: their blocks are shown, move step by step tow
   }
   assert.equal(moved, true, 'the bot moved its block step by step');
   assert.ok(g.count[0] >= 1 || g.cur[0].y > 0, 'and it fell or locked');
-  // the bot is never told to drop: it locks by the same rule as a person, one second after it touches
+  // the bot is never told to drop: it locks by the same rule as a person, after the lock delay
   let guard = 0;
   while (g.count[0] === 0 && guard++ < 1000) { t += 100; E.applyAction(g, null, { type: 'tick' }); }
   assert.ok(g.count[0] >= 1, 'it locks after the lock delay');

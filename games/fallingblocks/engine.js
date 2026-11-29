@@ -26,7 +26,7 @@ const GARBAGE = { 2: 1, 3: 2, 4: 4 };       // rows cleared at once -> garbage r
 const PACE_MS = { slow: 600, normal: 350, quick: 180 };
 const MAX_PLAYERS = 4;
 const FALL_MS = 1000;   // a falling block drops one row this often
-const LOCK_MS = 1000;   // once a block touches the stack, it has this long to be moved, turned or dropped before it locks
+const LOCK_MS = 1500;   // once a block touches the stack, it has this long to be moved, turned or dropped before it locks
 
 const BASE = {
   I: [[0, 0], [0, 1], [0, 2], [0, 3]],
@@ -199,16 +199,18 @@ function settle(g, i, now) {
   if (c.fallAt === null) c.fallAt = now + FALL_MS; // start the clock now, including the lock delay if already grounded
   const board = g.boards[i];
   const kind = pieceAt(g, g.count[i]);
+  let touchdownAt = now;
   for (let step = 0; step <= H + 2; step++) {
     if (fits(board, ROTATIONS[kind][c.rot], c.x, c.y + 1)) {
       c.lockAt = null;
       if (now < c.fallAt) return;
       c.y++;
+      touchdownAt = c.fallAt;
       c.fallAt += FALL_MS;
       continue;
     }
-    // resting on the stack: it touched down when it could last fall (or now, if it came to rest after that)
-    if (c.lockAt === null) c.lockAt = Math.min(now, c.fallAt) + LOCK_MS;
+    // Use the last fall time if gravity moved the block, or now if it was already grounded.
+    if (c.lockAt === null) c.lockAt = touchdownAt + LOCK_MS;
     if (now >= c.lockAt) lockPiece(g, i, now, { x: c.x, rot: c.rot, y: c.y });
     return;
   }
