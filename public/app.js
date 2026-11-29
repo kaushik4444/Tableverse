@@ -2006,18 +2006,22 @@
   }
   // the messages drawn last time, in order (one element each), for keeping the reader's place
   let chatRows = [];
+  // set by openChat: the next draw shows the newest messages, whatever the list held while the panel was hidden
+  let chatFresh = false;
   function drawChat() {
     const list = document.getElementById('chat-list');
     if (!list) return;
     const focusSig = focusedChatControl(list);
     const previousScrollTop = list.scrollTop;
+    const fresh = chatFresh;
+    chatFresh = false;
     // Follow the newest message only when the reader is already at the bottom. Someone who scrolled up to read
     // older messages keeps their place when a game action redraws the chat.
     const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight <= 24;
     // Remember the first message the reader can see, so the rebuild can put it back in the same place: when the
     // history trim removes a message from the top, a pixel offset would show the message below instead.
     let anchor = null;
-    if (!focusSig && !atBottom) {
+    if (!fresh && !focusSig && !atBottom) {
       const kids = list.children;
       for (let i = 0; i < kids.length; i++) {
         if (kids[i].offsetTop + kids[i].offsetHeight > previousScrollTop) {
@@ -2032,7 +2036,8 @@
     restoreChatFocus(list, focusSig);
     // Do not auto-scroll a focused moderation control out of view when new chat arrives.
     const at = anchor ? chatRows.indexOf(anchor.msg) : -1;
-    if (!focusSig && at >= 0 && list.children[at]) list.scrollTop = list.children[at].offsetTop + anchor.dy;
+    if (fresh) list.scrollTop = list.scrollHeight;
+    else if (!focusSig && at >= 0 && list.children[at]) list.scrollTop = list.children[at].offsetTop + anchor.dy;
     else list.scrollTop = focusSig || !atBottom ? previousScrollTop : list.scrollHeight;
     const w = S.room && S.room.spectators && S.room.spectators.length ? `👁 ${S.room.spectators.map((x) => esc(x.name)).join(', ')} watching` : '';
     $chat.querySelector('.chat-watch').innerHTML = w;
@@ -2057,6 +2062,7 @@
     S.chatOpen = true;
     S.unread = 0;
     $chat.hidden = false;
+    chatFresh = true;
     drawChat();
     updateBadges();
     const inp = document.getElementById('chat-input');

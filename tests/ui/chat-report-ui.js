@@ -114,6 +114,26 @@ const newer = () => ({ id: 'b', name: 'Bo', text: 'a newer message arrives', mid
     await ctx.close();
   });
 
+  await test('overflowing history received while the chat is closed opens at the newest message', async () => {
+    const { page, ctx } = await scriptedPage(browser, {
+      messages: [
+        welcome({ id: 'a', name: 'Ann', games: games.list(), ice: [] }),
+        { t: 'state', room: lobbyRoom, view: null },
+        { t: 'chatlog', messages: [boMessage()] },
+      ],
+    });
+    await page.goto(url + '/');
+    await page.waitForSelector('.code-card');
+    await page.evaluate(() => {
+      for (let i = 0; i < 35; i++) window.__push({ t: 'chat', m: { id: 'b', name: 'Bo', text: 'history ' + i, mid: crypto.randomUUID() } });
+    });
+    await page.click('.chat-btn');
+    await until(() => page.locator('#chat-list .msg').count().then((n) => n === 36), 'history while closed');
+    const gap = await page.evaluate(() => { const l = document.getElementById('chat-list'); return l.scrollHeight - l.scrollTop - l.clientHeight; });
+    assert.ok(gap <= 24, 'the list opens at the newest message, not the oldest');
+    await ctx.close();
+  });
+
   await test('the Block control says it hides table chat only, in its label and its tooltip', async () => {
     const { page, ctx } = await openTableChat();
     const block = page.locator('[data-mod="block"]').first();
