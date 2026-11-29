@@ -116,6 +116,9 @@
   }
 
 
+  /** While the table waits for everybody to press Ready, nothing on the card or the Bingo button is active. */
+  const gated = () => Boolean(ui.ctx && ui.ctx.gate);
+
   /** Your card: the header letters, then the squares. Tap a number to mark it once it has been called (unless Mark for me is on); the card does not show which are called. */
   function cardHTML(v) {
     const manual = !v.options.autoMark;
@@ -127,7 +130,7 @@
     const squares = v.card.map((c, k) => {
       if (c.free) return `<span class="bg-sq free on${full.has(k) ? ' line' : ''}" aria-label="Free square">★</span>`;
       // the card never shows which numbers have been called: keeping track and marking them is the player's job
-      const tappable = manual && !c.marked && v.phase === 'playing';
+      const tappable = manual && !c.marked && v.phase === 'playing' && !gated();
       const cls = `bg-sq${c.marked ? ' on' : ''}${full.has(k) ? ' line' : ''}${near.has(k) && !c.marked ? ' near' : ''}`;
       if (tappable) return `<button type="button" class="${cls}" data-bg="mark" data-n="${c.n}" aria-label="${c.n}, tap to mark it">${c.n}</button>`;
       return `<span class="${cls}" aria-label="${c.n}${c.marked ? ', marked' : ''}">${c.n}</span>`;
@@ -142,23 +145,9 @@
     // the button comes straight after the header so it is in view on a phone, above the card
     return `<div class="bg-ask panel">
       <div class="bg-row"><span class="label">Your card</span><span class="hint">${hint}</span></div>
-      <button class="btn big" data-bg="claim" ${v.canClaim ? '' : 'disabled'}>Bingo!</button>
+      <button class="btn big" data-bg="claim" ${v.canClaim && !gated() ? '' : 'disabled'}>Bingo!</button>
       ${cardHTML(v)}
     </div>`;
-  }
-
-  /** Every number called so far, one row per letter, so the board reads like a bingo caller's sheet. */
-  function boardHTML(v) {
-    const called = new Set(v.called);
-    const rows = LETTERS.map((l, r) => {
-      const cells = Array.from({ length: 15 }, (_, k) => {
-        const n = 15 * r + k + 1;
-        return `<span class="bg-n${called.has(n) ? ' on' : ''}${n === v.lastCall ? ' last' : ''}">${n}</span>`;
-      }).join('');
-      return `<div class="bg-line"><b aria-hidden="true">${l}</b>${cells}</div>`;
-    }).join('');
-    return `<section class="panel bg-board" aria-label="Numbers called">
-      <div class="bg-row"><span class="label">Called so far</span><span class="hint">${v.called.length} of 75</span></div>${rows}</section>`;
   }
 
   function overlayHTML(v) {
@@ -232,7 +221,6 @@
       ${eventText(v) ? `<p class="bg-event" role="status">${eventText(v)}</p>` : ''}
       <div class="wz-status ${v.canClaim && v.phase === 'playing' ? 'mine' : ''}"><span>${guidance(v)}</span></div>
       ${controlsHTML(v)}
-      ${boardHTML(v)}
       ${overlayHTML(v)}
     </div>`;
     if (focusKey) { // the same control again, if it is still there and can take focus
@@ -252,8 +240,8 @@
     const ctx = ui.ctx;
     if (!el || !v || !ctx) return;
     switch (el.dataset.bg) {
-      case 'mark': ctx.act({ type: 'mark', n: Number(el.dataset.n) }); break;
-      case 'claim': if (v.canClaim && v.phase === 'playing') ctx.act({ type: 'claim' }); break;
+      case 'mark': if (!ctx.gate) ctx.act({ type: 'mark', n: Number(el.dataset.n) }); break;
+      case 'claim': if (v.canClaim && v.phase === 'playing' && !ctx.gate) ctx.act({ type: 'claim' }); break;
       case 'rules': ctx.showRules(); break;
       case 'again': ctx.rematch(); break;
       case 'leave': ctx.leave(); break;
