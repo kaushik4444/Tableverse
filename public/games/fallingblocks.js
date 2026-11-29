@@ -57,6 +57,8 @@
   const boardOf = (v, i) => (ui.falls[i] ? ui.falls[i].hold : v.boards[i]);
   /** True while the block in well i is still moving (a landed block of yours waits on screen for the server, and does not block the controls). */
   const falling = (i) => !!(ui.falls[i] && !ui.falls[i].done);
+  /** Whether the server's board is the one a drop was computed on. A rejected drop leaves it as it was; garbage or an accepted drop changes it. */
+  const sameBoard = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   /** The cells of the block moving in well i: the one falling there, or (for you) the one in hand at the top, as {cell: kind}. */
   function liveOf(v, i) {
@@ -140,6 +142,9 @@
     const focused = root.contains(active) ? (active.dataset.fb ? `[data-fb="${active.dataset.fb}"]` : active.dataset.fbAct ? `[data-fb-act="${active.dataset.fbAct}"]` : null) : null;
     // a new piece for me: reset the column and turn
     const count = v.me >= 0 ? v.players[v.me].pieces : -1;
+    // a kept landed block gives way as soon as the server's board differs from the one the drop was computed on
+    const kept = v.me >= 0 && ui.falls[v.me];
+    if (kept && kept.mine && kept.done && !sameBoard(v.boards[v.me], kept.hold)) delete ui.falls[v.me];
     if (count !== ui.piece) {
       ui.piece = count; ui.x = v.spawnX; ui.rot = 0;
       // a new piece for me means the server has taken the drop: the landed block we kept on screen gives way to the real board
@@ -200,7 +205,9 @@
     // your own landed block stays where it landed until the server's view (a new piece for you) arrives, so it cannot jump back to the top
     // (only while the server has not answered yet: if its view already arrived during the fall, there is nothing to keep)
     const stillIn = ui.v && ui.v.phase === 'playing' && ui.v.me >= 0 && !ui.v.players[ui.v.me].out;
-    if (had && had.mine && stillIn && ui.piece === had.piecesAt) {
+    // only while the server's board is still the one the drop was computed on: garbage that arrived meanwhile would not show otherwise
+    const boardSame = had && ui.v && ui.v.me >= 0 && sameBoard(ui.v.boards[ui.v.me], had.hold);
+    if (had && had.mine && stillIn && boardSame && ui.piece === had.piecesAt) {
       had.done = true;
       // the kept block gives way after a while even with no answer (a rejected drop does not advance the count): the real board shows then
       setTimeout(() => {
