@@ -145,6 +145,8 @@
       // a new piece for me means the server has taken the drop: the landed block we kept on screen gives way to the real board
       if (ui.falls[v.me] && ui.falls[v.me].done) delete ui.falls[v.me];
     }
+    // a kept landed block is only for a player still in the game: once they are out or the game is over, the real board shows
+    if (ui.falls[v.me] && ui.falls[v.me].done && (v.phase === 'gameOver' || (v.me >= 0 && v.players[v.me].out))) delete ui.falls[v.me];
     ui.root = root; ui.ctx = ctx; ui.v = v; react(v);
     ui.prev = v.boards; // how every well looked in this view: the starting point of the next fall
     const ghost = v.me >= 0 && v.current ? ghostOf(v) : new Set();
@@ -197,7 +199,8 @@
     if (had && had.timer) clearInterval(had.timer);
     // your own landed block stays where it landed until the server's view (a new piece for you) arrives, so it cannot jump back to the top
     // (only while the server has not answered yet: if its view already arrived during the fall, there is nothing to keep)
-    if (had && had.mine && ui.v && ui.piece === had.piecesAt) had.done = true; else delete ui.falls[i];
+    const stillIn = ui.v && ui.v.phase === 'playing' && ui.v.me >= 0 && !ui.v.players[ui.v.me].out;
+    if (had && had.mine && stillIn && ui.piece === had.piecesAt) had.done = true; else delete ui.falls[i];
     // a player who left during the fall may be on another screen now: only redraw while this game is still on the page
     const still = ui.root && ui.root.isConnected && ui.root.querySelector('[data-game="fallingblocks"]');
     if (redraw && had && still && ui.v) render(ui.root, ui.v, ui.ctx);
