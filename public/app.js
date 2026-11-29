@@ -967,6 +967,8 @@
   let reconnectTimer = null;
   // counts every socket that opens: a game can tell a reconnect from the first look at a table (the game context carries it)
   let connectionId = 0;
+  // the connection that the room on screen was received on, and how many times the player has entered a table
+  let viewConnection = 0, tableVisit = 0;
   function connect() {
     // Exactly one socket at a time. A second one (a reconnect timer firing after a login, or a slow first connection)
     // would take the account over from the first with "replaced", and the page could end up talking to the dead one.
@@ -1589,6 +1591,9 @@
         prevRoom = S.room;
         S.room = m.room;
         S.view = m.view;
+        // the game context changes its session only when a view from a new connection, or a new table, arrives
+        viewConnection = connectionId;
+        if (!prevRoom || prevRoom.code !== m.room.code) tableVisit += 1;
         // a seat change is confirmed when the table shows a new order; an error or the fallback timeout also ends the wait
         if (S.seatChange && (Date.now() > S.seatChange.until || m.room.members.map((x) => x.id).join() !== S.seatChange.from)) S.seatChange = null;
         S.skew = (m.room.now || Date.now()) - Date.now();
@@ -3594,7 +3599,7 @@
       leave: () => requestLeave(),
       rematch: () => send({ t: 'rematch' }),
       showRules: () => showRules(S.room.gameId),
-      connection: connectionId,
+      connection: `${viewConnection}.${tableVisit}`,
       rerender: render,
       toast,
     });

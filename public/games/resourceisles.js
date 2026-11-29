@@ -439,10 +439,12 @@
     const conn = ctx.connection;
     // the first look at a table, or the first look after a reconnect: record where it is and play nothing (the snapshot is not news)
     if (!st || st.conn !== conn) {
-      feedState.set(key, { seq: e.seq, epoch: st ? st.epoch + (st.seq > e.seq ? 1 : 0) : 0, conn });
+      const newGame = Boolean(st && st.seq > e.seq);
+      if (newGame && window.GameFeed.clear) window.GameFeed.clear(key);
+      feedState.set(key, { seq: e.seq, epoch: st ? st.epoch + (newGame ? 1 : 0) : 0, conn });
       return;
     }
-    if (e.seq < st.seq) { st.epoch += 1; st.seq = e.seq; return; } // a new game in the same room
+    if (e.seq < st.seq) { st.epoch += 1; st.seq = e.seq; window.GameFeed.clear && window.GameFeed.clear(key); return; } // a new game in the same room: an empty feed
     if (e.seq === st.seq) return;
     st.seq = e.seq;
     const nm = (i) => (i === v.me ? 'You' : v.players[i] ? esc(v.players[i].name) : 'Someone');
