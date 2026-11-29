@@ -1,6 +1,6 @@
 # Planned games (ideas, not committed)
 
-Built since this list was started: Sudoku, Chess, Carrom, Color Clash, Hidden Miners, Bingo, Dots and Boxes, Falling Blocks, Sea Battle, Memory Match. Resource Isles is an owner-only game and is not listed here. The Ball Pong idea is now Cup Pong below. Bullhead Run was only a working title for Take 5, so it is not planned separately.
+Built since this list was started: Sudoku, Chess, Carrom, Color Clash, Hidden Miners, Bingo, Dots and Boxes, Falling Blocks, Sea Battle, Memory Match. Resource Isles is kept for owner use: its access is set by the admin game switch (Games tab), not by this list. The Ball Pong idea is now Cup Pong below. Bullhead Run was only a working title for Take 5, so it is not planned separately.
 
 Ideas only. Nothing here is committed to a release. Each needs a design note and a name check
 (`docs/GAME_NAMES.md`) before work starts. Order is not a promise.
