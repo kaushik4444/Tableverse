@@ -165,11 +165,12 @@ window.TVVoice = function TVVoice(o) {
   /** Make the set of connections match the list: close those who left, call the ones we should call. The person with the
    *  smaller id always makes the offer, so two people never call each other at the same moment. */
   function reconcile() {
+    // Calls with people who have left, or every call when voice is switched off, end first: this never waits for TURN logins.
+    for (const id of [...peers.keys()]) if (!inList(id)) closePeer(id);
     if (o.ready && !o.ready()) return; // the TURN logins come with joining voice: nobody is called before they have arrived
     if (!state.joined) return;
     const mine = me();
     if (!inList(mine)) announce(); // the server forgot us (we reconnected): say we are here again
-    for (const id of [...peers.keys()]) if (!inList(id)) closePeer(id);
     for (const v of state.list) {
       if (v.id === mine || peers.has(v.id)) continue;
       if (mine < v.id) offerTo(v.id);
