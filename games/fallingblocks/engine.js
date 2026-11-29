@@ -193,7 +193,7 @@ function spawn(g, i, at) {
 
 /** Moves the block in hand of player i along the clock: it falls a row each FALL_MS, and once it rests on the stack it locks
  *  LOCK_MS after it touched down (moves, turns and drops in that time still count). */
-function settle(g, i, now) {
+function settle(g, i, now, { afterMove = false } = {}) {
   const c = g.cur[i];
   if (!c) return;
   if (c.fallAt === null) c.fallAt = now + FALL_MS; // start the clock now, including the lock delay if already grounded
@@ -205,11 +205,12 @@ function settle(g, i, now) {
       c.lockAt = null;
       if (now < c.fallAt) return;
       c.y++;
-      touchdownAt = c.fallAt;
+      if (!afterMove) touchdownAt = c.fallAt;
       c.fallAt += FALL_MS;
       continue;
     }
-    // Use the last fall time if gravity moved the block, or now if it was already grounded.
+    // A move can release a block from a ledge, so any immediate touchdown is at the move time.
+    // Uninterrupted gravity uses the last scheduled fall time.
     if (c.lockAt === null) c.lockAt = touchdownAt + LOCK_MS;
     if (now >= c.lockAt) lockPiece(g, i, now, { x: c.x, rot: c.rot, y: c.y });
     return;
@@ -297,7 +298,7 @@ function tick(g, now) {
     if (g.phase === 'playing' && g.cur[i] && !g.out[i] && g.bots.has(g.players[i].id) && now >= g.due[i]) {
       botStep(g, i);
       g.due[i] = now + botMoveGap(g, i);
-      settle(g, i, now);
+      settle(g, i, now, { afterMove: true });
     }
   }
   return { ok: true };
@@ -329,7 +330,7 @@ function applyAction(g, playerId, action) {
   }
 
   if (!tryMove(g, who, action.type)) return { ok: false, error: 'That move is blocked' };
-  settle(g, who, now); // a block moved onto the stack starts its lock delay; one moved off it falls again
+  settle(g, who, now, { afterMove: true }); // a block moved onto the stack starts its lock delay; one moved off it falls again
   return { ok: true };
 }
 

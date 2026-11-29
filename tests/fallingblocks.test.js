@@ -335,6 +335,30 @@ test('moving onto the stack starts the lock delay at the time of the move', () =
   assert.equal(g.count[0], 1, 'locked one delay after the move');
 });
 
+for (const bot of [false, true]) {
+  test(`a ${bot ? 'bot' : 'player'} moving off a ledge gets a full lock delay on the lower step`, () => {
+    const { g, tick, at } = clocked(['O', 'O']);
+    const x = E.SPAWN_X;
+    g.boards[0][17 * E.W + x] = 'X';
+    g.boards[0][18 * E.W + x + 2] = 'X';
+    tick(15 * E.FALL_MS);
+    assert.equal(g.cur[0].y, 15, 'resting on the ledge');
+
+    if (bot) {
+      E.syncBots(g, ['p0']);
+      g.target[0] = { piece: 0, x: x + 1, rot: 0 };
+      g.due[0] = at() + E.FALL_MS + 250;
+    }
+    tick(E.FALL_MS + 250);
+    if (!bot) assert.equal(E.applyAction(g, 'p0', { type: 'right', piece: 0 }).ok, true);
+    assert.equal(g.cur[0].y, 16, 'the move let the block descend onto the lower step');
+    tick(E.LOCK_MS - 1);
+    assert.equal(g.count[0], 0, 'still in hand one millisecond before the new deadline');
+    tick(1);
+    assert.equal(g.count[0], 1, 'locked one delay after moving off the ledge');
+  });
+}
+
 test('a block dropped during the fall lands at once, on the row it reaches', () => {
   const { g, tick } = clocked(['I', 'O']);
   tick(3000); // three rows down
