@@ -259,7 +259,8 @@
 
   function tradeTray(v) {
     const rate = v.rates[ui.trade.give];
-    const can = ui.trade.give !== ui.trade.get && v.hand[ui.trade.give] >= rate;
+    // the engine refuses a trade the bank cannot pay out, so the control must match it
+    const can = ui.trade.give !== ui.trade.get && v.hand[ui.trade.give] >= rate && v.bank[ui.trade.get] > 0;
     const chip = (kind, r) => {
       const on = ui.trade[kind] === r;
       return `<button class="ri-chip ${on ? 'on' : ''}" data-tr="${kind}:${r}" aria-pressed="${on}" style="--a:${TONE[r][0]};--b:${TONE[r][1]}" aria-label="${kind === 'give' ? `Give ${RES_NAME[r]}, ${v.rates[r]} for 1` : `Get ${RES_NAME[r]}`}">${miniIcon(r, 'ri-chip-art')}${kind === 'give' ? `<b>${v.rates[r]}:1</b><small>×${v.hand[r]}</small>` : `<small>${RES_NAME[r]}</small>`}</button>`;
@@ -448,7 +449,7 @@
     const focusBk = active && root.contains(active) && active.closest && active.closest('[data-bk]') ? active.closest('[data-bk]').dataset.bk : null;
     const focusKey = active && root.contains(active) && active.getAttribute ? (active.getAttribute('data-ra') || active.getAttribute('data-mode') || active.getAttribute('data-tr') || active.getAttribute('data-dc') || active.getAttribute('data-of') || active.getAttribute('data-pk') || null) : null;
     root.innerHTML = `<div class="wz ri" data-game="resourceisles">
-      <div class="wz-top"><div class="wz-round"><b>Resource Isles</b><span class="label"> · first to ${v.target} · card limit ${v.handLimit}</span></div>
+      <div class="wz-top"><div class="wz-round"><b>Resource Isles</b><span class="label"> · first to ${v.target} · limit ${v.handLimit}</span></div>
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-ri="rules">Rules</button>', 'ri')}</div>
       ${seatsHTML(v)}
       <div class="wz-status ${v.myTurn ? 'mine' : ''}"><span>${guidance(v)}</span></div>
@@ -473,12 +474,16 @@
   }
 
   let lastSend = 0;
-  /** A fast double tap must not send the same move twice. */
+  let lastKey = '';
+  /** A fast double tap must not send the same move twice. A different move is never dropped. Returns whether it was sent. */
   function send(action) {
     const now = Date.now();
-    if (now - lastSend < 250) return;
+    const key = JSON.stringify(action);
+    if (now - lastSend < 250 && key === lastKey) return false;
     lastSend = now;
+    lastKey = key;
     if (ui.ctx) ui.ctx.act(action);
+    return true;
   }
 
   function onClick(e) {
@@ -538,11 +543,14 @@
         }
         case 'propose': {
           const o = ui.offer;
-          ui.offer = null;
-          send({ type: 'propose', give: { ...o.give }, get: { ...o.get }, to: o.to });
+          if (send({ type: 'propose', give: { ...o.give }, get: { ...o.get }, to: o.to })) {
+            // clear the draft and replace its controls in the same step, so no stale control can read it
+            ui.offer = null;
+            rerender();
+          }
           break;
         }
-        case 'cancelOffer': send({ type: 'cancelOffer' }); break;
+        case 'cancelOffer': if (v.offer) send({ type: 'cancelOffer', offer: v.offer.id }); break;
         case 'toggleCounter': ui.counter = ui.counter ? null : { give: blankSide(), get: blankSide(), to: null, offer: v.offer ? v.offer.id : null }; rerender(); break;
         case 'counter': {
           const c = ui.counter;
