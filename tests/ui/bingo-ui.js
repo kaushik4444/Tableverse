@@ -88,7 +88,6 @@ const cardNumber = (view) => view.card.find((c) => !c.free).n;
     await page.evaluate((m) => window.__push(m), next); // the call 52 rolls in
     const slots = await page.locator('.bg-track > .bg-slot').count();
     assert.equal(slots, 3, 'three dotted places');
-    assert.match(await page.textContent('.bg-prev .bg-ball'), /31/, 'the call before this one is on the left');
     assert.match(await page.textContent('.bg-cur .bg-ball.roll'), /52/, 'the call now is in the middle');
     assert.equal(await page.locator('.bg-next .bg-ball').count(), 0, 'the next place is empty until the next call');
     const hold = await page.$eval('.bg-ball.roll', (el) => parseFloat(getComputedStyle(el).animationDuration)); // seconds
@@ -97,7 +96,49 @@ const cardNumber = (view) => view.card.find((c) => !c.free).n;
     const later = JSON.parse(JSON.stringify(next));
     later.view.players[1].marked += 1; // an update after the roll has ended
     await page.evaluate((m) => window.__push(m), later);
+    assert.match(await page.textContent('.bg-prev .bg-ball.prev'), /31/, 'the call before this one is on the left, once the roll is over');
     assert.match(await page.textContent('.bg-cur .bg-ball'), /52/, 'the ball stays in the middle until the next call');
+    await ctx.close();
+  });
+
+  // Each new call moves the one in the middle to the left place, and the one on the left fades out, as the new call rolls in.
+  // The places are a step apart, with a clear gap between them.
+  await test('each new call moves the middle call one place left and the left call out, and the places have a gap between them', async () => {
+    const msgs = tableMessages('bingo', four);
+    msgs[1].view.called = [7, 31]; msgs[1].view.lastCall = 31; msgs[1].view.toGo = 73;
+    const { page, ctx } = await open(msgs);
+    const next = JSON.parse(JSON.stringify(msgs[1]));
+    next.view.called = [7, 31, 52]; next.view.lastCall = 52; next.view.toGo = 72;
+    await page.evaluate((m) => window.__push(m), next);
+    await page.waitForTimeout(3600); // the roll is over
+    const after = JSON.parse(JSON.stringify(next));
+    after.view.called = [7, 31, 52, 60]; after.view.lastCall = 60; after.view.toGo = 71;
+    await page.evaluate((m) => window.__push(m), after);
+    assert.match(await page.textContent('.bg-prev .bg-ball.shift'), /52/, '52 rolls from the middle into the left place');
+    assert.match(await page.textContent('.bg-prev .bg-ball.out'), /31/, '31 fades out of the left place');
+    assert.match(await page.textContent('.bg-cur .bg-ball.roll'), /60/, '60 rolls in to the middle');
+    const gap = await page.evaluate(() => {
+      const a = document.querySelector('.bg-prev').getBoundingClientRect();
+      const b = document.querySelector('.bg-cur').getBoundingClientRect();
+      return b.left - a.right;
+    });
+    assert.ok(gap >= 20, `the places are apart (${gap}px between them)`);
+    await ctx.close();
+  });
+
+  // The roll starts from the server's time of the call, not from when this device heard about it: a call made long ago on
+  // the server is not rolled in again.
+  await test('a roll starts from when the server made the call, so a late update does not replay a finished roll', async () => {
+    const msgs = tableMessages('bingo', four);
+    msgs[1].view.called = [7, 31]; msgs[1].view.lastCall = 31; msgs[1].view.toGo = 73;
+    const { page, ctx } = await open(msgs);
+    const next = JSON.parse(JSON.stringify(msgs[1]));
+    next.view.called = [7, 31, 52]; next.view.lastCall = 52; next.view.toGo = 72;
+    next.view.lastCallAt = Date.now() - 60000; // made a minute ago, on the server's clock
+    next.room.now = Date.now();
+    await page.evaluate((m) => window.__push(m), next);
+    assert.equal(await page.locator('.bg-ball.shift').count(), 0, 'nothing is rolling');
+    assert.match(await page.textContent('.bg-cur .bg-ball.roll'), /52/, 'the call is in the middle');
     await ctx.close();
   });
 

@@ -1,15 +1,34 @@
 /* Bingo table. Uses the shared tokens and the Stage 10 seat grid (see table.css, style.css and stagerummy.css); only the Bingo pieces here. */
 .bg .bg-call { display: block; }
-.bg .bg-track { --pitch: 80px; display: flex; justify-content: center; align-items: center; gap: 16px; height: 72px; }
-.bg .bg-slot { flex: none; width: 64px; height: 64px; border-radius: 50%; border: 2px dashed rgba(255, 255, 255, .22); box-sizing: border-box; display: grid; place-items: center; }
-.bg .bg-prev .bg-ball { width: 52px; height: 52px; font-size: 21px; opacity: .8; }
-.bg .bg-prev .bg-ball small { font-size: 9px; }
+/* --pitch is one step between neighbouring places (a place plus the gap), so each ball rolls exactly onto the next place */
+.bg .bg-track { --slot: 64px; --gap: 28px; --pitch: calc(var(--slot) + var(--gap)); display: flex; justify-content: center; align-items: center; gap: var(--gap); height: 72px; }
+.bg .bg-slot { flex: none; position: relative; width: var(--slot); height: var(--slot); border-radius: 50%; border: 2px dashed rgba(255, 255, 255, .22); box-sizing: border-box; }
+/* balls sit centred in their place; a place can hold two balls for a moment during a roll (one leaving, one arriving) */
+.bg .bg-slot .bg-ball { position: absolute; inset: 0; margin: auto; }
+.bg .bg-prev .bg-ball.prev { width: 52px; height: 52px; font-size: 21px; opacity: .8; }
+.bg .bg-prev .bg-ball.prev small { font-size: 9px; }
+.bg .bg-prev .bg-ball.shift, .bg .bg-prev .bg-ball.out { width: 52px; height: 52px; font-size: 21px; }
+.bg .bg-prev .bg-ball.shift small, .bg .bg-prev .bg-ball.out small { font-size: 9px; }
 .bg .bg-ball.roll { animation: bgTake 3.35s both; }
-/* the next place spins in from the right and takes the middle, then holds there until the next call */
+.bg .bg-ball.shift { animation: bgShift 3.35s both; }
+.bg .bg-ball.out { animation: bgOut 3.35s both; }
+/* the new call spins in from the next place and takes the middle, then holds there until the next call */
 @keyframes bgTake {
   0% { transform: translateX(var(--pitch)) rotate(540deg); opacity: .3; animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
   24% { transform: translateX(0) rotate(0); opacity: 1; }
   100% { transform: translateX(0) rotate(0); opacity: 1; }
+}
+/* the call in the middle rolls one place left, to the previous place, as the new call arrives */
+@keyframes bgShift {
+  0% { transform: translateX(var(--pitch)); opacity: 1; animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  24% { transform: translateX(0); opacity: .8; }
+  100% { transform: translateX(0); opacity: .8; }
+}
+/* the call that was on the left leaves the table as the others move on */
+@keyframes bgOut {
+  0% { transform: translateX(0); opacity: .8; }
+  24% { transform: translateX(calc(var(--pitch) * -1)); opacity: 0; }
+  100% { transform: translateX(calc(var(--pitch) * -1)); opacity: 0; }
 }
 .bg .bg-ball { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%;
   background: var(--paper, #f8f5ec); color: #0c1f17; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; box-shadow: 0 3px 8px rgba(0, 0, 0, .35); }
@@ -59,10 +78,9 @@ button.bg-sq:focus-visible { outline: 3px solid var(--gold, #fbbf24); outline-of
 /* Short phones (360 x 640 and smaller): the seats, your card and the call fit on one screen, as in the other card games.
    The called-numbers board is hidden here; the ball and the "N called" count in the top bar still show every call. */
 @media (max-height: 700px) {
-  .bg .bg-track { --pitch: 56px; gap: 12px; height: 52px; }
-  .bg .bg-slot { width: 44px; height: 44px; }
+  .bg .bg-track { --slot: 44px; --gap: 20px; height: 52px; }
   .bg .bg-ball { width: 44px; height: 44px; font-size: 18px; }
-  .bg .bg-prev .bg-ball { width: 36px; height: 36px; font-size: 15px; }
+  .bg .bg-prev .bg-ball.prev, .bg .bg-prev .bg-ball.shift, .bg .bg-prev .bg-ball.out { width: 36px; height: 36px; font-size: 15px; }
   .bg .bg-ball small { font-size: 8px; }
     .bg .bg-seats, .bg .bg-seats.many { gap: 4px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .bg .bg-seats .pseat { min-height: 0; padding: 6px 4px; }
@@ -84,4 +102,4 @@ button.bg-sq:focus-visible { outline: 3px solid var(--gold, #fbbf24); outline-of
 /* opponents' matrices: a square just marked flashes, so progress is noticed without any number */
 .bg .bg-mini i.fresh { animation: bgFresh .9s ease-out 2; }
 @keyframes bgFresh { 0% { transform: scale(1.7); box-shadow: 0 0 8px 3px rgba(251, 191, 36, .9); } 100% { transform: scale(1); box-shadow: none; } }
-@media (prefers-reduced-motion: reduce) { .bg .bg-mini i.fresh, .bg .bg-ball.roll { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bg .bg-mini i.fresh, .bg .bg-ball.roll, .bg .bg-ball.shift, .bg .bg-ball.out { animation: none; } }
