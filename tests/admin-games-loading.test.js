@@ -46,6 +46,7 @@ async function scenario(olderFails) {
   await tab('games');
   await answer('/api/admin/games?days=30', games);
   await answer('/api/admin/game-flags', { modes: ['on', 'off'], games: [{ id: 'ludo', name: 'Ludo', access: 'on' }] });
+  await answer('/api/admin/site-switches', { switches: [{ key: 'audio_voice', label: 'Audio / Voice enabled', hint: '', enabled: false }] }); // the Site features section on the same tab
   assert.equal(timers.size, 0, 'completed render cancels its watchdog');
   select.onchange(); await flush(); // a change only fills the draft; nothing is sent yet
   assert.equal(requests.length, 0, 'editing the draft sends no request');

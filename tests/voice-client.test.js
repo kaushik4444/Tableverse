@@ -58,11 +58,11 @@ const FIRST = [{ urls: 'turn:x:3478', username: 'first', credential: 'c1' }];
 const FRESH = [{ urls: 'turn:x:3478', username: 'fresh', credential: 'c2' }];
 
 /** A joined voice instance for `myId`. `ice.list` is what the server would hand out now. */
-function setup(myId) {
+function setup(myId, extra = {}) {
   const sent = [];
   const ice = { list: FIRST };
   const voice = window.TVVoice({
-    send: (m) => sent.push(m), getIce: () => ice.list, myId: () => myId, onChange: () => {}, rtc: FakePC, media, audioRoot: null,
+    send: (m) => sent.push(m), getIce: () => ice.list, myId: () => myId, onChange: () => {}, rtc: FakePC, media, audioRoot: null, ...extra,
   });
   return { voice, sent, ice };
 }
@@ -84,6 +84,44 @@ async function callUp({ myId, other = 'b', relay = false, remoteRelay = false })
 
 (async () => {
   console.log('voice on the page: ICE restart');
+
+  await test('relay-only (the server\'s test setting) makes every connection relay-only; by default the policy is not touched', async () => {
+    FakePC.all.length = 0;
+    const on = setup('a', { relayOnly: () => true });
+    await on.voice.join(false);
+    on.voice.updateList([{ id: 'a', muted: true }, { id: 'b', muted: true }]);
+    await settle();
+    assert.equal(FakePC.all.at(-1).cfg.iceTransportPolicy, 'relay');
+    FakePC.all.length = 0;
+    const off = setup('a');
+    await off.voice.join(false);
+    off.voice.updateList([{ id: 'a', muted: true }, { id: 'b', muted: true }]);
+    await settle();
+    assert.equal('iceTransportPolicy' in FakePC.all.at(-1).cfg, false, 'default behaviour unchanged');
+  });
+
+  await test('nobody is called until the TURN logins have arrived, then the call starts', async () => {
+    FakePC.all.length = 0;
+    let ready = false;
+    const env = setup('a', { ready: () => ready });
+    await env.voice.join(false);
+    env.voice.updateList([{ id: 'a', muted: true }, { id: 'b', muted: true }]);
+    await settle();
+    assert.equal(FakePC.all.length, 0, 'no connection yet: it would be set up without the logins');
+    ready = true;
+    env.voice.reconcile();
+    await settle();
+    assert.equal(FakePC.all.length, 1);
+  });
+
+  await test('leaving voice or resetting tells the page to forget the logins', async () => {
+    let ended = 0;
+    const env = setup('a', { onEnd: () => { ended++; } });
+    await env.voice.join(false);
+    env.voice.leave();
+    env.voice.reset();
+    assert.equal(ended, 2);
+  });
 
   await test('a relayed call is restarted when the logins change, and the new login is applied', async () => {
     FakePC.all.length = 0; FakePC.configured.length = 0;

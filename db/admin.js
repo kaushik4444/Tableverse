@@ -583,6 +583,26 @@ async function setGuestFeature({ actorId, feature, enabled }) {
   });
 }
 
+/** The site switches stored so far (a missing one is OFF). */
+async function listSiteSwitches() {
+  const r = await db.query('SELECT feature, enabled, updated_at FROM site_switches');
+  return r.rows;
+}
+
+/** Sets one site switch (owner or admin, checked by the route). Only a real change is written and audited. */
+async function setSiteSwitch({ actorId, feature, enabled }) {
+  await db.withTransaction(async (c) => {
+    const r = await c.query(
+      `INSERT INTO site_switches (feature, enabled, updated_at, updated_by) VALUES ($1, $2, NOW(), $3)
+       ON CONFLICT (feature) DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = NOW(), updated_by = EXCLUDED.updated_by
+       WHERE site_switches.enabled IS DISTINCT FROM EXCLUDED.enabled
+       RETURNING feature`,
+      [feature, enabled === true, actorId]
+    );
+    if (r.rows.length) await audit(c, { actorId, action: 'site.switch', targetType: 'site_switch', targetId: feature, detail: { enabled: enabled === true } });
+  });
+}
+
 /** Writes one audit row on its own (used by the owner's Render redeploy, which changes no table). */
 async function recordAudit({ actorId, action, targetType = null, targetId = null, detail = {} }) {
   await db.withTransaction((c) => audit(c, { actorId, action, targetType, targetId, detail }));
@@ -662,7 +682,7 @@ async function setGameOrder({ actorId, order }) {
 module.exports = {
   RETENTION, PAGE,
   getRole, claimOwnerIfConfigured, bootstrapOwner, setRole, listUsers, signOutUser, authorizeVerifyResend, suspendUser, unsuspendUser, deleteUser, lookupUser, isOwner,
-  addCounters, addActive, forgetActor, overview, health, gameStats, matchHistory, listGameFlags, setGameFlag, setGameOrder, setGameTrialLimit, setGameBeta, listGuestFeatures, setGuestFeature, recordAudit,
+  addCounters, addActive, forgetActor, overview, health, gameStats, matchHistory, listGameFlags, setGameFlag, setGameOrder, setGameTrialLimit, setGameBeta, listGuestFeatures, setGuestFeature, listSiteSwitches, setSiteSwitch, recordAudit,
   insights: (opts) => require('./insights').insights(opts), // read-only usage figures for the Insights tab
   countryEngagement: (opts) => require('./countryStats').countryEngagement(opts), // per-country play figures (minimum sample applied)
   sessionStats: (opts) => require('./sessionStats').sessionStats(opts), // connections by hour and visit length (aggregate counters)
