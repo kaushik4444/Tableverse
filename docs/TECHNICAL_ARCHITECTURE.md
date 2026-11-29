@@ -162,8 +162,8 @@ when the person is seated and connected again (`lib/playTime.js`). Rules: `docs/
 - TURN relay is used when a direct connection fails. Credentials come from Metered's REST API (`lib/meteredTurn.js`): a 48-hour
   credential is replaced every 24 hours, new credentials take up to 2 minutes to work, and quota or access refusals back off for an hour.
   Status is one of `ready`, `pending`, `unavailable`, `quota`. Every URL in `TURN_URLS` is offered with the same login.
-- When Metered is set up (or half set up) and has no usable login, there is no TURN entry at all (STUN only, status `unavailable`). The
-  long-lived static pair is never a fallback. The rest of the game is not affected.
+- When Metered is set up (or half set up) and has no usable login, there is no TURN entry at all (STUN only, status `unavailable`). There
+  is no static login anywhere: `TURN_USERNAME`/`TURN_CREDENTIAL` are ignored, and so are `ICE_SERVERS` entries that carry a login. The rest of the game is not affected.
 - TURN logins are not in the welcome message. A seated player who joins voice is sent the ICE list (`ice` message, `iceOnJoin: true`);
   the browser waits for it before calling anyone. Spectators, players not in voice and players who left voice are sent nothing and
   get no answer when they ask again; leaving voice sends an empty list.
@@ -328,7 +328,8 @@ Render dashboard or GitHub settings.
 | `TURN_URLS` | JSON array of TURN URLs, e.g. `["turn:HOST:80","turn:HOST:80?transport=tcp","turns:HOST:443?transport=tcp"]`. Checked at start-up (only `turn:`/`turns:`, at most 8); a malformed value means no TURN at all | Optional | Render | `lib/voiceRelay.js` | Edit | Redeploy |
 | `TURN_URL` | The older single TURN URL (or several separated by commas), used only when `TURN_URLS` is unset | Optional | Render | `lib/voiceRelay.js` | Edit | Redeploy |
 | `VOICE_RELAY_ONLY`, `APP_ENV` | `VOICE_RELAY_ONLY=true` forces audio through the relay, for testing. Honoured only outside production, or when `APP_ENV=staging`; ignored on the live site. Server-controlled: a browser cannot change it | Optional | Render (staging only) | `lib/voiceRelay.js` | Edit | Restart |
-| `TURN_USERNAME`, `TURN_CREDENTIAL`, `STUN_URL`, `ICE_SERVERS` | Legacy static voice relay settings (the static pair is used only when Metered is not set up at all) | Optional | Render | `lib/voiceRelay.js` | Edit | Redeploy |
+| `TURN_USERNAME`, `TURN_CREDENTIAL` | No longer used: a static TURN login is never sent (ignored, with a start-up warning). Remove them |
+| `STUN_URL`, `ICE_SERVERS` | STUN server override, and a custom list used as given, except that entries carrying a `username` or `credential` are dropped |  Optional | Render | `lib/voiceRelay.js` | Edit | Redeploy |
 | `METERED_APP_NAME`, `METERED_SECRET_KEY` | Metered TURN account (secret key is server-only) | Optional | Render (secret) | `lib/meteredTurn.js` | Rotate in Metered, update Render | Redeploy |
 | `TURN_TTL_SECONDS` | Login lifetime. Metered mode clamps it to 900 to 172,800 s (default 48 h, `lib/meteredTurn.js`). Shared-secret mode clamps it to 300 to 86,400 s (default one hour, `lib/voiceRelay.js`) | Optional | Render | `lib/meteredTurn.js`, `lib/voiceRelay.js` | Edit | Restart |
 | `TURN_SHARED_SECRET` | Secret for per-player, time-limited TURN logins in shared-secret mode (server only) | Required for shared-secret mode | Render (secret) | `lib/voiceRelay.js` | Rotate in the TURN server, then Render | Redeploy |

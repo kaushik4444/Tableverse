@@ -25,7 +25,7 @@ test('TURN_URLS is a JSON array, and every endpoint reaches the ICE list with on
 test('the older TURN_URL still works: one URL, or several separated by commas', () => {
   assert.deepEqual(V.turnUrls({ TURN_URL: 'turn:a.example.test:80' }).urls, ['turn:a.example.test:80']);
   assert.deepEqual(V.turnUrls({ TURN_URL: ' turn:a.example.test:80 , turns:a.example.test:443?transport=tcp ' }).urls, ['turn:a.example.test:80', 'turns:a.example.test:443?transport=tcp']);
-  const one = turnEntries(V.iceServers({ TURN_URL: 'turn:a.example.test:80', ...STATIC }, { playerId: 'p1' }));
+  const one = turnEntries(V.iceServers({ TURN_URL: 'turn:a.example.test:80', TURN_SHARED_SECRET: 's' }, { playerId: 'p1' }));
   assert.equal(one[0].urls, 'turn:a.example.test:80', 'a single URL stays a plain string');
 });
 
@@ -79,10 +79,34 @@ test('Metered failing, pending or half set up never falls back to the static log
   }
 });
 
-test('the static pair is only a legacy choice when Metered is not set up at all, and needs a named player', () => {
-  const env = { TURN_URL: 'turn:a.example.test:80', ...STATIC };
-  assert.equal(turnEntries(V.iceServers(env, { playerId: 'p1' }))[0].username, 'static-user');
-  assert.equal(turnEntries(V.iceServers(env, {})).length, 0, 'nobody named: nothing handed out');
+test('TURN_USERNAME and TURN_CREDENTIAL are never sent, in any configuration (Metered missing, failing, half set up or working)', () => {
+  const urls = { TURN_URLS: JSON.stringify(URLS), ...STATIC };
+  const ok = stub({ username: 'mu', password: 'mp', expiresAt: 1 });
+  const envs = [
+    ['nothing else set', urls, null], ['TURN_URL only', { TURN_URL: 'turn:a.example.test:80', ...STATIC }, null],
+    ['Metered failing', { ...urls, METERED_APP_NAME: 'x', METERED_SECRET_KEY: 'k' }, stub(null)], ['half set up', { ...urls, METERED_APP_NAME: 'x' }, null],
+    ['Metered working', { ...urls, METERED_APP_NAME: 'x', METERED_SECRET_KEY: 'k' }, ok], ['shared secret', { ...urls, TURN_SHARED_SECRET: 's' }, null],
+  ];
+  for (const [label, env, metered] of envs) {
+    for (const playerId of ['p1', null]) {
+      const wire = JSON.stringify(V.iceServers(env, { playerId, metered }));
+      assert.equal(wire.includes('static-user') || wire.includes('static-secret'), false, `${label} (${playerId}): no static login`);
+    }
+  }
+  assert.equal(turnEntries(V.iceServers(urls, { playerId: 'p1' })).length, 0, 'Metered completely unconfigured: STUN only, voice has no relay');
+  assert.equal(turnEntries(V.iceServers({ TURN_URL: 'turn:a.example.test:80', ...STATIC }, {})).length, 0);
+});
+
+test('ICE_SERVERS cannot smuggle a static TURN login in: entries with a username or credential are dropped', () => {
+  const mixed = JSON.stringify([{ urls: 'stun:a.example.test:3478' }, { urls: 'turn:a.example.test:80', username: 'static-user', credential: 'static-secret' }]);
+  assert.deepEqual(V.iceServers({ ICE_SERVERS: mixed }, { playerId: 'p1' }), [{ urls: 'stun:a.example.test:3478' }]);
+  const onlyTurn = JSON.stringify([{ urls: 'turn:a.example.test:80', username: 'static-user', credential: 'static-secret' }]);
+  const l = V.iceServers({ ICE_SERVERS: onlyTurn }, { playerId: 'p1' });
+  assert.equal(JSON.stringify(l).includes('static'), false);
+  assert.ok(l[0].urls, 'falls back to STUN');
+  const onlyCred = JSON.stringify([{ urls: 'turn:a.example.test:80', credential: 'static-secret' }]);
+  assert.equal(JSON.stringify(V.iceServers({ ICE_SERVERS: onlyCred }, { playerId: 'p1' })).includes('static'), false);
+  assert.deepEqual(V.iceServers({ ICE_SERVERS: '[{"urls":"stun:a"}]' }), [{ urls: 'stun:a' }], 'a STUN-only list is still honoured');
 });
 
 test('a per-player login from TURN_SHARED_SECRET carries every endpoint', () => {

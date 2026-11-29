@@ -147,6 +147,42 @@ const seat = async (host, others) => {
     });
   });
 
+  await world({ TURN_URLS: JSON.stringify(URLS), ...STATIC }, {}, async (mk) => {
+    const host = await mk('Hosty');
+    await seat(host, []);
+    await test('Metered completely unconfigured: voice has STUN only, reports the relay unavailable, and the static pair is never sent', async () => {
+      assert.equal(host.welcome.turnStatus, 'unavailable');
+      host.send({ t: 'voice', on: true });
+      await until(() => host.icePushes.length === 1, 'list');
+      assert.equal(turnOf(host.icePushes[0]).length, 0);
+      assert.equal(host.icePushes[0].turnStatus, 'unavailable');
+      assert.equal(host.sawText('static-secret-xyz') || host.sawText('static-user-xyz'), false);
+    });
+  });
+
+  await world({ TURN_URLS: JSON.stringify(URLS), ICE_SERVERS: JSON.stringify([{ urls: 'turn:relay.example.test:80', username: 'static-user-xyz', credential: 'static-secret-xyz' }]) }, {}, async (mk) => {
+    const host = await mk('Hosty');
+    await seat(host, []);
+    await test('a static login smuggled in through ICE_SERVERS is not sent', async () => {
+      host.send({ t: 'voice', on: true });
+      await until(() => host.icePushes.length === 1, 'list');
+      assert.equal(host.sawText('static-secret-xyz') || host.sawText('static-user-xyz'), false);
+    });
+  });
+
+  await world({ VOICE_RELAY_ONLY: undefined, TURN_URLS: JSON.stringify(URLS) }, { metered: ready }, async (mk) => {
+    const host = await mk('Hosty');
+    await seat(host, []);
+    await test('a browser cannot switch relay-only on: nothing in a join or an ice request is read for it', async () => {
+      host.send({ t: 'voice', on: true, relayOnly: true, relay_only: true, iceTransportPolicy: 'relay' });
+      await until(() => host.icePushes.length === 1, 'list');
+      assert.equal(host.icePushes[0].relayOnly, false);
+      host.send({ t: 'ice', relayOnly: true });
+      await sleep(100);
+      assert.ok(host.icePushes.every((m) => m.relayOnly === false));
+    });
+  });
+
   await world({ TURN_URLS: 'not json', ...STATIC }, {}, async (mk) => {
     const host = await mk('Hosty');
     await seat(host, []);

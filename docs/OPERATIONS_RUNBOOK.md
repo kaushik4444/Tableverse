@@ -202,13 +202,13 @@ Only with owner approval. Recovery replaces what players see; decide first, then
 ## Voice chat connectivity (TURN) — verify in production
 Voice is peer to peer. With only STUN (the default), players on some mobile carriers or office networks cannot hear each other.
 - Check: Render > service > Environment has `TURN_URL`, `TURN_USERNAME`, `TURN_CREDENTIAL` (or `ICE_SERVERS`). Status: **configured** (Metered.ca free tier, set on Render, 2026-11-06).
-- Security: the current static pair is sent to every visitor in the welcome message. Status: **code ready, not switched on (needs your approval)**.
+- Security: a static TURN login is never sent any more (`TURN_USERNAME`/`TURN_CREDENTIAL` are ignored). TURN logins come only from Metered and only to seated players who join voice.
 - Preferred: Metered's official REST API (`lib/meteredTurn.js`). Per Metered's docs (https://metered.ca/docs/turn-rest-api/post-create-credential) the call is `POST https://<app>.metered.live/api/v1/turn/credential?secretKey=…` with optional JSON `expiryInSeconds` and `label`, returning `username` and `password`. The server fetches credentials ahead of use and keeps them valid; a new credential takes up to 2 minutes to propagate, so it is only handed out after that. An earlier note in this file named `mla2.metered.live`; confirm the host in the Metered dashboard before switching on.
 - Switch-over (needs your approval; do these in one redeploy, never a half-switched state):
   1. Set on Render (secret values only in Render's secret environment, never in the repository or logs): `METERED_APP_NAME` (the app name, not a URL), `METERED_SECRET_KEY`, keep `TURN_URL`.
   2. Remove `ICE_SERVERS` if it is set; it overrides every other TURN setting.
   3. The static pair (`TURN_USERNAME`, `TURN_CREDENTIAL`) is no longer a fallback: while Metered is set up and has no usable login the server offers STUN only and reports the relay unavailable. After the relay test passes, remove both variables and rotate the static credential at Metered so the old pair stops working.
-  4. Check the welcome message of a test connection: the TURN entry must carry a fresh Metered `username` and no static login. Logs show only the kind of failure (`HTTP 401`, `timeout`, `network error`), never the key.
+  4. Check the `ice` message a test connection receives when it joins voice (browser network tab, WebSocket frames): the TURN entry must carry a fresh Metered `username` and no static login. Logs show only the kind of failure (`HTTP 401`, `timeout`, `network error`), never the key.
   5. Run the two-phone test below, and a table open for over an hour, before calling it done.
 - Quota (figures below are from 2026-11-09 and are out of date: the owner is moving to the 20 GB plan; update them once the dashboard confirms it) (Metered free tier, checked on the dashboard by the owner on 2026-11-09): 500 MB of relay traffic per month; 309 MB used (62%), 191 MB left; renews 2026-12-06. When the quota is used up the relay stops until the next cycle, and there are no overage charges at $0/GB. The app cannot read relay usage itself: watch the dashboard. Players see a notice when the relay is unavailable (`turnStatus` `unavailable`) or out of quota (`quota`); voice then works only where a direct connection is possible.
 - Retries are bounded: failures back off from 30 s up to 15 min, and a 402, 403 or 429 waits one hour. Credential requests never run in a loop. Tests use stubs only and never call Metered, so they do not use quota.
@@ -231,7 +231,7 @@ Voice stays off on the live site (`VOICE_ENABLED` unset). Test the relay on a se
 | `METERED_SECRET_KEY` | the Secret Key from the Metered dashboard (not the API key) |
 | `TURN_URLS` | JSON array from the Metered dashboard, e.g. `["turn:HOST:80","turn:HOST:80?transport=tcp","turn:HOST:443","turns:HOST:443?transport=tcp"]` |
 | `ICE_SERVERS`, `TURN_SHARED_SECRET` | unset |
-| `TURN_USERNAME`, `TURN_CREDENTIAL` | unset (they are not used while Metered is set up) |
+| `TURN_USERNAME`, `TURN_CREDENTIAL` | unset (ignored: a static login is never sent; remove them and rotate the old pair at Metered) |
 
 - **Check the start-up log**: no `[voice]` warning other than `relay-only test mode is ON`. A warning names the problem (`TURN_URLS ... is not valid`, `Metered is only partly set up`); it never prints a value. `[turn] Metered credential request failed (HTTP 401 ...)` means the app name or Secret Key is wrong.
 - **Two phones**, each on mobile data (not the same Wi-Fi), signed in as two different test accounts:
