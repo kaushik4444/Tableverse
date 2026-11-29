@@ -251,8 +251,10 @@
       <div class="wz-top"><div class="wz-round"><b>Property Rivals</b><span class="label"> · round ${v.round}</span></div>
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-pr="rules">Rules</button>', 'pr')}</div>
       ${board}
-      <div class="wz-status ${v.myTurn ? 'mine' : ''}"><span>${guidance(v)}</span></div>
-      ${actionsHTML(v)}${auctionHTML(v)}${tradeOfferHTML(v)}${tradeComposerHTML(v)}${playersHTML(v, ctx)}${overlayHTML(v)}${cardHTML(v)}</div>`;
+      <div class="pr-side">
+        <div class="wz-status ${v.myTurn ? 'mine' : ''}"><span>${guidance(v)}</span></div>
+        ${actionsHTML(v)}${auctionHTML(v)}${tradeOfferHTML(v)}${tradeComposerHTML(v)}${playersHTML(v, ctx)}
+      </div>${overlayHTML(v)}${cardHTML(v)}</div>`;
     // keep keyboard focus on the control the player is using: the bid box, or the bankruptcy button after its first tap
     if (focus === 'bidv' || focus === 'bankrupt') { const el = root.querySelector(`[data-pr="${focus}"]`); if (el) el.focus(); }
     root.onclick = onClick; root.onchange = onChange;
