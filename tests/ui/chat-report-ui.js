@@ -92,6 +92,28 @@ const newer = () => ({ id: 'b', name: 'Bo', text: 'a newer message arrives', mid
     await ctx.close();
   });
 
+  // Regression: a game action redraws the chat. A reader who had scrolled up to older messages was pulled back to the
+  // newest one; a reader already at the bottom still follows new messages.
+  await test('a redraw keeps a reader who scrolled up in place, and a reader at the bottom follows new messages', async () => {
+    const { page, ctx } = await openTableChat();
+    await page.evaluate(() => {
+      for (let i = 0; i < 35; i++) window.__push({ t: 'chat', m: { id: 'b', name: 'Bo', text: 'history ' + i, mid: crypto.randomUUID() } });
+    });
+    await until(() => page.locator('#chat-list .msg').count().then((n) => n === 36), 'history');
+    await page.evaluate(() => { document.getElementById('chat-list').scrollTop = 40; });
+    const upAt = await page.evaluate(() => document.getElementById('chat-list').scrollTop);
+    await page.evaluate((m) => window.__push({ t: 'chat', m }), newer());
+    await until(() => page.locator('#chat-list .msg').count().then((n) => n === 37), 'a new message while scrolled up');
+    const kept = await page.evaluate(() => document.getElementById('chat-list').scrollTop);
+    assert.equal(kept, upAt, 'the reader stays where they were');
+    await page.evaluate(() => { const l = document.getElementById('chat-list'); l.scrollTop = l.scrollHeight; });
+    await page.evaluate((m) => window.__push({ t: 'chat', m }), { id: 'b', name: 'Bo', text: 'the latest one', mid: crypto.randomUUID() });
+    await until(() => page.locator('#chat-list .msg').count().then((n) => n === 38), 'a message while at the bottom');
+    const gap = await page.evaluate(() => { const l = document.getElementById('chat-list'); return l.scrollHeight - l.scrollTop - l.clientHeight; });
+    assert.ok(gap <= 24, 'a reader at the bottom is taken to the newest message');
+    await ctx.close();
+  });
+
   await test('the Block control says it hides table chat only, in its label and its tooltip', async () => {
     const { page, ctx } = await openTableChat();
     const block = page.locator('[data-mod="block"]').first();

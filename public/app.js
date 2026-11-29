@@ -2009,11 +2009,13 @@
     if (!list) return;
     const focusSig = focusedChatControl(list);
     const previousScrollTop = list.scrollTop;
+    // Follow the newest message only when the reader is already at the bottom. Someone who scrolled up to read
+    // older messages keeps their place when a game action redraws the chat.
+    const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight <= 24;
     list.innerHTML = S.chat.length ? S.chat.map(msgHTML).join('') : '<p class="hint">No messages yet. Say hello!</p>';
     restoreChatFocus(list, focusSig);
-    // Do not auto-scroll a focused moderation control out of view when new chat arrives. Without keyboard focus,
-    // retain the existing behaviour of following the latest message.
-    list.scrollTop = focusSig ? previousScrollTop : list.scrollHeight;
+    // Do not auto-scroll a focused moderation control out of view when new chat arrives.
+    list.scrollTop = focusSig || !atBottom ? previousScrollTop : list.scrollHeight;
     const w = S.room && S.room.spectators && S.room.spectators.length ? `👁 ${S.room.spectators.map((x) => esc(x.name)).join(', ')} watching` : '';
     $chat.querySelector('.chat-watch').innerHTML = w;
   }
