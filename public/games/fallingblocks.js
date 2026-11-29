@@ -3,7 +3,8 @@
 (() => {
   'use strict';
   const { esc } = window.CardTable;
-  const ui = { root: null, ctx: null, v: null, seq: null, piece: -1, x: 3, rot: 0, dropFor: null, overShown: false };
+  const ui = { root: null, ctx: null, v: null, seq: null, piece: -1, x: 3, rot: 0, dropFor: null, overShown: false, falls: {}, prev: null }; // falls: the block falling in each well (one per well, so wells never cancel each other)
+  const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const COLOURS = ['Blue', 'Red', 'Green', 'Gold'];
 
   /** Whether the piece fits with its top-left at (x, y) in a board (same rules as the server). */
@@ -24,7 +25,7 @@
 
   /** The cells of the piece in hand at its landing place (empty when it cannot be dropped there). */
   function ghostOf(v) {
-    if (!v.current || ui.rot == null) return new Set();
+    if (!v.current || ui.rot == null || falling(v.me)) return new Set();
     const cells = v.shapes[v.current][ui.rot];
     const y = landingY(v.boards[v.me], cells, ui.x, v);
     if (y < 0) return new Set();
@@ -52,14 +53,28 @@
   }
 
   /** One well. Filled cells take their piece's colour, garbage is grey, and the landing preview is outlined. */
+  /** The board to draw: while a block is falling in a well, that well shows how it was before the block landed. */
+  const boardOf = (v, i) => (ui.falls[i] ? ui.falls[i].hold : v.boards[i]);
+  /** True while the block in well i is still moving (a landed block of yours waits on screen for the server, and does not block the controls). */
+  const falling = (i) => !!(ui.falls[i] && !ui.falls[i].done);
+
+  /** The cells of the block moving in well i: the one falling there, or (for you) the one in hand at the top, as {cell: kind}. */
+  function liveOf(v, i) {
+    const f = ui.falls[i];
+    if (f) return new Map(v.shapes[f.kind][f.rot].map(([r, c]) => [(f.y + r) * v.W + f.x + c, f.kind]));
+    if (i === v.me && v.current && v.phase === 'playing' && ui.rot != null) return new Map(v.shapes[v.current][ui.rot].map(([r, c]) => [r * v.W + ui.x + c, v.current]));
+    return new Map();
+  }
+
   function wellHTML(v, i, { mine = false, ghost = new Set() } = {}) {
     const cells = [];
-    const board = v.boards[i];
+    const board = boardOf(v, i);
+    const live = liveOf(v, i);
     for (let k = 0; k < board.length; k++) {
-      const val = board[k];
+      const val = live.get(k) || board[k];
       const cls = val === 'G' ? 'g' : val ? `k-${val}` : '';
-      const preview = ghost.has(k) ? ' ghost' : '';
-      cells.push(`<span class="fb-cell ${cls}${preview}"></span>`);
+      const preview = ghost.has(k) && !live.has(k) ? ' ghost' : '';
+      cells.push(`<span class="fb-cell ${cls}${preview}${live.has(k) ? ' live' : ''}"></span>`);
     }
     const top = board.findIndex(Boolean);
     const stack = top < 0 ? 0 : v.H - Math.floor(top / v.W); // rows the stack reaches from the bottom
@@ -68,12 +83,14 @@
   }
 
   function controlsHTML(v) {
-    const can = v.myTurn && v.phase === 'playing' && landingY(v.boards[v.me], v.shapes[v.current][ui.rot], ui.x, v) >= 0;
+    const busy = falling(v.me); // only your own well waits for your block to land
+    const can = v.myTurn && !busy && v.phase === 'playing' && landingY(v.boards[v.me], v.shapes[v.current][ui.rot], ui.x, v) >= 0;
     const dis = (ok) => (ok ? '' : 'disabled');
+    const free = v.myTurn && !busy; // the buttons wait while your block falls (about half a second)
     return `<div class="fb-controls" role="group" aria-label="Move the block">
-      <button type="button" class="btn ghost" data-fb="left" aria-label="Move left" ${dis(v.myTurn)}>◀</button>
-      <button type="button" class="btn ghost" data-fb="rotate" aria-label="Turn" ${dis(v.myTurn)}>⟳ Turn</button>
-      <button type="button" class="btn ghost" data-fb="right" aria-label="Move right" ${dis(v.myTurn)}>▶</button>
+      <button type="button" class="btn ghost" data-fb="left" aria-label="Move left" ${dis(free)}>◀</button>
+      <button type="button" class="btn ghost" data-fb="rotate" aria-label="Turn" ${dis(free)}>⟳ Turn</button>
+      <button type="button" class="btn ghost" data-fb="right" aria-label="Move right" ${dis(free)}>▶</button>
       <button type="button" class="btn" data-fb="drop" aria-label="Drop the block" ${dis(can)}>Drop</button></div>`;
   }
 
@@ -104,6 +121,12 @@
     if (ui.seq === null) { ui.seq = e ? e.seq : 0; return; }
     if (!e || e.seq === ui.seq) return;
     ui.seq = e.seq;
+    // somebody's block locked: show it falling from the top (your own drop already started its fall when you tapped Drop)
+    const ownAck = e.type === 'lock' && e.by === v.me && (ui.ownDrops || 0) > 0;
+    if (ownAck) ui.ownDrops -= 1;
+    if (e.type === 'lock' && e.kind && Number.isInteger(e.y) && !ownAck && !(e.by === v.me && ui.falls[v.me] && ui.falls[v.me].mine) && ui.prev && ui.prev[e.by]) {
+      startFall({ i: e.by, kind: e.kind, rot: e.rot, x: e.x, yEnd: e.y, hold: ui.prev[e.by] });
+    }
     if (!snd) return;
     if (e.type === 'over') { snd.play('place'); setTimeout(() => snd.play(v.winner === v.me ? 'win' : v.me < 0 || v.winner === null ? 'round' : 'lose'), 260); return; }
     if (e.type === 'out') { snd.play(e.by === v.me ? 'lose' : 'land'); return; }
@@ -117,8 +140,15 @@
     const focused = root.contains(active) ? (active.dataset.fb ? `[data-fb="${active.dataset.fb}"]` : active.dataset.fbAct ? `[data-fb-act="${active.dataset.fbAct}"]` : null) : null;
     // a new piece for me: reset the column and turn
     const count = v.me >= 0 ? v.players[v.me].pieces : -1;
-    if (count !== ui.piece) { ui.piece = count; ui.x = v.spawnX; ui.rot = 0; }
+    if (count !== ui.piece) {
+      ui.piece = count; ui.x = v.spawnX; ui.rot = 0;
+      // a new piece for me means the server has taken the drop: the landed block we kept on screen gives way to the real board
+      if (ui.falls[v.me] && ui.falls[v.me].done) delete ui.falls[v.me];
+    }
+    // a kept landed block is only for a player still in the game: once they are out or the game is over, the real board shows
+    if (ui.falls[v.me] && ui.falls[v.me].done && (v.phase === 'gameOver' || (v.me >= 0 && v.players[v.me].out))) delete ui.falls[v.me];
     ui.root = root; ui.ctx = ctx; ui.v = v; react(v);
+    ui.prev = v.boards; // how every well looked in this view: the starting point of the next fall
     const ghost = v.me >= 0 && v.current ? ghostOf(v) : new Set();
     const others = v.players.map((_, i) => i).filter((i) => i !== v.me);
     root.innerHTML = `<div class="wz fb" data-game="fallingblocks">
@@ -140,6 +170,60 @@
     root.onclick = onClick;
   }
 
+  /** Redraws one well (not the page) at each step of a fall. */
+  function refreshWell(i) {
+    const v = ui.v, root = ui.root;
+    const el = root && v && root.querySelector(`.fb-well.s${i}`);
+    if (!el) return;
+    el.outerHTML = wellHTML(v, i, { mine: i === v.me, ghost: new Set() });
+  }
+
+  /** A block falling from the top of well f.i to row f.yEnd, one row at a time (about half a second at most). Skipped with reduced motion. */
+  function startFall(f) {
+    stopFall(f.i, false);
+    if (reduced() || !(f.yEnd > 0)) return;
+    const fall = { ...f, y: 0, timer: null, piecesAt: ui.piece }; // piecesAt: your piece count when the drop was sent
+    ui.falls[f.i] = fall;
+    const step = Math.max(16, Math.min(40, Math.round(480 / (f.yEnd + 1))));
+    fall.timer = setInterval(() => {
+      if (ui.falls[f.i] !== fall) return clearInterval(fall.timer);
+      if (fall.y >= fall.yEnd) return stopFall(f.i, true);
+      fall.y++;
+      refreshWell(f.i);
+    }, step);
+  }
+
+  /** Ends the fall in well i; with redraw the page shows the real boards, the next block and the buttons again. */
+  function stopFall(i, redraw) {
+    const had = ui.falls[i];
+    if (had && had.timer) clearInterval(had.timer);
+    // your own landed block stays where it landed until the server's view (a new piece for you) arrives, so it cannot jump back to the top
+    // (only while the server has not answered yet: if its view already arrived during the fall, there is nothing to keep)
+    const stillIn = ui.v && ui.v.phase === 'playing' && ui.v.me >= 0 && !ui.v.players[ui.v.me].out;
+    if (had && had.mine && stillIn && ui.piece === had.piecesAt) {
+      had.done = true;
+      // the kept block gives way after a while even with no answer (a rejected drop does not advance the count): the real board shows then
+      setTimeout(() => {
+        if (ui.falls[i] !== had) return;
+        delete ui.falls[i];
+        // the same check as the immediate redraw: only while this game is still on the page
+        if (ui.root && ui.root.isConnected && ui.root.querySelector('[data-game="fallingblocks"]') && ui.v) render(ui.root, ui.v, ui.ctx);
+      }, 2500);
+    } else delete ui.falls[i];
+    // a player who left during the fall may be on another screen now: only redraw while this game is still on the page
+    const still = ui.root && ui.root.isConnected && ui.root.querySelector('[data-game="fallingblocks"]');
+    if (redraw && had && still && ui.v) {
+      render(ui.root, ui.v, ui.ctx);
+      // the Drop button was disabled during the fall (and lost focus): give keyboard focus back to the controls,
+      // unless the player has moved it somewhere else meanwhile
+      const doc = ui.root.ownerDocument, act = doc.activeElement;
+      if (had.mine && (!act || act === doc.body)) {
+        const b = ui.root.querySelector('[data-fb]:not([disabled])');
+        if (b) b.focus({ preventScroll: true });
+      }
+    }
+  }
+
   /** Moves the piece to column x and turn r if it fits there. */
   function place(x, rot) {
     const v = ui.v;
@@ -159,7 +243,7 @@
       else if (el.dataset.fbAct === 'rules') ctx.showRules();
       return;
     }
-    if (!v || !v.myTurn) return;
+    if (!v || !v.myTurn || falling(v.me)) return;
     switch (el.dataset.fb) {
       // step to the nearest column the piece fits in that direction, so no valid column is skipped
       case 'left': for (let d = 1; d <= 10; d++) if (place(ui.x - d, ui.rot)) break; break;
@@ -174,6 +258,10 @@
         // one drop per view: a second activation before the next view is ignored, and the drop names the piece shown
         if (v && ui.dropFor !== v && landingY(v.boards[v.me], v.shapes[v.current][ui.rot], ui.x, v) >= 0) {
           ui.dropFor = v;
+          // this drop's lock acknowledgment is owed: it must not replay the fall, even if the local fall has already finished
+          ui.ownDrops = (ui.ownDrops || 0) + 1;
+          // the fall starts at once, so a slow connection does not make the drop feel stuck; the server's answer then redraws
+          startFall({ i: v.me, kind: v.current, rot: ui.rot, x: ui.x, yEnd: landingY(v.boards[v.me], v.shapes[v.current][ui.rot], ui.x, v), hold: v.boards[v.me], mine: true });
           ctx.act({ type: 'drop', piece: v.players[v.me].pieces, x: ui.x, rot: ui.rot });
         }
         break;
