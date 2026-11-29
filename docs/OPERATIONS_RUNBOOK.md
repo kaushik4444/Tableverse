@@ -199,6 +199,21 @@ Only with owner approval. Recovery replaces what players see; decide first, then
 5. Escalate to the owner immediately for: any data-loss suspicion, any need to restore, any change to Neon or Render settings, or any request to disable email verification (never done in an incident).
 6. Afterwards, write a short note: timeline, cause, what was lost, and which check would have caught it earlier.
 
+## Audio / Voice switch and table voice (rollout)
+Voice is off until both of these allow it. Nothing here changes production by itself: the owner makes each step.
+1. **Deployment switch**: `VOICE_ENABLED` must be exactly `true` on Render. It stays the kill switch for the deployment; leaving it unset turns voice off whatever the console says.
+2. **Site switch**: admin console > **Games & Features** > *Site features* > **Audio / Voice enabled**. Owner and admins can change it. It is OFF by default, including when no row exists. Turning it off takes everybody out of voice at once and stops TURN logins being handed out.
+3. **Table switch**: a table owner sees **Voice: off/on at this table** in the table toolbar (only when the site switch is on). Players cannot join voice until the owner turns it on for that table. Guests never get voice or TURN logins, even with both switches on. Spectators, bots and players not seated never get TURN logins.
+4. **Migration 042** (`db/migrations/042_site_switches.sql`): creates the `site_switches` table (one row per switch, `enabled` default false). It is additive and idempotent, and old code ignores it. It is needed because no existing table fits: `game_flags` is keyed to registered game ids, `analytics_meta` is purged by analytics housekeeping, and `guest_features` is guest-specific. Backup: a single new table, so restoring the database without it removes only the switch (which then reads OFF). Run it with the normal `db/migrate.js` step before the new code is deployed.
+5. **Production steps, in order (owner only)**: deploy the merged `main` (migration runs with it); confirm in the admin console that Audio / Voice is OFF; then, only when you choose, switch it on and turn voice on at one test table with two signed-in accounts.
+
+### Verifying the real TURN relay on production (proposal, not implemented)
+Relay-only testing stays off in production (`relayOnly()` ignores `VOICE_RELAY_ONLY` unless the deployment says it is staging). To prove that audio really goes through Metered without weakening that gate, use one of these, none of which changes the server or Render:
+- **Metered's own TURN tester** in the Metered dashboard, with the app's TURN URLs and a short-lived credential generated there. It shows whether a relay candidate is produced. It does not exercise Tableverse.
+- **A standalone page on a local machine** (not on production): it fetches a credential from Metered with the owner's own key in the owner's browser, builds `RTCPeerConnection` with `iceTransportPolicy: 'relay'`, and reports whether a `relay` candidate appears. The key never enters the repository or Render.
+- Server-side owner-only switch: **not recommended** for now. It would need a time-boxed, audited, default-off flag that clients cannot set, plus a test that it is refused in production. Only if the first two checks are not enough, and only with owner approval.
+Expected result for either: a `relay` candidate appears and the Metered usage counter rises after a short call. Mention the outcome, never the credential, in the PR or chat.
+
 ## Voice chat connectivity (TURN) — verify in production
 Voice is peer to peer. With only STUN (the default), players on some mobile carriers or office networks cannot hear each other.
 - Check: Render > service > Environment has `TURN_URLS` (or, only when `TURN_URLS` is unset or empty, `TURN_URL`; a set but malformed `TURN_URLS` means no relay at all and does not fall back, so fix or remove it) plus a login source: `METERED_APP_NAME` and `METERED_SECRET_KEY` (Metered), or `TURN_SHARED_SECRET` (a TURN server using that scheme). `TURN_URL` with `TURN_USERNAME`/`TURN_CREDENTIAL` alone gives no relay any more. Status: **to be configured and tested on staging first** (see the staging test below).
