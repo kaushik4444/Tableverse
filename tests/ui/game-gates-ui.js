@@ -77,7 +77,7 @@ const gamesApi = (list) => () => ({ ok: true, guestPlay: true, games: list });
 
   await test('a guest opening the profile page sees it blurred, with one Create account button (no redirect)', async () => {
     const srv = await serveT({ 'GET /api/auth/session': () => guestSession(), 'GET /api/auth/csrf': () => ({ csrfToken: 'c' }), 'GET /api/games': gamesApi(withAccess({})) });
-    const { page, ctx } = await scriptedPage(browser, { messages: [welcome({ id: 'ann', name: 'Ann', role: 'guest', games: withAccess({}) })] });
+    const { page, ctx } = await scriptedPage(browser, { messages: [welcome({ id: 'ann', name: 'Ann', role: 'guest', games: withAccess({}), guestLocked: ['profiles', 'friends'] })] });
     await page.goto(srv.url + '/');
     await page.waitForSelector('[data-act="create"]', { timeout: 8000 });
     await page.evaluate(() => { location.hash = '#profile'; });
@@ -91,7 +91,7 @@ const gamesApi = (list) => () => ({ ok: true, guestPlay: true, games: list });
 
   await test('a guest opening friends sees it locked too', async () => {
     const srv = await serveT({ 'GET /api/auth/session': () => guestSession(), 'GET /api/auth/csrf': () => ({ csrfToken: 'c' }), 'GET /api/games': gamesApi(withAccess({})) });
-    const { page, ctx } = await scriptedPage(browser, { messages: [welcome({ id: 'ann', name: 'Ann', role: 'guest', games: withAccess({}) })] });
+    const { page, ctx } = await scriptedPage(browser, { messages: [welcome({ id: 'ann', name: 'Ann', role: 'guest', games: withAccess({}), guestLocked: ['profiles', 'friends'] })] });
     await page.goto(srv.url + '/');
     await page.waitForSelector('[data-act="create"]', { timeout: 8000 });
     await page.evaluate(() => { location.hash = '#friends'; });
