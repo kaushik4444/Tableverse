@@ -600,14 +600,30 @@ const OWNER_EMAIL = 'boss.admin@test.local';
       assert.equal((await q("SELECT COUNT(*)::int AS n FROM announcements WHERE message = 'ended long ago'"))[0].n, 0, 'removed 90 days after the early end');
       assert.equal((await q("SELECT COUNT(*)::int AS n FROM announcements WHERE message = 'ended today'"))[0].n, 1, 'kept: ended today');
     });
-    await test('the overview returns the growth counters with their dimensions', async () => {
-      await q("INSERT INTO analytics_daily (day, metric, dim, total) VALUES (CURRENT_DATE, 'invite_joined', 'link', 3), (CURRENT_DATE, 'share_clicked', 'whatsapp', 2), (CURRENT_DATE, 'guest_created', '', 5), (CURRENT_DATE, 'guest_upgraded', '', 1) ON CONFLICT (day, metric, dim) DO UPDATE SET total = EXCLUDED.total");
+    await test('the overview puts each growth counter on its own day and adds up the totals and breakdowns exactly', async () => {
+      const growth = "('invite_created', 'invite_joined', 'share_clicked', 'guest_created', 'guest_upgraded')";
+      await q(`DELETE FROM analytics_daily WHERE metric IN ${growth}`);
+      const put = (metric, dim, total, ago) => q("INSERT INTO analytics_daily (day, metric, dim, total) VALUES ((NOW() AT TIME ZONE 'UTC')::date - $4::int, $1, $2, $3)", [metric, dim, total, ago]);
+      // today, two days ago, and ten days ago (outside a 7-day range)
+      await put('invite_joined', 'link', 3, 0); await put('invite_joined', 'friend', 1, 0); await put('invite_joined', 'link', 4, 2); await put('invite_joined', 'link', 50, 10);
+      await put('share_clicked', 'whatsapp', 2, 0); await put('share_clicked', 'copy', 5, 2); await put('share_clicked', 'copy', 40, 10);
+      await put('guest_created', '', 5, 0); await put('guest_created', '', 7, 2); await put('guest_created', '', 60, 10);
+      await put('guest_upgraded', '', 1, 0); await put('guest_upgraded', '', 2, 2);
+      await put('invite_created', 'friend', 6, 2);
       const r = await boss().browser.get('/api/admin/overview?days=7');
       assert.equal(r.status, 200);
-      assert.ok(r.json.totals.invite_joined >= 3 && r.json.totals.share_clicked >= 2 && r.json.totals.guest_created >= 5 && r.json.totals.guest_upgraded >= 1);
-      for (const m of ['invite_created', 'invite_joined', 'share_clicked', 'guest_created', 'guest_upgraded']) assert.equal(r.json.series[m].length, r.json.labels.length, m + ' has one value per day');
-      assert.ok(r.json.invitesJoinedBy.some((d) => d.name === 'link' && d.total >= 3));
-      assert.ok(r.json.sharedBy.some((d) => d.name === 'whatsapp' && d.total >= 2));
+      const n = r.json.labels.length;
+      assert.equal(n, 7);
+      const at = (metric, ago) => r.json.series[metric][n - 1 - ago];
+      assert.deepEqual([at('invite_joined', 0), at('invite_joined', 2), at('invite_joined', 1)], [4, 4, 0], 'invite_joined: today, two days ago, a day with none');
+      assert.deepEqual([at('share_clicked', 0), at('share_clicked', 2)], [2, 5]);
+      assert.deepEqual([at('guest_created', 0), at('guest_created', 2)], [5, 7]);
+      assert.deepEqual([at('guest_upgraded', 0), at('guest_upgraded', 2)], [1, 2]);
+      assert.deepEqual([at('invite_created', 0), at('invite_created', 2)], [0, 6]);
+      assert.deepEqual([r.json.totals.invite_joined, r.json.totals.share_clicked, r.json.totals.guest_created, r.json.totals.guest_upgraded, r.json.totals.invite_created], [8, 7, 12, 3, 6], 'the row ten days ago is not in a 7-day range');
+      const dims = (rows) => Object.fromEntries(rows.map((d) => [d.name, d.total]));
+      assert.deepEqual(dims(r.json.invitesJoinedBy), { link: 7, friend: 1 });
+      assert.deepEqual(dims(r.json.sharedBy), { whatsapp: 2, copy: 5 });
     });
     await test('the overview reads the counters and active hashes', async () => {
       const r = await boss().browser.get('/api/admin/overview?days=30');
