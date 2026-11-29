@@ -525,8 +525,38 @@
       <div id="tablesList"></div>
       <p><button class="ad-btn" id="tablesMore" hidden>Load older tables</button></p></div>`);
     loadTables(gen, null).catch(() => {}); // not awaited: owner game switches must not wait for the table history
+    featuresSection(gen).catch(() => {}); // not awaited: the game switches below do not wait for it
     if (gen !== state.gen) return;
     if (state.me.isOwner) await gameSwitches(switches);
+  }
+
+  // Site features (owner and admins): switches that apply to every game. Off is the default, and the server decides.
+  async function featuresSection(gen) {
+    const o = await api('/api/admin/site-switches');
+    if (gen !== state.gen) return;
+    const rows = o.switches.map((f) => `<tr>
+        <td data-l="Feature"><b>${esc(f.label)}</b><div class="ad-muted">${esc(f.hint)}</div></td>
+        <td data-l="On"><label class="ad-row"><input type="checkbox" data-sw="${esc(f.key)}" ${f.enabled ? 'checked' : ''} aria-label="${esc(f.label)}"> <span>${f.enabled ? 'On' : 'Off'}</span></label></td>
+        <td data-l="Last changed">${esc(f.updatedAt ? when(f.updatedAt) : 'Never changed')}</td></tr>`).join('');
+    const sec = document.createElement('section');
+    sec.id = 'featuresSection';
+    sec.innerHTML = `<h3 style="margin-top:24px">Site features</h3>
+      <p class="ad-muted">These apply to every game. Off is the default: nobody can join voice until you turn this on. Then each table owner decides for their own table, and each player must join voice and allow the microphone.</p>
+      <div id="swMsg" class="ad-msg" role="status"></div>
+      <div class="ad-scroll"><table class="ad-t stack"><thead><tr><th>Feature</th><th>On</th><th>Last changed</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    main.appendChild(sec);
+    sec.querySelectorAll('input[data-sw]').forEach((box) => {
+      box.onchange = async () => {
+        const want = box.checked;
+        box.disabled = true;
+        try {
+          await api('/api/admin/site-switches', { feature: box.dataset.sw, enabled: want });
+          box.closest('label').querySelector('span').textContent = want ? 'On' : 'Off';
+          say('swMsg', 'Saved. Players see the change at once; voice is cleared everywhere when it is turned off.', 'ok');
+        } catch (e) { box.checked = !want; say('swMsg', e.message, 'err'); }
+        finally { box.disabled = false; }
+      };
+    });
   }
 
   // one page of tables hosted; the next page is asked for with the cursor the server gave (the list keeps growing down the page)

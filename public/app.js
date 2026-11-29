@@ -445,10 +445,15 @@
   /** Microphone and speaker buttons: shown in the lobby header and in every game's toolbar. */
   function voiceButtonsHTML() {
     const st = voice.state;
-    if (!S.voiceEnabled || !st.supported || (S.room && isSpectator())) return ''; // off on the server (VOICE_ENABLED), or watchers can listen to nobody and talk to nobody: take a seat first
+    const r = S.room;
+    // The table owner's switch for voice at this table: shown to the owner only, and only when the site allows voice.
+    const ownerSwitch = (r && r.hostId === S.id && !S.guest && S.voiceEnabled) ? `<button type="button" class="btn ghost small vc-table" data-act="tableVoice" aria-pressed="${r.voiceTable === true}">${r.voiceTable === true ? 'Voice: on at this table' : 'Voice: off at this table'}</button>` : '';
+    // Off on the site (the owner's Audio / Voice switch, or VOICE_ENABLED), off at this table, for guests, or for watchers
+    // (who can listen to nobody and talk to nobody: take a seat first).
+    if (!S.voiceEnabled || !st.supported || S.guest || !(r && r.voiceTable === true) || (S.room && isSpectator())) return ownerSwitch;
     const talking = st.joined && !st.muted;
     const hearing = st.joined && !st.deafened;
-    return `<button type="button" class="btn ghost small vc-btn vc-mic ${talking ? 'on' : st.joined ? 'muted' : ''}" data-act="voiceMic" aria-pressed="${talking}" aria-label="${talking ? 'Mute your microphone' : st.joined ? 'Unmute your microphone' : 'Join voice chat and talk'}" title="${talking ? 'Microphone on: tap to mute' : st.joined ? 'Microphone muted: tap to talk' : 'Talk to the table'}">🎙️</button>`
+    return ownerSwitch + `<button type="button" class="btn ghost small vc-btn vc-mic ${talking ? 'on' : st.joined ? 'muted' : ''}" data-act="voiceMic" aria-pressed="${talking}" aria-label="${talking ? 'Mute your microphone' : st.joined ? 'Unmute your microphone' : 'Join voice chat and talk'}" title="${talking ? 'Microphone on: tap to mute' : st.joined ? 'Microphone muted: tap to talk' : 'Talk to the table'}">🎙️</button>`
       + `<button type="button" class="btn ghost small vc-btn vc-spk ${hearing ? 'on' : st.joined ? 'muted' : ''}" data-act="voiceSpeaker" aria-pressed="${hearing}" aria-label="${hearing ? 'Silence the other players' : st.joined ? 'Hear the other players' : 'Join voice chat and listen'}" title="${hearing ? 'Hearing everyone: tap to silence' : st.joined ? 'Silenced: tap to hear' : 'Listen to the table'}">${hearing ? '🔊' : '🔈'}</button>`;
   }
   /** Update the voice buttons, the little mic next to people in voice, and the ring around whoever is talking, in place. */
@@ -3945,6 +3950,7 @@
     emotes: () => toggleEmoteBar(),
     activityLog: () => { if (!S.room || S.room.gameId !== 'gofish') openActivityLog(); },
     voiceMic: () => voice.toggleMic(),
+    tableVoice: () => { if (S.room && S.room.hostId === S.id) send({ t: 'tableVoice', on: S.room.voiceTable !== true }); },
     voiceSpeaker: () => voice.toggleSpeaker(),
     sound: () => { CardTable.sound.toggle(); render(); },
     create: (el) => {
