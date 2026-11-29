@@ -436,7 +436,12 @@
     const e = v.event;
     if (!key || !window.GameFeed || !e) return;
     const st = feedState.get(key);
-    if (!st) { feedState.set(key, { seq: e.seq, epoch: 0 }); return; }
+    const conn = ctx.connection;
+    // the first look at a table, or the first look after a reconnect: record where it is and play nothing (the snapshot is not news)
+    if (!st || st.conn !== conn) {
+      feedState.set(key, { seq: e.seq, epoch: st ? st.epoch + (st.seq > e.seq ? 1 : 0) : 0, conn });
+      return;
+    }
     if (e.seq < st.seq) { st.epoch += 1; st.seq = e.seq; return; } // a new game in the same room
     if (e.seq === st.seq) return;
     st.seq = e.seq;
@@ -490,11 +495,12 @@
     const focusBk = active && root.contains(active) && active.closest && active.closest('[data-bk]') ? active.closest('[data-bk]').dataset.bk : null;
     const focusKey = active && root.contains(active) && active.getAttribute ? (active.getAttribute('data-ra') || active.getAttribute('data-mode') || active.getAttribute('data-tr') || active.getAttribute('data-dc') || active.getAttribute('data-of') || active.getAttribute('data-pk') || null) : null;
     root.innerHTML = `<div class="wz ri" data-game="resourceisles">
-      <div class="wz-top"><div class="wz-round"><b>Resource Isles</b><span class="label"> · first to ${v.target} · card limit ${v.handLimit}</span></div>
+      <div class="wz-top"><div class="wz-round"><b>Resource Isles</b><span class="label"> · first to ${v.target} · limit ${v.handLimit}</span></div>
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-ri="rules">Rules</button>', 'ri')}</div>
       ${seatsHTML(v)}
       <div class="wz-status ${v.myTurn ? 'mine' : ''}"><span>${guidance(v)}</span></div>
       <div class="ri-main">${boardHTML(v, glowSum)}</div>
+      ${room && window.GameFeed ? window.GameFeed.html(room, 'ri-feed') : ''}
       <div class="ri-dock"><div class="ri-dockrow">${logHTML(v)}${diceHTML(v, !!rolled)}</div>
         ${offerHTML(v)}${dockHTML(v)}${handHTML(v)}</div>
       ${overlayHTML(v)}</div>`;

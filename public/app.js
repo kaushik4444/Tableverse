@@ -965,6 +965,8 @@
 
   // The session cookie rides along with the WebSocket upgrade, so the page never handles the session token.
   let reconnectTimer = null;
+  // counts every socket that opens: a game can tell a reconnect from the first look at a table (the game context carries it)
+  let connectionId = 0;
   function connect() {
     // Exactly one socket at a time. A second one (a reconnect timer firing after a login, or a slow first connection)
     // would take the account over from the first with "replaced", and the page could end up talking to the dead one.
@@ -974,6 +976,7 @@
     ws = sock;
     ws.onopen = () => {
       if (sock !== ws) return;
+      connectionId += 1;
       retry = 0;
       $banner.hidden = true;
       send({ t: 'hello' });
@@ -2004,16 +2007,41 @@
     const match = [...list.querySelectorAll('[data-mod]')].find((b) => [b.dataset.mod, b.dataset.mid || '', b.dataset.id || '', b.dataset.reason || ''].join('|') === sig);
     if (match) match.focus({ preventScroll: true });
   }
+  // the messages drawn last time, in order (one element each), for keeping the reader's place
+  let chatRows = [];
+  // set by openChat: the next draw shows the newest messages, whatever the list held while the panel was hidden
+  let chatFresh = false;
   function drawChat() {
     const list = document.getElementById('chat-list');
     if (!list) return;
     const focusSig = focusedChatControl(list);
     const previousScrollTop = list.scrollTop;
-    list.innerHTML = S.chat.length ? S.chat.map(msgHTML).join('') : '<p class="hint">No messages yet. Say hello!</p>';
+    const fresh = chatFresh;
+    chatFresh = false;
+    // Follow the newest message only when the reader is already at the bottom. Someone who scrolled up to read
+    // older messages keeps their place when a game action redraws the chat.
+    const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight <= 24;
+    // Remember the first message the reader can see, so the rebuild can put it back in the same place: when the
+    // history trim removes a message from the top, a pixel offset would show the message below instead.
+    let anchor = null;
+    if (!fresh && !focusSig && !atBottom) {
+      const kids = list.children;
+      for (let i = 0; i < kids.length; i++) {
+        if (kids[i].offsetTop + kids[i].offsetHeight > previousScrollTop) {
+          if (chatRows[i]) anchor = { msg: chatRows[i], dy: previousScrollTop - kids[i].offsetTop };
+          break;
+        }
+      }
+    }
+    const rows = S.chat.map((m) => ({ m, html: msgHTML(m) })).filter((r) => r.html);
+    list.innerHTML = S.chat.length ? rows.map((r) => r.html).join('') : '<p class="hint">No messages yet. Say hello!</p>';
+    chatRows = rows.map((r) => r.m);
     restoreChatFocus(list, focusSig);
-    // Do not auto-scroll a focused moderation control out of view when new chat arrives. Without keyboard focus,
-    // retain the existing behaviour of following the latest message.
-    list.scrollTop = focusSig ? previousScrollTop : list.scrollHeight;
+    // Do not auto-scroll a focused moderation control out of view when new chat arrives.
+    const at = anchor ? chatRows.indexOf(anchor.msg) : -1;
+    if (fresh) list.scrollTop = list.scrollHeight;
+    else if (!focusSig && at >= 0 && list.children[at]) list.scrollTop = list.children[at].offsetTop + anchor.dy;
+    else list.scrollTop = focusSig || !atBottom ? previousScrollTop : list.scrollHeight;
     const w = S.room && S.room.spectators && S.room.spectators.length ? `👁 ${S.room.spectators.map((x) => esc(x.name)).join(', ')} watching` : '';
     $chat.querySelector('.chat-watch').innerHTML = w;
   }
@@ -2037,6 +2065,7 @@
     S.chatOpen = true;
     S.unread = 0;
     $chat.hidden = false;
+    chatFresh = true;
     drawChat();
     updateBadges();
     const inp = document.getElementById('chat-input');
@@ -3565,6 +3594,7 @@
       leave: () => requestLeave(),
       rematch: () => send({ t: 'rematch' }),
       showRules: () => showRules(S.room.gameId),
+      connection: connectionId,
       rerender: render,
       toast,
     });
