@@ -40,12 +40,40 @@ const cardNumber = (view) => view.card.find((c) => !c.free).n;
     await ctx.close();
   });
 
-  await test('a number that has not been called is not tappable', async () => {
+  await test('the card never highlights called numbers: every unmarked number looks the same and is tappable', async () => {
     const msgs = tableMessages('bingo', four);
     const n = cardNumber(msgs[1].view);
-    msgs[1].view.called = []; msgs[1].view.lastCall = null;
+    msgs[1].view.called = [n]; msgs[1].view.lastCall = n;
     const { page, ctx } = await open(msgs);
-    assert.equal(await page.locator(`[data-bg="mark"][data-n="${n}"]`).count(), 0);
+    assert.equal(await page.locator('.bg-sq.called, .bg-sq.ready').count(), 0, 'no yellow hint on called numbers');
+    assert.equal(await page.locator('[data-bg="mark"]').count(), 24, 'all 24 unmarked numbers can be tapped');
+    await ctx.close();
+  });
+
+  await test('there is no "still to call" counter next to the number', async () => {
+    const msgs = tableMessages('bingo', four);
+    msgs[1].view.called = [7]; msgs[1].view.lastCall = 7;
+    const { page, ctx } = await open(msgs);
+    assert.equal(await page.locator('.bg-count').count(), 0);
+    assert.doesNotMatch(await page.textContent('.bg'), /still to call|to go/);
+    await ctx.close();
+  });
+
+  await test('a new call rolls a ball in; a re-render during the roll does not restart it; the first look rolls nothing', async () => {
+    const msgs = tableMessages('bingo', four);
+    msgs[1].view.called = [7]; msgs[1].view.lastCall = 7;
+    const { page, ctx } = await open(msgs);
+    assert.equal(await page.locator('.bg-ball').count(), 0, 'joining mid-game shows no ball');
+    const next = JSON.parse(JSON.stringify(msgs[1]));
+    next.view.called = [7, 31]; next.view.lastCall = 31; next.view.toGo = 73;
+    await page.evaluate((m) => window.__push(m), next);
+    assert.match(await page.textContent('.bg-ball'), /31/);
+    await page.waitForTimeout(400);
+    const again = JSON.parse(JSON.stringify(next));
+    again.view.players[1].marked += 1; // another update for the same call
+    await page.evaluate((m) => window.__push(m), again);
+    const delay = await page.$eval('.bg-ball', (el) => parseFloat(getComputedStyle(el).animationDelay)); // seconds
+    assert.ok(delay <= -0.3, `the roll carries on (delay ${delay}s), it does not restart`);
     await ctx.close();
   });
 
