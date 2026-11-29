@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const WebSocket = require('ws');
 const { registerAndVerify } = require('./helpers/auth');
 const { start } = require('../server');
+const siteSwitches = require('../lib/siteSwitches');
 
 const guard = setTimeout(() => { console.error('FAIL voice server test timed out'); process.exit(1); }, 60000);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -38,6 +39,7 @@ function client(port, token) {
 }
 
 (async () => {
+  siteSwitches.setOne('audio_voice', true); // the owner's site switch (default OFF)
   const srv = await start({ port: 0, trustProxy: false, env: { ...process.env, VOICE_ENABLED: 'true' }, botDelay: [0, 3], autoAdvanceMs: 20, trickPauseMs: 0, forcedMs: 0, timeScale: 0.01, absentMs: 60000, maxMsgsPerSec: Infinity, matchLog: { log() {}, warn() {}, error() {} } });
   const all = [];
   const mk = async (name) => {
@@ -55,7 +57,7 @@ function client(port, token) {
 
     await test('the welcome carries no ICE servers; they come when a seated player joins voice', async () => {
       assert.deepEqual(host.ice, [], 'welcome has no ice servers');
-      host.send({ t: 'voice', on: true });
+      host.send({ t: 'tableVoice', on: true }); host.send({ t: 'voice', on: true });
       ann.send({ t: 'voice', on: true, muted: true });
       await until(() => host.iceReplies.length >= 1 && ann.iceReplies.length >= 1, 'ice after joining');
       assert.ok(ann.iceReplies[0].ice.length >= 1 && ann.iceReplies[0].ice[0].urls, 'joining voice brings the ice servers');
@@ -82,7 +84,7 @@ function client(port, token) {
     });
 
     await test('joining voice tells everyone at the table, spectators included', async () => {
-      host.send({ t: 'voice', on: true });
+      host.send({ t: 'tableVoice', on: true }); host.send({ t: 'voice', on: true });
       ann.send({ t: 'voice', on: true, muted: true });
       await until(() => spec.inVoice().length === 2, 'spectator sees the list');
       assert.deepEqual(spec.inVoice(), [ann.id, host.id].sort());
@@ -119,7 +121,7 @@ function client(port, token) {
       await until(() => !host.inVoice().includes(bea.id), 'bea out');
       ann.send({ t: 'leave' });
       await until(() => !host.inVoice().includes(ann.id), 'ann out after leaving the table');
-      host.send({ t: 'voice', on: true });
+      host.send({ t: 'tableVoice', on: true }); host.send({ t: 'voice', on: true });
       bea.send({ t: 'join', code, spectate: false }); await until(() => bea.room && bea.room.code === code, 'bea back');
       bea.send({ t: 'voice', on: true });
       await until(() => host.inVoice().includes(bea.id), 'bea in again');

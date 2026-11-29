@@ -27,6 +27,7 @@ const dbRatings = require('./db/ratings');
 const { createMatchQueue, defaultSpoolDir } = require('./db/matchQueue');
 const gameFlags = require('./lib/gameFlags');
 const guestFeatures = require('./lib/guestFeatures'); // what guests may do, switched by the owner (Guests tab)
+const siteSwitches = require('./lib/siteSwitches'); // site-wide switches (Games & Features tab), e.g. Audio / Voice: OFF until switched on
 const guestPolicy = require('./lib/guestPolicy');
 const gameAccess = require('./public/game-access');
 const { makeAuthEmailSender } = require('./lib/email');
@@ -136,9 +137,18 @@ function start(opts = {}) {
       if (p && ws.authToken && !ws.revoked && ws.readyState === 1 && inVoice(p)) send(ws, { t: 'ice', ...iceMsg(p.id) });
     }
   };
+  // When the owner switches audio off, everybody leaves voice at once (and the TURN logins stop being handed out).
+  const unsubscribeSiteSwitches = siteSwitches.onChange(() => {
+    if (!audioOn()) for (const room of rooms.values()) clearVoiceAt(room);
+    pushIceToAll();
+  });
   const metered = opts.metered !== undefined ? opts.metered : meteredTurn.fromEnv(env, { log: opts.log || console, onReady: pushIceToAll, onChange: pushIceToAll });
   // Table voice is off unless VOICE_ENABLED=true (fail closed). While off, no TURN login or ICE list is handed out and voice messages are refused.
-  const voiceOn = opts.voiceEnabled ?? voiceRelay.voiceEnabled(env);
+  const voiceOn = opts.voiceEnabled ?? voiceRelay.voiceEnabled(env); // the deployment's switch (VOICE_ENABLED=true); the admin console's switch is checked too
+  /** Audio and voice are available only when the deployment allows them AND the owner has switched Audio / Voice on (default OFF). */
+  const audioOn = () => voiceOn && siteSwitches.allowed('audio_voice');
+  /** Guests never take part in voice: only a signed-in account (not a guest, not a bot) may join, and only then is it given TURN logins. */
+  const voiceEligible = (p) => Boolean(p && p.ws && p.ws.authToken && p.role !== 'guest' && !p.bot);
   // The Impressum is off unless LEGAL_IMPRESSUM_PUBLISHED=true (fail closed); see lib/legalPages.js.
   // Reported as on only when the page can actually be rendered (flag on and every detail set), so the links never point at a 404.
   const impressumOn = (opts.impressumPublished ?? legalPages.impressumPublished(env)) && legalPages.detailsComplete(env);
@@ -169,11 +179,11 @@ function start(opts = {}) {
     if (relayMode.on) console.warn('[voice] relay-only test mode is ON: audio must go through the TURN relay');
   }
   /** True for a seated person who is in voice at their table: the only one who is given TURN logins or may ask again. */
-  const inVoice = (p) => Boolean(p) && voiceRelay.mayHaveTurn(rooms.get(p.room), p.id);
+  const inVoice = (p) => { if (!p || !voiceEligible(p)) return false; const room = rooms.get(p.room); return Boolean(room) && room.voiceTable === true && voiceRelay.mayHaveTurn(room, p.id); };
   // iceOnJoin: the list is sent when a seated player joins voice (not in the welcome), so a browser waits for it before it calls anyone.
   // relayOnly is the server's test setting (see voiceRelay.relayOnly); a browser cannot turn it on.
   const iceMsg = (playerId) => {
-    if (!voiceOn) return { ice: [], turnStatus: 'off', iceExpiresAt: null, voiceEnabled: false };
+    if (!audioOn()) return { ice: [], turnStatus: 'off', iceExpiresAt: null, voiceEnabled: false };
     const p = players.get(playerId);
     if (!inVoice(p)) return { ice: [], turnStatus: turnStatus(), iceExpiresAt: null, voiceEnabled: true, iceOnJoin: true, relayOnly: false };
     const ice = iceFor(playerId);
@@ -881,6 +891,8 @@ function start(opts = {}) {
       options: room.options,
       visibility: room.visibility,
       seats: room.seats,
+      voiceTable: room.voiceTable === true, // the table owner's switch for voice at this table (off until they turn it on)
+      audioOn: audioOn(), // the site switch (and the deployment's): voice controls are shown only when this is true
       min: def.seats.min,
       max: def.seats.max,
       seatLabels: def.seatLabel ? Array.from({ length: room.seats }, (_, i) => def.seatLabel(i, room.seats)) : null,
@@ -1056,6 +1068,14 @@ function start(opts = {}) {
   /** Re-sends this viewer's chat history after a block or unblock, so the change shows at once. */
   const resyncChat = (p) => { const room = rooms.get(p.room); if (room) send(p.ws, { t: 'chatlog', messages: moderation.visibleChat(room.chat, effectiveBlocked(p)) }); };
   /** Tell everyone at the table who is in voice (and who is muted), leaving out anyone blocked with that viewer. */
+  /** Takes everybody out of voice at a table (the owner turned it off, or the site switched audio off) and tells them. */
+  function clearVoiceAt(room) {
+    const was = room.voice ? [...room.voice.keys()] : [];
+    if (!was.length) return;
+    room.voice.clear();
+    for (const id of was) { const q = players.get(id); if (q && q.connected) send(q.ws, { t: 'ice', ...iceMsg(id) }); }
+    broadcastVoice(room);
+  }
   function broadcastVoice(room) {
     for (const v of viewers(room)) {
       const q = players.get(v.id);
@@ -1652,9 +1672,14 @@ function start(opts = {}) {
 
     /** Join or leave the table's voice chat, or change mute. The audio itself never passes through the server. */
     voice(p, msg) {
-      if (!voiceOn) return sendError(p, 'Voice chat is not available on this server');
       const room = rooms.get(p.room);
       if (!room) return;
+      // joining needs audio on, voice switched on at this table, and a signed-in account; leaving is always allowed
+      if (msg.on === true) {
+        if (!audioOn()) return sendError(p, 'Audio and voice are off on this site');
+        if (!room.voiceTable) return sendError(p, 'The table owner has not turned voice on for this table');
+        if (!voiceEligible(p)) return sendError(p, 'Voice needs a signed-in account. Guests can play, but not talk.');
+      }
       const wasIn = inVoice(p);
       const r = voiceRelay.setVoice(room, p.id, msg.on === true, msg.muted === true);
       if (!r.ok) return sendError(p, r.error);
@@ -1665,9 +1690,22 @@ function start(opts = {}) {
       if (r.changed) broadcastVoice(room);
     },
 
+    /** The table owner turns voice on or off for this table. Turning it off takes everybody out of voice here. */
+    tableVoice(p, msg) {
+      const room = rooms.get(p.room);
+      if (!room) return;
+      if (room.hostId !== p.id) return sendError(p, 'Only the table owner can turn voice on for this table');
+      const on = msg.on === true;
+      if (on && !audioOn()) return sendError(p, 'Audio and voice are off on this site');
+      if (room.voiceTable === on) return;
+      room.voiceTable = on;
+      if (!on) clearVoiceAt(room);
+      broadcast(room);
+    },
+
     /** The browser asks for fresh TURN logins before its current ones run out. Answered at most once per ICE_REFRESH_MIN_MS. */
     ice(p) {
-      if (!voiceOn || !inVoice(p)) return; // not in voice: no logins, and no answer
+      if (!audioOn() || !inVoice(p)) return; // not in voice: no logins, and no answer
       const now = Date.now();
       if (p.lastIceRefresh && now - p.lastIceRefresh < ICE_REFRESH_MIN_MS) return;
       p.lastIceRefresh = now;
@@ -1676,7 +1714,7 @@ function start(opts = {}) {
 
     /** One setup message (offer, answer, ICE) for another person in voice at the same table. */
     rtc(p, msg) {
-      if (!voiceOn) return sendError(p, 'Voice chat is not available on this server');
+      if (!audioOn()) return sendError(p, 'Audio and voice are off on this site');
       const room = rooms.get(p.room);
       if (!room) return;
       // refused with the same answer as "not in voice", so the sender cannot tell a block from an absent person
@@ -2755,6 +2793,7 @@ function start(opts = {}) {
 
   async function close({ drainMs = 0 } = {}) {
     clearInterval(statsTimer);
+    unsubscribeSiteSwitches();
     shuttingDown = true;
     const deadline = Date.now() + drainMs;
     const httpClosed = new Promise((resolve) => server.close(resolve));
@@ -2820,13 +2859,16 @@ function start(opts = {}) {
         // a new server lifecycle in this process starts with no snapshot: a failed first read must not leave the last one in force
         gameFlags.reset();
         guestFeatures.reset();
+        siteSwitches.reset();
         // resolves true when the read worked; a failure is logged and reported as false (never thrown)
         const refreshFlags = () => {
           if (flagsStopped) return Promise.resolve(true);
           const token = gameFlags.begin(); // reads are applied in the order they started
           const gToken = guestFeatures.begin();
+          const sToken = siteSwitches.begin();
+          const siteRead = dbAdmin.listSiteSwitches ? dbAdmin.listSiteSwitches().then((rows) => { if (!flagsStopped) siteSwitches.apply(rows, sToken); }) : Promise.resolve();
           const guestRead = dbAdmin.listGuestFeatures ? dbAdmin.listGuestFeatures().then((rows) => { if (!flagsStopped) guestFeatures.apply(rows, gToken); }) : Promise.resolve();
-          return Promise.all([dbAdmin.listGameFlags().then((rows) => { if (!flagsStopped) gameFlags.apply(rows, token); }), guestRead])
+          return Promise.all([dbAdmin.listGameFlags().then((rows) => { if (!flagsStopped) gameFlags.apply(rows, token); }), guestRead, siteRead])
             .then(() => true, (e) => {
               (opts.log || console).error('[games] switches not loaded (games stay unavailable until they are): ' + e.message);
               return false;

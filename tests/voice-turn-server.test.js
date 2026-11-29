@@ -6,6 +6,7 @@ const { sessionSocket, registerAndVerify } = require('./helpers/auth');
 const assert = require('node:assert/strict');
 const WebSocket = require('ws');
 const { start } = require('../server');
+const siteSwitches = require('../lib/siteSwitches');
 
 const guard = setTimeout(() => { console.error('FAIL voice TURN server test timed out'); process.exit(1); }, 90000);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -37,6 +38,7 @@ function client(port, token) {
 const turnOf = (msg) => msg.ice.filter((s) => JSON.stringify(s.urls).includes('turn'));
 
 async function world(env, opts, body) {
+  siteSwitches.setOne('audio_voice', true); // the owner's site switch (default OFF)
   const srv = await start({ port: 0, trustProxy: false, env: { ...process.env, VOICE_ENABLED: 'true', ...env }, botDelay: [0, 3], autoAdvanceMs: 20, trickPauseMs: 0, forcedMs: 0, timeScale: 0.01, absentMs: 60000, ...opts });
   const made = [];
   const mk = async (name) => {
@@ -45,7 +47,7 @@ async function world(env, opts, body) {
     await until(() => c.id, name + ' welcome');
     return c;
   };
-  try { await body(mk); } finally { for (const c of made) c.ws.close(); await srv.close(); }
+  try { await body(mk); } finally { for (const c of made) c.ws.close(); await srv.close(); siteSwitches.reset(); }
 }
 const seat = async (host, others) => {
   host.send({ t: 'create', gameId: 'wizard', visibility: 'public' });
@@ -69,7 +71,7 @@ const seat = async (host, others) => {
     });
 
     await test('joining voice delivers every TURN endpoint with the login, to that player only', async () => {
-      host.send({ t: 'voice', on: true });
+      host.send({ t: 'tableVoice', on: true }); host.send({ t: 'voice', on: true });
       await until(() => host.icePushes.length === 1, 'host got ice');
       const t = turnOf(host.icePushes[0]);
       assert.equal(t.length, 1);
@@ -108,7 +110,7 @@ const seat = async (host, others) => {
     });
 
     await test('joining again earns a fresh list', async () => {
-      host.send({ t: 'voice', on: true });
+      host.send({ t: 'tableVoice', on: true }); host.send({ t: 'voice', on: true });
       await until(() => host.icePushes.length === 3 && host.icePushes[2].ice.length > 1, 'third list');
     });
   });
@@ -118,7 +120,7 @@ const seat = async (host, others) => {
     const host = await mk('Hosty');
     await seat(host, []);
     await test('when Metered cannot give a login, voice reports the relay unavailable and the static login is not sent', async () => {
-      host.send({ t: 'voice', on: true });
+      host.send({ t: 'tableVoice', on: true }); host.send({ t: 'voice', on: true });
       await until(() => host.icePushes.length === 1, 'list');
       const m = host.icePushes[0];
       assert.equal(m.turnStatus, 'unavailable');
@@ -139,7 +141,7 @@ const seat = async (host, others) => {
     const host = await mk('Hosty');
     await seat(host, []);
     await test('Metered half set up: no static login either, and the status is unavailable', async () => {
-      host.send({ t: 'voice', on: true });
+      host.send({ t: 'tableVoice', on: true }); host.send({ t: 'voice', on: true });
       await until(() => host.icePushes.length === 1, 'list');
       assert.equal(turnOf(host.icePushes[0]).length, 0);
       assert.equal(host.icePushes[0].turnStatus, 'unavailable');
@@ -152,7 +154,7 @@ const seat = async (host, others) => {
     await seat(host, []);
     await test('Metered completely unconfigured: voice has STUN only, reports the relay unavailable, and the static pair is never sent', async () => {
       assert.equal(host.welcome.turnStatus, 'unavailable');
-      host.send({ t: 'voice', on: true });
+      host.send({ t: 'tableVoice', on: true }); host.send({ t: 'voice', on: true });
       await until(() => host.icePushes.length === 1, 'list');
       assert.equal(turnOf(host.icePushes[0]).length, 0);
       assert.equal(host.icePushes[0].turnStatus, 'unavailable');
@@ -164,7 +166,7 @@ const seat = async (host, others) => {
     const host = await mk('Hosty');
     await seat(host, []);
     await test('a static login smuggled in through ICE_SERVERS is not sent', async () => {
-      host.send({ t: 'voice', on: true });
+      host.send({ t: 'tableVoice', on: true }); host.send({ t: 'voice', on: true });
       await until(() => host.icePushes.length === 1, 'list');
       assert.equal(host.sawText('static-secret-xyz') || host.sawText('static-user-xyz'), false);
     });
@@ -187,7 +189,7 @@ const seat = async (host, others) => {
     const host = await mk('Hosty');
     await seat(host, []);
     await test('a malformed TURN_URLS gives STUN only, and the voice join still works', async () => {
-      host.send({ t: 'voice', on: true });
+      host.send({ t: 'tableVoice', on: true }); host.send({ t: 'voice', on: true });
       await until(() => host.icePushes.length === 1, 'list');
       assert.equal(turnOf(host.icePushes[0]).length, 0);
       assert.equal(host.sawText('static-secret-xyz'), false);
@@ -199,7 +201,7 @@ const seat = async (host, others) => {
     await seat(host, []);
     await test('with voice off (the default) there are no logins and no ice at all, and no relay-only flag', async () => {
       assert.equal(host.welcome.voiceEnabled, false);
-      host.send({ t: 'voice', on: true });
+      host.send({ t: 'tableVoice', on: true }); host.send({ t: 'voice', on: true });
       host.send({ t: 'ice' });
       await sleep(200);
       assert.equal(host.icePushes.length, 0);
@@ -212,7 +214,7 @@ const seat = async (host, others) => {
     const host = await mk('Hosty');
     await seat(host, []);
     await test('without VOICE_RELAY_ONLY the default connection policy is unchanged', async () => {
-      host.send({ t: 'voice', on: true });
+      host.send({ t: 'tableVoice', on: true }); host.send({ t: 'voice', on: true });
       await until(() => host.icePushes.length === 1, 'list');
       assert.equal(host.icePushes[0].relayOnly, false);
     });

@@ -52,6 +52,8 @@ function socket(port, cookie) {
     process.env.DATABASE_URL = t.url;
     const { start } = require('../server');
     srv = await start({ port: 0, trustProxy: false, env: { ...process.env, VOICE_ENABLED: 'true' }, botDelay: [0, 3], autoAdvanceMs: 20, trickPauseMs: 0, forcedMs: 0, timeScale: 0.01, absentMs: 60000, maxMsgsPerSec: Infinity, matchRetryDelays: [20, 40, 80], matchLog: quiet() });
+    // set after start: the boot read of the site switches (from the database) would otherwise overwrite it; the owner's switch is OFF by default
+    require('../lib/siteSwitches').setOne('audio_voice', true);
     let seq = 1;
     const newUser = async (tag) => {
       const n = seq++;
@@ -67,6 +69,7 @@ function socket(port, cookie) {
     A.s.send({ t: 'create', gameId: 'wizard', visibility: 'public' });
     const code = await until(() => A.s.room && A.s.room.code, 'table');
     for (const u of [B, C]) { u.s.send({ t: 'join', code, spectate: false }); await until(() => u.s.room && u.s.room.code === code, 'joined'); }
+    A.s.send({ t: 'tableVoice', on: true }); // the table owner opens voice at this table
     for (const u of [A, B, C]) { u.s.send({ t: 'voice', on: true }); }
     await until(() => A.s.lastVoice() && A.s.lastVoice().length === 3 && B.s.lastVoice() && B.s.lastVoice().length === 3, 'everyone in voice');
     A.s.send({ t: 'start' });
