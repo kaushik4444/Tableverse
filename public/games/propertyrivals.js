@@ -236,6 +236,9 @@
 
   function render(root, v, ctx) {
     const key = (ctx.room && ctx.room.code) + ':' + v.players.map((p) => p.id).join();
+    const sameTable = ui.key === key; // a redraw of the same table keeps the side panel's scroll
+    const sideEl0 = root.querySelector('.pr-side');
+    const sideTop = sameTable && sideEl0 ? sideEl0.scrollTop : null;
     if (ui.key !== key) { ui.key = key; ui.disp = {}; ui.plans = {}; ui.seq = null; ui.card = null; ui.bankruptArmed = null; } // another table: start clean
     ui.ctx = ctx; ui.v = v; ui.root = root; react(v); planMoves(v);
     if (!v.can.propose) ui.trade = null;
@@ -251,13 +254,16 @@
       <div class="wz-top"><div class="wz-round"><b>Property Rivals</b><span class="label"> · round ${v.round}</span></div>
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-pr="rules">Rules</button>', 'pr')}</div>
       ${board}
-      <div class="wz-status ${v.myTurn ? 'mine' : ''}"><span>${guidance(v)}</span></div>
-      ${actionsHTML(v)}${auctionHTML(v)}${tradeOfferHTML(v)}${tradeComposerHTML(v)}${playersHTML(v, ctx)}${overlayHTML(v)}${cardHTML(v)}</div>`;
+      <div class="pr-side">
+        <div class="wz-status ${v.myTurn ? 'mine' : ''}"><span>${guidance(v)}</span></div>
+        ${actionsHTML(v)}${auctionHTML(v)}${tradeOfferHTML(v)}${tradeComposerHTML(v)}${playersHTML(v, ctx)}
+      </div>${overlayHTML(v)}${cardHTML(v)}</div>`;
     // keep keyboard focus on the control the player is using: the bid box, or the bankruptcy button after its first tap
     if (focus === 'bidv' || focus === 'bankrupt') { const el = root.querySelector(`[data-pr="${focus}"]`); if (el) el.focus(); }
     root.onclick = onClick; root.onchange = onChange;
     // the card takes focus when it opens and keeps it through live redraws; when it closes, focus returns to its holding
     ['.pr-card-ov', '.pr-cardsheet'].forEach((sel, i) => { const el = root.querySelector(sel); if (el && scrolled[i] != null) el.scrollTop = scrolled[i]; });
+    const sideNow = root.querySelector('.pr-side'); if (sideNow && sideTop != null) sideNow.scrollTop = sideTop;
     // focus moves without scrolling, so the restored position is kept
     if (ui.card != null) {
       const sheet = root.querySelector('.pr-cardsheet');

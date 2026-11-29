@@ -33,6 +33,17 @@ function table(setup = () => {}, { viewer = 'me', seed = 21 } = {}) {
     return { page, ctx };
   };
 
+  await test('a 7 on the dice is held in the middle of the screen, and a reconnect plays nothing', async () => {
+    const msgs = table((g) => { g.event = { seq: 1, type: 'start', seat: null }; });
+    const { page, ctx } = await open(msgs);
+    assert.equal(await page.locator('.gf-spot').count(), 0, 'the first look shows no spotlight');
+    const next = JSON.parse(JSON.stringify(msgs[1]));
+    next.view.event = { seq: 2, type: 'roll', seat: 1, dice: [3, 4], sum: 7 };
+    await page.evaluate((m) => window.__push(m), next);
+    assert.match(await page.textContent('.gf-spot'), /Bo rolled 7: the robber moves/);
+    await ctx.close();
+  });
+
   await test('the island is drawn with 19 lands and four seat bars', async () => {
     const { page, ctx } = await open(table());
     assert.equal(await page.locator('svg.ri-board .ri-land').count(), 19);
@@ -68,6 +79,63 @@ function table(setup = () => {}, { viewer = 'me', seed = 21 } = {}) {
     const { page, ctx } = await open(table(), { width: 360, height: 740 });
     const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     assert.equal(wide, false, 'no horizontal scroll at 360px');
+    await ctx.close();
+  });
+
+  const cardsOf = (over) => ({ timber: 0, clay: 0, wool: 0, grain: 0, stone: 0, ...over });
+  const devCards = (over) => ({ knight: 0, victory: 0, road: 0, plenty: 0, monopoly: 0, ...over });
+
+  await test('the cards tray buys a development card, and a knight can be played before the roll', async () => {
+    const { page, ctx } = await open(table((g) => {
+      g.phase = 'roll'; g.turn = 0; g.step = 8;
+      g.devHand[0] = devCards({ knight: 1 });
+    }));
+    await page.locator('button[data-ra="playDev"][data-card="knight"]').click();
+    assert.deepEqual((await sent(page)).at(-1).action, { type: 'playDev', card: 'knight' });
+    await ctx.close();
+    const main = await open(table((g) => {
+      g.phase = 'main'; g.turn = 0; g.hand[0] = cardsOf({ wool: 1, grain: 1, stone: 1 });
+    }));
+    await main.page.locator('button[data-ra="tray-dev"]').click();
+    await main.page.locator('button[data-ra="buyDev"]').click();
+    assert.deepEqual((await sent(main.page)).at(-1).action, { type: 'buyDev' });
+    await main.ctx.close();
+  });
+
+  await test('the trade tray shows the bank and sends an offer to one player', async () => {
+    const { page, ctx } = await open(table((g) => {
+      g.phase = 'main'; g.turn = 0; g.hand[0] = cardsOf({ wool: 2, stone: 1 });
+    }));
+    await page.locator('button[data-ra="tray-trade"]').click();
+    assert.match(await page.locator('.ri-tray.trade .hint').first().innerText(), /In the bank:/);
+    await page.locator('select[data-of-to]').selectOption('1');
+    await page.locator('button[data-of="give:wool:1"]').click();
+    await page.locator('button[data-of="get:stone:1"]').click();
+    await page.locator('button[data-ra="propose"]').click();
+    const sentAction = (await sent(page)).at(-1).action;
+    assert.equal(sentAction.type, 'propose');
+    assert.equal(sentAction.to, 1);
+    assert.equal(sentAction.give.wool, 1);
+    assert.equal(sentAction.get.stone, 1);
+    await ctx.close();
+  });
+
+  await test('an offer sent to you can be accepted, declined, or countered; the counter goes back to the proposer', async () => {
+    const { page, ctx } = await open(table((g) => {
+      g.phase = 'main'; g.turn = 1; g.hand[0] = cardsOf({ stone: 2 });
+      g.offer = { id: 1, seat: 1, to: 0, give: cardsOf({ wool: 1 }), get: cardsOf({ stone: 1 }) }; g.offerNo = 1;
+    }));
+    assert.equal(await page.locator('button[data-ra="acceptOffer"]').count(), 1);
+    assert.equal(await page.locator('button[data-ra="cancelOffer"]').count(), 1, 'the recipient can decline');
+    await page.locator('button[data-ra="toggleCounter"]').click();
+    await page.locator('[data-bk="counter"] button[data-of="give:stone:1"]').click();
+    await page.locator('[data-bk="counter"] button[data-of="get:wool:1"]').click();
+    await page.locator('[data-bk="counter"] button[data-ra="counter"]').click();
+    const sentAction = (await sent(page)).at(-1).action;
+    assert.equal(sentAction.type, 'counter');
+    assert.equal(sentAction.offer, 1, 'the counter names the offer it answers');
+    assert.equal(sentAction.give.stone, 1);
+    assert.equal(sentAction.get.wool, 1);
     await ctx.close();
   });
 

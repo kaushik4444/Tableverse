@@ -254,6 +254,10 @@
       }, 2100);
     }
 
+    const sideKey = ctx.room && ctx.room.code;
+    const sameSideTable = ui.sideKey === sideKey; ui.sideKey = sideKey;
+    const sideEl = root.querySelector('.wz-side');
+    const sideTop = sameSideTable && sideEl ? sideEl.scrollTop : null;
     const handEl = root.querySelector('.hand');
     const scroll = handEl ? handEl.scrollLeft : 0;
     const z = sizes(v);
@@ -268,11 +272,15 @@
       </div>
       ${bidStrip(v)}
       ${tableHTML(v, ctx, z)}
-      <div class="wz-status ${v.myTurn ? 'mine' : ''}"><span>${statusText(v)}</span>${canPlay ? '<button class="btn small" data-wz="play">Play</button>' : ''}</div>
-      ${controlsHTML(v)}
-      <div class="hand"><div class="hand-in">${handHTML(v, z)}</div></div>
+      <div class="wz-side">
+        <div class="wz-status ${v.myTurn ? 'mine' : ''}"><span>${statusText(v)}</span>${canPlay ? '<button class="btn small" data-wz="play">Play</button>' : ''}</div>
+        ${controlsHTML(v)}
+        <div class="hand"><div class="hand-in">${handHTML(v, z)}</div></div>
+      </div>
       ${overlayHTML(v, ctx)}
     </div>`;
+    // the same table keeps the side panel's scroll (a bid or a card chosen mid-scroll must not move the panel back to the top)
+    const sideNow = root.querySelector('.wz-side'); if (sideNow && sideTop != null) sideNow.scrollTop = sideTop;
     const h2 = root.querySelector('.hand');
     if (h2) h2.scrollLeft = scroll;
     root.onclick = onClick;

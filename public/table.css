@@ -173,6 +173,24 @@ button.card { cursor: pointer; }
   .plate span { font-size: 10px; }
   .pt-info { display: none; }
 }
+/* a short phone in portrait (320x568 and similar): a little less air above the hand and under the bid buttons, so more of the play area fits */
+@media (max-width: 520px) and (max-height: 600px) {
+  .wz .hand { padding-top: 14px; }
+  .bidbtn { min-height: 40px; }
+}
+/* a group of the play controls (status, bid or bet box, hand): transparent in the normal stack, its own column on a short landscape phone */
+.wz-side { display: contents; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .wz.wiz, .wz.t29 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 0.9fr); grid-template-rows: auto auto minmax(0, 1fr); align-items: start; column-gap: 24px; row-gap: 6px; height: 100dvh; min-height: 0; max-width: none; }
+  .wz.wiz > .wz-top, .wz.t29 > .wz-top { grid-column: 1 / -1; grid-row: 1; }
+  .wz.wiz > .wz-bids, .wz.t29 > .t29-strip { grid-column: 1; grid-row: 2; min-width: 0; }
+  .wz.wiz > .pt .pt-corner, .wz.t29 > .pt .pt-corner { display: none; } /* the trump is in the header pill on a landscape phone, so the corner card would only crowd the seats */
+  .wz.wiz > .pt, .wz.t29 > .pt { grid-column: 1; grid-row: 3; align-self: stretch; margin-inline: 14px; --pt-min: 208px; min-height: 208px; min-width: 0; }
+  .wz.wiz, .wz.t29 { --av: 30px; }
+  .wz.wiz .pt-seat, .wz.t29 .pt-seat { width: 80px; }
+  .wz .wz-side .hand { flex: none; position: sticky; bottom: 0; z-index: 2; padding: 12px 0 4px; background: rgba(6, 18, 14, .94); border-radius: 12px; }
+  .wz .wz-side { display: flex; flex-direction: column; gap: 6px; grid-column: 2; grid-row: 2 / span 2; align-self: stretch; min-height: 0; min-width: 0; overflow-y: auto; }
+}
 /* Short phones (about 640px high or less): spend less height on the table so the hand and the bid or bet controls stay on screen */
 @media (max-width: 520px) and (max-height: 700px) { .wz { --av: 38px; } .pt { --pt-min: 250px; } }
 @media (max-width: 520px) and (max-height: 600px) { .pt { --pt-min: 215px; } }

@@ -262,6 +262,10 @@
       }, 2100);
     }
 
+    const sideKey = ctx.room && ctx.room.code;
+    const sameSideTable = ui.sideKey === sideKey; ui.sideKey = sideKey;
+    const sideEl = root.querySelector('.wz-side');
+    const sideTop = sameSideTable && sideEl ? sideEl.scrollTop : null;
     const handEl = root.querySelector('.hand');
     const scroll = handEl ? handEl.scrollLeft : 0;
     const z = sizes(v);
@@ -275,14 +279,18 @@
       </div>
       ${scoreStrip(v)}
       ${tableHTML(v, ctx)}
-      <div class="wz-status ${v.myTurn ? 'mine' : ''}"><div class="t29-mini-trump">${miniTrumpHTML(v)}</div><span>${statusText(v)}</span>
-        ${v.canReveal ? '<button class="btn small" data-t9="reveal">Show trump</button>' : ''}
-        ${v.canDeclareMarriage ? `<button class="btn small" data-t9="marriage">${v.options.marriageBid ? 'Declare K–Q (changes bid)' : 'Declare K–Q (+4)'}</button>` : ''}
-        ${canPlay ? '<button class="btn small" data-t9="play">Play</button>' : ''}</div>
-      ${controlsHTML(v)}
-      <div class="hand"><div class="hand-in">${handHTML(v, z)}</div></div>
+      <div class="wz-side">
+        <div class="wz-status ${v.myTurn ? 'mine' : ''}"><div class="t29-mini-trump">${miniTrumpHTML(v)}</div><span>${statusText(v)}</span>
+          ${v.canReveal ? '<button class="btn small" data-t9="reveal">Show trump</button>' : ''}
+          ${v.canDeclareMarriage ? `<button class="btn small" data-t9="marriage">${v.options.marriageBid ? 'Declare K–Q (changes bid)' : 'Declare K–Q (+4)'}</button>` : ''}
+          ${canPlay ? '<button class="btn small" data-t9="play">Play</button>' : ''}</div>
+        ${controlsHTML(v)}
+        <div class="hand"><div class="hand-in">${handHTML(v, z)}</div></div>
+      </div>
       ${overlayHTML(v)}
     </div>`;
+    // the same table keeps the side panel's scroll (a bid or a card chosen mid-scroll must not move the panel back to the top)
+    const sideNow = root.querySelector('.wz-side'); if (sideNow && sideTop != null) sideNow.scrollTop = sideTop;
     const h2 = root.querySelector('.hand');
     if (h2) h2.scrollLeft = scroll;
     root.onclick = onClick;
