@@ -77,9 +77,9 @@ const cardNumber = (view) => view.card.find((c) => !c.free).n;
     await ctx.close();
   });
 
-  // The three places: the previous call on the left, the call now in the middle, and the next place on the right, which the
+  // The two places: the previous call on the left and the call now on the right. The new call rolls in from the right and takes
   // next call rolls in from and takes. The ball holds in the middle for the whole gap (its roll ends well before the next call).
-  await test('three places: the previous call on the left, the call now in the middle, the next place empty on the right', async () => {
+  await test('two places: the previous call on the left, the call now on the right, and no third place', async () => {
     const msgs = tableMessages('bingo', four);
     msgs[1].view.called = [7, 31]; msgs[1].view.lastCall = 31; msgs[1].view.toGo = 73;
     const { page, ctx } = await open(msgs);
@@ -87,9 +87,9 @@ const cardNumber = (view) => view.card.find((c) => !c.free).n;
     next.view.called = [7, 31, 52]; next.view.lastCall = 52; next.view.toGo = 72;
     await page.evaluate((m) => window.__push(m), next); // the call 52 rolls in
     const slots = await page.locator('.bg-track > .bg-slot').count();
-    assert.equal(slots, 3, 'three dotted places');
-    assert.match(await page.textContent('.bg-cur .bg-ball.roll'), /52/, 'the call now is in the middle');
-    assert.equal(await page.locator('.bg-next .bg-ball').count(), 0, 'the next place is empty until the next call');
+    assert.equal(slots, 2, 'two dotted places');
+    assert.match(await page.textContent('.bg-cur .bg-ball.roll'), /52/, 'the call now is on the right');
+    assert.equal(await page.locator('.bg-next').count(), 0, 'there is no place for the next call: the new call rolls in from off the table');
     const hold = await page.$eval('.bg-ball.roll', (el) => parseFloat(getComputedStyle(el).animationDuration)); // seconds
     assert.ok(hold >= 2, `the roll is paced for the whole gap (${hold}s), so the ball is held in the middle`);
     await page.waitForTimeout(hold * 1000 + 300); // the roll is over, and the ball is still held

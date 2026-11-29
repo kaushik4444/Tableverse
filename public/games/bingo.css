@@ -12,13 +12,13 @@
 .bg .bg-ball.roll { animation: bgTake 3.35s both; }
 .bg .bg-ball.shift { animation: bgShift 3.35s both; }
 .bg .bg-ball.out { animation: bgOut 3.35s both; }
-/* the new call spins in from the next place and takes the middle, then holds there until the next call */
+/* the new call spins in from the right and takes the call-now place, then holds there until the next call */
 @keyframes bgTake {
   0% { transform: translateX(var(--pitch)) rotate(540deg); opacity: .3; animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
   24% { transform: translateX(0) rotate(0); opacity: 1; }
   100% { transform: translateX(0) rotate(0); opacity: 1; }
 }
-/* the call in the middle rolls one place left, to the previous place, as the new call arrives */
+/* the call now rolls one place left, to the previous place, as the new call arrives */
 @keyframes bgShift {
   0% { transform: translateX(var(--pitch)); opacity: 1; animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
   24% { transform: translateX(0); opacity: .8; }

@@ -62,9 +62,9 @@
   const rollMs = (v) => Math.max(1400, Math.min(4200, ((v.options && v.options.speed && SPEED_MS[v.options.speed]) || 3500) - 150));
   const SPEED_MS = { slow: 5000, normal: 3500, quick: 2200 };
 
-  /** Three dotted places on top: the previous call (left), the call now (middle) and the next place (right). Each new call rolls
-   *  in from the right place into the middle, and at the same time the call that was in the middle rolls one place left, and the
-   *  one that was on the left fades out. The call now then holds in the middle until the next call. A re-render during the roll
+  /** Two dotted places on top: the previous call (left) and the call now (right). Each new call rolls in from the right, into the
+   *  call-now place, and at the same time the call that was there rolls one place left, and the one that was on the left fades
+   *  out. The call now then holds in its place until the next call. A re-render during the roll
    *  carries on from where it is (a negative delay), instead of starting again. With reduced motion the balls simply sit in place.
    *  Only a call this view has seen is shown: a player who joins mid-game sees no ball until the next call. */
   function callHTML(v) {
@@ -89,8 +89,7 @@
     }
     return `<section class="bg-call" aria-label="Number caller"><div class="bg-track">`
       + `<span class="bg-slot bg-prev" aria-hidden="true">${left}</span>`
-      + `<span class="bg-slot bg-cur">${mid}</span>`
-      + `<span class="bg-slot bg-next" aria-hidden="true"></span></div></section>`;
+      + `<span class="bg-slot bg-cur">${mid}</span></div></section>`;
   }
 
   /** Each player's matrix: 25 squares, blank until marked, then filled. Positions only: no numbers are shown to anyone but the card's owner. */
