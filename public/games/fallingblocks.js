@@ -3,7 +3,8 @@
 (() => {
   'use strict';
   const { esc } = window.CardTable;
-  const ui = { root: null, ctx: null, v: null, seq: null, piece: -1, x: 3, rot: 0, dropFor: null, overShown: false };
+  const ui = { root: null, ctx: null, v: null, seq: null, piece: -1, x: 3, rot: 0, dropFor: null, overShown: false, fall: null, fallTimer: null, prev: null };
+  const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const COLOURS = ['Blue', 'Red', 'Green', 'Gold'];
 
   /** Whether the piece fits with its top-left at (x, y) in a board (same rules as the server). */
@@ -24,7 +25,7 @@
 
   /** The cells of the piece in hand at its landing place (empty when it cannot be dropped there). */
   function ghostOf(v) {
-    if (!v.current || ui.rot == null) return new Set();
+    if (!v.current || ui.rot == null || ui.fall) return new Set();
     const cells = v.shapes[v.current][ui.rot];
     const y = landingY(v.boards[v.me], cells, ui.x, v);
     if (y < 0) return new Set();
@@ -52,14 +53,26 @@
   }
 
   /** One well. Filled cells take their piece's colour, garbage is grey, and the landing preview is outlined. */
+  /** The board to draw: while a block is falling in a well, that well shows how it was before the block landed. */
+  const boardOf = (v, i) => (ui.fall && ui.fall.i === i ? ui.fall.hold : v.boards[i]);
+
+  /** The cells of the block moving in well i: the one falling there, or (for you) the one in hand at the top, as {cell: kind}. */
+  function liveOf(v, i) {
+    const f = ui.fall;
+    if (f && f.i === i) return new Map(v.shapes[f.kind][f.rot].map(([r, c]) => [(f.y + r) * v.W + f.x + c, f.kind]));
+    if (!f && i === v.me && v.current && v.phase === 'playing' && ui.rot != null) return new Map(v.shapes[v.current][ui.rot].map(([r, c]) => [r * v.W + ui.x + c, v.current]));
+    return new Map();
+  }
+
   function wellHTML(v, i, { mine = false, ghost = new Set() } = {}) {
     const cells = [];
-    const board = v.boards[i];
+    const board = boardOf(v, i);
+    const live = liveOf(v, i);
     for (let k = 0; k < board.length; k++) {
-      const val = board[k];
+      const val = live.get(k) || board[k];
       const cls = val === 'G' ? 'g' : val ? `k-${val}` : '';
-      const preview = ghost.has(k) ? ' ghost' : '';
-      cells.push(`<span class="fb-cell ${cls}${preview}"></span>`);
+      const preview = ghost.has(k) && !live.has(k) ? ' ghost' : '';
+      cells.push(`<span class="fb-cell ${cls}${preview}${live.has(k) ? ' live' : ''}"></span>`);
     }
     const top = board.findIndex(Boolean);
     const stack = top < 0 ? 0 : v.H - Math.floor(top / v.W); // rows the stack reaches from the bottom
@@ -68,12 +81,13 @@
   }
 
   function controlsHTML(v) {
-    const can = v.myTurn && v.phase === 'playing' && landingY(v.boards[v.me], v.shapes[v.current][ui.rot], ui.x, v) >= 0;
+    const can = v.myTurn && !ui.fall && v.phase === 'playing' && landingY(v.boards[v.me], v.shapes[v.current][ui.rot], ui.x, v) >= 0;
     const dis = (ok) => (ok ? '' : 'disabled');
+    const free = v.myTurn && !ui.fall; // the buttons wait while the block falls (about half a second)
     return `<div class="fb-controls" role="group" aria-label="Move the block">
-      <button type="button" class="btn ghost" data-fb="left" aria-label="Move left" ${dis(v.myTurn)}>◀</button>
-      <button type="button" class="btn ghost" data-fb="rotate" aria-label="Turn" ${dis(v.myTurn)}>⟳ Turn</button>
-      <button type="button" class="btn ghost" data-fb="right" aria-label="Move right" ${dis(v.myTurn)}>▶</button>
+      <button type="button" class="btn ghost" data-fb="left" aria-label="Move left" ${dis(free)}>◀</button>
+      <button type="button" class="btn ghost" data-fb="rotate" aria-label="Turn" ${dis(free)}>⟳ Turn</button>
+      <button type="button" class="btn ghost" data-fb="right" aria-label="Move right" ${dis(free)}>▶</button>
       <button type="button" class="btn" data-fb="drop" aria-label="Drop the block" ${dis(can)}>Drop</button></div>`;
   }
 
@@ -104,6 +118,10 @@
     if (ui.seq === null) { ui.seq = e ? e.seq : 0; return; }
     if (!e || e.seq === ui.seq) return;
     ui.seq = e.seq;
+    // somebody's block locked: show it falling from the top (your own drop already started its fall when you tapped Drop)
+    if (e.type === 'lock' && e.kind && Number.isInteger(e.y) && !(e.by === v.me && ui.fall && ui.fall.mine) && ui.prev && ui.prev[e.by]) {
+      startFall({ i: e.by, kind: e.kind, rot: e.rot, x: e.x, yEnd: e.y, hold: ui.prev[e.by] });
+    }
     if (!snd) return;
     if (e.type === 'over') { snd.play('place'); setTimeout(() => snd.play(v.winner === v.me ? 'win' : v.me < 0 || v.winner === null ? 'round' : 'lose'), 260); return; }
     if (e.type === 'out') { snd.play(e.by === v.me ? 'lose' : 'land'); return; }
@@ -119,6 +137,7 @@
     const count = v.me >= 0 ? v.players[v.me].pieces : -1;
     if (count !== ui.piece) { ui.piece = count; ui.x = v.spawnX; ui.rot = 0; }
     ui.root = root; ui.ctx = ctx; ui.v = v; react(v);
+    ui.prev = v.boards; // how every well looked in this view: the starting point of the next fall
     const ghost = v.me >= 0 && v.current ? ghostOf(v) : new Set();
     const others = v.players.map((_, i) => i).filter((i) => i !== v.me);
     root.innerHTML = `<div class="wz fb" data-game="fallingblocks">
@@ -140,6 +159,37 @@
     root.onclick = onClick;
   }
 
+  /** Redraws one well (not the page) at each step of a fall. */
+  function refreshWell(i) {
+    const v = ui.v, root = ui.root;
+    const el = root && v && root.querySelector(`.fb-well.s${i}`);
+    if (!el) return;
+    el.outerHTML = wellHTML(v, i, { mine: i === v.me, ghost: new Set() });
+  }
+
+  /** A block falling from the top of well f.i to row f.yEnd, one row at a time (about half a second at most). Skipped with reduced motion. */
+  function startFall(f) {
+    stopFall(false);
+    if (reduced() || !(f.yEnd > 0)) return;
+    ui.fall = { ...f, y: 0 };
+    const step = Math.max(16, Math.min(40, Math.round(480 / (f.yEnd + 1))));
+    ui.fallTimer = setInterval(() => {
+      if (!ui.fall) return stopFall(false);
+      if (ui.fall.y >= ui.fall.yEnd) return stopFall(true);
+      ui.fall.y++;
+      refreshWell(ui.fall.i);
+    }, step);
+  }
+
+  /** Ends a fall; with redraw the page shows the real boards, the next block and the buttons again. */
+  function stopFall(redraw) {
+    if (ui.fallTimer) clearInterval(ui.fallTimer);
+    ui.fallTimer = null;
+    const had = ui.fall;
+    ui.fall = null;
+    if (redraw && had && ui.root && ui.v) render(ui.root, ui.v, ui.ctx);
+  }
+
   /** Moves the piece to column x and turn r if it fits there. */
   function place(x, rot) {
     const v = ui.v;
@@ -159,7 +209,7 @@
       else if (el.dataset.fbAct === 'rules') ctx.showRules();
       return;
     }
-    if (!v || !v.myTurn) return;
+    if (!v || !v.myTurn || ui.fall) return;
     switch (el.dataset.fb) {
       // step to the nearest column the piece fits in that direction, so no valid column is skipped
       case 'left': for (let d = 1; d <= 10; d++) if (place(ui.x - d, ui.rot)) break; break;
@@ -174,6 +224,8 @@
         // one drop per view: a second activation before the next view is ignored, and the drop names the piece shown
         if (v && ui.dropFor !== v && landingY(v.boards[v.me], v.shapes[v.current][ui.rot], ui.x, v) >= 0) {
           ui.dropFor = v;
+          // the fall starts at once, so a slow connection does not make the drop feel stuck; the server's answer then redraws
+          startFall({ i: v.me, kind: v.current, rot: ui.rot, x: ui.x, yEnd: landingY(v.boards[v.me], v.shapes[v.current][ui.rot], ui.x, v), hold: v.boards[v.me], mine: true });
           ctx.act({ type: 'drop', piece: v.players[v.me].pieces, x: ui.x, rot: ui.rot });
         }
         break;
