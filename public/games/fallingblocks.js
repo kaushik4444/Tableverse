@@ -180,7 +180,7 @@
   function startFall(f) {
     stopFall(f.i, false);
     if (reduced() || !(f.yEnd > 0)) return;
-    const fall = { ...f, y: 0, timer: null };
+    const fall = { ...f, y: 0, timer: null, piecesAt: ui.piece }; // piecesAt: your piece count when the drop was sent
     ui.falls[f.i] = fall;
     const step = Math.max(16, Math.min(40, Math.round(480 / (f.yEnd + 1))));
     fall.timer = setInterval(() => {
@@ -196,7 +196,8 @@
     const had = ui.falls[i];
     if (had && had.timer) clearInterval(had.timer);
     // your own landed block stays where it landed until the server's view (a new piece for you) arrives, so it cannot jump back to the top
-    if (had && had.mine && ui.v) had.done = true; else delete ui.falls[i];
+    // (only while the server has not answered yet: if its view already arrived during the fall, there is nothing to keep)
+    if (had && had.mine && ui.v && ui.piece === had.piecesAt) had.done = true; else delete ui.falls[i];
     // a player who left during the fall may be on another screen now: only redraw while this game is still on the page
     const still = ui.root && ui.root.isConnected && ui.root.querySelector('[data-game="fallingblocks"]');
     if (redraw && had && still && ui.v) render(ui.root, ui.v, ui.ctx);
