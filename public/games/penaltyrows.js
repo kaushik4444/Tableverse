@@ -270,8 +270,9 @@
   function chipsHTML(v) {
     const what = v.countdown ? 'points left' : 'penalty points';
     // the leader is who would win now: most points left (countdown) or fewest penalty points (race); no crown while tied or after the game
-    // during a round the penalty points taken so far count too (the totals only change when the round ends, and roundEnd has already added them)
-    const sofar = (k) => (v.phase === 'roundEnd' ? 0 : v.players[k].penalty);
+    // during a round the penalty points taken so far count too (the totals only change when the round ends). At roundEnd and gameOver
+    // the round's penalties are already in the totals, so they are not counted again from the retained piles
+    const sofar = (k) => (v.phase === 'roundEnd' || v.phase === 'gameOver' ? 0 : v.players[k].penalty);
     // countdown: the points left, clamped at zero as shown; race: the fewest penalty points
     const scoreOf = (k) => (v.countdown ? Math.max(0, v.players[k].left - sofar(k)) : -(v.players[k].total + sofar(k)));
     let lead = v.phase !== 'gameOver' ? window.CardTable.pt.leaderOf(v.players.length, scoreOf, -Infinity) : -1;
