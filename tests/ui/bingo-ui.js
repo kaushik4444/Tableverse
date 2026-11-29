@@ -194,6 +194,7 @@ const cardNumber = (view) => view.card.find((c) => !c.free).n;
 
   await test('before everybody presses Ready, no square can be marked and the Bingo button is off', async () => {
     const msgs = tableMessages('bingo', four);
+    msgs[1].view.canClaim = true; // a claimable card, so the disabled button shows the gate is what blocks it
     msgs[1].room.gate = { ready: [], waiting: ['Aarav', 'Bo'] };
     const { page, ctx } = await open(msgs);
     assert.equal(await page.locator('[data-bg="mark"]').count(), 0, 'no square is tappable');
