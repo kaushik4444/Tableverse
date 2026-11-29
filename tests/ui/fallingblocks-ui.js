@@ -23,6 +23,26 @@ function table(setup = () => {}, { viewer = 'me', pieces = ['T', 'O', 'L', 'S'] 
   return [welcome({ id: 'me', name: 'Aarav', games: games.list() }), { t: 'state', room, view: E.viewFor(g, viewer) }];
 }
 
+/** A table on a clock the test moves on: the server's engine falls the blocks, and the page is shown what the server says.
+ *  Bo (seat 1) is a person, Charlotte (seat 2) a bot. */
+function clockTable(setup = () => {}, { viewer = 'me', pieces = ['T', 'O', 'L', 'S'] } = {}) {
+  let t = 0;
+  const players = names.map((n, i) => ({ id: i === 0 ? 'me' : 'p' + i, name: n, bot: i === 2 }));
+  const g = E.createGame(players, { pace: 'slow' }, () => 0.5, () => t);
+  g.pieces = pieces.slice();
+  E.syncBots(g, ['p2']);
+  setup(g);
+  const room = { code: 'ABCDEF', gameId: 'fallingblocks', hostId: 'me', status: 'playing', options: { pace: 'slow' }, visibility: 'public', seats: players.length, min: 2, max: 8, seatLabels: null, deadline: null, now: Date.now(), spectators: [],
+    members: players.map((p) => ({ id: p.id, name: p.name, bot: !!p.bot, avatar: '🧙', connected: true, ping: null, username: null })) };
+  const state = () => ({ t: 'state', room: { ...room, now: t }, view: E.viewFor(g, viewer) });
+  return {
+    g, state,
+    messages: [welcome({ id: 'me', name: 'Aarav', games: games.list() }), state()],
+    advance: (ms) => { t += ms; E.applyAction(g, null, { type: 'tick' }); }, // the server's clock
+    act: (id, action) => E.applyAction(g, id, action),                          // a move the server receives and applies
+  };
+}
+
 (async () => {
   const { server, url } = await serve({ 'GET /api/auth/session': () => sessionOk() });
   const browser = await chromium.launch();
@@ -49,31 +69,59 @@ function table(setup = () => {}, { viewer = 'me', pieces = ['T', 'O', 'L', 'S'] 
     await ctx.close();
   });
 
-  await test('moving, turning and dropping send the chosen column and turn, and the landing preview follows', async () => {
-    const { page, ctx } = await open(table());
+  await test('moving, turning and dropping are sent to the server, and the landing preview follows what the server says', async () => {
+    const c = clockTable();
+    const { page, ctx } = await open(c.messages);
     const ghostColumns = async () => page.locator('.fb-mine .fb-cell.ghost').evaluateAll((els) => els.map((e) => Array.from(e.parentNode.children).indexOf(e) % 10));
     const before = await ghostColumns();
     assert.equal(before.length, 4, 'a landing preview of four cells');
     await page.locator('[data-fb="right"]').click();
-    assert.ok(Math.min(...(await ghostColumns())) > Math.min(...before), 'the preview moves right');
+    assert.deepEqual((await sent(page)).at(-1).action, { type: 'right', piece: 0 }, 'the move is sent, not drawn ahead');
+    c.act('me', { type: 'right', piece: 0 });
+    await page.evaluate((m) => window.__push(m), c.state());
+    assert.ok(Math.min(...(await ghostColumns())) === Math.min(...before) + 1, 'the preview moved with the block');
     await page.locator('[data-fb="rotate"]').click();
+    assert.deepEqual((await sent(page)).at(-1).action, { type: 'rotate', piece: 0 });
+    c.act('me', { type: 'rotate', piece: 0 });
+    await page.evaluate((m) => window.__push(m), c.state());
     assert.equal((await ghostColumns()).length, 4);
     await page.locator('[data-fb="drop"]').click();
     const act = (await sent(page)).at(-1).action;
     assert.equal(act.type, 'drop');
-    assert.equal(act.rot, 1, 'one turn');
-    assert.equal(act.x, 4, 'one step right of the spawn column');
+    assert.equal(act.piece, 0);
+    assert.equal(act.rot, 1, 'the turn the block shows');
+    assert.equal(act.x, 4, 'the column the block shows');
     await ctx.close();
   });
 
-  await test('a drop that does not fit is greyed out and says so; it sends nothing', async () => {
-    const msgs = table((g) => {
-      // block the spawn area, so the piece in hand has nowhere to go (not full rows, which would clear)
-      for (const r of [0, 1]) for (let c = 3; c <= 6; c++) g.boards[0][r * E.W + c] = 'X';
-    });
-    const { page, ctx } = await open(msgs);
-    assert.equal(await page.locator('[data-fb="drop"]').isDisabled(), true);
-    assert.match(await page.locator('.wz-status').innerText(), /does not fit/);
+  await test('the block in hand is drawn where the server has it, at the top of your well, and follows left and right', async () => {
+    const c = clockTable();
+    const { page, ctx } = await open(c.messages);
+    const live = async () => page.locator('.fb-mine .fb-cell.live').evaluateAll((els) => els.map((e) => { const i = Array.from(e.parentNode.children).indexOf(e); return [Math.floor(i / 10), i % 10]; }));
+    const before = await live();
+    assert.equal(before.length, 4);
+    assert.ok(before.every(([r]) => r <= 1), 'in the top rows');
+    c.act('me', { type: 'right', piece: 0 });
+    await page.evaluate((m) => window.__push(m), c.state());
+    const after = await live();
+    assert.equal(Math.min(...after.map(([, col]) => col)), Math.min(...before.map(([, col]) => col)) + 1, 'one column to the right');
+    await ctx.close();
+  });
+
+  await test('a block falls one row each second on the server, the page sends nothing while it falls, and the Drop button stays usable', async () => {
+    const c = clockTable();
+    const { page, ctx } = await open(c.messages);
+    const bottom = () => page.locator('.fb-mine .fb-cell.live').evaluateAll((els) => Math.max(...els.map((e) => Math.floor(Array.from(e.parentNode.children).indexOf(e) / 10))));
+    const seen = [];
+    for (let k = 0; k < 18; k++) {
+      seen.push(await bottom());
+      c.advance(1000);
+      await page.evaluate((m) => window.__push(m), c.state());
+    }
+    seen.push(await bottom());
+    assert.deepEqual(seen, Array.from({ length: 19 }, (_, k) => k + 1), 'one row per second, from the top to the bottom');
+    assert.equal((await sent(page)).length, 0, 'the page sent nothing: the server moved the block');
+    assert.equal(await page.locator('[data-fb="drop"]').isDisabled(), false, 'the Drop button is usable while it falls');
     await ctx.close();
   });
 
@@ -131,96 +179,21 @@ function table(setup = () => {}, { viewer = 'me', pieces = ['T', 'O', 'L', 'S'] 
     await ctx.close();
   });
 
-  // ---- the fall: the block in hand sits at the top and a drop (yours or anybody's) is shown falling row by row ----
-  /** Samples, every few ms, the lowest row of the block that is moving in the well matching `sel` (-1 when none). */
-  const startSampling = (page, sel) => page.evaluate((s) => {
-    window.__rows = [];
-    window.__ctl = [];
-    setInterval(() => {
-      const w = document.querySelector(s);
-      if (!w) return;
-      const rows = Array.from(w.children).map((c, i) => (c.classList.contains('live') ? Math.floor(i / 10) : -1)).filter((r) => r >= 0);
-      window.__rows.push(rows.length ? Math.max(...rows) : -1);
-      const d = document.querySelector('[data-fb="drop"]');
-      window.__ctl.push(d ? d.disabled : null);
-    }, 6);
-  }, sel);
-  const rowsSeen = (page) => page.evaluate(() => window.__rows);
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  /** A table where seat 1 (Bo) has dropped a T at column 3, and the page was told after it had loaded the table without it. */
-  function withBoDrop() {
-    const players = names.map((n, i) => ({ id: i === 0 ? 'me' : 'p' + i, name: n, bot: i === 2 }));
-    const g = E.createGame(players, { pace: 'slow' }, () => 0.5, () => 0);
-    g.pieces = ['T', 'O', 'L', 'S'];
-    const [hello, state] = table();
-    const before = state;
-    assert.equal(E.applyAction(g, 'p1', { type: 'drop', piece: 0, x: 3, rot: 0 }).ok, true);
-    return { messages: [hello, before], after: { t: 'state', room: state.room, view: E.viewFor(g, 'me') }, event: E.viewFor(g, 'me').event };
-  }
-
-  await test('the engine says where a locked block landed, so every page can animate it', async () => {
-    const { event } = withBoDrop();
-    assert.equal(event.type, 'lock');
-    assert.equal(event.kind, 'T');
-    assert.equal(event.y, E.H - 2, 'a T on an empty well lands on the bottom two rows');
-  });
-
-  await test('the block in hand is drawn at the top of your well and follows left and right', async () => {
-    const { page, ctx } = await open(table());
-    const live = async () => page.locator('.fb-mine .fb-cell.live').evaluateAll((els) => els.map((e) => { const i = Array.from(e.parentNode.children).indexOf(e); return [Math.floor(i / 10), i % 10]; }));
-    const before = await live();
-    assert.equal(before.length, 4);
-    assert.ok(before.every(([r]) => r <= 1), 'in the top rows');
-    await page.locator('[data-fb="right"]').click();
-    const after = await live();
-    assert.equal(Math.min(...after.map(([, c]) => c)), Math.min(...before.map(([, c]) => c)) + 1, 'one column to the right');
-    await ctx.close();
-  });
-
-  await test('dropping shows the block falling one row at a time, the buttons wait, and the move is sent at once', async () => {
-    const { page, ctx } = await open(table());
-    await startSampling(page, '.fb-well.mine');
-    await page.locator('[data-fb="drop"]').click();
-    assert.equal((await sent(page)).length, 1, 'the drop was sent without waiting for the animation');
-    await page.waitForTimeout(1100);
-    const rows = (await rowsSeen(page)).filter((r) => r >= 0);
-    const distinct = [...new Set(rows)];
-    assert.ok(distinct.length >= 12, `many different rows were shown (${distinct.length})`);
-    assert.deepEqual(distinct, [...distinct].sort((a, b) => a - b), 'only ever moving down');
-    assert.ok(distinct.every((r, i) => i === 0 || r - distinct[i - 1] === 1), 'no row skipped');
-    assert.equal(Math.max(...rows), E.H - 1, 'it reached the bottom');
-    assert.ok((await page.evaluate(() => window.__ctl)).includes(true), 'the Drop button was disabled while it fell');
-    assert.equal(await page.locator('[data-fb="drop"]').isDisabled(), false, 'and is back afterwards');
-    await ctx.close();
-  });
-
-  await test("another player's drop falls in their small well, the stack there only changes when it lands", async () => {
-    const { messages, after } = withBoDrop();
-    const { page, ctx } = await open(messages);
-    await startSampling(page, '.fb-well.s1');
-    const filled = () => page.locator('.fb-well.s1 .fb-cell.k-T:not(.live)').count();
-    assert.equal(await filled(), 0);
-    await page.evaluate((m) => window.__push(m), after);
-    await page.waitForTimeout(60);
-    assert.equal(await filled(), 0, 'still falling: nothing is locked yet');
-    await page.waitForTimeout(1000);
-    const rows = (await rowsSeen(page)).filter((r) => r >= 0);
-    assert.ok(new Set(rows).size >= 12, 'it was seen at many rows');
-    assert.equal(Math.max(...rows), E.H - 1);
-    assert.equal(await page.locator('.fb-well.s1 .fb-cell.live').count(), 0, 'nothing is moving afterwards');
-    assert.equal(await filled(), 4, 'the block is locked in the well');
-    await ctx.close();
-  });
-
-  await test('with reduced motion a block is not animated: it just lands', async () => {
-    const { messages, after } = withBoDrop();
-    const { page, ctx } = await open(messages);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await startSampling(page, '.fb-well.s1');
-    await page.evaluate((m) => window.__push(m), after);
-    await page.waitForTimeout(300);
-    assert.ok((await rowsSeen(page)).every((r) => r === -1), 'no moving block was ever drawn');
-    assert.equal(await page.locator('.fb-well.s1 .fb-cell.k-T').count(), 4);
+  // ---- another player's block: it falls in their small well and joins the stack only when it locks ----
+  await test("another player's block falls one row a second in their small well, and only joins the stack when it locks", async () => {
+    const c = clockTable();
+    // Bo (seat 1) drops nothing: their T is simply in hand at the top, falling on the server's clock
+    const { page, ctx } = await open(c.messages);
+    const bo = () => page.locator('.fb-well.s1 .fb-cell.live').evaluateAll((els) => Math.max(...els.map((e) => Math.floor(Array.from(e.parentNode.children).indexOf(e) / 10))));
+    const landed = () => page.locator('.fb-well.s1 .fb-cell.k-T:not(.live)').count();
+    assert.equal(await landed(), 0);
+    for (let k = 0; k < 18; k++) { c.advance(1000); await page.evaluate((m) => window.__push(m), c.state()); }
+    assert.equal(await bo(), E.H - 1, 'Bo’s block reached the bottom');
+    assert.equal(await landed(), 0, 'on the bottom but not yet locked: nothing joins the stack');
+    c.advance(1600); // the lock delay passes
+    await page.evaluate((m) => window.__push(m), c.state());
+    assert.equal(await landed(), 4, 'locked into Bo’s well');
+    assert.equal(await page.locator('.fb-well.s1 .fb-cell.live').count(), 4, 'and the next block is at the top, falling');
     await ctx.close();
   });
 

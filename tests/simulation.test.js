@@ -57,6 +57,7 @@ for (const entry of games.list()) {
       const players = names.slice(0, n).map((name, i) => ({ id: 'p' + i, name }));
       const rng = rngFor(seed * 7919 + n);
       const g = def.create(players, defaults(def), rng);
+      if (def.id === 'fallingblocks') g.syncBots(players.map((p) => p.id)); // every seat is a bot: its blocks are dropped on the table clock
       const ready = () => { for (const p of players) g.act(p.id, { type: 'ready' }); }; // some games open with a ready step
       if (g.awaiting().length === players.length && def.id === 'ludo') ready();
       let steps = 0;

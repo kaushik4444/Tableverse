@@ -27,7 +27,8 @@ module.exports = {
   rules: [
     'Two to four players, each with a 10 × 20 well. Everybody gets the same sequence of blocks, so it is down to play.',
     'Playing alone, there is no one to send garbage to. Your well is the whole game: it ends when a block cannot appear at the top, and your score is the rows you cleared.',
-    'Choose where the block goes: pick a rotation and a column, then Drop. The block falls down the well, row by row, and lands as far down as it can. Nobody waits for a turn, and everybody sees the other wells fall too.',
+    'The block in your hand falls one row each second. Move it left or right, turn it, and Drop it whenever you like. Nobody waits for a turn, and everybody sees the other wells fall too.',
+    'When the block touches the stack it has a moment to be moved, turned or dropped; then it locks in place, and the next block starts falling.',
     'A full row clears. Clearing two, three or four rows at once sends one, two or four garbage rows to each of the others.',
     'A block that cannot appear at the top of your well tops you out, and you are out. The last player still building wins.',
     'Bots drop their blocks one at a time, at the speed set by Bot speed. Their wells are shown, like everybody\'s.',
@@ -46,7 +47,10 @@ module.exports = {
       awaiting: () => engine.awaiting(g),
       botAction: (playerId) => engine.botAction(g, playerId),
       botDelayMs: (playerId) => engine.botDelayMs(g, playerId),
-      autoAction: () => null,
+      // the table's clock: blocks fall a row each second, and bots drop when their time comes (see engine tick)
+      autoAction: () => engine.autoAction(g),
+      autoDelayMs: () => engine.autoDelayMs(g),
+      syncBots: (ids) => engine.syncBots(g, ids),
       isOver: () => g.phase === 'gameOver',
       results: () => engine.results(g),
     };

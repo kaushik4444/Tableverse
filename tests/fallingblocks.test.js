@@ -66,9 +66,9 @@ test('invalid drops are refused: a bad column, a bad rotation, a piece that does
   assert.equal(g.count[0], 0, 'refused moves place nothing');
 });
 
-test('there is no turn: both players can drop at once, in any order', () => {
-  const g = withPieces(E.createGame(P(3), {}, rng()), ['T', 'T', 'T']);
-  assert.deepEqual(E.awaiting(g), ['p0', 'p1', 'p2']);
+test('there is no turn: both players can drop at once, in any order, and nobody is awaited', () => {
+  const g = withPieces(E.createGame(P(3), {}, rng(), () => 0), ['T', 'T', 'T']);
+  assert.deepEqual(E.awaiting(g), []);
   assert.equal(E.applyAction(g, 'p2', { type: 'drop', piece: 0, x: 3, rot: 0 }).ok, true);
   assert.equal(E.applyAction(g, 'p0', { type: 'drop', piece: 0, x: 3, rot: 0 }).ok, true);
 });
@@ -139,7 +139,6 @@ test('a piece that cannot appear at the top tops the player out; with three play
   // the next piece cannot fit at the spawn point, so player 0 is out
   assert.equal(g.out[0], true);
   assert.equal(g.phase, 'playing', 'two players are still building');
-  assert.deepEqual(E.awaiting(g), ['p1', 'p2']);
   assert.equal(E.applyAction(g, 'p0', { type: 'drop', piece: 0, x: 0, rot: 0 }).ok, false, 'an out player cannot play');
 });
 
@@ -149,7 +148,6 @@ test('the last player still building wins; once the game is over nothing else ca
   E.applyAction(g, 'p0', { type: 'drop', piece: 0, x: 0, rot: 0 });
   assert.equal(g.phase, 'gameOver');
   assert.equal(g.winner, 1);
-  assert.deepEqual(E.awaiting(g), []);
   assert.equal(E.applyAction(g, 'p1', { type: 'drop', piece: 0, x: 0, rot: 0 }).ok, false);
 });
 
@@ -162,21 +160,19 @@ test('the pieces are the same sequence for everybody (a shared seven-bag)', () =
   for (let b = 0; b < 2; b++) assert.equal(new Set(sequence.slice(b * 7, b * 7 + 7)).size, 7, 'each bag holds all seven kinds once');
 });
 
-test('bots play every game to a winner, and each bot move is one the engine accepts', () => {
+test('bots play every game to a winner on the table clock, and the engine accepts each of their moves', () => {
   for (const n of [2, 3, 4]) {
-    const g = game.create(P(n), { pace: 'quick' }, rng(n * 17));
+    let t = 0;
+    const g = E.createGame(P(n), { pace: 'quick' }, rng(n * 17), () => t);
+    E.syncBots(g, g.players.map((p) => p.id)); // every seat is a bot
     let steps = 0;
-    while (!g.isOver() && steps < 100000) {
-      for (const id of g.awaiting()) {
-        if (g.isOver()) break; // one move can end the game while others are still waiting
-        const action = g.botAction(id);
-        assert.ok(action, 'a bot always has a move while it is building');
-        assert.equal(g.act(id, action).ok, true, 'the bot move is accepted');
-      }
+    while (g.phase !== 'gameOver' && steps < 100000) {
+      t += 100;
+      assert.equal(E.applyAction(g, null, E.autoAction(g)).ok, true, 'the table clock is accepted');
       steps++;
     }
-    assert.equal(g.isOver(), true, `${n} bots finish`);
-    assert.equal(g.results().filter((r) => r.winner).length, 1, 'one winner');
+    assert.equal(g.phase, 'gameOver', `${n} bots finish`);
+    assert.equal(E.results(g).filter((r) => r.winner).length, 1, 'one winner');
   }
 });
 
@@ -220,8 +216,8 @@ test('a name that is also a piece letter changes only the name, not the shared p
 });
 
 test('looking at the table does not change what happens: views never draw from the shared random source', () => {
-  const quiet = E.createGame(P(2), {}, rng(21));
-  const looked = E.createGame(P(2), {}, rng(21));
+  const quiet = E.createGame(P(2), {}, rng(21), () => 0);
+  const looked = E.createGame(P(2), {}, rng(21), () => 0);
   for (let k = 0; k < 8; k++) { E.viewFor(looked, 'p0'); E.viewFor(looked, 'p1'); }
   for (let k = 0; k < 6; k++) {
     for (const g of [quiet, looked]) {
@@ -243,7 +239,6 @@ test('a drop that names an earlier piece is refused and places nothing', () => {
   assert.equal(E.applyAction(g, 'p0', { type: 'drop', piece: 1, x: 0, rot: 0 }).ok, true, 'the block in hand can be dropped');
 });
 
-console.log(`\n${passed} Falling Blocks tests passed`);
 
 test('the profile best is the most rows cleared alone; a versus game does not count', () => {
   const { bestOf, bestLabel } = game.stats;
@@ -265,3 +260,63 @@ test('alone, the well ends when it tops out: no winner, and the rows cleared are
   assert.equal(g.winner, null, 'nobody is left to win a solo game');
   assert.deepEqual(E.results(g), [{ score: g.lines[0], winner: false, draw: false }]);
 });
+
+// Gravity: a block in hand falls a row each second on the table's clock, and can be moved, turned and dropped as it falls.
+// Once it touches the stack it has LOCK_MS to be moved or turned before it locks; then the next block starts at the top.
+function clocked(kinds) {
+  let t = 0;
+  const g = withPieces(E.createGame(P(2), {}, rng(31), () => t), kinds);
+  const tick = (ms) => { t += ms; E.applyAction(g, null, { type: 'tick' }); };
+  return { g, tick, at: () => t };
+}
+
+test('a block in hand falls one row each second, and nothing moves between seconds', () => {
+  const { g, tick } = clocked(['O', 'O']);
+  assert.equal(E.viewFor(g, 'p0').players[0].piece.y, 0);
+  tick(999);
+  assert.equal(E.viewFor(g, 'p0').players[0].piece.y, 0, 'not yet a second');
+  tick(1);
+  assert.equal(E.viewFor(g, 'p0').players[0].piece.y, 1, 'one row after a second');
+  tick(1000);
+  assert.equal(E.viewFor(g, 'p0').players[0].piece.y, 2, 'and one more row each second');
+});
+
+test('a move left or right is one column, and a turn changes the rotation while the block keeps falling', () => {
+  const { g, tick } = clocked(['T', 'T']);
+  assert.equal(E.applyAction(g, 'p0', { type: 'left', piece: 0 }).ok, true);
+  assert.equal(E.viewFor(g, 'p0').players[0].piece.x, E.SPAWN_X - 1);
+  assert.equal(E.applyAction(g, 'p0', { type: 'rotate', piece: 0 }).ok, true);
+  assert.equal(E.viewFor(g, 'p0').players[0].piece.rot, 1);
+  tick(1000);
+  assert.equal(E.viewFor(g, 'p0').players[0].piece.y, 1, 'it keeps falling after the move and the turn');
+  assert.equal(E.applyAction(g, 'p0', { type: 'right', piece: 0 }).ok, true);
+  assert.equal(E.viewFor(g, 'p0').players[0].piece.x, E.SPAWN_X);
+});
+
+test('a block that touches the stack locks LOCK_MS later; a move in that time keeps it in play, and then it locks where it is', () => {
+  const { g, tick, at } = clocked(['O', 'O']);
+  // the well is empty: the O reaches the bottom row after 18 falls, and rests there from t = 18 s
+  for (let k = 0; k < E.H - 2; k++) tick(E.FALL_MS);
+  assert.equal(at(), 18000);
+  assert.equal(E.viewFor(g, 'p0').players[0].piece.y, E.H - 2, 'the O is on the bottom');
+  assert.equal(g.count[0], 0, 'it has not locked yet');
+  tick(1000); // 19 s: inside the lock delay, which ends at 18 s + LOCK_MS = 19.5 s
+  assert.equal(g.count[0], 0, 'still inside the lock delay');
+  assert.equal(E.applyAction(g, 'p0', { type: 'left', piece: 0 }).ok, true, 'it can still be moved while it rests on the stack');
+  tick(400); // 19.4 s
+  assert.equal(g.count[0], 0, 'the move did not restart the delay');
+  tick(200); // 19.6 s: past the delay
+  assert.equal(g.count[0], 1, 'it locks once the delay is over');
+  assert.equal(cellsOf(g, 0, E.H - 1, 2), 'O', 'where it rested, one column left');
+  assert.equal(E.viewFor(g, 'p0').players[0].piece.y, 0, 'the next block is at the top and falling');
+});
+
+test('a block dropped during the fall lands at once, on the row it reaches', () => {
+  const { g, tick } = clocked(['I', 'O']);
+  tick(3000); // three rows down
+  assert.equal(E.applyAction(g, 'p0', { type: 'drop', piece: 0, x: 3, rot: 0 }).ok, true);
+  assert.equal(cellsOf(g, 0, E.H - 1, 3), 'I');
+  assert.equal(g.count[0], 1);
+});
+
+console.log(`\n${passed} Falling Blocks tests passed`);
