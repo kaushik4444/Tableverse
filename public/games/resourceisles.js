@@ -448,7 +448,7 @@
     const focusBk = active && root.contains(active) && active.closest && active.closest('[data-bk]') ? active.closest('[data-bk]').dataset.bk : null;
     const focusKey = active && root.contains(active) && active.getAttribute ? (active.getAttribute('data-ra') || active.getAttribute('data-mode') || active.getAttribute('data-tr') || active.getAttribute('data-dc') || active.getAttribute('data-of') || active.getAttribute('data-pk') || null) : null;
     root.innerHTML = `<div class="wz ri" data-game="resourceisles">
-      <div class="wz-top"><div class="wz-round"><b>Resource Isles</b><span class="label"> · first to ${v.target} · card limit ${v.handLimit}</span></div>
+      <div class="wz-top"><div class="wz-round"><b>Resource Isles</b><span class="label"> · first to ${v.target} · limit ${v.handLimit}</span></div>
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-ri="rules">Rules</button>', 'ri')}</div>
       ${seatsHTML(v)}
       <div class="wz-status ${v.myTurn ? 'mine' : ''}"><span>${guidance(v)}</span></div>
