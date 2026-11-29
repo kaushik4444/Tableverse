@@ -1,11 +1,11 @@
 /* Sea Battle. Placing: the fleet starts placed at random. Tap a ship to select it, then tap a square or drag it to move it;
- * Rotate turns the selected ship, Random places the fleet again, Ready when all five are on the sea. Then two boards: Attack shows the other player's sea and your shots; My fleet shows your ships (drawn as hulls)
- * and their shots. On a phone you switch between them; on a wide screen both show. Tap a square to fire: a bomb falls on it,
+ * Rotate turns the selected ship, Random places the fleet again, Ready when all five are on the sea. Then two boards: Attack shows the other player's sea and your shots, with every ship you have sunk drawn whole as a wreck;
+ * a small My fleet sea (your ships as hulls, and their shots) stays in view below it, or beside it on a wide screen, so nothing is switched. Tap a square to fire: a bomb falls on it,
  * a hit bursts and a miss shows an X. Drag a placed ship to move it. Watchers see both seas' shots. Styles in seabattle.css. */
 (() => {
   'use strict';
   const { esc } = window.CardTable;
-  const ui = { root: null, ctx: null, v: null, seq: null, tab: 'attack', table: null, pick: null, vert: false, drag: null, fx: undefined, freshNow: null };
+  const ui = { root: null, ctx: null, v: null, seq: null, table: null, pick: null, vert: false, drag: null, fx: undefined, freshNow: null };
   const SEAT_NAMES = ['Blue', 'Red'];
   const LETTERS = 'ABCDEFGHIJ';
   const square = (k, n) => `${LETTERS[k % n]}${Math.floor(k / n) + 1}`;
@@ -68,17 +68,28 @@
   /** A sea with the shots fired at it. For a player's attack board the open squares are buttons on their turn. */
   function seaHTML(v, target, { interactive, title }) {
     const sea = v.shots[target];
+    const wrecks = (v.wrecks && v.wrecks[target]) || [];
+    const wrecked = new Set();
+    wrecks.forEach((s) => s.cells.forEach((k) => wrecked.add(k)));
     const cells = [];
     for (let k = 0; k < v.N * v.N; k++) {
       const st = sea[k];
-      const label = `${square(k, v.N)}, ${st || 'not fired at'}`;
+      const label = `${square(k, v.N)}, ${st || 'not fired at'}${wrecked.has(k) ? `, part of the sunk ${NAMES[wrecks.find((s) => s.cells.includes(k)).slot]}` : ''}`;
+      // every square is placed on its own grid track, so a sunk ship's hull can be laid over the squares it covers
+      const at = `style="grid-row:${Math.floor(k / v.N) + 1};grid-column:${(k % v.N) + 1}"`;
       if (st || !interactive) {
-        cells.push(`<span class="sb-cell ${st || 'open'}${freshCls(v, target, k)}" role="img" aria-label="${label}"></span>`);
+        cells.push(`<span class="sb-cell ${st || 'open'}${wrecked.has(k) ? ' wrecked' : ''}${freshCls(v, target, k)}" ${at} role="img" aria-label="${label}"></span>`);
       } else {
-        cells.push(`<button type="button" class="sb-cell open" data-sb="sq" data-k="${k}" aria-label="${label}" ${v.myTurn ? '' : 'disabled'}></button>`);
+        cells.push(`<button type="button" class="sb-cell open" ${at} data-sb="sq" data-k="${k}" aria-label="${label}" ${v.myTurn ? '' : 'disabled'}></button>`);
       }
     }
-    return `<div class="sb-board attack" role="group" aria-label="${title}"><div class="sb-grid" style="--n:${v.N}">${cells.join('')}</div></div>`;
+    // a sunk ship is shown whole, wrecked: its hull under the burst marks
+    const hulls = wrecks.map((s) => {
+      const first = s.cells[0], len = v.lengths[s.slot], wide = v.widths[s.slot];
+      return hullHTML({ name: NAMES[s.slot], len, wide, vertical: !!s.vertical, pos: placementPos(Math.floor(first / v.N) + 1, (first % v.N) + 1, len, wide, !!s.vertical), cls: ' sunk wreck' });
+    }).join('');
+    return `<div class="sb-board attack" role="group" aria-label="${title}"><div class="sb-grid" style="--n:${v.N}">${cells.join('')}${hulls}</div>${interactive ? `
+      <span class="sb-cap"><b>Their sea</b> · you have sunk ${v.players[v.me].sunk}</span>` : ''}</div>`;
   }
 
   /**
@@ -138,7 +149,9 @@
     const N = v.N;
     const cells = v.fleet.map((st, k) => `<span class="sb-cell ${st || 'water'}${freshCls(v, v.me, k)}" style="grid-row:${Math.floor(k / N) + 1};grid-column:${(k % N) + 1}" role="img" aria-label="${square(k, N)}, ${st || 'water'}"></span>`).join('');
     const hulls = v.ships ? hullsHTML(v, v.ships) : '';
-    return `<div class="sb-board mine" role="group" aria-label="Your fleet"><div class="sb-grid" style="--n:${N}">${cells}${hulls}</div></div>`;
+    const left = v.players[v.me].left;
+    return `<div class="sb-board mine" role="group" aria-label="Your fleet"><div class="sb-grid" style="--n:${N}">${cells}${hulls}</div>
+      <span class="sb-cap"><b>Your fleet</b> · ${left} ${left === 1 ? 'ship' : 'ships'} afloat</span></div>`;
   }
 
   /** While placing: my sea, every square a button; the placed ships as hulls; the picked ship is shown dashed. */
@@ -187,12 +200,6 @@
     return seaHTML(v, 1 - v.me, { interactive: true, title: 'Their sea: your shots' }) + fleetHTML(v);
   }
 
-  function tabsHTML() {
-    return `<div class="sb-tabs" role="tablist">
-      <button type="button" role="tab" class="btn ghost small ${ui.tab === 'attack' ? 'on' : ''}" data-sb="tab-attack" aria-selected="${ui.tab === 'attack'}">Attack</button>
-      <button type="button" role="tab" class="btn ghost small ${ui.tab === 'mine' ? 'on' : ''}" data-sb="tab-mine" aria-selected="${ui.tab === 'mine'}">My fleet</button></div>`;
-  }
-
   function overlayHTML(v) {
     if (v.phase !== 'gameOver') return '';
     const title = v.me < 0 ? `${esc(v.players[v.winner].name)} wins` : v.winner === v.me ? 'You won! 🎉' : `${esc(v.players[v.winner].name)} wins`;
@@ -219,9 +226,9 @@
     // a new server view replaces the working copy of the setup; local redraws keep it
     if (ui.setupFrom !== v) { ui.setupFrom = v; ui.setup = null; }
     // a selection belongs to one table, one turn, and a square that is still open
-    // the selection, the phone tab and the placement belong to one table: a new table starts clean
+    // the selection and the placement belong to one table: a new table starts clean
     const tableKey = ctx && ctx.room ? ctx.room.code : '';
-    if (ui.table !== tableKey) { ui.tab = 'attack'; ui.pick = null; ui.vert = false; ui.drag = null; ui.table = tableKey; }
+    if (ui.table !== tableKey) { ui.pick = null; ui.vert = false; ui.drag = null; ui.table = tableKey; }
     // a shot animates once: the first render that sees its event; the first render of a table does not replay the last shot
     const ev = v.event && v.event.seq !== undefined ? v.event : null;
     if (ui.fx === undefined) ui.fx = ev ? ev.seq : -1;
@@ -233,11 +240,10 @@
     const active = root.ownerDocument.activeElement;
     const focus = root.contains(active) && active.dataset.sb ? { sb: active.dataset.sb, k: active.dataset.k, slot: active.dataset.slot } : null;
     const placing = v.phase === 'placing';
-    root.innerHTML = `<div class="wz sb" data-game="seabattle" data-placing="${placing ? 1 : 0}" data-tab="${v.me < 0 ? 'both' : placing ? 'mine' : ui.tab}">
+    root.innerHTML = `<div class="wz sb" data-game="seabattle" data-placing="${placing ? 1 : 0}">
       <div class="wz-top"><div class="wz-round"><b>Sea Battle</b><span class="label"> · 10 × 10 seas</span></div>
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-sb-act="rules">Rules</button>', 'sb')}</div>
       ${seatsHTML(v)}
-      ${v.me >= 0 && !placing ? tabsHTML() : ''}
       <div class="sb-boards">${boardsHTML(v)}</div>
       ${v.me >= 0 && placing ? placeControlsHTML(v) : ''}
       <div class="wz-status ${v.myTurn || (placing && v.me >= 0 && !v.players[v.me].ready) ? 'mine' : ''}"><span>${guidance(v)}</span></div>
@@ -346,8 +352,6 @@
       return;
     }
     switch (el.dataset.sb) {
-      case 'tab-attack': ui.tab = 'attack'; break;
-      case 'tab-mine': ui.tab = 'mine'; break;
       case 'sq': {
         const k = Number(el.dataset.k);
         if (v && v.myTurn && !v.shots[1 - v.me][k]) ctx.act({ type: 'fire', r: Math.floor(k / v.N), c: k % v.N });

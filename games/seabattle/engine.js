@@ -281,6 +281,8 @@ function viewFor(g, playerId) {
       ready: g.ready[i],
     })),
     shots: g.shots.map((sea) => sea.slice()),   // shots[i]: fired at player i's sea
+    // wrecks[i]: player i's sunk ships, shown whole to everybody (every square of them has been shot at, so nothing new is given away)
+    wrecks: g.fleets.map((f) => (f ? f.map((s, slot) => ({ slot, cells: s.cells.slice(), vertical: !!s.vertical, wide: s.wide, sunk: s.hits === s.cells.length })).filter((s) => s.sunk).map(({ slot, cells, vertical, wide }) => ({ slot, cells, vertical, wide })) : [])),
     fleet,                                       // my sea, with my ships and the shots I have taken
     ships,                                       // my ships as cell lists (null while placing: see placed)
     placed,                                      // while placing: which of my five ships are on the sea
