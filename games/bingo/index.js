@@ -27,7 +27,7 @@ module.exports = {
   ],
   rules: [
     'Two to eight players. Each card has 25 squares in five columns: B 1–15, I 16–30, N 31–45, G 46–60 and O 61–75. The middle square is free.',
-    'Numbers are called one at a time in a random order: a ball rolls across the table for each one. Keep track yourself and tap a number on your card to mark it once it has been called. The card does not show which numbers were called, and a number that has not been called is refused. The board below lists everything called so far.',
+    'Numbers are called one at a time in a random order: a ball rolls across the table for each one. Keep track yourself and tap a number on your card to mark it once it has been called. Neither your card nor the table lists the numbers called so far, and a number that has not been called is refused.',
     'Shout Bingo with the button as soon as your card has a full line across, down or diagonally. With the Full card pattern you need every square.',
     'The first valid Bingo wins and ends the game. A Bingo that is not complete is refused, so check your card first.',
     'Bots mark their cards and call Bingo as soon as they can. With Mark for me on, your called numbers are marked for you, but you still have to call Bingo yourself.',
