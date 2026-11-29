@@ -13,7 +13,7 @@ async function until(fn, label, ms = 12000) { const t0 = Date.now(); for (;;) { 
 
 const def = games.get('wizard');
 const members = [{ id: 'a', name: 'Ann' }, { id: 'b', name: 'Bo' }].map((m) => ({ ...m, bot: false, avatar: '🧙', connected: true, ping: null, username: null }));
-const lobbyRoom = { code: 'ABCDEF', gameId: 'wizard', hostId: 'a', status: 'lobby', options: {}, visibility: 'public', seats: 4, min: def.seats.min, max: def.seats.max, seatLabels: null, deadline: null, now: Date.now(), spectators: [], members };
+const lobbyRoom = { code: 'ABCDEF', gameId: 'wizard', hostId: 'a', status: 'lobby', voiceTable: true, options: {}, visibility: 'public', seats: 4, min: def.seats.min, max: def.seats.max, seatLabels: null, deadline: null, now: Date.now(), spectators: [], members };
 const msgsFor = (id) => [welcome({ id, name: id === 'a' ? 'Ann' : 'Bo', games: games.list(), ice: [], voiceEnabled: true }),{ t: 'state', room: lobbyRoom, view: null }];
 
 (async () => {
@@ -76,7 +76,7 @@ const msgsFor = (id) => [welcome({ id, name: id === 'a' ? 'Ann' : 'Bo', games: g
 
   await test('every game has the buttons in its toolbar, right after the reactions, before the menu', async () => {
     for (const id of ['wizard', 'gofish', 'ludo', 'snakesladders']) {
-      const msgs = tableMessages(id, [{ name: 'Ann' }, { name: 'Bo' }, { name: 'Cy' }, { name: 'Di' }]).map((m) => (m.t === 'welcome' ? { ...m, voiceEnabled: true } : m));
+      const msgs = tableMessages(id, [{ name: 'Ann' }, { name: 'Bo' }, { name: 'Cy' }, { name: 'Di' }], { roomExtra: { voiceTable: true } }).map((m) => (m.t === 'welcome' ? { ...m, voiceEnabled: true } : m));
       const { page, ctx } = await scriptedPage(browser, { messages: msgs, viewport: { width: 360, height: 640 } });
       await page.goto(url + '/');
       await page.waitForSelector('.wz-top .row, .ludo-tools');
