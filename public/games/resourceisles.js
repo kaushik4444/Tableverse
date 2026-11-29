@@ -425,6 +425,46 @@
     return e;
   }
 
+  const DEV_WORD = { knight: 'a knight', road: 'road building', plenty: 'year of plenty', monopoly: 'monopoly' };
+  const PIECE_WORD = { settlement: 'a settlement', road: 'a road', city: 'a city' };
+  const feedState = new Map(); // room code -> { seq, epoch }: where the shared feed has got to for each table
+  /** Each event joins the shared feed in words ("Bo rolled 8"), and the ones worth stopping for are held in the middle of the screen
+   *  (a 7, a theft, a city, the win). The first look at a table only records where it is, so a reconnect replays nothing. */
+  function feedSync(v, ctx) {
+    const key = ctx && ctx.room ? ctx.room.code : null;
+    const e = v.event;
+    if (!key || !window.GameFeed || !e) return;
+    const st = feedState.get(key);
+    if (!st) { feedState.set(key, { seq: e.seq, epoch: 0 }); return; }
+    if (e.seq < st.seq) { st.epoch += 1; st.seq = e.seq; return; } // a new game in the same room
+    if (e.seq === st.seq) return;
+    st.seq = e.seq;
+    const nm = (i) => (i === v.me ? 'You' : v.players[i] ? esc(v.players[i].name) : 'Someone');
+    const who = nm(e.seat);
+    let text = '', tone = 'play', spot = null;
+    if (e.type === 'roll') {
+      text = `${who} rolled ${e.sum}`;
+      if (e.sum === 7) { tone = 'take'; spot = ['🦹', `${text}: the robber moves`]; }
+    } else if (e.type === 'build') {
+      text = `${who} built ${PIECE_WORD[e.piece] || 'something'}`;
+      if (e.piece === 'city') { tone = 'lay'; spot = ['🏙️', text]; }
+    } else if (e.type === 'robber') {
+      text = e.victim === null || e.victim === undefined ? `${who} moved the robber` : `${who} moved the robber and took a card from ${nm(e.victim)}`;
+      tone = 'take';
+    } else if (e.type === 'trade') {
+      text = e.from !== undefined && e.from !== null ? `${who} traded with ${nm(e.from)}` : `${who} traded with the bank`;
+    } else if (e.type === 'dev') {
+      text = e.card ? `${who} played ${DEV_WORD[e.card] || 'a development card'}` : `${who} bought a development card`;
+    } else if (e.type === 'over') {
+      const w = v.winner;
+      text = w === null || w === undefined ? 'The game ended with no winner' : `${nm(w)} won the island`;
+      tone = 'win'; spot = ['🏆', text];
+    }
+    if (!text) return;
+    window.GameFeed.add(key, [{ id: `ri-${key}-${st.epoch}-${e.seq}`, tone, html: text }]);
+    if (spot) window.GameFeed.spotlight({ card: `<span class="ri-spot">${spot[0]}</span>`, caption: spot[1], tone, ms: 1600 });
+  }
+
   function render(root, v, ctx) {
     const room = ctx && ctx.room && ctx.room.code;
     // another room, or a new game in this one (the event counter starts over): forget picks and notices from the last game
@@ -434,6 +474,7 @@
     ui.room = room || ui.room;
     ui.root = root; ui.ctx = ctx; ui.v = v;
     const fresh = react(v);
+    feedSync(v, ctx);
     // the dice tumble, and the lands that paid out glow, once per roll (a re-render for a tap must not replay it)
     const rolled = fresh && fresh.type === 'roll' ? fresh : null;
     if (rolled) ui.rollSeq = rolled.seq;

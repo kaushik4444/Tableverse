@@ -71,6 +71,17 @@ function table(setup = () => {}, { viewer = 'me', seed = 21 } = {}) {
     await ctx.close();
   });
 
+  await test('a 7 on the dice is held in the middle of the screen, and a reconnect plays nothing', async () => {
+    const msgs = table((g) => { g.event = { seq: 1, type: 'start', seat: null }; });
+    const { page, ctx } = await open(msgs);
+    assert.equal(await page.locator('.gf-spot').count(), 0, 'the first look shows no spotlight');
+    const next = JSON.parse(JSON.stringify(msgs[1]));
+    next.view.event = { seq: 2, type: 'roll', seat: 1, dice: [3, 4], sum: 7 };
+    await page.evaluate((m) => window.__push(m), next);
+    assert.match(await page.textContent('.gf-spot'), /Bo rolled 7: the robber moves/);
+    await ctx.close();
+  });
+
   await browser.close();
   server.close();
   console.log(`\n${passed} Resource Isles UI tests passed${failed ? `, ${failed} FAILED` : ''}`);

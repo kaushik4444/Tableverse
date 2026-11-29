@@ -172,3 +172,6 @@
 .ri .ri-devcard.k-road { background: linear-gradient(#cfe9d6, #7fb992); color: #12301c; }
 .ri .ri-devcard.k-plenty { background: linear-gradient(#f9e0c1, #e0a470); color: #3a200c; }
 .ri .ri-devcard.k-monopoly { background: linear-gradient(#e7d1f2, #b08bc9); color: #2c1239; }
+
+/* the big symbol the shared spotlight holds in the middle for a 7, a city or the win */
+.ri-spot { font-size: 44px; line-height: 1; }
