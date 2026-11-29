@@ -80,6 +80,19 @@ test('a quote of a blocked author is reduced to a placeholder; other messages ar
       assert.equal(ann.chat.length, 0);
     });
 
+    await test('sending a chat message does not reset the typing limit: typing straight after chatting is still dropped', async () => {
+      await sleep(1600); // clear the window left by the tests above
+      const before = ann.typing.length;
+      host.send({ t: 'typing' });
+      await until(() => ann.typing.length === before + 1, 'typing seen');
+      await sleep(600);
+      host.send({ t: 'chat', text: 'hello' });
+      await sleep(50);
+      host.send({ t: 'typing' });
+      await sleep(100);
+      assert.equal(ann.typing.length, before + 1, 'the second typing notice is inside the 1,500 ms limit');
+    });
+
     await test('typing from someone not at a table is ignored', async () => {
       out.send({ t: 'typing' });
       await sleep(120);

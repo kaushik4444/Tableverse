@@ -449,6 +449,11 @@ function start(opts = {}) {
       for (const c of room.chat || []) {
         if (c.id === playerId) { c.name = DELETED_NAME; c.avatar = '🧙'; }
         if (typeof c.text === 'string') c.text = scrubText(c.text, nameList, DELETED_NAME);
+        // a reply keeps its own copy of the quoted message: anonymise that copy too
+        if (c.reply && typeof c.reply === 'object') {
+          if (c.reply.id === playerId) { c.reply.id = null; c.reply.name = DELETED_NAME; }
+          if (typeof c.reply.text === 'string') c.reply.text = scrubText(c.reply.text, nameList, DELETED_NAME);
+        }
       }
       const seated = [...new Set([...room.members, ...room.spectators, ...(room.seated || [])])].filter((m) => m.id === playerId);
       if (!seated.length && (!p || p.room !== room.code)) continue;
@@ -1750,7 +1755,6 @@ function start(opts = {}) {
           reply = { mid: orig.mid, id: orig.id, name: orig.name, text: orig.text.slice(0, 80) };
         }
       }
-      p.typingAt = 0;
       // mid identifies the message for reports; the server keeps the text, so a report cannot carry different content
       pushChat(room, { mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, text, spec: isSpec(room, p.id), ...(reply ? { reply } : {}) });
     },
