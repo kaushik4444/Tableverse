@@ -142,9 +142,13 @@
     const focused = root.contains(active) ? (active.dataset.fb ? `[data-fb="${active.dataset.fb}"]` : active.dataset.fbAct ? `[data-fb-act="${active.dataset.fbAct}"]` : null) : null;
     // a new piece for me: reset the column and turn
     const count = v.me >= 0 ? v.players[v.me].pieces : -1;
-    // a kept landed block gives way as soon as the server's board differs from the one the drop was computed on
+    // the server's board differs from the one my drop was computed on: garbage arrived. If my piece count did not move, the drop was
+    // rejected, so the falling or kept block gives way now. An accepted drop (count moved) keeps its fall and the normal removal path.
     const kept = v.me >= 0 && ui.falls[v.me];
-    if (kept && kept.mine && kept.done && !sameBoard(v.boards[v.me], kept.hold)) delete ui.falls[v.me];
+    if (kept && kept.mine && !sameBoard(v.boards[v.me], kept.hold)) {
+      if (count === kept.piecesAt) stopFall(v.me, false);
+      else if (kept.done) delete ui.falls[v.me];
+    }
     if (count !== ui.piece) {
       ui.piece = count; ui.x = v.spawnX; ui.rot = 0;
       // a new piece for me means the server has taken the drop: the landed block we kept on screen gives way to the real board
