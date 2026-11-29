@@ -3597,7 +3597,8 @@
       game: gameMeta(S.room.gameId),
       isHost: S.room.hostId === S.id,
       activityLog: () => { if (!S.room || S.room.gameId !== 'gofish') openActivityLog(); },
-      act: (action) => send({ t: 'act', action }),
+      // a seat that has not pressed Ready sends no game action (the same seats the gate-locked page guard blocks)
+      act: (action) => { const g = gateInfo(); if (!(g && g.seated && !g.youReady)) send({ t: 'act', action }); },
       ready: () => send({ t: 'ready' }), // this seat is ready for the next round (or the first)
       leave: () => requestLeave(),
       rematch: () => send({ t: 'rematch' }),
