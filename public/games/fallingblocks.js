@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const { esc } = window.CardTable;
-  const ui = { root: null, ctx: null, v: null, seq: null, overShown: false };
+  const ui = { root: null, ctx: null, v: null, seq: null, overShown: false, gated: false }; // gated: the table waits for everybody to press Ready
   const COLOURS = ['Blue', 'Red', 'Green', 'Gold'];
 
   /** Whether the block fits with its top-left at (x, y) in a board (same rules as the server). */
@@ -29,7 +29,7 @@
   /** The cells of the landing preview for your block (empty when it cannot be dropped from where it is). */
   function ghostOf(v) {
     const p = mine(v);
-    if (!p) return new Set();
+    if (!p || ui.gated) return new Set();
     const cells = v.shapes[p.kind][p.rot];
     const y = landingFrom(v.boards[v.me], cells, p.x, p.y, v);
     if (y < 0) return new Set();
@@ -44,6 +44,7 @@
     }
     if (v.me < 0) return 'Watching the game';
     if (v.players[v.me].out) return 'You are out. Watch the others finish';
+    if (ui.gated) return 'Press Ready to start. Nothing moves until everybody is ready';
     return 'Move, turn and drop: nobody waits for anybody';
   }
 
@@ -56,7 +57,7 @@
   /** The cells of the block falling in well i, as the server has them: {cell: kind}. */
   function liveOf(v, i) {
     const p = v.players[i].piece;
-    if (!p) return new Map();
+    if (!p || ui.gated) return new Map(); // nothing is shown moving until everybody has pressed Ready
     return new Map(v.shapes[p.kind][p.rot].map(([r, c]) => [(p.y + r) * v.W + p.x + c, p.kind]));
   }
 
@@ -78,7 +79,7 @@
   }
 
   function controlsHTML(v) {
-    const playing = Boolean(mine(v)) && v.myTurn && v.phase === 'playing';
+    const playing = Boolean(mine(v)) && v.myTurn && v.phase === 'playing' && !ui.gated;
     const dis = (ok) => (ok ? '' : 'disabled');
     return `<div class="fb-controls" role="group" aria-label="Move the block">
       <button type="button" class="btn ghost" data-fb="left" aria-label="Move left" ${dis(playing)}>◀</button>
@@ -125,7 +126,7 @@
   function render(root, v, ctx) {
     const active = root.ownerDocument.activeElement;
     const focused = root.contains(active) ? (active.dataset.fb ? `[data-fb="${active.dataset.fb}"]` : active.dataset.fbAct ? `[data-fb-act="${active.dataset.fbAct}"]` : null) : null;
-    ui.root = root; ui.ctx = ctx; ui.v = v; react(v);
+    ui.root = root; ui.ctx = ctx; ui.v = v; ui.gated = Boolean(ctx && ctx.gate); react(v);
     const ghost = v.me >= 0 && mine(v) ? ghostOf(v) : new Set();
     const others = v.players.map((_, i) => i).filter((i) => i !== v.me);
     root.innerHTML = `<div class="wz fb" data-game="fallingblocks">
@@ -151,7 +152,7 @@
   function onClick(e) {
     const el = e.target.closest('[data-fb], [data-fb-act]');
     const ctx = ui.ctx, v = ui.v;
-    if (!el || !ctx || el.disabled) return;
+    if (!el || !ctx || el.disabled || ui.gated) return;
     if (el.dataset.fbAct) {
       if (el.dataset.fbAct === 'again') ctx.rematch();
       else if (el.dataset.fbAct === 'leave') ctx.leave();

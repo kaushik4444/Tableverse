@@ -19,9 +19,9 @@ module.exports = {
   options: [
     // no TIME_LIMIT_OPTION: everybody builds at once, so nobody waits for a turn. Bots are timed by Bot speed.
     { key: 'pace', type: 'select', label: 'Bot speed', default: 'slow', choices: [
-      { value: 'slow', label: 'Slow', desc: 'Bots drop a piece about every four seconds.' },
-      { value: 'normal', label: 'Normal', desc: 'Bots drop a piece about every three seconds.' },
-      { value: 'quick', label: 'Quick', desc: 'Bots drop a piece about every two seconds.' },
+      { value: 'slow', label: 'Slow', desc: 'Bots take a step about every 0.6 seconds. Falling is the same for everybody.' },
+      { value: 'normal', label: 'Normal', desc: 'Bots take a step about every 0.35 seconds.' },
+      { value: 'quick', label: 'Quick', desc: 'Bots take a step about every 0.18 seconds.' },
     ] },
   ],
   rules: [
@@ -31,7 +31,7 @@ module.exports = {
     'When the block touches the stack it has a moment to be moved, turned or dropped; then it locks in place, and the next block starts falling.',
     'A full row clears. Clearing two, three or four rows at once sends one, two or four garbage rows to each of the others.',
     'A block that cannot appear at the top of your well tops you out, and you are out. The last player still building wins.',
-    'Bots drop their blocks one at a time, at the speed set by Bot speed. Their wells are shown, like everybody\'s.',
+    'Bots play by the same rules: their blocks fall a row each second and lock like everybody\'s. Bot speed sets how quickly they move a block across.',
   ],
 
   create(players, options, rng) {

@@ -32,6 +32,7 @@ function clockTable(setup = () => {}, { viewer = 'me', pieces = ['T', 'O', 'L', 
   g.pieces = pieces.slice();
   E.syncBots(g, ['p2']);
   setup(g);
+  E.applyAction(g, null, { type: 'tick' }); // the clock starts at 0 (the table is ready)
   const room = { code: 'ABCDEF', gameId: 'fallingblocks', hostId: 'me', status: 'playing', options: { pace: 'slow' }, visibility: 'public', seats: players.length, min: 2, max: 8, seatLabels: null, deadline: null, now: Date.now(), spectators: [],
     members: players.map((p) => ({ id: p.id, name: p.name, bot: !!p.bot, avatar: '🧙', connected: true, ping: null, username: null })) };
   const state = () => ({ t: 'state', room: { ...room, now: t }, view: E.viewFor(g, viewer) });
@@ -194,6 +195,18 @@ function clockTable(setup = () => {}, { viewer = 'me', pieces = ['T', 'O', 'L', 
     await page.evaluate((m) => window.__push(m), c.state());
     assert.equal(await landed(), 4, 'locked into Bo’s well');
     assert.equal(await page.locator('.fb-well.s1 .fb-cell.live').count(), 4, 'and the next block is at the top, falling');
+    await ctx.close();
+  });
+
+  // The Ready gate: until everybody has pressed Ready, nothing is shown moving and no control is active
+  await test('before everybody presses Ready, no block is shown moving and no control is active', async () => {
+    const c = clockTable();
+    c.messages[1].room.gate = { ready: [], waiting: ['me', 'p1'] };
+    const { page, ctx } = await open(c.messages);
+    assert.equal(await page.locator('.fb-cell.live').count(), 0, 'no block is shown moving');
+    assert.equal(await page.locator('.fb-cell.ghost').count(), 0, 'no landing preview');
+    for (const id of ['left', 'rotate', 'right', 'drop']) assert.equal(await page.locator(`[data-fb="${id}"]`).isDisabled(), true, `${id} is not active`);
+    assert.match(await page.locator('.wz-status').innerText(), /Press Ready/);
     await ctx.close();
   });
 

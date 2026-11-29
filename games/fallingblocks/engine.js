@@ -22,11 +22,11 @@ const H = 20;
 const SPAWN_X = 3;
 const KINDS = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
 const GARBAGE = { 2: 1, 3: 2, 4: 4 };       // rows cleared at once -> garbage rows sent to each other player
-// the time between a bot's drops: long enough to follow every well, so a person can read the table
-const PACE_MS = { slow: 4000, normal: 3000, quick: 2000 };
+// the time between a bot's moves (one step a turn, a column, or a rotation): slow enough to follow every well
+const PACE_MS = { slow: 600, normal: 350, quick: 180 };
 const MAX_PLAYERS = 4;
 const FALL_MS = 1000;   // a falling block drops one row this often
-const LOCK_MS = 1500;   // once a block touches the stack, it has this long to be moved, turned or dropped before it locks
+const LOCK_MS = 1000;   // once a block touches the stack, it has this long to be moved, turned or dropped before it locks
 
 const BASE = {
   I: [[0, 0], [0, 1], [0, 2], [0, 3]],
@@ -122,6 +122,7 @@ function createGame(players, options = {}, rng = Math.random, now = Date.now) {
     skill: players.map(() => 0.85 + rng() * 0.3),   // some bots are a little quicker than others
     due: players.map(() => 0),                      // when each bot's next drop is due
     cur: players.map(() => null),                   // the block in hand per seat: { x, rot, y, fallAt, lockAt } (its kind is the next in the sequence)
+    target: players.map(() => null),                // a bot's chosen drop for its block in hand: { piece, x, rot }
     bots: new Set(),                                // the seats the table plays for (set by the server, see syncBots)
     startedAt,
     phase: 'playing', // playing | gameOver
@@ -129,14 +130,11 @@ function createGame(players, options = {}, rng = Math.random, now = Date.now) {
     event: null, seq: 0, version: 0,
   };
   ensurePieces(g, 3); // the block in hand and the next two
-  g.players.forEach((_, i) => spawn(g, i, startedAt));
+  g.players.forEach((_, i) => spawn(g, i, null)); // null: the clock starts with the first tick (after everybody is ready)
   return g;
 }
 
-/** The time a bot takes over its next piece. */
-function botGap(g, i) {
-  return PACE_MS[g.options.pace] * g.skill[i] * (0.75 + g.rng() * 0.5);
-}
+
 
 const alive = (g) => g.players.map((_, i) => i).filter((i) => !g.out[i]);
 
@@ -179,11 +177,12 @@ function addGarbage(g, i, rows) {
   }
 }
 
-/** Puts a new block at the top of player i's well, falling from `at`. If it cannot appear there, the player is out. */
+/** Puts a new block at the top of player i's well, falling from `at` (null: the clock has not started, so it waits there).
+ *  If it cannot appear there, the player is out. */
 function spawn(g, i, at) {
   if (!fits(g.boards[i], ROTATIONS[pieceAt(g, g.count[i])][0], SPAWN_X, 0)) { g.cur[i] = null; topOut(g, i); return; }
-  g.cur[i] = { x: SPAWN_X, rot: 0, y: 0, fallAt: at + FALL_MS, lockAt: null };
-  g.due[i] = at + botGap(g, i);
+  g.cur[i] = { x: SPAWN_X, rot: 0, y: 0, fallAt: at === null ? null : at + FALL_MS, lockAt: null };
+  g.due[i] = at === null ? 0 : at + botMoveGap(g, i);
 }
 
 /** Moves the block in hand of player i along the clock: it falls a row each FALL_MS, and once it rests on the stack it locks
@@ -191,6 +190,7 @@ function spawn(g, i, at) {
 function settle(g, i, now) {
   const c = g.cur[i];
   if (!c) return;
+  if (c.fallAt === null) { c.fallAt = now + FALL_MS; return; } // the clock starts now: the first fall is a second later
   const board = g.boards[i];
   const kind = pieceAt(g, g.count[i]);
   for (let step = 0; step <= H + 2; step++) {
@@ -240,16 +240,56 @@ function dropTo(g, i, x, rot, now) {
   return true;
 }
 
-/** The table's clock: people's blocks fall along settle(); a bot drops its block when its time comes. */
+/** One step of the block in hand: left, right, or a turn (with a small kick off a wall or the stack). False when it is blocked. */
+function tryMove(g, i, type) {
+  const c = g.cur[i];
+  const kind = pieceAt(g, g.count[i]);
+  const board = g.boards[i];
+  let next = null;
+  if (type === 'rotate') {
+    const rot = (c.rot + 1) % 4;
+    // turning next to a wall or the stack may shift the block back into the well
+    for (const dx of [0, -1, 1, -2, 2]) if (fits(board, ROTATIONS[kind][rot], c.x + dx, c.y)) { next = { x: c.x + dx, rot }; break; }
+  } else {
+    const x = c.x + (type === 'left' ? -1 : 1);
+    if (fits(board, ROTATIONS[kind][c.rot], x, c.y)) next = { x, rot: c.rot };
+  }
+  if (!next) return false;
+  c.x = next.x;
+  c.rot = next.rot;
+  return true;
+}
+
+/** The time a bot takes over its next move. */
+function botMoveGap(g, i) {
+  return PACE_MS[g.options.pace] * g.skill[i] * (0.75 + g.rng() * 0.5);
+}
+
+/** A bot's move: first turn toward the drop it chose for this block, then step across to its column. */
+function botStep(g, i) {
+  const id = g.players[i].id;
+  let t = g.target[i];
+  if (!t || t.piece !== g.count[i]) {
+    const a = botAction(g, id);
+    if (!a) return;
+    t = { piece: g.count[i], x: a.x, rot: a.rot };
+    g.target[i] = t;
+  }
+  const c = g.cur[i];
+  if (c.rot !== t.rot) tryMove(g, i, 'rotate');
+  else if (c.x < t.x) tryMove(g, i, 'right');
+  else if (c.x > t.x) tryMove(g, i, 'left');
+}
+
+/** The table's clock: every block falls along settle() and locks after LOCK_MS. A bot also takes its step when its time comes. */
 function tick(g, now) {
   for (let i = 0; i < g.players.length && g.phase === 'playing'; i++) {
     if (g.out[i] || !g.cur[i]) continue;
-    if (g.bots.has(g.players[i].id)) {
-      if (now >= g.due[i]) {
-        const a = botAction(g, g.players[i].id);
-        if (a) dropTo(g, i, a.x, a.rot, now);
-      }
-    } else settle(g, i, now);
+    if (g.bots.has(g.players[i].id) && now >= g.due[i]) {
+      botStep(g, i);
+      g.due[i] = now + botMoveGap(g, i);
+    }
+    settle(g, i, now);
   }
   return { ok: true };
 }
@@ -275,21 +315,7 @@ function applyAction(g, playerId, action) {
   if (action.piece !== g.count[who]) return { ok: false, error: 'That block has already been placed. Move the one in hand' };
   if (action.type === 'drop') return dropTo(g, who, action.x, action.rot, now) ? { ok: true } : { ok: false, error: 'That piece does not fit there' };
 
-  const c = g.cur[who];
-  const kind = pieceAt(g, g.count[who]);
-  const board = g.boards[who];
-  let next = null;
-  if (action.type === 'rotate') {
-    const rot = (c.rot + 1) % 4;
-    // turning next to a wall or the stack may shift the block back into the well
-    for (const dx of [0, -1, 1, -2, 2]) if (fits(board, ROTATIONS[kind][rot], c.x + dx, c.y)) { next = { x: c.x + dx, rot }; break; }
-  } else {
-    const x = c.x + (action.type === 'left' ? -1 : 1);
-    if (fits(board, ROTATIONS[kind][c.rot], x, c.y)) next = { x, rot: c.rot };
-  }
-  if (!next) return { ok: false, error: 'That move is blocked' };
-  c.x = next.x;
-  c.rot = next.rot;
+  if (!tryMove(g, who, action.type)) return { ok: false, error: 'That move is blocked' };
   settle(g, who, now); // a block moved onto the stack starts its lock delay; one moved off it falls again
   return { ok: true };
 }
@@ -308,7 +334,8 @@ function autoDelayMs(g) {
   g.players.forEach((p, i) => {
     const c = g.cur[i];
     if (g.out[i] || !c) return;
-    if (g.bots.has(p.id)) { due = Math.min(due, g.due[i]); return; }
+    if (c.fallAt === null) { due = Math.min(due, now); return; } // the clock starts now
+    if (g.bots.has(p.id)) due = Math.min(due, g.due[i]);
     const touching = !fits(g.boards[i], ROTATIONS[pieceAt(g, g.count[i])][c.rot], c.x, c.y + 1);
     due = Math.min(due, touching && c.lockAt !== null ? c.lockAt : c.fallAt);
   });
@@ -318,7 +345,7 @@ function autoDelayMs(g) {
 /** The seats the table plays for: bots, and people who have left. A seat that becomes a bot drops its block at its own pace. */
 function syncBots(g, ids) {
   const now = g.now();
-  g.players.forEach((p, i) => { if (ids.includes(p.id) && !g.bots.has(p.id) && g.cur[i]) g.due[i] = now + botGap(g, i); });
+  g.players.forEach((p, i) => { if (ids.includes(p.id) && !g.bots.has(p.id) && g.cur[i]) g.due[i] = now + botMoveGap(g, i); });
   g.bots = new Set(ids);
 }
 
@@ -378,8 +405,8 @@ function viewFor(g, playerId) {
     me, phase: g.phase, options: { ...g.options }, W, H, spawnX: SPAWN_X, shapes: ROTATIONS,
     players: g.players.map((p, i) => ({
       id: p.id, name: p.name, lines: g.lines[i], out: g.out[i], pieces: g.count[i],
-      // the block falling in this well, public like the wells; a bot's block is not shown (it drops at once)
-      piece: g.cur[i] && g.phase === 'playing' && !g.out[i] && !g.bots.has(p.id)
+      // the block falling in this well, public like the wells
+      piece: g.cur[i] && g.phase === 'playing' && !g.out[i]
         ? { kind: peekPiece(g, g.count[i]), x: g.cur[i].x, rot: g.cur[i].rot, y: g.cur[i].y } : null,
     })),
     boards: g.boards.map((b) => b.slice()),

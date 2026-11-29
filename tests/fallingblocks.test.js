@@ -178,6 +178,8 @@ test('bots play every game to a winner on the table clock, and the engine accept
 
 test('bot pace is set by the option, and a bot waits for its own next move', () => {
   const g = E.createGame(P(2), { pace: 'slow' }, rng(5), () => 0);
+  E.syncBots(g, ['p0', 'p1']);
+  E.applyAction(g, null, { type: 'tick' });
   assert.ok(E.botDelayMs(g, 'p0') > 0);
   assert.ok(E.botDelayMs(g, 'p0') <= E.PACE_MS.slow * 1.15 * 1.25 + 1, 'at most a little over the slow pace');
   assert.equal(E.botDelayMs(g, 'nobody'), 0);
@@ -267,6 +269,7 @@ function clocked(kinds) {
   let t = 0;
   const g = withPieces(E.createGame(P(2), {}, rng(31), () => t), kinds);
   const tick = (ms) => { t += ms; E.applyAction(g, null, { type: 'tick' }); };
+  E.applyAction(g, null, { type: 'tick' }); // the clock starts at 0: the first block falls a second later
   return { g, tick, at: () => t };
 }
 
@@ -295,17 +298,17 @@ test('a move left or right is one column, and a turn changes the rotation while 
 
 test('a block that touches the stack locks LOCK_MS later; a move in that time keeps it in play, and then it locks where it is', () => {
   const { g, tick, at } = clocked(['O', 'O']);
-  // the well is empty: the O reaches the bottom row after 18 falls, and rests there from t = 18 s
+  // the well is empty: the O reaches the bottom row after 18 falls (from 1 s), and rests there from t = 18 s
   for (let k = 0; k < E.H - 2; k++) tick(E.FALL_MS);
   assert.equal(at(), 18000);
   assert.equal(E.viewFor(g, 'p0').players[0].piece.y, E.H - 2, 'the O is on the bottom');
   assert.equal(g.count[0], 0, 'it has not locked yet');
-  tick(1000); // 19 s: inside the lock delay, which ends at 18 s + LOCK_MS = 19.5 s
+  tick(500); // 18.5 s: inside the lock delay, which ends at 18 s + LOCK_MS = 19 s
   assert.equal(g.count[0], 0, 'still inside the lock delay');
   assert.equal(E.applyAction(g, 'p0', { type: 'left', piece: 0 }).ok, true, 'it can still be moved while it rests on the stack');
-  tick(400); // 19.4 s
-  assert.equal(g.count[0], 0, 'the move did not restart the delay');
-  tick(200); // 19.6 s: past the delay
+  tick(300); // 18.8 s: the move did not restart the delay
+  assert.equal(g.count[0], 0, 'still inside the lock delay');
+  tick(300); // 19.1 s: past the delay
   assert.equal(g.count[0], 1, 'it locks once the delay is over');
   assert.equal(cellsOf(g, 0, E.H - 1, 2), 'O', 'where it rested, one column left');
   assert.equal(E.viewFor(g, 'p0').players[0].piece.y, 0, 'the next block is at the top and falling');
@@ -317,6 +320,41 @@ test('a block dropped during the fall lands at once, on the row it reaches', () 
   assert.equal(E.applyAction(g, 'p0', { type: 'drop', piece: 0, x: 3, rot: 0 }).ok, true);
   assert.equal(cellsOf(g, 0, E.H - 1, 3), 'I');
   assert.equal(g.count[0], 1);
+});
+
+test('nothing falls before the clock starts (the Ready gate): the block waits at the top until the first tick', () => {
+  let t = 0;
+  const g = withPieces(E.createGame(P(2), {}, rng(41), () => t), ['O', 'O']);
+  t = 9000; // a long Ready wait
+  assert.equal(E.viewFor(g, 'p0').players[0].piece.y, 0, 'still at the top');
+  E.applyAction(g, null, { type: 'tick' });
+  assert.equal(E.viewFor(g, 'p0').players[0].piece.y, 0, 'the first fall is a second after the clock starts');
+  t = 10000;
+  E.applyAction(g, null, { type: 'tick' });
+  assert.equal(E.viewFor(g, 'p0').players[0].piece.y, 1);
+});
+
+test('bots play by the same rules: their blocks are shown, move step by step toward their drop, fall, and lock', () => {
+  let t = 0;
+  const g = withPieces(E.createGame(P(2), { pace: 'quick' }, rng(42), () => t), ['T', 'O', 'T', 'O']);
+  E.syncBots(g, ['p0', 'p1']);
+  E.applyAction(g, null, { type: 'tick' });
+  const shown = E.viewFor(g, 'p0').players[0].piece;
+  assert.ok(shown, 'a bot block is shown');
+  const start = { x: shown.x, rot: shown.rot };
+  let moved = false;
+  for (let k = 0; k < 60 && g.count[0] === 0; k++) {
+    t += 100;
+    E.applyAction(g, null, { type: 'tick' });
+    const p = E.viewFor(g, 'p0').players[0].piece;
+    if (p && (p.x !== start.x || p.rot !== start.rot)) moved = true;
+  }
+  assert.equal(moved, true, 'the bot moved its block step by step');
+  assert.ok(g.count[0] >= 1 || g.cur[0].y > 0, 'and it fell or locked');
+  // the bot is never told to drop: it locks by the same rule as a person, one second after it touches
+  let guard = 0;
+  while (g.count[0] === 0 && guard++ < 1000) { t += 100; E.applyAction(g, null, { type: 'tick' }); }
+  assert.ok(g.count[0] >= 1, 'it locks after the lock delay');
 });
 
 console.log(`\n${passed} Falling Blocks tests passed`);
