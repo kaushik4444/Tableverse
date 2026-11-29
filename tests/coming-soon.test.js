@@ -13,9 +13,9 @@ const ui = window.TVHomeUI({
   pendingSocial: () => 0,
 });
 const html = ui.comingSoonHTML();
-const buildOrder = ['Cup Pong', 'Resource Isles — 5–6 players'];
-const additional = ['Secret Clues'];
-assert.equal((html.match(/class="soon-card[ "]/g) || []).length, 3);
+const buildOrder = ['Cup Pong'];
+const additional = ['Secret Clues', 'Place Animal Thing', 'Pool', 'Bowling'];
+assert.equal((html.match(/class="soon-card[ "]/g) || []).length, 5);
 assert.ok(!html.includes('Falling Blocks'), 'Falling Blocks has shipped and is not coming soon');
 assert.ok(!html.includes('Sea Battle') && !html.includes('Bingo'), 'shipped games are not listed as coming soon');
 assert.ok(!html.includes('Sudoku'), 'Sudoku is playable now and must not show as coming soon');
@@ -25,15 +25,16 @@ for (const name of [...buildOrder, ...additional]) {
   assert.ok(index > previous, `roadmap order is wrong or missing: ${name}`);
   previous = index;
 }
-for (const protectedBrand of ['Monopoly', 'Saboteur', 'Tetris', 'Bullhead', '6 nimmt!', 'UNO', 'CATAN', 'Connect Four', 'Codenames']) {
+for (const protectedBrand of ['Beer Pong', 'Monopoly', 'Saboteur', 'Tetris', 'Bullhead', '6 nimmt!', 'UNO', 'CATAN', 'Connect Four', 'Codenames']) {
   assert.ok(!html.includes(protectedBrand), `protected commercial title should not be displayed: ${protectedBrand}`);
 }
 assert.match(html, /Development order/);
 assert.equal((html.match(/>In development</g) || []).length, 0, 'nothing is in development now');
 assert.ok(!html.includes('Hidden Miners'), 'Hidden Miners is playable, so it is no longer listed');
-assert.equal((html.match(/>Planned</g) || []).length, 3, 'the other games are planned');
+assert.ok(!html.includes('Resource Isles'), 'Resource Isles is playable, so it is no longer listed');
+assert.equal((html.match(/>Planned</g) || []).length, 5, 'the other games are planned');
 assert.match(html, /Also on the list/);
-assert.match(html, /3 planned/);
+assert.match(html, /5 planned/);
 assert.match(html, /original artwork and presentation/);
 // What's new: the release history is public/whats-new-data.js; the home page shows the newest release's first three items.
 const releaseSource = fs.readFileSync(require.resolve('../public/whats-new-data.js'), 'utf8');

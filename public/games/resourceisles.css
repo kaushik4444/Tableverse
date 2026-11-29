@@ -135,6 +135,9 @@
 @media (max-width: 380px) {
   .ri .ri-tab b { font-size: 11px; }
   .ri .ri-hcard { width: 50px; }
+  /* a 360px phone keeps the whole game, dock included, on one screen */
+  .ri .ri-dock { gap: 4px; }
+  .ri .ri-hand { padding: 6px 6px; min-height: 60px; }
 }
 @media (min-width: 700px) {
   .ri .ri-seats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
