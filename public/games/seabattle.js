@@ -1,11 +1,11 @@
 /* Sea Battle. Placing: the fleet starts placed at random. Tap a ship to select it, then tap a square or drag it to move it;
- * Rotate turns the selected ship, Random places the fleet again, Ready when all five are on the sea. Then two boards: Attack shows the other player's sea and your shots; My fleet shows your ships (drawn as hulls)
- * and their shots. On a phone you switch between them; on a wide screen both show. Tap a square to fire: a bomb falls on it,
+ * Rotate turns the selected ship, Random places the fleet again, Ready when all five are on the sea. Then two boards: Attack shows the other player's sea and your shots, with every ship you have sunk drawn whole as a wreck;
+ * a small My fleet sea (your ships as hulls, and their shots) stays in view below it, or beside it on a wide screen, so nothing is switched. Tap a square to fire: a bomb falls on it,
  * a hit bursts and a miss shows an X. Drag a placed ship to move it. Watchers see both seas' shots. Styles in seabattle.css. */
 (() => {
   'use strict';
   const { esc } = window.CardTable;
-  const ui = { root: null, ctx: null, v: null, seq: null, tab: 'attack', table: null, pick: null, vert: false, drag: null, fx: undefined, freshNow: null };
+  const ui = { root: null, ctx: null, v: null, seq: null, table: null, pick: null, vert: false, drag: null, fx: undefined, freshNow: null };
   const SEAT_NAMES = ['Blue', 'Red'];
   const LETTERS = 'ABCDEFGHIJ';
   const square = (k, n) => `${LETTERS[k % n]}${Math.floor(k / n) + 1}`;
@@ -68,49 +68,108 @@
   /** A sea with the shots fired at it. For a player's attack board the open squares are buttons on their turn. */
   function seaHTML(v, target, { interactive, title }) {
     const sea = v.shots[target];
+    const wrecks = (v.wrecks && v.wrecks[target]) || [];
+    const wrecked = new Set();
+    wrecks.forEach((s) => s.cells.forEach((k) => wrecked.add(k)));
     const cells = [];
     for (let k = 0; k < v.N * v.N; k++) {
       const st = sea[k];
-      const label = `${square(k, v.N)}, ${st || 'not fired at'}`;
+      const label = `${square(k, v.N)}, ${st || 'not fired at'}${wrecked.has(k) ? `, part of the sunk ${NAMES[wrecks.find((s) => s.cells.includes(k)).slot]}` : ''}`;
+      // every square is placed on its own grid track, so a sunk ship's hull can be laid over the squares it covers
+      const at = `style="grid-row:${Math.floor(k / v.N) + 1};grid-column:${(k % v.N) + 1}"`;
       if (st || !interactive) {
-        cells.push(`<span class="sb-cell ${st || 'open'}${freshCls(v, target, k)}" role="img" aria-label="${label}"></span>`);
+        cells.push(`<span class="sb-cell ${st || 'open'}${wrecked.has(k) ? ' wrecked' : ''}${freshCls(v, target, k)}" ${at} role="img" aria-label="${label}"></span>`);
       } else {
-        cells.push(`<button type="button" class="sb-cell open" data-sb="sq" data-k="${k}" aria-label="${label}" ${v.myTurn ? '' : 'disabled'}></button>`);
+        cells.push(`<button type="button" class="sb-cell open" ${at} data-sb="sq" data-k="${k}" aria-label="${label}" ${v.myTurn ? '' : 'disabled'}></button>`);
       }
     }
-    return `<div class="sb-board attack" role="group" aria-label="${title}"><div class="sb-grid" style="--n:${v.N}">${cells.join('')}</div></div>`;
+    // a sunk ship is shown whole, wrecked: its hull under the burst marks
+    const hulls = wrecks.map((s) => {
+      const first = s.cells[0], len = v.lengths[s.slot], wide = v.widths[s.slot];
+      return hullHTML({ name: NAMES[s.slot], len, wide, vertical: !!s.vertical, pos: placementPos(Math.floor(first / v.N) + 1, (first % v.N) + 1, len, wide, !!s.vertical), cls: ' sunk wreck' });
+    }).join('');
+    return `<div class="sb-board attack" role="group" aria-label="${title}"><div class="sb-grid" style="--n:${v.N}">${cells.join('')}${hulls}</div>${interactive ? `
+      <span class="sb-cap"><b>Their sea</b> · you have sunk ${v.players[v.me].sunk}</span>` : ''}</div>`;
   }
 
   /**
    * Top-down art for each ship, drawn bow to the right in units of one square (x along the ship, y across it).
    * A vertical ship reuses the same drawing, turned by a reflection matrix, so the art is written once.
    */
-  const STEEL = { hull: '#8b98a8', deck: '#b7c2cf', edge: '#334155', gun: '#1e293b', glass: '#0f172a' };
-  const turret = (x, y) => `<g class="gun"><circle cx="${x}" cy="${y - 0.14}" r="0.17" fill="${STEEL.gun}"/><circle cx="${x}" cy="${y + 0.14}" r="0.17" fill="${STEEL.gun}"/><rect x="${x}" y="${y - 0.2}" width="0.5" height="0.07" fill="${STEEL.gun}"/><rect x="${x}" y="${y + 0.13}" width="0.5" height="0.07" fill="${STEEL.gun}"/></g>`;
-  const single = (x, y) => `<g class="gun"><circle cx="${x}" cy="${y}" r="0.2" fill="${STEEL.gun}"/><rect x="${x}" y="${y - 0.04}" width="0.45" height="0.08" fill="${STEEL.gun}"/></g>`;
-  const jet = (x) => `<path class="jet" d="M${x + 0.36} 0.5 L${x + 0.05} 0.44 L${x - 0.24} 0.1 L${x - 0.14} 0.1 L${x - 0.04} 0.42 L${x - 0.36} 0.42 L${x - 0.36} 0.58 L${x - 0.04} 0.58 L${x - 0.14} 0.9 L${x - 0.24} 0.9 L${x + 0.05} 0.56 Z" fill="#e2e8f0" stroke="${STEEL.edge}" stroke-width="0.03" stroke-linejoin="round"/>`;
+  const STEEL = { edge: '#1f2937', gun: '#111827', glass: '#0b1220', rail: 'rgba(255,255,255,.55)' };
+  const PAL = {
+    Carrier: ['#9aa7b6', '#5f6d7e', '#323b47'], Battleship: ['#a7b2c0', '#6f7d8e', '#b9c3cf'], Cruiser: ['#9fb3c6', '#6a7f94', '#c0cbd8'],
+    Submarine: ['#5c7088', '#2f4155', '#4a6079'], Destroyer: ['#b4c0cd', '#7b8a9b', '#d0d8e1'],
+  };
+  /** Hull outline with a pointed bow at the right, inset from the top and bottom edges by `y0` (the beam is 1 - 2 * y0). */
+  const outline = (L, y0, bow) => `M0.1 ${y0} L${L - bow} ${y0 - 0.02} L${L} 0.5 L${L - bow} ${1 - y0 + 0.02} L0.1 ${1 - y0} Q0 0.5 0.1 ${y0} Z`;
+  /** The shared body of every ship: shaded steel hull, lit bow, waterline shadow, deck panel, plank seams and a rail. */
+  const body = (name, L, y0, bow, deckX0, deckX1, deckY) => {
+    const [top, bot, deck] = PAL[name];
+    const id = `sbg${name}`;
+    const seams = [];
+    for (let x = deckX0 + 0.35; x < deckX1 - 0.1; x += 0.35) seams.push(`M${x.toFixed(2)} ${deckY} V${(1 - deckY).toFixed(2)}`);
+    return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset=".5" stop-color="${bot}"/><stop offset="1" stop-color="${top}" stop-opacity=".85"/></linearGradient></defs>
+      <path d="${outline(L, y0, bow)}" fill="url(#${id})" stroke="${STEEL.edge}" stroke-width="0.045" stroke-linejoin="round"/>
+      <path d="M${L - bow - 0.2} ${y0 + 0.04} L${L - 0.08} 0.5 L${L - bow - 0.2} ${1 - y0 - 0.04}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="0.035" stroke-linecap="round"/>
+      <path d="M0.3 ${deckY} L${deckX1} ${deckY} L${deckX1} ${1 - deckY} L0.3 ${1 - deckY} Z" fill="${deck}" stroke="rgba(0,0,0,.35)" stroke-width="0.02"/>
+      <path d="${seams.join(' ')}" stroke="rgba(0,0,0,.18)" stroke-width="0.015" fill="none"/>
+      <path d="M0.22 ${y0 + 0.05} L${L - bow - 0.1} ${y0 + 0.03} M0.22 ${1 - y0 - 0.05} L${L - bow - 0.1} ${1 - y0 - 0.03}" stroke="${STEEL.rail}" stroke-width="0.02" stroke-dasharray="0.05 0.05"/>`;
+  };
+  const turret = (x, y, s = 1) => `<g class="gun"><circle cx="${x}" cy="${y}" r="${0.2 * s}" fill="#374151" stroke="${STEEL.gun}" stroke-width="0.03"/><rect x="${x}" y="${y - 0.1 * s}" width="${0.55 * s}" height="0.06" fill="${STEEL.gun}"/><rect x="${x}" y="${y + 0.04 * s}" width="${0.55 * s}" height="0.06" fill="${STEEL.gun}"/><circle cx="${x - 0.04}" cy="${y - 0.05}" r="${0.07 * s}" fill="rgba(255,255,255,.35)"/></g>`;
+  const single = (x, y) => `<g class="gun"><circle cx="${x}" cy="${y}" r="0.16" fill="#374151" stroke="${STEEL.gun}" stroke-width="0.03"/><rect x="${x}" y="${y - 0.035}" width="0.42" height="0.07" fill="${STEEL.gun}"/></g>`;
+  const jet = (x, y) => `<path class="jet" d="M${x + 0.34} ${y} L${x + 0.05} ${y - 0.05} L${x - 0.22} ${y - 0.34} L${x - 0.12} ${y - 0.34} L${x - 0.03} ${y - 0.08} L${x - 0.32} ${y - 0.08} L${x - 0.32} ${y + 0.08} L${x - 0.03} ${y + 0.08} L${x - 0.12} ${y + 0.34} L${x - 0.22} ${y + 0.34} L${x + 0.05} ${y + 0.05} Z" fill="#e5e7eb" stroke="${STEEL.edge}" stroke-width="0.025" stroke-linejoin="round"/>`;
+  const wake = (L) => `<path d="M0.02 0.38 Q-0.2 0.5 0.02 0.62" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="0.05" stroke-linecap="round"/>`;
   const SHIP_ART = {
-    Carrier: (L) => `<path d="M0.1 0.2 L${L - 0.5} 0.16 L${L} 0.5 L${L - 0.5} 0.84 L0.1 0.8 Q0 0.5 0.1 0.2 Z" fill="${STEEL.hull}" stroke="${STEEL.edge}" stroke-width="0.04"/>
-      <path d="M0.3 0.3 L${L - 0.6} 0.28 L${L - 0.6} 0.72 L0.3 0.7 Z" fill="${STEEL.deck}"/>
-      <path d="M0.4 0.5 H${L - 0.8}" stroke="#fde68a" stroke-width="0.03" stroke-dasharray="0.18 0.14" opacity=".8"/>
-      ${jet(1.1)}${jet(2.2)}${jet(3.3)}
-      <rect class="island" x="${L - 1.3}" y="0.6" width="0.55" height="0.2" rx="0.04" fill="${STEEL.edge}"/>`,
-    Battleship: (L) => `<path d="M0.1 0.22 L${L - 0.45} 0.2 L${L} 0.5 L${L - 0.45} 0.8 L0.1 0.78 Q0 0.5 0.1 0.22 Z" fill="${STEEL.hull}" stroke="${STEEL.edge}" stroke-width="0.04"/>
-      <rect x="1.45" y="0.4" width="0.7" height="0.2" rx="0.05" fill="${STEEL.deck}"/>
-      ${turret(0.6, 0.5)}${turret(L - 1.05, 0.5)}`,
-    Cruiser: (L) => `<path d="M0.1 0.24 L${L - 0.4} 0.22 L${L} 0.5 L${L - 0.4} 0.78 L0.1 0.76 Q0 0.5 0.1 0.24 Z" fill="${STEEL.hull}" stroke="${STEEL.edge}" stroke-width="0.04"/>
-      <rect x="1.0" y="0.42" width="0.6" height="0.16" rx="0.04" fill="${STEEL.deck}"/>
-      ${single(0.55, 0.5)}${turret(L - 0.95, 0.5)}`,
-    Submarine: (L) => `<path d="M0.15 0.34 L${L - 0.35} 0.34 Q${L} 0.5 ${L - 0.35} 0.66 L0.15 0.66 Q0 0.5 0.15 0.34 Z" fill="${STEEL.hull}" stroke="${STEEL.edge}" stroke-width="0.04"/>
-      <rect x="1.0" y="0.4" width="0.55" height="0.2" rx="0.1" fill="${STEEL.deck}" stroke="${STEEL.edge}" stroke-width="0.03"/>
-      <path d="M1.3 0.4 V0.18 M1.42 0.4 V0.2" stroke="${STEEL.edge}" stroke-width="0.05"/>`,
-    Destroyer: (L) => `<path d="M0.1 0.3 L${L - 0.35} 0.28 L${L} 0.5 L${L - 0.35} 0.72 L0.1 0.7 Q0 0.5 0.1 0.3 Z" fill="${STEEL.hull}" stroke="${STEEL.edge}" stroke-width="0.04"/>
-      <rect x="0.45" y="0.42" width="0.4" height="0.16" rx="0.04" fill="${STEEL.deck}"/>
-      ${single(L - 0.75, 0.5)}`,
+    Carrier: (L) => `${body('Carrier', L, 0.16, 0.5, 0.3, L - 0.55, 0.24)}
+      <path d="M0.45 0.5 H${L - 0.9}" stroke="#fde68a" stroke-width="0.035" stroke-dasharray="0.2 0.14"/>
+      <path d="M0.4 0.3 H${L - 0.7} M0.4 0.7 H${L - 0.7}" stroke="rgba(255,255,255,.45)" stroke-width="0.015"/>
+      ${jet(1.1, 0.5)}${jet(2.2, 0.5)}${jet(3.3, 0.5)}
+      <rect class="island" x="${L - 1.5}" y="0.62" width="0.6" height="0.2" rx="0.04" fill="#475569" stroke="${STEEL.edge}" stroke-width="0.025"/>
+      <circle cx="${L - 1.1}" cy="0.72" r="0.06" fill="#fca5a5"/><path d="M${L - 1.3} 0.62 V0.5" stroke="${STEEL.edge}" stroke-width="0.03"/>${wake(L)}`,
+    Battleship: (L) => `${body('Battleship', L, 0.17, 0.45, 0.3, L - 0.5, 0.25)}
+      <rect x="1.5" y="0.38" width="0.75" height="0.24" rx="0.06" fill="#d1d9e2" stroke="${STEEL.edge}" stroke-width="0.03"/>
+      <rect x="1.75" y="0.44" width="0.22" height="0.12" rx="0.03" fill="${STEEL.glass}"/><path d="M1.9 0.38 V0.2" stroke="${STEEL.edge}" stroke-width="0.04"/>
+      ${turret(0.55, 0.5)}${turret(1.0, 0.5, .85)}${turret(L - 1.15, 0.5)}${wake(L)}`,
+    Cruiser: (L) => `${body('Cruiser', L, 0.2, 0.4, 0.3, L - 0.45, 0.28)}
+      <rect x="1.0" y="0.4" width="0.6" height="0.2" rx="0.05" fill="#e2e8f0" stroke="${STEEL.edge}" stroke-width="0.03"/>
+      <rect x="1.25" y="0.45" width="0.18" height="0.1" rx="0.02" fill="${STEEL.glass}"/>
+      ${single(0.5, 0.5)}${turret(L - 1.0, 0.5, .9)}${wake(L)}`,
+    Submarine: (L) => `<defs><linearGradient id="sbgSubmarine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b819a"/><stop offset=".5" stop-color="#2b3b4e"/><stop offset="1" stop-color="#4d6178"/></linearGradient></defs>
+      <path d="M0.15 0.32 L${L - 0.35} 0.32 Q${L} 0.5 ${L - 0.35} 0.68 L0.15 0.68 Q-0.02 0.5 0.15 0.32 Z" fill="url(#sbgSubmarine)" stroke="${STEEL.edge}" stroke-width="0.045"/>
+      <path d="M0.3 0.5 H${L - 0.4}" stroke="rgba(255,255,255,.22)" stroke-width="0.02"/>
+      <rect x="0.95" y="0.4" width="0.6" height="0.2" rx="0.1" fill="#5b7088" stroke="${STEEL.edge}" stroke-width="0.03"/>
+      <circle cx="1.1" cy="0.5" r="0.045" fill="${STEEL.glass}"/><path d="M1.42 0.4 V0.16 H1.52" stroke="${STEEL.edge}" stroke-width="0.04" fill="none"/>
+      <circle cx="${L - 0.7}" cy="0.5" r="0.07" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="0.02"/>${wake(L)}`,
+    Destroyer: (L) => `${body('Destroyer', L, 0.26, 0.35, 0.3, L - 0.4, 0.33)}
+      <rect x="0.45" y="0.42" width="0.45" height="0.16" rx="0.04" fill="#f1f5f9" stroke="${STEEL.edge}" stroke-width="0.03"/>
+      <circle cx="0.62" cy="0.5" r="0.045" fill="#64748b"/>
+      ${single(L - 0.8, 0.5)}${wake(L)}`,
+  };
+  /**
+   * The same ship broken apart: the drawing is cut along a jagged line, the halves drift apart and tilt, and scorch marks,
+   * flames and smoke sit on the break. Cut and effects are in the ship's own units, so a vertical ship is turned with it.
+   */
+  const wreckArt = (name, L) => {
+    const bx = (L * 0.56).toFixed(2);
+    const cut = (side) => {
+      const zig = `L${(+bx + 0.12).toFixed(2)} 0.22 L${(+bx - 0.1).toFixed(2)} 0.45 L${(+bx + 0.12).toFixed(2)} 0.68 L${(+bx - 0.06).toFixed(2)} 1.2`;
+      return side === 'a' ? `M-1 -0.3 L${(+bx - 0.04).toFixed(2)} -0.3 ${zig} L-1 1.2 Z` : `M${L + 1} -0.3 L${(+bx - 0.04).toFixed(2)} -0.3 ${zig} L${L + 1} 1.2 Z`;
+    };
+    const id = `${name}${L}`;
+    const art = SHIP_ART[name] || SHIP_ART.Destroyer;
+    const flame = (x, y, s) => `<g class="flame" transform="translate(${x} ${y}) scale(${s})"><path d="M0 0.18 Q-0.16 0 -0.04 -0.16 Q0 -0.06 0.05 -0.2 Q0.2 0 0 0.18 Z" fill="#f97316"/><path d="M0 0.14 Q-0.07 0.02 0 -0.07 Q0.08 0.03 0 0.14 Z" fill="#fde047"/></g>`;
+    const smoke = (x, y, r) => `<circle class="smoke" cx="${x}" cy="${y}" r="${r}" fill="rgba(30,30,30,.55)"/>`;
+    return `<defs><clipPath id="sbwa${id}"><path d="${cut('a')}"/></clipPath><clipPath id="sbwb${id}"><path d="${cut('b')}"/></clipPath></defs>
+      <g class="wk-a" clip-path="url(#sbwa${id})" transform="rotate(-5 ${bx} 0.5) translate(-0.1 0.05)">${art(L)}</g>
+      <g class="wk-b" clip-path="url(#sbwb${id})" transform="rotate(7 ${bx} 0.5) translate(0.12 -0.06)">${art(L)}</g>
+      <ellipse cx="${(+bx - 0.9).toFixed(2)}" cy="0.55" rx="0.3" ry="0.16" fill="rgba(0,0,0,.45)"/><ellipse cx="${(+bx + 0.9).toFixed(2)}" cy="0.42" rx="0.26" ry="0.14" fill="rgba(0,0,0,.4)"/>
+      ${smoke(+bx - 0.1, 0.2, 0.14)}${smoke(+bx + 0.15, 0.1, 0.1)}${flame(+bx, 0.5, 1.1)}${flame(+bx - 0.7, 0.42, 0.7)}${flame(+bx + 0.8, 0.6, 0.8)}`;
   };
   /** The hull markup for one ship: positioned on the grid, drawn as its top-down art. */
   function hullHTML({ name, len, wide = 1, vertical, pos, cls = '', slot }) {
-    const art = (SHIP_ART[name] || SHIP_ART.Destroyer)(len);
+    const broken = /\bsunk\b/.test(cls);
+    const art = broken ? wreckArt(SHIP_ART[name] ? name : 'Destroyer', len) : (SHIP_ART[name] || SHIP_ART.Destroyer)(len);
     const view = vertical ? `0 0 ${wide} ${len}` : `0 0 ${len} ${wide}`;
     // the art is drawn one row deep; a two-row ship stretches it to two rows
     const body = wide === 1 ? art : `<g transform="scale(1 ${wide})">${art}</g>`;
@@ -138,7 +197,9 @@
     const N = v.N;
     const cells = v.fleet.map((st, k) => `<span class="sb-cell ${st || 'water'}${freshCls(v, v.me, k)}" style="grid-row:${Math.floor(k / N) + 1};grid-column:${(k % N) + 1}" role="img" aria-label="${square(k, N)}, ${st || 'water'}"></span>`).join('');
     const hulls = v.ships ? hullsHTML(v, v.ships) : '';
-    return `<div class="sb-board mine" role="group" aria-label="Your fleet"><div class="sb-grid" style="--n:${N}">${cells}${hulls}</div></div>`;
+    const left = v.players[v.me].left;
+    return `<div class="sb-board mine" role="group" aria-label="Your fleet"><div class="sb-grid" style="--n:${N}">${cells}${hulls}</div>
+      <span class="sb-cap"><b>Your fleet</b> · ${left} ${left === 1 ? 'ship' : 'ships'} afloat</span></div>`;
   }
 
   /** While placing: my sea, every square a button; the placed ships as hulls; the picked ship is shown dashed. */
@@ -187,12 +248,6 @@
     return seaHTML(v, 1 - v.me, { interactive: true, title: 'Their sea: your shots' }) + fleetHTML(v);
   }
 
-  function tabsHTML() {
-    return `<div class="sb-tabs" role="tablist">
-      <button type="button" role="tab" class="btn ghost small ${ui.tab === 'attack' ? 'on' : ''}" data-sb="tab-attack" aria-selected="${ui.tab === 'attack'}">Attack</button>
-      <button type="button" role="tab" class="btn ghost small ${ui.tab === 'mine' ? 'on' : ''}" data-sb="tab-mine" aria-selected="${ui.tab === 'mine'}">My fleet</button></div>`;
-  }
-
   function overlayHTML(v) {
     if (v.phase !== 'gameOver') return '';
     const title = v.me < 0 ? `${esc(v.players[v.winner].name)} wins` : v.winner === v.me ? 'You won! 🎉' : `${esc(v.players[v.winner].name)} wins`;
@@ -219,9 +274,9 @@
     // a new server view replaces the working copy of the setup; local redraws keep it
     if (ui.setupFrom !== v) { ui.setupFrom = v; ui.setup = null; }
     // a selection belongs to one table, one turn, and a square that is still open
-    // the selection, the phone tab and the placement belong to one table: a new table starts clean
+    // the selection and the placement belong to one table: a new table starts clean
     const tableKey = ctx && ctx.room ? ctx.room.code : '';
-    if (ui.table !== tableKey) { ui.tab = 'attack'; ui.pick = null; ui.vert = false; ui.drag = null; ui.table = tableKey; }
+    if (ui.table !== tableKey) { ui.pick = null; ui.vert = false; ui.drag = null; ui.table = tableKey; }
     // a shot animates once: the first render that sees its event; the first render of a table does not replay the last shot
     const ev = v.event && v.event.seq !== undefined ? v.event : null;
     if (ui.fx === undefined) ui.fx = ev ? ev.seq : -1;
@@ -233,11 +288,10 @@
     const active = root.ownerDocument.activeElement;
     const focus = root.contains(active) && active.dataset.sb ? { sb: active.dataset.sb, k: active.dataset.k, slot: active.dataset.slot } : null;
     const placing = v.phase === 'placing';
-    root.innerHTML = `<div class="wz sb" data-game="seabattle" data-placing="${placing ? 1 : 0}" data-tab="${v.me < 0 ? 'both' : placing ? 'mine' : ui.tab}">
+    root.innerHTML = `<div class="wz sb" data-game="seabattle" data-placing="${placing ? 1 : 0}">
       <div class="wz-top"><div class="wz-round"><b>Sea Battle</b><span class="label"> · 10 × 10 seas</span></div>
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-sb-act="rules">Rules</button>', 'sb')}</div>
       ${seatsHTML(v)}
-      ${v.me >= 0 && !placing ? tabsHTML() : ''}
       <div class="sb-boards">${boardsHTML(v)}</div>
       ${v.me >= 0 && placing ? placeControlsHTML(v) : ''}
       <div class="wz-status ${v.myTurn || (placing && v.me >= 0 && !v.players[v.me].ready) ? 'mine' : ''}"><span>${guidance(v)}</span></div>
@@ -346,8 +400,6 @@
       return;
     }
     switch (el.dataset.sb) {
-      case 'tab-attack': ui.tab = 'attack'; break;
-      case 'tab-mine': ui.tab = 'mine'; break;
       case 'sq': {
         const k = Number(el.dataset.k);
         if (v && v.myTurn && !v.shots[1 - v.me][k]) ctx.act({ type: 'fire', r: Math.floor(k / v.N), c: k % v.N });

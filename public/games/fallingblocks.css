@@ -20,6 +20,8 @@
 .fb .fb-cell.k-I { background: var(--fb-I); } .fb .fb-cell.k-O { background: var(--fb-O); } .fb .fb-cell.k-T { background: var(--fb-T); }
 .fb .fb-cell.k-S { background: var(--fb-S); } .fb .fb-cell.k-Z { background: var(--fb-Z); } .fb .fb-cell.k-J { background: var(--fb-J); }
 .fb .fb-cell.k-L { background: var(--fb-L); } .fb .fb-cell.g { background: var(--fb-G); }
+.fb .fb-cell.live { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55), 0 0 6px rgba(255, 255, 255, .3); }
+.fb .fb-well.mini .fb-cell.live { box-shadow: none; }
 .fb .fb-cell.ghost { background: transparent; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); }
 .fb .fb-next { display: flex; align-items: center; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
 .fb .fb-pv { display: grid; grid-template-columns: repeat(4, 10px); grid-template-rows: repeat(2, 10px); gap: 2px; }

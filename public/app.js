@@ -965,6 +965,10 @@
 
   // The session cookie rides along with the WebSocket upgrade, so the page never handles the session token.
   let reconnectTimer = null;
+  // counts every socket that opens: a game can tell a reconnect from the first look at a table (the game context carries it)
+  let connectionId = 0;
+  // the connection that the room on screen was received on, and how many times the player has entered a table
+  let viewConnection = 0, tableVisit = 0;
   function connect() {
     // Exactly one socket at a time. A second one (a reconnect timer firing after a login, or a slow first connection)
     // would take the account over from the first with "replaced", and the page could end up talking to the dead one.
@@ -974,6 +978,7 @@
     ws = sock;
     ws.onopen = () => {
       if (sock !== ws) return;
+      connectionId += 1;
       retry = 0;
       $banner.hidden = true;
       send({ t: 'hello' });
@@ -1125,7 +1130,7 @@
     toast(`Joining ${(game && game.name) || 'private'} table…`);
     const code = invitation.room_code || invitation.roomCode;
     if (!code) { hideBusy(); return toast('This invitation has no table code. Ask the host to invite you again.'); }
-    joinTable(code, 'join');
+    joinTable(code, 'join', 'friend');
   }
 
   function recentTablesHTML() {
@@ -1366,9 +1371,9 @@
   }
 
   /** Joining any table (directory, recent, code box or invite link) goes through the same gate: guests are asked to log in first. */
-  function askJoinMode(code, t) {
-    if (!authed()) return gateLogin(() => askJoinMode(code, tableByCode(code)));
-    openJoinModeDialog(code, t, (mode) => joinTable(code, mode));
+  function askJoinMode(code, t, via) {
+    if (!authed()) return gateLogin(() => askJoinMode(code, tableByCode(code), via));
+    openJoinModeDialog(code, t, (mode) => joinTable(code, mode, via));
   }
 
   function publicTableAction(t) {
@@ -1388,10 +1393,12 @@
     return `<section class="home-section public-tables-panel"><div class="row" style="justify-content:space-between;align-items:center"><div><h2 class="section">Open tables <span class="session-count">${count}</span></h2></div><button class="btn ghost small" data-act="toggleSessions" aria-expanded="${S.sessionListOpen}">${S.sessionListOpen ? 'Hide' : 'Show'}</button></div>${S.sessionListOpen ? count ? `<div class="public-tables">${rows}</div>` : emptyState('🪑', 'No open tables', 'Create a table and make it public, and it appears here for everyone.') : ''}</section>`;
   }
 
-  function joinTable(code, mode) {
+  /** `via` says how the person arrived, for the invite counter only: 'link' (a shared table link) or 'friend' (an accepted invitation). */
+  function joinTable(code, mode, via) {
     if (!S.named || !S.name) return toast('Choose your player name first');
     const msg = { t: 'join', code, name: S.name, avatar: S.avatar || undefined };
     if (mode === 'spectate') msg.spectate = true;
+    if (via === 'link' || via === 'friend') msg.via = via;
     send(msg);
   }
 
@@ -1499,7 +1506,7 @@
         const code = hashCode();
         if (code && !S.room && !queue.length) {
           const t = tableByCode(code);
-          askJoinMode(code, t);
+          askJoinMode(code, t, 'link'); // arrived through a table link (#CODE)
         }
         break;
       }
@@ -1584,10 +1591,16 @@
         prevRoom = S.room;
         S.room = m.room;
         S.view = m.view;
+        // the game context changes its session only when a view from a new connection, or a new table, arrives
+        const newSession = viewConnection !== connectionId || !prevRoom || prevRoom.code !== m.room.code;
+        viewConnection = connectionId;
+        if (!prevRoom || prevRoom.code !== m.room.code) tableVisit += 1;
         // a seat change is confirmed when the table shows a new order; an error or the fallback timeout also ends the wait
         if (S.seatChange && (Date.now() > S.seatChange.until || m.room.members.map((x) => x.id).join() !== S.seatChange.from)) S.seatChange = null;
         S.skew = (m.room.now || Date.now()) - Date.now();
-        if (same) break; // identical to what is on screen (a presence or ping tick): keep the DOM, the focus and any animation
+        // identical to what is on screen (a presence or ping tick): keep the DOM, the focus and any animation; a new connection still
+        // redraws, so the game learns its new session before the next change arrives
+        if (same) { if (newSession && S.room) render(); break; }
         setHash(m.room.code);
         roomSoundsFor(prevRoom, m.room);
         soundsFor(prevView, m.view);
@@ -2002,16 +2015,41 @@
     const match = [...list.querySelectorAll('[data-mod]')].find((b) => [b.dataset.mod, b.dataset.mid || '', b.dataset.id || '', b.dataset.reason || ''].join('|') === sig);
     if (match) match.focus({ preventScroll: true });
   }
+  // the messages drawn last time, in order (one element each), for keeping the reader's place
+  let chatRows = [];
+  // set by openChat: the next draw shows the newest messages, whatever the list held while the panel was hidden
+  let chatFresh = false;
   function drawChat() {
     const list = document.getElementById('chat-list');
     if (!list) return;
     const focusSig = focusedChatControl(list);
     const previousScrollTop = list.scrollTop;
-    list.innerHTML = S.chat.length ? S.chat.map(msgHTML).join('') : '<p class="hint">No messages yet. Say hello!</p>';
+    const fresh = chatFresh;
+    chatFresh = false;
+    // Follow the newest message only when the reader is already at the bottom. Someone who scrolled up to read
+    // older messages keeps their place when a game action redraws the chat.
+    const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight <= 24;
+    // Remember the first message the reader can see, so the rebuild can put it back in the same place: when the
+    // history trim removes a message from the top, a pixel offset would show the message below instead.
+    let anchor = null;
+    if (!fresh && !focusSig && !atBottom) {
+      const kids = list.children;
+      for (let i = 0; i < kids.length; i++) {
+        if (kids[i].offsetTop + kids[i].offsetHeight > previousScrollTop) {
+          if (chatRows[i]) anchor = { msg: chatRows[i], dy: previousScrollTop - kids[i].offsetTop };
+          break;
+        }
+      }
+    }
+    const rows = S.chat.map((m) => ({ m, html: msgHTML(m) })).filter((r) => r.html);
+    list.innerHTML = S.chat.length ? rows.map((r) => r.html).join('') : '<p class="hint">No messages yet. Say hello!</p>';
+    chatRows = rows.map((r) => r.m);
     restoreChatFocus(list, focusSig);
-    // Do not auto-scroll a focused moderation control out of view when new chat arrives. Without keyboard focus,
-    // retain the existing behaviour of following the latest message.
-    list.scrollTop = focusSig ? previousScrollTop : list.scrollHeight;
+    // Do not auto-scroll a focused moderation control out of view when new chat arrives.
+    const at = anchor ? chatRows.indexOf(anchor.msg) : -1;
+    if (fresh) list.scrollTop = list.scrollHeight;
+    else if (!focusSig && at >= 0 && list.children[at]) list.scrollTop = list.children[at].offsetTop + anchor.dy;
+    else list.scrollTop = focusSig || !atBottom ? previousScrollTop : list.scrollHeight;
     const w = S.room && S.room.spectators && S.room.spectators.length ? `👁 ${S.room.spectators.map((x) => esc(x.name)).join(', ')} watching` : '';
     $chat.querySelector('.chat-watch').innerHTML = w;
   }
@@ -2035,6 +2073,7 @@
     S.chatOpen = true;
     S.unread = 0;
     $chat.hidden = false;
+    chatFresh = true;
     drawChat();
     updateBadges();
     const inp = document.getElementById('chat-input');
@@ -3563,6 +3602,7 @@
       leave: () => requestLeave(),
       rematch: () => send({ t: 'rematch' }),
       showRules: () => showRules(S.room.gameId),
+      connection: `${viewConnection}.${tableVisit}`,
       rerender: render,
       toast,
     });
@@ -3996,6 +4036,7 @@
     logout: () => { S.menuOpen = false; doLogout(); },
     logoutAll: () => { S.menuOpen = false; doLogoutAll(); },
     copyLink: async () => {
+      send({ t: 'share', channel: 'copy' }); // counter only
       const url = safeTableUrl();
       try {
         await navigator.clipboard.writeText(url);
@@ -4005,6 +4046,7 @@
       }
     },
     whatsapp: () => {
+      send({ t: 'share', channel: 'whatsapp' });
       const g = gameMeta(S.room.gameId);
       const url = safeTableUrl();
       const text = S.room.visibility === 'public'
@@ -4013,6 +4055,7 @@
       window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
     },
     share: () => {
+      send({ t: 'share', channel: 'native' });
       const url = safeTableUrl();
       const text = S.room.visibility === 'public' ? `Join my table (code ${S.room.code})` : 'I will send you a private table invitation in the app.';
       navigator.share({ title: 'Tableverse', text, url }).catch(() => {});

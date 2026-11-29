@@ -120,3 +120,12 @@
 .pr-rent th, .pr-rent td { padding: 4px 6px; text-align: left; }
 .pr-rent td { text-align: right; font-weight: 700; }
 .pr-rent tr + tr th, .pr-rent tr + tr td { border-top: 1px solid rgba(255, 255, 255, .12); }
+
+/* A short landscape phone: the board sits on the left at the height of the screen, and the status, Roll button and players scroll on the right. */
+.pr-side { display: contents; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .pr.wz { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 14px; row-gap: 6px; align-items: start; height: 100dvh; min-height: 0; max-width: none; }
+  .pr > .wz-top { grid-column: 1 / -1; grid-row: 1; }
+  .pr .pr-board { grid-column: 1; grid-row: 2; --b: min(calc(100dvh - 74px), 52vw); width: var(--b); height: var(--b); margin: 0; }
+  .pr .pr-side { display: flex; flex-direction: column; gap: 6px; grid-column: 2; grid-row: 2; align-self: stretch; min-width: 0; min-height: 0; overflow-y: auto; }
+}
