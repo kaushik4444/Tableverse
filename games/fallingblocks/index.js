@@ -51,6 +51,8 @@ module.exports = {
       autoAction: () => engine.autoAction(g),
       autoDelayMs: () => engine.autoDelayMs(g),
       syncBots: (ids) => engine.syncBots(g, ids),
+      pauseClock: (now) => engine.pauseClock(g, now),
+      resumeClock: (now) => engine.resumeClock(g, now),
       isOver: () => g.phase === 'gameOver',
       results: () => engine.results(g),
     };
