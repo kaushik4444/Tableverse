@@ -152,13 +152,14 @@
   function onClick(e) {
     const el = e.target.closest('[data-fb], [data-fb-act]');
     const ctx = ui.ctx, v = ui.v;
-    if (!el || !ctx || el.disabled || ui.gated) return;
+    if (!el || !ctx || el.disabled) return;
     if (el.dataset.fbAct) {
       if (el.dataset.fbAct === 'again') ctx.rematch();
       else if (el.dataset.fbAct === 'leave') ctx.leave();
       else if (el.dataset.fbAct === 'rules') ctx.showRules();
       return;
     }
+    if (ui.gated) return;
     const p = v && mine(v);
     if (!p || !v.myTurn || v.phase !== 'playing') return;
     // the move names the block on screen, so a move that arrives after the block has locked is refused, never applied to the next one
@@ -170,7 +171,7 @@
         ctx.act({ type: el.dataset.fb, piece });
         break;
       case 'drop':
-        ctx.act({ type: 'drop', piece, x: p.x, rot: p.rot });
+        ctx.act({ type: 'drop-current', piece });
         break;
     }
   }

@@ -322,6 +322,50 @@ test('a block dropped during the fall lands at once, on the row it reaches', () 
   assert.equal(g.count[0], 1);
 });
 
+test('a block spawned on the stack locks one delay after it appears', () => {
+  const { g, tick } = clocked(['I', 'O', 'I']);
+  g.boards[0][2 * E.W + E.SPAWN_X] = 'X';
+  assert.equal(E.applyAction(g, 'p0', { type: 'drop', piece: 0, x: 6, rot: 0 }).ok, true);
+  tick(E.LOCK_MS - 1);
+  assert.equal(g.count[0], 1, 'still in hand');
+  tick(1);
+  assert.equal(g.count[0], 2, 'locked at the spawn deadline');
+  assert.equal(cellsOf(g, 0, 0, E.SPAWN_X), 'O');
+});
+
+test('a grounded starting block waits for the first server tick before its lock delay starts', () => {
+  let t = 0;
+  const g = withPieces(E.createGame(P(2), {}, rng(41), () => t), ['O', 'I']);
+  g.boards[0][2 * E.W + E.SPAWN_X] = 'X';
+  t = 9000;
+  assert.equal(g.cur[0].lockAt, null);
+  assert.equal(E.applyAction(g, 'p0', { type: 'tick' }).ok, false);
+  assert.equal(g.cur[0].lockAt, null, 'the clock is still waiting for the server');
+  E.applyAction(g, null, { type: 'tick' });
+  t += E.LOCK_MS - 1;
+  E.applyAction(g, null, { type: 'tick' });
+  assert.equal(g.count[0], 0);
+  t++;
+  E.applyAction(g, null, { type: 'tick' });
+  assert.equal(g.count[0], 1, 'locked one delay after the server started the clock');
+});
+
+test('a bot locks an expired block before stepping and waits before moving its replacement', () => {
+  const { g, tick, at } = clocked(['O', 'I']);
+  tick((E.H - 2) * E.FALL_MS);
+  E.syncBots(g, ['p0']);
+  g.target[0] = { piece: 0, x: E.SPAWN_X - 1, rot: 0 };
+  g.due[0] = at() + E.LOCK_MS;
+  tick(E.LOCK_MS);
+  assert.equal(g.count[0], 1);
+  assert.equal(cellsOf(g, 0, E.H - 1, E.SPAWN_X + 1), 'O', 'the bot did not move left after the deadline');
+  assert.equal(g.cur[0].x, E.SPAWN_X);
+  assert.equal(g.cur[0].rot, 0);
+  assert.ok(E.botDelayMs(g, 'p0') > 0);
+  assert.equal(E.applyAction(g, 'p0', { type: 'drop-current', piece: 0 }).ok, false, 'a stale drop cannot place the replacement');
+  assert.equal(g.count[0], 1);
+});
+
 test('nothing falls before the clock starts (the Ready gate): the block waits at the top until the first tick', () => {
   let t = 0;
   const g = withPieces(E.createGame(P(2), {}, rng(41), () => t), ['O', 'O']);

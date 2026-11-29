@@ -82,16 +82,16 @@ function clockTable(setup = () => {}, { viewer = 'me', pieces = ['T', 'O', 'L', 
     await page.evaluate((m) => window.__push(m), c.state());
     assert.ok(Math.min(...(await ghostColumns())) === Math.min(...before) + 1, 'the preview moved with the block');
     await page.locator('[data-fb="rotate"]').click();
-    assert.deepEqual((await sent(page)).at(-1).action, { type: 'rotate', piece: 0 });
-    c.act('me', { type: 'rotate', piece: 0 });
-    await page.evaluate((m) => window.__push(m), c.state());
-    assert.equal((await ghostColumns()).length, 4);
+    assert.equal(c.act('me', (await sent(page)).at(-1).action).ok, true);
+    await page.locator('[data-fb="right"]').click();
+    assert.equal(c.act('me', (await sent(page)).at(-1).action).ok, true);
+    // Drop before either move is reflected in a new browser view.
     await page.locator('[data-fb="drop"]').click();
     const act = (await sent(page)).at(-1).action;
-    assert.equal(act.type, 'drop');
-    assert.equal(act.piece, 0);
-    assert.equal(act.rot, 1, 'the turn the block shows');
-    assert.equal(act.x, 4, 'the column the block shows');
+    assert.equal(c.act('me', act).ok, true);
+    assert.equal(c.g.event.type, 'lock');
+    assert.equal(c.g.event.rot, 1, 'the turn the server applied');
+    assert.equal(c.g.event.x, 5, 'the column the server applied');
     await ctx.close();
   });
 
@@ -198,8 +198,7 @@ function clockTable(setup = () => {}, { viewer = 'me', pieces = ['T', 'O', 'L', 
     await ctx.close();
   });
 
-  // The Ready gate: until everybody has pressed Ready, nothing is shown moving and no control is active
-  await test('before everybody presses Ready, no block is shown moving and no control is active', async () => {
+  await test('before everybody presses Ready, gameplay is disabled and Rules still opens', async () => {
     const c = clockTable();
     c.messages[1].room.gate = { ready: [], waiting: ['me', 'p1'] };
     const { page, ctx } = await open(c.messages);
@@ -207,6 +206,10 @@ function clockTable(setup = () => {}, { viewer = 'me', pieces = ['T', 'O', 'L', 
     assert.equal(await page.locator('.fb-cell.ghost').count(), 0, 'no landing preview');
     for (const id of ['left', 'rotate', 'right', 'drop']) assert.equal(await page.locator(`[data-fb="${id}"]`).isDisabled(), true, `${id} is not active`);
     assert.match(await page.locator('.wz-status').innerText(), /Press Ready/);
+    await page.getByRole('button', { name: 'More options' }).click({ timeout: 3000 });
+    await page.locator('[data-fb-act="rules"]').click({ timeout: 3000 });
+    await page.waitForSelector('.ht-overlay', { timeout: 3000 });
+    assert.equal((await sent(page)).length, 0);
     await ctx.close();
   });
 

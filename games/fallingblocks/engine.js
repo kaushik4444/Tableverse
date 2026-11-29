@@ -180,8 +180,14 @@ function addGarbage(g, i, rows) {
 /** Puts a new block at the top of player i's well, falling from `at` (null: the clock has not started, so it waits there).
  *  If it cannot appear there, the player is out. */
 function spawn(g, i, at) {
-  if (!fits(g.boards[i], ROTATIONS[pieceAt(g, g.count[i])][0], SPAWN_X, 0)) { g.cur[i] = null; topOut(g, i); return; }
-  g.cur[i] = { x: SPAWN_X, rot: 0, y: 0, fallAt: at === null ? null : at + FALL_MS, lockAt: null };
+  const cells = ROTATIONS[pieceAt(g, g.count[i])][0];
+  const board = g.boards[i];
+  if (!fits(board, cells, SPAWN_X, 0)) { g.cur[i] = null; topOut(g, i); return; }
+  g.cur[i] = {
+    x: SPAWN_X, rot: 0, y: 0,
+    fallAt: at === null ? null : at + FALL_MS,
+    lockAt: at !== null && !fits(board, cells, SPAWN_X, 1) ? at + LOCK_MS : null,
+  };
   g.due[i] = at === null ? 0 : at + botMoveGap(g, i);
 }
 
@@ -190,7 +196,7 @@ function spawn(g, i, at) {
 function settle(g, i, now) {
   const c = g.cur[i];
   if (!c) return;
-  if (c.fallAt === null) { c.fallAt = now + FALL_MS; return; } // the clock starts now: the first fall is a second later
+  if (c.fallAt === null) c.fallAt = now + FALL_MS; // start the clock now, including the lock delay if already grounded
   const board = g.boards[i];
   const kind = pieceAt(g, g.count[i]);
   for (let step = 0; step <= H + 2; step++) {
@@ -285,27 +291,29 @@ function botStep(g, i) {
 function tick(g, now) {
   for (let i = 0; i < g.players.length && g.phase === 'playing'; i++) {
     if (g.out[i] || !g.cur[i]) continue;
-    if (g.bots.has(g.players[i].id) && now >= g.due[i]) {
+    settle(g, i, now);
+    if (g.phase === 'playing' && g.cur[i] && !g.out[i] && g.bots.has(g.players[i].id) && now >= g.due[i]) {
       botStep(g, i);
       g.due[i] = now + botMoveGap(g, i);
+      settle(g, i, now);
     }
-    settle(g, i, now);
   }
   return { ok: true };
 }
 
 /**
- * A player's move. The actions are drop (in column x, turned to rot), left, right and rotate; each names the block the client
- * showed (`piece`). The block has fallen along the clock before the move is judged, so a move arriving late still lands on the
+ * A player's move. Drop names a column and rotation; drop-current uses the block's current position and rotation.
+ * Those actions, left, right and rotate all name the block the client showed (`piece`).
+ * The block has fallen along the clock before the move is judged, so a move arriving late still lands on the
  * right row. `{ type: 'tick' }` is the table's clock (see tick): nobody's move.
  */
 function applyAction(g, playerId, action) {
-  if (action && action.type === 'tick') return tick(g, typeof action.at === 'number' ? action.at : g.now());
+  if (playerId === null && action && action.type === 'tick') return tick(g, typeof action.at === 'number' ? action.at : g.now());
   const who = g.players.findIndex((p) => p.id === playerId);
   if (who < 0) return { ok: false, error: 'You are not a player in this game' };
   if (g.phase === 'gameOver') return { ok: false, error: 'The game is over' };
   if (g.out[who]) return { ok: false, error: 'You are out of the game' };
-  if (!action || typeof action !== 'object' || !['drop', 'left', 'right', 'rotate'].includes(action.type)) return { ok: false, error: 'Unknown action' };
+  if (!action || typeof action !== 'object' || !['drop', 'drop-current', 'left', 'right', 'rotate'].includes(action.type)) return { ok: false, error: 'Unknown action' };
   if (action.type === 'drop' && (!Number.isInteger(action.x) || !Number.isInteger(action.rot) || action.rot < 0 || action.rot > 3)) return { ok: false, error: 'Invalid drop' };
   const now = g.now();
   settle(g, who, now);
@@ -313,7 +321,10 @@ function applyAction(g, playerId, action) {
   if (g.out[who]) return { ok: false, error: 'You are out of the game' };
   // the move names the block the client showed; a move aimed at an earlier block is refused, never placed on the next one
   if (action.piece !== g.count[who]) return { ok: false, error: 'That block has already been placed. Move the one in hand' };
-  if (action.type === 'drop') return dropTo(g, who, action.x, action.rot, now) ? { ok: true } : { ok: false, error: 'That piece does not fit there' };
+  if (action.type === 'drop' || action.type === 'drop-current') {
+    const { x, rot } = action.type === 'drop-current' ? g.cur[who] : action;
+    return dropTo(g, who, x, rot, now) ? { ok: true } : { ok: false, error: 'That piece does not fit there' };
+  }
 
   if (!tryMove(g, who, action.type)) return { ok: false, error: 'That move is blocked' };
   settle(g, who, now); // a block moved onto the stack starts its lock delay; one moved off it falls again
