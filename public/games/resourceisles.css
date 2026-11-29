@@ -157,7 +157,7 @@
 .ri .ri-offer { display: grid; gap: 6px; }
 .ri .ri-orow { display: grid; grid-template-columns: minmax(70px, 1fr) auto auto; align-items: center; gap: 6px; }
 .ri .ri-ostep { display: inline-flex; align-items: center; gap: 4px; }
-.ri .ri-ostep small { opacity: .75; min-width: 26px; }
+.ri .ri-ostep small { opacity: 1; min-width: 26px; }
 .ri .ri-ostep b { min-width: 16px; text-align: center; }
 .ri .ri-acts.wrap { flex-wrap: wrap; }
 .ri .ri-offerbar { align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
