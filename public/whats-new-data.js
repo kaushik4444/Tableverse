@@ -479,7 +479,7 @@
         level: 'minor',
         ico: '↩️',
         title: 'Take your seat back within two minutes',
-        text: 'If you leave a running game on purpose, you can take your seat back within two minutes of your first departure, and the penalty goes. After that a bot keeps the seat and you can watch. A dropped connection does not count as leaving. Your play time counts only while you are seated and connected.'
+        text: 'If you leave a running game on purpose, you can take your seat back for up to two minutes in total away. The clock pauses while you are back in the game, and the penalty goes. After that a bot keeps the seat and you can watch. A dropped connection does not count as leaving. Your play time counts only while you are seated and connected.'
       },
       {
         level: 'major',

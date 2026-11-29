@@ -77,16 +77,23 @@ test('an attempt just after the deadline is refused: the bot keeps the seat and 
   assert.equal(byId(rec).A.isWinner, false);
 });
 
-test('repeated leave and rejoin attempts cannot extend the deadline', () => {
+test('the window is a total of time away: taking the seat back pauses it, and a later leave resumes from what is left', () => {
+  const r = startedTable();
+  leave(r, 'A', T0 + 10000); // away: the full 120 s window
+  rejoin(r, 'A', T0 + 20000); // back after 10 s away: 110 s left, and the clock stops
+  leave(r, 'A', T0 + 500000); // a long time in the game does not count; away again with 110 s left
+  assert.equal(r.leaveDeadlines.get('A'), T0 + 500000 + 110000, 'the new deadline is the remaining 110 s from this leave');
+  assert.equal(rejoinDecision(r, 'A', T0 + 600000).seat, true, 'still in time, 100 s into the second absence');
+  assert.equal(rejoinDecision(r, 'A', T0 + 610000).seat, true, 'the deadline itself is in time');
+  assert.equal(rejoinDecision(r, 'A', T0 + 610001).seat, false, 'closed one millisecond after it');
+});
+
+test('once the total time away is used up, no rejoin', () => {
   const r = startedTable();
   leave(r, 'A', T0 + 10000);
-  const deadline = r.leaveDeadlines.get('A');
-  rejoin(r, 'A', T0 + 20000);
+  rejoin(r, 'A', T0 + 20000); // 110 s left
   leave(r, 'A', T0 + 30000);
-  rejoin(r, 'A', T0 + 40000);
-  leave(r, 'A', T0 + 100000);
-  assert.equal(r.leaveDeadlines.get('A'), deadline, 'the window still ends at the first departure plus the grace period');
-  assert.equal(rejoin(r, 'A', deadline + 1).seat, false, 'after that deadline, no rejoin');
+  assert.equal(rejoin(r, 'A', T0 + 30000 + 110000 + 1).seat, false, 'the 110 s left have run out');
 });
 
 test('leave, rejoin and leave again inside the window: the second leave is penalised again', () => {
