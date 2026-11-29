@@ -67,7 +67,7 @@
 - Owner can permanently delete a stale ordinary account (typed username confirmation, audited without e-mail); Users tab filter for accounts not seen for 30+ days.
 - Leaving a game with others still playing counts as a loss, unless a second person also leaves (then the game is abandoned). Bots-only leaves do not count.
 - The third leave of one person in a game is a final penalty: rejoining inside the window still works, but it no longer removes the penalty.
-- Take your seat back within `REJOIN_GRACE_SECONDS` (default 120) of your first departure: the penalty goes. After that the bot keeps the seat.
+- Take your seat back within `REJOIN_GRACE_SECONDS` (default 120) of total time away: the penalty goes. The clock pauses while you are back in the game. After the time runs out the bot keeps the seat.
 - Active play time: XP and `seconds_played` count only the time a person was seated and connected. A dropped connection pauses it.
 - Game over: no progress cards. One table shows each person's XP in this game and their lifetime XP in the same game (`gameTotals`, read from stored matches after this game is written).
 - Level-up dialog: when you reach a new level, the next menu visit shows "Congratulations on reaching level X" with the XP to the next level, and an OK button. Shown once per level, per device.

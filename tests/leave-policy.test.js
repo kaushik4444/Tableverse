@@ -211,14 +211,23 @@ test('a rejoin after the third leave keeps the penalty, and the seat is given ba
   assert.equal(byId(rec).A.forfeit, true);
 });
 
-test('the 2-minute window is total: it starts at the first departure and later leaves do not extend it', () => {
+test('the 2-minute window is a total of time away: it pauses while the person is back, and a later leave resumes from what is left', () => {
+  const r = playingTable(['A', 'B', 'C'], ['D']);
+  const t0 = 1000;
+  departure(r, 'A', t0); // 120 s to come back
+  takeSeatBack(r, 'A', t0 + 10000); // back after 10 s away: 110 s left, paused
+  departure(r, 'A', t0 + 100000); // away again 90 s later: still 110 s left
+  assert.equal(rejoinDecision(r, 'A', t0 + 100000 + 110000).seat, true, 'open at the deadline: 110 s after this leave');
+  assert.equal(rejoinDecision(r, 'A', t0 + 100000 + 110000 + 1).seat, false, 'closed one millisecond later');
+});
+
+test('time spent back in the game does not count against the window', () => {
   const r = playingTable(['A', 'B', 'C'], ['D']);
   const t0 = 1000;
   departure(r, 'A', t0);
-  takeSeatBack(r, 'A', t0 + 10000);
-  departure(r, 'A', t0 + 100000);
-  assert.equal(rejoinDecision(r, 'A', t0 + WINDOW_MS + 1).seat, false, 'closed at the first departure plus 2 minutes');
-  assert.equal(rejoinDecision(r, 'A', t0 + WINDOW_MS).seat, true, 'open at the deadline itself');
+  takeSeatBack(r, 'A', t0 + 5000); // 115 s left
+  departure(r, 'A', t0 + 600000); // ten minutes of play later: still 115 s left
+  assert.equal(r.leaveDeadlines.get('A'), t0 + 600000 + 115000);
 });
 
 test('after the window closes the person can only watch: no seat, no rejoin', () => {
@@ -305,7 +314,8 @@ test('leave counts and deadlines belong to each player, not the table', () => {
   assert.equal(leaveCountOf(r, 'A'), 2);
   assert.equal(leaveCountOf(r, 'B'), 1);
   assert.equal(leaveCountOf(r, 'C'), 0);
-  assert.equal(r.leaveDeadlines.get('A'), 1000 + WINDOW_MS);
+  assert.equal(r.leaveDeadlines.has('A'), false, 'A is back in the game: the window is paused');
+  assert.equal(r.leaveRemaining.get('A'), WINDOW_MS - 2000, 'A has 2 s of total absence used, so 118 s are left');
   assert.equal(r.leaveDeadlines.get('B'), 5000 + WINDOW_MS);
   assert.deepEqual([...r.forfeits], ['B']);
   assert.equal(r.finalForfeits.size, 0);
@@ -359,20 +369,21 @@ test('further departures in an abandoned game cannot promote pending penalties t
   assert.equal(r.finalForfeits.size, 0);
 });
 
-for (const offset of [WINDOW_MS, WINDOW_MS + 1]) {
-  test(`a final leaver reclaiming at window offset ${offset} preserves the original deadline and penalty`, () => {
+// Timeline: away at 1000 (120 s), back at 2000 (119 s left), away at 3000, back at 4000 (118 s left), away for the third and
+// final time at 5000: the deadline is 5000 + 118 s = 123000.
+for (const [label, at, inTime] of [['at the deadline', 123000, true], ['one millisecond after it', 123001, false]]) {
+  test(`a final leaver reclaiming ${label} keeps the penalty; the window decides only whether the seat comes back`, () => {
     const r = table(['A', 'B'], ['C']);
     leaveThreeTimes(r);
-    const deadline = 1000 + WINDOW_MS;
-    const decision = takeSeatBack(r, 'A', 1000 + offset);
-    assert.equal(decision.seat, offset === WINDOW_MS);
-    assert.equal(decision.reason, offset === WINDOW_MS ? 'in-time' : 'expired');
-    assert.equal(r.members[0].bot, offset !== WINDOW_MS);
+    const decision = takeSeatBack(r, 'A', at);
+    assert.equal(decision.seat, inTime);
+    assert.equal(decision.reason, inTime ? 'in-time' : 'expired');
+    assert.equal(r.members[0].bot, !inTime);
     assert.equal(r.leftEarly.has('A'), true);
     assert.deepEqual([...r.forfeits], ['A']);
     assert.deepEqual([...r.finalForfeits], ['A']);
     assert.equal(leaveCountOf(r, 'A'), 3);
-    assert.equal(r.leaveDeadlines.get('A'), deadline);
+    if (!inTime) assert.equal(r.leaveDeadlines.get('A'), 123000);
   });
 }
 
