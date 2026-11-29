@@ -152,7 +152,9 @@ function start(opts = {}) {
   /** Why voice is off, in the words the client shows: the deployment, or the site switch. */
   const voiceOffReason = () => (!voiceOn ? 'Voice chat is not available on this server' : 'Voice chat is not available on this site');
   /** Guests never take part in voice: only a signed-in account (not a guest, not a bot) may join, and only then is it given TURN logins. */
-  const voiceEligible = (p) => Boolean(p && p.ws && p.ws.authToken && p.role !== 'guest' && !p.bot);
+  // A guest has a real session token and an anonymous player row (is_anonymous), whose role reads as 'user': both the flag and the
+  // role are checked, so a guest session is never eligible, whatever role the database row carries.
+  const voiceEligible = (p) => Boolean(p && p.ws && p.ws.authToken && p.isAnonymous !== true && p.role !== 'guest' && !p.bot);
   // The Impressum is off unless LEGAL_IMPRESSUM_PUBLISHED=true (fail closed); see lib/legalPages.js.
   // Reported as on only when the page can actually be rendered (flag on and every detail set), so the links never point at a 404.
   const impressumOn = (opts.impressumPublished ?? legalPages.impressumPublished(env)) && legalPages.detailsComplete(env);
@@ -1699,6 +1701,7 @@ function start(opts = {}) {
       const room = rooms.get(p.room);
       if (!room) return;
       if (room.hostId !== p.id) return sendError(p, 'Only the table owner can turn voice on for this table');
+      if (!voiceEligible(p)) return sendError(p, 'Voice needs a signed-in account. Guests can play, but not talk.');
       const on = msg.on === true;
       if (on && !audioOn()) return sendError(p, voiceOffReason());
       if (room.voiceTable === on) return;
@@ -1832,6 +1835,8 @@ function start(opts = {}) {
         createdAt: Date.now(),
         lastActivity: Date.now(),
         idleSince: null,
+        // the table's voice starts at the site's default for NEW tables; later default changes never touch this table
+        voiceTable: siteSwitches.allowed('voice_default'),
         gameId: def.id,
         visibility: visibilityForNewTable(msg.visibility), // public unless the request asks for private (lib/roomAccess.js)
         hostId: p.id,

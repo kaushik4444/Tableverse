@@ -40,6 +40,8 @@ function socketFor(port, token) {
   return c;
 }
 const newPlayer = (name) => dbPlayers.createAnonymousPlayer({ displayName: name, avatar: '🧙' });
+// a signed-in account (not a guest) for the voice tests: memory mode has no sign-up, so the row is promoted
+const newAccount = async (name) => { const r = await newPlayer(name); dbPlayers.memoryPromoteToAccount(r.player.id, name); r.player.is_anonymous = false; return r; };
 
 (async () => {
   if (db.hasDatabase()) { console.log('socket session (memory) checks skipped: DATABASE_URL is set'); return; }
@@ -85,8 +87,8 @@ const newPlayer = (name) => dbPlayers.createAnonymousPlayer({ displayName: name,
 
     require('../lib/siteSwitches').setOne('audio_voice', true); // the owner's site switch (default OFF)
     await test('sign-out ends the socket at once, and a message sent after sign-out is not acted on', async () => {
-      const host = await newPlayer('Host');
-      const guest = await newPlayer('Guest');
+      const host = await newAccount('Host');
+      const guest = await newAccount('Guest');
       const h = socketFor(srv.port, host.rawToken); open.push(h);
       const g = socketFor(srv.port, guest.rawToken); open.push(g);
       await until(() => h.welcomed() && g.welcomed(), 'welcomes');
@@ -111,8 +113,8 @@ const newPlayer = (name) => dbPlayers.createAnonymousPlayer({ displayName: name,
     // The in-flight case: a command sent while the socket is still open waits behind a paused handler. Sign-out lands
     // during that wait, and the command must be discarded when the handler is released, not run for the signed-out player.
     await test('a command queued behind a paused handler is discarded when its session is signed out first', async () => {
-      const host = await newPlayer('Host3');
-      const guest = await newPlayer('Guest3');
+      const host = await newAccount('Host3');
+      const guest = await newAccount('Guest3');
       const h = socketFor(srv.port, host.rawToken); open.push(h);
       const g = socketFor(srv.port, guest.rawToken); open.push(g);
       await until(() => h.welcomed() && g.welcomed(), 'welcomes');
@@ -164,8 +166,8 @@ const newPlayer = (name) => dbPlayers.createAnonymousPlayer({ displayName: name,
     });
 
     await test('a revoked player leaves voice at once and the table is told', async () => {
-      const host = await newPlayer('Host2');
-      const guest = await newPlayer('Guest2');
+      const host = await newAccount('Host2');
+      const guest = await newAccount('Guest2');
       const h = socketFor(srv.port, host.rawToken); open.push(h);
       const g = socketFor(srv.port, guest.rawToken); open.push(g);
       await until(() => h.welcomed() && g.welcomed(), 'welcomes');

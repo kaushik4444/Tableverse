@@ -43,7 +43,7 @@ function client(port, token) {
   const srv = await start({ port: 0, trustProxy: false, env: { ...process.env, VOICE_ENABLED: 'true' }, botDelay: [0, 3], autoAdvanceMs: 20, trickPauseMs: 0, forcedMs: 0, timeScale: 0.01, absentMs: 60000, maxMsgsPerSec: Infinity, matchLog: { log() {}, warn() {}, error() {} } });
   const all = [];
   const mk = async (name) => {
-    const u = await registerAndVerify(srv.port, { email: `${name.toLowerCase()}@test.local`, displayName: name, password: 'TestPass123!' });
+    const u = await registerAndVerify(srv.port, { memoryAccount: true, email: `${name.toLowerCase()}@test.local`, displayName: name, password: 'TestPass123!' });
     const c = client(srv.port, u.token); all.push(c);
     await until(() => c.id, name + ' welcome');
     return c;
@@ -140,7 +140,7 @@ function client(port, token) {
     });
 
     await test('kicking a player frees their voice slot at once, tells the table, and stops their signalling both ways', async () => {
-      const eveUser = await registerAndVerify(srv.port, { email: 'eve.kick@test.local', displayName: 'Eve', password: 'TestPass123!' });
+      const eveUser = await registerAndVerify(srv.port, { memoryAccount: true, email: 'eve.kick@test.local', displayName: 'Eve', password: 'TestPass123!' });
       const eve = client(srv.port, eveUser.token); all.push(eve);
       await until(() => eve.id, 'eve welcome');
       eve.send({ t: 'join', code, spectate: false }); await until(() => eve.room && eve.room.code === code, 'eve joined');

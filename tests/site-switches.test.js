@@ -52,8 +52,18 @@ async function test(name, fn) {
     assert.equal(S.allowed('audio_voice'), false);
   });
 
+  await test('the default for new tables is OFF, and it is independent of the audio switch', () => {
+    assert.equal(S.allowed('voice_default'), false, 'OFF before any read');
+    S.setOne('voice_default', true);
+    assert.equal(S.allowed('voice_default'), true);
+    assert.equal(S.allowed('audio_voice'), false, 'the default does not turn audio on');
+    S.setOne('audio_voice', true);
+    S.setOne('voice_default', false);
+    assert.equal(S.allowed('audio_voice'), true, 'turning the default off does not touch audio');
+  });
+
   await test('the switch is per site: there is no per-game audio switch', () => {
-    assert.deepEqual(S.FEATURES.map((f) => f.key), ['audio_voice']);
+    assert.deepEqual(S.FEATURES.map((f) => f.key), ['audio_voice', 'voice_default']);
     assert.equal(S.setOne('audio_voice_bingo', true), false, 'unknown keys are refused');
     assert.equal(S.allowed('audio_voice_bingo'), false);
   });
