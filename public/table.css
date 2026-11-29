@@ -401,7 +401,7 @@ button.card { cursor: pointer; }
 .chat-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--panel-line); }
 .chat-watch { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chat-x { border: 0; background: transparent; font-size: 18px; padding: 2px 6px; }
-.chat-list { flex: 1; overflow-y: auto; padding: 10px; display: grid; gap: 8px; align-content: start; }
+.chat-list { flex: 1; overflow-y: auto; padding: 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
 .msg { display: flex; gap: 8px; align-items: flex-start; max-width: 92%; }
 .msg.mine { margin-left: auto; flex-direction: row-reverse; }
 .mav { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 15px; font-weight: 700; color: #fff; }
@@ -533,3 +533,15 @@ li .standin { margin-left: 6px; vertical-align: middle; flex: 0 0 auto; font-siz
 .ht-dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .25); transition: background .2s, transform .2s; }
 .ht-dots i.on { background: var(--gold, #fbbf24); transform: scale(1.25); }
 .ht-actions { justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+
+/* chat replies and the typing line */
+.chat-typing { min-height: 18px; padding: 0 12px; font-size: 12px; color: var(--muted); }
+.chat-typing:empty { min-height: 0; padding: 0; }
+.chat-replying { display: flex; align-items: center; gap: 8px; margin: 0 8px; padding: 4px 8px; font-size: 12px; color: var(--muted); border-left: 3px solid var(--accent, #ffc94d); background: rgba(255, 255, 255, .05); border-radius: 6px; }
+.chat-replying .rq { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-replying[hidden] { display: none; }
+.msg .quote { display: block; width: 100%; margin: 2px 0 4px; padding: 3px 8px; text-align: left; font-size: 12px; color: var(--muted); background: rgba(255, 255, 255, .06); border: 0; border-left: 3px solid var(--muted); border-radius: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.msg .quote.gone { font-style: italic; cursor: default; }
+.msg.flash .mb { outline: 2px solid var(--accent, #ffc94d); }
+@media (prefers-reduced-motion: no-preference) { .msg .mb { transition: outline-color .3s; } }
+.msg .quote { box-sizing: border-box; max-width: 100%; }
