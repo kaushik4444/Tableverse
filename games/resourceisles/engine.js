@@ -6,7 +6,7 @@
  * Pure: no sockets, no timers. All randomness comes from the rng passed in, so a game can be replayed from its seed.
  *
  * Development cards, a largest army, player-to-player trade offers, a configurable win target and card limit are all here.
- * There is no bank supply limit.
+ * The bank holds 19 cards of each resource (BANK_START), and payouts stop for a resource the bank has run out of.
  */
 
 const SEATS = 4;

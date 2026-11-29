@@ -281,10 +281,10 @@
     if (kind === 'counter') { if (!ui.counter || ui.counter.offer !== (v.offer ? v.offer.id : null)) ui.counter = { give: blankSide(), get: blankSide(), to: null, offer: v.offer ? v.offer.id : null }; }
     else if (!ui.offer) ui.offer = { give: blankSide(), get: blankSide(), to: null };
     const o = kind === 'counter' ? ui.counter : ui.offer;
-    const giveFull = sideSum(o.give) >= TRADE_MAX, getFull = sideSum(o.get) >= TRADE_MAX;
+    // the trade limit is per card: up to TRADE_MAX of each resource on each side (the engine checks the same)
     const rows = RES.map((r) => {
-      const canGiveMore = !giveFull && o.give[r] < v.hand[r] && o.get[r] === 0;
-      const canGetMore = !getFull && o.get[r] < TRADE_MAX && o.give[r] === 0;
+      const canGiveMore = o.give[r] < TRADE_MAX && o.give[r] < v.hand[r] && o.get[r] === 0;
+      const canGetMore = o.get[r] < TRADE_MAX && o.give[r] === 0;
       return `<div class="ri-orow"><span class="ri-step-name">${miniIcon(r, 'ri-chip-art')}${RES_NAME[r]}</span>
         <span class="ri-ostep"><small>give</small><button class="btn ghost small" data-of="give:${r}:-1" ${o.give[r] ? '' : 'disabled'} aria-label="Give one fewer ${RES_NAME[r]}">−</button><b>${o.give[r]}</b><button class="btn ghost small" data-of="give:${r}:1" ${canGiveMore ? '' : 'disabled'} aria-label="Give one more ${RES_NAME[r]}">+</button></span>
         <span class="ri-ostep"><small>get</small><button class="btn ghost small" data-of="get:${r}:-1" ${o.get[r] ? '' : 'disabled'} aria-label="Ask for one fewer ${RES_NAME[r]}">−</button><b>${o.get[r]}</b><button class="btn ghost small" data-of="get:${r}:1" ${canGetMore ? '' : 'disabled'} aria-label="Ask for one more ${RES_NAME[r]}">+</button></span></div>`;
@@ -296,7 +296,7 @@
       ${others.map((i) => `<option value="${i}" ${o.to === i ? 'selected' : ''}>${nameOf(v, i)}</option>`).join('')}</select></label>`;
     return `<div data-bk="${kind}"><p class="ri-tray-h" style="margin-top:12px">${kind === 'counter' ? 'Counter-offer: your terms go back to them' : 'Offer cards to the other players'}</p>${kind === 'offer' ? picker : ''}
       <div class="ri-offer">${rows}</div>
-      <p class="hint">${ok ? `You give ${sideText(o.give)} for ${sideText(o.get)}` : `Up to ${TRADE_MAX} of each side. A card can be on one side only.`}</p>
+      <p class="hint">${ok ? `You give ${sideText(o.give)} for ${sideText(o.get)}` : `Up to ${TRADE_MAX} of each card. A card can be on one side only.`}</p>
       <button class="btn ri-go" data-ra="${kind === 'counter' ? 'counter' : 'propose'}" ${ok ? '' : 'disabled'}>${kind === 'counter' ? 'Send counter-offer' : 'Offer this trade'}</button></div>`;
   }
 
@@ -444,6 +444,8 @@
     if (!v.offer) ui.counter = null;
     if (v.phase !== 'robber') ui.victim = null;
     const active = root.ownerDocument.activeElement;
+    // the offer or counter builder the focus is in (the Trade tray and the counter editor share button values)
+    const focusBk = active && root.contains(active) && active.closest && active.closest('[data-bk]') ? active.closest('[data-bk]').dataset.bk : null;
     const focusKey = active && root.contains(active) && active.getAttribute ? (active.getAttribute('data-ra') || active.getAttribute('data-mode') || active.getAttribute('data-tr') || active.getAttribute('data-dc') || active.getAttribute('data-of') || active.getAttribute('data-pk') || null) : null;
     root.innerHTML = `<div class="wz ri" data-game="resourceisles">
       <div class="wz-top"><div class="wz-round"><b>Resource Isles</b><span class="label"> · first to ${v.target} · card limit ${v.handLimit}</span></div>
@@ -458,12 +460,13 @@
     root.onchange = onChange;
     root.onkeydown = onKey;
     if (focusKey) {
-      const again = root.querySelector(`[data-ra="${focusKey}"],[data-mode="${focusKey}"],[data-tr="${focusKey}"],[data-dc="${focusKey}"],[data-of="${focusKey}"],[data-pk="${focusKey}"]`);
+      const within = (focusBk && root.querySelector(`[data-bk="${focusBk}"]`)) || root;
+      const again = within.querySelector(`[data-ra="${focusKey}"],[data-mode="${focusKey}"],[data-tr="${focusKey}"],[data-dc="${focusKey}"],[data-of="${focusKey}"],[data-pk="${focusKey}"]`);
       if (again && !again.disabled) again.focus({ preventScroll: true });
       else {
         // the adjusted button is now disabled (at zero, or a limit reached): keep keyboard focus on an enabled control of the same kind
         const same = ['data-dc', 'data-of', 'data-pk'].find((a) => active.hasAttribute && active.hasAttribute(a));
-        const other = same && root.querySelector(`[${same}]:not([disabled])`);
+        const other = same && within.querySelector(`[${same}]:not([disabled])`);
         if (other) other.focus({ preventScroll: true });
       }
     }
