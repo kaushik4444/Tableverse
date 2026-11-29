@@ -46,7 +46,7 @@ class Browser {
  * responses contain: it is for test clients that are not browsers. In memory mode (no PostgreSQL) the email flow does not
  * exist, so an anonymous player is created instead; ONLY that specific "requires PostgreSQL" answer triggers the fallback.
  */
-async function registerAndVerify(port, { email, username, exactUsername = false, password = 'TestPass123!', displayName = 'Player', avatar = '🧙' }) {
+async function registerAndVerify(port, { email, username, exactUsername = false, password = 'TestPass123!', displayName = 'Player', avatar = '🧙', memoryAccount = false }) {
   const browser = new Browser(port);
   await browser.csrf();
   // a random suffix keeps repeated test runs apart, unless the test needs the exact name (a race for that name)
@@ -55,6 +55,8 @@ async function registerAndVerify(port, { email, username, exactUsername = false,
   if (reg.status === 503 && /requires PostgreSQL/i.test(reg.json.error || '')) {
     const dbPlayers = require('../../db/players');
     const created = await dbPlayers.createAnonymousPlayer({ displayName, avatar });
+    // memoryAccount: the test needs a signed-in account (not a guest) in memory mode, where sign-up does not exist
+    if (memoryAccount) { dbPlayers.memoryPromoteToAccount(created.player.id, username || created.player.display_name); created.player.is_anonymous = false; }
     return { browser, token: created.rawToken, player: created.player };
   }
   if (!reg.ok) throw new Error(`register failed: ${reg.json.error || reg.status}`);

@@ -155,7 +155,7 @@ when the person is seated and connected again (`lib/playTime.js`). Rules: `docs/
 
 ### A.7 Voice (WebRTC, TURN)
 
-- Voice needs three switches: the deployment (`VOICE_ENABLED=true`), the site switch `audio_voice` (Games & Features tab, stored in `site_switches`, OFF by default, `lib/siteSwitches.js`), and the table owner's switch (`room.voiceTable`, `tableVoice` message). Guests are never given voice or TURN logins. See the runbook's rollout section.
+- Voice needs three switches: the deployment (`VOICE_ENABLED=true`), the site switch `audio_voice` (Games & Features tab, stored in `site_switches`, OFF by default, `lib/siteSwitches.js`), and the table owner's switch (`room.voiceTable`, `tableVoice` message). `room.voiceTable` starts at the site default `voice_default` (also in `site_switches`, OFF by default) when the table is created and is never changed by later default changes. Only a signed-in, seated, non-bot player is eligible (`voiceEligible`: a session token, not an anonymous/guest row, not a guest role). Guests are never given voice or TURN logins. See the runbook's rollout section.
 - Voice is per table. Each pair of players has one direct connection, so the table is capped at `MAX_VOICE = 8` (`lib/voiceRelay.js`).
 - The server keeps the list of who is in voice and relays offer, answer and ICE messages between two people at the same table.
   `MAX_SIGNAL_BYTES` is 12,000.

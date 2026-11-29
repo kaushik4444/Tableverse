@@ -44,6 +44,15 @@ class MemoryPlayerStore {
     return player ? { ...player } : null;
   }
 
+  /** Tests only (memory mode, which production never runs): makes a player an account, as the real sign-up does (is_anonymous = FALSE). */
+  promoteToAccount(playerId, username) {
+    const p = this.players.get(playerId);
+    if (!p) return false;
+    p.is_anonymous = false;
+    p.username = username || p.username;
+    return true;
+  }
+
   async createAnonymousPlayer({ displayName, avatar, ttlHours, trialKey }) {
     const id = 'p_' + crypto.randomUUID();
     const rawToken = generateToken();
@@ -217,7 +226,11 @@ async function updateLastSeen(playerId) {
   await db.query('UPDATE players SET last_seen_at = NOW() WHERE id = $1', [playerId]);
 }
 
+/** Tests only: see MemoryPlayerStore.promoteToAccount. Memory mode has no sign-up, so a test account starts as an anonymous row. */
+function memoryPromoteToAccount(playerId, username) { return memoryStore.promoteToAccount(playerId, username); }
+
 module.exports = {
+  memoryPromoteToAccount,
   hashToken,
   generateToken,
   isWellFormedToken,
