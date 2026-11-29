@@ -328,8 +328,9 @@
     if (ui.pick) {
       if (ui.pick.card === 'plenty') {
         const taken = RES.reduce((n, r) => n + ui.pick.take[r], 0);
-        pick = `<p class="ri-tray-h">Year of plenty: take two cards (${taken}/2)</p><div class="ri-chips">${RES.map((r) => `<button class="ri-chip ${ui.pick.take[r] ? 'on' : ''}" data-pk="take:${r}:${ui.pick.take[r] ? -1 : 1}" ${taken < 2 || ui.pick.take[r] ? '' : 'disabled'} style="--a:${TONE[r][0]};--b:${TONE[r][1]}" aria-label="Take one ${RES_NAME[r]}">${miniIcon(r, 'ri-chip-art')}<b>${ui.pick.take[r]}</b><small>${RES_NAME[r]}</small></button>`).join('')}</div>
-          <div class="ri-acts one"><button class="btn ri-go" data-ra="confirmPick" ${taken === 2 ? '' : 'disabled'}>Take two</button><button class="btn ghost" data-ra="cancelPick">Cancel</button></div>`;
+        pick = `<p class="ri-tray-h">Year of plenty: take two cards (${taken}/2)</p><div class="ri-chips">${RES.map((r) => `<span class="ri-chipset">
+          <button class="ri-chip ${ui.pick.take[r] ? 'on' : ''}" data-pk="take:${r}:1" ${taken < 2 ? '' : 'disabled'} style="--a:${TONE[r][0]};--b:${TONE[r][1]}" aria-label="Take one more ${RES_NAME[r]}">${miniIcon(r, 'ri-chip-art')}<b>${ui.pick.take[r]}</b><small>${RES_NAME[r]}</small></button>
+          <button class="btn ghost small" data-pk="take:${r}:-1" ${ui.pick.take[r] ? '' : 'disabled'} aria-label="Take one fewer ${RES_NAME[r]}">−</button></span>`).join('')}</div>`;
       } else {
         pick = `<p class="ri-tray-h">Monopoly: choose a card. Everyone else gives you all of it.</p><div class="ri-chips">${RES.map((r) => `<button class="ri-chip ${ui.pick.res === r ? 'on' : ''}" data-pk="res:${r}" style="--a:${TONE[r][0]};--b:${TONE[r][1]}" aria-label="Take all ${RES_NAME[r]}">${miniIcon(r, 'ri-chip-art')}<small>${RES_NAME[r]}</small></button>`).join('')}</div>
           <div class="ri-acts one"><button class="btn ri-go" data-ra="confirmPick" ${ui.pick.res ? '' : 'disabled'}>Take all</button><button class="btn ghost" data-ra="cancelPick">Cancel</button></div>`;
@@ -441,7 +442,7 @@
     if (!v.offer) ui.counter = null;
     if (v.phase !== 'robber') ui.victim = null;
     const active = root.ownerDocument.activeElement;
-    const focusKey = active && root.contains(active) && active.getAttribute ? (active.getAttribute('data-ra') || active.getAttribute('data-mode') || active.getAttribute('data-tr') || active.getAttribute('data-dc') || null) : null;
+    const focusKey = active && root.contains(active) && active.getAttribute ? (active.getAttribute('data-ra') || active.getAttribute('data-mode') || active.getAttribute('data-tr') || active.getAttribute('data-dc') || active.getAttribute('data-of') || active.getAttribute('data-pk') || null) : null;
     root.innerHTML = `<div class="wz ri" data-game="resourceisles">
       <div class="wz-top"><div class="wz-round"><b>Resource Isles</b><span class="label"> · first to ${v.target} · card limit ${v.handLimit}</span></div>
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-ri="rules">Rules</button>', 'ri')}</div>
@@ -455,11 +456,12 @@
     root.onchange = onChange;
     root.onkeydown = onKey;
     if (focusKey) {
-      const again = root.querySelector(`[data-ra="${focusKey}"],[data-mode="${focusKey}"],[data-tr="${focusKey}"],[data-dc="${focusKey}"]`);
+      const again = root.querySelector(`[data-ra="${focusKey}"],[data-mode="${focusKey}"],[data-tr="${focusKey}"],[data-dc="${focusKey}"],[data-of="${focusKey}"],[data-pk="${focusKey}"]`);
       if (again && !again.disabled) again.focus({ preventScroll: true });
-      else if (active.hasAttribute && active.hasAttribute('data-dc')) {
-        // the adjusted discard button is now disabled (zero, or the owed total or hand limit): keep keyboard focus on an enabled one
-        const other = root.querySelector('[data-dc]:not([disabled])');
+      else {
+        // the adjusted button is now disabled (at zero, or a limit reached): keep keyboard focus on an enabled control of the same kind
+        const same = ['data-dc', 'data-of', 'data-pk'].find((a) => active.hasAttribute && active.hasAttribute(a));
+        const other = same && root.querySelector(`[${same}]:not([disabled])`);
         if (other) other.focus({ preventScroll: true });
       }
     }
@@ -540,10 +542,10 @@
         case 'counter': {
           const c = ui.counter;
           ui.counter = null;
-          if (c) send({ type: 'counter', give: { ...c.give }, get: { ...c.get } });
+          if (c && v.offer) send({ type: 'counter', offer: v.offer.id, give: { ...c.give }, get: { ...c.get } });
           break;
         }
-        case 'acceptOffer': send({ type: 'acceptOffer' }); break;
+        case 'acceptOffer': if (v.offer) send({ type: 'acceptOffer', offer: v.offer.id }); break;
       }
       return;
     }

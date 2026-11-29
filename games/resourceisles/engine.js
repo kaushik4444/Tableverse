@@ -186,7 +186,8 @@ function createGame(players, options, rng) {
     knights: Array(SEATS).fill(0), // knights played
     army: null, // seat holding the largest army
     devPlayed: false, // one development card (not a victory card) per turn
-    offer: null, // { seat, give, get }: the proposer gives `give` and gets `get`; any other player may accept it this turn
+    offer: null, // { seat, give, get, to, id }: the proposer gives `give` and gets `get`; any other player may accept it this turn
+    offerNo: 0, // counts offers, so each offer (and each counter) has its own id
     freeRoads: 0,
     bank: Object.fromEntries(RESOURCES.map((r) => [r, BANK_START])),
     afterRobber: null, // where the turn resumes after the robber ('roll' after a knight played before the roll)
@@ -532,7 +533,8 @@ function propose(g, seat, action) {
   // an offer goes to anyone (to: null) or to one other player
   const to = action.to === undefined || action.to === null ? null : action.to;
   if (to !== null && (!isInt(to, 0, SEATS - 1) || to === seat)) return fail('Send the offer to another player');
-  g.offer = { seat, give, get, to };
+  g.offerNo += 1;
+  g.offer = { seat, give, get, to, id: g.offerNo };
   note(g, seat, 'offer');
   return { ok: true };
 }
@@ -546,21 +548,25 @@ function counterOffer(g, seat, action) {
   const open = g.offer;
   if (seat === open.seat) return fail('Wait for a reply, or cancel your offer');
   if (open.to !== null && open.to !== seat) return fail('That offer is for another player');
+  if (action.offer !== open.id) return fail('That offer has changed. Look at its new terms first');
   const give = tradeSide(action.give);
   const get = tradeSide(action.get);
   if (!give || !get) return fail(`Pick cards to give and to get (up to ${TRADE_MAX} of each)`);
   if (RESOURCES.some((r) => give[r] && get[r])) return fail('Offer and ask for different cards');
   if (!canAfford(g, seat, give)) return fail('You do not have those cards to give');
-  g.offer = { seat, give, get, to: open.seat };
+  g.offerNo += 1;
+  g.offer = { seat, give, get, to: open.seat, id: g.offerNo };
   note(g, seat, 'offer');
   return { ok: true };
 }
 
 /** Another player accepts the open offer: the cards swap at once. */
-function acceptOffer(g, seat) {
+function acceptOffer(g, seat, offerId) {
   if (g.phase !== 'main' || !g.offer) return fail('No trade is open');
   if (seat === g.offer.seat) return fail('You cannot accept your own offer');
   if (g.offer.to !== null && g.offer.to !== seat) return fail('That offer is for another player');
+  // the accept names the offer it answers, so a replaced offer is never swapped on its old terms
+  if (offerId !== g.offer.id) return fail('That offer has changed. Look at its new terms first');
   const { give, get } = g.offer;
   const proposer = g.offer.seat;
   if (!canAfford(g, proposer, give)) { g.offer = null; return fail('The offer is no longer possible'); }
@@ -737,7 +743,7 @@ function applyAction(g, playerId, action, rng) {
   if (seat < 0) return fail('You are not playing');
   if (!action || typeof action !== 'object') return fail('Invalid action');
   // any other player may take up the open trade offer during the turn (it is not their move to make)
-  if (action.type === 'acceptOffer') return acceptOffer(g, seat);
+  if (action.type === 'acceptOffer') return acceptOffer(g, seat, action.offer);
   if (action.type === 'counter') return counterOffer(g, seat, action);
   if (action.type === 'cancelOffer') {
     // the proposer withdraws it; the player it was sent to can decline it; the turn player can clear it
@@ -825,7 +831,7 @@ function viewFor(g, playerId) {
         knights: g.knights[i], army: g.army === i, devCards: devTotal(g.devHand[i]) + devTotal(g.devNew[i]),
       };
     }),
-    offer: g.offer ? { from: g.offer.seat, to: g.offer.to, give: { ...g.offer.give }, get: { ...g.offer.get } } : null,
+    offer: g.offer ? { id: g.offer.id, from: g.offer.seat, to: g.offer.to, give: { ...g.offer.give }, get: { ...g.offer.get } } : null,
     dev: me >= 0 ? { playable: { ...g.devHand[me] }, fresh: { ...g.devNew[me] } } : null,
     board: {
       hexes: g.board.hexes.map((h) => ({ x: h.x, y: h.y, res: h.res, num: h.num, verts: h.verts })),
@@ -866,7 +872,7 @@ function botOfferReply(g, seat) {
   const gets = RESOURCES.reduce((n, r) => n + (o.give[r] || 0), 0);
   const pays = RESOURCES.reduce((n, r) => n + (o.get[r] || 0), 0);
   const fair = gets >= pays && canAfford(g, seat, o.get) && canAfford(g, o.seat, o.give);
-  return fair ? { type: 'acceptOffer' } : { type: 'cancelOffer' };
+  return fair ? { type: 'acceptOffer', offer: o.id } : { type: 'cancelOffer' };
 }
 
 function botAction(g, playerId, rng) {

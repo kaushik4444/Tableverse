@@ -114,10 +114,15 @@ test('the view\'s batch changes with every turn and setup step (the server resta
 test('the Log sheet gets readable lines with player names', () => {
   const E = require('../games/resourceisles/engine');
   const g = E.createGame([{ id: 'a', name: 'Aarav' }, { id: 'b', name: 'Bo' }, { id: 'c', name: 'Cy' }, { id: 'd', name: 'Di' }], {}, Math.random);
+  // a setup settlement writes a log entry, so the lines are checked against a real one
+  const vtx = g.board.verts.map((_, x) => x).find((x) => E.canSettle(g, x));
+  assert.equal(E.applyAction(g, 'a', { type: 'setupSettlement', vertex: vtx }, rng(1)).ok, true);
   const v = E.viewFor(g, 'a');
   assert.ok(Array.isArray(v.playLog), 'view has playLog');
+  assert.ok(v.log.length >= 1, 'the settlement is logged');
   assert.equal(v.playLog.length, v.log.length, 'one line per log entry');
   for (const line of v.playLog) assert.match(line, /^(Aarav|Bo|Cy|Di|A player) \S/, 'line starts with a name: ' + line);
+  assert.equal(v.playLog[v.playLog.length - 1], 'Aarav built a settlement');
 });
 
 test('a player who reaches the target on someone else\'s turn wins when their own turn comes round', () => {
@@ -265,10 +270,10 @@ test('a player-to-player offer is accepted by another player, cancelled by the p
   assert.equal(E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 } }, rng(1)).ok, true);
   assert.equal(E.viewFor(g, 'p1').offer.from, 0);
   // the proposer cannot take their own offer, and a card cannot be on both sides
-  assert.equal(E.applyAction(g, 'p0', { type: 'acceptOffer' }, rng(1)).ok, false);
+  assert.equal(E.applyAction(g, 'p0', { type: 'acceptOffer', offer: g.offer.id }, rng(1)).ok, false);
   assert.equal(E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { wool: 1 } }, rng(1)).ok, false);
   // another player accepts: the cards swap
-  assert.equal(E.applyAction(g, 'p1', { type: 'acceptOffer' }, rng(1)).ok, true);
+  assert.equal(E.applyAction(g, 'p1', { type: 'acceptOffer', offer: g.offer.id }, rng(1)).ok, true);
   assert.equal(g.hand[0].stone, 1);
   assert.equal(g.hand[0].wool, 0);
   assert.equal(g.hand[1].wool, 1);
@@ -293,7 +298,7 @@ test('a player cannot offer cards they do not hold, and an offer cannot be accep
   E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 } }, rng(1));
   g.hand[0].wool = 0;
   g.hand[1] = cards({ stone: 1 });
-  assert.equal(E.applyAction(g, 'p1', { type: 'acceptOffer' }, rng(1)).ok, false);
+  assert.equal(E.applyAction(g, 'p1', { type: 'acceptOffer', offer: g.offer.id }, rng(1)).ok, false);
   assert.equal(g.offer, null);
 });
 
@@ -401,8 +406,9 @@ test('an offer sent to one player can only be accepted by that player; you canno
   assert.equal(E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 }, to: 0 }, rng(1)).ok, false);
   assert.equal(E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 }, to: 2 }, rng(1)).ok, true);
   assert.equal(E.viewFor(g, 'p2').offer.to, 2);
-  assert.equal(E.applyAction(g, 'p1', { type: 'acceptOffer' }, rng(1)).ok, false);
-  assert.equal(E.applyAction(g, 'p2', { type: 'acceptOffer' }, rng(1)).ok, true);
+  assert.equal(E.applyAction(g, 'p1', { type: 'acceptOffer', offer: g.offer.id }, rng(1)).ok, false);
+  assert.equal(E.applyAction(g, 'p2', { type: 'acceptOffer', offer: g.offer.id + 1 }, rng(1)).ok, false, 'a stale offer id is refused');
+  assert.equal(E.applyAction(g, 'p2', { type: 'acceptOffer', offer: g.offer.id }, rng(1)).ok, true);
   assert.equal(g.hand[2].wool, 1);
   assert.equal(g.hand[0].stone, 1);
 });
@@ -414,13 +420,13 @@ test('the player an offer was sent to can counter it; the proposer then accepts 
   g.hand[2] = cards({ stone: 2 });
   E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 }, to: 1 }, rng(1));
   // only the player it was sent to may counter, and the proposer cannot counter their own offer
-  assert.equal(E.applyAction(g, 'p2', { type: 'counter', give: { stone: 1 }, get: { wool: 1 } }, rng(1)).ok, false);
-  assert.equal(E.applyAction(g, 'p0', { type: 'counter', give: { wool: 1 }, get: { stone: 1 } }, rng(1)).ok, false);
-  assert.equal(E.applyAction(g, 'p1', { type: 'counter', give: { stone: 2 }, get: { wool: 1 } }, rng(1)).ok, true);
+  assert.equal(E.applyAction(g, 'p2', { type: 'counter', offer: g.offer.id, give: { stone: 1 }, get: { wool: 1 } }, rng(1)).ok, false);
+  assert.equal(E.applyAction(g, 'p0', { type: 'counter', offer: g.offer.id, give: { wool: 1 }, get: { stone: 1 } }, rng(1)).ok, false);
+  assert.equal(E.applyAction(g, 'p1', { type: 'counter', offer: g.offer.id, give: { stone: 2 }, get: { wool: 1 } }, rng(1)).ok, true);
   assert.equal(g.offer.seat, 1);
   assert.equal(g.offer.to, 0);
   // the counter goes back to the proposer, who accepts: the cards swap
-  assert.equal(E.applyAction(g, 'p0', { type: 'acceptOffer' }, rng(1)).ok, true);
+  assert.equal(E.applyAction(g, 'p0', { type: 'acceptOffer', offer: g.offer.id }, rng(1)).ok, true);
   assert.equal(g.hand[0].stone, 2);
   assert.equal(g.hand[0].wool, 0);
   assert.equal(g.hand[1].wool, 1);
@@ -428,7 +434,7 @@ test('the player an offer was sent to can counter it; the proposer then accepts 
   // a counter can be declined by the proposer
   g.hand[0] = cards({ wool: 1 });
   E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 } }, rng(1));
-  E.applyAction(g, 'p1', { type: 'counter', give: { stone: 1 }, get: { wool: 1 } }, rng(1));
+  E.applyAction(g, 'p1', { type: 'counter', offer: g.offer.id, give: { stone: 1 }, get: { wool: 1 } }, rng(1));
   assert.equal(E.applyAction(g, 'p0', { type: 'cancelOffer' }, rng(1)).ok, true);
   assert.equal(g.offer, null);
 });
@@ -441,7 +447,7 @@ test('an offer sent to a bot: the table waits for it, and the bot accepts a fair
   assert.ok(E.awaiting(g).includes('p1'));
   // fair: it gets one card and gives one
   const fair = E.botAction(g, 'p1', rng(1));
-  assert.deepEqual(fair, { type: 'acceptOffer' });
+  assert.deepEqual(fair, { type: 'acceptOffer', offer: g.offer.id });
   assert.equal(E.applyAction(g, 'p1', fair, rng(1)).ok, true);
   assert.equal(g.hand[1].wool, 1);
   assert.equal(E.awaiting(g).includes('p1'), false);

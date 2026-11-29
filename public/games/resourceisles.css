@@ -95,6 +95,8 @@
 .ri .ri-mini { display: grid; place-items: center; width: 26px; height: 30px; border-radius: 6px; background: linear-gradient(var(--a), var(--b)); border: 1px solid rgba(0, 0, 0, .35); }
 .ri .ri-mini svg { width: 22px; height: 20px; }
 .ri .ri-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.ri .ri-chipset { display: grid; gap: 4px; min-width: 0; }
+.ri .ri-chipset > .btn { justify-self: center; }
 .ri .ri-chip { display: grid; justify-items: center; gap: 1px; min-height: 58px; padding: 4px 2px; border-radius: 10px; border: 2px solid rgba(255, 255, 255, .5); background: linear-gradient(var(--a), var(--b)); color: #fff; cursor: pointer; font: inherit; }
 .ri .ri-chip.on { border-color: #fff; box-shadow: 0 0 0 3px var(--gold); }
 .ri .ri-chip small { font-size: 10px; font-weight: 700; text-shadow: 0 1px 0 rgba(0, 0, 0, .4); }
