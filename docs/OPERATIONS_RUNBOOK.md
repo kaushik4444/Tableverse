@@ -216,8 +216,8 @@ Expected result for either: a `relay` candidate appears and the Metered usage co
 
 ## Voice chat connectivity (TURN) — verify in production
 Voice is peer to peer. With only STUN (the default), players on some mobile carriers or office networks cannot hear each other.
-- Check: Render > service > Environment has `TURN_URLS` (or, only when `TURN_URLS` is unset or empty, `TURN_URL`; a set but malformed `TURN_URLS` means no relay at all and does not fall back, so fix or remove it) plus a login source: `METERED_APP_NAME` and `METERED_SECRET_KEY` (Metered), or `TURN_SHARED_SECRET` (a TURN server using that scheme). `TURN_URL` with `TURN_USERNAME`/`TURN_CREDENTIAL` alone gives no relay any more. Status: **to be configured and tested on staging first** (see the staging test below).
-- Security: a static TURN login is never sent any more (`TURN_USERNAME`/`TURN_CREDENTIAL` are ignored). TURN logins come only from Metered (or, for a TURN server that uses that scheme, per-player `TURN_SHARED_SECRET` logins), and only to seated players who join voice.
+- Check: Render > service > Environment has `TURN_URLS` (or, only when `TURN_URLS` is unset or empty, `TURN_URL`; a set but malformed `TURN_URLS` means no relay at all and does not fall back, so fix or remove it) plus a login source: `METERED_APP_NAME` and `METERED_SECRET_KEY` (Metered), or `TURN_SHARED_SECRET` (a TURN server using that scheme). `TURN_URL` with `TURN_USERNAME`/`TURN_CREDENTIAL` alone gives no relay any more. If `TURN_URLS` is set but malformed, the legacy `TURN_URL` is not used either (no fallback): fix or remove `TURN_URLS` first. Status: **to be configured and tested on staging first** (see the staging test below).
+- Security: a static TURN login is never sent any more (`TURN_USERNAME`/`TURN_CREDENTIAL` are ignored). TURN logins come only from Metered when it is set up, or otherwise from `TURN_SHARED_SECRET` (per-player logins, for a TURN server that uses that scheme); they go only to seated players who join voice, never to guests, spectators or bots.
 - Preferred: Metered's official REST API (`lib/meteredTurn.js`). Per Metered's docs (https://metered.ca/docs/turn-rest-api/post-create-credential) the call is `POST https://<app>.metered.live/api/v1/turn/credential?secretKey=…` with optional JSON `expiryInSeconds` and `label`, returning `username` and `password`. The server fetches credentials ahead of use and keeps them valid; a new credential takes up to 2 minutes to propagate, so it is only handed out after that. An earlier note in this file named `mla2.metered.live`; confirm the host in the Metered dashboard before switching on.
 - Switch-over (needs your approval; do these in one redeploy, never a half-switched state):
   1. Set on Render (secret values only in Render's secret environment, never in the repository or logs): `METERED_APP_NAME` (the app name, not a URL), `METERED_SECRET_KEY`, keep `TURN_URL`.
@@ -234,6 +234,9 @@ Voice is peer to peer. With only STUN (the default), players on some mobile carr
 - If it fails only on some networks, TURN is missing or misconfigured (wrong port or protocol, expired credential).
 
 ## Voice relay test (staging) — before voice is ever enabled on the live site
+Before any microphone test: in the admin console open **Games & Features** and switch **Audio / Voice enabled** on (a fresh database starts OFF). Then, as the table owner, in the lobby switch **Voice: off at this table** to on. Nobody can join voice until both are on.
+Set `TURN_TTL_SECONDS` before the test call starts: it is read at start-up, and changing it needs a restart, which ends the table and the call.
+Replacement logins: after 30 minutes, check that a replacement was applied and not only that audio continues. The `ice` message carries a new `iceExpiresAt`, and Metered's status stays `ready`. A failed refresh keeps the old logins until they run out.
 Voice stays off on the live site (`VOICE_ENABLED` unset). Test the relay on a separate deployment or a local run, never with the live database.
 - **Settings** (Render environment of the test deployment; secrets only there, never in the repo, logs or chat):
 

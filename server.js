@@ -130,19 +130,21 @@ function start(opts = {}) {
   // ICE servers for table voice, sent in each welcome. TURN may get a login made for that player (see lib/voiceRelay.js).
   // Metered REST credentials are created ahead of use (lib/meteredTurn.js); null unless METERED_APP_NAME, METERED_SECRET_KEY and TURN_URL are set
   // a new Metered credential is pushed to every connected signed-in player the moment it becomes usable (no reconnect needed)
-  const pushIceToAll = () => {
+  /** Sends fresh ICE to people in voice. `everyone` also tells signed-in people who are not in voice whether voice is available
+   *  (iceMsg gives them no logins), so a site switch shows at once without a reload. */
+  const pushIceToAll = (everyone = false) => {
     for (const ws of wss.clients) {
       const p = ws.player;
       // only a seated person who is in voice gets TURN logins; everybody else has nothing to be sent
-      if (p && ws.authToken && !ws.revoked && ws.readyState === 1 && inVoice(p)) send(ws, { t: 'ice', ...iceMsg(p.id) });
+      if (p && ws.authToken && !ws.revoked && ws.readyState === 1 && (everyone || inVoice(p))) send(ws, { t: 'ice', ...iceMsg(p.id) });
     }
   };
   // When the owner switches audio off, everybody leaves voice at once (and the TURN logins stop being handed out).
   const unsubscribeSiteSwitches = siteSwitches.onChange(() => {
     if (!audioOn()) for (const room of rooms.values()) clearVoiceAt(room);
-    pushIceToAll();
+    pushIceToAll(true);
   });
-  const metered = opts.metered !== undefined ? opts.metered : meteredTurn.fromEnv(env, { log: opts.log || console, onReady: pushIceToAll, onChange: pushIceToAll });
+  const metered = opts.metered !== undefined ? opts.metered : meteredTurn.fromEnv(env, { log: opts.log || console, onReady: () => pushIceToAll(), onChange: () => pushIceToAll() }); // no arguments: a status string must not widen who is told
   // Table voice is off unless VOICE_ENABLED=true (fail closed). While off, no TURN login or ICE list is handed out and voice messages are refused.
   const voiceOn = opts.voiceEnabled ?? voiceRelay.voiceEnabled(env); // the deployment's switch (VOICE_ENABLED=true); the admin console's switch is checked too
   /** Audio and voice are available only when the deployment allows them AND the owner has switched Audio / Voice on (default OFF). */

@@ -58,6 +58,7 @@ function client(port, token) {
     await test('the welcome carries no ICE servers; they come when a seated player joins voice', async () => {
       assert.deepEqual(host.ice, [], 'welcome has no ice servers');
       host.send({ t: 'tableVoice', on: true }); host.send({ t: 'voice', on: true });
+      await until(() => ann.room && ann.room.voiceTable === true, 'table voice seen by ann'); // her join must come after the table is open
       ann.send({ t: 'voice', on: true, muted: true });
       await until(() => host.iceReplies.length >= 1 && ann.iceReplies.length >= 1, 'ice after joining');
       assert.ok(ann.iceReplies[0].ice.length >= 1 && ann.iceReplies[0].ice[0].urls, 'joining voice brings the ice servers');

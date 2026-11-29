@@ -61,8 +61,9 @@ function client(port, token) {
     });
 
     await test('the owner cannot open voice at a table while the site is OFF', async () => {
+      const before = host.errors.length; // wait for THIS refusal, not the one from the test above
       host.send({ t: 'tableVoice', on: true });
-      await until(() => host.errors.some((e) => /not available on this site/.test(e)), 'refused tableVoice');
+      await until(() => host.errors.length > before && /not available on this site/.test(host.errors[host.errors.length - 1]), 'refused tableVoice');
       assert.equal(host.room.voiceTable, false);
     });
 

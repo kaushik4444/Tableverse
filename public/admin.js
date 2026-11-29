@@ -532,7 +532,16 @@
 
   // Site features (owner and admins): switches that apply to every game. Off is the default, and the server decides.
   async function featuresSection(gen) {
-    const o = await api('/api/admin/site-switches');
+    let o;
+    try { o = await api('/api/admin/site-switches'); } catch (e) {
+      if (gen !== state.gen) return;
+      const box = document.createElement('section');
+      box.id = 'featuresSection';
+      box.innerHTML = `<h3 style="margin-top:24px">Site features</h3><div class="ad-msg err" role="alert">Site features could not be loaded: ${esc(e.message || 'try again')}.</div><p><button class="ad-btn" id="featuresRetry">Try again</button></p>`;
+      main.appendChild(box);
+      box.querySelector('#featuresRetry').onclick = () => { box.remove(); featuresSection(gen).catch(() => {}); };
+      return;
+    }
     if (gen !== state.gen) return;
     const rows = o.switches.map((f) => `<tr>
         <td data-l="Feature"><b>${esc(f.label)}</b><div class="ad-muted">${esc(f.hint)}</div></td>
@@ -551,9 +560,9 @@
         box.disabled = true;
         try {
           await api('/api/admin/site-switches', { feature: box.dataset.sw, enabled: want });
-          box.closest('label').querySelector('span').textContent = want ? 'On' : 'Off';
-          say('swMsg', 'Saved. Players see the change at once; voice is cleared everywhere when it is turned off.', 'ok');
-        } catch (e) { box.checked = !want; say('swMsg', e.message, 'err'); }
+          // the view may have been replaced while the save was in flight: only the section still on screen is updated
+          if (box.isConnected) { box.closest('label').querySelector('span').textContent = want ? 'On' : 'Off'; say('swMsg', 'Saved. Players see the change at once; voice is cleared everywhere when it is turned off.', 'ok'); }
+        } catch (e) { if (box.isConnected) { box.checked = !want; say('swMsg', e.message, 'err'); } }
         finally { box.disabled = false; }
       };
     });

@@ -447,10 +447,10 @@
     const st = voice.state;
     const r = S.room;
     // The table owner's switch for voice at this table: shown to the owner in the lobby only (the game toolbar has no room for it on small phones), and only when the site allows voice.
-    const ownerSwitch = (r && r.hostId === S.id && !S.guest && S.voiceEnabled && r.status === 'lobby') ? `<button type="button" class="btn ghost small vc-table" data-act="tableVoice" aria-pressed="${r.voiceTable === true}">${r.voiceTable === true ? 'Voice: on at this table' : 'Voice: off at this table'}</button>` : '';
+    const ownerSwitch = (r && r.hostId === S.id && !S.isGuest && S.voiceEnabled && r.status === 'lobby') ? `<button type="button" class="btn ghost small vc-table" data-act="tableVoice" aria-pressed="${r.voiceTable === true}">${r.voiceTable === true ? 'Voice: on at this table' : 'Voice: off at this table'}</button>` : '';
     // Off on the site (the owner's Audio / Voice switch, or VOICE_ENABLED), off at this table, for guests, or for watchers
     // (who can listen to nobody and talk to nobody: take a seat first).
-    if (!S.voiceEnabled || !st.supported || S.guest || !(r && r.voiceTable === true) || (S.room && isSpectator())) return ownerSwitch;
+    if (!S.voiceEnabled || !st.supported || S.isGuest || !(r && r.voiceTable === true) || (S.room && isSpectator())) return ownerSwitch;
     const talking = st.joined && !st.muted;
     const hearing = st.joined && !st.deafened;
     return ownerSwitch + `<button type="button" class="btn ghost small vc-btn vc-mic ${talking ? 'on' : st.joined ? 'muted' : ''}" data-act="voiceMic" aria-pressed="${talking}" aria-label="${talking ? 'Mute your microphone' : st.joined ? 'Unmute your microphone' : 'Join voice chat and talk'}" title="${talking ? 'Microphone on: tap to mute' : st.joined ? 'Microphone muted: tap to talk' : 'Talk to the table'}">🎙️</button>`
