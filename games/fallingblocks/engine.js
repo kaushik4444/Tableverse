@@ -205,7 +205,8 @@ function applyAction(g, playerId, action) {
   if (!fits(board, next, SPAWN_X, 0)) { topOut(g, who); return { ok: true }; }
 
   g.due[who] = g.now() + botGap(g, who);
-  if (g.phase !== 'gameOver') emit(g, { type: 'lock', by: who, cleared, sent, x, rot });
+  if (g.phase !== 'gameOver') // kind and y (the row the piece landed on, before any row cleared) let every page animate the fall
+  emit(g, { type: 'lock', by: who, cleared, sent, x, rot, kind, y });
   return { ok: true };
 }
 
