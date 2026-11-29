@@ -80,7 +80,7 @@
       if (st || !interactive) {
         cells.push(`<span class="sb-cell ${st || 'open'}${wrecked.has(k) ? ' wrecked' : ''}${freshCls(v, target, k)}" ${at} role="img" aria-label="${label}"></span>`);
       } else {
-        cells.push(`<button type="button" class="sb-cell open" ${at} data-sb="sq" data-k="${k}" aria-label="${label}" ${v.myTurn ? '' : 'disabled'}></button>`);
+        cells.push(`<button type="button" class="sb-cell open" ${at} data-sb="sq" data-k="${k}" aria-label="${label}" ${v.myTurn && !gated() ? '' : 'disabled'}></button>`);
       }
     }
     // a sunk ship is shown whole, wrecked: its hull under the burst marks
@@ -215,7 +215,7 @@
     for (let k = 0; k < N * N; k++) {
       const s = under.get(k);
       const label = s ? `${square(k, N)}, ${NAMES[s.slot]}, ${s.len} squares, ${s.vertical ? 'down' : 'across'}` : square(k, N);
-      cells.push(`<button type="button" class="sb-cell water" style="grid-row:${Math.floor(k / N) + 1};grid-column:${(k % N) + 1}" data-sb="cell" data-k="${k}" aria-label="${label}"${myReady(v) ? ' disabled' : ''}></button>`);
+      cells.push(`<button type="button" class="sb-cell water" style="grid-row:${Math.floor(k / N) + 1};grid-column:${(k % N) + 1}" data-sb="cell" data-k="${k}" aria-label="${label}"${myReady(v) || gated() ? ' disabled' : ''}></button>`);
     }
     const hulls = placed.map((s) => {
       const first = s.cells[0], r = Math.floor(first / N) + 1, c = (first % N) + 1;
@@ -226,14 +226,17 @@
   }
   /** Whether I have pressed Ready (watchers never have). */
   const myReady = (v) => v.me >= 0 && !!v.players[v.me].ready;
+  /** While the table's start gate is up (not everybody is ready yet), nothing on the board can be clicked. */
+  const gated = () => Boolean(ui.ctx && ui.ctx.gate);
 
   /** The placement buttons: Rotate turns the selected ship, Random places the fleet again, Ready starts the battle. */
   function placeControlsHTML(v) {
     const allPlaced = v.placed && v.placed.every(Boolean);
+    const locked = myReady(v) || gated();
     return `<div class="sb-controls">
-        <button type="button" class="btn ghost" data-sb="rotate" ${myReady(v) ? 'disabled' : ''}>${ui.vert ? 'Down' : 'Across'} · Rotate</button>
-        <button type="button" class="btn ghost" data-sb="random" ${myReady(v) ? 'disabled' : ''}>Random</button>
-        <button type="button" class="btn" data-sb="ready" ${!myReady(v) && allPlaced ? '' : 'disabled'}>Ready</button></div>`;
+        <button type="button" class="btn ghost" data-sb="rotate" ${locked ? 'disabled' : ''}>${ui.vert ? 'Down' : 'Across'} · Rotate</button>
+        <button type="button" class="btn ghost" data-sb="random" ${locked ? 'disabled' : ''}>Random</button>
+        <button type="button" class="btn" data-sb="ready" ${!myReady(v) && allPlaced && !gated() ? '' : 'disabled'}>Ready</button></div>`;
   }
 
   function boardsHTML(v) {
@@ -337,7 +340,7 @@
   function onDown(e) {
     const v = ui.v;
     const hull = e.target.closest && e.target.closest('.sb-grid.placing .sb-hull[data-slot]');
-    if (!hull || !v || v.phase !== 'placing' || myReady(v) || e.button > 0 || ui.drag) return; // one drag at a time
+    if (!hull || !v || v.phase !== 'placing' || myReady(v) || gated() || e.button > 0 || ui.drag) return; // one drag at a time
     const N = v.N, slot = Number(hull.dataset.slot);
     const p = (ui.setup || v.setup || [])[slot];
     if (!p) return;
@@ -393,6 +396,7 @@
     const ctx = ui.ctx, v = ui.v;
     if (!el || !ctx || el.disabled) return;
     if (ui.drag) return; // a ship is being dragged by another pointer: its clicks do not place anything
+    if (el.dataset.sb && gated()) return; // the start gate is up: no board or fleet control acts yet
     if (el.dataset.sbAct) {
       if (el.dataset.sbAct === 'again') ctx.rematch();
       else if (el.dataset.sbAct === 'leave') ctx.leave();

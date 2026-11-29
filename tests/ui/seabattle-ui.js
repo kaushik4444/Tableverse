@@ -20,7 +20,7 @@ const SETUP = [{ r: 0, c: 0, vertical: false }, { r: 3, c: 0, vertical: false },
 
 /** A real game between you (me) and one other person, and the messages a browser would receive for it.
  *  opts.placing: the game is still in the placing phase (nobody has placed); opts.placed: only my fleet is placed. */
-function table(setup = () => {}, { viewer = 'me', placing = false, placed = false } = {}) {
+function table(setup = () => {}, { viewer = 'me', placing = false, placed = false, gate = false } = {}) {
   const players = names.map((n, i) => ({ id: i === 0 ? 'me' : 'p1', name: n }));
   let seed = 21; const rng = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   const g = E.createGame(players, {}, rng);
@@ -30,7 +30,8 @@ function table(setup = () => {}, { viewer = 'me', placing = false, placed = fals
   }
   setup(g);
   const room = { code: 'ABCDEF', gameId: 'seabattle', hostId: 'me', status: 'playing', options: {}, visibility: 'public', seats: 2, min: 2, max: 2, seatLabels: null, deadline: null, now: Date.now(), spectators: [],
-    members: players.map((p) => ({ id: p.id, name: p.name, bot: false, avatar: '🧙', connected: true, ping: null, username: null })) };
+    members: players.map((p) => ({ id: p.id, name: p.name, bot: false, avatar: '🧙', connected: true, ping: null, username: null })),
+    ...(gate ? { gate: { ready: [], waiting: ['me', 'p1'] } } : {}) };
   return [welcome({ id: 'me', name: 'Aarav', games: games.list() }), { t: 'state', room, view: E.viewFor(g, viewer) }];
 }
 
@@ -200,6 +201,18 @@ function table(setup = () => {}, { viewer = 'me', placing = false, placed = fals
     assert.equal(await page.locator('.sb-tabs').count(), 0, 'no tabs while placing');
     await ctx.close();
   });
+  await test('while the start gate is up, nothing on the sea or the fleet buttons is clickable, and a tap sends nothing', async () => {
+    const { page, ctx } = await open(table(undefined, { placing: true, gate: true }));
+    assert.equal(await page.locator('.sb-board.mine button.sb-cell:not([disabled])').count(), 0, 'no square can be tapped');
+    assert.equal(await page.locator('[data-sb="rotate"]').isDisabled(), true);
+    assert.equal(await page.locator('[data-sb="random"]').isDisabled(), true);
+    assert.equal(await page.locator('[data-sb="ready"]').isDisabled(), true);
+    await page.locator('.sb-board.mine button.sb-cell').first().click({ force: true }).catch(() => {});
+    await page.locator('[data-sb="random"]').click({ force: true }).catch(() => {});
+    assert.equal((await sent(page)).length, 0, 'no action is sent while the gate is up');
+    await ctx.close();
+  });
+
   await test('Random sends a random placement; Ready sends ready once the fleet is complete', async () => {
     const { page, ctx } = await open(table(undefined, { placing: true }));
     await page.locator('[data-sb="random"]').click();
