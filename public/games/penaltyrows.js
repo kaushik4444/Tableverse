@@ -277,7 +277,8 @@
     let lead = v.phase !== 'gameOver' ? window.CardTable.pt.leaderOf(v.players.length, scoreOf, -Infinity) : -1;
     if (v.countdown && lead >= 0 && scoreOf(lead) <= 0) lead = -1; // nobody has points left to lead with
     return `<ul class="pr-chips" aria-label="Scores, ${what} out of ${v.target}">${v.players.map((p, i) => {
-      const num = v.countdown ? p.left : p.total;
+      // the live figure: the stored total changes only when a round ends, so this round's penalties are counted in (as the leader is)
+      const num = v.countdown ? Math.max(0, p.left - sofar(i)) : p.total + sofar(i);
       const out = v.losers && v.losers.includes(i) ? ' out' : '';
       const crown = i === lead ? '<span class="pr-lead" title="Leading" aria-label="Leading">👑</span>' : '';
       return `<li class="${i === v.me ? 'me' : ''}${out}${i === lead ? ' lead' : ''}" data-pid="${esc(p.id)}">${crown}<span class="pr-chip-name">${esc(p.name)}${i === v.me ? ' (you)' : ''}</span><b class="pr-chip-n" title="${what}">${num}<small>/${v.target}</small></b></li>`;
