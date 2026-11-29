@@ -57,6 +57,10 @@ test('malformed settings are rejected as a whole: no TURN, an error that does no
 test('IPv6 and ports are accepted, and the URL checker takes only turn: and turns:', () => {
   for (const u of ['turn:[2001:db8::1]:3478', 'turns:relay.example.test:5349?transport=tcp', 'turn:1.2.3.4', 'TURN:Relay.Example.test:80']) assert.ok(V.validTurnUrl(u), u);
   for (const u of ['stun:a.example.test', 'turn:', 'turn:a.example.test:abc', 'turn:a.example.test/path', '', null, 5]) assert.equal(V.validTurnUrl(u), false, String(u));
+  // the host itself is checked, not just its characters
+  for (const u of ['turn:[:::]:3478', 'turn:[1:2:3]', 'turn:[2001:db8::1', 'turn:[2001:db8::1]x', 'turn:[2001:db8::1]:0', 'turn:a..example.test', 'turn:.example.test', 'turn:example.test.', 'turn:-a.example.test', 'turn:a-.example.test',
+    'turn:1.2.3.999', 'turn:1.2.3', 'turn:1..2.3', 'turn:' + 'a'.repeat(64) + '.example.test', 'turn:a.example.test:65536']) assert.equal(V.validTurnUrl(u), false, u);
+  for (const u of ['turn:[::1]:3478', 'turn:a-b.example.test:3478?transport=udp', 'turn:255.255.255.255:80']) assert.ok(V.validTurnUrl(u), u);
 });
 
 test('a malformed TURN_URLS leaves Metered with nothing to log in to (it is not started)', () => {
@@ -107,6 +111,18 @@ test('ICE_SERVERS cannot smuggle a static TURN login in: entries with a username
   const onlyCred = JSON.stringify([{ urls: 'turn:a.example.test:80', credential: 'static-secret' }]);
   assert.equal(JSON.stringify(V.iceServers({ ICE_SERVERS: onlyCred }, { playerId: 'p1' })).includes('static'), false);
   assert.deepEqual(V.iceServers({ ICE_SERVERS: '[{"urls":"stun:a"}]' }), [{ urls: 'stun:a' }], 'a STUN-only list is still honoured');
+});
+
+test('the expiry is reported for a generated login even when ICE_SERVERS is set but every entry carried a login', () => {
+  const m = stub({ username: 'mu', password: 'mp', expiresAt: 4242 });
+  const env = { TURN_URLS: JSON.stringify(URLS), METERED_APP_NAME: 'x', METERED_SECRET_KEY: 'k', ICE_SERVERS: JSON.stringify([{ urls: 'turn:a.example.test:80', username: 'u', credential: 'c' }]) };
+  const list = V.iceServers(env, { playerId: 'p1', metered: m });
+  assert.equal(turnEntries(list)[0].username, 'mu', 'the generated login replaces the dropped static entry');
+  assert.equal(V.iceExpiresAt(list, env, m), 4242, 'so the browser knows when to ask again');
+  const given = { ...env, ICE_SERVERS: '[{"urls":"stun:a.example.test:3478"}]' };
+  assert.equal(V.iceExpiresAt(V.iceServers(given, { playerId: 'p1', metered: m }), given, m), null, 'a list used as given never expires');
+  const sh = { TURN_URLS: JSON.stringify(URLS), TURN_SHARED_SECRET: 's', ICE_SERVERS: JSON.stringify([{ urls: 'turn:a.example.test:80', credential: 'c' }]) };
+  assert.ok(V.iceExpiresAt(V.iceServers(sh, { playerId: 'p1', now: 1000000 }), sh) > 1000000, 'shared-secret logins report their expiry too');
 });
 
 test('a per-player login from TURN_SHARED_SECRET carries every endpoint', () => {

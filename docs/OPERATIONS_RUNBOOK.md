@@ -201,8 +201,8 @@ Only with owner approval. Recovery replaces what players see; decide first, then
 
 ## Voice chat connectivity (TURN) — verify in production
 Voice is peer to peer. With only STUN (the default), players on some mobile carriers or office networks cannot hear each other.
-- Check: Render > service > Environment has `TURN_URL`, `TURN_USERNAME`, `TURN_CREDENTIAL` (or `ICE_SERVERS`). Status: **configured** (Metered.ca free tier, set on Render, 2026-11-06).
-- Security: a static TURN login is never sent any more (`TURN_USERNAME`/`TURN_CREDENTIAL` are ignored). TURN logins come only from Metered and only to seated players who join voice.
+- Check: Render > service > Environment has `TURN_URLS` (or `TURN_URL`) plus a login source: `METERED_APP_NAME` and `METERED_SECRET_KEY` (Metered), or `TURN_SHARED_SECRET` (a TURN server using that scheme). `TURN_URL` with `TURN_USERNAME`/`TURN_CREDENTIAL` alone gives no relay any more. Status: **to be configured and tested on staging first** (see the staging test below).
+- Security: a static TURN login is never sent any more (`TURN_USERNAME`/`TURN_CREDENTIAL` are ignored). TURN logins come only from Metered (or, for a TURN server that uses that scheme, per-player `TURN_SHARED_SECRET` logins), and only to seated players who join voice.
 - Preferred: Metered's official REST API (`lib/meteredTurn.js`). Per Metered's docs (https://metered.ca/docs/turn-rest-api/post-create-credential) the call is `POST https://<app>.metered.live/api/v1/turn/credential?secretKey=…` with optional JSON `expiryInSeconds` and `label`, returning `username` and `password`. The server fetches credentials ahead of use and keeps them valid; a new credential takes up to 2 minutes to propagate, so it is only handed out after that. An earlier note in this file named `mla2.metered.live`; confirm the host in the Metered dashboard before switching on.
 - Switch-over (needs your approval; do these in one redeploy, never a half-switched state):
   1. Set on Render (secret values only in Render's secret environment, never in the repository or logs): `METERED_APP_NAME` (the app name, not a URL), `METERED_SECRET_KEY`, keep `TURN_URL`.
@@ -233,14 +233,14 @@ Voice stays off on the live site (`VOICE_ENABLED` unset). Test the relay on a se
 | `ICE_SERVERS`, `TURN_SHARED_SECRET` | unset |
 | `TURN_USERNAME`, `TURN_CREDENTIAL` | unset (ignored: a static login is never sent; remove them and rotate the old pair at Metered) |
 
-- **Check the start-up log**: no `[voice]` warning other than `relay-only test mode is ON`. A warning names the problem (`TURN_URLS ... is not valid`, `Metered is only partly set up`); it never prints a value. `[turn] Metered credential request failed (HTTP 401 ...)` means the app name or Secret Key is wrong.
+- **Check the start-up log**: no `[voice]` warning other than `relay-only test mode is ON`. A warning names the problem (`TURN_URLS ... is not valid`, `Metered is only partly set up`); it never prints a value. `[turn] Metered credential request failed (HTTP 401 ...)`: check the app name and the Secret Key (not the API key) first. The cause of the earlier 401 is still unproven, so also compare the app's Metered dashboard and look at the failure kind in the log before changing anything.
 - **Two phones**, each on mobile data (not the same Wi-Fi), signed in as two different test accounts:
   1. Phone A creates a table; phone B joins it.
   2. Both tap the microphone and allow it. A toast says "Voice test mode: audio is forced through the relay."
   3. Each must hear the other for a minute. Then both leave voice and join again.
   4. Metered dashboard > usage: the relay traffic counter must have gone up. That proves the audio went through TURN (relay-only allows no other path).
   5. Optional, on a computer with Chrome: open `chrome://webrtc-internals` during the call; the selected candidate pair must be of type `relay`.
-  6. Leave a table open for over an hour, with both still in voice: the audio must continue (the logins are replaced in place).
+  6. Leave a table open for over an hour, with both still in voice: the audio must continue (the logins are replaced in place). Metered logins are replaced every 24 hours, so to see a replacement within the test set `TURN_TTL_SECONDS=900` on the test deployment (the shortest allowed; replaced about 7 minutes in) and keep the call going for 30 minutes: audio must continue across at least one replacement. Remove the setting afterwards.
 - **Failure checks**: with a wrong `METERED_SECRET_KEY`, voice buttons still work but the app says the relay is unavailable, and no static login is offered (look at the `ice` message in the browser's network tab: no TURN entry).
 - **Afterwards**: remove `VOICE_RELAY_ONLY` and `APP_ENV` from the test deployment. Voice on the live site needs the owner's approval, the 20 GB plan confirmed on the Metered dashboard, and this test passed.
 
