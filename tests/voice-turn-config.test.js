@@ -54,12 +54,20 @@ test('malformed settings are rejected as a whole: no TURN, an error that does no
   assert.match(V.turnUrls({ TURN_URLS: many }).error, /more than/);
 });
 
+test('a line break or control character in a URL is rejected without throwing, in either setting', () => {
+  assert.doesNotThrow(() => V.turnUrls({ TURN_URLS: JSON.stringify(['turn:relay.\nexample.test']) }));
+  assert.deepEqual(V.turnUrls({ TURN_URLS: JSON.stringify(['turn:relay.\nexample.test']) }).urls, []);
+  assert.ok(V.turnUrls({ TURN_URLS: JSON.stringify(['turn:relay.\nexample.test']) }).error);
+  assert.doesNotThrow(() => V.turnUrls({ TURN_URL: 'turn:relay.\nexample.test' }));
+  assert.ok(V.turnUrls({ TURN_URL: 'turn:relay.\nexample.test' }).error);
+});
+
 test('IPv6 and ports are accepted, and the URL checker takes only turn: and turns:', () => {
   for (const u of ['turn:[2001:db8::1]:3478', 'turns:relay.example.test:5349?transport=tcp', 'turn:1.2.3.4', 'TURN:Relay.Example.test:80']) assert.ok(V.validTurnUrl(u), u);
   for (const u of ['stun:a.example.test', 'turn:', 'turn:a.example.test:abc', 'turn:a.example.test/path', '', null, 5]) assert.equal(V.validTurnUrl(u), false, String(u));
   // the host itself is checked, not just its characters
   for (const u of ['turn:[:::]:3478', 'turn:[1:2:3]', 'turn:[2001:db8::1', 'turn:[2001:db8::1]x', 'turn:[2001:db8::1]:0', 'turn:a..example.test', 'turn:.example.test', 'turn:example.test.', 'turn:-a.example.test', 'turn:a-.example.test',
-    'turn:1.2.3.999', 'turn:1.2.3', 'turn:1..2.3', 'turn:' + 'a'.repeat(64) + '.example.test', 'turn:a.example.test:65536']) assert.equal(V.validTurnUrl(u), false, u);
+    'turn:relay.\nexample.test', 'turn:relay.example.test\n', 'turn:relay.example.test\r:80', 'turn:rel\tay.example.test', 'turn:relay.example.test\u0000', 'turn:1.2.3.999', 'turn:1.2.3', 'turn:1..2.3', 'turn:' + 'a'.repeat(64) + '.example.test', 'turn:a.example.test:65536']) assert.equal(V.validTurnUrl(u), false, u);
   for (const u of ['turn:[::1]:3478', 'turn:a-b.example.test:3478?transport=udp', 'turn:255.255.255.255:80']) assert.ok(V.validTurnUrl(u), u);
 });
 
