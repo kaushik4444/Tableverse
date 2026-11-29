@@ -174,6 +174,34 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
     await ctx.close();
   });
 
+  // Regression: the main-tab score chips showed the total from the last round that ended, so during a round they lagged
+  // behind the leader crown and the round's penalties. They now show the live figure.
+  await test('the main-tab score chips count this round\'s penalty points, not only the totals of finished rounds', async () => {
+    const msgs = tableMessages('penaltyrows', four);
+    const v = msgs[1].view;
+    v.players.forEach((p) => { p.total = 50; p.penalty = 0; });
+    v.players[0].total = 0; v.players[0].penalty = 10; // Aarav has taken 10 this round
+    const { page, ctx } = await open(msgs);
+    const chip = (await page.locator('.pr-chips li').first().locator('.pr-chip-n').textContent()).trim();
+    assert.ok(chip.startsWith('10/'), `Aarav's chip shows ${chip}, not his total from the last round`);
+    await ctx.close();
+  });
+
+  // Regression: at game over the final round is already in the totals, but its piles are still kept, so the chip must not add them again
+  await test('the main-tab score chips do not count the final round twice at game over', async () => {
+    const msgs = tableMessages('penaltyrows', four);
+    const v = msgs[1].view;
+    v.phase = 'gameOver'; v.winners = [1]; v.losers = [];
+    v.players.forEach((p) => { p.total = 50; p.penalty = 0; });
+    v.players[0].total = 10; v.players[0].penalty = 10; // the final round's 10 is in the total and still in the piles
+    const { page, ctx } = await scriptedPage(browser, { messages: msgs });
+    await page.goto(url + '/');
+    await page.waitForSelector('.pr-chips', { state: 'attached', timeout: 8000 });
+    const chip = (await page.locator('.pr-chips li').first().locator('.pr-chip-n').textContent()).trim();
+    assert.ok(chip.startsWith('10/'), `Aarav's chip shows ${chip}, not 20`);
+    await ctx.close();
+  });
+
   await test('someone else must take a row: you only watch', async () => {
     const msgs = tableMessages('penaltyrows', four);
     const v = msgs[1].view; v.phase = 'takeRow'; v.pending = { by: 1, n: 3, p: 1 }; v.myTurn = false;
