@@ -324,11 +324,15 @@ function applyAction(g, playerId, action) {
   if (!action || typeof action !== 'object' || !['drop', 'drop-current', 'left', 'right', 'rotate'].includes(action.type)) return { ok: false, error: 'Unknown action' };
   if (action.type === 'drop' && (!Number.isInteger(action.x) || !Number.isInteger(action.rot) || action.rot < 0 || action.rot > 3)) return { ok: false, error: 'Invalid drop' };
   const now = g.now();
+  const placed = g.count[who];
   settle(g, who, now);
-  if (g.phase === 'gameOver') return { ok: false, error: 'The game is over' };
-  if (g.out[who]) return { ok: false, error: 'You are out of the game' };
+  // The clock may have locked this block (or ended the game) before this action arrived. That change stands, so it is reported
+  // as a success (the server then publishes it); the late action itself is still refused.
+  const clockMoved = g.count[who] !== placed || g.phase === 'gameOver';
+  if (g.phase === 'gameOver') return clockMoved ? { ok: true, late: true } : { ok: false, error: 'The game is over' };
+  if (g.out[who]) return clockMoved ? { ok: true, late: true } : { ok: false, error: 'You are out of the game' };
   // the move names the block the client showed; a move aimed at an earlier block is refused, never placed on the next one
-  if (action.piece !== g.count[who]) return { ok: false, error: 'That block has already been placed. Move the one in hand' };
+  if (action.piece !== g.count[who]) return clockMoved ? { ok: true, late: true } : { ok: false, error: 'That block has already been placed. Move the one in hand' };
   if (action.type === 'drop' || action.type === 'drop-current') {
     const { x, rot } = action.type === 'drop-current' ? g.cur[who] : action;
     return dropTo(g, who, x, rot, now) ? { ok: true } : { ok: false, error: 'That piece does not fit there' };
@@ -337,6 +341,21 @@ function applyAction(g, playerId, action) {
   if (!tryMove(g, who, action.type)) return { ok: false, error: 'That move is blocked' };
   settle(g, who, now, { afterMove: true }); // a block moved onto the stack starts its lock delay; one moved off it falls again
   return { ok: true };
+}
+
+/** The table has no one connected: the clock stops (blocks keep their place). Called by the server when play pauses. */
+function pauseClock(g, now) { if (g.pausedAt == null) g.pausedAt = now; }
+
+/** Play resumes: the time with nobody connected is not counted, so no block falls or locks during the gap. */
+function resumeClock(g, now) {
+  if (g.pausedAt == null) return;
+  const gap = Math.max(0, now - g.pausedAt);
+  g.pausedAt = null;
+  g.cur.forEach((c, i) => {
+    if (c && c.fallAt != null) c.fallAt += gap;
+    if (c && c.lockAt != null) c.lockAt += gap;
+    if (g.due[i] > 0) g.due[i] += gap;
+  });
 }
 
 /** Nobody is asked for a move: every block falls on the table's clock (tick), so no seat is awaited. */
@@ -446,5 +465,6 @@ function results(g) {
 module.exports = {
   W, H, SPAWN_X, KINDS, GARBAGE, PACE_MS, FALL_MS, LOCK_MS, ROTATIONS,
   createGame, applyAction, awaiting, autoAction, autoDelayMs, syncBots, botAction, botDelayMs, viewFor, results, ensurePieces,
+  pauseClock, resumeClock,
   fits, landingY, clearRows, addGarbage,
 };

@@ -472,4 +472,31 @@ test('bots play by the same rules: their blocks are shown, move step by step tow
   assert.ok(g.count[0] >= 1, 'it locks after the lock delay');
 });
 
+test('a late drop after the clock locked its block: the lock stands (reported as a success), and the late drop is refused', () => {
+  let t = 1000;
+  const g = withPieces(E.createGame(P(2), {}, rng(), () => t), ['O', 'O']);
+  for (let k = 0; k < 40 && g.cur[0].lockAt == null; k++) { t += E.FALL_MS; E.applyAction(g, null, { type: 'tick', at: t }); }
+  assert.notEqual(g.cur[0].lockAt, null, 'the block is resting');
+  assert.equal(g.count[0], 0);
+  t = g.cur[0].lockAt + 1; // past the lock delay, and no tick has run since
+  const r = E.applyAction(g, 'p0', { type: 'drop', piece: 0, x: 0, rot: 0 });
+  assert.equal(g.count[0], 1, 'the clock locked the block');
+  assert.deepEqual([r.ok, r.late], [true, true], 'the change is reported so the server publishes it');
+});
+
+test('a pause with nobody connected does not count: blocks neither fall nor lock during the gap', () => {
+  let t = 1000;
+  const g = withPieces(E.createGame(P(2), {}, rng(), () => t), ['T', 'O']);
+  E.pauseClock(g, t);
+  t += 60000; // a long gap with nobody connected
+  E.resumeClock(g, t);
+  assert.equal(g.cur[0].y, 0, 'the block did not fall during the gap');
+  E.applyAction(g, null, { type: 'tick', at: t });
+  assert.equal(g.cur[0].y, 0, 'the first tick after the gap does not fall the block through the elapsed time');
+  assert.equal(g.count[0], 0, 'nothing locked');
+  t += E.FALL_MS;
+  E.applyAction(g, null, { type: 'tick', at: t });
+  assert.equal(g.cur[0].y, 1, 'it falls one row a second again');
+});
+
 console.log(`\n${passed} Falling Blocks tests passed`);
