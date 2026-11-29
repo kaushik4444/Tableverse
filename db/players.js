@@ -46,6 +46,7 @@ class MemoryPlayerStore {
 
   /** Tests only (memory mode, which production never runs): makes a player an account, as the real sign-up does (is_anonymous = FALSE). */
   promoteToAccount(playerId, username) {
+    if (process.env.NODE_ENV === 'production') return false; // memory mode is never production; refuse before touching the row
     const p = this.players.get(playerId);
     if (!p) return false;
     p.is_anonymous = false;
