@@ -1536,7 +1536,9 @@
         // fresh TURN logins: used by new connections, and applied to the ones already open
         S.ice = Array.isArray(m.ice) ? m.ice : [];
         S.iceExpiresAt = typeof m.iceExpiresAt === 'number' ? m.iceExpiresAt : null;
+        const voiceWasOn = S.voiceEnabled;
         S.voiceEnabled = m.voiceEnabled === true;
+        if (voice && !S.voiceEnabled && voice.state.joined) voice.leave(); // voice is off: end our call and release the microphone
         S.iceOnJoin = m.iceOnJoin === true;
         S.iceFresh = S.ice.length > 0; // logins for a call have arrived (an empty list is what leaving voice sends)
         const wasRelayOnly = S.relayOnly;
@@ -1545,6 +1547,7 @@
         noteTurnStatus(m.turnStatus);
         scheduleIceRefresh();
         if (voice) { voice.refreshIce(); voice.reconcile(); }
+        if (voiceWasOn !== S.voiceEnabled) render(); // the voice controls appear or go as availability changes
         break;
       case 'tables': {
         const key = JSON.stringify([m.tables, m.rejoin]);
