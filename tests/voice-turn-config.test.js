@@ -1,0 +1,125 @@
+'use strict';
+// TURN configuration for table voice (pure): several endpoints, malformed settings, relay-only gating, who may get logins,
+// and that a Metered problem never falls back to a long-lived static login. No network, no Metered.
+const assert = require('node:assert/strict');
+const V = require('../lib/voiceRelay');
+const { fromEnv } = require('../lib/meteredTurn');
+
+let passed = 0;
+function test(name, fn) { try { fn(); passed++; console.log('  ok  ' + name); } catch (e) { console.error('FAIL  ' + name + '\n' + e.stack); process.exitCode = 1; } }
+
+const URLS = ['turn:relay.example.test:80', 'turn:relay.example.test:80?transport=tcp', 'turn:relay.example.test:443', 'turns:relay.example.test:443?transport=tcp'];
+const STATIC = { TURN_USERNAME: 'static-user', TURN_CREDENTIAL: 'static-secret' };
+const stub = (c) => ({ snapshot: () => c, status: () => (c ? 'ready' : 'unavailable') });
+const turnEntries = (list) => list.filter((s) => JSON.stringify(s.urls).includes('turn'));
+
+test('TURN_URLS is a JSON array, and every endpoint reaches the ICE list with one login', () => {
+  const env = { TURN_URLS: JSON.stringify(URLS), METERED_APP_NAME: 'x', METERED_SECRET_KEY: 'k' };
+  assert.deepEqual(V.turnUrls(env), { urls: URLS, error: null });
+  const list = V.iceServers(env, { playerId: 'p1', metered: stub({ username: 'mu', password: 'mp', expiresAt: 1 }) });
+  const t = turnEntries(list);
+  assert.equal(t.length, 1);
+  assert.deepEqual(t[0], { urls: URLS, username: 'mu', credential: 'mp' });
+});
+
+test('the older TURN_URL still works: one URL, or several separated by commas', () => {
+  assert.deepEqual(V.turnUrls({ TURN_URL: 'turn:a.example.test:80' }).urls, ['turn:a.example.test:80']);
+  assert.deepEqual(V.turnUrls({ TURN_URL: ' turn:a.example.test:80 , turns:a.example.test:443?transport=tcp ' }).urls, ['turn:a.example.test:80', 'turns:a.example.test:443?transport=tcp']);
+  const one = turnEntries(V.iceServers({ TURN_URL: 'turn:a.example.test:80', ...STATIC }, { playerId: 'p1' }));
+  assert.equal(one[0].urls, 'turn:a.example.test:80', 'a single URL stays a plain string');
+});
+
+test('duplicates are dropped and unset or blank settings mean no TURN', () => {
+  assert.deepEqual(V.turnUrls({ TURN_URLS: '["turn:a.example.test:80","turn:a.example.test:80"]' }).urls, ['turn:a.example.test:80']);
+  for (const env of [{}, { TURN_URLS: '', TURN_URL: '' }, { TURN_URL: '   ' }]) assert.deepEqual(V.turnUrls(env), { urls: [], error: null });
+});
+
+test('malformed settings are rejected as a whole: no TURN, an error that does not repeat the value, no fall back to TURN_URL', () => {
+  const bad = [
+    '{}', '[]', '"turn:a.example.test"', '[1]', '[null]', '["http://a.example.test"]', '["turn://a.example.test"]',
+    '["turn:"]', '["turn:a b.example.test"]', '["turn:user:pass@a.example.test:80"]', '["turn:a.example.test:99999"]', '["turn:a.example.test:0"]',
+    '["turn:a.example.test:80?transport=ws"]', '["turn:a.example.test", "javascript:alert(1)"]', '["turn:ok.example.test","stun:a.example.test"]',
+  ];
+  for (const v of bad) {
+    const r = V.turnUrls({ TURN_URLS: v, TURN_URL: 'turn:fallback.example.test:80' });
+    assert.deepEqual(r.urls, [], `rejected: ${v}`);
+    assert.ok(r.error && /TURN_URLS/.test(r.error), `error for ${v}`);
+    assert.equal(r.error.includes('alert') || r.error.includes('pass@'), false, 'the value is not echoed');
+    const list = V.iceServers({ TURN_URLS: v, TURN_URL: 'turn:fallback.example.test:80', ...STATIC }, { playerId: 'p1' });
+    assert.equal(turnEntries(list).length, 0, 'no TURN entry at all');
+  }
+  assert.ok(V.turnUrls({ TURN_URLS: 'not json' }).error);
+  assert.ok(V.turnUrls({ TURN_URL: 'turn:a.example.test, ftp://b.example.test' }).error, 'the older setting is checked too');
+  const many = JSON.stringify(Array.from({ length: V.MAX_TURN_URLS + 1 }, (_, i) => `turn:h${i}.example.test`));
+  assert.match(V.turnUrls({ TURN_URLS: many }).error, /more than/);
+});
+
+test('IPv6 and ports are accepted, and the URL checker takes only turn: and turns:', () => {
+  for (const u of ['turn:[2001:db8::1]:3478', 'turns:relay.example.test:5349?transport=tcp', 'turn:1.2.3.4', 'TURN:Relay.Example.test:80']) assert.ok(V.validTurnUrl(u), u);
+  for (const u of ['stun:a.example.test', 'turn:', 'turn:a.example.test:abc', 'turn:a.example.test/path', '', null, 5]) assert.equal(V.validTurnUrl(u), false, String(u));
+});
+
+test('a malformed TURN_URLS leaves Metered with nothing to log in to (it is not started)', () => {
+  assert.equal(fromEnv({ METERED_APP_NAME: 'x', METERED_SECRET_KEY: 'k', TURN_URLS: 'nope' }), null);
+  assert.ok(fromEnv({ METERED_APP_NAME: 'x', METERED_SECRET_KEY: 'k', TURN_URLS: '["turn:a.example.test:80"]' }, { setTimer: () => ({ unref() {} }) }));
+});
+
+test('Metered failing, pending or half set up never falls back to the static login', () => {
+  const base = { TURN_URLS: JSON.stringify(URLS), ...STATIC };
+  const cases = [
+    ['Metered set up but no login ready', { ...base, METERED_APP_NAME: 'x', METERED_SECRET_KEY: 'k' }, stub(null)],
+    ['only the app name set', { ...base, METERED_APP_NAME: 'x' }, null],
+    ['only the secret key set', { ...base, METERED_SECRET_KEY: 'k' }, null],
+  ];
+  for (const [label, env, metered] of cases) {
+    const list = V.iceServers(env, { playerId: 'p1', metered });
+    assert.equal(turnEntries(list).length, 0, label + ': no TURN entry');
+    assert.equal(JSON.stringify(list).includes('static'), false, label + ': no static login anywhere');
+    assert.ok(list[0].urls, 'STUN stays');
+  }
+});
+
+test('the static pair is only a legacy choice when Metered is not set up at all, and needs a named player', () => {
+  const env = { TURN_URL: 'turn:a.example.test:80', ...STATIC };
+  assert.equal(turnEntries(V.iceServers(env, { playerId: 'p1' }))[0].username, 'static-user');
+  assert.equal(turnEntries(V.iceServers(env, {})).length, 0, 'nobody named: nothing handed out');
+});
+
+test('a per-player login from TURN_SHARED_SECRET carries every endpoint', () => {
+  const l = V.iceServers({ TURN_URLS: JSON.stringify(URLS), TURN_SHARED_SECRET: 's3cret' }, { playerId: 'p1', now: 1000000 });
+  const t = turnEntries(l)[0];
+  assert.deepEqual(t.urls, URLS);
+  assert.match(t.username, /^\d+:p1$/);
+  assert.equal(JSON.stringify(l).includes('s3cret'), false);
+});
+
+test('relay-only is honoured only outside production, or on a deployment that says it is staging', () => {
+  const on = (env) => V.relayOnly(env);
+  assert.deepEqual(on({}), { on: false, ignored: false }, 'off by default');
+  assert.deepEqual(on({ VOICE_RELAY_ONLY: 'false' }), { on: false, ignored: false });
+  assert.equal(on({ VOICE_RELAY_ONLY: 'TRUE' }).on, false, 'only the exact value true');
+  assert.equal(on({ VOICE_RELAY_ONLY: 'true', NODE_ENV: 'test' }).on, true);
+  assert.equal(on({ VOICE_RELAY_ONLY: 'true' }).on, true, 'a local run');
+  assert.deepEqual(on({ VOICE_RELAY_ONLY: 'true', NODE_ENV: 'production' }), { on: false, ignored: true }, 'ignored on the live site');
+  assert.equal(on({ VOICE_RELAY_ONLY: 'true', NODE_ENV: 'production', APP_ENV: 'staging' }).on, true, 'a staging deployment');
+  assert.equal(on({ VOICE_RELAY_ONLY: 'true', NODE_ENV: 'production', APP_ENV: 'production' }).on, false);
+  assert.equal(on({ VOICE_RELAY_ONLY: 'true', NODE_ENV: 'test', APP_ENV: 'production' }).on, false, 'APP_ENV=production always wins');
+});
+
+test('only a seated human who is in voice may have TURN logins', () => {
+  const room = { members: [{ id: 'a' }, { id: 'bot1', bot: true }, { id: 'b' }], spectators: [{ id: 's' }], voice: new Map([['a', {}], ['bot1', {}], ['s', {}], ['gone', {}]]) };
+  assert.equal(V.mayHaveTurn(room, 'a'), true);
+  assert.equal(V.mayHaveTurn(room, 'b'), false, 'seated but not in voice');
+  assert.equal(V.mayHaveTurn(room, 's'), false, 'a spectator');
+  assert.equal(V.mayHaveTurn(room, 'bot1'), false, 'a bot');
+  assert.equal(V.mayHaveTurn(room, 'gone'), false, 'someone who left the table');
+  assert.equal(V.mayHaveTurn(null, 'a'), false);
+  assert.equal(V.mayHaveTurn({ members: [{ id: 'a' }] }, 'a'), false, 'nobody in voice at the table');
+});
+
+test('voice is off by default', () => {
+  for (const env of [{}, { VOICE_ENABLED: '' }, { VOICE_ENABLED: 'TRUE' }, { VOICE_ENABLED: '1' }, { VOICE_ENABLED: 'true ' }]) assert.equal(V.voiceEnabled(env), false);
+  assert.equal(V.voiceEnabled({ VOICE_ENABLED: 'true' }), true);
+});
+
+console.log(`${passed} voice TURN config tests passed`);

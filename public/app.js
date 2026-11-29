@@ -440,7 +440,7 @@
   // browsers (iOS Safari) do not play audio from an element that is not rendered.
   voiceAudio.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
   document.body.appendChild(voiceAudio);
-  const voice = window.TVVoice({ send, getIce: () => S.ice, myId: () => S.id, onChange: () => { refreshVoiceUI(); if (voice.state.error && voice.state.error !== lastVoiceError) toast(voice.state.error); lastVoiceError = voice.state.error; }, audioRoot: voiceAudio });
+  const voice = window.TVVoice({ send, getIce: () => S.ice, myId: () => S.id, ready: () => !S.iceOnJoin || S.iceFresh, relayOnly: () => S.relayOnly, onEnd: () => { S.iceFresh = false; S.ice = []; S.relayOnly = false; }, onChange: () => { refreshVoiceUI(); if (voice.state.error && voice.state.error !== lastVoiceError) toast(voice.state.error); lastVoiceError = voice.state.error; }, audioRoot: voiceAudio });
   let lastVoiceError = '';
   /** Microphone and speaker buttons: shown in the lobby header and in every game's toolbar. */
   function voiceButtonsHTML() {
@@ -1483,6 +1483,8 @@
         S.ice = Array.isArray(m.ice) ? m.ice : [];
         S.iceExpiresAt = typeof m.iceExpiresAt === 'number' ? m.iceExpiresAt : null;
         S.voiceEnabled = m.voiceEnabled === true; // the server decides; voice controls stay hidden unless it says yes
+        S.iceOnJoin = m.iceOnJoin === true; // the TURN logins come when voice is joined, not with the welcome
+        S.iceFresh = false; S.relayOnly = false;
         noteTurnStatus(m.turnStatus);
         scheduleIceRefresh();
         if (!S.name) S.name = m.name;
@@ -1525,9 +1527,14 @@
         S.ice = Array.isArray(m.ice) ? m.ice : [];
         S.iceExpiresAt = typeof m.iceExpiresAt === 'number' ? m.iceExpiresAt : null;
         S.voiceEnabled = m.voiceEnabled === true;
+        S.iceOnJoin = m.iceOnJoin === true;
+        S.iceFresh = S.ice.length > 0; // logins for a call have arrived (an empty list is what leaving voice sends)
+        const wasRelayOnly = S.relayOnly;
+        S.relayOnly = m.relayOnly === true; // set by the server for testing only
+        if (S.relayOnly && !wasRelayOnly) toast('Voice test mode: audio is forced through the relay.');
         noteTurnStatus(m.turnStatus);
         scheduleIceRefresh();
-        if (voice) voice.refreshIce();
+        if (voice) { voice.refreshIce(); voice.reconcile(); }
         break;
       case 'tables': {
         const key = JSON.stringify([m.tables, m.rejoin]);

@@ -207,16 +207,42 @@ Voice is peer to peer. With only STUN (the default), players on some mobile carr
 - Switch-over (needs your approval; do these in one redeploy, never a half-switched state):
   1. Set on Render (secret values only in Render's secret environment, never in the repository or logs): `METERED_APP_NAME` (the app name, not a URL), `METERED_SECRET_KEY`, keep `TURN_URL`.
   2. Remove `ICE_SERVERS` if it is set; it overrides every other TURN setting.
-  3. Keep `TURN_USERNAME` and `TURN_CREDENTIAL` set during validation. While no Metered login is ready (startup, or after failures) the server offers the static pair as a fallback, so voice keeps working; once a Metered login is ready the static pair is no longer sent. After one successful, approved test (below), remove both variables and rotate the static credential at Metered so the old pair stops working. Do not remove them before that approval: without them, voice falls back to STUN only whenever Metered is not ready.
+  3. The static pair (`TURN_USERNAME`, `TURN_CREDENTIAL`) is no longer a fallback: while Metered is set up and has no usable login the server offers STUN only and reports the relay unavailable. After the relay test passes, remove both variables and rotate the static credential at Metered so the old pair stops working.
   4. Check the welcome message of a test connection: the TURN entry must carry a fresh Metered `username` and no static login. Logs show only the kind of failure (`HTTP 401`, `timeout`, `network error`), never the key.
   5. Run the two-phone test below, and a table open for over an hour, before calling it done.
-- Quota (Metered free tier, checked on the dashboard by the owner on 2026-11-09): 500 MB of relay traffic per month; 309 MB used (62%), 191 MB left; renews 2026-12-06. When the quota is used up the relay stops until the next cycle, and there are no overage charges at $0/GB. The app cannot read relay usage itself: watch the dashboard. Players see a notice when the relay is unavailable (`turnStatus` `unavailable`) or out of quota (`quota`); voice then works only where a direct connection is possible.
+- Quota (figures below are from 2026-11-09 and are out of date: the owner is moving to the 20 GB plan; update them once the dashboard confirms it) (Metered free tier, checked on the dashboard by the owner on 2026-11-09): 500 MB of relay traffic per month; 309 MB used (62%), 191 MB left; renews 2026-12-06. When the quota is used up the relay stops until the next cycle, and there are no overage charges at $0/GB. The app cannot read relay usage itself: watch the dashboard. Players see a notice when the relay is unavailable (`turnStatus` `unavailable`) or out of quota (`quota`); voice then works only where a direct connection is possible.
 - Retries are bounded: failures back off from 30 s up to 15 min, and a 402, 403 or 429 waits one hour. Credential requests never run in a loop. Tests use stubs only and never call Metered, so they do not use quota.
 - Fallback: `TURN_SHARED_SECRET` (HMAC `<expiry>:<player id>` logins) remains for a provider that documents the coturn `use-auth-secret` scheme. Metered does not use that scheme.
 - Refresh: a per-player login lasts one hour by default. The browser asks for a new one ten minutes before it ends (`ice` request, answered at most once per 20 seconds) and applies it to open connections, so no re-login is needed. Check after a deploy: a table that stays open for more than an hour keeps its audio. Raise `TURN_TTL_SECONDS` only if the provider or a reconnect cost makes that necessary; the maximum is 24 hours.
 - Metered REST logins (when `METERED_APP_NAME` and `METERED_SECRET_KEY` are set; the paragraph above is for `TURN_SHARED_SECRET`): each login lasts 48 hours and is replaced every 24 hours, as Metered recommends. A replacement becomes usable 2 minutes after it is created. Old logins are left to expire, because Metered's expiry is a hard cutoff. Checks after a deploy: `GET /readyz` is unaffected; the welcome message carries `turnStatus: ready` within about 2 minutes of start-up.
 - Test: two phones on different mobile networks join one table, both tap the microphone; each must hear the other. Status: **passed** (2026-11-06).
 - If it fails only on some networks, TURN is missing or misconfigured (wrong port or protocol, expired credential).
+
+## Voice relay test (staging) — before voice is ever enabled on the live site
+Voice stays off on the live site (`VOICE_ENABLED` unset). Test the relay on a separate deployment or a local run, never with the live database.
+- **Settings** (Render environment of the test deployment; secrets only there, never in the repo, logs or chat):
+
+| Variable | Value |
+|---|---|
+| `VOICE_ENABLED` | `true` |
+| `APP_ENV` | `staging` (needed because Render runs with `NODE_ENV=production`; a local run needs neither) |
+| `VOICE_RELAY_ONLY` | `true`: audio must go through the relay or not at all |
+| `METERED_APP_NAME` | the app name only (the `<app>` in `<app>.metered.live`) |
+| `METERED_SECRET_KEY` | the Secret Key from the Metered dashboard (not the API key) |
+| `TURN_URLS` | JSON array from the Metered dashboard, e.g. `["turn:HOST:80","turn:HOST:80?transport=tcp","turn:HOST:443","turns:HOST:443?transport=tcp"]` |
+| `ICE_SERVERS`, `TURN_SHARED_SECRET` | unset |
+| `TURN_USERNAME`, `TURN_CREDENTIAL` | unset (they are not used while Metered is set up) |
+
+- **Check the start-up log**: no `[voice]` warning other than `relay-only test mode is ON`. A warning names the problem (`TURN_URLS ... is not valid`, `Metered is only partly set up`); it never prints a value. `[turn] Metered credential request failed (HTTP 401 ...)` means the app name or Secret Key is wrong.
+- **Two phones**, each on mobile data (not the same Wi-Fi), signed in as two different test accounts:
+  1. Phone A creates a table; phone B joins it.
+  2. Both tap the microphone and allow it. A toast says "Voice test mode: audio is forced through the relay."
+  3. Each must hear the other for a minute. Then both leave voice and join again.
+  4. Metered dashboard > usage: the relay traffic counter must have gone up. That proves the audio went through TURN (relay-only allows no other path).
+  5. Optional, on a computer with Chrome: open `chrome://webrtc-internals` during the call; the selected candidate pair must be of type `relay`.
+  6. Leave a table open for over an hour, with both still in voice: the audio must continue (the logins are replaced in place).
+- **Failure checks**: with a wrong `METERED_SECRET_KEY`, voice buttons still work but the app says the relay is unavailable, and no static login is offered (look at the `ice` message in the browser's network tab: no TURN entry).
+- **Afterwards**: remove `VOICE_RELAY_ONLY` and `APP_ENV` from the test deployment. Voice on the live site needs the owner's approval, the 20 GB plan confirmed on the Metered dashboard, and this test passed.
 
 ## Failed deployment (added 2026-11-10)
 - A new instance that fails its migrations or cannot reach the database refuses to start. Render keeps the previous instance serving, so players are usually not affected. Confirm with `/readyz` and the Render events page.

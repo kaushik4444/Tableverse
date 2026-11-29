@@ -53,19 +53,26 @@ function client(port, token) {
     const code = host.room.code;
     for (const [c, s] of [[ann, false], [bea, false], [spec, true]]) { c.send({ t: 'join', code, spectate: s }); await until(() => c.room && c.room.code === code, 'joined'); }
 
-    await test('the browser is told which ICE servers to use', async () => {
-      assert.ok(Array.isArray(host.ice) && host.ice.length >= 1 && host.ice[0].urls, 'welcome carries ice servers');
+    await test('the welcome carries no ICE servers; they come when a seated player joins voice', async () => {
+      assert.deepEqual(host.ice, [], 'welcome has no ice servers');
+      host.send({ t: 'voice', on: true });
+      ann.send({ t: 'voice', on: true, muted: true });
+      await until(() => host.iceReplies.length >= 1 && ann.iceReplies.length >= 1, 'ice after joining');
+      assert.ok(ann.iceReplies[0].ice.length >= 1 && ann.iceReplies[0].ice[0].urls, 'joining voice brings the ice servers');
     });
 
-    await test('a browser can ask again for ICE servers, and an immediate second ask is ignored', async () => {
+    await test('a player in voice can ask again for ICE servers, and an immediate second ask is ignored', async () => {
       const before = ann.iceReplies.length;
       ann.send({ t: 'ice' });
-      await until(() => ann.iceReplies.length > before, 'ice reply');
-      assert.deepEqual(ann.iceReplies[before].ice, ann.ice, 'the same list as the welcome (no expiry in this test setup)');
-      assert.equal(ann.iceReplies[before].iceExpiresAt, null);
-      ann.send({ t: 'ice' });
       await sleep(150);
-      assert.equal(ann.iceReplies.length, before + 1, 'a second request straight away gets no answer');
+      assert.equal(ann.iceReplies.length, before, 'asked straight after the login that came with joining: ignored');
+    });
+
+    await test('somebody who is not in voice gets no ICE servers when they ask', async () => {
+      const before = bea.iceReplies.length;
+      bea.send({ t: 'ice' });
+      await sleep(150);
+      assert.equal(bea.iceReplies.length, before, 'no answer');
     });
 
     await test('without a database there are no blocks to list, and the list request is answered', async () => {

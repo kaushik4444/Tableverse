@@ -132,7 +132,8 @@ function start(opts = {}) {
   const pushIceToAll = () => {
     for (const ws of wss.clients) {
       const p = ws.player;
-      if (p && ws.authToken && !ws.revoked && ws.readyState === 1) send(ws, { t: 'ice', ...iceMsg(p.id) });
+      // only a seated person who is in voice gets TURN logins; everybody else has nothing to be sent
+      if (p && ws.authToken && !ws.revoked && ws.readyState === 1 && inVoice(p)) send(ws, { t: 'ice', ...iceMsg(p.id) });
     }
   };
   const metered = opts.metered !== undefined ? opts.metered : meteredTurn.fromEnv(env, { log: opts.log || console, onReady: pushIceToAll, onChange: pushIceToAll });
@@ -154,11 +155,27 @@ function start(opts = {}) {
   /** The ICE list for one player, with the time its TURN login stops working (null when it does not expire). */
   // A list given through opts (tests, or a fixed deployment) is static: nothing in it is treated as expiring.
   // turnStatus tells the browser what voice can rely on: ready | pending | unavailable | quota (Metered), static, or none
-  const turnStatus = () => (metered ? metered.status() : (env.TURN_URL ? 'static' : 'none'));
+  // Metered set up but not working is 'unavailable' even when the instance could not be built (a half-set or malformed setting): never 'static'
+  const turnCfg = voiceRelay.turnUrls(env);
+  const relayMode = voiceRelay.relayOnly(env);
+  const turnStatus = () => (metered ? metered.status() : (env.METERED_APP_NAME || env.METERED_SECRET_KEY) ? 'unavailable' : (turnCfg.urls.length ? 'static' : 'none'));
+  if (voiceOn) {
+    // one line at start-up for a setting that cannot work; it never repeats a value
+    if (turnCfg.error) console.warn(`[voice] ${turnCfg.error}: no TURN relay is offered until it is fixed`);
+    if ((env.METERED_APP_NAME || env.METERED_SECRET_KEY) && !metered) console.warn('[voice] Metered is only partly set up (METERED_APP_NAME, METERED_SECRET_KEY and a TURN URL are all needed): no TURN relay is offered');
+    if (relayMode.ignored) console.warn('[voice] VOICE_RELAY_ONLY is ignored outside a test environment');
+    if (relayMode.on) console.warn('[voice] relay-only test mode is ON: audio must go through the TURN relay');
+  }
+  /** True for a seated person who is in voice at their table: the only one who is given TURN logins or may ask again. */
+  const inVoice = (p) => Boolean(p) && voiceRelay.mayHaveTurn(rooms.get(p.room), p.id);
+  // iceOnJoin: the list is sent when a seated player joins voice (not in the welcome), so a browser waits for it before it calls anyone.
+  // relayOnly is the server's test setting (see voiceRelay.relayOnly); a browser cannot turn it on.
   const iceMsg = (playerId) => {
     if (!voiceOn) return { ice: [], turnStatus: 'off', iceExpiresAt: null, voiceEnabled: false };
+    const p = players.get(playerId);
+    if (!inVoice(p)) return { ice: [], turnStatus: turnStatus(), iceExpiresAt: null, voiceEnabled: true, iceOnJoin: true, relayOnly: false };
     const ice = iceFor(playerId);
-    return { ice, turnStatus: turnStatus(), iceExpiresAt: opts.iceServers ? null : voiceRelay.iceExpiresAt(ice, env, metered), voiceEnabled: true };
+    return { ice, turnStatus: turnStatus(), iceExpiresAt: opts.iceServers ? null : voiceRelay.iceExpiresAt(ice, env, metered), voiceEnabled: true, iceOnJoin: true, relayOnly: relayMode.on };
   };
   const ICE_REFRESH_MIN_MS = 20000; // a browser may ask for fresh logins at most this often (see the 'ice' handler)
   assertSafeDebugConfig(env); // refuses test mode or a non-production NODE_ENV on a hosted deployment, before anything listens
@@ -1636,13 +1653,19 @@ function start(opts = {}) {
       if (!voiceOn) return sendError(p, 'Voice chat is not available on this server');
       const room = rooms.get(p.room);
       if (!room) return;
+      const wasIn = inVoice(p);
       const r = voiceRelay.setVoice(room, p.id, msg.on === true, msg.muted === true);
       if (!r.ok) return sendError(p, r.error);
+      // joining voice is what earns the TURN logins (sent before the list, so the browser has them when it starts calling);
+      // leaving takes them away from the browser, and the server no longer answers its requests for more
+      if (!wasIn && inVoice(p)) { p.lastIceRefresh = Date.now(); send(p.ws, { t: 'ice', ...iceMsg(p.id) }); }
+      else if (wasIn && !inVoice(p)) send(p.ws, { t: 'ice', ...iceMsg(p.id) });
       if (r.changed) broadcastVoice(room);
     },
 
     /** The browser asks for fresh TURN logins before its current ones run out. Answered at most once per ICE_REFRESH_MIN_MS. */
     ice(p) {
+      if (!voiceOn || !inVoice(p)) return; // not in voice: no logins, and no answer
       const now = Date.now();
       if (p.lastIceRefresh && now - p.lastIceRefresh < ICE_REFRESH_MIN_MS) return;
       p.lastIceRefresh = now;

@@ -89,9 +89,10 @@ async function run(label, env, body) {
   });
 
   await run('on', { ...baseEnv, VOICE_ENABLED: 'true' }, async (host) => {
-    await test('with VOICE_ENABLED=true, the welcome says voice is on and carries ICE servers', async () => {
+    await test('with VOICE_ENABLED=true, the welcome says voice is on; the ICE servers come when voice is joined', async () => {
       assert.equal(host.welcome.voiceEnabled, true);
-      assert.ok(Array.isArray(host.welcome.ice) && host.welcome.ice.length >= 1, 'ICE servers present');
+      assert.equal(host.welcome.iceOnJoin, true);
+      assert.deepEqual(host.welcome.ice, [], 'no logins in the welcome');
     });
 
     await test('with the flag on, a seated player can join voice', async () => {
