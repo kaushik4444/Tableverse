@@ -10,6 +10,29 @@
 (function () {
   window.TV_RELEASES = [
   {
+    date: '2026-11-29',
+    items: [
+      {
+        level: 'major',
+        ico: '🎱',
+        title: 'Bingo: a ball for every number',
+        text: 'Each number rolls across the table and rests in the middle before the next one. The card no longer lights up called numbers, so you keep track and mark your own card. Turn on Mark for me if you would rather not.'
+      },
+      {
+        level: 'major',
+        ico: '🚢',
+        title: 'Sea Battle: wrecks and your fleet in view',
+        text: 'A sunk ship is shown whole but wrecked, and your own fleet stays in a small sea beside or under the attack sea, so there is nothing to switch between. The ships have more detail too.'
+      },
+      {
+        level: 'minor',
+        ico: '🧱',
+        title: 'Falling Blocks: watch the blocks fall',
+        text: 'Blocks now fall row by row down every well, and Drop sends one straight to the bottom.'
+      }
+    ]
+  },
+  {
     date: '2026-11-28',
     items: [
       {
@@ -99,12 +122,6 @@
         ico: '🃏',
         title: 'Wizard on short phones shows the trump',
         text: 'When a Wizard is turned up, the trump suit stays in view on a small phone.'
-      },
-      {
-        level: 'minor',
-        ico: '📖',
-        title: 'How-to cards keep one size',
-        text: 'The box does not change size from card to card in a game’s how-to.'
       }
     ]
   },
@@ -143,12 +160,6 @@
       },
       {
         level: 'minor',
-        ico: '🟢',
-        title: 'Round end: steady Ready',
-        text: 'Tapping Ready no longer makes the score card flicker, and the box says the next round is starting once everybody is ready.'
-      },
-      {
-        level: 'minor',
         ico: '♠️',
         title: 'Twenty-Nine and Poker: red and black suits',
         text: 'Hearts and diamonds are red, and spades and clubs are black, so the suits are easy to read.'
@@ -176,18 +187,6 @@
         ico: '🖼️',
         title: 'How-to pictures for each game',
         text: 'Each game’s how-to shows a picture of the game.'
-      },
-      {
-        level: 'minor',
-        ico: '📱',
-        title: 'Smoother layouts on phones',
-        text: 'Buttons and tables fit better on small screens.'
-      },
-      {
-        level: 'minor',
-        ico: '⚡',
-        title: 'Game-over ratings arrive sooner',
-        text: 'The rating changes after a game are ready faster.'
       }
     ]
   },
@@ -282,12 +281,6 @@
         ico: '🏦',
         title: 'Property Rivals: confirm bankruptcy',
         text: 'Declaring bankruptcy asks for a second tap.'
-      },
-      {
-        level: 'minor',
-        ico: '🪑',
-        title: 'Seats keep the same size',
-        text: 'Wizard and 29 keep their seats the same size when the status line changes.'
       }
     ]
   },
