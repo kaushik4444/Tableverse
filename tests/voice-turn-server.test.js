@@ -176,6 +176,7 @@ const seat = async (host, others) => {
     const host = await mk('Hosty');
     await seat(host, []);
     await test('a browser cannot switch relay-only on: nothing in a join or an ice request is read for it', async () => {
+      host.send({ t: 'tableVoice', on: true });
       host.send({ t: 'voice', on: true, relayOnly: true, relay_only: true, iceTransportPolicy: 'relay' });
       await until(() => host.icePushes.length === 1, 'list');
       assert.equal(host.icePushes[0].relayOnly, false);
