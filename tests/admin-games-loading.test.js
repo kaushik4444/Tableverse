@@ -72,6 +72,7 @@ async function scenario(olderFails) {
   assert.equal(timers.size, 1, 'retry retains its watchdog');
   await answer('/api/admin/games?days=30', games);
   await answer('/api/admin/game-flags', { modes: [], games: [] });
+  await answer('/api/admin/site-switches', { switches: [{ key: 'audio_voice', label: 'Audio / Voice enabled', hint: '', enabled: false }] }); // the Site features section of the retried tab
   assert.equal(timers.size, 0, 'finished retry cancels watchdog');
   await tab('games');
   const abandoned = [...timers.values()][0];

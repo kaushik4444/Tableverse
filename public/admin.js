@@ -533,10 +533,12 @@
   // Site features (owner and admins): switches that apply to every game. Off is the default, and the server decides.
   async function featuresSection(gen) {
     let o;
+    let slow = null;
     try {
-      // a request that never answers shows the retry box, not a blank page
-      o = await Promise.race([api('/api/admin/site-switches'), new Promise((_, reject) => setTimeout(() => reject(new Error('the server took too long to answer')), 8000))]);
+      // a request that never answers shows the retry box, not a blank page (the timer is cleared once the request settles)
+      o = await Promise.race([api('/api/admin/site-switches'), new Promise((_, reject) => { slow = setTimeout(() => reject(new Error('the server took too long to answer')), 8000); })]);
     } catch (e) {
+      clearTimeout(slow);
       if (gen !== state.gen) return;
       const box = document.createElement('section');
       box.id = 'featuresSection';
@@ -545,6 +547,7 @@
       box.querySelector('#featuresRetry').onclick = () => { box.remove(); featuresSection(gen).catch(() => {}); };
       return;
     }
+    clearTimeout(slow);
     if (gen !== state.gen) return;
     const rows = o.switches.map((f) => `<tr>
         <td data-l="Feature"><b>${esc(f.label)}</b><div class="ad-muted">${esc(f.hint)}</div></td>
