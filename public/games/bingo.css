@@ -1,14 +1,15 @@
 /* Bingo table. Uses the shared tokens and the Stage 10 seat grid (see table.css, style.css and stagerummy.css); only the Bingo pieces here. */
 .bg .bg-call { display: block; }
-.bg .bg-track { position: relative; height: 72px; overflow: hidden; container-type: inline-size; display: grid; place-items: center; }
-.bg .bg-slot { width: 64px; height: 64px; border-radius: 50%; border: 2px dashed rgba(255, 255, 255, .22); box-sizing: border-box; }
-.bg .bg-ball.roll { position: absolute; top: 4px; left: calc(50% - 32px); animation: bgRoll 3.35s both; }
-/* in from the left spinning, rest in the middle, out to the right spinning */
-@keyframes bgRoll {
-  0% { transform: translateX(calc(-50cqw - 48px)) rotate(-540deg); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
-  18% { transform: translateX(0) rotate(0); animation-timing-function: linear; }
-  82% { transform: translateX(0) rotate(0); animation-timing-function: cubic-bezier(.6, 0, .9, .4); }
-  100% { transform: translateX(calc(50cqw + 48px)) rotate(540deg); }
+.bg .bg-track { --pitch: 80px; display: flex; justify-content: center; align-items: center; gap: 16px; height: 72px; }
+.bg .bg-slot { flex: none; width: 64px; height: 64px; border-radius: 50%; border: 2px dashed rgba(255, 255, 255, .22); box-sizing: border-box; display: grid; place-items: center; }
+.bg .bg-prev .bg-ball { width: 52px; height: 52px; font-size: 21px; opacity: .8; }
+.bg .bg-prev .bg-ball small { font-size: 9px; }
+.bg .bg-ball.roll { animation: bgTake 3.35s both; }
+/* the next place spins in from the right and takes the middle, then holds there until the next call */
+@keyframes bgTake {
+  0% { transform: translateX(var(--pitch)) rotate(540deg); opacity: .3; animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  24% { transform: translateX(0) rotate(0); opacity: 1; }
+  100% { transform: translateX(0) rotate(0); opacity: 1; }
 }
 .bg .bg-ball { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%;
   background: var(--paper, #f8f5ec); color: #0c1f17; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; box-shadow: 0 3px 8px rgba(0, 0, 0, .35); }
@@ -58,10 +59,10 @@ button.bg-sq:focus-visible { outline: 3px solid var(--gold, #fbbf24); outline-of
 /* Short phones (360 x 640 and smaller): the seats, your card and the call fit on one screen, as in the other card games.
    The called-numbers board is hidden here; the ball and the "N called" count in the top bar still show every call. */
 @media (max-height: 700px) {
-  .bg .bg-track { height: 52px; }
+  .bg .bg-track { --pitch: 56px; gap: 12px; height: 52px; }
   .bg .bg-slot { width: 44px; height: 44px; }
   .bg .bg-ball { width: 44px; height: 44px; font-size: 18px; }
-  .bg .bg-ball.roll { top: 4px; left: calc(50% - 22px); }
+  .bg .bg-prev .bg-ball { width: 36px; height: 36px; font-size: 15px; }
   .bg .bg-ball small { font-size: 8px; }
     .bg .bg-seats, .bg .bg-seats.many { gap: 4px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .bg .bg-seats .pseat { min-height: 0; padding: 6px 4px; }

@@ -62,9 +62,11 @@
   const rollMs = (v) => Math.max(1400, Math.min(4200, ((v.options && v.options.speed && SPEED_MS[v.options.speed]) || 3500) - 150));
   const SPEED_MS = { slow: 5000, normal: 3500, quick: 2200 };
 
-  /** The number just called: a ball rolls in from the left, rests in the middle, then rolls out to the right before the next one.
-   *  A re-render while it is rolling carries on from where it is (a negative delay), instead of starting again. With reduced
-   *  motion the ball simply sits in the middle until the next call. There is no count of numbers left: that only confused. */
+  /** Three dotted places on top: the previous call (left), the call now (middle) and the next call (right). A new call rolls in
+   *  from the right place, takes the middle and stays there, holding until the next call, which then takes the middle and moves
+   *  this one to the left. A re-render during the roll carries on from where it is (a negative delay), instead of starting again.
+   *  With reduced motion the ball simply sits in the middle. Only a call this view has seen is shown: a player who joins mid-game
+   *  sees no ball, and no previous call, until the next call. */
   function callHTML(v) {
     const r = ui.roll;
     const ms = rollMs(v);
@@ -72,14 +74,20 @@
     // only a call this view has seen is shown: a player who joins mid-game gets no ball until the next call
     const seen = Boolean(r && v.lastCall === r.n);
     const still = reduced() && seen;
-    const live = seen && age < ms;
-    let ball = '';
-    if (live || still) {
-      const n = r.n;
-      const style = still ? '' : ` style="animation-duration:${ms}ms;animation-delay:-${Math.round(age)}ms"`;
-      ball = `<span class="bg-ball roll" role="img"${style} aria-label="Last number called: ${letterOf(n)} ${n}"><small>${letterOf(n)}</small>${n}</span>`;
+    const ballHTML = (n, cls, style) => `<span class="bg-ball ${cls}" role="img"${style} aria-label="${cls.includes('prev') ? 'Previous number' : 'Last number called'}: ${letterOf(n)} ${n}"><small>${letterOf(n)}</small>${n}</span>`;
+    // the ball stays in the middle after its roll, until the next call: the roll is only paced to the gap, not timed out
+    let current = '';
+    let previous = '';
+    if (seen) {
+      const style = still ? '' : ` style="animation-duration:${ms}ms;animation-delay:-${Math.round(Math.min(age, ms))}ms"`;
+      current = ballHTML(r.n, 'roll', style);
+      const before = v.called.length >= 2 ? v.called[v.called.length - 2] : null;
+      if (before !== null) previous = ballHTML(before, 'prev', '');
     }
-    return `<section class="bg-call" aria-label="Number caller"><div class="bg-track"><span class="bg-slot" aria-hidden="true"></span>${ball}</div></section>`;
+    return `<section class="bg-call" aria-label="Number caller"><div class="bg-track">`
+      + `<span class="bg-slot bg-prev" aria-hidden="true">${previous}</span>`
+      + `<span class="bg-slot bg-cur">${current}</span>`
+      + `<span class="bg-slot bg-next" aria-hidden="true"></span></div></section>`;
   }
 
   /** Each player's matrix: 25 squares, blank until marked, then filled. Positions only: no numbers are shown to anyone but the card's owner. */
