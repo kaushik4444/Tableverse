@@ -465,8 +465,8 @@
     const mic = root.querySelector('.vc-mic'), spk = root.querySelector('.vc-spk');
     if (mic && spk && html) {
       const tmp = document.createElement('div'); tmp.innerHTML = html;
-      mic.className = tmp.children[0].className; mic.setAttribute('aria-pressed', tmp.children[0].getAttribute('aria-pressed')); mic.setAttribute('aria-label', tmp.children[0].getAttribute('aria-label')); mic.title = tmp.children[0].title;
-      spk.className = tmp.children[1].className; spk.setAttribute('aria-pressed', tmp.children[1].getAttribute('aria-pressed')); spk.setAttribute('aria-label', tmp.children[1].getAttribute('aria-label')); spk.title = tmp.children[1].title; spk.textContent = tmp.children[1].textContent;
+      mic.className = tmp.querySelector('.vc-mic').className; mic.setAttribute('aria-pressed', tmp.querySelector('.vc-mic').getAttribute('aria-pressed')); mic.setAttribute('aria-label', tmp.querySelector('.vc-mic').getAttribute('aria-label')); mic.title = tmp.querySelector('.vc-mic').title;
+      spk.className = tmp.querySelector('.vc-spk').className; spk.setAttribute('aria-pressed', tmp.querySelector('.vc-spk').getAttribute('aria-pressed')); spk.setAttribute('aria-label', tmp.querySelector('.vc-spk').getAttribute('aria-label')); spk.title = tmp.querySelector('.vc-spk').title; spk.textContent = tmp.querySelector('.vc-spk').textContent;
     }
     const byId = new Map(st.list.map((v) => [v.id, v]));
     root.querySelectorAll('[data-vid], .pseat[data-pid]').forEach((el) => {
