@@ -206,12 +206,22 @@
       setTimeout(() => {
         if (ui.falls[i] !== had) return;
         delete ui.falls[i];
-        if (ui.root && ui.root.isConnected && ui.v) render(ui.root, ui.v, ui.ctx);
+        // the same check as the immediate redraw: only while this game is still on the page
+        if (ui.root && ui.root.isConnected && ui.root.querySelector('[data-game="fallingblocks"]') && ui.v) render(ui.root, ui.v, ui.ctx);
       }, 2500);
     } else delete ui.falls[i];
     // a player who left during the fall may be on another screen now: only redraw while this game is still on the page
     const still = ui.root && ui.root.isConnected && ui.root.querySelector('[data-game="fallingblocks"]');
-    if (redraw && had && still && ui.v) render(ui.root, ui.v, ui.ctx);
+    if (redraw && had && still && ui.v) {
+      render(ui.root, ui.v, ui.ctx);
+      // the Drop button was disabled during the fall (and lost focus): give keyboard focus back to the controls,
+      // unless the player has moved it somewhere else meanwhile
+      const doc = ui.root.ownerDocument, act = doc.activeElement;
+      if (had.mine && (!act || act === doc.body)) {
+        const b = ui.root.querySelector('[data-fb]:not([disabled])');
+        if (b) b.focus({ preventScroll: true });
+      }
+    }
   }
 
   /** Moves the piece to column x and turn r if it fits there. */
