@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased (on `development`, not yet on `main`)
-- Bingo: the called number is a ball that rolls in from the left, rests in the middle and rolls out to the right; the "still to call" counter is removed; your card no longer highlights called numbers (marking is the player's job; the server still refuses uncalled numbers). Rules text, README and the how-to pictures follow.
+- Bingo: the called number is a ball that rolls in from the left, rests in the middle and rolls out to the right; the "still to call" counter is removed; your card no longer highlights called numbers (marking is the player's job; the server still refuses uncalled numbers). Rules text and README follow; the how-to pictures are deferred and do not yet show the new ball.
 - Falling Blocks: with no time limit, a block now falls row by row to where it lands (Drop sends it to the bottom), in every well.
 - Sea Battle: intact ships are drawn with more detail; a sunk ship is shown whole but wrecked (broken in two, scorched, burning); your own fleet is a small sea that always stays in view instead of a tab.
 - Beta launch: 22 games are listed to players, including Carrom (2–4 players, teams of partners with four). Carrom moves from admin testing to open play, by owner decision.
