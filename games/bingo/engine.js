@@ -110,7 +110,7 @@ function callNext(g) {
   g.lastCallAt = Date.now();
   g.seq++;
   g.event = { type: 'call', n, seq: g.seq };
-  say(g, 'Table', `${letterOf(n)}${n} called`, 'call');
+  say(g, 'Table', 'A number was called', 'call'); // the log never names the number: nobody can read the calls so far back from it
   g.players.forEach((p, i) => {
     if ((p.bot || g.options.autoMark) && g.cards[i].includes(n)) g.marks[i].add(n);
   });

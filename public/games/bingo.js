@@ -76,7 +76,8 @@
     const n = v.called.length;
     const before = seen && n >= 2 ? v.called[n - 2] : null; // the call before this one
     const earlier = seen && n >= 3 ? v.called[n - 3] : null; // the call before that, fading out during the roll
-    const ball = (k, cls, label, style = '') => `<span class="bg-ball ${cls}"${style} role="img" aria-label="${label}: ${letterOf(k)} ${k}"><small>${letterOf(k)}</small>${k}</span>`;
+    // the fading-out duplicate is hidden from screen readers; the previous call itself stays readable
+    const ball = (k, cls, label, style = '') => `<span class="bg-ball ${cls}"${style}${cls === 'out' ? ' aria-hidden="true"' : ''} role="img" aria-label="${label}: ${letterOf(k)} ${k}"><small>${letterOf(k)}</small>${k}</span>`;
     const timing = (delay) => ` style="animation-duration:${ms}ms;animation-delay:-${Math.round(Math.min(delay, ms))}ms"`;
     let left = '';
     let mid = '';
@@ -88,7 +89,7 @@
       left = ball(before, 'prev', 'Previous number');
     }
     return `<section class="bg-call" aria-label="Number caller"><div class="bg-track">`
-      + `<span class="bg-slot bg-prev" aria-hidden="true">${left}</span>`
+      + `<span class="bg-slot bg-prev">${left}</span>`
       + `<span class="bg-slot bg-cur">${mid}</span></div></section>`;
   }
 
