@@ -38,6 +38,14 @@ test('every piece has four cells, and four rotations that keep four cells', () =
   assert.deepEqual(E.ROTATIONS.I[1], [[0, 0], [1, 0], [2, 0], [3, 0]]);
 });
 
+test('the lock event names the kind of block and the row it landed on, before any row cleared (pages animate the fall from it)', () => {
+  const g = E.createGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], { pace: 'slow' }, () => 0.5, () => 0);
+  g.pieces = ['T', 'O', 'L', 'S'];
+  assert.equal(E.applyAction(g, 'a', { type: 'drop', piece: 0, x: 3, rot: 0 }).ok, true);
+  const e = E.viewFor(g, 'b').event;
+  assert.deepEqual([e.type, e.by, e.kind, e.x, e.rot, e.y], ['lock', 0, 'T', 3, 0, E.H - 2]);
+});
+
 test('a drop falls as far as it can and locks in the well', () => {
   const g = withPieces(E.createGame(P(2), {}, rng()), ['O', 'O']);
   assert.equal(E.applyAction(g, 'p0', { type: 'drop', piece: 0, x: 0, rot: 0 }).ok, true);
