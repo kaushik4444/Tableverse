@@ -146,7 +146,7 @@
     // rejected, so the falling or kept block gives way now. An accepted drop (count moved) keeps its fall and the normal removal path.
     const kept = v.me >= 0 && ui.falls[v.me];
     if (kept && kept.mine && !sameBoard(v.boards[v.me], kept.hold)) {
-      if (count === kept.piecesAt) stopFall(v.me, false);
+      if (count === kept.piecesAt) { if (kept.timer) clearInterval(kept.timer); delete ui.falls[v.me]; }
       else if (kept.done) delete ui.falls[v.me];
     }
     if (count !== ui.piece) {
