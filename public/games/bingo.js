@@ -62,24 +62,34 @@
   const rollMs = (v) => Math.max(1400, Math.min(4200, ((v.options && v.options.speed && SPEED_MS[v.options.speed]) || 3500) - 150));
   const SPEED_MS = { slow: 5000, normal: 3500, quick: 2200 };
 
-  /** The number just called: a ball rolls in from the left, rests in the middle, then rolls out to the right before the next one.
-   *  A re-render while it is rolling carries on from where it is (a negative delay), instead of starting again. With reduced
-   *  motion the ball simply sits in the middle until the next call. There is no count of numbers left: that only confused. */
+  /** Two dotted places on top: the previous call (left) and the call now (right). Each new call rolls in from the right, into the
+   *  call-now place, and at the same time the call that was there rolls one place left, and the one that was on the left fades
+   *  out. The call now then holds in its place until the next call. A re-render during the roll
+   *  carries on from where it is (a negative delay), instead of starting again. With reduced motion the balls simply sit in place.
+   *  Only a call this view has seen is shown: a player who joins mid-game sees no ball until the next call. */
   function callHTML(v) {
     const r = ui.roll;
     const ms = rollMs(v);
     const age = r ? Date.now() - r.start : Infinity;
-    // only a call this view has seen is shown: a player who joins mid-game gets no ball until the next call
     const seen = Boolean(r && v.lastCall === r.n);
-    const still = reduced() && seen;
-    const live = seen && age < ms;
-    let ball = '';
-    if (live || still) {
-      const n = r.n;
-      const style = still ? '' : ` style="animation-duration:${ms}ms;animation-delay:-${Math.round(age)}ms"`;
-      ball = `<span class="bg-ball roll" role="img"${style} aria-label="Last number called: ${letterOf(n)} ${n}"><small>${letterOf(n)}</small>${n}</span>`;
+    const rolling = seen && !reduced() && age < ms;
+    const n = v.called.length;
+    const before = seen && n >= 2 ? v.called[n - 2] : null; // the call before this one
+    const earlier = seen && n >= 3 ? v.called[n - 3] : null; // the call before that, fading out during the roll
+    const ball = (k, cls, label, style = '') => `<span class="bg-ball ${cls}"${style} role="img" aria-label="${label}: ${letterOf(k)} ${k}"><small>${letterOf(k)}</small>${k}</span>`;
+    const timing = (delay) => ` style="animation-duration:${ms}ms;animation-delay:-${Math.round(Math.min(delay, ms))}ms"`;
+    let left = '';
+    let mid = '';
+    if (seen) mid = ball(r.n, 'roll', 'Last number called', reduced() ? '' : timing(age));
+    if (rolling) {
+      if (earlier !== null) left += ball(earlier, 'out', 'Previous number', timing(age));
+      if (before !== null) left += ball(before, 'shift', 'Previous number', timing(age));
+    } else if (seen && before !== null) {
+      left = ball(before, 'prev', 'Previous number');
     }
-    return `<section class="bg-call" aria-label="Number caller"><div class="bg-track"><span class="bg-slot" aria-hidden="true"></span>${ball}</div></section>`;
+    return `<section class="bg-call" aria-label="Number caller"><div class="bg-track">`
+      + `<span class="bg-slot bg-prev" aria-hidden="true">${left}</span>`
+      + `<span class="bg-slot bg-cur">${mid}</span></div></section>`;
   }
 
   /** Each player's matrix: 25 squares, blank until marked, then filled. Positions only: no numbers are shown to anyone but the card's owner. */
@@ -172,7 +182,7 @@
   }
 
   /** A chime for each new number, and win or lose when the game ends. The first render plays nothing (no replay on reconnect). */
-  function react(v) {
+  function react(v, ctx) {
     const snd = window.CardTable.sound;
     const over = v.phase === 'gameOver';
     if (ui.called === null) { ui.called = v.called.length; ui.over = over; return; }
@@ -188,16 +198,25 @@
       const said = `${letterOf(v.lastCall)} ${v.lastCall} called${urgent ? `. ${guidance(v)}` : ''}`;
       setTimeout(() => window.CardTable.announceStatus(said), 0);
     }
-    if (v.called.length > ui.called && v.lastCall) ui.roll = { n: v.lastCall, start: Date.now() };
+    if (v.called.length > ui.called && v.lastCall) ui.roll = { n: v.lastCall, start: rollStart(v, ctx) };
     ui.called = v.called.length;
     ui.over = over;
+  }
+
+  /** When the latest call was made, on this device's clock. The server sends its own clock with each update and the time of the
+   *  call, so the age of the call is measured on the server: every player's ball rolls from the same moment, whatever their ping.
+   *  Without those times it starts now. */
+  function rollStart(v, ctx) {
+    const serverNow = ctx && ctx.room && typeof ctx.room.now === 'number' ? ctx.room.now : null;
+    const age = serverNow !== null && typeof v.lastCallAt === 'number' ? Math.max(0, serverNow - v.lastCallAt) : 0;
+    return Date.now() - age;
   }
 
   function render(root, v, ctx) {
     ui.ctx = ctx;
     ui.latest = v;
     feedSync(v);
-    react(v);
+    react(v, ctx);
     const pattern = v.options.pattern === 'full' ? 'Full card' : 'Any line';
     // the page is rebuilt on every update: keep the control the person was using, so keyboard focus is not lost
     const had = root.contains(document.activeElement) ? document.activeElement : null;
