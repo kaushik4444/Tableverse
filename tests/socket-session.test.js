@@ -83,6 +83,7 @@ const newPlayer = (name) => dbPlayers.createAnonymousPlayer({ displayName: name,
       assert.ok(again.msgs.some((m) => m.t === 'authRequired'), 'the player is told to log in again');
     });
 
+    require('../lib/siteSwitches').setOne('audio_voice', true); // the owner's site switch (default OFF)
     await test('sign-out ends the socket at once, and a message sent after sign-out is not acted on', async () => {
       const host = await newPlayer('Host');
       const guest = await newPlayer('Guest');
@@ -93,6 +94,7 @@ const newPlayer = (name) => dbPlayers.createAnonymousPlayer({ displayName: name,
       const code = await until(() => h.room && h.room.code, 'table');
       g.send({ t: 'join', code, spectate: false });
       await until(() => g.room && g.room.code === code, 'guest seated');
+      h.send({ t: 'tableVoice', on: true }); // the table owner opens voice here (the site switch is on for this test)
       g.send({ t: 'voice', on: true });
       await until(() => h.inVoice().includes(g.id), 'guest in voice');
 
@@ -171,6 +173,7 @@ const newPlayer = (name) => dbPlayers.createAnonymousPlayer({ displayName: name,
       const code = await until(() => h.room && h.room.code, 'table');
       g.send({ t: 'join', code, spectate: false });
       await until(() => g.room && g.room.code === code, 'guest seated');
+      h.send({ t: 'tableVoice', on: true }); // the table owner opens voice here (the site switch is on for this test)
       g.send({ t: 'voice', on: true });
       await until(() => h.inVoice().includes(g.id), 'guest in voice');
       await dbAuth.revokeSession(guest.rawToken);
@@ -303,6 +306,7 @@ const newPlayer = (name) => dbPlayers.createAnonymousPlayer({ displayName: name,
     const stubs = [
       [adminStore, 'listGameFlags', async () => ++games === 1 ? [] : [{ game_id: 'wizard', access: 'owner' }]],
       [adminStore, 'listGuestFeatures', async () => ++features === 1 ? [] : pendingFeatures],
+      [adminStore, 'listSiteSwitches', async () => []],
       [adminStore, 'bootstrapOwner', async () => ({ claimed: false })],
       [adminStore, 'purge', async () => {}],
       [dbAuth, 'purgeExpired', async () => {}],
