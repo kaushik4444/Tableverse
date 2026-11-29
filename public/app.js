@@ -2004,6 +2004,8 @@
     const match = [...list.querySelectorAll('[data-mod]')].find((b) => [b.dataset.mod, b.dataset.mid || '', b.dataset.id || '', b.dataset.reason || ''].join('|') === sig);
     if (match) match.focus({ preventScroll: true });
   }
+  // the messages drawn last time, in order (one element each), for keeping the reader's place
+  let chatRows = [];
   function drawChat() {
     const list = document.getElementById('chat-list');
     if (!list) return;
@@ -2012,10 +2014,26 @@
     // Follow the newest message only when the reader is already at the bottom. Someone who scrolled up to read
     // older messages keeps their place when a game action redraws the chat.
     const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight <= 24;
-    list.innerHTML = S.chat.length ? S.chat.map(msgHTML).join('') : '<p class="hint">No messages yet. Say hello!</p>';
+    // Remember the first message the reader can see, so the rebuild can put it back in the same place: when the
+    // history trim removes a message from the top, a pixel offset would show the message below instead.
+    let anchor = null;
+    if (!focusSig && !atBottom) {
+      const kids = list.children;
+      for (let i = 0; i < kids.length; i++) {
+        if (kids[i].offsetTop + kids[i].offsetHeight > previousScrollTop) {
+          if (chatRows[i]) anchor = { msg: chatRows[i], dy: previousScrollTop - kids[i].offsetTop };
+          break;
+        }
+      }
+    }
+    const rows = S.chat.map((m) => ({ m, html: msgHTML(m) })).filter((r) => r.html);
+    list.innerHTML = S.chat.length ? rows.map((r) => r.html).join('') : '<p class="hint">No messages yet. Say hello!</p>';
+    chatRows = rows.map((r) => r.m);
     restoreChatFocus(list, focusSig);
     // Do not auto-scroll a focused moderation control out of view when new chat arrives.
-    list.scrollTop = focusSig || !atBottom ? previousScrollTop : list.scrollHeight;
+    const at = anchor ? chatRows.indexOf(anchor.msg) : -1;
+    if (!focusSig && at >= 0 && list.children[at]) list.scrollTop = list.children[at].offsetTop + anchor.dy;
+    else list.scrollTop = focusSig || !atBottom ? previousScrollTop : list.scrollHeight;
     const w = S.room && S.room.spectators && S.room.spectators.length ? `👁 ${S.room.spectators.map((x) => esc(x.name)).join(', ')} watching` : '';
     $chat.querySelector('.chat-watch').innerHTML = w;
   }
