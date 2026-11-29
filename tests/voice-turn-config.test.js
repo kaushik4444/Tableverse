@@ -170,4 +170,10 @@ test('voice is off by default', () => {
   assert.equal(V.voiceEnabled({ VOICE_ENABLED: 'true' }), true);
 });
 
+test('a TURN URL with an upper-case transport key is refused (browsers only read "transport"); the scheme may be any case', () => {
+  assert.equal(V.validTurnUrl('turn:relay.example.test:3478?transport=tcp'), true);
+  assert.equal(V.validTurnUrl('TURN:relay.example.test:3478'), true);
+  assert.equal(V.validTurnUrl('turn:relay.example.test:3478?TRANSPORT=tcp'), false);
+});
+
 console.log(`${passed} voice TURN config tests passed`);

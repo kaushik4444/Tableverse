@@ -106,6 +106,7 @@ const hasLogin = (c) => c.iceReplies.some((m) => (m.ice || []).some((s) => s.use
       const code = await openTable(host, 'global off');
       assert.equal(host.room.voiceTable, true, 'the table starts on');
       siteSwitches.setOne('voice_default', false);
+      siteSwitches.setOne('audio_voice', false); // the earlier test left audio_voice on; this one isolates the global switch
       const other = await mk('GlobalOffPlayer');
       other.send({ t: 'join', code, spectate: false });
       await until(() => other.room && other.room.code === code, 'joined');
