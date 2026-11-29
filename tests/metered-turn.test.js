@@ -364,6 +364,65 @@ const flush = () => new Promise((r) => setImmediate(r));
     h.m.stop();
   });
 
+  await test('with only an API key, the list endpoint is read with a GET and its first login is used', async () => {
+    const API = 'ak_test_APIKEY_0123';
+    const calls = [];
+    let t = 1_000_000;
+    const fetchImpl = async (url, init) => {
+      calls.push({ url, init });
+      return { ok: true, status: 200, json: async () => [
+        { urls: 'stun:stun.relay.metered.ca:80' },
+        { urls: 'turn:standard.relay.metered.ca:80', username: 'listuser', credential: 'listpass' },
+      ] };
+    };
+    const m = createMeteredTurn({ appName: 'tableverse', apiKey: API, fetchImpl, now: () => t, log: null, timeoutMs: 1000, setTimer: () => ({ unref() {} }) });
+    m.start(); await flush();
+    assert.equal(calls.length, 1);
+    const u = new URL(calls[0].url);
+    assert.equal(u.origin + u.pathname, 'https://tableverse.metered.live/api/v1/turn/credentials');
+    assert.equal(u.searchParams.get('apiKey'), API);
+    assert.equal(calls[0].init.method, 'GET');
+    assert.equal(calls[0].init.body, undefined, 'no body is sent with the list request');
+    assert.equal(m.snapshot(), null, 'not usable while propagating');
+    t += PROPAGATION_MS;
+    const login = m.snapshot();
+    assert.deepEqual({ username: login && login.username, password: login && login.password }, { username: 'listuser', password: 'listpass' });
+    m.stop();
+  });
+
+  await test('the secret key is preferred when both keys are set', async () => {
+    const calls = [];
+    const fetchImpl = async (url, init) => { calls.push({ url, init }); return { ok: true, status: 200, json: async () => ({ username: 'a', password: 'b', expiryInSeconds: 3600 }) }; };
+    const both = createMeteredTurn({ appName: 'tableverse', secretKey: SECRET, apiKey: 'ak_unused', fetchImpl, now: () => 1_000_000, log: null, timeoutMs: 1000, setTimer: () => ({ unref() {} }) });
+    both.start(); await flush();
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].init.method, 'POST', 'the POST (secret) endpoint is used');
+    assert.ok(!calls[0].url.includes('ak_unused') && !calls[0].url.includes('apiKey'), 'the API key is not used');
+    both.stop();
+  });
+
+  await test('fromEnv: the secret key wins, the API key is the fallback, and neither leaves Metered off', () => {
+    const base = { METERED_APP_NAME: 'tableverse', TURN_URL: 'turn:global.relay.metered.ca:80' };
+    assert.equal(fromEnv({ ...base }), null, 'no key: Metered is off');
+    assert.equal(fromEnv({ ...base, METERED_SECRET_KEY: '   ' }), null, 'a blank secret key with no API key is off');
+    assert.ok(fromEnv({ ...base, METERED_API_KEY: 'ak' }), 'the API key alone turns Metered on');
+    assert.ok(fromEnv({ ...base, METERED_SECRET_KEY: SECRET, METERED_API_KEY: 'ak' }), 'both keys: the secret key is used');
+    assert.equal(fromEnv({ METERED_API_KEY: 'ak', TURN_URL: 'turn:x:3478' }), null, 'the app name is still needed');
+  });
+
+  await test('an API-key answer with no login is rejected, and the API key never appears in logs', async () => {
+    const API = 'ak_test_NEVERLOG_777';
+    const logs = [];
+    const fetchImpl = async () => ({ ok: true, status: 200, json: async () => [{ urls: 'stun:x:3478' }] });
+    const m = createMeteredTurn({ appName: 'tableverse', apiKey: API, fetchImpl, now: () => 1_000_000, log: { warn: (msg) => logs.push(String(msg)) }, timeoutMs: 1000, setTimer: () => ({ unref() {} }) });
+    m.start(); await flush();
+    assert.equal(m.stats().failed, 1);
+    assert.equal(m.stats().lastFailureKind, 'bad answer');
+    assert.ok(logs.every((l) => !l.includes(API)), 'no log line carries the API key');
+    assert.ok(!JSON.stringify(m.stats()).includes(API));
+    m.stop();
+  });
+
   await test('automated tests never reach Metered: every test above uses a stub, and the default environment is off', () => {
     assert.equal(fromEnv({}), null);
     assert.equal(typeof globalThis.fetch === 'function', true);

@@ -174,11 +174,13 @@ function start(opts = {}) {
   // Metered set up but not working is 'unavailable' even when the instance could not be built (a half-set or malformed setting): never 'static'
   const turnCfg = voiceRelay.turnUrls(env);
   const relayMode = voiceRelay.relayOnly(env);
-  const turnStatus = () => (metered ? metered.status() : (env.METERED_APP_NAME || env.METERED_SECRET_KEY) ? 'unavailable' : turnCfg.urls.length ? (env.TURN_SHARED_SECRET ? 'static' : 'unavailable') : 'none');
+  const meteredSet = Boolean(env.METERED_APP_NAME || env.METERED_SECRET_KEY || env.METERED_API_KEY);
+  const turnStatus = () => (metered ? metered.status() : meteredSet ? 'unavailable' : turnCfg.urls.length ? (env.TURN_SHARED_SECRET ? 'static' : 'unavailable') : 'none');
   if (voiceOn) {
     // one line at start-up for a setting that cannot work; it never repeats a value
     if (turnCfg.error) console.warn(`[voice] ${turnCfg.error}: no TURN relay is offered until it is fixed`);
-    if ((env.METERED_APP_NAME || env.METERED_SECRET_KEY) && !metered) console.warn('[voice] Metered is only partly set up (METERED_APP_NAME, METERED_SECRET_KEY and a TURN URL are all needed): no TURN relay is offered');
+    if (meteredSet && !metered) console.warn('[voice] Metered is only partly set up (METERED_APP_NAME, METERED_SECRET_KEY or METERED_API_KEY, and a TURN URL are all needed): no TURN relay is offered');
+    if (env.METERED_API_KEY && !env.METERED_SECRET_KEY && metered) console.warn('[voice] Metered is using METERED_API_KEY: its logins are long-lived. METERED_SECRET_KEY is preferred when it can be used');
     if (env.TURN_USERNAME || env.TURN_CREDENTIAL) console.warn('[voice] TURN_USERNAME and TURN_CREDENTIAL are ignored: a static TURN login is never sent. Use Metered (METERED_APP_NAME, METERED_SECRET_KEY, TURN_URLS)');
     if (env.ICE_SERVERS && /"(username|credential)"/.test(env.ICE_SERVERS)) console.warn('[voice] entries of ICE_SERVERS that carry a username or credential are ignored');
     if (relayMode.ignored) console.warn('[voice] VOICE_RELAY_ONLY is ignored outside a test environment');
