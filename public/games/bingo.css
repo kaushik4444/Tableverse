@@ -83,4 +83,4 @@ button.bg-sq:focus-visible { outline: 3px solid var(--gold, #fbbf24); outline-of
 /* opponents' matrices: a square just marked flashes, so progress is noticed without any number */
 .bg .bg-mini i.fresh { animation: bgFresh .9s ease-out 2; }
 @keyframes bgFresh { 0% { transform: scale(1.7); box-shadow: 0 0 8px 3px rgba(251, 191, 36, .9); } 100% { transform: scale(1); box-shadow: none; } }
-@media (prefers-reduced-motion: reduce) { .bg .bg-mini i.fresh { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bg .bg-mini i.fresh, .bg .bg-ball.roll { animation: none; } }

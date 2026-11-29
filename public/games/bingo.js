@@ -69,11 +69,13 @@
     const r = ui.roll;
     const ms = rollMs(v);
     const age = r ? Date.now() - r.start : Infinity;
-    const still = reduced() && v.lastCall;
-    const live = r && v.lastCall === r.n && age < ms;
+    // only a call this view has seen is shown: a player who joins mid-game gets no ball until the next call
+    const seen = Boolean(r && v.lastCall === r.n);
+    const still = reduced() && seen;
+    const live = seen && age < ms;
     let ball = '';
     if (live || still) {
-      const n = still ? v.lastCall : r.n;
+      const n = r.n;
       const style = still ? '' : ` style="animation-duration:${ms}ms;animation-delay:-${Math.round(age)}ms"`;
       ball = `<span class="bg-ball roll" role="img"${style} aria-label="Last number called: ${letterOf(n)} ${n}"><small>${letterOf(n)}</small>${n}</span>`;
     }
