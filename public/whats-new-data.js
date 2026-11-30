@@ -10,6 +10,71 @@
 (function () {
   window.TV_RELEASES = [
   {
+    date: '2026-11-30',
+    items: [
+      {
+        level: 'major',
+        ico: '💬',
+        title: 'Public chat for everyone',
+        text: 'One chat for the whole community, open from the top bar on any screen. Say hello, reply to a message, or report one. Public chat is separate from your table’s chat, which opens when you are seated or watching a table. Public chat keeps its latest messages after a server restart. Guests can read it; posting is for signed-in players.'
+      },
+      {
+        level: 'major',
+        ico: '📣',
+        title: 'Share your public table to Public chat',
+        text: 'The host of a public table can press Share to Public chat in the lobby. A card shows the game, the seats taken and whether the table is waiting or in play, with Join or Watch. Private tables cannot be shared.'
+      },
+      {
+        level: 'major',
+        ico: '🔎',
+        title: 'Find a game faster',
+        text: 'The home page has a search box for games, and filters for the number of players. Both work on phones too.'
+      },
+      {
+        level: 'minor',
+        ico: '👍',
+        title: 'Emoji reactions in table chat',
+        text: 'Tap an emoji under a message to add it, and tap it again to take it back. Reactions from people you have blocked are hidden from you.'
+      },
+      {
+        level: 'minor',
+        ico: '🤝',
+        title: 'Community links on the home page',
+        text: 'A community card shows our WhatsApp Community and Instagram links. It is also at the top of Public chat.'
+      },
+      {
+        level: 'minor',
+        ico: '🎉',
+        title: 'Confetti for the winner',
+        text: 'When you win, a short burst of confetti appears with the end-of-game message. It shows once per game and is switched off if your device asks for less motion.'
+      },
+      {
+        level: 'minor',
+        ico: '🔥',
+        title: 'Daily goal and table looks',
+        text: 'Finish 3 games in 24 hours to reach today’s goal. Your count is in the account menu. Table looks unlock as you level up: midnight blue at level 1, ember red at level 3, gold rush at level 5 and more at level 8. Pick one in Settings.'
+      },
+      {
+        level: 'minor',
+        ico: '⏱️',
+        title: 'Rejoin window counts time away only',
+        text: 'If you leave a table, the two minutes to take your seat back count only while you are away. Time spent in the game does not count. If you come back and leave again, the time you have left carries on from where it was.'
+      },
+      {
+        level: 'minor',
+        ico: '🔗',
+        title: 'Shared game links show the game',
+        text: 'When you share a game link, it opens with that game’s own title and picture.'
+      },
+      {
+        level: 'minor',
+        ico: '🔈',
+        title: 'A soft sound for refused moves',
+        text: 'If a move or action is not allowed, you hear a soft cue in every game.'
+      }
+    ]
+  },
+  {
     date: '2026-11-29',
     items: [
       {
