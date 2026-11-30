@@ -128,7 +128,7 @@ function socket(port, cookie) {
     });
 
     await test('table chat and public chat stay apart: neither text reaches the other', async () => {
-      sa.send({ t: 'create', gameId: 'wizard', visibility: 'private' });
+      sa.send({ t: 'create', gameId: 'wizard', visibility: 'public' });
       const code = (await until(() => sa.room, 'table')).code;
       sd.send({ t: 'join', code });
       await until(() => sd.room && sd.room.code === code, 'delta seated');
@@ -152,8 +152,10 @@ function socket(port, cookie) {
       await sleep(400);
       assert.equal(sb.ptexts().includes('alpha after block'), false, 'not delivered to the blocker');
       assert.equal(sb.of('ptyping').some((m) => m.id === A.id), false, 'no typing either');
+      const logs = sb.of('pchatlog').length;
+      const lists = sb.of('pmembers').length;
       sb.send({ t: 'pjoin' });
-      await until(() => { const l = sb.lastLog(); return l && l.messages.length > 0; }, 'history again');
+      await until(() => sb.of('pchatlog').length > logs && sb.of('pmembers').length > lists, 'a fresh history and member list');
       const log = sb.lastLog();
       assert.equal(log.messages.some((m) => m.id === A.id), false, 'the history leaves the blocked player out');
       assert.equal(sb.lastMembers().members.some((m) => m.id === A.id), false, 'and so does the member list');
@@ -163,10 +165,14 @@ function socket(port, cookie) {
       await until(() => sb.ptexts().includes('gamma replies'), 'reply arrives');
       assert.deepEqual(sb.pmsg('gamma replies').reply, { mid: orig.mid, hidden: true });
       assert.equal(JSON.stringify(sb.msgs).includes('alpha after block'), false, 'nothing of the blocked words reached the blocker');
-      // the other direction: the blocked player does not receive the blocker's messages either
+      // a block hides one way, as in table chat: the blocker is still heard by the blocked player
       await say(sb, 'beta speaks');
-      await until(() => sc.ptexts().includes('beta speaks'), 'others get beta');
-      assert.equal(sa.ptexts().includes('beta speaks'), false, 'the pair is separated both ways');
+      await until(() => sc.ptexts().includes('beta speaks') && sa.ptexts().includes('beta speaks'), 'others and the blocked player get beta');
+      // but neither lists the other for discovery
+      const lists2 = sa.of('pmembers').length;
+      sa.send({ t: 'pjoin' });
+      await until(() => sa.of('pmembers').length > lists2, 'a fresh member list');
+      assert.equal(sa.lastMembers().members.some((m) => m.id === B.id), false, 'the blocked player does not see the blocker listed');
     });
 
     await test('reporting stores the server copy with room code PUBLIC; a repeat is not stored twice; a non-member is refused', async () => {

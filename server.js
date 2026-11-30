@@ -1088,6 +1088,7 @@ function start(opts = {}) {
   // (pjoin) receive anything from it, and nothing here reads or writes room.chat.
   const pchat = publicChatLib.createPublicChat();
   const pMember = (id) => { const q = players.get(id); return q && q.connected && pchat.has(id) ? q : null; };
+  // Messages and typing are hidden one way (from the person who blocked), as in table chat. The member list hides a blocked pair both ways.
   const pBlocked = (a, b) => blocksPlayer(a, b.id) || blocksPlayer(b, a.id);
   /** Sends one public message to every member who has not blocked its author (and the author's own copy). */
   function pSendMessage(m) {
@@ -1860,7 +1861,7 @@ function start(opts = {}) {
       p.pTypingAt = now;
       for (const id of pchat.ids()) {
         const q = id === p.id ? null : pMember(id);
-        if (q && !pBlocked(q, p)) send(q.ws, { t: 'ptyping', id: p.id, name: p.name });
+        if (q && !blocksPlayer(q, p.id)) send(q.ws, { t: 'ptyping', id: p.id, name: p.name }); // one way, like the messages themselves
       }
     },
     // Report a table chat message. The server looks the message up in its own copy of the table's chat.
