@@ -578,6 +578,13 @@ li .standin { margin-left: 6px; vertical-align: middle; flex: 0 0 auto; font-siz
 @media (prefers-reduced-motion: no-preference) { .msg .mb { transition: outline-color .3s; } }
 .msg .quote { box-sizing: border-box; max-width: 100%; }
 
+/* Home: game search and player-count filters above the games */
+.game-filters { display: grid; gap: 10px; margin: 0 0 12px; }
+.game-filters input[type="search"] { width: 100%; min-height: 44px; font-size: 16px; }
+.game-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid var(--panel-line); background: rgba(255, 255, 255, .06); color: var(--ink); border-radius: 999px; padding: 8px 14px; min-height: 44px; font: 600 13px/1 var(--sans); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--accent, #ffc94d); color: #1a1205; border-color: transparent; }
+.chip:focus-visible, .game-filters input:focus-visible { outline: 2px solid var(--accent, #ffc94d); outline-offset: 2px; }
 /* Home: the Public chat entry, above the open tables */
 .home-chat-row { display: flex; justify-content: flex-end; margin: 0 0 8px; }
 
