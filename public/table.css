@@ -198,6 +198,9 @@ button.card { cursor: pointer; }
 /* short phones: the caption stays (it is the only place the trump suit shows) but goes on one line, to save height */
 @media (max-width: 520px) and (max-height: 700px) { .pt:not(:is([data-n="3"], [data-n="5"], [data-n="6"], [data-n="7"], [data-n="8"])) .pt-corner .cap br { display: none; } }
 @media (min-width: 900px) { .wz { --av: 66px; } .pt-seat { width: 130px; } .plate b { font-size: 14px; } .plate span { font-size: 12px; } }
+/* Stage 10 with 3 to 6 players on a short laptop window (1280x800): its seats are a little smaller so the table fits
+   without scrolling. Firefox's text metrics put it about 2px past the window with the default size. */
+@media (min-width: 900px) and (max-height: 820px) { .wz.sr { --av: 58px; } }
 
 /* =====================================================================
    Wizard cards (authentic original design, see wizard-cards.js)
