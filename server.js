@@ -1111,6 +1111,8 @@ function start(opts = {}) {
   };
   /** The chat history one player may see (blocked authors removed), with reaction counts. */
   const chatLogFor = (room, p) => room.chat.filter((m) => moderation.shouldDeliver(m, effectiveBlocked(p))).map((m) => chatFor(m, p));
+  /** The public chat history one player may see, with reaction counts for them (the same view as table chat). */
+  const pchatLogFor = (p) => pchat.history().filter((m) => moderation.shouldDeliver(m, effectiveBlocked(p))).map((m) => chatFor(m, p));
   function pushChat(room, m) {
     m.ts = Date.now();
     room.chat.push(m);
@@ -1136,7 +1138,7 @@ function start(opts = {}) {
     if (dbPool.hasDatabase()) dbPublicChat.saveMessage(m, publicChatLib.KEEP).catch((e) => console.error('[public chat] could not save a message: ' + e.message));
     for (const id of pchat.ids()) {
       const q = pMember(id);
-      if (q && moderation.shouldDeliver(m, effectiveBlocked(q))) send(q.ws, { t: 'pchat', m: moderation.forViewer(m, effectiveBlocked(q)) });
+      if (q && moderation.shouldDeliver(m, effectiveBlocked(q))) send(q.ws, { t: 'pchat', m: chatFor(m, q) });
     }
   }
   /** Who is in the public chat, as one member sees it: signed-in players only (guests are never listed), nobody in a block with them. */
@@ -1174,7 +1176,7 @@ function start(opts = {}) {
     const room = rooms.get(p.room);
     if (room) send(p.ws, { t: 'chatlog', messages: chatLogFor(room, p) });
     // the public history follows the same blocks: blocking hides what is already there, unblocking brings it back
-    if (pchat.has(p.id)) send(p.ws, { t: 'pchatlog', messages: moderation.visibleChat(pchat.history(), effectiveBlocked(p)) });
+    if (pchat.has(p.id)) send(p.ws, { t: 'pchatlog', messages: pchatLogFor(p) });
   };
   /** Tell everyone at the table who is in voice (and who is muted), leaving out anyone blocked with that viewer. */
   /** Takes everybody out of voice at a table (the owner turned it off, or the site switched audio off) and tells them. */
@@ -1860,21 +1862,30 @@ function start(opts = {}) {
       pushChat(room, { mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, text, spec: isSpec(room, p.id), ...(reply ? { reply } : {}) });
     },
 
-    // A reaction on a table chat message (one tap adds it, the next takes it back). Same block rule as a reply: a pair that
-    // blocks each other cannot react to each other's messages. Everyone who can see the message is sent the new counts.
+    // A reaction on a table chat message or a public chat message (one tap adds it, the next takes it back). Same block rule as
+    // a reply: a pair that blocks each other cannot react to each other's messages. Everyone who can see the message is sent the new counts.
     react(p, msg) {
+      if (!chatReactions.isReaction(msg.e) || typeof msg.mid !== 'string' || msg.mid.length > 64) return;
       const room = rooms.get(p.room);
-      if (!room || !chatReactions.isReaction(msg.e) || typeof msg.mid !== 'string' || msg.mid.length > 64) return;
+      const inTable = room ? room.chat.find((x) => x.mid === msg.mid && !x.sys) : null;
+      const inPublic = !inTable && pchat.has(p.id) ? pchat.find(msg.mid) : null;
+      const m = inTable || inPublic;
+      if (!m) return; // no longer in a history this player can see
       const now = Date.now();
       if (now - (p.lastReact || 0) < 300) return sendError(p, 'Slow down a little');
       p.lastReact = now;
-      const m = room.chat.find((x) => x.mid === msg.mid && !x.sys);
-      if (!m) return; // no longer in this table's history
       if (blocksPlayer(p, m.id) || (players.get(m.id) && blocksPlayer(players.get(m.id), p.id))) return;
       chatReactions.toggle(m, p.id, msg.e);
-      for (const v of viewers(room)) {
-        const q = players.get(v.id);
-        if (q && q.connected && moderation.shouldDeliver(m, effectiveBlocked(q))) send(q.ws, { t: 'reaction', mid: m.mid, reactions: chatReactions.viewOf(m, q.id, effectiveBlocked(q)) });
+      if (inTable) {
+        for (const v of viewers(room)) {
+          const q = players.get(v.id);
+          if (q && q.connected && moderation.shouldDeliver(m, effectiveBlocked(q))) send(q.ws, { t: 'reaction', mid: m.mid, reactions: chatReactions.viewOf(m, q.id, effectiveBlocked(q)) });
+        }
+      } else {
+        for (const id of pchat.ids()) {
+          const q = pMember(id);
+          if (q && moderation.shouldDeliver(m, effectiveBlocked(q))) send(q.ws, { t: 'reaction', scope: 'public', mid: m.mid, reactions: chatReactions.viewOf(m, q.id, effectiveBlocked(q)) });
+        }
       }
     },
 
@@ -1897,7 +1908,7 @@ function start(opts = {}) {
     // ------------------------------------------------ public community chat
     pjoin(p) {
       if (!pchat.join(p.id)) return sendError(p, 'The community chat is full right now.');
-      send(p.ws, { t: 'pchatlog', messages: moderation.visibleChat(pchat.history(), effectiveBlocked(p)) });
+      send(p.ws, { t: 'pchatlog', messages: pchatLogFor(p) });
       send(p.ws, pMembersFor(p));
       pMembersSoon();
     },

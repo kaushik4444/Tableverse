@@ -444,8 +444,8 @@ button.card { cursor: pointer; }
 .chat-notice[hidden] { display: none; }
 /* a phone (320-520px wide): the panel spans the screen width and sits low, with a shorter list, so the table above it stays visible */
 @media (max-width: 520px) {
-  .chat { left: 8px; right: 8px; width: auto; bottom: calc(env(safe-area-inset-bottom) + 8px); height: min(44vh, 340px); border-radius: 14px; }
-  @supports (height: 100dvh) { .chat { height: min(44dvh, 340px); } }
+  .chat { left: 8px; right: 8px; width: auto; bottom: calc(env(safe-area-inset-bottom) + 8px); height: min(62vh, 480px); border-radius: 14px; }
+  @supports (height: 100dvh) { .chat { height: min(62dvh, 480px); } }
   .chat-head { padding: 8px; gap: 6px; }
   .chat-tab { padding: 6px 8px; font-size: 12px; min-height: 32px; }
   .chat-watch { font-size: 11px; }

@@ -2245,7 +2245,8 @@
   }
   /** New reaction counts for one message (the server sends each viewer their own view, with no names). */
   function onReaction(m) {
-    const x = S.chat.find((c) => c.mid === m.mid);
+    const list = m.scope === 'public' ? S.pchat : S.chat; // the server says which history the message is in
+    const x = list.find((c) => c.mid === m.mid);
     if (!x) return;
     x.reactions = Array.isArray(m.reactions) ? m.reactions : [];
     if (S.chatOpen) drawChat();
