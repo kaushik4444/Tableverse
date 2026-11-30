@@ -20,6 +20,7 @@ The in-app routes also reach the owner, and they stay in place:
 
 **Where the owner reads each route:**
 - Feedback: the admin console's **Feedback** tab (`feedback` rows only).
+- Public chat messages can be reported by signed-in players. A guest cannot report a public message yet; the server answers "Messages from guests cannot be reported yet."
 - Chat and player reports: **not** shown in the Feedback tab. The admin console's **Reports** tab lists both kinds (read-only, newest first) and the Overview counts them. The owner reviews every report at least once a day while the beta is running. Resolving a report is still a manual step; the console does not change or hide anything.
 
 ## Manual process (beta)

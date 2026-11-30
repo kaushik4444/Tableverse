@@ -35,6 +35,8 @@ Twenty-two games are open to players, Carrom included. Guests can play open game
 
 Bots can fill open seats so tables can start quickly.
 
+Resource Isles is in the codebase but is not listed to players. It is kept for owner use, and its access is set by the game switches in the admin console (see `docs/PLANNED_GAMES.md`).
+
 ## Accounts and verification
 
 Tableverse is open to players, with all twenty-two games available.
@@ -53,6 +55,10 @@ Tableverse is open to players, with all twenty-two games available.
 - **Friends**: username search, requests (send, accept, decline, cancel), removal, online/offline, last seen, the game a friend is playing and a connection-quality (ping) badge.
 - **Public and private tables.** New tables are public and listed in the open tables; a host can make a table private, and private tables open with friend invitations, and **host tools** to hand over the table or remove people.
 - Real-time chat, spectators, reconnect/rejoin, activity log.
+- **Public chat**: one community chat, opened from the top bar on any screen. It keeps its latest 100 messages across server restarts (migration 044). Guests can read it; posting is for signed-in players and can be locked by the owner. Messages can be replied to and reported (not by guests).
+- **Share to Public chat**: the host of a public table can post a card for it in Public chat, with Join or Watch. Private tables cannot be shared.
+- **Community links**: a pinned card on the home page and at the top of Public chat shows the WhatsApp Community link and the Instagram profile link. The owner and admins set both in the admin console; only links on the allowed hosts are accepted.
+- **Game search and filters**: the home page has a search box for games and filters for the number of players, on phones too.
 - **Game settings at a glance**: every game shows its current settings at the top right. Tap them for the full list with each choice explained. Settings are set by the host in the lobby and can't change during a game.
 - **Home page**: open tables sit above the games (two rows that scroll sideways on a phone; a column beside the games on a wide screen). Each game has its own logo, and the games are listed in the order set in the admin console.
 - **Game guides in the table**: Poker has a hand-rankings sheet, and Stage 10 has a Phases sheet explaining each stage. Stage 10 shows every player's stage at the table.
@@ -75,6 +81,17 @@ What changes for the public beta. Code and docs are in this branch; the settings
   3. Admin console, Games tab: Carrom and every game you want open set to Enabled.
   4. Admin console, Guests tab: confirm the guest limits you want (private tables, profiles and blocking stay locked for guests).
 - **What's new** gets each release's player-facing items under its date in `public/whats-new-data.js`. Admin-only work is not listed there.
+
+## Released 2026-11-30 (on `development`, not yet on `main`)
+
+The player-facing items are in the in-app **What's new** under `2026-11-30`. In short:
+
+- **Public chat** for everyone, from the top bar, kept across restarts (last 100 messages). Posting needs an account.
+- **Share to Public chat** for public tables (Join or Watch card). Private tables cannot be shared.
+- **Community links** on the home page and at the top of Public chat: WhatsApp Community and Instagram, set by the owner or admins.
+- **Game search and player-count filters** on the home page.
+- **Smaller changes**: emoji reactions and confetti for the winner, the daily goal (three finished games in 24 hours) and table looks (classic, midnight blue, ember red, gold rush, unlocked at levels 1, 3, 5 and 8), a rejoin window that counts only time away, shared game links that show the game, and a soft sound for refused moves.
+- **Database**: two additive migrations, `043_site_settings.sql` (site settings, including the WhatsApp link) and `044_public_chat.sql` (stored public chat). Details in `docs/OPERATIONS_RUNBOOK.md`.
 
 ## Released 2026-11-25 (on `main`)
 
@@ -197,6 +214,7 @@ Hidden Miners (the Saboteur game) and Color Clash (the UNO-style game) are shipp
 Tableverse uses PostgreSQL (Neon, Supabase, or self-hosted) for accounts, sessions, and match history.
 
 - `DATABASE_URL` configures persistent storage.
+- Migrations 043 (`site_settings`: community links and other owner settings) and 044 (`public_chat_messages`: stored public chat) are additive. Public chat is the only chat that survives a restart; table chat stays in memory.
 - If `DATABASE_URL` is omitted and `NODE_ENV` is not `production`, the app uses in-memory storage. That supports **guest play only**: e-mail registration and login answer 503 without PostgreSQL. For local accounts see [docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md).
 - In production, startup is strict: missing/unreachable DB or failed migration aborts boot. A slow first connection (for example Neon waking from scale-to-zero) is retried for up to 45 s, connection errors only; `DB_STARTUP_WAIT_MS` changes that limit (`0` = one attempt). See the operations runbook.
 - Migrations live in `db/migrations/` and run transactionally under an advisory lock.
@@ -267,7 +285,7 @@ Without `DATABASE_URL`, only guest play works. Accounts, sessions, friends, hist
 
 ## PostgreSQL tests
 
-The `tests/*.pg.test.js` suites (database, production, cleanup, account, matches, session, friends, private tables) require a disposable local PostgreSQL instance:
+The `tests/*.pg.test.js` suites (database, production, cleanup, account, matches, session, friends, private tables, public chat persistence, table-share, Instagram link) require a disposable local PostgreSQL instance:
 
 ```bash
 TEST_DATABASE_URL=postgres://postgres:secret@127.0.0.1:5432/postgres npm run test:pg
