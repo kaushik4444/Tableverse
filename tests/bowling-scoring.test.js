@@ -245,10 +245,13 @@ test('against the reference: 20000 random complete games score the same, and eac
   }
 });
 test('against the reference: every possible tenth frame after a fixed first nine, 0 to 10 for each ball, agrees', () => {
-  const firstNine = [10, 7, 3, 9, 0, 10, 0, 8, 8, 2, 0, 6, 10, 10, 10]; // ends on frame 9 strike: frames 1..9
+  const firstNine = [10, 7, 3, 9, 0, 10, 0, 8, 8, 2, 0, 6, 10, 10]; // frames 1 to 9, ending on a ninth-frame strike; frame 10 not started
   const nine = S.scorecard(firstNine);
   assert.equal(nine.frames[8].done, true);
-  let games = 0;
+  assert.equal(S.nextBall(firstNine).frame, 10);
+  assert.equal(nine.frames[9].rolls.length, 0, 'the tenth frame has no ball yet');
+  const seen = new Set();
+  const kinds = { open: 0, spare: 0, strike: 0 };
   for (let a = 0; a <= 10; a++) {
     for (let b = 0; b <= 10; b++) {
       for (let c = 0; c <= 10; c++) {
@@ -260,12 +263,17 @@ test('against the reference: every possible tenth frame after a fixed first nine
           rolls = S.addRoll(rolls, n);
         }
         if (!ok || !S.isComplete(rolls)) continue;
-        games++;
+        if (seen.has(rolls.join(','))) continue; // a finished game does not depend on a ball that was never thrown
+        seen.add(rolls.join(','));
+        const t = rolls.slice(firstNine.length);
+        kinds[t[0] === 10 ? 'strike' : t[0] + t[1] === 10 ? 'spare' : 'open']++;
         assert.equal(S.scorecard(rolls).final, reference(rolls), rolls.join(','));
       }
     }
   }
-  assert.ok(games > 100, 'many distinct finishes were checked: ' + games);
+  // 55 open (two balls, fewer than ten pins), 10 spares x 11 third balls, and 76 strike-led (11 after two strikes, then 65)
+  assert.deepEqual(kinds, { open: 55, spare: 110, strike: 76 });
+  assert.equal(seen.size, 241);
 });
 test('against the reference: every legal first nine of 0/10 balls, then a perfect tenth, scores the same', () => {
   const rng = mulberry32(7);
