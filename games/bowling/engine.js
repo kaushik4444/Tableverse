@@ -136,6 +136,8 @@ function viewFor(g, playerId) {
     frame: nb ? nb.frame : null,
     ball: nb ? nb.ball : null,
     standing: rack,
+    lane: { ...model.LANES.normal, pins: model.PIN_XY }, // public geometry, so the client draws and previews with the server's numbers
+    timing: { rollMs: ROLL_MS, settleMs: SETTLE_MS },
     cards: g.rolls.map((rolls) => scoring.scorecard(rolls)),
     seq: g.seq,
     shot: g.shot,
