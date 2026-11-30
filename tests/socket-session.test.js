@@ -310,6 +310,7 @@ const newAccount = async (name) => { const r = await newPlayer(name); dbPlayers.
       [adminStore, 'listGuestFeatures', async () => ++features === 1 ? [] : pendingFeatures],
       [adminStore, 'listSiteSwitches', async () => []],
       [adminStore, 'getCommunityLink', async () => null],
+      [adminStore, 'getInstagramLink', async () => ''],
       [adminStore, 'bootstrapOwner', async () => ({ claimed: false })],
       [adminStore, 'purge', async () => {}],
       [dbAuth, 'purgeExpired', async () => {}],
