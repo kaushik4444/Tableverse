@@ -35,7 +35,7 @@ Twenty-two games are open to players, Carrom included. Guests can play open game
 
 Bots can fill open seats so tables can start quickly.
 
-Resource Isles is in the codebase and is kept for owner use until it is released. Its access, like every game's, is set in the admin console (Games tab); see `docs/PLANNED_GAMES.md`. Bowling is kept for owner use the same way while it is in beta.
+Resource Isles is in the codebase and is kept for owner use until it is released. Its access, like every game's, is set in the admin console (Games tab); see `docs/PLANNED_GAMES.md`. Bowling is in beta, and its access is set the same way in the admin console. No game is restricted in the code.
 
 ## Accounts and verification
 
