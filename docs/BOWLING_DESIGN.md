@@ -4,8 +4,8 @@ Status: in progress. Delivered in five PRs; this file is updated as each lands.
 
 | PR | Scope | State |
 |---|---|---|
-| B1 | Pure scoring engine (`games/bowling/scoring.js`) and tests | this PR |
-| B2 | Deterministic outcome model, simulation script, calibration tests | not started |
+| B1 | Pure scoring engine (`games/bowling/scoring.js`) and tests | draft PR #511 |
+| B2 | Deterministic outcome model, simulation script, calibration tests | this PR (draft) |
 | B3 | Server game engine: turn flow, bots, timers, validation, reconnect, results | not started |
 | B4 | Client: lane, pointer swipe controls, accessible alternatives, scorecard, replay | not started |
 | B5 | Artwork, sound, registration, documentation, share image, polish | not started |
@@ -35,3 +35,16 @@ Ten frames. Frames 1 to 9 have up to two balls, and a strike ends the frame. The
 ## Likely files (to be re-checked before each PR)
 
 `games/bowling/` (`scoring.js`, `model.js`, `engine.js`, `index.js`), `public/games/bowling.js` and `.css`, `games/index.js`, the client loader, marks and how-to art lists, `tests/bowling-*.test.js`, `tests/ui/bowling-ui.js`, `tests/ui/mobile-fit.js`, `scripts/bowling-sim.js`, and the docs.
+
+## Outcome model (B2)
+
+`games/bowling/model.js` decides which pins fall. It is a seeded, parametric model, not a physics simulation.
+
+- Input: `{x, angle, power, hook}` only (x, angle, hook in -1..1, power 0..1). Anything else, or a non-finite or out-of-range number, is refused (`cleanInput`). The sequence number is checked by the game engine (B3), not here.
+- Randomness: one stream per roll, derived from the private match seed, seat, frame and ball. Same arguments give the same pins; results never contain the seed.
+- Steps: input gives an entry point and slope at the head pin plus bounded noise (within 2.5 standard deviations; larger for a very fast or very slow ball and for heavy hook); outside the lane edge is a gutter ball; every standing pin the ball path touches may fall; every fallen pin may knock its neighbours along a fixed pin-action graph, with a probability that depends on pocket quality, entry angle and speed.
+- Result: `pinsDown` (sorted), `count`, `gutter`, and `fall` (pin, time in ms, which pin knocked it) so a later physics model can replace this one without changing the shape.
+- Lane: `LANES.normal` is the only lane; further conditions are further entries with different numbers (not exposed as an option).
+- `aimFor` (a skilled player's input, used by bots) and `SAFE_INPUT` (the timeout ball) live here too.
+
+Calibration (`node scripts/bowling-sim.js`, seeded; 3000 games per profile): ideal aim strikes about 47% of full racks (target 45-55%) and averages about 197; no swept input strikes above about 58% on fresh seeds. Expert 182, good 156, average 123, novice 91, wild 62. Tricks do not pay: full hook spam 131, soft lob 75, full power 154, all below honest good play. `tests/bowling-model.test.js` asserts these bands, determinism, symmetry, validation and bot-game completion.
