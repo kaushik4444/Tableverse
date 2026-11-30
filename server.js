@@ -38,6 +38,7 @@ const dbAccount = require('./db/account');
 const { DELETED_NAME } = dbAccount;
 const dbFriends = require('./db/friends');
 const dbModeration = require('./db/moderation');
+const dbPublicChat = require('./db/publicChat');
 const moderation = require('./lib/moderation');
 const publicChatLib = require('./lib/publicChat');
 const chatReactions = require('./lib/chatReactions');
@@ -268,6 +269,7 @@ function start(opts = {}) {
   let flagPoller = null; // re-reads the owner's switches while somebody is connected (lib/gameFlags.js, lib/idlePoller.js)
   let flagsStopped = false;
   let flagsReady = Promise.resolve(); // resolves after the first switch read, so no game starts before the switches are known
+  let publicChatReady = Promise.resolve(); // resolves after the stored public chat is loaded (when a database is configured)
   let unsubscribeGames = () => {};
   let broadcastPoller = null;
   let shuttingDown = false; // set when the process is asked to stop: readiness fails, no new tables, players are told
@@ -485,6 +487,8 @@ function start(opts = {}) {
       if (typeof c.text === 'string') c.text = scrubText(c.text, nameList, DELETED_NAME);
       scrubReply(c);
     }
+    // the stored copy is scrubbed the same way, and older stored rows are trimmed away (see db/publicChat.js)
+    if (dbPool.hasDatabase()) dbPublicChat.scrubStored(playerId, pchat.history(), publicChatLib.KEEP).catch((e) => console.error('[public chat] could not scrub the stored chat: ' + e.message));
     pLeave(playerId);
     if (!p) return; // nothing else is held in memory for this account
     try { if (p.room) leaveRoom(p); } catch { /* the player is going away either way */ }
@@ -1115,6 +1119,8 @@ function start(opts = {}) {
   const pBlocked = (a, b) => blocksPlayer(a, b.id) || blocksPlayer(b, a.id);
   /** Sends one public message to every member who has not blocked its author (and the author's own copy). */
   function pSendMessage(m) {
+    // stored before anyone is sent it, so a restart keeps what people have seen; a failed save is logged, never thrown
+    if (dbPool.hasDatabase()) dbPublicChat.saveMessage(m, publicChatLib.KEEP).catch((e) => console.error('[public chat] could not save a message: ' + e.message));
     for (const id of pchat.ids()) {
       const q = pMember(id);
       if (q && moderation.shouldDeliver(m, effectiveBlocked(q))) send(q.ws, { t: 'pchat', m: moderation.forViewer(m, effectiveBlocked(q)) });
@@ -3090,6 +3096,12 @@ function start(opts = {}) {
         flagPoller = createIdlePoller({ run: refreshFlags, everyMs: backgroundReadMs, staleMs: backgroundStaleMs, active: siteInUse });
         flagPoller.start();
         flagsReady = flagRetry.run().then((ok) => { if (ok && flagPoller) flagPoller.markFresh(); });
+        // the newest public messages come back after a restart; a failure leaves the chat empty but the server still starts
+        if (dbPool.hasDatabase()) {
+          publicChatReady = dbPublicChat.loadRecent(publicChatLib.KEEP)
+            .then((list) => pchat.restore(list))
+            .catch((e) => console.error('[public chat] could not load the stored chat: ' + e.message));
+        }
       }
       // old rate-limit rows, expired sessions and used tokens: once now, then every 6 hours (best effort)
       const purge = () => dbAuth.purgeExpired().catch((e) => (opts.log || console).error('[auth] housekeeping failed: ' + e.message));
@@ -3112,7 +3124,7 @@ function start(opts = {}) {
     // no database (memory mode): there are no switches, so every game is on; with a database the switches were read above
     if (!(info && info.mode === 'postgres')) { gameFlags.apply([]); guestFeatures.apply([]); }
     if (metered) metered.start(); // both modes: the credential is fetched ahead of the first welcome, and refreshed in the background
-    return flagsReady.then(() => new Promise((resolve) => server.listen(port, () => resolve({ server, port: server.address().port, close, database: info, matchQueue, statusLine }))));
+    return Promise.all([flagsReady, publicChatReady]).then(() => new Promise((resolve) => server.listen(port, () => resolve({ server, port: server.address().port, close, database: info, matchQueue, statusLine }))));
   });
 }
 
