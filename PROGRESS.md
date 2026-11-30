@@ -7,6 +7,8 @@ and "NOT run here" notes in it describe the sandbox they were written in, not to
 
 ## Current status (2026-11-14)
 
+**2026-11-30, on `development` (not yet on `main`):** public chat with stored history (migration 044), Share to Public chat for public tables, community links card (WhatsApp, migration 043; Instagram), game search and filters on home, and the total-time-away rejoin window. The release record is in `README.md` and `CHANGELOG.md`. Still open: the persistence and Instagram Postgres suites are verified only by CI; the Copilot review was not run on the review fixes.
+
 **2026-11-15, in progress on `feat/rejoin-grace-window`:** a 2-minute rejoin window for voluntary leaves (`REJOIN_GRACE_SECONDS`), active play time per stretch (paused by a dropped connection), and the matching docs (`docs/LEAVING_AND_REJOINING.md`). Not yet pushed or merged.
 
 ### Branches and release baseline
