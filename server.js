@@ -100,7 +100,7 @@ const BOT_NAMES = ['Merlin', 'Morgana', 'Gandalf', 'Circe', 'Rincewind', 'Radaga
 const MAX_ROOMS = 500;
 const DEFAULT_MAX_SPECTATORS = 20;
 const CHAT_KEEP = 60; // messages remembered per table
-const AVATARS = ['🧙', '🧝', '🧛', '🧞', '🦊', '🐺', '🦉', '🐉', '🦄', '🐙', '🐸', '🦁', '🐼', '🐯', '🦅', '🐲', '🧜', '🧚', '🦖', '🦕', '🦋', '🐧', '🦜', '🦝', '🦔', '🐨', '🐻', '🐱', '🦈', '🐬', '🐢', '🦩'];
+const AVATARS = ['🧙', '🧝', '🧛', '🧞', '🦊', '🐺', '🦉', '🐉', '🦄', '🐙', '🐸', '🦁', '🐼', '🐯', '🦅', '🐲', '🦸', '🦹', '🦇', '⚡', '🔨', '🦾', '🤖', '👽', '🎬', '🍿', '🏹', '💎', '🧲', '🌟', '👑', '🥷'];
 const EMOTES = ['👍', '👏', '😂', '🤣', '😮', '😱', '😡', '🤔', '🔥', '😎', '🥳', '😜', '😭', '🙌', '💪', '🤝', '👀', '😴', '🏆', '💀', '🎉'];
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
