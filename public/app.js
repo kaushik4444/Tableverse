@@ -2080,7 +2080,7 @@
     if (m.sys) return `<div class="msg sys">${esc(m.text)}</div>`;
     const mine = m.id === S.id;
     // Report is enforced by the server; the button only sends the request. Block is on the player's profile card, not here.
-    const actions = mine || !m.mid ? '' : `<span class="mod-actions"><button type="button" class="mod-btn" data-mod="report-open" data-mid="${esc(m.mid)}"${lockAttr('reports')}>Report</button></span>`;
+    const reportBtn = mine || !m.mid ? '' : `<button type="button" class="mod-btn" data-mod="report-open" data-mid="${esc(m.mid)}"${lockAttr('reports')}>Report</button>`;
     const menu = !mine && m.mid && S.reportMenuFor === m.mid ? reportMenuHTML(m.mid) : '';
     // a reply shows who and what it answers; tapping the quote jumps to the original if it is still in the history
     const q = m.reply ? (m.reply.hidden
@@ -2092,7 +2092,7 @@
     const chips = (m.reactions || []).map((r) => `<button type="button" class="rx${r.mine ? ' on' : ''}" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(r.e)}" aria-pressed="${r.mine ? 'true' : 'false'}" aria-label="${esc(r.e)} ${r.n}${r.mine ? ', you reacted' : ''}">${esc(r.e)} <span>${r.n}</span></button>`).join('');
     const picker = open ? `<span class="rx-picker" role="group" aria-label="Pick a reaction">${(S.reactions || []).map((e) => `<button type="button" class="rx-pick" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(e)}" aria-label="React ${esc(e)}">${esc(e)}</button>`).join('')}</span>` : '';
     const reactRow = m.mid && (chips || open) ? `<div class="rxrow">${chips}${picker}</div>` : '';
-    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}"><span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${q}<p>${esc(m.text)}</p>${tableCardHTML(m.card)}${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}</span>${actions}${menu}</div></div>`;
+    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}"><span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${q}<p>${esc(m.text)}</p>${tableCardHTML(m.card)}${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}${reportBtn}</span>${menu}</div></div>`;
   }
   const REPORT_REASONS = [['harassment', 'Harassment'], ['hate', 'Hate'], ['threats', 'Threats'], ['sexual', 'Sexual content'], ['spam', 'Spam'], ['other', 'Other']];
   function reportMenuHTML(mid) {
