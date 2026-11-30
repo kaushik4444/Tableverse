@@ -443,6 +443,8 @@ function start(opts = {}) {
       // names their chat messages were sent under (collected before any sender name is overwritten below)
       for (const c of room.chat || []) if (c.id === playerId && typeof c.name === 'string') oldNames.add(c.name);
     }
+    // and the names they used in the public chat, which may differ from any table name and outlive the in-memory player
+    for (const c of pchat.history()) if (c.id === playerId && typeof c.name === 'string') oldNames.add(c.name);
     oldNames.delete(DELETED_NAME);
     // longest first: a shorter name ("Sam") must not be replaced inside a longer one ("Sam Smith") before the longer is matched
     const nameList = [...oldNames].sort((a, b) => b.length - a.length);
