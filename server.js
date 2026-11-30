@@ -26,6 +26,7 @@ const dbMatches = require('./db/matches');
 const dbRatings = require('./db/ratings');
 const { createMatchQueue, defaultSpoolDir } = require('./db/matchQueue');
 const gameFlags = require('./lib/gameFlags');
+const sharePages = require('./lib/sharePages');
 const guestFeatures = require('./lib/guestFeatures'); // what guests may do, switched by the owner (Guests tab)
 const siteSwitches = require('./lib/siteSwitches'); // site-wide switches (Games & Features tab), e.g. Audio / Voice: OFF until switched on
 const guestPolicy = require('./lib/guestPolicy');
@@ -639,6 +640,12 @@ function start(opts = {}) {
       const html = legalPages.legalPage(rel === '/privacy' ? 'Privacy notice' : 'Terms of use', body);
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Length': Buffer.byteLength(html) });
       return res.end(html);
+    }
+    // Link-preview pages for games (/play/<game>): only games a signed-out visitor can see (lib/sharePages.js)
+    const sharePage = sharePages.handle(rel, { visibleGame: (id) => gameFlags.withFlags(games.list()).find((g) => g.id === id && g.enabled) || null });
+    if (sharePage) {
+      res.writeHead(sharePage.status, { 'Content-Type': sharePage.type, 'Cache-Control': sharePage.cache, ...SECURITY });
+      return res.end(sharePage.body);
     }
     if (rel.endsWith('/')) rel += 'index.html';
     const file = path.normalize(path.join(PUBLIC_DIR, rel));

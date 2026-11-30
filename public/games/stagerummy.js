@@ -101,20 +101,31 @@
     return ui.sel.size === 1 ? 'Tap a group on the table to add the card, or discard it to end your turn.' : 'You are down. Select a card to add it to a group, or discard one.';
   }
 
+  /** Whether a card may be added to a group, the same rules the server applies (games/stagerummy/engine.js hit). */
+  function canJoin(grp, c) {
+    if (c.k === 's') return false;
+    if (c.k === 'w') return grp.kind !== 'run' || grp.lo > 1 || grp.hi < 12;
+    if (grp.kind === 'set') return c.v === grp.num;
+    if (grp.kind === 'colour') return c.c === grp.colour;
+    return (c.v === grp.hi + 1 && grp.hi < 12) || (c.v === grp.lo - 1 && grp.lo > 1);
+  }
+
   function groupHTML(v, owner, k, grp) {
     const label = grp.kind === 'set' ? `Set of ${grp.num}s` : grp.kind === 'colour' ? `${COL[grp.colour].name} cards` : `Run ${grp.lo}–${grp.hi}`;
     const me = v.players[v.me];
     const canHit = v.myTurn && v.phase === 'play' && me && me.laid && ui.sel.size === 1;
+    const picked = canHit ? v.hand.find((c) => c.id === [...ui.sel][0]) : null;
+    const joins = Boolean(picked) && canJoin(grp, picked); // only offer groups the server will accept the card in
     const inner = `<span class="sr-glabel">${esc(label)}</span><span class="sr-gcards">${grp.cards.map((c) => cardHTML(c, { cls: 'mini' })).join('')}</span>`;
     // A wild card on a run can go to either end, so the player picks the end. Other cards go where their value fits.
-    const selected = canHit && grp.kind === 'run' ? v.hand.find((c) => c.id === [...ui.sel][0]) : null;
+    const selected = joins && grp.kind === 'run' ? picked : null;
     if (selected && selected.k === 'w') {
       const ends = [];
       if (grp.lo > 1) ends.push(`<button type="button" class="btn small ghost" data-sr="hit" data-act="gameControl" data-owner="${owner}" data-group="${k}" data-end="low">Wild to low end (${grp.lo - 1})</button>`);
       if (grp.hi < 12) ends.push(`<button type="button" class="btn small ghost" data-sr="hit" data-act="gameControl" data-owner="${owner}" data-group="${k}" data-end="high">Wild to high end (${grp.hi + 1})</button>`);
       return `<div class="sr-group" role="group" aria-label="${esc(label)}">${inner}<div class="sr-ends">${ends.join('')}</div></div>`;
     }
-    return canHit
+    return joins
       ? `<button type="button" class="sr-group hit" data-sr="hit" data-act="gameControl" data-owner="${owner}" data-group="${k}" aria-label="${esc('Add the selected card to ' + label)}">${inner}</button>`
       : `<div class="sr-group" role="group" aria-label="${esc(label)}">${inner}</div>`;
   }
@@ -319,8 +330,9 @@
       }
       case 'unassign': ui.groups = ui.groups.map((g) => g.filter((x) => x !== id)); ctx.rerender(); break;
       case 'lay': if (play) ctx.act({ type: 'lay', groups: ui.groups.map((g) => g.slice()) }); break;
-      case 'hit': if (play && ui.sel.size === 1) { const card = [...ui.sel][0]; ui.sel = new Set(); const end = el.dataset.end === 'low' || el.dataset.end === 'high' ? el.dataset.end : undefined; ctx.act({ type: 'hit', card, owner: Number(el.dataset.owner), group: Number(el.dataset.group), ...(end ? { end } : {}) }); } break;
-      case 'discard': if (play && ui.sel.size === 1) { const card = [...ui.sel][0]; ui.sel = new Set(); ctx.act({ type: 'discard', card }); } break;
+      case 'hit': if (play && ui.sel.size === 1) { const card = [...ui.sel][0]; const end = el.dataset.end === 'low' || el.dataset.end === 'high' ? el.dataset.end : undefined; ctx.act({ type: 'hit', card, owner: Number(el.dataset.owner), group: Number(el.dataset.group), ...(end ? { end } : {}) }); } break;
+      // The selection stays until the server accepts the move (sync drops the card once it leaves the hand), so a refused move keeps it.
+      case 'discard': if (play && ui.sel.size === 1) { const card = [...ui.sel][0]; ctx.act({ type: 'discard', card }); } break;
       case 'rules': ctx.showRules(); break;
       case 'phases':
         ui.phases = true;
