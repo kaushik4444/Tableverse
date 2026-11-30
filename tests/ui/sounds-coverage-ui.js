@@ -141,6 +141,15 @@ const { chromium } = loadPlaywright();
     assert.equal(again, 1, `the same level-up note does not play the fanfare again, got ${again} in total`);
   });
 
+  await check('a move the server refuses plays the refuse cue, whatever the game', async () => {
+    const { page, ctx } = await open([welcome({ id: 'me', name: 'Aarav', games: [] })]);
+    await page.evaluate(() => window.__push({ t: 'error', code: 'bad_action', message: 'That is not a Bingo yet' }));
+    await page.waitForTimeout(100);
+    const got = (await heard(page)).filter((n) => n === 'refuse').length;
+    await ctx.close();
+    assert.equal(got, 1, `expected one refuse cue for a refused action, got ${got}`);
+  });
+
   await browser.close(); server.close();
   if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
   console.log('\nsound coverage: all passed');
