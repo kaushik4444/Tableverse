@@ -3950,6 +3950,8 @@
       // a seat that has not pressed Ready sends no game action (the same seats the gate-locked page guard blocks)
       act: (action) => { const g = gateInfo(); if (!(g && g.seated && !g.youReady)) send({ t: 'act', action }); },
       ready: () => send({ t: 'ready' }), // this seat is ready for the next round (or the first)
+      // a game that redraws its own table (Sudoku does, between app renders) calls this, so the Ready bar and the board lock come back with it
+      refreshReady: () => placeReady(),
       leave: () => requestLeave(),
       rematch: () => send({ t: 'rematch' }),
       showRules: () => showRules(S.room.gameId),
