@@ -579,11 +579,11 @@ li .standin { margin-left: 6px; vertical-align: middle; flex: 0 0 auto; font-siz
 .msg .quote { box-sizing: border-box; max-width: 100%; }
 
 /* WhatsApp Community link on Home. Shown only when the owner or an admin has set one. */
-.home-community { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+.home-community { display: block; margin: 0 0 12px; }
 .community-link { text-decoration: none; }
 /* Home: game search and player-count filters above the games */
 .game-filters { display: grid; gap: 10px; margin: 0 0 12px; }
-.game-filters input[type="search"] { width: 100%; min-height: 44px; font-size: 16px; }
+.game-filters input[type="search"] { width: 100%; min-height: 44px; font-size: 16px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid var(--panel-line); background: rgba(6, 16, 10, .55); color: var(--ink); }
 .game-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { border: 1px solid var(--panel-line); background: rgba(255, 255, 255, .06); color: var(--ink); border-radius: 999px; padding: 8px 14px; min-height: 44px; font: 600 13px/1 var(--sans); cursor: pointer; }
 .chip[aria-pressed="true"] { background: var(--accent, #ffc94d); color: #1a1205; border-color: transparent; }
@@ -602,9 +602,9 @@ li .standin { margin-left: 6px; vertical-align: middle; flex: 0 0 auto; font-siz
 .table-card .tc-meta { display: block; font-size: 12px; opacity: .75; }
 .table-card .btn { min-height: 44px; flex: 0 0 auto; }
 /* Pinned community card: the WhatsApp Community and Instagram links (home page and the top of Public chat) */
-.community-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--line, rgba(127,127,127,.35)); border-radius: 12px; }
+.community-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; width: 100%; box-sizing: border-box; padding: 12px 14px; background: rgba(255, 246, 222, .04); border: 1px solid var(--panel-line); border-radius: 16px; }
 .community-card .cc-title { font-weight: 600; font-size: 13px; }
 .community-card .cc-links { display: flex; flex-wrap: wrap; gap: 8px; }
-.community-card .community-link { min-height: 44px; }
+.community-card .community-link { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
 .chat-pinned { padding: 8px 10px; border-bottom: 1px solid var(--line, rgba(127,127,127,.35)); }
 .chat-pinned[hidden] { display: none; }
