@@ -220,6 +220,17 @@
     () => felt(mmGrid(Array.from({ length: 8 }, (_, i) => ({ face: ['⭐', '🍎', '🌙', '🍀'][i % 4], fill: i < 4 ? '#74b9ff' : '#ff7675', opacity: 0.8 }))) + T(160, 122, '🏆 The most pairs wins', 10, '#fff')),
   ]);
 
+  // Bowling: a lane seen from above, the pins at the far end, the swipe that rolls the ball and the scorecard marks
+  const lane = (inner) => felt(`<rect x="124" y="12" width="72" height="116" rx="4" fill="#d9a964"/><rect x="116" y="12" width="8" height="116" fill="#3b3f46"/><rect x="196" y="12" width="8" height="116" fill="#3b3f46"/>${inner}`, 140);
+  const rack = (n = 10, cx = 160, y0 = 24) => { const pts = [[0, 0], [-6, 8], [6, 8], [-12, 16], [0, 16], [12, 16], [-18, 24], [-6, 24], [6, 24], [18, 24]].slice(0, n); return pts.map(([dx, dy]) => `<ellipse cx="${cx + dx}" cy="${y0 + 24 - dy}" rx="2.6" ry="3.4" fill="#fff" stroke="#6b7280" stroke-width=".6"/>`).join(''); };
+  A.bowling = pick([
+    () => lane(rack() + '<circle cx="160" cy="112" r="6" fill="#164e63"/>' + T(262, 70, 'Ten frames', 11, '#fff') + T(262, 86, 'two balls each', 9, '#fff')),
+    () => lane(rack() + '<circle cx="160" cy="112" r="6" fill="#164e63"/>' + arrow(160, 104, 160, 56) + T(262, 70, 'Swipe forward', 11, '#fff') + T(262, 86, 'to roll', 11, '#fff')),
+    () => felt(T(160, 40, 'X   /   7', 30, '#fff') + T(160, 82, 'Strike: 10 + next two balls', 11, '#fff') + T(160, 100, 'Spare: 10 + next ball', 11, '#fff'), 130),
+    () => lane(rack() + '<path d="M150 112 C 140 80, 150 60, 166 44" fill="none" stroke="#0e7490" stroke-width="2.5" stroke-dasharray="4 3"/><circle cx="150" cy="112" r="6" fill="#164e63"/>' + T(262, 70, 'Curve the swipe', 11, '#fff') + T(262, 86, 'for hook', 11, '#fff')),
+    () => felt(T(160, 50, '🎳', 30) + T(160, 90, 'Highest total wins', 12, '#fff') + T(160, 108, 'a tie shares the win', 10, '#fff'), 130),
+  ]);
+
   // Resource Isles: a few hexes of land on the sea, a settlement, a road and a city in the seat colours
   const hexPts = (cx, cy, r = 22) => Array.from({ length: 6 }, (_, k) => { const a = ((60 * k + 30) * Math.PI) / 180; return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`; }).join(' ');
   const hexAt = (cx, cy, fill) => `<polygon points="${hexPts(cx, cy)}" fill="${fill}" stroke="#fff8e7" stroke-width="2"/>`;

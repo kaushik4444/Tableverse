@@ -7,8 +7,8 @@ Status: in progress. Delivered in five PRs; this file is updated as each lands.
 | B1 | Pure scoring engine (`games/bowling/scoring.js`) and tests | draft PR #511 |
 | B2 | Deterministic outcome model, simulation script, calibration tests | draft PR #517 |
 | B3 | Server game engine: turn flow, bots, timers, validation, reconnect, results | draft PR #520 |
-| B4 | Client: lane, pointer swipe controls, accessible alternatives, scorecard, replay | this PR (draft) |
-| B5 | Artwork, sound, registration, documentation, share image, polish | not started |
+| B4 | Client: lane, pointer swipe controls, accessible alternatives, scorecard, replay | draft PR #522 |
+| B5 | Artwork, sound, registration, documentation, share image, polish | this PR (draft) |
 
 ## Owner decisions
 
@@ -73,3 +73,11 @@ Calibration (`node scripts/bowling-sim.js`, seeded; 3000 games per profile): ide
 - Replay only when `shot.seq` changes. The first state a client sees (join or reconnect) shows the table as it is. Reduced motion skips the animation. Sounds reuse existing ones (`place`, `clack`, `win`, `lose`, `round`); dedicated sounds and artwork are B5.
 - Scorecard: one row per player (two to six), ten frames with marks and running scores, a total; it scrolls inside its box when it is wider or taller than the screen, with a sticky header.
 - Layout checked at 360x640 with six players: no sideways page scroll, Roll button on screen, lane at least 40 px wide.
+
+## Release wiring (B5)
+
+- Registered in `games/index.js`, with rule-card titles, a home-menu mark, how-to pictures (one per rule), three sounds (`rumble`, `crash`, `strike`) and `public/share/bowling.jpg` (1200x630). The share page only exists for games visible to the viewer, so a switched-off game has none.
+- **Off by default.** A game with no `game_flags` row is enabled for everyone, so `db/migrations/045_bowling_owner_only.sql` inserts `('bowling', FALSE, 'owner', TRUE)` (owner only, Beta) with `ON CONFLICT DO NOTHING`; it never overwrites an owner's later choice. The migration must run before or with the deploy; until the switches are first read, no game is enabled anyway. The game shows on the home page greyed out for everyone but the owner, like any switched-off game.
+- To release: the owner sets Bowling to "Enabled for everyone" in the Games tab (no redeploy) after a human playtest. In a database-less dev run there is no row, so the game is enabled.
+- Stats kind `none`; no rating family; no What's new entry (add one when the owner releases it).
+- Not verified: a real-players playtest of swipe feel and the model's difficulty; the trademark check in `docs/GAME_NAMES.md`.

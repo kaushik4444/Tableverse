@@ -172,7 +172,7 @@
     ui.seq = s.seq;
     ui.sentSeq = null;
     ui.note = '';
-    if (snd) snd.play('place');
+    if (snd) snd.play('rumble');
     if (v.phase === 'gameOver' && snd) {
       const mine = v.me < 0 ? null : !!(v.winners && v.winners.includes(v.me));
       const sound = v.draw || mine === null ? 'round' : mine ? 'win' : 'lose';
@@ -211,7 +211,8 @@
         a.downs.add(pin);
         const el = svg.querySelector(`[data-pin="${pin}"]`);
         if (el) el.classList.add('down');
-        if (snd && a.nextFall <= 5) snd.play('clack', 0.5);
+        if (snd && a.nextFall === 1) snd.play(s.strike ? 'strike' : 'crash');
+        else if (snd && a.nextFall <= 5) snd.play('clack', 0.5);
       }
     }
     if (t >= a.end) { ui.anim = null; ui.ctx.rerender(); return; }

@@ -10,6 +10,7 @@ module.exports = {
   seabattle: ['The seas', 'Firing', 'Hits and sinking', 'Turns', 'Winning'],
   memorymatch: ['Turns', 'Playing alone', 'A pair', 'A miss', 'Winning'],
   fallingblocks: ['The well', 'Playing alone', 'Dropping a block', 'Locking in place', 'Clearing rows and garbage', 'Topping out and winning', 'Bot speed'],
+  bowling: ['The game', 'Rolling', 'Scoring', 'Control', 'Winning'],
   resourceisles: ['Setting up', 'Rolling', 'A seven', 'Building', 'Development cards', 'Largest army', 'Trading', 'The bank', 'Points'],
   twentynine: ['Teams and cards', 'Card points', 'The deal and the bid', 'Trump', 'Playing tricks', 'Marriage', 'Scoring'],
   poker: ['The game', 'Blinds', 'Betting rounds', 'All-in', 'Showdown', 'Hand ranking', 'Winning'],
