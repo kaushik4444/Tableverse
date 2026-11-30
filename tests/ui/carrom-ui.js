@@ -385,8 +385,11 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
   await test('short viewports can scroll to the striker track, guidance and status without clipping', async () => {
     for (const width of [320, 650]) {
       const { page, ctx } = await open(msgsFor(fresh()), { width, height: 250 });
-      const cdp = await ctx.newCDPSession(page);
-      await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 24, bottom: 20 } });
+      // the safe-area override is a Chromium DevTools call; the other engines check the same layout without it
+      if (page.context().browser().browserType().name() === 'chromium') {
+        const cdp = await ctx.newCDPSession(page);
+        await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 24, bottom: 20 } });
+      }
       await page.mouse.wheel(0, 1000);
       await page.waitForFunction(() => window.scrollY > 0, null, { timeout: 1500 });
       for (const sel of ['.cb-slider', '.cb-tip', '.wz-status > span']) {
