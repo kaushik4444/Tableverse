@@ -641,6 +641,10 @@ button.friend-name:focus-visible, button.fs-chip:focus-visible { outline: 2px so
 @keyframes endPop { from { transform: scale(.6); opacity: 0 } to { transform: scale(1); opacity: 1 } }
 @keyframes endBounce { 50% { transform: translateY(-6px) } }
 @media (prefers-reduced-motion: reduce) { .end-pop, .end-pop-card, .end-pop-ico { animation: none; } }
+.end-pop .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.confetti i { position: absolute; top: -14px; left: var(--x); width: 8px; height: 13px; border-radius: 2px; background: var(--c); animation: confettiFall 2.4s ease-in var(--d) both; }
+@keyframes confettiFall { 0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; } 100% { transform: translate3d(var(--dx), 110vh, 0) rotate(var(--r)); opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
 
 /* Blocks every other tap while a slow step (joining, creating, starting) is in flight */
 .busy-block { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: rgba(8, 10, 20, .6); cursor: progress; animation: busyFade .2s .3s backwards; }

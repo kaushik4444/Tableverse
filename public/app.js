@@ -1668,6 +1668,7 @@
         if (!S.room && m.tableCode && (m.code === 'join_failed' || m.code === 'guest_locked') && m.tableCode === hashCode()) setHash('');
         if (m.code === 'guest_locked') { openAuthSheet('register', (m.feature && GUEST_LOCK_TEXT[m.feature]) || m.message || 'Create a free account to play this game.'); break; }
         toast(m.message);
+        if (CardTable.sound) CardTable.sound.play('refuse'); // a refused move or action: the same cue in every game
         // a refused leave means the profile this tap asked for must not open later, on some other leave. Only the server's
         // leave_failed says so: an unrelated error (a totals lookup, say) arriving before 'left' must not cancel the profile.
         if (m.code === 'leave_failed') S.pendingPage = null;
@@ -2789,7 +2790,7 @@
       if (!S.room) { closeModal(); openPage('player', p.username); return; }
       // Only a seated player in a running game has a seat a bot takes; in the lobby, after a game, or spectating, opening the profile just leaves the table.
       const seatedInGame = S.room.status === 'playing' && !isSpectator();
-      const leaveText = seatedInGame ? 'This leaves the game: a bot takes your seat, and you can take your seat back within 2 minutes from the home screen.' + (otherHumansPlaying() ? leaveConsequence() : '') : 'This leaves the table.';
+      const leaveText = seatedInGame ? 'This leaves the game: a bot takes your seat, and you can take your seat back from the home screen. You have 2 minutes away in total: the clock pauses while you are back in the game.' + (otherHumansPlaying() ? leaveConsequence() : '') : 'This leaves the table.';
       openModal(seatedInGame ? 'Leave game' : 'Leave table', `<p class="hint">Open ${esc(p.name)}’s profile? ${leaveText}</p><div class="row" style="margin-top:12px;gap:10px"><button type="button" class="btn ghost small" data-modal-close>Stay</button><button type="button" class="btn small" data-modal-act="cardProfileConfirm">View profile</button></div>`);
     },
     cardProfileConfirm: () => {
@@ -3762,6 +3763,18 @@
     return `<section class="end-xp" aria-label="${game} ratings for this game">${note}${statusLine}${table}</section>`;
   }
 
+  const CONFETTI_COLORS = ['#ffd76e', '#ff7a7a', '#7ad7ff', '#9dffb0', '#c9a7ff', '#ffffff'];
+  /** A short burst of falling pieces for the winner (CSS only; off for reduced motion). Spread by index, so it looks the same each time. */
+  function confettiHTML(count = 36) {
+    const pieces = Array.from({ length: count }, (_, i) => {
+      const x = (i * 37) % 100;
+      const d = ((i * 53) % 90) / 100;
+      const dx = ((i * 29) % 60) - 30;
+      const r = ((i * 97) % 720) - 360;
+      return `<i style="--x:${x}%;--d:${d.toFixed(2)}s;--dx:${dx}px;--r:${r}deg;--c:${CONFETTI_COLORS[i % CONFETTI_COLORS.length]}"></i>`;
+    }).join('');
+    return `<div class="confetti" aria-hidden="true">${pieces}</div>`;
+  }
   function endFlow(focusedResultAction, resultVisible) {
     const r = S.room;
     if (!r || r.status !== 'finished') { $app.classList.remove('endhold'); return; }
@@ -3782,7 +3795,11 @@
       const w = (r.outcome && r.outcome.winners) || [];
       const names = w.map((x) => (x.id === S.id ? 'You' : x.name));
       const text = !names.length ? 'Game over' : names.length === 1 ? (w[0].id === S.id ? 'You won! 🎉' : `${esc(names[0])} won!`) : `${esc(names.join(' & '))} won!`;
-      $app.insertAdjacentHTML('beforeend', `<div class="end-pop" role="status" aria-live="polite"><div class="end-pop-card"><div class="end-pop-ico" aria-hidden="true">🏆</div><b>${text}</b></div></div>`);
+      // a burst of confetti for a winner, once per game (a later redraw of the same pop-up does not replay it)
+      const won = w.some((x) => x.id === S.id);
+      const burst = won && !f.celebrated ? confettiHTML() : '';
+      if (won) f.celebrated = true;
+      $app.insertAdjacentHTML('beforeend', `<div class="end-pop" role="status" aria-live="polite">${burst}<div class="end-pop-card"><div class="end-pop-ico" aria-hidden="true">🏆</div><b>${text}</b></div></div>`);
     }
     if (stage === 'result') {
       const spectator = isSpectator();

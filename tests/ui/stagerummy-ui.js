@@ -101,6 +101,19 @@ function scene(phase, handIds, tweak) {
     await ctx.close();
   });
 
+  await test('a selected card is offered only the groups it can join; a card that fits nowhere can still be discarded', async () => {
+    const laid = (v) => { v.players[0].laid = [{ kind: 'set', num: 5, cards: [card(4), card(28), card(52)] }, { kind: 'run', lo: 2, hi: 4, cards: [card(1), card(2), card(3)] }]; };
+    const { page, ctx } = await open(scene('play', [76, 9], laid));
+    await page.click('.sr-hand [data-id="76"]');
+    assert.equal(await page.locator('[data-sr="hit"][data-owner="0"][data-group="0"]').count(), 1, 'a five joins the set of fives');
+    await page.click('.sr-hand [data-id="76"]'); // deselect
+    await page.click('.sr-hand [data-id="9"]');
+    assert.equal(await page.locator('[data-sr="hit"]').count(), 0, 'a ten fits no laid group, so no group is offered');
+    await page.click('[data-sr="discard"]');
+    assert.deepEqual((await sent(page)).at(-1).action, { type: 'discard', card: 9 });
+    await ctx.close();
+  });
+
   await test('a wild card on a run: the player chooses the low or high end', async () => {
     const { page, ctx } = await open(scene('play', [96, 9], (v) => {
       v.players[0].laid = [{ kind: 'run', lo: 2, hi: 4, cards: [card(1), card(2), card(3)] }];

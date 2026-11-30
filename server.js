@@ -26,6 +26,7 @@ const dbMatches = require('./db/matches');
 const dbRatings = require('./db/ratings');
 const { createMatchQueue, defaultSpoolDir } = require('./db/matchQueue');
 const gameFlags = require('./lib/gameFlags');
+const sharePages = require('./lib/sharePages');
 const guestFeatures = require('./lib/guestFeatures'); // what guests may do, switched by the owner (Guests tab)
 const siteSwitches = require('./lib/siteSwitches'); // site-wide switches (Games & Features tab), e.g. Audio / Voice: OFF until switched on
 const guestPolicy = require('./lib/guestPolicy');
@@ -620,6 +621,12 @@ function start(opts = {}) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Length': Buffer.byteLength(html) });
       return res.end(html);
     }
+    // Link-preview pages for games (/play/<game>): only games a signed-out visitor can see (lib/sharePages.js)
+    const sharePage = sharePages.handle(rel, { visibleGame: (id) => gameFlags.withFlags(games.list()).find((g) => g.id === id && g.enabled) || null });
+    if (sharePage) {
+      res.writeHead(sharePage.status, { 'Content-Type': sharePage.type, 'Cache-Control': sharePage.cache, ...SECURITY });
+      return res.end(sharePage.body);
+    }
     if (rel.endsWith('/')) rel += 'index.html';
     const file = path.normalize(path.join(PUBLIC_DIR, rel));
     if (!file.startsWith(PUBLIC_DIR + path.sep)) {
@@ -999,11 +1006,11 @@ function start(opts = {}) {
    */
   let tablesTimer = null;
   const rejoinExpiryTimers = new Set();
-  function scheduleRejoinExpiryRefresh() {
+  function scheduleRejoinExpiryRefresh(ms = rejoinWindowMs + 1) {
     const timer = setTimeout(() => {
       rejoinExpiryTimers.delete(timer);
       broadcastTables();
-    }, rejoinWindowMs + 1);
+    }, Math.max(1, ms));
     if (timer.unref) timer.unref();
     rejoinExpiryTimers.add(timer);
   }
@@ -1446,11 +1453,10 @@ function start(opts = {}) {
     if (room.status === 'playing') {
       // Leaving a game that other people are still playing counts as a loss for the leaver. Leaving a game against bots
       // only does not. A second leaver makes the game "abandoned": the people still playing get no result for it.
-      // The window starts at the first departure only: later leaves keep its deadline, so the refresh is scheduled once.
-      const firstLeave = !(room.leaveDeadlines && room.leaveDeadlines.has(room.members[i].id));
-      voluntaryLeave(room, room.members[i], Date.now(), rejoinWindowMs); // a bot takes over the seat; the player can take it back in time
+      // The window is the time left of a total: it counts while this person is away, so each leave has its own deadline.
+      const deadline = voluntaryLeave(room, room.members[i], Date.now(), rejoinWindowMs); // a bot takes over the seat; the player can take it back in time
       syncSeatBot(room, room.members[i]);
-      if (firstLeave) scheduleRejoinExpiryRefresh(); // when the window closes, the home screens drop the "take your seat back" offer
+      scheduleRejoinExpiryRefresh(deadline - Date.now() + 1); // when this window closes, the home screens drop the "take your seat back" offer
       sys(room, `🚪 ${p.name} left the game. A bot took over the seat.`);
     } else {
       room.members.splice(i, 1);
@@ -2267,7 +2273,8 @@ function start(opts = {}) {
       analytics.track('game_started', room.gameId);
       room.matchKey = crypto.randomUUID(); // identifies this game in the match history
       room.startedAt = Date.now();
-      room.leaveDeadlines = new Map(); // a rejoin window per person who left on purpose, started at their first departure
+      room.leaveDeadlines = new Map(); // while away: the deadline of a person who left on purpose
+      room.leaveRemaining = new Map(); // the time left of each such person's rejoin window (a total of time away)
       room.playTime = { open: new Map(), total: new Map() };
       // Only seated people who are connected now earn time. A person who drops in the lobby starts when they come back (see hello).
       for (const m of room.seated) if (!m.bot && isConnected(m)) startPlay(room, m.id, room.startedAt);
