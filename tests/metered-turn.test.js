@@ -349,6 +349,25 @@ const flush = () => new Promise((r) => setImmediate(r));
     h.m.stop();
   });
 
+  await test('if the secret-key request and the API-key fallback both fail, no login is handed out and voice is unavailable', async () => {
+    const API = 'ak_both_fail_012345';
+    const calls = [];
+    const fetchImpl = async (url, init) => {
+      calls.push({ url, init });
+      if (calls.length === 1) return { ok: false, status: 400, json: async () => ({ error: 'secret key not allowed' }) };
+      return { ok: false, status: 500, json: async () => ({}) };
+    };
+    const logs = [];
+    const m = createMeteredTurn({ appName: 'tableverse', secretKey: SECRET, apiKey: API, fetchImpl, now: () => 1_000_000, log: { warn: (msg) => logs.push(String(msg)) }, timeoutMs: 1000, setTimer: () => ({ unref() {} }) });
+    m.start(); await flush();
+    assert.equal(calls.length, 2, 'both endpoints are tried once');
+    assert.equal(new URL(calls[1].url).pathname, '/api/v1/turn/credentials');
+    assert.equal(m.snapshot(), null, 'no credential is handed out');
+    assert.equal(m.status(), 'unavailable', 'the server reports voice as unavailable');
+    assert.ok(logs.every((l) => !l.includes(SECRET) && !l.includes(API)), 'neither key is logged');
+    m.stop();
+  });
+
   await test('with Metered unavailable, voice has STUN only (never the static login) and the status is what the browser is told', async () => {
     const h = harness({ answers: [new Error('down')] });
     h.m.start(); await flush();
@@ -401,12 +420,72 @@ const flush = () => new Promise((r) => setImmediate(r));
     both.stop();
   });
 
-  await test('fromEnv: the secret key wins, the API key is the fallback, and neither leaves Metered off', () => {
+  await test('a rejected secret-key request automatically falls back to the API-key credentials list', async () => {
+    const API = 'ak_fallback_012345';
+    const calls = [];
+    const fetchImpl = async (url, init) => {
+      calls.push({ url, init });
+      if (calls.length === 1) return { ok: false, status: 400, json: async () => ({ error: 'Free tier does not support secret-key credential creation' }) };
+      return { ok: true, status: 200, json: async () => [{ username: 'fallback-user', credential: 'fallback-pass' }] };
+    };
+    const logs = [];
+    const both = createMeteredTurn({ appName: 'tableverse', secretKey: SECRET, apiKey: API, fetchImpl, now: () => 1_000_000, log: { warn: (m) => logs.push(String(m)) }, timeoutMs: 1000, setTimer: () => ({ unref() {} }) });
+    both.start(); await flush();
+    assert.equal(calls.length, 2, 'the API-key endpoint is attempted immediately after secret-key failure');
+    assert.equal(calls[0].init.method, 'POST');
+    assert.equal(new URL(calls[1].url).pathname, '/api/v1/turn/credentials');
+    assert.equal(new URL(calls[1].url).searchParams.get('apiKey'), API);
+    assert.equal(calls[1].init.method, 'GET');
+    assert.equal(both.stats().failed, 0, 'successful fallback is not recorded as a failed refresh');
+    assert.equal(both.stats().fetched, 1);
+    assert.ok(logs.some((l) => l.includes('trying API-key fallback')));
+    assert.ok(logs.every((l) => !l.includes(SECRET) && !l.includes(API)), 'neither key is logged');
+    both.stop();
+  });
+
+  await test('a timed-out secret-key request uses a fresh timeout signal for API-key fallback', async () => {
+    const calls = [];
+    const both = createMeteredTurn({
+      appName: 'tableverse', secretKey: SECRET, apiKey: 'ak_timeout_fallback',
+      fetchImpl: async (url, init) => {
+        calls.push({ url, init });
+        if (calls.length === 1) { const e = new Error('timed out'); e.name = 'AbortError'; throw e; }
+        assert.equal(init.signal.aborted, false, 'fallback gets its own non-aborted signal');
+        return { ok: true, status: 200, json: async () => [{ username: 'after-timeout', credential: 'pass' }] };
+      },
+      now: () => 1_000_000, log: null, timeoutMs: 1000, setTimer: () => ({ unref() {} }),
+    });
+    both.start(); await flush();
+    assert.equal(calls.length, 2);
+    assert.equal(both.stats().failed, 0);
+    both.stop();
+  });
+
+  await test('a malformed secret-key response also falls back to API key, while two failures are counted once', async () => {
+    const calls = [];
+    const both = createMeteredTurn({
+      appName: 'tableverse', secretKey: SECRET, apiKey: 'ak_fallback_2',
+      fetchImpl: async (url, init) => {
+        calls.push({ url, init });
+        return calls.length === 1
+          ? { ok: true, status: 200, json: async () => ({ malformed: true }) }
+          : { ok: false, status: 403, json: async () => ({}) };
+      },
+      now: () => 1_000_000, log: null, timeoutMs: 1000, setTimer: () => ({ unref() {} }),
+    });
+    both.start(); await flush();
+    assert.equal(calls.length, 2);
+    assert.equal(both.stats().failed, 1);
+    assert.equal(both.stats().lastStatus, 403);
+    both.stop();
+  });
+
+  await test('fromEnv passes both keys so the API key can be used if the secret endpoint fails', () => {
     const base = { METERED_APP_NAME: 'tableverse', TURN_URL: 'turn:global.relay.metered.ca:80' };
     assert.equal(fromEnv({ ...base }), null, 'no key: Metered is off');
     assert.equal(fromEnv({ ...base, METERED_SECRET_KEY: '   ' }), null, 'a blank secret key with no API key is off');
     assert.ok(fromEnv({ ...base, METERED_API_KEY: 'ak' }), 'the API key alone turns Metered on');
-    assert.ok(fromEnv({ ...base, METERED_SECRET_KEY: SECRET, METERED_API_KEY: 'ak' }), 'both keys: the secret key is used');
+    assert.ok(fromEnv({ ...base, METERED_SECRET_KEY: SECRET, METERED_API_KEY: 'ak' }), 'both keys enable preferred secret plus fallback');
     assert.equal(fromEnv({ METERED_API_KEY: 'ak', TURN_URL: 'turn:x:3478' }), null, 'the app name is still needed');
   });
 
