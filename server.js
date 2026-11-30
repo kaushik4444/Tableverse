@@ -442,10 +442,14 @@ function start(opts = {}) {
       for (const m of seats) if (m.id === playerId) oldNames.add(m.name);
       // names their chat messages were sent under (collected before any sender name is overwritten below)
       for (const c of room.chat || []) if (c.id === playerId && typeof c.name === 'string') oldNames.add(c.name);
+      for (const c of room.chat || []) if (c.reply && c.reply.id === playerId && typeof c.reply.name === 'string') oldNames.add(c.reply.name);
     }
     // and the names they used in the public chat, which may differ from any table name and outlive the in-memory player
-    for (const c of pchat.history()) if (c.id === playerId && typeof c.name === 'string') oldNames.add(c.name);
-    oldNames.delete(DELETED_NAME);
+    // (a reply quote keeps its own copy of the name, which can outlive the original message once that leaves the history)
+    for (const c of pchat.history()) {
+      if (c.id === playerId && typeof c.name === 'string') oldNames.add(c.name);
+      if (c.reply && c.reply.id === playerId && typeof c.reply.name === 'string') oldNames.add(c.reply.name);
+    }    oldNames.delete(DELETED_NAME);
     // longest first: a shorter name ("Sam") must not be replaced inside a longer one ("Sam Smith") before the longer is matched
     const nameList = [...oldNames].sort((a, b) => b.length - a.length);
     // a reply quote is a copy of someone's name and words: it is anonymised and scrubbed like the message itself
@@ -1114,6 +1118,7 @@ function start(opts = {}) {
     pMembersTimer = setTimeout(() => { pMembersTimer = null; for (const id of pchat.ids()) { const q = pMember(id); if (q) send(q.ws, pMembersFor(q)); } }, 400);
     if (pMembersTimer.unref) pMembersTimer.unref();
   };
+  const PUBLIC_LIST_ON = new Set(['create', 'join', 'sit', 'leave', 'start', 'rematch', 'block', 'unblock', 'setName']);
   const pLeave = (id) => { if (pchat.leave(id)) pMembersSoon(); };
   // A block in either direction keeps the pair out of each other's voice: the blocker does not hear the blocked person,
   // and the blocked person cannot reach the blocker through the table's voice chat. Nobody is told about the block.
@@ -2820,6 +2825,7 @@ function start(opts = {}) {
         try {
           const before = p.room;
           await handlers[msg.t](p, msg);
+          if (PUBLIC_LIST_ON.has(msg.t) && pchat.size()) pMembersSoon(); // the public member list shows who is free and hides blocked pairs
           if (PRESENCE_ON.has(msg.t)) {
             schedulePresence(p.id);
             const at = rooms.get(p.room);

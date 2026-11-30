@@ -217,6 +217,7 @@ function socket(port, cookie) {
       const sl = await connect(late);
       sl.send({ t: 'pjoin' });
       const log = await until(() => sl.lastLog(), 'history for a new member');
+      await until(() => sl.lastMembers(), 'member list for a new member');
       const text = JSON.stringify(log.messages);
       assert.equal(/Delta|cheese is fine.*Delta/.test(text.replace(/Deleted player/g, '')), false, 'the real name appears nowhere: ' + text.slice(0, 600));
       assert.ok(log.messages.some((m) => m.id === D.id || m.name === 'Deleted player'), 'their messages stay, anonymised');

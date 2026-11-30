@@ -187,6 +187,16 @@ test('the channel has a member cap, and a member already in is never refused', (
       assert.equal(bea.pchat.length, n);
     });
 
+    await test('the member list follows table changes: someone who sits down stops being free, and is free again when they leave', async () => {
+      const freeOf = (viewer, id) => { const m = viewer.members && viewer.members.members.find((x) => x.id === id); return m && m.free; };
+      await join(bea);
+      await until(() => freeOf(ann, bea.id) === true, 'bea listed as free');
+      bea.send({ t: 'create', gameId: 'wizard', visibility: 'public' });
+      await until(() => freeOf(ann, bea.id) === false, 'bea listed as at a table');
+      bea.send({ t: 'leave' });
+      await until(() => freeOf(ann, bea.id) === true, 'bea free again');
+    });
+
     await test('reporting a public message needs you to be in the public chat; the report names the public chat, not a table', async () => {
       const outsider = await mk('Reporter');
       const mid = ann.pchat[0].mid;
