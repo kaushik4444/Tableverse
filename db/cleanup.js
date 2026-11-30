@@ -50,6 +50,7 @@ const PLAN = [
   { table: 'auth_identities', stores: 'Login methods: email address, Argon2 password hash, verification time', references: ['players'] },
   { table: 'guest_upgrades', stores: 'Pending guest-to-account requests: the chosen e-mail and username, the password hash and a hash of the one-time link (removed when the link is used or ends)', references: ['players'] },
   { table: 'player_recent_tables', stores: 'Recently visited table codes per account', references: ['players'] },
+  { table: 'public_chat_messages', stores: 'Public community chat messages kept across restarts: message id, the sender account id (cleared on account deletion, and the text anonymised), message data and time', references: [] },
   { table: 'auth_rate_limits', stores: 'Hashed per-address / per-email rate-limit counters', references: [] },
   { table: 'guest_game_trials', stores: 'Guest game trials: a hash of the guest device cookie, the game and how many plays that device has used (no account, no name)', references: [] },
   { table: 'player_ratings', stores: 'Current skill ratings per player, per game and per scope (lifetime or a UTC month)', references: ['players'] },
@@ -60,6 +61,7 @@ const PRESERVE = [
   { table: 'game_flags', stores: 'Owner switches: which games are on or off (configuration, not player data)' },
   { table: 'guest_features', stores: 'Owner switches: which guest features are open to guests (configuration, not player data)' },
   { table: 'site_switches', stores: 'Owner switches: site-wide features such as Audio / Voice (configuration, not player data)' },
+  { table: 'site_settings', stores: 'Owner settings: site-wide text such as the WhatsApp Community link (configuration, not player data)' },
 ];
 const CLEAN_TABLES = PLAN.map((p) => p.table);
 const KNOWN_TABLES = [...CLEAN_TABLES, ...PRESERVE.map((p) => p.table)].sort();
