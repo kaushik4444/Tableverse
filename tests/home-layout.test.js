@@ -23,6 +23,11 @@ function stateSource(name) {
 }
 // helpers the test replaces with stubs in the context below: never extracted from app.js
 const STUBBED = new Set(['loadWelcome', 'welcomeHTML', 'guestNudge', 'topbarHTML', 'rejoinBannerHTML', 'bannersHTML', 'friendsStripHTML', 'publicTablesHTML', 'comingSoonHTML', 'recentTablesHTML', 'loadingBlock', 'paintApp', 'esc', 'gameMark', 'gameOpenFor', 'guestLockedFor', 'range']);
+// a helper or setting declared on one line (a const arrow, a constant)
+function oneLineConstSource(name) {
+  const m = source.match(new RegExp(`^  const ${name} = .*;$`, 'm'));
+  return m ? m[0] + '\n' : null;
+}
 const included = new Map();
 const pending = ['renderHome'];
 const seen = new Set();
@@ -32,7 +37,7 @@ while (pending.length) {
   if (seen.has(name)) continue;
   seen.add(name);
   if (STUBBED.has(name)) continue; // the context below provides these
-  const body = functionSource(name);
+  const body = functionSource(name) || oneLineConstSource(name);
   if (!body) continue;
   included.set(name, body);
   for (const m of body.matchAll(/\b([a-zA-Z_]\w*)\b/g)) if (m[1] !== name) pending.push(m[1]);
@@ -43,8 +48,7 @@ const inOrder = [...included.entries()].filter(([k]) => k !== 'renderHome')
   .map(([k, v]) => ({ v, at: source.indexOf(v) }))
   .sort((a, b) => a.at - b.at)
   .map((x) => x.v);
-const bands = source.match(/^  const SEAT_BANDS = .*;$/m);
-const renderer = (bands ? bands[0] + '\n' : '') + inOrder.join('') + included.get('renderHome');
+const renderer = inOrder.join('') + included.get('renderHome');
 let passed = 0;
 function test(name, fn) {
   try { fn(); passed++; console.log('  ok  ' + name); }
