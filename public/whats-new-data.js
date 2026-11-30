@@ -10,6 +10,41 @@
 (function () {
   window.TV_RELEASES = [
   {
+    date: '2026-12-01',
+    items: [
+      {
+        level: 'major',
+        ico: '👍',
+        title: 'Reactions in Public chat',
+        text: 'Tap an emoji under a Public chat message to add it, and tap it again to take it back. Reactions from people you have blocked are hidden from you.'
+      },
+      {
+        level: 'minor',
+        ico: '🃏',
+        title: 'See the card you drew in Stage 10',
+        text: 'After you draw from the stock, a square shows the card you took. Only you see it; the other players see that you drew from the stock.'
+      },
+      {
+        level: 'minor',
+        ico: '📱',
+        title: 'Bigger Public chat on phones',
+        text: 'The chat panel is taller on phones, and the community links are a slim line, so more messages fit on the screen.'
+      },
+      {
+        level: 'minor',
+        ico: '🤝',
+        title: 'Friend requests say who accepted',
+        text: 'When someone accepts your friend request, the notice shows their name.'
+      },
+      {
+        level: 'minor',
+        ico: '🦸',
+        title: 'Sixteen new profile pictures',
+        text: 'Choose from more pictures for your profile, including superheroes, a villain, a robot and popcorn.'
+      },
+    ]
+  },
+  {
     date: '2026-11-30',
     items: [
       {
