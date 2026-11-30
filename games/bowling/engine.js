@@ -74,11 +74,15 @@ function applyAction(g, playerId, action) {
   g.standing[seat] = standing.filter((p) => !r.pinsDown.includes(p));
   g.rolls[seat] = scoring.addRoll(g.rolls[seat], r.count);
   g.seq += 1;
+  // A fresh rack: the first ball of a frame, or a ball after one that cleared the rack (a strike or spare in the tenth frame).
+  // A miss leaves the rack standing, so the scoring walk's "10 standing" after a miss is not a fresh rack.
+  const prev = g.shot && g.shot.seat === seat ? g.shot : null;
+  const fresh = nb.ball === 1 || Boolean(prev && prev.count === prev.standing.length);
   g.shot = {
     seq: g.seq, seat, frame: nb.frame, ball: nb.ball, input, standing: before,
     pinsDown: r.pinsDown, count: r.count, gutter: r.gutter, fall: r.fall, entry: r.entry,
-    strike: nb.standing === 10 && r.count === 10,
-    spare: nb.standing < 10 && r.count === nb.standing,
+    strike: fresh && r.count === 10,
+    spare: !fresh && r.count === before.length,
   };
   pacing.holdLatest(g, playbackMs(g.shot));
 
@@ -132,8 +136,6 @@ function viewFor(g, playerId) {
     frame: nb ? nb.frame : null,
     ball: nb ? nb.ball : null,
     standing: rack,
-    lane: { ...model.LANES.normal, pins: model.PIN_XY }, // public geometry, so the client draws and previews with the server's numbers
-    timing: { rollMs: ROLL_MS, settleMs: SETTLE_MS },
     cards: g.rolls.map((rolls) => scoring.scorecard(rolls)),
     seq: g.seq,
     shot: g.shot,

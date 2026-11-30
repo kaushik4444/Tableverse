@@ -60,16 +60,20 @@ function playGame(seed, seat, prof, rand) {
   const detail = [];
   let standing = model.ALL_PINS.slice();
   const side = rand() < 0.5 ? -1 : 1;
+  let clearedLast = false; // the previous ball knocked down the whole rack
   for (let guard = 0; guard < 25; guard += 1) {
     const nb = scoring.nextBall(rolls);
     if (!nb) break;
-    if (nb.standing === 10) standing = model.ALL_PINS.slice();
+    const fresh = nb.ball === 1 || clearedLast;
+    if (fresh) standing = model.ALL_PINS.slice();
+    const faced = standing.length;
     const input = humanInput(standing, prof, rand, side);
     const r = model.roll({ seed, seat, frame: nb.frame, ball: rolls.length, standing, input });
     if (!r.ok) throw new Error(`roll failed: ${r.error}`);
     standing = standing.filter((p) => !r.pinsDown.includes(p));
+    clearedLast = r.count === faced;
     rolls.push(r.count);
-    detail.push({ frame: nb.frame, ball: nb.ball, fresh: nb.standing === 10, count: r.count, gutter: r.gutter });
+    detail.push({ frame: nb.frame, ball: nb.ball, fresh, count: r.count, gutter: r.gutter });
   }
   return { rolls, detail, score: scoring.scorecard(rolls).total };
 }
