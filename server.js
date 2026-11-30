@@ -835,7 +835,7 @@ function start(opts = {}) {
     if (!recipient || !recipient.connected) return; // live-only; DB records remain authoritative
     const text = {
       'friend-request': 'You have a new friend request.',
-      'friend-accepted': 'Your friend request was accepted.',
+      'friend-accepted': event.by ? `${event.by} accepted your friend request.` : 'Your friend request was accepted.',
       'table-invitation': 'You have a new private-table invitation.',
       'invitation-declined': 'A friend declined your table invitation. You can invite them again.',
     }[event.type];
