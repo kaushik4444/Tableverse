@@ -560,6 +560,24 @@
       <div id="swMsg" class="ad-msg" role="status"></div>
       <div class="ad-scroll"><table class="ad-t stack"><thead><tr><th>Feature</th><th>On</th><th>Last changed</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     main.appendChild(sec);
+    // The WhatsApp Community link: shown on the home page; empty hides it. The server accepts only chat.whatsapp.com or wa.me.
+    const community = document.createElement('section');
+    community.id = 'communityLinkSection';
+    community.innerHTML = `<h3 style="margin-top:24px">WhatsApp Community link</h3>
+      <p class="ad-muted">Shown on the home page. Leave it empty to hide it. Only https links to chat.whatsapp.com or wa.me are accepted.</p>
+      <form id="communityForm" class="ad-row" style="gap:8px;flex-wrap:wrap"><label for="communityUrl" class="ad-muted">Link</label><input id="communityUrl" type="url" maxlength="200" placeholder="https://chat.whatsapp.com/…" style="min-width:min(100%,360px)"><button class="ad-btn" type="submit">Save</button></form>
+      <div id="communityMsg" class="ad-msg" role="status"></div>`;
+    main.appendChild(community);
+    const communityInput = community.querySelector('#communityUrl');
+    api('/api/admin/community-link').then((r) => { if (communityInput.isConnected) communityInput.value = r.url || ''; }).catch((e) => say('communityMsg', e.message, 'err'));
+    community.querySelector('#communityForm').onsubmit = async (ev) => {
+      ev.preventDefault();
+      try {
+        const r = await api('/api/admin/community-link', { url: communityInput.value });
+        communityInput.value = r.url || '';
+        say('communityMsg', r.url ? 'Saved. The link now shows on the home page.' : 'Saved. The link is hidden.', 'ok');
+      } catch (e) { say('communityMsg', e.message, 'err'); }
+    };
     sec.querySelectorAll('input[data-sw]').forEach((box) => {
       box.onchange = async () => {
         const want = box.checked;

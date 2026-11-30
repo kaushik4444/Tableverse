@@ -578,6 +578,9 @@ li .standin { margin-left: 6px; vertical-align: middle; flex: 0 0 auto; font-siz
 @media (prefers-reduced-motion: no-preference) { .msg .mb { transition: outline-color .3s; } }
 .msg .quote { box-sizing: border-box; max-width: 100%; }
 
+/* WhatsApp Community link on Home. Shown only when the owner or an admin has set one. */
+.home-community { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+.community-link { text-decoration: none; }
 /* Home: game search and player-count filters above the games */
 .game-filters { display: grid; gap: 10px; margin: 0 0 12px; }
 .game-filters input[type="search"] { width: 100%; min-height: 44px; font-size: 16px; }
