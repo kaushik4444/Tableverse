@@ -61,6 +61,8 @@ async function scriptedPage(browser, { viewport = { width: 390, height: 844 }, m
   openContexts.add(ctx);
   ctx.on('close', () => openContexts.delete(ctx));
   const page = await ctx.newPage();
+  // a page that crashes or closes unexpectedly is logged with its engine, so a browser-only failure shows its cause in CI
+  page.on('crash', () => console.error(`PAGE CRASH (${browser.browserType().name()}) ${new Date().toISOString()}`));
   await page.addInitScript((msgs) => {
     window.__sent = [];
     let sock = null;
