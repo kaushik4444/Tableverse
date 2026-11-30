@@ -83,6 +83,13 @@ Only `https://chat.whatsapp.com/…` and `https://wa.me/…` links are accepted;
 written to the audit log as `site.community_link` (the audit records only whether a link is set, not the link). Other server
 processes pick up a change on their next settings read.
 
+## Instagram link (owner and admins)
+
+Under the same section as the WhatsApp Community link. One optional profile link, shown in the community card on the home page
+and at the top of Public chat, next to the WhatsApp link. Leave it empty to hide it. Only `https://www.instagram.com/<name>/`
+(or `https://instagram.com/<name>`) is accepted; anything else is refused (`lib/instagramLink.js`). Stored in `site_settings`
+under the key `instagram_url` (no new migration). Each real change is audited as `site.instagram_link`.
+
 ## Announcements
 
 Admins publish banners from the **Announcements** tab: text (200 characters), style (info / warning / good news), audience (everyone, signed-in players, guests, admins) and a schedule. **Presets: 1 hour, 1 day, 1 week**, or custom start and end. Every banner has an end (at most 90 days) and a start at most 180 days ahead; a banner whose end has passed cannot be created. Admins can end a banner early or edit a running one; finished banners cannot be edited. An edit changes only the fields it sends: sending just a new end time keeps the start, and the whole window (start, end, length) is checked against the stored banner before it is saved.

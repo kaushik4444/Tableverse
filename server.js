@@ -30,6 +30,7 @@ const sharePages = require('./lib/sharePages');
 const guestFeatures = require('./lib/guestFeatures'); // what guests may do, switched by the owner (Guests tab)
 const siteSwitches = require('./lib/siteSwitches'); // site-wide switches (Games & Features tab), e.g. Audio / Voice: OFF until switched on
 const communityLinks = require('./lib/communityLinks'); // the WhatsApp Community link (home page; empty = hidden)
+const instagramLinks = require('./lib/instagramLink'); // the Instagram link (pinned community card; empty = hidden)
 const guestPolicy = require('./lib/guestPolicy');
 const gameAccess = require('./public/game-access');
 const { makeAuthEmailSender } = require('./lib/email');
@@ -39,6 +40,7 @@ const dbAccount = require('./db/account');
 const { DELETED_NAME } = dbAccount;
 const dbFriends = require('./db/friends');
 const dbModeration = require('./db/moderation');
+const dbPublicChat = require('./db/publicChat');
 const moderation = require('./lib/moderation');
 const publicChatLib = require('./lib/publicChat');
 const chatReactions = require('./lib/chatReactions');
@@ -269,6 +271,7 @@ function start(opts = {}) {
   let flagPoller = null; // re-reads the owner's switches while somebody is connected (lib/gameFlags.js, lib/idlePoller.js)
   let flagsStopped = false;
   let flagsReady = Promise.resolve(); // resolves after the first switch read, so no game starts before the switches are known
+  let publicChatReady = Promise.resolve(); // resolves after the stored public chat is loaded (when a database is configured)
   let unsubscribeGames = () => {};
   let broadcastPoller = null;
   let shuttingDown = false; // set when the process is asked to stop: readiness fails, no new tables, players are told
@@ -423,7 +426,17 @@ function start(opts = {}) {
   const renderDeploy = createRenderDeploy({ env }); // owner-only redeploy (admin console, Logs tab)
   const renderLogs = createRenderLogs({ env }); // Stage 20.8: Render's history for the owner (off until the RENDER_ settings exist)
   // the account no longer exists (deleted by its owner, or by the admin-console owner): leave the table, close the socket, forget the player
+  // The stored public chat copy of a deleted account: a few tries, then logged. The in-memory copy is already scrubbed.
+  async function scrubStoredPublicChat(playerId) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try { await dbPublicChat.scrubStored(playerId, pchat.history(), publicChatLib.KEEP); return; } catch (e) {
+        if (attempt === 3) { console.error('[public chat] could not scrub the stored chat after 3 tries (the database copy keeps the old name): ' + e.message); return; }
+        await new Promise((r) => setTimeout(r, attempt * 500));
+      }
+    }
+  }
   const handleAccountDeleted = ({ playerId }) => {
+    let storedChatScrub = Promise.resolve(); // set below; returned so the deletion route can wait for the database copy
     // drop this account's pseudonymous activity: pending in memory first (so no later write recreates it), then the stored rows
     if (dbAdmin) analytics.forget(playerId, () => dbAdmin.forgetActor(playerId)).catch(() => {}); // best effort
     // Finished games keep each seat's XP rows in memory until the server restarts: anonymise them as the record is.
@@ -486,8 +499,10 @@ function start(opts = {}) {
       if (typeof c.text === 'string') c.text = scrubText(c.text, nameList, DELETED_NAME);
       scrubReply(c);
     }
+    // the stored copy is scrubbed the same way, and older stored rows are trimmed away (see db/publicChat.js)
+    if (dbPool.hasDatabase()) storedChatScrub = scrubStoredPublicChat(playerId);
     pLeave(playerId);
-    if (!p) return; // nothing else is held in memory for this account
+    if (!p) return storedChatScrub; // nothing else is held in memory for this account
     try { if (p.room) leaveRoom(p); } catch { /* the player is going away either way */ }
     if (p.ws) revokeSocket(p.ws, 4001, 'account deleted');
     // another device that signed in separately has its own socket (and its own player object): close those too
@@ -496,6 +511,7 @@ function start(opts = {}) {
     for (const [tok, q] of tokens) if (q.id === playerId) tokens.delete(tok);
     clearTimeout(p.dropTimer);
     players.delete(playerId);
+    return storedChatScrub;
   };
   const authRoutes = createAuthRoutes({
     env,
@@ -625,7 +641,7 @@ function start(opts = {}) {
     }
     // Public snapshot for visitors: the home page shows the game list and the table directory without a session or a socket.
     if (rel === '/api/games') {
-      return sendJson(res, 200, { ok: true, games: gameListFor(games.list()), tables: publicTables(), announcement, guestPlay: guestPolicy.guestPlayEnabled(env), guestHours: guestPolicy.guestTtlHours(env), communityLink: communityLinks.get() || null, ...legalFlags });
+      return sendJson(res, 200, { ok: true, games: gameListFor(games.list()), tables: publicTables(), announcement, guestPlay: guestPolicy.guestPlayEnabled(env), guestHours: guestPolicy.guestTtlHours(env), communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags });
     }
     if (rel.includes('\0')) {
       res.writeHead(400);
@@ -1110,11 +1126,14 @@ function start(opts = {}) {
   // ---- public community chat (lib/publicChat.js): in memory, separate from every table's chat. Only players who joined it
   // (pjoin) receive anything from it, and nothing here reads or writes room.chat.
   const pchat = publicChatLib.createPublicChat();
+  const TABLE_SHARE_GAP_MS = 5 * 60 * 1000; // one table card per table in this window
   const pMember = (id) => { const q = players.get(id); return q && q.connected && pchat.has(id) ? q : null; };
   // Messages and typing are hidden one way (from the person who blocked), as in table chat. The member list hides a blocked pair both ways.
   const pBlocked = (a, b) => blocksPlayer(a, b.id) || blocksPlayer(b, a.id);
   /** Sends one public message to every member who has not blocked its author (and the author's own copy). */
   function pSendMessage(m) {
+    // stored before anyone is sent it, so a restart keeps what people have seen; a failed save is logged, never thrown
+    if (dbPool.hasDatabase()) dbPublicChat.saveMessage(m, publicChatLib.KEEP).catch((e) => console.error('[public chat] could not save a message: ' + e.message));
     for (const id of pchat.ids()) {
       const q = pMember(id);
       if (q && moderation.shouldDeliver(m, effectiveBlocked(q))) send(q.ws, { t: 'pchat', m: moderation.forViewer(m, effectiveBlocked(q)) });
@@ -1883,6 +1902,33 @@ function start(opts = {}) {
       pMembersSoon();
     },
     pleave(p) { pLeave(p.id); },
+    // The host of an open public table posts it to the public chat as a card with Join / Watch. The card is built here from the
+    // room (never from what the client sent), and a table is shared at most once every few minutes. Joining still goes through
+    // the same rules as the public table list, so the card can not let anyone into a private table.
+    pshareTable(p) {
+      const room = rooms.get(p.room);
+      if (!room || room.hostId !== p.id || room.visibility !== 'public' || (room.status !== 'lobby' && room.status !== 'playing')) {
+        return sendError(p, 'Only the host of an open public table can share it.');
+      }
+      if (!pchat.has(p.id)) return sendError(p, 'Open the community chat to share your table.');
+      if (guestLocked(p, 'public_chat_post')) return sendError(p, 'Posting in the public chat is off for guests right now.');
+      const now = Date.now();
+      if (room.sharedAt && now - room.sharedAt < TABLE_SHARE_GAP_MS) return sendError(p, 'You shared this table a moment ago. Try again in a few minutes.');
+      room.sharedAt = now;
+      const def = games.get(room.gameId);
+      const card = {
+        kind: 'table',
+        code: room.code,
+        gameId: room.gameId,
+        gameName: def ? def.name : room.gameId,
+        status: room.status,
+        seats: room.seats,
+        players: room.members.filter((m) => !m.bot).length,
+        spectators: room.spectators.length,
+      };
+      const m = pchat.add({ mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, text: `${p.name} opened a ${card.gameName} table`, card });
+      pSendMessage(m);
+    },
     pchat(p, msg) {
       if (!pchat.has(p.id)) return;
       if (guestLocked(p, 'public_chat_post')) return;
@@ -1945,6 +1991,7 @@ function start(opts = {}) {
       const m = room ? room.chat.find((x) => x.mid === checked.messageId) : pchat.find(checked.messageId);
       if (!m || m.sys) return sendError(p, 'That message is no longer available to report.');
       if (m.id === p.id) return sendError(p, 'You cannot report your own message.');
+      if (!room && m.guest) return sendError(p, 'Messages from guests cannot be reported yet.');
       try {
         const out = await dbModeration.createChatReport({
           reporterId: p.id, reportedId: m.id, roomCode: room ? room.code : 'PUBLIC', messageId: checked.messageId,
@@ -2648,7 +2695,7 @@ function start(opts = {}) {
     // already been handled by its close handler (or by the newer socket), so this hello stops here: no welcome, no
     // cancelled drop timer, no seat, no room change.
     const stillOwner = () => ws.readyState === 1 && !ws.revoked && p.ws === ws;
-    send(ws, { t: 'welcome', id: p.id, token: includeDebugTokens ? p.token : undefined, name: p.name, avatar: p.avatar, avatars: AVATARS, emotes: EMOTES, reactions: chatReactions.REACTIONS, role: roleOf(p), guestLocked: roleOf(p) === 'guest' ? guestFeatures.FEATURES.map((f) => f.key).filter((k) => !guestFeatures.allowed(k)) : [], games: gameListFor(games.list(), p), tables: publicTables(p.id), rejoin: rejoinFor(p), announcement, communityLink: communityLinks.get() || null, ...legalFlags, ...iceMsg(p.id) });
+    send(ws, { t: 'welcome', id: p.id, token: includeDebugTokens ? p.token : undefined, name: p.name, avatar: p.avatar, avatars: AVATARS, emotes: EMOTES, reactions: chatReactions.REACTIONS, role: roleOf(p), guestLocked: roleOf(p) === 'guest' ? guestFeatures.FEATURES.map((f) => f.key).filter((k) => !guestFeatures.allowed(k)) : [], games: gameListFor(games.list(), p), tables: publicTables(p.id), rejoin: rejoinFor(p), announcement, communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags, ...iceMsg(p.id) });
     markActive(p, ws);
     clearTimeout(p.dropTimer);
     const room = rooms.get(p.room);
@@ -3041,6 +3088,7 @@ function start(opts = {}) {
         guestFeatures.reset();
         siteSwitches.reset();
         communityLinks.reset();
+        instagramLinks.reset();
         // resolves true when the read worked; a failure is logged and reported as false (never thrown)
         const refreshFlags = () => {
           if (flagsStopped) return Promise.resolve(true);
@@ -3048,10 +3096,13 @@ function start(opts = {}) {
           const gToken = guestFeatures.begin();
           const sToken = siteSwitches.begin();
           const cToken = communityLinks.begin();
-          const linkRead = dbAdmin.getCommunityLink ? dbAdmin.getCommunityLink().then((v) => { if (!flagsStopped) communityLinks.apply(v, cToken); }) : Promise.resolve();
+          // Link reads are not part of the switch read: a failed read leaves that link hidden (fail closed) and never blocks games.
+          const linkRead = dbAdmin.getCommunityLink ? dbAdmin.getCommunityLink().then((v) => { if (!flagsStopped) communityLinks.apply(v, cToken); }).catch((e) => (opts.log || console).error('[links] the WhatsApp Community link could not be read (hidden until it can): ' + e.message)) : Promise.resolve();
+          const igToken = instagramLinks.begin();
+          const igRead = dbAdmin.getInstagramLink ? dbAdmin.getInstagramLink().then((v) => { if (!flagsStopped) instagramLinks.apply(v, igToken); }).catch((e) => (opts.log || console).error('[links] the Instagram link could not be read (hidden until it can): ' + e.message)) : Promise.resolve();
           const siteRead = dbAdmin.listSiteSwitches ? dbAdmin.listSiteSwitches().then((rows) => { if (!flagsStopped) siteSwitches.apply(rows, sToken); }) : Promise.resolve();
           const guestRead = dbAdmin.listGuestFeatures ? dbAdmin.listGuestFeatures().then((rows) => { if (!flagsStopped) guestFeatures.apply(rows, gToken); }) : Promise.resolve();
-          return Promise.all([dbAdmin.listGameFlags().then((rows) => { if (!flagsStopped) gameFlags.apply(rows, token); }), guestRead, siteRead, linkRead])
+          return Promise.all([dbAdmin.listGameFlags().then((rows) => { if (!flagsStopped) gameFlags.apply(rows, token); }), guestRead, siteRead])
             .then(() => true, (e) => {
               (opts.log || console).error('[games] switches not loaded (games stay unavailable until they are): ' + e.message);
               return false;
@@ -3066,6 +3117,12 @@ function start(opts = {}) {
         flagPoller = createIdlePoller({ run: refreshFlags, everyMs: backgroundReadMs, staleMs: backgroundStaleMs, active: siteInUse });
         flagPoller.start();
         flagsReady = flagRetry.run().then((ok) => { if (ok && flagPoller) flagPoller.markFresh(); });
+        // the newest public messages come back after a restart; a failure leaves the chat empty but the server still starts
+        if (dbPool.hasDatabase()) {
+          publicChatReady = dbPublicChat.loadRecent(publicChatLib.KEEP)
+            .then((list) => pchat.restore(list))
+            .catch((e) => console.error('[public chat] could not load the stored chat: ' + e.message));
+        }
       }
       // old rate-limit rows, expired sessions and used tokens: once now, then every 6 hours (best effort)
       const purge = () => dbAuth.purgeExpired().catch((e) => (opts.log || console).error('[auth] housekeeping failed: ' + e.message));
@@ -3088,7 +3145,7 @@ function start(opts = {}) {
     // no database (memory mode): there are no switches, so every game is on; with a database the switches were read above
     if (!(info && info.mode === 'postgres')) { gameFlags.apply([]); guestFeatures.apply([]); }
     if (metered) metered.start(); // both modes: the credential is fetched ahead of the first welcome, and refreshed in the background
-    return flagsReady.then(() => new Promise((resolve) => server.listen(port, () => resolve({ server, port: server.address().port, close, database: info, matchQueue, statusLine }))));
+    return Promise.all([flagsReady, publicChatReady]).then(() => new Promise((resolve) => server.listen(port, () => resolve({ server, port: server.address().port, close, database: info, matchQueue, statusLine }))));
   });
 }
 

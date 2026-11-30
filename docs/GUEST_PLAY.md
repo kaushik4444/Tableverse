@@ -43,7 +43,7 @@ Guests can always **read and send table chat**, and play the games their access 
 | Open player profiles and stats (`profiles`) | locked | Tapping a player opens the account reminder. The profile route answers 403 `guest_locked`. |
 | Block players (`blocking`) | locked | The Block buttons are marked with a lock and open the account reminder. The server refuses the block. |
 | Report chat messages (`reports`) | locked | The Report buttons on chat messages are marked with a lock and open the account reminder. Reporting a player always needs an account, whatever this switch says. |
-| Write in the public community chat (`public_chat_post`) | locked | Guests can always read the public chat. While this is locked, posting there answers with the account reminder. The public chat is separate from every table's chat; its last 100 messages are kept in memory only and are lost when the server restarts. |
+| Write in the public community chat (`public_chat_post`) | locked | Guests can always read the public chat. While this is locked, posting there answers with the account reminder. The public chat is separate from every table's chat; its last 100 messages are kept in the database (table `public_chat_messages`, migration 044) and reloaded when the server restarts. Without a database they are kept in memory only. |
 
 - **Friend requests are always account-only.** They are not a switch. A guest gets 403 `guest_locked` (feature `friends`) on every friends route.
 - **Chat stays open** to guests. A locked switch never stops chat.
@@ -71,7 +71,7 @@ trial cookie, so clearing cookies starts a new count: the limit is a deterrent, 
 - The player row: display name, avatar, a creation time, and the last-seen time. No e-mail, no password, no username.
 - The session: a hash of the session token (never the token), its expiry and whether it was revoked.
 - Match records the guest plays: one row per seat with the name shown at the table, the seat, the score and whether the seat won (the same rows as for registered players).
-- Chat messages are not stored (as for everybody). Table chat is in memory while the table is open.
+- Table chat messages are not stored (as for everybody). Table chat is in memory while the table is open. The public chat is the exception: its last 100 messages are stored (see the public chat row above).
 
 ## How long it is kept
 

@@ -30,6 +30,7 @@
     username: store.get('ct_username') || '',
     games: [],
     communityLink: '', // the WhatsApp Community link (admin console); '' hides it
+    instagramLink: '', // the Instagram profile link (admin console); '' hides it
     gameQuery: '', // the Home search text
     gameSeats: 'all', // the Home player-count filter: all, 2, 34 or 5
     gamesLoaded: false, // the game list has arrived at least once (an empty list is then an answer, not a loading state)
@@ -217,7 +218,8 @@
   };
   /** Locked only because this viewer is a guest: a registered player could play it, so the account prompt applies. */
   const guestLockedFor = (g) => !!g && !gameOpenFor(g) && S.role === 'guest' && !!window.TvGameAccess && window.TvGameAccess.allows(g.access, 'user');
-  const inviteUrl = () => `${location.origin}/#${S.room.code}`;
+  // Invites point at /play/<game>#CODE so chat apps' preview bots see the game card. The fragment never reaches the server; play-forward.js sends people on to /#CODE.
+  const inviteUrl = () => (S.room.gameId ? `${location.origin}/play/${S.room.gameId}#${S.room.code}` : `${location.origin}/#${S.room.code}`);
   const safeTableUrl = () => S.room && S.room.visibility === 'public' ? inviteUrl() : `${location.origin}/`;
 
   // ------------------------------------------------------------ how to play: cards
@@ -642,6 +644,16 @@
   };
   /** The WhatsApp Community link, or '' when it is unset or not an allowed WhatsApp link (the server checks the same rule). */
   const communityHref = (u) => (typeof u === 'string' && /^https:\/\/(?:chat\.whatsapp\.com\/[A-Za-z0-9_-]{4,64}|wa\.me\/[A-Za-z0-9_-]{1,100}(?:\/[A-Za-z0-9_-]{1,100})?)\/?$/.test(u) ? u : '');
+  // The Instagram profile: the same rule as the server (lib/instagramLink.js). Only an https instagram.com profile is linked.
+  const instagramHref = (u) => (typeof u === 'string' && /^https:\/\/(?:www\.)?instagram\.com\/[A-Za-z0-9._]{1,30}\/?$/.test(u) ? u : '');
+  /** The pinned community card: the WhatsApp Community and Instagram links. One component for the home page and Public chat.
+   *  '' when neither link is set, so nothing is drawn. */
+  function communityCardHTML() {
+    const wa = communityHref(S.communityLink);
+    const ig = instagramHref(S.instagramLink);
+    if (!wa && !ig) return '';
+    return `<div class="community-card" role="region" aria-label="Community links"><span class="cc-title">Community</span><div class="cc-links">${wa ? `<a class="btn ghost small community-link" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">💬 WhatsApp Community ↗</a>` : ''}${ig ? `<a class="btn ghost small community-link" href="${esc(ig)}" target="_blank" rel="noopener noreferrer">📷 Instagram ↗</a>` : ''}</div></div>`;
+  }
   const DEV_OFF_TEXT = 'In development and testing: currently disabled.';
   const guestLockedHere = (feature) => !!S.isGuest && Array.isArray(S.guestLocked) && S.guestLocked.includes(feature);
   /** Marks a control as locked for this guest (styled by [data-guest-lock]). Empty when the area is open. */
@@ -1335,6 +1347,7 @@
         syncGuestOption();
         S.publicTables = out.tables || [];
         S.communityLink = typeof out.communityLink === 'string' ? out.communityLink : '';
+        S.instagramLink = typeof out.instagramLink === 'string' ? out.instagramLink : '';
         S.announcement = typeof out.announcement === 'string' ? out.announcement : '';
         // signed-out visitors get the publication flag here (they have no welcome); only a real boolean may change it
         applyLegal(out);
@@ -1493,6 +1506,7 @@
         S.isGuest = S.role === 'guest'; // the server's role decides guest reminders and the upgrade path, not an earlier sign-in
         S.guestLocked = Array.isArray(m.guestLocked) ? m.guestLocked : []; // areas the owner has locked for guests
         S.communityLink = typeof m.communityLink === 'string' ? m.communityLink : ''; // the WhatsApp Community link; '' hides it
+        S.instagramLink = typeof m.instagramLink === 'string' ? m.instagramLink : ''; // the Instagram link; '' hides it
         if (S.wantPublic) send({ t: 'pjoin' }); // the server forgets public chat membership when the socket changes
         if (S.page === 'player' && S.player && S.player.data) resyncPlayerBlock(); // the server's state after a drop, not the optimistic one
         applyLegal(m); // the server decides each link (see server.js legalFlags)
@@ -2036,6 +2050,7 @@
   $chat.hidden = true;
   $chat.innerHTML = `<div class="chat-head"><div class="chat-tabs" role="tablist" aria-label="Chat channels"><button type="button" role="tab" class="chat-tab" id="chat-tab-public" data-chat-tab="public" aria-selected="false" aria-controls="chat-list">Public chat<span class="tb" hidden></span></button><button type="button" role="tab" class="chat-tab" id="chat-tab-table" data-chat-tab="table" aria-selected="false" aria-controls="chat-list" hidden>Table chat<span class="tb" hidden></span></button></div><span class="chat-watch"></span><button type="button" class="chat-x" data-chat="close" aria-label="Close chat">✕</button></div>
     <div class="chat-notice" id="chat-notice" hidden></div>
+    <div class="chat-pinned" id="chat-pinned" hidden></div>
     <div class="chat-list" id="chat-list" aria-live="polite"></div>
     <div class="chat-typing" id="chat-typing" aria-live="polite"></div>
     <div class="chat-replying" id="chat-replying" hidden><span class="rq"></span><button type="button" class="chat-x" data-mod="reply-cancel" aria-label="Cancel reply">✕</button></div>
@@ -2052,12 +2067,21 @@
   const muted = new Set((() => { try { return JSON.parse(store.get('ct_muted') || '[]').filter((x) => typeof x === 'string').slice(-200); } catch { return []; } })());
   const saveMuted = () => store.set('ct_muted', JSON.stringify([...muted].slice(-200)));
 
+  /** A shared table in the public chat: the game, its state and Join / Watch. The server built the card; the buttons reuse the table list's join rules. */
+  function tableCardHTML(c) {
+    if (!c || c.kind !== 'table') return '';
+    const g = gameMeta(c.gameId) || { name: c.gameName || c.gameId, icon: '🎴' };
+    const playing = c.status === 'playing';
+    const state = playing ? 'In play' : 'Waiting for players';
+    const action = playing ? 'Watch' : 'Join / Spectate';
+    return `<div class="table-card" role="group" aria-label="Shared table"><div class="tc-head"><span class="public-game-icon">${gameMark(g)}</span><div><b>${esc(g.name)}</b><span class="tc-meta">${state} · ${Number(c.players) || 0}/${Number(c.seats) || 0} players${Number(c.spectators) ? ` · 👁 ${Number(c.spectators)}` : ''}</span></div></div><button type="button" class="btn small" data-act="joinSharedTable" data-code="${esc(c.code)}" data-status="${esc(c.status)}">${action}</button></div>`;
+  }
   function msgHTML(m) {
     if (!m.sys && muted.has(m.id) && m.id !== S.id) return '';
     if (m.sys) return `<div class="msg sys">${esc(m.text)}</div>`;
     const mine = m.id === S.id;
-    // Block and report are enforced by the server; these buttons only send the request.
-    const actions = mine ? '' : `<span class="mod-actions"><button type="button" class="mod-btn" data-mod="block" data-id="${esc(m.id)}"${lockAttr('blocking')} data-mid="${esc(m.mid || '')}" title="Hide this player's table chat and voice from you, and stop invitations between you. You can still share a table. They are not told." aria-label="Block ${esc(m.name)}">Block</button>${m.mid ? `<button type="button" class="mod-btn" data-mod="report-open" data-mid="${esc(m.mid)}"${lockAttr('reports')}>Report</button>` : ''}</span>`;
+    // Report is enforced by the server; the button only sends the request. Block is on the player's profile card, not here.
+    const reportBtn = mine || !m.mid ? '' : `<button type="button" class="mod-btn" data-mod="report-open" data-mid="${esc(m.mid)}"${lockAttr('reports')}>Report</button>`;
     const menu = !mine && m.mid && S.reportMenuFor === m.mid ? reportMenuHTML(m.mid) : '';
     // a reply shows who and what it answers; tapping the quote jumps to the original if it is still in the history
     const q = m.reply ? (m.reply.hidden
@@ -2069,7 +2093,7 @@
     const chips = (m.reactions || []).map((r) => `<button type="button" class="rx${r.mine ? ' on' : ''}" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(r.e)}" aria-pressed="${r.mine ? 'true' : 'false'}" aria-label="${esc(r.e)} ${r.n}${r.mine ? ', you reacted' : ''}">${esc(r.e)} <span>${r.n}</span></button>`).join('');
     const picker = open ? `<span class="rx-picker" role="group" aria-label="Pick a reaction">${(S.reactions || []).map((e) => `<button type="button" class="rx-pick" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(e)}" aria-label="React ${esc(e)}">${esc(e)}</button>`).join('')}</span>` : '';
     const reactRow = m.mid && (chips || open) ? `<div class="rxrow">${chips}${picker}</div>` : '';
-    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}"><span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${q}<p>${esc(m.text)}</p>${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}</span>${actions}${menu}</div></div>`;
+    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}"><span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${q}<p>${esc(m.text)}</p>${tableCardHTML(m.card)}${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}${reportBtn}</span>${menu}</div></div>`;
   }
   const REPORT_REASONS = [['harassment', 'Harassment'], ['hate', 'Hate'], ['threats', 'Threats'], ['sexual', 'Sexual content'], ['spam', 'Spam'], ['other', 'Other']];
   function reportMenuHTML(mid) {
@@ -2133,6 +2157,10 @@
     else list.scrollTop = focusSig || !atBottom ? previousScrollTop : list.scrollHeight;
     const w = S.room && S.room.spectators && S.room.spectators.length ? `👁 ${S.room.spectators.map((x) => esc(x.name)).join(', ')} watching` : '';
     $chat.querySelector('.chat-watch').innerHTML = isPublicTab() ? esc(publicCountText()) : w;
+    const pinned = $chat.querySelector('#chat-pinned');
+    const card = isPublicTab() ? communityCardHTML() : '';
+    pinned.innerHTML = card;
+    pinned.hidden = !card;
   }
   // ---- reply and "is typing" (nothing here is stored; the server checks and builds every quote)
   function drawReply() {
@@ -2885,6 +2913,12 @@
       rb.addEventListener('keydown', (e) => { if (e.code === 'Space') e.stopPropagation(); });
       extras.push(rb);
     }
+    // The host of an open public table can post it to Public chat from a running game too (the lobby card has the same button)
+    if (S.room && S.room.visibility === 'public' && S.room.hostId === S.id && !S.guest && !extras.some((b) => b.dataset.act === 'shareTable')) {
+      const sb = document.createElement('button');
+      sb.type = 'button'; sb.className = 'btn ghost small'; sb.dataset.act = 'shareTable'; sb.setAttribute('aria-label', 'Share this table to Public chat'); sb.textContent = '📣 Share to Public chat';
+      extras.push(sb);
+    }
     // Go Fish has no log: it would show what other players asked for
     if (!bar.closest('.gf') && !extras.some((b) => b.dataset.act === 'activityLog')) {
       const log = document.createElement('button');
@@ -3476,7 +3510,7 @@
       ${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}
       ${welcomeHTML()}
       ${friendsStripHTML()}
-      ${communityHref(S.communityLink) ? `<div class="home-community"><a class="btn ghost small community-link" href="${esc(communityHref(S.communityLink))}" target="_blank" rel="noopener noreferrer">💬 Join our WhatsApp Community ↗</a></div>` : ''}
+      ${communityCardHTML() ? `<div class="home-community">${communityCardHTML()}</div>` : ''}
       <div class="home-split">
         ${publicTablesHTML()}
         <section class="home-section" id="games">
@@ -3615,7 +3649,8 @@
         <div class="code">${esc(r.code)}</div>
         <div class="row" style="justify-content:center">
           <button class="btn small" data-act="copyLink">Copy invite link</button>
-          <button class="btn small wa" data-act="whatsapp">WhatsApp</button>
+          ${isHost && r.visibility === 'public' ? '<button class="btn small" data-act="shareTable">Share to Public chat</button>' : ''}
+          <button class="btn ghost small" data-act="whatsapp">WhatsApp</button>
           ${navigator.share ? '<button class="btn ghost small" data-act="share">Share…</button>' : ''}
         </div>
         ${isHost ? `<div class="visibility-control">${guestLockedHere('private_tables') ? '<p class="guest-lock-note" role="note">🔒 Private tables need a free account. Tap Private to create one.</p>' : ''}<span class="visibility-status ${r.visibility === 'public' ? 'public' : 'private'}" title="${r.visibility === 'public' ? 'Anyone can find this table in Open tables.' : 'Only friends with an accepted invitation can join.'}">${r.visibility === 'public' ? '🌐 Public table' : '🔒 Private table'}</span><button class="btn ghost small" data-act="toggleVisibility">${r.visibility === 'public' ? 'Make private' : 'Make public'}</button></div>` : ''}
@@ -4300,6 +4335,13 @@
       askJoinMode(el.dataset.code, tableByCode(el.dataset.code));
     },
     watch: (el) => gateLogin(() => joinTable(el.dataset.code, 'spectate')),
+    shareTable: () => {
+      if (!authed()) return gateLogin(() => {});
+      joinPublic(); // the host must be in the public chat for the card to post
+      send({ t: 'pshareTable' });
+      toast('Shared to the public chat.');
+    },
+    joinSharedTable: (el) => askJoinMode(el.dataset.code, tableByCode(el.dataset.code) || { status: el.dataset.status }),
     joinPublic: (el) => askJoinMode(el.dataset.code, tableByCode(el.dataset.code)),
     toggleSessions: () => { S.sessionListOpen = !S.sessionListOpen; store.set('ct_sessions_open', S.sessionListOpen ? '1' : '0'); render(); },
     leave: () => requestLeave(),

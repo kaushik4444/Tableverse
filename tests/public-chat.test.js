@@ -20,7 +20,7 @@ async function test(name, fn) {
   try { await fn(); passed++; console.log('  ok  ' + name); } catch (e) { console.error('FAIL  ' + name + '\n' + e.stack); process.exitCode = 1; }
 }
 function client(port, token) {
-  const c = { room: null, tchat: [], pchat: [], plog: null, typing: [], ptyping: [], members: null, invites: [], go: [], errors: [], errs: [], notices: [], ws: new WebSocket(`ws://127.0.0.1:${port}/ws`, sessionSocket(token)) };
+  const c = { room: null, tchat: [], pchat: [], plog: null, typing: [], ptyping: [], members: null, errors: [], errs: [], notices: [], ws: new WebSocket(`ws://127.0.0.1:${port}/ws`, sessionSocket(token)) };
   c.send = (m) => c.ws.send(JSON.stringify(m));
   c.ws.on('open', () => c.send({ t: 'hello' }));
   c.ws.on('message', (raw) => {
@@ -34,8 +34,6 @@ function client(port, token) {
     if (m.t === 'ptyping') c.ptyping.push(m);
     if (m.t === 'typing') c.typing.push(m);
     if (m.t === 'pmembers') c.members = m;
-    if (m.t === 'pinvite') c.invites.push(m.invite);
-    if (m.t === 'pinviteGo') c.go.push(m);
     if (m.t === 'notice') c.notices.push(m.text);
     if (m.t === 'error') { c.errors.push(m.message); c.errs.push(m); }
   });

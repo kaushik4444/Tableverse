@@ -10,7 +10,8 @@ any other non-local host, and they refuse `NODE_ENV=production`. Never copy the 
 
 | Feature | Without `DATABASE_URL` | With local PostgreSQL |
 |---|---|---|
-| Guest play, tables, chat, games | yes (in memory, lost on restart) | yes |
+| Guest play, tables, table chat, games | yes (in memory, lost on restart) | yes |
+| Public chat | yes (in memory, lost on restart) | yes (last 100 messages kept across restarts) |
 | Register, log in, e-mail verification, password reset, sessions and devices | no: answers 503 "Email authentication requires PostgreSQL" | yes |
 | Friends, friend requests, table invitations | no | yes |
 | Own profile, country, history, recent tables, account deletion | no | yes |
