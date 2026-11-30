@@ -421,6 +421,25 @@ button.card { cursor: pointer; }
 .report-menu .mod-btn { text-decoration: none; border: 1px solid rgba(255, 255, 255, .2); border-radius: 999px; padding: 4px 10px; }
 .chat-form { display: flex; gap: 8px; padding: 8px; border-top: 1px solid var(--panel-line); }
 .chat-form input { flex: 1; min-width: 0; font-size: 16px; }
+.chat-form input:disabled { opacity: .6; }
+/* one panel, two channels: tabs in the head, each with its own unread badge */
+.chat-tabs { display: flex; gap: 4px; flex: none; min-width: 0; }
+.chat-tab { position: relative; border: 1px solid transparent; background: transparent; color: var(--muted); font: 700 13px/1 var(--sans); padding: 8px 10px; border-radius: 999px; min-height: 36px; white-space: nowrap; }
+.chat-tab[aria-selected="true"] { background: rgba(255, 255, 255, .12); color: var(--ink); border-color: var(--panel-line); }
+.chat-tab[hidden] { display: none; }
+.chat-tab:focus-visible { outline: 2px solid var(--accent, #ffc94d); outline-offset: 2px; }
+.chat-tab .tb { display: inline-block; margin-left: 6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--danger); color: #2a0600; font: 800 11px/18px var(--sans); text-align: center; vertical-align: middle; }
+.chat-tab .tb[hidden] { display: none; }
+.chat-notice { margin: 8px 8px 0; padding: 6px 10px; font-size: 12px; line-height: 1.4; color: var(--muted); background: rgba(255, 255, 255, .06); border-radius: 8px; }
+.chat-notice[hidden] { display: none; }
+/* a phone (320-520px wide): the panel spans the screen width and sits low, with a shorter list, so the table above it stays visible */
+@media (max-width: 520px) {
+  .chat { left: 8px; right: 8px; width: auto; bottom: calc(env(safe-area-inset-bottom) + 8px); height: min(44vh, 340px); border-radius: 14px; }
+  @supports (height: 100dvh) { .chat { height: min(44dvh, 340px); } }
+  .chat-head { padding: 8px; gap: 6px; }
+  .chat-tab { padding: 6px 8px; font-size: 12px; min-height: 32px; }
+  .chat-watch { font-size: 11px; }
+}
 
 /* spectators */
 .watchers { position: fixed; z-index: 20; left: 10px; top: calc(env(safe-area-inset-top) + 118px); max-width: 60vw; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--panel-line); background: rgba(14, 15, 46, .85); color: var(--ink); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 36px; text-align: center; }
@@ -548,3 +567,6 @@ li .standin { margin-left: 6px; vertical-align: middle; flex: 0 0 auto; font-siz
 .msg.flash .mb { outline: 2px solid var(--accent, #ffc94d); }
 @media (prefers-reduced-motion: no-preference) { .msg .mb { transition: outline-color .3s; } }
 .msg .quote { box-sizing: border-box; max-width: 100%; }
+
+/* Home: the Public chat entry, above the open tables */
+.home-chat-row { display: flex; justify-content: flex-end; margin: 0 0 8px; }
