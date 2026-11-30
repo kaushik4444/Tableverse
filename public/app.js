@@ -2343,10 +2343,22 @@
     if (page === 'profile') { if (guestLockedHere('profiles')) render(); else loadProfile(); } else if (page === 'player') { if (guestLockedHere('profiles')) render(); else loadPlayer(arg); } else if (page === 'friends') { render(); if (!S.isGuest) loadSocial({ quiet: true }); } else render();
   }
 
+  /** The table look the player chose on this device, if it is unlocked at their level (table-skins.js). */
+  function applyTableLook() {
+    const skins = window.TvSkins;
+    if (!skins) return;
+    let saved = null;
+    try { saved = store.get('tv_skin'); } catch { /* storage unavailable: the classic look */ }
+    const skin = skins.effective(saved, S.account ? S.account.level : 1);
+    const root = document.documentElement.style;
+    root.setProperty('--felt-1', skin.felt1);
+    root.setProperty('--felt-2', skin.felt2);
+  }
   /** Overall level (time played) shown beside the avatar. Null when the progress is missing. */
   function setAccount(progress) {
     const a = progress && progress.account;
     S.account = a ? { level: a.level, into: a.into, need: a.need } : null;
+    applyTableLook();
   }
   /**
    * The last level this device showed for this account, kept per device (a convenience, not a record). The first time a
@@ -2397,6 +2409,7 @@
       // a returning socket reconnect keeps the session, so the welcome-back answer is taken from this refresh too
       if (!S.guest) applyWelcome(me, gen, asked);
       if (mine !== levelRequest) return; // a newer profile response won the progress
+      S.today = (me && me.stats && me.stats.today) || null; // the daily play goal (lib/dailyGoal.js)
       const progress = me && me.stats && me.stats.progress;
       const key = (a) => (a ? `${a.level}|${a.into}|${a.need}` : '');
       const before = key(S.account);
@@ -2693,7 +2706,7 @@
     const av = avatar({ name, avatar: S.avatar }, 'tb-av');
     const item = (act, icon, label, extra = '', cls = '') => `<button type="button" role="menuitem" class="menu-item ${cls}" data-act="${act}"><span class="mi-ico" aria-hidden="true">${icon}</span><span class="mi-label">${label}</span>${extra}</button>`;
     const menu = S.menuOpen ? `<div class="menu" role="menu" aria-label="Account">
-        <div class="menu-head">${av}<div class="menu-who"><b>${esc(name)}</b>${S.username ? `<small>@${esc(S.username)}</small>` : ''}</div></div>
+        <div class="menu-head">${av}<div class="menu-who"><b>${esc(name)}</b>${S.username ? `<small>@${esc(S.username)}</small>` : ''}${S.today ? `<small class="goal">${S.today.done ? '🎯 Daily goal done' : `🎯 Today: ${Number(S.today.games)} of ${Number(S.today.goal)} games`}</small>` : ''}</div></div>
         ${item('openProfilePage', '👤', 'Profile and history')}
         ${item('openFriendsPage', '👥', 'Friends')}
         ${item('openSettings', '⚙️', 'Settings')}
@@ -3025,7 +3038,19 @@
   /** Settings: the choices a player makes for this device, and the list of recent tables. Account security and deletion stay on the profile's Account tab. */
   function openSettingsDialog() {
     const appearance = () => `<div class="setting-row"><div><b>Appearance</b><small>Dark, light, or whatever your device uses. Saved on this device.</small></div><span class="row" style="gap:6px" role="group" aria-label="Appearance">${[['dark', 'Dark'], ['light', 'Light'], ['system', 'System']].map(([m, l]) => `<button type="button" class="btn ${themeMode() === m ? '' : 'ghost'} small" aria-pressed="${themeMode() === m}" data-modal-act="setTheme" data-theme="${m}">${l}</button>`).join('')}</span></div>`;
-    const body = () => `${appearance()}
+    const tableLook = () => {
+      const skins = window.TvSkins;
+      if (!skins) return '';
+      const level = S.account ? S.account.level : 1;
+      const chosen = skins.effective(store.get('tv_skin'), level).id;
+      const buttons = skins.SKINS.map((k) => {
+        const open = skins.unlocked(k, level);
+        const label = open ? k.name : `${k.name} (level ${k.level})`;
+        return `<button type="button" class="btn ${chosen === k.id ? '' : 'ghost'} small" aria-pressed="${chosen === k.id}" data-modal-act="setSkin" data-skin="${esc(k.id)}"${open ? '' : ' disabled'}>${esc(label)}</button>`;
+      }).join('');
+      return `<div class="setting-row"><div><b>Table look</b><small>Colours of the table background. Looks unlock as your overall level goes up. Saved on this device.</small></div><span class="row" style="gap:6px;flex-wrap:wrap" role="group" aria-label="Table look">${buttons}</span></div>`;
+    };
+    const body = () => `${appearance()}${tableLook()}
       <div class="setting-row"><div><b>Sound effects</b><small>Card sounds, turn alerts, taps and fanfares. Saved on this device.</small></div><button type="button" class="btn ${CardTable.sound.isMuted() ? 'ghost' : ''} small" data-modal-act="toggleSound" aria-pressed="${!CardTable.sound.isMuted()}">${CardTable.sound.isMuted() ? 'Off' : 'On'}</button></div>
       <div class="setting-row"><div><b>Volume</b><small>How loud the sound effects are. Saved on this device.</small></div><input type="range" min="0" max="100" step="5" value="${CardTable.sound.volume()}" data-volume aria-label="Sound effects volume" style="width:150px"></div>
       <div class="setting-row"><div><b>Recent tables</b><small>${S.recentTables.length ? `${S.recentTables.length} still open, that you sat at or watched.` : 'Tables you sit at or watch show here while they stay open. A table closes when everyone leaves.'} Clearing removes them from this list; a table you sit at again is added back.</small></div><button type="button" class="btn ghost small" data-modal-act="clearRecent" ${S.recentTables.length ? '' : 'disabled'}>Clear</button></div>`;
@@ -3033,7 +3058,7 @@
       o.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-volume]')) CardTable.sound.setVolume(e.target.value); });
       // a redraw replaces the buttons; keep focus on the replacement of the button the player used (keyboard users keep their place)
       const redraw = (used) => {
-        const key = (b) => `${b.dataset.modalAct}:${b.dataset.theme || ''}`;
+        const key = (b) => `${b.dataset.modalAct}:${b.dataset.theme || b.dataset.skin || ''}`;
         const k = used && used.dataset ? key(used) : '';
         // move focus only if the player is still in this dialog (or nowhere): a busy wait can end after they moved elsewhere
         const active = document.activeElement;
@@ -3047,6 +3072,11 @@
         else { const close = o.querySelector('[data-modal-close]'); if (close) close.focus(); } // e.g. Clear disables itself once the list is empty
       };
       modalActions.setTheme = (el) => { chooseTheme(el.dataset.theme); redraw(el); };
+      modalActions.setSkin = (el) => {
+        try { store.set('tv_skin', el.dataset.skin); } catch { /* storage unavailable: the look applies for this visit only */ }
+        applyTableLook();
+        redraw(el);
+      };
       modalActions.toggleSound = (el) => { CardTable.sound.toggle(); redraw(el); };
       modalActions.clearRecent = async (el) => {
         try {
