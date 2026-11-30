@@ -169,6 +169,10 @@
     },
     // Sea Battle: a shot that falls into the water, a hit, and a ship going down
     splash: () => { swish(0, 0.32, { vol: 0.16, f0: 2600, f1: 500, q: 0.8 }); tone(900, 0.12, 0.12, { type: 'sine', vol: 0.06, slide: 0.5 }); },
+    // Bowling: the ball rumbling down the lane, the pins crashing, and a rising run for a strike
+    rumble: () => { noise(0, 0.9, 0.07, 120); tone(62, 0, 0.9, { type: 'sine', vol: 0.12, slide: 1.25 }); },
+    crash: () => { noise(0, 0.4, 0.2, 900); [0, 0.04, 0.09, 0.15].forEach((t, i) => tone(1100 + i * 260, t, 0.05, { type: 'triangle', vol: 0.09 })); tone(110, 0, 0.18, { type: 'sine', vol: 0.18, slide: 0.5 }); },
+    strike: () => { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.12 + i * 0.07, 0.14, { type: 'triangle', vol: 0.12 })); },
     boom: () => { noise(0, 0.28, 0.22, 200); tone(120, 0, 0.3, { type: 'sine', vol: 0.22, slide: 0.4 }); },
     sink: () => { tone(160, 0, 0.9, { type: 'sawtooth', vol: 0.08, slide: 0.25 }); noise(0.15, 0.7, 0.12, 120); },
     // Falling Blocks: a piece locking, junk rows arriving, a row cleared
