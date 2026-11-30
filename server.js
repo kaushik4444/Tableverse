@@ -39,6 +39,7 @@ const { DELETED_NAME } = dbAccount;
 const dbFriends = require('./db/friends');
 const dbModeration = require('./db/moderation');
 const moderation = require('./lib/moderation');
+const publicChatLib = require('./lib/publicChat');
 const chatReactions = require('./lib/chatReactions');
 const { decideAccess, visibilityForNewTable } = require('./lib/roomAccess');
 const { scrubText } = require('./games/scrub');
@@ -444,10 +445,22 @@ function start(opts = {}) {
       for (const m of seats) if (m.id === playerId) oldNames.add(m.name);
       // names their chat messages were sent under (collected before any sender name is overwritten below)
       for (const c of room.chat || []) if (c.id === playerId && typeof c.name === 'string') oldNames.add(c.name);
+      for (const c of room.chat || []) if (c.reply && c.reply.id === playerId && typeof c.reply.name === 'string') oldNames.add(c.reply.name);
     }
-    oldNames.delete(DELETED_NAME);
+    // and the names they used in the public chat, which may differ from any table name and outlive the in-memory player
+    // (a reply quote keeps its own copy of the name, which can outlive the original message once that leaves the history)
+    for (const c of pchat.history()) {
+      if (c.id === playerId && typeof c.name === 'string') oldNames.add(c.name);
+      if (c.reply && c.reply.id === playerId && typeof c.reply.name === 'string') oldNames.add(c.reply.name);
+    }    oldNames.delete(DELETED_NAME);
     // longest first: a shorter name ("Sam") must not be replaced inside a longer one ("Sam Smith") before the longer is matched
     const nameList = [...oldNames].sort((a, b) => b.length - a.length);
+    // a reply quote is a copy of someone's name and words: it is anonymised and scrubbed like the message itself
+    const scrubReply = (c) => {
+      if (!c.reply || c.reply.hidden) return;
+      if (c.reply.id === playerId) c.reply = { ...c.reply, id: null, name: DELETED_NAME };
+      if (typeof c.reply.text === 'string') c.reply = { ...c.reply, text: scrubText(c.reply.text, nameList, DELETED_NAME) };
+    };
     if (p) p.name = DELETED_NAME;
     for (const room of rooms.values()) {
       // chat first, in every room: someone who left a lobby keeps their messages there without a seat
@@ -466,6 +479,13 @@ function start(opts = {}) {
       // the game's own copy: players, every log line, trick records (the plugin owns its state)
       if (room.game && typeof room.game.scrub === 'function') room.game.scrub(nameList, DELETED_NAME);
     }
+    // the public chat keeps its own copies of names, texts and reply quotes
+    for (const c of pchat.history()) {
+      if (c.id === playerId) { c.name = DELETED_NAME; c.avatar = '🧙'; }
+      if (typeof c.text === 'string') c.text = scrubText(c.text, nameList, DELETED_NAME);
+      scrubReply(c);
+    }
+    pLeave(playerId);
     if (!p) return; // nothing else is held in memory for this account
     try { if (p.room) leaveRoom(p); } catch { /* the player is going away either way */ }
     if (p.ws) revokeSocket(p.ws, 4001, 'account deleted');
@@ -1085,6 +1105,39 @@ function start(opts = {}) {
     }
   }
   const sys = (room, text) => pushChat(room, { sys: true, text });
+
+  // ---- public community chat (lib/publicChat.js): in memory, separate from every table's chat. Only players who joined it
+  // (pjoin) receive anything from it, and nothing here reads or writes room.chat.
+  const pchat = publicChatLib.createPublicChat();
+  const pMember = (id) => { const q = players.get(id); return q && q.connected && pchat.has(id) ? q : null; };
+  // Messages and typing are hidden one way (from the person who blocked), as in table chat. The member list hides a blocked pair both ways.
+  const pBlocked = (a, b) => blocksPlayer(a, b.id) || blocksPlayer(b, a.id);
+  /** Sends one public message to every member who has not blocked its author (and the author's own copy). */
+  function pSendMessage(m) {
+    for (const id of pchat.ids()) {
+      const q = pMember(id);
+      if (q && moderation.shouldDeliver(m, effectiveBlocked(q))) send(q.ws, { t: 'pchat', m: moderation.forViewer(m, effectiveBlocked(q)) });
+    }
+  }
+  /** Who is in the public chat, as one member sees it: signed-in players only (guests are never listed), nobody in a block with them. */
+  function pMembersFor(q) {
+    const list = [];
+    for (const id of pchat.ids()) {
+      const o = players.get(id);
+      if (!o || !o.connected || o.id === q.id || roleOf(o) === 'guest' || pBlocked(q, o)) continue;
+      list.push({ id: o.id, name: o.name, avatar: o.avatar, free: !o.room });
+      if (list.length >= 100) break;
+    }
+    return { t: 'pmembers', count: pchat.size(), members: list };
+  }
+  let pMembersTimer = null;
+  const pMembersSoon = () => {
+    if (pMembersTimer) return;
+    pMembersTimer = setTimeout(() => { pMembersTimer = null; for (const id of pchat.ids()) { const q = pMember(id); if (q) send(q.ws, pMembersFor(q)); } }, 400);
+    if (pMembersTimer.unref) pMembersTimer.unref();
+  };
+  const PUBLIC_LIST_ON = new Set(['create', 'join', 'sit', 'leave', 'start', 'rematch', 'block', 'unblock', 'setName']);
+  const pLeave = (id) => { if (pchat.leave(id)) pMembersSoon(); };
   // A block in either direction keeps the pair out of each other's voice: the blocker does not hear the blocked person,
   // and the blocked person cannot reach the blocker through the table's voice chat. Nobody is told about the block.
   const blocksPlayer = (p, id) => { const s = effectiveBlocked(p); return !!s && s.has(id); };
@@ -1097,7 +1150,12 @@ function start(opts = {}) {
   }
   const sendChatLog = (p, room) => { send(p.ws, { t: 'chatlog', messages: chatLogFor(room, p) }); send(p.ws, { t: 'voice', ids: voiceFor(room, p.id) }); };
   /** Re-sends this viewer's chat history after a block or unblock, so the change shows at once. */
-  const resyncChat = (p) => { const room = rooms.get(p.room); if (room) send(p.ws, { t: 'chatlog', messages: chatLogFor(room, p) }); };
+  const resyncChat = (p) => {
+    const room = rooms.get(p.room);
+    if (room) send(p.ws, { t: 'chatlog', messages: chatLogFor(room, p) });
+    // the public history follows the same blocks: blocking hides what is already there, unblocking brings it back
+    if (pchat.has(p.id)) send(p.ws, { t: 'pchatlog', messages: moderation.visibleChat(pchat.history(), effectiveBlocked(p)) });
+  };
   /** Tell everyone at the table who is in voice (and who is muted), leaving out anyone blocked with that viewer. */
   /** Takes everybody out of voice at a table (the owner turned it off, or the site switched audio off) and tells them. */
   function clearVoiceAt(room) {
@@ -1816,6 +1874,42 @@ function start(opts = {}) {
       }
     },
 
+    // ------------------------------------------------ public community chat
+    pjoin(p) {
+      if (!pchat.join(p.id)) return sendError(p, 'The community chat is full right now.');
+      send(p.ws, { t: 'pchatlog', messages: moderation.visibleChat(pchat.history(), effectiveBlocked(p)) });
+      send(p.ws, pMembersFor(p));
+      pMembersSoon();
+    },
+    pleave(p) { pLeave(p.id); },
+    pchat(p, msg) {
+      if (!pchat.has(p.id)) return;
+      if (guestLocked(p, 'public_chat_post')) return;
+      const text = cleanText(msg.text);
+      if (!text) return;
+      const now = Date.now();
+      if (now - (p.lastPublic || 0) < publicChatLib.POST_GAP_MS) return sendError(p, 'Slow down a little');
+      p.lastPublic = now;
+      p.pTypingAt = 0;
+      let reply;
+      if (typeof msg.replyTo === 'string' && msg.replyTo.length <= 64) {
+        const orig = pchat.find(msg.replyTo);
+        const author = orig && players.get(orig.id);
+        if (orig && !blocksPlayer(p, orig.id) && !(author && blocksPlayer(author, p.id))) reply = publicChatLib.quoteOf(orig);
+      }
+      const m = pchat.add({ mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, text, ...(roleOf(p) === 'guest' ? { guest: true } : {}), ...(reply ? { reply } : {}) });
+      pSendMessage(m);
+    },
+    ptyping(p) {
+      if (!pchat.has(p.id) || (roleOf(p) === 'guest' && !guestFeatures.allowed('public_chat_post'))) return;
+      const now = Date.now();
+      if (now - (p.pTypingAt || 0) < publicChatLib.TYPING_GAP_MS) return;
+      p.pTypingAt = now;
+      for (const id of pchat.ids()) {
+        const q = id === p.id ? null : pMember(id);
+        if (q && !blocksPlayer(q, p.id)) send(q.ws, { t: 'ptyping', id: p.id, name: p.name }); // one way, like the messages themselves
+      }
+    },
     // Report a table chat message. The server looks the message up in its own copy of the table's chat.
     // A report about a player (from their card or profile). Needs an account; the reported account is checked on the server.
     async reportPlayer(p, msg) {
@@ -1839,19 +1933,20 @@ function start(opts = {}) {
 
     async report(p, msg) {
       if (guestLocked(p, 'reports')) return;
-      const room = rooms.get(p.room);
-      if (!room) return sendError(p, 'Join a table to report a message.');
+      const room = msg && msg.scope === 'public' ? null : rooms.get(p.room);
+      if (msg && msg.scope === 'public' && !pchat.has(p.id)) return sendError(p, 'Open the community chat to report a message.');
+      if (!room && !(msg && msg.scope === 'public')) return sendError(p, 'Join a table to report a message.');
       const checked = moderation.validateReport(msg);
       if (!checked.ok) return sendError(p, checked.error);
       const now = Date.now();
       if (now - (p.lastReport || 0) < moderation.REPORT_COOLDOWN_MS) return sendError(p, 'Slow down a little');
       p.lastReport = now;
-      const m = room.chat.find((x) => x.mid === checked.messageId);
+      const m = room ? room.chat.find((x) => x.mid === checked.messageId) : pchat.find(checked.messageId);
       if (!m || m.sys) return sendError(p, 'That message is no longer available to report.');
       if (m.id === p.id) return sendError(p, 'You cannot report your own message.');
       try {
         const out = await dbModeration.createChatReport({
-          reporterId: p.id, reportedId: m.id, roomCode: room.code, messageId: checked.messageId,
+          reporterId: p.id, reportedId: m.id, roomCode: room ? room.code : 'PUBLIC', messageId: checked.messageId,
           messageText: m.text, reason: checked.reason, details: checked.details,
         });
         send(p.ws, { t: 'notice', text: out.stored ? 'Thanks. Your report was recorded.' : 'You have already reported this message.' });
@@ -2542,6 +2637,7 @@ function start(opts = {}) {
         other.close(4000, 'replaced');
       }
     }
+    pLeave(p.id); // a new socket starts outside the public chat: it must send pjoin itself, whatever the old one did
     p.ws = ws;
     p.connected = true;
     p.pingMs = null; // measured again on this connection
@@ -2595,6 +2691,7 @@ function start(opts = {}) {
     // A lost connection pauses the play time (it is not a departure: the seat stays)
     const dropped = rooms.get(p.room);
     if (dropped && dropped.status === 'playing') stopPlay(dropped, p.id, Date.now());
+    pLeave(p.id); // a dropped connection leaves the public chat; they join it again when they open it
     presence.set(p.id, { online: false, lastSeen: new Date(p.lastSeen).toISOString() });
     dbAccount.updatePresence(p.id).catch(() => {});
     publishPresence(p.id);
@@ -2770,6 +2867,7 @@ function start(opts = {}) {
         try {
           const before = p.room;
           await handlers[msg.t](p, msg);
+          if (PUBLIC_LIST_ON.has(msg.t) && pchat.size()) pMembersSoon(); // the public member list shows who is free and hides blocked pairs
           if (PRESENCE_ON.has(msg.t)) {
             schedulePresence(p.id);
             const at = rooms.get(p.room);
