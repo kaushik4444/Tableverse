@@ -232,7 +232,7 @@ Voice stays off on the live site (`VOICE_ENABLED` unset). Test the relay on a se
 | `VOICE_RELAY_ONLY` | `true`: audio must go through the relay or not at all |
 | `METERED_APP_NAME` | the app name only (the `<app>` in `<app>.metered.live`) |
 | `METERED_SECRET_KEY` | the Secret Key from the Metered dashboard (preferred: short-lived logins) |
-| `METERED_API_KEY` | optional fallback, used only when `METERED_SECRET_KEY` is unset. Its logins are long-lived (they stay valid until deleted in the Metered dashboard), so rotate them there too |
+| `METERED_API_KEY` | optional fallback: tried automatically if the secret-key request fails or returns an unusable answer. Its logins are long-lived (they stay valid until deleted in the Metered dashboard), so rotate them there too |
 | `TURN_URLS` | JSON array from the Metered dashboard, e.g. `["turn:HOST:80","turn:HOST:80?transport=tcp","turn:HOST:443","turns:HOST:443?transport=tcp"]` |
 | `ICE_SERVERS`, `TURN_SHARED_SECRET` | unset |
 | `TURN_USERNAME`, `TURN_CREDENTIAL` | unset (ignored: a static login is never sent; remove them and rotate the old pair at Metered) |
