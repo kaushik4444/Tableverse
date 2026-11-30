@@ -1139,7 +1139,12 @@ function start(opts = {}) {
   }
   const sendChatLog = (p, room) => { send(p.ws, { t: 'chatlog', messages: moderation.visibleChat(room.chat, effectiveBlocked(p)) }); send(p.ws, { t: 'voice', ids: voiceFor(room, p.id) }); };
   /** Re-sends this viewer's chat history after a block or unblock, so the change shows at once. */
-  const resyncChat = (p) => { const room = rooms.get(p.room); if (room) send(p.ws, { t: 'chatlog', messages: moderation.visibleChat(room.chat, effectiveBlocked(p)) }); };
+  const resyncChat = (p) => {
+    const room = rooms.get(p.room);
+    if (room) send(p.ws, { t: 'chatlog', messages: moderation.visibleChat(room.chat, effectiveBlocked(p)) });
+    // the public history follows the same blocks: blocking hides what is already there, unblocking brings it back
+    if (pchat.has(p.id)) send(p.ws, { t: 'pchatlog', messages: moderation.visibleChat(pchat.history(), effectiveBlocked(p)) });
+  };
   /** Tell everyone at the table who is in voice (and who is muted), leaving out anyone blocked with that viewer. */
   /** Takes everybody out of voice at a table (the owner turned it off, or the site switched audio off) and tells them. */
   function clearVoiceAt(room) {
@@ -2603,6 +2608,7 @@ function start(opts = {}) {
         other.close(4000, 'replaced');
       }
     }
+    pLeave(p.id); // a new socket starts outside the public chat: it must send pjoin itself, whatever the old one did
     p.ws = ws;
     p.connected = true;
     p.pingMs = null; // measured again on this connection

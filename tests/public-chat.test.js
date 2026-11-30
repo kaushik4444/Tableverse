@@ -187,6 +187,28 @@ test('the channel has a member cap, and a member already in is never refused', (
       assert.equal(bea.pchat.length, n);
     });
 
+    await test('a replacement connection does not inherit public chat membership until it joins itself', async () => {
+      const u = await registerAndVerify(srv.port, { email: 'swap@test.local', displayName: 'Swap', password: 'TestPass123!', memoryAccount: true });
+      const one = client(srv.port, u.token);
+      await until(() => one.id, 'first socket');
+      await join(one);
+      const two = client(srv.port, u.token);
+      await until(() => two.id, 'second socket');
+      await until(() => one.ws.readyState === WebSocket.CLOSED, 'the first socket is replaced');
+      await sleep(2100);
+      ann.send({ t: 'pchat', text: 'after the swap' });
+      await until(() => host.pchat.some((m) => m.text === 'after the swap'), 'members get it');
+      await sleep(250);
+      assert.equal(two.pchat.some((m) => m.text === 'after the swap'), false, 'the new socket has not joined');
+      two.send({ t: 'pchat', text: 'sneaky from the new socket' });
+      await sleep(250);
+      assert.equal(host.pchat.some((m) => m.text === 'sneaky from the new socket'), false, 'and cannot post');
+      await join(two);
+      await sleep(2100);
+      two.send({ t: 'pchat', text: 'now joined' });
+      await until(() => host.pchat.some((m) => m.text === 'now joined'), 'after its own pjoin it can post');
+    });
+
     await test('the member list follows table changes: someone who sits down stops being free, and is free again when they leave', async () => {
       const freeOf = (viewer, id) => { const m = viewer.members && viewer.members.members.find((x) => x.id === id); return m && m.free; };
       await join(bea);
