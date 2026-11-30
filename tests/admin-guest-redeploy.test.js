@@ -41,7 +41,7 @@ function fakeDeploy(answer = { ok: true }) {
     await test('an admin sees every switch, all locked by default', async () => {
       const r = await admin.b.get('/api/admin/guest-features');
       assert.equal(r.status, 200);
-      assert.deepEqual(r.json.features.map((f) => f.key), ['private_tables', 'rejoin', 'profiles', 'blocking', 'reports']);
+      assert.deepEqual(r.json.features.map((f) => f.key), ['private_tables', 'rejoin', 'profiles', 'blocking', 'reports', 'public_chat_post']);
       assert.ok(r.json.features.every((f) => f.enabled === false && f.updatedAt === null));
     });
     await test('an admin can open a switch; it takes effect at once and is read back', async () => {
