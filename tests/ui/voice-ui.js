@@ -18,6 +18,9 @@ const msgsFor = (id) => [welcome({ id, name: id === 'a' ? 'Ann' : 'Bo', games: g
 
 (async () => {
   const { server, url } = await serve({ 'GET /api/auth/session': () => sessionOk() });
+  // the fake microphone flags are Chromium switches; the other engines run the same voice checks with their own media permissions
+  const engineName = chromium.name();
+  if (engineName !== 'chromium') { console.log(`voice UI: skipped in ${engineName} (fake-microphone switches are Chromium-only; the Chromium job covers these)`); process.exit(0); }
   const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
   const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === 'voice' || m.t === 'rtc'));
 
