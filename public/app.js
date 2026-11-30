@@ -2073,7 +2073,7 @@
     const playing = c.status === 'playing';
     const state = playing ? 'In play' : 'Waiting for players';
     const action = playing ? 'Watch' : 'Join / Spectate';
-    return `<div class="table-card" role="group" aria-label="Shared table"><div class="tc-head"><span class="public-game-icon">${gameMark(g)}</span><div><b>${esc(g.name)}</b><span class="tc-meta">${state} · ${c.players}/${c.seats} players${c.spectators ? ` · 👁 ${c.spectators}` : ''}</span></div></div><button type="button" class="btn small" data-act="joinSharedTable" data-code="${esc(c.code)}" data-status="${esc(c.status)}">${action}</button></div>`;
+    return `<div class="table-card" role="group" aria-label="Shared table"><div class="tc-head"><span class="public-game-icon">${gameMark(g)}</span><div><b>${esc(g.name)}</b><span class="tc-meta">${state} · ${Number(c.players) || 0}/${Number(c.seats) || 0} players${Number(c.spectators) ? ` · 👁 ${Number(c.spectators)}` : ''}</span></div></div><button type="button" class="btn small" data-act="joinSharedTable" data-code="${esc(c.code)}" data-status="${esc(c.status)}">${action}</button></div>`;
   }
   function msgHTML(m) {
     if (!m.sys && muted.has(m.id) && m.id !== S.id) return '';

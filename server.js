@@ -426,7 +426,17 @@ function start(opts = {}) {
   const renderDeploy = createRenderDeploy({ env }); // owner-only redeploy (admin console, Logs tab)
   const renderLogs = createRenderLogs({ env }); // Stage 20.8: Render's history for the owner (off until the RENDER_ settings exist)
   // the account no longer exists (deleted by its owner, or by the admin-console owner): leave the table, close the socket, forget the player
+  // The stored public chat copy of a deleted account: a few tries, then logged. The in-memory copy is already scrubbed.
+  async function scrubStoredPublicChat(playerId) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try { await dbPublicChat.scrubStored(playerId, pchat.history(), publicChatLib.KEEP); return; } catch (e) {
+        if (attempt === 3) { console.error('[public chat] could not scrub the stored chat after 3 tries (the database copy keeps the old name): ' + e.message); return; }
+        await new Promise((r) => setTimeout(r, attempt * 500));
+      }
+    }
+  }
   const handleAccountDeleted = ({ playerId }) => {
+    let storedChatScrub = Promise.resolve(); // set below; returned so the deletion route can wait for the database copy
     // drop this account's pseudonymous activity: pending in memory first (so no later write recreates it), then the stored rows
     if (dbAdmin) analytics.forget(playerId, () => dbAdmin.forgetActor(playerId)).catch(() => {}); // best effort
     // Finished games keep each seat's XP rows in memory until the server restarts: anonymise them as the record is.
@@ -490,9 +500,9 @@ function start(opts = {}) {
       scrubReply(c);
     }
     // the stored copy is scrubbed the same way, and older stored rows are trimmed away (see db/publicChat.js)
-    if (dbPool.hasDatabase()) dbPublicChat.scrubStored(playerId, pchat.history(), publicChatLib.KEEP).catch((e) => console.error('[public chat] could not scrub the stored chat: ' + e.message));
+    if (dbPool.hasDatabase()) storedChatScrub = scrubStoredPublicChat(playerId);
     pLeave(playerId);
-    if (!p) return; // nothing else is held in memory for this account
+    if (!p) return storedChatScrub; // nothing else is held in memory for this account
     try { if (p.room) leaveRoom(p); } catch { /* the player is going away either way */ }
     if (p.ws) revokeSocket(p.ws, 4001, 'account deleted');
     // another device that signed in separately has its own socket (and its own player object): close those too
@@ -501,6 +511,7 @@ function start(opts = {}) {
     for (const [tok, q] of tokens) if (q.id === playerId) tokens.delete(tok);
     clearTimeout(p.dropTimer);
     players.delete(playerId);
+    return storedChatScrub;
   };
   const authRoutes = createAuthRoutes({
     env,
@@ -1980,6 +1991,7 @@ function start(opts = {}) {
       const m = room ? room.chat.find((x) => x.mid === checked.messageId) : pchat.find(checked.messageId);
       if (!m || m.sys) return sendError(p, 'That message is no longer available to report.');
       if (m.id === p.id) return sendError(p, 'You cannot report your own message.');
+      if (!room && m.guest) return sendError(p, 'Messages from guests cannot be reported yet.');
       try {
         const out = await dbModeration.createChatReport({
           reporterId: p.id, reportedId: m.id, roomCode: room ? room.code : 'PUBLIC', messageId: checked.messageId,
@@ -3084,12 +3096,13 @@ function start(opts = {}) {
           const gToken = guestFeatures.begin();
           const sToken = siteSwitches.begin();
           const cToken = communityLinks.begin();
-          const linkRead = dbAdmin.getCommunityLink ? dbAdmin.getCommunityLink().then((v) => { if (!flagsStopped) communityLinks.apply(v, cToken); }) : Promise.resolve();
+          // Link reads are not part of the switch read: a failed read leaves that link hidden (fail closed) and never blocks games.
+          const linkRead = dbAdmin.getCommunityLink ? dbAdmin.getCommunityLink().then((v) => { if (!flagsStopped) communityLinks.apply(v, cToken); }).catch((e) => (opts.log || console).error('[links] the WhatsApp Community link could not be read (hidden until it can): ' + e.message)) : Promise.resolve();
           const igToken = instagramLinks.begin();
-          const igRead = dbAdmin.getInstagramLink ? dbAdmin.getInstagramLink().then((v) => { if (!flagsStopped) instagramLinks.apply(v, igToken); }) : Promise.resolve();
+          const igRead = dbAdmin.getInstagramLink ? dbAdmin.getInstagramLink().then((v) => { if (!flagsStopped) instagramLinks.apply(v, igToken); }).catch((e) => (opts.log || console).error('[links] the Instagram link could not be read (hidden until it can): ' + e.message)) : Promise.resolve();
           const siteRead = dbAdmin.listSiteSwitches ? dbAdmin.listSiteSwitches().then((rows) => { if (!flagsStopped) siteSwitches.apply(rows, sToken); }) : Promise.resolve();
           const guestRead = dbAdmin.listGuestFeatures ? dbAdmin.listGuestFeatures().then((rows) => { if (!flagsStopped) guestFeatures.apply(rows, gToken); }) : Promise.resolve();
-          return Promise.all([dbAdmin.listGameFlags().then((rows) => { if (!flagsStopped) gameFlags.apply(rows, token); }), guestRead, siteRead, linkRead, igRead])
+          return Promise.all([dbAdmin.listGameFlags().then((rows) => { if (!flagsStopped) gameFlags.apply(rows, token); }), guestRead, siteRead])
             .then(() => true, (e) => {
               (opts.log || console).error('[games] switches not loaded (games stay unavailable until they are): ' + e.message);
               return false;
