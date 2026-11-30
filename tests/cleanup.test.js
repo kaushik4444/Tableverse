@@ -66,6 +66,8 @@ test('a missing table, another schema, a trigger, a new foreign key, a view, a s
   refused(() => c.checkSchema(f), /unexpected view\(s\): user_view/);
   f = healthy(); f.sequences = ['custom_seq'];
   refused(() => c.checkSchema(f), /unexpected sequence\(s\): custom_seq/);
+  f = healthy(); f.sequences = ['public_chat_messages_seq_seq'];
+  assert.doesNotThrow(() => c.checkSchema(f));
   f = healthy(); f.functions = ['custom_func'];
   refused(() => c.checkSchema(f), /unexpected function\(s\): custom_func/);
 });

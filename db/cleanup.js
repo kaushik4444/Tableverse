@@ -63,6 +63,8 @@ const PRESERVE = [
   { table: 'site_switches', stores: 'Owner switches: site-wide features such as Audio / Voice (configuration, not player data)' },
   { table: 'site_settings', stores: 'Owner settings: site-wide text such as the WhatsApp Community link (configuration, not player data)' },
 ];
+/** Sequences the migrations create on purpose (a BIGSERIAL key). Any other sequence is refused. */
+const EXPECTED_SEQUENCES = ['public_chat_messages_seq_seq'];
 const CLEAN_TABLES = PLAN.map((p) => p.table);
 const KNOWN_TABLES = [...CLEAN_TABLES, ...PRESERVE.map((p) => p.table)].sort();
 
@@ -227,7 +229,9 @@ function checkSchema(found, { migrationFiles = repoMigrations(), order = CLEAN_T
     if (PRESERVE.some((p) => p.table === fk.child) && CLEAN_TABLES.includes(fk.parent)) problems.push(`the preserved table "${fk.child}" references "${fk.parent}", which would be emptied`);
   }
   if (found.views && found.views.length) problems.push(`unexpected view(s): ${found.views.join(', ')}`);
-  if (found.sequences && found.sequences.length) problems.push(`unexpected sequence(s): ${found.sequences.join(', ')}`);
+  // The sequence behind a BIGSERIAL column (migration 044) is part of the schema the code expects; nothing else may exist.
+  const unexpectedSequences = (found.sequences || []).filter((name) => !EXPECTED_SEQUENCES.includes(name));
+  if (unexpectedSequences.length) problems.push(`unexpected sequence(s): ${unexpectedSequences.join(', ')}`);
   if (found.functions && found.functions.length) {
     const customFns = found.functions.filter((fn) => !['gen_random_uuid', 'uuid_generate_v4'].includes(fn));
     if (customFns.length) problems.push(`unexpected function(s): ${customFns.join(', ')}`);
