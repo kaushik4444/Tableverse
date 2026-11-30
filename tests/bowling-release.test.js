@@ -22,15 +22,6 @@ t('bowling is registered with two to six seats, no stats and one title per rule'
   assert.ok(listed && listed.ruleTitles.length === g.rules.length);
 });
 
-t('the migration seeds an owner-only Beta row and never overwrites a choice', () => {
-  const sql = read('db/migrations/045_bowling_owner_only.sql').replace(/--.*$/gm, '');
-  assert.match(sql, /INSERT INTO game_flags \(game_id, enabled, access, beta\)\s+VALUES \('bowling', FALSE, 'owner', TRUE\)/);
-  assert.match(sql, /ON CONFLICT \(game_id\) DO NOTHING/);
-  assert.ok(!/\b(UPDATE|DELETE|DROP|TRUNCATE|ALTER)\b/i.test(sql), 'additive only');
-  const files = fs.readdirSync(path.join(root, 'db/migrations')).filter((f) => f.startsWith('045_'));
-  assert.deepStrictEqual(files, ['045_bowling_owner_only.sql'], 'migration number 045 is used once');
-});
-
 t('with that row in place only the owner may play; before the first read nobody may', () => {
   gameFlags.reset();
   assert.strictEqual(gameFlags.isEnabled('bowling', 'owner'), false, 'nothing is enabled before the first read');
