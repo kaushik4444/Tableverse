@@ -3763,6 +3763,18 @@
     return `<section class="end-xp" aria-label="${game} ratings for this game">${note}${statusLine}${table}</section>`;
   }
 
+  const CONFETTI_COLORS = ['#ffd76e', '#ff7a7a', '#7ad7ff', '#9dffb0', '#c9a7ff', '#ffffff'];
+  /** A short burst of falling pieces for the winner (CSS only; off for reduced motion). Spread by index, so it looks the same each time. */
+  function confettiHTML(count = 36) {
+    const pieces = Array.from({ length: count }, (_, i) => {
+      const x = (i * 37) % 100;
+      const d = ((i * 53) % 90) / 100;
+      const dx = ((i * 29) % 60) - 30;
+      const r = ((i * 97) % 720) - 360;
+      return `<i style="--x:${x}%;--d:${d.toFixed(2)}s;--dx:${dx}px;--r:${r}deg;--c:${CONFETTI_COLORS[i % CONFETTI_COLORS.length]}"></i>`;
+    }).join('');
+    return `<div class="confetti" aria-hidden="true">${pieces}</div>`;
+  }
   function endFlow(focusedResultAction, resultVisible) {
     const r = S.room;
     if (!r || r.status !== 'finished') { $app.classList.remove('endhold'); return; }
@@ -3783,7 +3795,11 @@
       const w = (r.outcome && r.outcome.winners) || [];
       const names = w.map((x) => (x.id === S.id ? 'You' : x.name));
       const text = !names.length ? 'Game over' : names.length === 1 ? (w[0].id === S.id ? 'You won! 🎉' : `${esc(names[0])} won!`) : `${esc(names.join(' & '))} won!`;
-      $app.insertAdjacentHTML('beforeend', `<div class="end-pop" role="status" aria-live="polite"><div class="end-pop-card"><div class="end-pop-ico" aria-hidden="true">🏆</div><b>${text}</b></div></div>`);
+      // a burst of confetti for a winner, once per game (a later redraw of the same pop-up does not replay it)
+      const won = w.some((x) => x.id === S.id);
+      const burst = won && !f.celebrated ? confettiHTML() : '';
+      if (won) f.celebrated = true;
+      $app.insertAdjacentHTML('beforeend', `<div class="end-pop" role="status" aria-live="polite">${burst}<div class="end-pop-card"><div class="end-pop-ico" aria-hidden="true">🏆</div><b>${text}</b></div></div>`);
     }
     if (stage === 'result') {
       const spectator = isSpectator();
