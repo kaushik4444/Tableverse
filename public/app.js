@@ -186,8 +186,8 @@
     announceStatus,
     chat: {
       button: () => `<button class="btn ghost small chat-btn" data-act="chat" aria-label="Open chat">💬<span class="cb" ${S.unread + S.punread ? '' : 'hidden'}>${S.unread + S.punread}</span></button>`,
-      /** The entry point on Home: opens the panel on Public chat. */
-      publicButton: () => `<button class="btn ghost small chat-btn" data-act="chat" data-tab="public" aria-label="Open public chat">🌍 Public chat<span class="cb" ${S.punread ? '' : 'hidden'}>${S.punread}</span></button>`,
+      /** The public chat button in the top bar: opens the panel on Public chat. Its badge counts public messages only. */
+      publicButton: () => `<button type="button" class="btn ghost small tb-chat chat-btn" data-act="chat" data-tab="public" aria-label="Public chat${S.punread ? `, ${S.punread} unread` : ''}" title="Public chat"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18"/></svg><span class="cb" ${S.punread ? '' : 'hidden'}>${S.punread}</span></button>`,
     },
     // Shared toolbar seed: sound, chat, reactions, game-specific controls, then leave.
     toolbarSeed: (midHTML, leaveKey, cls) => `<div class="${cls || 'row'}" data-table-tools${cls ? '' : ' style="gap:6px"'}>${window.CardTable.sound.button()}${window.CardTable.chat.button()}<button class="btn ghost small" data-act="emotes" aria-label="Send a reaction">😀</button>${midHTML}<button class="btn ghost small" data-act="leave" aria-label="Leave table">✕</button></div>`,
@@ -2178,9 +2178,13 @@
   }
   function updateBadges() {
     const total = S.unread + S.punread;
-    document.querySelectorAll('[data-act="chat"] .cb').forEach((el) => {
+    document.querySelectorAll('[data-act="chat"]:not(.tb-chat) .cb').forEach((el) => {
       el.textContent = total;
       el.hidden = !total;
+    });
+    document.querySelectorAll('.tb-chat .cb').forEach((el) => {
+      el.textContent = S.punread;
+      el.hidden = !S.punread;
     });
   }
   /** Marks the open channel as read. */
@@ -2812,7 +2816,7 @@
     };
     const btab = (act, label, on) => `<button type="button" class="tb-tab bn-tab" data-act="${act}"${on ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[act]}</svg><span>${label}</span></button>`;
     const bottom = `<nav class="tb-tabs bn" aria-label="Sections"><span class="tb-pill" aria-hidden="true"></span>${btab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile')}${btab('goGames', 'Games', false)}${btab('openFriendsPage', 'Friends', S.page === 'friends')}${btab('openProfilePage', 'Profile', S.page === 'profile')}</nav>`;
-    return `<nav class="topbar" aria-label="Main">${brand}${tabs}<div class="tb-right">${bellHTML()}<div class="menu-wrap"><button type="button" class="tb-avatar-btn" data-act="toggleMenu" aria-haspopup="menu" aria-expanded="${S.menuOpen}" aria-label="Account menu for ${esc(name)}${S.account ? `, level ${Number(S.account.level)}` : ''}">${av}${S.account ? `<span class="tb-level" title="Your overall level">Lv ${Number(S.account.level)}</span>` : ''}${hasNewNews() ? '<span class="tb-dot" aria-hidden="true"></span>' : ''}<span class="tb-caret" aria-hidden="true">▾</span></button>${menu}</div></div></nav>${bottom}`;
+    return `<nav class="topbar" aria-label="Main">${brand}${tabs}<div class="tb-right">${CardTable.chat.publicButton()}${bellHTML()}<div class="menu-wrap"><button type="button" class="tb-avatar-btn" data-act="toggleMenu" aria-haspopup="menu" aria-expanded="${S.menuOpen}" aria-label="Account menu for ${esc(name)}${S.account ? `, level ${Number(S.account.level)}` : ''}">${av}${S.account ? `<span class="tb-level" title="Your overall level">Lv ${Number(S.account.level)}</span>` : ''}${hasNewNews() ? '<span class="tb-dot" aria-hidden="true"></span>' : ''}<span class="tb-caret" aria-hidden="true">▾</span></button>${menu}</div></div></nav>${bottom}`;
   }
 
   /**
@@ -3375,7 +3379,6 @@
       ${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}
       ${welcomeHTML()}
       ${friendsStripHTML()}
-      <div class="home-chat-row">${CardTable.chat.publicButton()}</div>
       <div class="home-split">
         ${publicTablesHTML()}
         <section class="home-section" id="games">

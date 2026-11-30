@@ -570,3 +570,7 @@ li .standin { margin-left: 6px; vertical-align: middle; flex: 0 0 auto; font-siz
 
 /* Home: the Public chat entry, above the open tables */
 .home-chat-row { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+
+/* Public chat: an icon button in the top bar. Its badge is the public unread count. */
+.tb-chat { position: relative; display: inline-grid; place-items: center; min-width: 40px; height: 36px; padding: 0 8px; }
+.tb-chat svg { display: block; }

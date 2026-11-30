@@ -40,8 +40,9 @@ const tableMsg = (over = {}) => ({ mid: crypto.randomUUID(), id: 'p1', name: 'Bo
   await test('Home shows Public chat only: the panel opens on the Public tab, the Table tab is hidden, and the channel is joined', async () => {
     const { page, ctx } = await home();
     await page.goto(url + '/');
-    await page.waitForSelector('[data-act="chat"][data-tab="public"]');
-    await page.click('[data-act="chat"][data-tab="public"]');
+    await page.waitForSelector('.topbar [data-act="chat"][data-tab="public"]');
+    assert.equal(await page.locator('.home-chat-row').count(), 0, 'no button in the Home body');
+    await page.click('.topbar [data-act="chat"][data-tab="public"]');
     await page.waitForSelector('#chat-list .msg');
     assert.equal(await page.locator('#chat-tab-public').getAttribute('aria-selected'), 'true');
     assert.equal(await page.locator('#chat-tab-table').isHidden(), true, 'no table chat from Home');
