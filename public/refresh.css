@@ -41,8 +41,8 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: -.01em
 .btn.ghost { background: rgba(255, 246, 222, .04); border: 1px solid rgba(255, 240, 205, .2); box-shadow: none; color: var(--ink); }
 .btn.ghost:hover { background: rgba(255, 246, 222, .1); border-color: rgba(255, 240, 205, .34); box-shadow: none; }
 .btn.ghost:active { transform: translateY(1px); }
-input[type=text], input[type=email], input[type=password] { background: rgba(6, 16, 10, .55); border-radius: 11px; }
-input[type=text]:focus, input[type=email]:focus, input[type=password]:focus { box-shadow: 0 0 0 3px rgba(230, 171, 74, .22); }
+input[type=text], input[type=email], input[type=password], input[type=search] { background: rgba(6, 16, 10, .55); border-radius: 11px; }
+input[type=text]:focus, input[type=email]:focus, input[type=password]:focus, input[type=search]:focus { box-shadow: 0 0 0 3px rgba(230, 171, 74, .22); }
 
 /* ---------- top bar */
 .topbar { background: rgba(8, 21, 14, .78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255, 240, 205, .07); }
