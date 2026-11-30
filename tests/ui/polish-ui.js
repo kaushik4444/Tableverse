@@ -82,6 +82,9 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
 
   await test('tapping a game card starts the tap highlight from the touch point', async () => {
     const { page, ctx } = await open();
+    // the search filters sit above the grid, so the first card can start below the fold: bring it into view (the bottom bar covers the rest)
+    await page.evaluate(() => document.querySelector('.game-card').scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(150);
     const box = await (await page.$('.game-card')).boundingBox();
     await page.mouse.move(box.x + 30, box.y + 30);
     await page.mouse.down();

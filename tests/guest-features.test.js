@@ -15,7 +15,7 @@ test('every switch is locked before the first complete read (fail closed)', () =
 });
 
 test('the switchable list has the agreed areas and nothing else', () => {
-  assert.deepEqual(gf.FEATURES.map((f) => f.key), ['private_tables', 'rejoin', 'profiles', 'blocking', 'reports']);
+  assert.deepEqual(gf.FEATURES.map((f) => f.key), ['private_tables', 'rejoin', 'profiles', 'blocking', 'reports', 'public_chat_post']);
 });
 
 test('applying rows opens exactly the features marked enabled', () => {

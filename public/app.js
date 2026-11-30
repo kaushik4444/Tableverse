@@ -30,6 +30,8 @@
     username: store.get('ct_username') || '',
     games: [],
     communityLink: '', // the WhatsApp Community link (admin console); '' hides it
+    gameQuery: '', // the Home search text
+    gameSeats: 'all', // the Home player-count filter: all, 2, 34 or 5
     gamesLoaded: false, // the game list has arrived at least once (an empty list is then an answer, not a loading state)
     gamesFailed: false, // the guest request for the list failed and nothing has arrived since
     room: null,
@@ -43,6 +45,12 @@
     named: !!store.get('ct_name'),
     chat: [],
     chatOpen: false,
+    chatTab: 'table', // the open channel: 'table' or 'public' (see openChat)
+    pchat: [], // public chat history (the server's pchatlog / pchat frames)
+    punread: 0,
+    pReplyTo: null,
+    pOnline: 0, // public chat members (pmembers.count)
+    wantPublic: false, // joined the public chat; the welcome sends pjoin again after a reconnect
     reportMenuFor: null, // message id whose report reason menu is open; kept in state so redraws keep it
     unread: 0,
     skew: 0, // server clock minus this device's clock, for the turn countdown
@@ -181,7 +189,9 @@
     register: (id, p) => { plugins[id] = p; },
     announceStatus,
     chat: {
-      button: () => `<button class="btn ghost small chat-btn" data-act="chat" aria-label="Open chat">💬<span class="cb" ${S.unread ? '' : 'hidden'}>${S.unread}</span></button>`,
+      button: () => `<button class="btn ghost small chat-btn" data-act="chat" aria-label="Open chat">💬<span class="cb" ${S.unread + S.punread ? '' : 'hidden'}>${S.unread + S.punread}</span></button>`,
+      /** The public chat button in the top bar: opens the panel on Public chat. Its badge counts public messages only. */
+      publicButton: () => `<button type="button" class="btn ghost small tb-chat chat-btn" data-act="chat" data-tab="public" aria-label="Public chat${S.punread ? `, ${S.punread} unread` : ''}" title="Public chat"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18"/></svg><span class="cb" ${S.punread ? '' : 'hidden'}>${S.punread}</span></button>`,
     },
     // Shared toolbar seed: sound, chat, reactions, game-specific controls, then leave.
     toolbarSeed: (midHTML, leaveKey, cls) => `<div class="${cls || 'row'}" data-table-tools${cls ? '' : ' style="gap:6px"'}>${window.CardTable.sound.button()}${window.CardTable.chat.button()}<button class="btn ghost small" data-act="emotes" aria-label="Send a reaction">😀</button>${midHTML}<button class="btn ghost small" data-act="leave" aria-label="Leave table">✕</button></div>`,
@@ -628,6 +638,7 @@
     blocking: 'Create a free account to block players.',
     reports: 'Create a free account to report players or messages.',
     trial: 'You have used your free plays of this game. Create a free account to keep playing.',
+    public_chat_post: 'Create a free account to post in the public chat.',
   };
   /** The WhatsApp Community link, or '' when it is unset or not an allowed WhatsApp link (the server checks the same rule). */
   const communityHref = (u) => (typeof u === 'string' && /^https:\/\/(?:chat\.whatsapp\.com\/[A-Za-z0-9_-]{4,64}|wa\.me\/[A-Za-z0-9_-]{1,100}(?:\/[A-Za-z0-9_-]{1,100})?)\/?$/.test(u) ? u : '');
@@ -1482,6 +1493,7 @@
         S.isGuest = S.role === 'guest'; // the server's role decides guest reminders and the upgrade path, not an earlier sign-in
         S.guestLocked = Array.isArray(m.guestLocked) ? m.guestLocked : []; // areas the owner has locked for guests
         S.communityLink = typeof m.communityLink === 'string' ? m.communityLink : ''; // the WhatsApp Community link; '' hides it
+        if (S.wantPublic) send({ t: 'pjoin' }); // the server forgets public chat membership when the socket changes
         if (S.page === 'player' && S.player && S.player.data) resyncPlayerBlock(); // the server's state after a drop, not the optimistic one
         applyLegal(m); // the server decides each link (see server.js legalFlags)
         S.token = '';
@@ -1592,6 +1604,20 @@
         S.unread = 0;
         drawChat();
         updateBadges();
+        break;
+      case 'pchatlog':
+        S.pchat = m.messages || [];
+        if (S.chatOpen && S.chatTab === 'public') { drawChat(); drawTabs(); }
+        break;
+      case 'pchat':
+        onPublic(m.m);
+        break;
+      case 'ptyping':
+        onTyping(m, ptypers);
+        break;
+      case 'pmembers':
+        S.pOnline = m.count || 0;
+        if (S.chatOpen && S.chatTab === 'public') $chat.querySelector('.chat-watch').textContent = publicCountText();
         break;
       case 'notice':
         toast(m.text);
@@ -2008,7 +2034,8 @@
   $chat.id = 'chat';
   $chat.className = 'chat';
   $chat.hidden = true;
-  $chat.innerHTML = `<div class="chat-head"><b>Table chat</b><span class="chat-watch"></span><button type="button" class="chat-x" data-chat="close" aria-label="Close chat">✕</button></div>
+  $chat.innerHTML = `<div class="chat-head"><div class="chat-tabs" role="tablist" aria-label="Chat channels"><button type="button" role="tab" class="chat-tab" id="chat-tab-public" data-chat-tab="public" aria-selected="false" aria-controls="chat-list">Public chat<span class="tb" hidden></span></button><button type="button" role="tab" class="chat-tab" id="chat-tab-table" data-chat-tab="table" aria-selected="false" aria-controls="chat-list" hidden>Table chat<span class="tb" hidden></span></button></div><span class="chat-watch"></span><button type="button" class="chat-x" data-chat="close" aria-label="Close chat">✕</button></div>
+    <div class="chat-notice" id="chat-notice" hidden></div>
     <div class="chat-list" id="chat-list" aria-live="polite"></div>
     <div class="chat-typing" id="chat-typing" aria-live="polite"></div>
     <div class="chat-replying" id="chat-replying" hidden><span class="rq"></span><button type="button" class="chat-x" data-mod="reply-cancel" aria-label="Cancel reply">✕</button></div>
@@ -2063,6 +2090,15 @@
   let chatRows = [];
   // set by openChat: the next draw shows the newest messages, whatever the list held while the panel was hidden
   let chatFresh = false;
+  // One panel, two channels. Table chat (S.chat) belongs to the table you are seated at or watching and exists only while
+  // you are there. Public chat (S.pchat) is the community channel the server runs. Each keeps its own history, unread
+  // count, reply and typing line; the panel shows whichever tab is open.
+  const isPublicTab = () => S.chatTab === 'public';
+  const replyKey = () => (isPublicTab() ? 'pReplyTo' : 'replyTo');
+  const msgsNow = () => (isPublicTab() ? S.pchat : S.chat);
+  /** The channel to show: table chat only while there is a table; public chat otherwise. */
+  const pickTab = (tab) => (tab === 'public' || !S.room ? 'public' : 'table');
+  const publicCountText = () => `${S.pOnline || 0} online`;
   function drawChat() {
     const list = document.getElementById('chat-list');
     if (!list) return;
@@ -2085,8 +2121,9 @@
         }
       }
     }
-    const rows = S.chat.map((m) => ({ m, html: msgHTML(m) })).filter((r) => r.html);
-    list.innerHTML = S.chat.length ? rows.map((r) => r.html).join('') : '<p class="hint">No messages yet. Say hello!</p>';
+    const msgs = msgsNow();
+    const rows = msgs.map((m) => ({ m, html: msgHTML(m) })).filter((r) => r.html);
+    list.innerHTML = msgs.length ? rows.map((r) => r.html).join('') : `<p class="hint">${isPublicTab() ? 'No public messages yet. Say hello!' : 'No messages yet. Say hello!'}</p>`;
     chatRows = rows.map((r) => r.m);
     restoreChatFocus(list, focusSig);
     // Do not auto-scroll a focused moderation control out of view when new chat arrives.
@@ -2095,44 +2132,88 @@
     else if (!focusSig && at >= 0 && list.children[at]) list.scrollTop = list.children[at].offsetTop + anchor.dy;
     else list.scrollTop = focusSig || !atBottom ? previousScrollTop : list.scrollHeight;
     const w = S.room && S.room.spectators && S.room.spectators.length ? `👁 ${S.room.spectators.map((x) => esc(x.name)).join(', ')} watching` : '';
-    $chat.querySelector('.chat-watch').innerHTML = w;
+    $chat.querySelector('.chat-watch').innerHTML = isPublicTab() ? esc(publicCountText()) : w;
   }
   // ---- reply and "is typing" (nothing here is stored; the server checks and builds every quote)
   function drawReply() {
     const bar = document.getElementById('chat-replying');
     if (!bar) return;
-    const r = S.replyTo;
+    const r = S[replyKey()];
     bar.hidden = !r;
     if (r) bar.querySelector('.rq').innerHTML = `Replying to <b>${esc(r.name)}</b> ${esc(r.text.slice(0, 60))}`;
   }
-  const typers = new Map(); // player id -> { name, timer }
+  const typers = new Map(); // table chat: player id -> { name, timer }
+  const ptypers = new Map(); // public chat: the same, for the public channel
+  const typersNow = () => (isPublicTab() ? ptypers : typers);
   function drawTyping() {
     const el = document.getElementById('chat-typing');
     if (!el) return;
-    const names = [...typers.values()].map((t) => t.name);
+    const names = [...typersNow().values()].map((t) => t.name);
     el.textContent = !names.length ? '' : names.length === 1 ? `${names[0]} is typing…` : names.length === 2 ? `${names[0]} and ${names[1]} are typing…` : 'Several people are typing…';
   }
-  function clearTyper(id) {
-    const t = typers.get(id);
-    if (t) { clearTimeout(t.timer); typers.delete(id); drawTyping(); }
+  function clearTyper(id, map = typers) {
+    const t = map.get(id);
+    if (t) { clearTimeout(t.timer); map.delete(id); drawTyping(); }
   }
-  function clearTypers() {
-    for (const t of typers.values()) clearTimeout(t.timer);
-    typers.clear();
+  function clearTypers(map = typers) {
+    for (const t of map.values()) clearTimeout(t.timer);
+    map.clear();
     drawTyping();
   }
-  function onTyping(m) {
+  function onTyping(m, map = typers) {
     if (!m || typeof m.id !== 'string' || m.id === S.id || muted.has(m.id)) return;
-    const old = typers.get(m.id);
+    const old = map.get(m.id);
     if (old) clearTimeout(old.timer);
-    typers.set(m.id, { name: String(m.name || '').slice(0, 40), timer: setTimeout(() => clearTyper(m.id), 4000) });
+    map.set(m.id, { name: String(m.name || '').slice(0, 40), timer: setTimeout(() => clearTyper(m.id, map), 4000) });
     drawTyping();
+  }
+  /** The tabs, the guest notice and the composer follow the open channel and what this viewer may do in it. */
+  function drawTabs() {
+    for (const [tab, n] of [['public', S.punread], ['table', S.unread]]) {
+      const b = $chat.querySelector(`[data-chat-tab="${tab}"]`);
+      if (!b) continue;
+      const active = S.chatTab === tab;
+      b.hidden = tab === 'table' && !S.room;
+      b.setAttribute('aria-selected', String(active));
+      b.classList.toggle('on', active);
+      const badge = b.querySelector('.tb');
+      badge.textContent = n > 99 ? '99+' : String(n);
+      badge.hidden = !n || active;
+    }
+    const pub = isPublicTab();
+    const locked = pub && guestLockedHere('public_chat_post');
+    const notice = $chat.querySelector('#chat-notice');
+    notice.hidden = !locked;
+    notice.textContent = locked ? `Guests can read the public chat. ${GUEST_LOCK_TEXT.public_chat_post}` : '';
+    const inp = document.getElementById('chat-input');
+    if (inp) {
+      inp.disabled = locked;
+      inp.placeholder = locked ? 'Posting is off for guests' : pub ? 'Message the public chat…' : 'Say something…';
+    }
+    const send = $chat.querySelector('#chat-form button');
+    if (send) send.disabled = locked;
   }
   function updateBadges() {
-    document.querySelectorAll('[data-act="chat"] .cb').forEach((el) => {
-      el.textContent = S.unread;
-      el.hidden = !S.unread;
+    const total = S.unread + S.punread;
+    document.querySelectorAll('[data-act="chat"]:not(.tb-chat) .cb').forEach((el) => {
+      el.textContent = total;
+      el.hidden = !total;
     });
+    document.querySelectorAll('.tb-chat .cb').forEach((el) => {
+      el.textContent = S.punread;
+      el.hidden = !S.punread;
+    });
+  }
+  /** Marks the open channel as read. */
+  function resetUnread() {
+    if (isPublicTab()) S.punread = 0;
+    else S.unread = 0;
+  }
+  /** Joins the public chat the first time it is looked at. The server forgets membership when the socket changes,
+   *  so the welcome sends this again (S.wantPublic). */
+  function joinPublic() {
+    S.wantPublic = true;
+    if (S.id) send({ t: 'pjoin' });
   }
   /** New reaction counts for one message (the server sends each viewer their own view, with no names). */
   function onReaction(m) {
@@ -2145,45 +2226,81 @@
     if (m.id) clearTyper(m.id); // their message arrived, so they have stopped typing
     S.chat.push(m);
     if (S.chat.length > 60) S.chat.shift();
-    if (S.chatOpen) drawChat();
+    if (S.chatOpen && !isPublicTab()) drawChat();
     else if (!m.sys && m.id !== S.id && !muted.has(m.id)) {
       S.unread++;
       updateBadges();
+      drawTabs();
       CardTable.sound.play('chat');
     }
   }
-  function openChat() {
+  function onPublic(m) {
+    if (m.id) clearTyper(m.id, ptypers);
+    S.pchat.push(m);
+    if (S.pchat.length > 100) S.pchat.shift();
+    if (S.chatOpen && isPublicTab()) drawChat();
+    else if (!m.sys && m.id !== S.id && !muted.has(m.id)) {
+      S.punread++;
+      updateBadges();
+      drawTabs();
+    }
+  }
+  function openChat(tab) {
+    S.chatTab = pickTab(tab);
     S.chatOpen = true;
-    S.unread = 0;
     $chat.hidden = false;
     chatFresh = true;
+    resetUnread();
+    if (isPublicTab()) joinPublic();
+    drawTabs();
+    drawReply();
+    drawTyping();
     drawChat();
     updateBadges();
     const inp = document.getElementById('chat-input');
     if (inp && !matchMedia('(pointer: coarse)').matches) inp.focus();
   }
+  /** Switches channel inside the open panel. Each channel keeps its own reply and typing line. */
+  function setTab(tab) {
+    const next = pickTab(tab);
+    if (next === S.chatTab) return;
+    S.chatTab = next;
+    S.reportMenuFor = null;
+    chatFresh = true;
+    resetUnread();
+    if (isPublicTab()) joinPublic();
+    drawTabs();
+    drawReply();
+    drawTyping();
+    drawChat();
+    updateBadges();
+  }
   function closeChat() {
     S.chatOpen = false;
     S.reportMenuFor = null;
     S.replyTo = null;
+    S.pReplyTo = null;
     drawReply();
     clearTypers();
+    clearTypers(ptypers);
     $chat.hidden = true;
   }
   $chat.addEventListener('click', (e) => {
     if (e.target.closest('[data-chat="close"]')) return closeChat();
+    const tab = e.target.closest('[data-chat-tab]');
+    if (tab) return setTab(tab.dataset.chatTab);
     const b = e.target.closest('[data-mod]');
     if (!b) return;
     if (b.dataset.mod === 'reply') {
-      const orig = S.chat.find((x) => x.mid === b.dataset.mid);
+      const orig = msgsNow().find((x) => x.mid === b.dataset.mid);
       if (orig && !orig.sys) {
-        S.replyTo = { mid: orig.mid, name: orig.name, text: orig.text };
+        S[replyKey()] = { mid: orig.mid, name: orig.name, text: orig.text };
         drawReply();
         const inp = document.getElementById('chat-input');
         if (inp) inp.focus();
       }
     } else if (b.dataset.mod === 'reply-cancel') {
-      S.replyTo = null;
+      S[replyKey()] = null;
       drawReply();
     } else if (b.dataset.mod === 'react-open') {
       S.reactPickerFor = S.reactPickerFor === b.dataset.mid ? null : b.dataset.mid;
@@ -2206,7 +2323,8 @@
       const first = S.reportMenuFor && $chat.querySelector('.report-menu [data-reason]');
       if (first) first.focus();
     } else if (b.dataset.mod === 'report-send') {
-      send({ t: 'report', messageId: b.dataset.mid, reason: b.dataset.reason });
+      // a public message is reported in the public channel: the server looks it up there
+      send({ t: 'report', messageId: b.dataset.mid, reason: b.dataset.reason, ...(isPublicTab() ? { scope: 'public' } : {}) });
       S.reportMenuFor = null;
       drawChat();
       // the menu's buttons are gone now: keyboard focus goes back to the Report button of the same message
@@ -2218,21 +2336,32 @@
     e.preventDefault();
     const inp = document.getElementById('chat-input');
     const text = inp.value.trim();
-    if (text) send({ t: 'chat', text, ...(S.replyTo ? { replyTo: S.replyTo.mid } : {}) });
+    const key = replyKey();
+    const r = S[key];
+    if (isPublicTab()) {
+      if (text && !guestLockedHere('public_chat_post')) send({ t: 'pchat', text, ...(r ? { replyTo: r.mid } : {}) });
+    } else if (text) send({ t: 'chat', text, ...(r ? { replyTo: r.mid } : {}) });
     inp.value = '';
-    S.replyTo = null;
+    S[key] = null;
     drawReply();
   });
-  // tell the table we are typing, at most every 2 seconds and only while there is text
+  // tell the channel we are typing, at most every 2 seconds and only while there is text
   let typingSentAt = 0;
+  let pTypingSentAt = 0;
   $chat.addEventListener('input', (e) => {
     if (e.target.id !== 'chat-input' || !e.target.value.trim()) return;
     const now = Date.now();
+    if (isPublicTab()) {
+      if (guestLockedHere('public_chat_post') || now - pTypingSentAt < 2000) return;
+      pTypingSentAt = now;
+      send({ t: 'ptyping' });
+      return;
+    }
     if (now - typingSentAt < 2000) return;
     typingSentAt = now;
     send({ t: 'typing' });
   });
-  $watch.addEventListener('click', openChat);
+  $watch.addEventListener('click', () => openChat());
 
   function updateWatchers() {
     const sp = (S.room && S.room.spectators) || [];
@@ -2731,7 +2860,7 @@
     };
     const btab = (act, label, on) => `<button type="button" class="tb-tab bn-tab" data-act="${act}"${on ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[act]}</svg><span>${label}</span></button>`;
     const bottom = `<nav class="tb-tabs bn" aria-label="Sections"><span class="tb-pill" aria-hidden="true"></span>${btab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile')}${btab('goGames', 'Games', false)}${btab('openFriendsPage', 'Friends', S.page === 'friends')}${btab('openProfilePage', 'Profile', S.page === 'profile')}</nav>`;
-    return `<nav class="topbar" aria-label="Main">${brand}${tabs}<div class="tb-right">${bellHTML()}<div class="menu-wrap"><button type="button" class="tb-avatar-btn" data-act="toggleMenu" aria-haspopup="menu" aria-expanded="${S.menuOpen}" aria-label="Account menu for ${esc(name)}${S.account ? `, level ${Number(S.account.level)}` : ''}">${av}${S.account ? `<span class="tb-level" title="Your overall level">Lv ${Number(S.account.level)}</span>` : ''}${hasNewNews() ? '<span class="tb-dot" aria-hidden="true"></span>' : ''}<span class="tb-caret" aria-hidden="true">▾</span></button>${menu}</div></div></nav>${bottom}`;
+    return `<nav class="topbar" aria-label="Main">${brand}${tabs}<div class="tb-right">${CardTable.chat.publicButton()}${bellHTML()}<div class="menu-wrap"><button type="button" class="tb-avatar-btn" data-act="toggleMenu" aria-haspopup="menu" aria-expanded="${S.menuOpen}" aria-label="Account menu for ${esc(name)}${S.account ? `, level ${Number(S.account.level)}` : ''}">${av}${S.account ? `<span class="tb-level" title="Your overall level">Lv ${Number(S.account.level)}</span>` : ''}${hasNewNews() ? '<span class="tb-dot" aria-hidden="true"></span>' : ''}<span class="tb-caret" aria-hidden="true">▾</span></button>${menu}</div></div></nav>${bottom}`;
   }
 
   /**
@@ -3189,6 +3318,60 @@
   }
   /** Which screen is showing: a redraw of the same screen keeps the person's scroll position. */
   function screenKey() { return `${S.page}|${S.room ? S.room.code + ':' + S.room.status : ''}|${S.ready ? 1 : 0}`; }
+  // The game cards on Home, filtered by the search text and the player-count filter (S.gameQuery, S.gameSeats).
+  function gameTilesHTML() {
+    return S.games.filter((g) => !(g.access === 'owner' && S.role !== 'owner') && gameMatches(g)).map((g) => {
+      const open = gameOpenFor(g);
+      const guestLocked = guestLockedFor(g); // a tap opens the account prompt (the button stays enabled)
+      const devOff = !open && !guestLocked && g.access === 'admins'; // hover or tap says it is in development and testing
+      const note = open ? '' : guestLocked && window.TvGuest ? window.TvGuest.lockedLabel(g.name) : devOff ? `<p class="game-off" role="status">${DEV_OFF_TEXT}</p>` : '<p class="game-off" role="status">Unavailable right now.</p>';
+      return `
+      <article class="game-card${open ? '' : ' is-locked'}" style="--accent:${esc(g.accent || '#7b4bd0')}">
+        <div class="game-art" aria-hidden="true">${gameMark(g)}</div>
+        <div class="game-body">
+          <h3>${esc(g.name)} ${g.beta ? '<span class="beta-tag" title="Experimental: still being improved">Beta</span> ' : ''}<small>${range(g.seats)}</small></h3>
+          <p>${esc(g.tagline)}</p>${note}
+          <div class="row game-actions">
+            <button class="btn small${devOff ? ' is-off' : ''}" type="button" data-act="create" data-game="${esc(g.id)}"${open || guestLocked ? '' : ' aria-disabled="true"'}${devOff ? ` title="${DEV_OFF_TEXT}"` : ''}>Create table</button>
+            <button class="btn ghost small" type="button" data-act="rules" data-game="${esc(g.id)}">Rules</button>
+          </div>
+          ${g.id === 'wizard' ? `<p class="game-extra">${S.guest ? '<button type="button" class="linklike" data-act="showLogin">Log in for the offline scorecard</button>' : '<a href="/scorecard.html?game=wizard">Offline scorecard</a>'}</p>` : ''}
+        </div>
+      </article>`;
+    }).join('');
+  }
+  // Player-count filter bands: a game is listed when its seat range overlaps the band.
+  const SEAT_BANDS = { all: null, '2': [2, 2], '34': [3, 4], '5': [5, 99] };
+  function gameMatches(g) {
+    const q = String(S.gameQuery || '').trim().toLowerCase();
+    if (q && !`${g.name} ${g.tagline}`.toLowerCase().includes(q)) return false;
+    const band = SEAT_BANDS[S.gameSeats];
+    return !band || (g.seats.min <= band[1] && g.seats.max >= band[0]);
+  }
+  /** The search box and the player-count chips above the games. */
+  function gameFilterHTML() {
+    const chips = [['all', 'Any size'], ['2', '2 players'], ['34', '3–4 players'], ['5', '5+ players']];
+    return `<div class="game-filters"><input id="gameSearch" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off" value="${esc(S.gameQuery || '')}"><div class="game-chips" role="group" aria-label="Players">${chips.map(([k, l]) => `<button type="button" class="chip" data-act="gameFilter" data-seats="${k}" aria-pressed="${S.gameSeats === k}">${l}</button>`).join('')}</div></div>`;
+  }
+  /** The grid under the filters, or the message that says why it is empty. */
+  function gameGridHTML() {
+    const tiles = gameTilesHTML();
+    const filtered = !!S.gameQuery || (S.gameSeats && S.gameSeats !== 'all');
+    return tiles ? `<div class="game-grid">${tiles}</div>`
+      : S.gamesFailed ? '<p class="game-off" role="status">Could not load the games. Check your connection, then reload the page.</p>'
+      : S.gamesLoaded && filtered ? '<p class="game-off" role="status">No games match. Try another search or player count.</p>'
+      : S.gamesLoaded ? '<p class="game-off" role="status">No games are open right now.</p>'
+      : loadingBlock('Loading games…') + '<div class="game-grid skeleton" aria-hidden="true">' + '<div class="game-card sk"><i></i><b></b><span></span></div>'.repeat(4) + '</div>';
+  }
+  /** Redraws the chips and the grid only, so the search box keeps its focus while the person types. */
+  function drawGameFilters() {
+    const grid = document.getElementById('gameGrid');
+    if (grid) grid.innerHTML = gameGridHTML();
+    document.querySelectorAll('[data-act="gameFilter"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.seats === S.gameSeats)));
+  }
+  document.addEventListener('input', (e) => {
+    if (e.target && e.target.id === 'gameSearch') { S.gameQuery = e.target.value; drawGameFilters(); }
+  });
   function render() {
     const scrollBefore = window.scrollY, screenBefore = screenKey();
     const ae = document.activeElement;
@@ -3266,25 +3449,7 @@
   function renderHome() {
     loadWelcome();
     // A game only the owner may play is not shown to anybody else (the server still refuses it).
-    const tiles = S.games.filter((g) => !(g.access === 'owner' && S.role !== 'owner')).map((g) => {
-      const open = gameOpenFor(g);
-      const guestLocked = guestLockedFor(g); // a tap opens the account prompt (the button stays enabled)
-      const devOff = !open && !guestLocked && g.access === 'admins'; // hover or tap says it is in development and testing
-      const note = open ? '' : guestLocked && window.TvGuest ? window.TvGuest.lockedLabel(g.name) : devOff ? `<p class="game-off" role="status">${DEV_OFF_TEXT}</p>` : '<p class="game-off" role="status">Unavailable right now.</p>';
-      return `
-      <article class="game-card${open ? '' : ' is-locked'}" style="--accent:${esc(g.accent || '#7b4bd0')}">
-        <div class="game-art" aria-hidden="true">${gameMark(g)}</div>
-        <div class="game-body">
-          <h3>${esc(g.name)} ${g.beta ? '<span class="beta-tag" title="Experimental: still being improved">Beta</span> ' : ''}<small>${range(g.seats)}</small></h3>
-          <p>${esc(g.tagline)}</p>${note}
-          <div class="row game-actions">
-            <button class="btn small${devOff ? ' is-off' : ''}" type="button" data-act="create" data-game="${esc(g.id)}"${open || guestLocked ? '' : ' aria-disabled="true"'}${devOff ? ` title="${DEV_OFF_TEXT}"` : ''}>Create table</button>
-            <button class="btn ghost small" type="button" data-act="rules" data-game="${esc(g.id)}">Rules</button>
-          </div>
-          ${g.id === 'wizard' ? `<p class="game-extra">${S.guest ? '<button type="button" class="linklike" data-act="showLogin">Log in for the offline scorecard</button>' : '<a href="/scorecard.html?game=wizard">Offline scorecard</a>'}</p>` : ''}
-        </div>
-      </article>`;
-    }).join('');
+    const tiles = null; // the cards are drawn by gameGridHTML() below
     const name = S.guest ? '' : (S.named ? S.name : '');
     const oldTables = $app.querySelector('.public-tables'); // the open-tables list keeps its place when the home page redraws
     const tablesAt = oldTables ? { x: oldTables.scrollLeft, y: oldTables.scrollTop } : null;
@@ -3316,10 +3481,8 @@
         ${publicTablesHTML()}
         <section class="home-section" id="games">
           <h2 class="section">Games</h2>
-          ${tiles ? `<div class="game-grid">${tiles}</div>`
-            : S.gamesFailed ? '<p class="game-off" role="status">Could not load the games. Check your connection, then reload the page.</p>'
-            : S.gamesLoaded ? '<p class="game-off" role="status">No games are open right now.</p>'
-            : loadingBlock('Loading games…') + '<div class="game-grid skeleton" aria-hidden="true">' + '<div class="game-card sk"><i></i><b></b><span></span></div>'.repeat(4) + '</div>'}
+          ${gameFilterHTML()}
+          <div id="gameGrid">${gameGridHTML()}</div>
         </section>
       </div>
       ${comingSoonHTML()}
@@ -4110,6 +4273,7 @@
     tableVoice: () => { if (S.room && S.room.hostId === S.id) send({ t: 'tableVoice', on: S.room.voiceTable !== true }); },
     voiceSpeaker: () => voice.toggleSpeaker(),
     sound: () => { CardTable.sound.toggle(); render(); },
+    gameFilter: (el) => { S.gameSeats = el.dataset.seats; drawGameFilters(); },
     create: (el) => {
       const game = el.dataset.game;
       const meta = gameMeta(game);
@@ -4139,7 +4303,7 @@
     joinPublic: (el) => askJoinMode(el.dataset.code, tableByCode(el.dataset.code)),
     toggleSessions: () => { S.sessionListOpen = !S.sessionListOpen; store.set('ct_sessions_open', S.sessionListOpen ? '1' : '0'); render(); },
     leave: () => requestLeave(),
-    chat: () => (S.chatOpen ? closeChat() : openChat()),
+    chat: (el) => (S.chatOpen ? closeChat() : openChat(el && el.dataset.tab)),
     sit: () => send({ t: 'sit' }),
     rules: (el) => showRules(el.dataset.game),
     addBot: () => send({ t: 'addBot' }),
