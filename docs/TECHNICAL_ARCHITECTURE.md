@@ -144,7 +144,7 @@ The `Paused` state is a simplification: the server does not store a paused state
 period and keeps the seat until the table closes or the host acts.
 
 A voluntary leave is different from a dropped connection. A voluntary leave hands the seat to a bot and starts a rejoin window
-(`leaveDeadlines` on the room, default 2 minutes from the first departure). Play time stops at the leave and at a drop, and resumes
+(`leaveDeadlines` and `leaveRemaining` on the room; a total of 2 minutes away by default, counted only while away). Play time stops at the leave and at a drop, and resumes
 when the person is seated and connected again (`lib/playTime.js`). Rules: `docs/LEAVING_AND_REJOINING.md`.
 
 - Rooms, players and tokens live in memory on the one Node process (`server.js`: `rooms`, `players`, `tokens` maps). `MAX_ROOMS` is 500.
@@ -458,7 +458,7 @@ production `DATABASE_URL` into a local file.
 - **Connection and reconnect:** a dropped socket is announced after 4 seconds (`dropGraceMs`). Reconnecting within that window restores the
   seat without announcing the drop. A later reconnect gets a fresh welcome.
 - **Leaving and rejoining:** a voluntary leave hands the seat to a bot and opens a rejoin window (`lib/leavePolicy.js`: `voluntaryLeave`,
-  `reclaimSeat`, `rejoinDecision`). The window starts at the first departure and never restarts. Play time (`lib/playTime.js`) is
+  `reclaimSeat`, `rejoinDecision`). The window starts at the first departure with the full grace period; it counts down only while the person is away and resumes from what is left. Play time (`lib/playTime.js`) is
   per person and per stretch; a dropped connection pauses it. Both are stored with the match record (`seconds_played`).
 - **Ownership:** each room has one host (`hostId`). When the host drops, `ensureHost` picks the next seat. The host can add or remove bots, change
   seats and visibility, start the game, and kick players. The host cannot remove themselves (they use Leave).

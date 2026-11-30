@@ -52,7 +52,10 @@ test('the text is escaped: a name or tagline with markup cannot break out of the
   const evil = { id: 'wizard', name: 'A"><script>alert(1)</script>', tagline: "<b>x</b> & 'y'" };
   const r = sharePages.handle('/play/wizard', { visibleGame: visible(evil) });
   assert.ok(!r.body.includes('<script>'), 'no raw script tag');
-  assert.ok(!r.body.includes('"><'), 'no attribute break-out');
+  assert.ok(!r.body.includes('<script>alert'), 'the injected script is not in the page');
+  assert.equal((r.body.match(/<script/g) || []).length, 1, 'the only script is the forwarder');
+  assert.ok(r.body.includes('<script src="/play-forward.js"></script>'), 'the forwarder is loaded from the site');
+  assert.ok(!r.body.includes('A"><'), 'no attribute break-out from the game name');
   assert.match(r.body, /&lt;b&gt;x&lt;\/b&gt; &amp; &#39;y&#39;/);
 });
 
@@ -98,3 +101,11 @@ test('the route is public and cacheable for a short time; a 404 is never cached'
 });
 
 console.log(`\n${passed} share-page tests passed`);
+
+test('the page forwards people to the app, keeping the invite code in the fragment', () => {
+  const r = sharePages.handle('/play/wizard', { visibleGame: visible(WIZARD) });
+  assert.match(r.body, /<script src="\/play-forward\.js"><\/script>/);
+  const fwd = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'play-forward.js'), 'utf8');
+  assert.match(fwd, /location\.replace\(target\)/);
+  assert.match(fwd, /var target = '\/' \+ hash;/);
+});

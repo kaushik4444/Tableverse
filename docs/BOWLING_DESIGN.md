@@ -5,8 +5,8 @@ Status: in progress. Delivered in five PRs; this file is updated as each lands.
 | PR | Scope | State |
 |---|---|---|
 | B1 | Pure scoring engine (`games/bowling/scoring.js`) and tests | draft PR #511 |
-| B2 | Deterministic outcome model, simulation script, calibration tests | draft PR #517 |
-| B3 | Server game engine: turn flow, bots, timers, validation, reconnect, results | this PR (draft) |
+| B2 | Deterministic outcome model, simulation script, calibration tests | this PR (draft) |
+| B3 | Server game engine: turn flow, bots, timers, validation, reconnect, results | not started |
 | B4 | Client: lane, pointer swipe controls, accessible alternatives, scorecard, replay | not started |
 | B5 | Artwork, sound, registration, documentation, share image, polish | not started |
 
@@ -48,16 +48,3 @@ Ten frames. Frames 1 to 9 have up to two balls, and a strike ends the frame. The
 - `aimFor` (a skilled player's input, used by bots) and `SAFE_INPUT` (the timeout ball) live here too.
 
 Calibration (`node scripts/bowling-sim.js`, seeded; 3000 games per profile): ideal aim strikes about 47% of full racks (target 45-55%) and averages about 197; no swept input strikes above about 58% on fresh seeds. Expert 182, good 156, average 123, novice 91, wild 62. Tricks do not pay: full hook spam 131, soft lob 75, full power 154, all below honest good play. `tests/bowling-model.test.js` asserts these bands, determinism, symmetry, validation and bot-game completion.
-
-## Game engine (B3)
-
-`games/bowling/engine.js` (rules and turn flow) and `games/bowling/index.js` (the plugin). **Not registered** in `games/index.js` yet: registration, the owner-only default and the client come in B4/B5, so nothing is reachable by players.
-
-- Action: `{type:'roll', x, angle, power, hook, seq}`. Refused: wrong seat, finished game, non-integer or stale/duplicate `seq`, any missing, non-finite or out-of-range number. A refused action changes nothing.
-- Turn flow: a seat bowls its whole frame (one ball after a strike, two otherwise, up to three in the tenth) before the next seat; the game ends when the last seat finishes frame 10. 2-6 players.
-- The match seed comes from the table's rng at creation, lives only in the server state and is never in a view or shot. Each roll's randomness comes from seed + seat + frame + ball index.
-- View: players, whose turn, frame, ball, the rack now, a scorecard per seat (`scoring.scorecard`), `seq`, the last `shot` (input, pins down, fall order and times, gutter/strike/spare), log, winners. A reconnecting client gets this same state and replays a shot only when `seq` changed.
-- Pacing: each roll holds bots and the end-of-game pop-up for `playbackMs(shot)` (1.5 s ball travel + last pin fall + 0.7 s). The B4 client must animate within the same time.
-- Bots: `botAction` aims with `model.aimFor` plus human-sized error and the shared slip rate from `games/botSkill.js` (random legal input). Delay 1.4-1.9 s. The server's turn timer and disconnected-player cover both call `botAction`, so a timeout plays a bot roll (like every game) rather than the design's separate "safe centred ball"; `model.SAFE_INPUT` stays available if that is wanted later.
-- Results: score = total pins. Single top score wins; players tied for top share the win; a tie between everybody (for two players, any tie) is a draw. Stats kind `none`.
-- No resign action: a leaving player is covered by the server's existing bot cover.
