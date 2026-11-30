@@ -30,6 +30,7 @@
     username: store.get('ct_username') || '',
     games: [],
     communityLink: '', // the WhatsApp Community link (admin console); '' hides it
+    instagramLink: '', // the Instagram profile link (admin console); '' hides it
     gameQuery: '', // the Home search text
     gameSeats: 'all', // the Home player-count filter: all, 2, 34 or 5
     gamesLoaded: false, // the game list has arrived at least once (an empty list is then an answer, not a loading state)
@@ -642,6 +643,16 @@
   };
   /** The WhatsApp Community link, or '' when it is unset or not an allowed WhatsApp link (the server checks the same rule). */
   const communityHref = (u) => (typeof u === 'string' && /^https:\/\/(?:chat\.whatsapp\.com\/[A-Za-z0-9_-]{4,64}|wa\.me\/[A-Za-z0-9_-]{1,100}(?:\/[A-Za-z0-9_-]{1,100})?)\/?$/.test(u) ? u : '');
+  // The Instagram profile: the same rule as the server (lib/instagramLink.js). Only an https instagram.com profile is linked.
+  const instagramHref = (u) => (typeof u === 'string' && /^https:\/\/(?:www\.)?instagram\.com\/[A-Za-z0-9._]{1,30}\/?$/.test(u) ? u : '');
+  /** The pinned community card: the WhatsApp Community and Instagram links. One component for the home page and Public chat.
+   *  '' when neither link is set, so nothing is drawn. */
+  function communityCardHTML() {
+    const wa = communityHref(S.communityLink);
+    const ig = instagramHref(S.instagramLink);
+    if (!wa && !ig) return '';
+    return `<div class="community-card" role="region" aria-label="Community links"><span class="cc-title">Community</span><div class="cc-links">${wa ? `<a class="btn ghost small community-link" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">💬 WhatsApp Community ↗</a>` : ''}${ig ? `<a class="btn ghost small community-link" href="${esc(ig)}" target="_blank" rel="noopener noreferrer">📷 Instagram ↗</a>` : ''}</div></div>`;
+  }
   const DEV_OFF_TEXT = 'In development and testing: currently disabled.';
   const guestLockedHere = (feature) => !!S.isGuest && Array.isArray(S.guestLocked) && S.guestLocked.includes(feature);
   /** Marks a control as locked for this guest (styled by [data-guest-lock]). Empty when the area is open. */
@@ -1335,6 +1346,7 @@
         syncGuestOption();
         S.publicTables = out.tables || [];
         S.communityLink = typeof out.communityLink === 'string' ? out.communityLink : '';
+        S.instagramLink = typeof out.instagramLink === 'string' ? out.instagramLink : '';
         S.announcement = typeof out.announcement === 'string' ? out.announcement : '';
         // signed-out visitors get the publication flag here (they have no welcome); only a real boolean may change it
         applyLegal(out);
@@ -1493,6 +1505,7 @@
         S.isGuest = S.role === 'guest'; // the server's role decides guest reminders and the upgrade path, not an earlier sign-in
         S.guestLocked = Array.isArray(m.guestLocked) ? m.guestLocked : []; // areas the owner has locked for guests
         S.communityLink = typeof m.communityLink === 'string' ? m.communityLink : ''; // the WhatsApp Community link; '' hides it
+        S.instagramLink = typeof m.instagramLink === 'string' ? m.instagramLink : ''; // the Instagram link; '' hides it
         if (S.wantPublic) send({ t: 'pjoin' }); // the server forgets public chat membership when the socket changes
         if (S.page === 'player' && S.player && S.player.data) resyncPlayerBlock(); // the server's state after a drop, not the optimistic one
         applyLegal(m); // the server decides each link (see server.js legalFlags)
@@ -2036,6 +2049,7 @@
   $chat.hidden = true;
   $chat.innerHTML = `<div class="chat-head"><div class="chat-tabs" role="tablist" aria-label="Chat channels"><button type="button" role="tab" class="chat-tab" id="chat-tab-public" data-chat-tab="public" aria-selected="false" aria-controls="chat-list">Public chat<span class="tb" hidden></span></button><button type="button" role="tab" class="chat-tab" id="chat-tab-table" data-chat-tab="table" aria-selected="false" aria-controls="chat-list" hidden>Table chat<span class="tb" hidden></span></button></div><span class="chat-watch"></span><button type="button" class="chat-x" data-chat="close" aria-label="Close chat">✕</button></div>
     <div class="chat-notice" id="chat-notice" hidden></div>
+    <div class="chat-pinned" id="chat-pinned" hidden></div>
     <div class="chat-list" id="chat-list" aria-live="polite"></div>
     <div class="chat-typing" id="chat-typing" aria-live="polite"></div>
     <div class="chat-replying" id="chat-replying" hidden><span class="rq"></span><button type="button" class="chat-x" data-mod="reply-cancel" aria-label="Cancel reply">✕</button></div>
@@ -2142,6 +2156,10 @@
     else list.scrollTop = focusSig || !atBottom ? previousScrollTop : list.scrollHeight;
     const w = S.room && S.room.spectators && S.room.spectators.length ? `👁 ${S.room.spectators.map((x) => esc(x.name)).join(', ')} watching` : '';
     $chat.querySelector('.chat-watch').innerHTML = isPublicTab() ? esc(publicCountText()) : w;
+    const pinned = $chat.querySelector('#chat-pinned');
+    const card = isPublicTab() ? communityCardHTML() : '';
+    pinned.innerHTML = card;
+    pinned.hidden = !card;
   }
   // ---- reply and "is typing" (nothing here is stored; the server checks and builds every quote)
   function drawReply() {
@@ -3485,7 +3503,7 @@
       ${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}
       ${welcomeHTML()}
       ${friendsStripHTML()}
-      ${communityHref(S.communityLink) ? `<div class="home-community"><a class="btn ghost small community-link" href="${esc(communityHref(S.communityLink))}" target="_blank" rel="noopener noreferrer">💬 Join our WhatsApp Community ↗</a></div>` : ''}
+      ${communityCardHTML() ? `<div class="home-community">${communityCardHTML()}</div>` : ''}
       <div class="home-split">
         ${publicTablesHTML()}
         <section class="home-section" id="games">

@@ -601,3 +601,10 @@ li .standin { margin-left: 6px; vertical-align: middle; flex: 0 0 auto; font-siz
 .table-card .tc-head b { display: block; overflow-wrap: anywhere; }
 .table-card .tc-meta { display: block; font-size: 12px; opacity: .75; }
 .table-card .btn { min-height: 44px; flex: 0 0 auto; }
+/* Pinned community card: the WhatsApp Community and Instagram links (home page and the top of Public chat) */
+.community-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--line, rgba(127,127,127,.35)); border-radius: 12px; }
+.community-card .cc-title { font-weight: 600; font-size: 13px; }
+.community-card .cc-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.community-card .community-link { min-height: 44px; }
+.chat-pinned { padding: 8px 10px; border-bottom: 1px solid var(--line, rgba(127,127,127,.35)); }
+.chat-pinned[hidden] { display: none; }

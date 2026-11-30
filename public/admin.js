@@ -568,6 +568,24 @@
       <form id="communityForm" class="ad-row" style="gap:8px;flex-wrap:wrap"><label for="communityUrl" class="ad-muted">Link</label><input id="communityUrl" type="url" maxlength="200" placeholder="https://chat.whatsapp.com/…" style="min-width:min(100%,360px)"><button class="ad-btn" type="submit">Save</button></form>
       <div id="communityMsg" class="ad-msg" role="status"></div>`;
     main.appendChild(community);
+    // The Instagram link: the same form and rules as the WhatsApp link above. The server accepts only an instagram.com profile.
+    const insta = document.createElement('section');
+    insta.id = 'instagramLinkSection';
+    insta.innerHTML = `<h3 style="margin-top:24px">Instagram link</h3>
+      <p class="ad-muted">Shown in the community card on the home page and in Public chat. Leave it empty to hide it. Only https links to an instagram.com profile are accepted.</p>
+      <form id="instagramForm" class="ad-row" style="gap:8px;flex-wrap:wrap"><label for="instagramUrl" class="ad-muted">Link</label><input id="instagramUrl" type="url" maxlength="200" placeholder="https://www.instagram.com/your_name/" style="min-width:min(100%,360px)"><button class="ad-btn" type="submit">Save</button></form>
+      <div id="instagramMsg" class="ad-msg" role="status"></div>`;
+    main.appendChild(insta);
+    const instaInput = insta.querySelector('#instagramUrl');
+    api('/api/admin/instagram-link').then((r) => { if (instaInput.isConnected) instaInput.value = r.url || ''; }).catch((e) => say('instagramMsg', e.message, 'err'));
+    insta.querySelector('#instagramForm').onsubmit = async (ev) => {
+      ev.preventDefault();
+      try {
+        const r = await api('/api/admin/instagram-link', { url: instaInput.value });
+        instaInput.value = r.url || '';
+        say('instagramMsg', r.url ? 'Saved. The link now shows in the community card.' : 'Saved. The link is hidden.', 'ok');
+      } catch (e) { say('instagramMsg', e.message, 'err'); }
+    };
     const communityInput = community.querySelector('#communityUrl');
     api('/api/admin/community-link').then((r) => { if (communityInput.isConnected) communityInput.value = r.url || ''; }).catch((e) => say('communityMsg', e.message, 'err'));
     community.querySelector('#communityForm').onsubmit = async (ev) => {
