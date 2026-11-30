@@ -20,12 +20,15 @@ penalty), `lib/playTime.js` (active play time), `db/matchRecord.js` (what is sto
 ## The rejoin window
 - A person who leaves on purpose can take their own seat back during a window of **2 minutes** by default. Set it with
   `REJOIN_GRACE_SECONDS` (0 to 600; a missing or invalid value uses 120).
-- The window starts at the **first** departure of that person in that game. Leaving and rejoining again does not restart
-  it, so repeated attempts cannot extend it. The deadline itself is still in time; one millisecond after is too late.
+- The window is a **total of time away**, not a fixed clock. It starts with the full grace period at the first departure
+  of that person in that game. It counts down only while the person is away. Time spent playing never uses it up.
+- Taking the seat back pauses the window and keeps what is left. If the person leaves again, the window counts from that
+  remainder. Repeated leaving and rejoining therefore cannot extend the total time away. The deadline itself is still in
+  time; one millisecond after is too late.
 - Taking the seat back within the window removes the pending penalty of a first or second leave, and play resumes. A
   final (third) penalty is not removed.
-- After the window, the bot keeps the seat for the rest of the game and the penalty stands. The person may still watch as
-  a spectator. Once a window has passed it cannot be reopened.
+- When the window runs out, the bot keeps the seat for the rest of the game and the penalty stands. The person may still
+  watch as a spectator. An expired window cannot be reopened.
 - A game can only be rejoined while it is running and not abandoned.
 
 ## Network drops are not departures

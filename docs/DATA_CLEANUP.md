@@ -9,7 +9,7 @@ with `--execute` and the confirmation. The script was developed and tested only 
 
 ## 1. Every table in the database (from `db/migrations/001` to `015`)
 
-There are 26 tables and 26 foreign keys: 24 tables are emptied, and `schema_migrations` and `game_flags` are preserved. The list below is the
+There are 35 tables and 32 foreign keys: 30 tables are emptied, and 5 are preserved (`schema_migrations`, `game_flags`, `guest_features`, `site_switches` and `site_settings`). The public chat table `public_chat_messages` (migration 044) is emptied. The list below is the
 plan in `db/cleanup.js` (`PLAN`, `PRESERVE`, `EXPECTED_FKS`). The script re-discovers the live schema on every run and
 **refuses** if it finds a table or foreign key that is not in this list, a trigger, or a migration set that differs from
 this code version.
@@ -45,6 +45,8 @@ this code version.
 | 24a | `player_ratings` | Current skill ratings per player, per game and per scope (migration 035) | **Empty** | `players` (CASCADE) |
 | 25 | `players` | Accounts: registered players and **legacy anonymous players** | **Empty** (last) | referenced by the tables above |
 | – | `schema_migrations` | Which migration files were applied | **PRESERVE, never touched** | none, not in the plan |
+| – | `guest_features`, `site_switches`, `site_settings` | Owner switches and site settings (configuration, not player data; `site_settings` holds the WhatsApp Community link, migration 043) | **PRESERVE, never touched** | none |
+| – | `public_chat_messages` | Public chat messages kept across restarts (migration 044): message id, sender account id (cleared), message text and time | **Empty** | none (no foreign key; the sender id is cleared on account deletion) |
 | – | `game_flags` | Owner switches: which games are on or off (configuration, not player data) | **PRESERVE, never touched** | none, not in the plan |
 
 **Migration 018 (keep me signed in on this device, Stage 20.9) adds one table**, `auth_devices`, emptied in the plan above.
