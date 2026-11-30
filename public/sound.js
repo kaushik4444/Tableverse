@@ -177,6 +177,8 @@
     clear: () => { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.05, 0.16, { type: 'triangle', vol: 0.12 })); },
     // Memory Match: a pair found, and two cards that do not match
     match: () => { tone(1046.5, 0, 0.12, { type: 'sine', vol: 0.12 }); tone(1568, 0.07, 0.18, { type: 'sine', vol: 0.1 }); },
+    // any action the server refuses: a soft falling pair, quieter than a turn cue
+    refuse: () => { tone(330, 0, 0.09, { type: 'triangle', vol: 0.1 }); tone(262, 0.08, 0.12, { type: 'triangle', vol: 0.08 }); },
     mismatch: () => { tone(196, 0, 0.14, { type: 'square', vol: 0.06, slide: 0.9 }); tone(174.6, 0.16, 0.16, { type: 'square', vol: 0.05, slide: 0.9 }); },
   };
 
