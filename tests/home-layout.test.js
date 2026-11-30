@@ -9,7 +9,42 @@ const css = fs.readFileSync(require.resolve('../public/style.css'), 'utf8').repl
 const start = source.indexOf('  function renderHome() {');
 const end = source.indexOf('  function optionHTML(', start);
 assert.ok(start >= 0 && end > start, 'the home renderer can be isolated');
-const renderer = source.slice(start, end);
+// the renderer calls helpers and reads module state defined near the top of app.js: pull in each one it needs.
+// A helper is a whole function; state is its one-line declaration.
+function functionSource(name) {
+  const at = source.indexOf(`  function ${name}(`);
+  if (at < 0) return null;
+  const close = source.indexOf('\n  }\n', at);
+  return close < 0 ? null : source.slice(at, close + '\n  }\n'.length);
+}
+function stateSource(name) {
+  const m = source.match(new RegExp(`^  (?:let|const|var) ${name}\\b.*;$`, 'm'));
+  return m ? m[0] + '\n' : null;
+}
+// helpers the test replaces with stubs in the context below: never extracted from app.js
+const STUBBED = new Set(['loadWelcome', 'welcomeHTML', 'guestNudge', 'topbarHTML', 'rejoinBannerHTML', 'bannersHTML', 'friendsStripHTML', 'publicTablesHTML', 'comingSoonHTML', 'recentTablesHTML', 'loadingBlock', 'paintApp', 'esc', 'gameMark', 'gameOpenFor', 'guestLockedFor', 'range']);
+const included = new Map();
+const pending = ['renderHome'];
+const seen = new Set();
+const names = new Set();
+while (pending.length) {
+  const name = pending.pop();
+  if (seen.has(name)) continue;
+  seen.add(name);
+  if (STUBBED.has(name)) continue; // the context below provides these
+  const body = functionSource(name);
+  if (!body) continue;
+  included.set(name, body);
+  for (const m of body.matchAll(/\b([a-zA-Z_]\w*)\b/g)) if (m[1] !== name) pending.push(m[1]);
+}
+assert.ok(included.has('renderHome'), 'the home renderer can be isolated');
+// keep the app's own order, so a declaration never comes after a line that reads it
+const inOrder = [...included.entries()].filter(([k]) => k !== 'renderHome')
+  .map(([k, v]) => ({ v, at: source.indexOf(v) }))
+  .sort((a, b) => a.at - b.at)
+  .map((x) => x.v);
+const bands = source.match(/^  const SEAT_BANDS = .*;$/m);
+const renderer = (bands ? bands[0] + '\n' : '') + inOrder.join('') + included.get('renderHome');
 let passed = 0;
 function test(name, fn) {
   try { fn(); passed++; console.log('  ok  ' + name); }
@@ -48,6 +83,8 @@ function home({ old = null, tables = true, guest = false, games = [] } = {}) {
     comingSoonHTML: () => '<details class="soon-fold"></details>',
     recentTablesHTML: () => '<section class="recent-tables"></section>',
     loadingBlock: (label) => `<p role="status">${label}</p>`,
+    gameQuery: '', gameSeats: 'all', gamesFailed: false, gamesLoaded: true, role: 'player',
+    sessionGen: 0, levelRequest: 0, welcomeAsked: 0, welcomeAccepted: 0, trackRequest: () => {}, DEV_OFF_TEXT: 'In development', // module state the renderer reads; this test signs nobody in
   };
   vm.createContext(context);
   vm.runInContext(renderer, context);
