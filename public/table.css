@@ -604,7 +604,8 @@ li .standin { margin-left: 6px; vertical-align: middle; flex: 0 0 auto; font-siz
 /* Pinned community card: the WhatsApp Community and Instagram links (home page and the top of Public chat) */
 .community-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; width: 100%; box-sizing: border-box; padding: 12px 14px; background: rgba(255, 246, 222, .04); border: 1px solid var(--panel-line); border-radius: 16px; }
 .community-card .cc-title { font-weight: 600; font-size: 13px; }
-.community-card .cc-links { display: flex; flex-wrap: wrap; gap: 8px; }
-.community-card .community-link { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.community-card .cc-links { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.community-card .community-link.btn { min-height: 0; padding: 4px 0; background: none; border: 0; box-shadow: none; font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: rgba(255, 240, 205, .35); text-underline-offset: 3px; display: inline-flex; align-items: center; }
+.community-card .community-link.btn:hover { transform: none; filter: none; box-shadow: none; text-decoration-color: currentColor; }
 .chat-pinned { padding: 8px 10px; border-bottom: 1px solid var(--line, rgba(127,127,127,.35)); }
 .chat-pinned[hidden] { display: none; }

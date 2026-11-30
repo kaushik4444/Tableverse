@@ -2912,6 +2912,12 @@
       rb.addEventListener('keydown', (e) => { if (e.code === 'Space') e.stopPropagation(); });
       extras.push(rb);
     }
+    // The host of an open public table can post it to Public chat from a running game too (the lobby card has the same button)
+    if (S.room && S.room.visibility === 'public' && S.room.hostId === S.id && !S.guest && !extras.some((b) => b.dataset.act === 'shareTable')) {
+      const sb = document.createElement('button');
+      sb.type = 'button'; sb.className = 'btn ghost small'; sb.dataset.act = 'shareTable'; sb.setAttribute('aria-label', 'Share this table to Public chat'); sb.textContent = '📣 Share to Public chat';
+      extras.push(sb);
+    }
     // Go Fish has no log: it would show what other players asked for
     if (!bar.closest('.gf') && !extras.some((b) => b.dataset.act === 'activityLog')) {
       const log = document.createElement('button');
@@ -3643,7 +3649,7 @@
         <div class="row" style="justify-content:center">
           <button class="btn small" data-act="copyLink">Copy invite link</button>
           ${isHost && r.visibility === 'public' ? '<button class="btn small" data-act="shareTable">Share to Public chat</button>' : ''}
-          <button class="btn small wa" data-act="whatsapp">WhatsApp</button>
+          <button class="btn ghost small" data-act="whatsapp">WhatsApp</button>
           ${navigator.share ? '<button class="btn ghost small" data-act="share">Share…</button>' : ''}
         </div>
         ${isHost ? `<div class="visibility-control">${guestLockedHere('private_tables') ? '<p class="guest-lock-note" role="note">🔒 Private tables need a free account. Tap Private to create one.</p>' : ''}<span class="visibility-status ${r.visibility === 'public' ? 'public' : 'private'}" title="${r.visibility === 'public' ? 'Anyone can find this table in Open tables.' : 'Only friends with an accepted invitation can join.'}">${r.visibility === 'public' ? '🌐 Public table' : '🔒 Private table'}</span><button class="btn ghost small" data-act="toggleVisibility">${r.visibility === 'public' ? 'Make private' : 'Make public'}</button></div>` : ''}
