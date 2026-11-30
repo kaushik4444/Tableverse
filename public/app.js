@@ -1668,6 +1668,7 @@
         if (!S.room && m.tableCode && (m.code === 'join_failed' || m.code === 'guest_locked') && m.tableCode === hashCode()) setHash('');
         if (m.code === 'guest_locked') { openAuthSheet('register', (m.feature && GUEST_LOCK_TEXT[m.feature]) || m.message || 'Create a free account to play this game.'); break; }
         toast(m.message);
+        if (CardTable.sound) CardTable.sound.play('refuse'); // a refused move or action: the same cue in every game
         // a refused leave means the profile this tap asked for must not open later, on some other leave. Only the server's
         // leave_failed says so: an unrelated error (a totals lookup, say) arriving before 'left' must not cancel the profile.
         if (m.code === 'leave_failed') S.pendingPage = null;
