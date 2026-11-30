@@ -38,6 +38,7 @@
     avatar: store.get('ct_avatar') || '',
     avatars: [],
     emotes: [],
+    reactions: [], // the emoji that can be put under a table chat message (sent by the server in welcome)
     named: !!store.get('ct_name'),
     chat: [],
     chatOpen: false,
@@ -1490,6 +1491,7 @@
         loadStaffHint();
         S.avatars = m.avatars || [];
         S.emotes = m.emotes || [];
+        S.reactions = Array.isArray(m.reactions) ? m.reactions : [];
         S.ice = Array.isArray(m.ice) ? m.ice : [];
         S.iceExpiresAt = typeof m.iceExpiresAt === 'number' ? m.iceExpiresAt : null;
         S.voiceEnabled = m.voiceEnabled === true; // the server decides; voice controls stay hidden unless it says yes
@@ -1564,6 +1566,9 @@
         break;
       case 'chat':
         onChat(m.m);
+        break;
+      case 'reaction':
+        onReaction(m);
         break;
       case 'voice':
         voice.updateList(m.ids);
@@ -2026,7 +2031,12 @@
       ? '<div class="quote gone">Message hidden</div>'
       : `<button type="button" class="quote" data-mod="goto" data-mid="${esc(m.reply.mid)}" aria-label="Reply to ${esc(m.reply.name)}: go to the message"><b>${esc(m.reply.name)}</b> ${esc(m.reply.text)}</button>`) : '';
     const replyBtn = m.mid ? `<button type="button" class="mod-btn" data-mod="reply" data-mid="${esc(m.mid)}">Reply</button>` : '';
-    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}"><span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${q}<p>${esc(m.text)}</p><span class="mod-actions">${replyBtn}</span>${actions}${menu}</div></div>`;
+    const open = m.mid && S.reactPickerFor === m.mid;
+    const reactBtn = m.mid ? `<button type="button" class="mod-btn" data-mod="react-open" data-mid="${esc(m.mid)}" aria-expanded="${open ? 'true' : 'false'}">React</button>` : '';
+    const chips = (m.reactions || []).map((r) => `<button type="button" class="rx${r.mine ? ' on' : ''}" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(r.e)}" aria-pressed="${r.mine ? 'true' : 'false'}" aria-label="${esc(r.e)} ${r.n}${r.mine ? ', you reacted' : ''}">${esc(r.e)} <span>${r.n}</span></button>`).join('');
+    const picker = open ? `<span class="rx-picker" role="group" aria-label="Pick a reaction">${(S.reactions || []).map((e) => `<button type="button" class="rx-pick" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(e)}" aria-label="React ${esc(e)}">${esc(e)}</button>`).join('')}</span>` : '';
+    const reactRow = m.mid && (chips || open) ? `<div class="rxrow">${chips}${picker}</div>` : '';
+    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}"><span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${q}<p>${esc(m.text)}</p>${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}</span>${actions}${menu}</div></div>`;
   }
   const REPORT_REASONS = [['harassment', 'Harassment'], ['hate', 'Hate'], ['threats', 'Threats'], ['sexual', 'Sexual content'], ['spam', 'Spam'], ['other', 'Other']];
   function reportMenuHTML(mid) {
@@ -2036,11 +2046,11 @@
   function focusedChatControl(list) {
     const el = document.activeElement;
     if (!el || !list.contains(el) || !el.matches('[data-mod]')) return null;
-    return [el.dataset.mod, el.dataset.mid || '', el.dataset.id || '', el.dataset.reason || ''].join('|');
+    return [el.dataset.mod, el.dataset.mid || '', el.dataset.id || '', el.dataset.reason || '', el.dataset.e || ''].join('|');
   }
   function restoreChatFocus(list, sig) {
     if (!sig) return;
-    const match = [...list.querySelectorAll('[data-mod]')].find((b) => [b.dataset.mod, b.dataset.mid || '', b.dataset.id || '', b.dataset.reason || ''].join('|') === sig);
+    const match = [...list.querySelectorAll('[data-mod]')].find((b) => [b.dataset.mod, b.dataset.mid || '', b.dataset.id || '', b.dataset.reason || '', b.dataset.e || ''].join('|') === sig);
     if (match) match.focus({ preventScroll: true });
   }
   // the messages drawn last time, in order (one element each), for keeping the reader's place
@@ -2118,6 +2128,13 @@
       el.hidden = !S.unread;
     });
   }
+  /** New reaction counts for one message (the server sends each viewer their own view, with no names). */
+  function onReaction(m) {
+    const x = S.chat.find((c) => c.mid === m.mid);
+    if (!x) return;
+    x.reactions = Array.isArray(m.reactions) ? m.reactions : [];
+    if (S.chatOpen) drawChat();
+  }
   function onChat(m) {
     if (m.id) clearTyper(m.id); // their message arrived, so they have stopped typing
     S.chat.push(m);
@@ -2162,6 +2179,13 @@
     } else if (b.dataset.mod === 'reply-cancel') {
       S.replyTo = null;
       drawReply();
+    } else if (b.dataset.mod === 'react-open') {
+      S.reactPickerFor = S.reactPickerFor === b.dataset.mid ? null : b.dataset.mid;
+      drawChat();
+    } else if (b.dataset.mod === 'react') {
+      send({ t: 'react', mid: b.dataset.mid, e: b.dataset.e });
+      S.reactPickerFor = null; // the new counts arrive from the server; the picker closes now
+      drawChat();
     } else if (b.dataset.mod === 'goto') {
       const target = [...document.querySelectorAll('#chat-list .msg[data-mid]')].find((x) => x.dataset.mid === b.dataset.mid);
       if (!target) return toast('That message is no longer available.');
