@@ -182,7 +182,7 @@ jobs:
       - name: Run browser UI checks in ${{ matrix.browser }}
         env:
           TV_BROWSER: ${{ matrix.browser }}
-        run: UI_SEED=1 npm run test:ui
+        run: UI_SEED=1 node scripts/ui-all.js
 
   security:
     name: Production dependency audit
