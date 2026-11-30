@@ -187,8 +187,6 @@ test('the channel has a member cap, and a member already in is never refused', (
       assert.equal(bea.pchat.length, n);
     });
 
-<<<<<<< HEAD
-=======
     await test('a replacement connection does not inherit public chat membership until it joins itself', async () => {
       const u = await registerAndVerify(srv.port, { email: 'swap@test.local', displayName: 'Swap', password: 'TestPass123!', memoryAccount: true });
       const one = client(srv.port, u.token);
@@ -211,7 +209,6 @@ test('the channel has a member cap, and a member already in is never refused', (
       await until(() => host.pchat.some((m) => m.text === 'now joined'), 'after its own pjoin it can post');
     });
 
->>>>>>> origin/development
     await test('the member list follows table changes: someone who sits down stops being free, and is free again when they leave', async () => {
       const freeOf = (viewer, id) => { const m = viewer.members && viewer.members.members.find((x) => x.id === id); return m && m.free; };
       await join(bea);
