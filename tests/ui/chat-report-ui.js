@@ -52,19 +52,19 @@ const newer = () => ({ id: 'b', name: 'Bo', text: 'a newer message arrives', mid
     await ctx.close();
   });
 
-  // Regression: two Block buttons for the same author shared one focus signature, so a redraw could move focus to the
+  // Regression: two moderation buttons for the same author shared one focus signature, so a redraw could move focus to the
   // wrong message's control. Each button carries its message id, so focus stays on the one that had it.
-  await test('focus stays on the Block button of the same message when another message from that author arrives', async () => {
+  await test('focus stays on the Report button of the same message when another message from that author arrives', async () => {
     const { page, ctx } = await openTableChat();
     await page.evaluate((m) => window.__push({ t: 'chat', m }), newer());
     await until(() => page.evaluate(() => document.querySelectorAll('#chat-list .msg').length === 2), 'the second message is drawn');
-    await page.locator('[data-mod="block"]').nth(1).focus();
+    await page.locator('[data-mod="report-open"]').nth(1).focus();
     const expected = await page.evaluate(() => document.activeElement.dataset.mid);
     await page.evaluate((m) => window.__push({ t: 'chat', m }), { id: 'b', name: 'Bo', text: 'a third message', mid: crypto.randomUUID() });
     await until(() => page.evaluate(() => document.querySelectorAll('#chat-list .msg').length === 3), 'the third message is drawn');
     const after = await page.evaluate(() => document.activeElement && document.activeElement.dataset.mid);
-    assert.ok(expected, 'the focused Block button carries its message id');
-    assert.equal(after, expected, 'focus is still on the same message\'s Block button');
+    assert.ok(expected, 'the focused Report button carries its message id');
+    assert.equal(after, expected, 'focus is still on the same message\'s Report button');
     await ctx.close();
   });
 
@@ -74,7 +74,7 @@ const newer = () => ({ id: 'b', name: 'Bo', text: 'a newer message arrives', mid
       for (let i = 0; i < 35; i++) window.__push({ t: 'chat', m: { id: 'b', name: 'Bo', text: 'overflow message ' + i, mid: crypto.randomUUID() } });
     });
     await until(() => page.locator('#chat-list .msg').count().then((n) => n === 36), 'overflow history');
-    const control = page.locator('[data-mod="block"]').nth(20);
+    const control = page.locator('[data-mod="report-open"]').nth(20);
     await control.scrollIntoViewIfNeeded();
     await control.focus();
     const before = await page.evaluate(() => ({ mid: document.activeElement.dataset.mid, scrollTop: document.getElementById('chat-list').scrollTop }));
@@ -136,12 +136,11 @@ const newer = () => ({ id: 'b', name: 'Bo', text: 'a newer message arrives', mid
     await ctx.close();
   });
 
-  await test('the Block control says it hides table chat only, in its label and its tooltip', async () => {
+  await test('a chat message offers Report, and no Block (Block is on the player\'s profile card)', async () => {
     const { page, ctx } = await openTableChat();
-    const block = page.locator('[data-mod="block"]').first();
-    assert.equal((await block.textContent()).trim(), 'Block');
-    assert.match(await block.getAttribute('title'), /table chat/i);
-    assert.match(await block.getAttribute('aria-label'), /^Block Bo/);
+    assert.equal(await page.locator('#chat-list [data-mod="block"]').count(), 0, 'no Block in the chat row');
+    const report = page.locator('#chat-list [data-mod="report-open"]').first();
+    assert.equal((await report.textContent()).trim(), 'Report');
     await ctx.close();
   });
 
