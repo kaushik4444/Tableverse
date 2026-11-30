@@ -78,6 +78,7 @@ const PW = 'TestPass123!';
         assert.equal(accepted.status, 200, JSON.stringify(accepted.json));
         const notice = await until(() => hostSocket.messages.slice(before).find((m) => m.t === 'socialNotice' && m.kind === 'friend-accepted'), 'accepted notice');
         assert.equal(notice.text, 'Bravo accepted your friend request.');
+        await breakFriendship(a, b); // the tests after this expect Alpha and Bravo not to be friends
       });
 
       console.log('authentication and request creation');
