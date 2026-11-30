@@ -43,6 +43,7 @@ Guests can always **read and send table chat**, and play the games their access 
 | Open player profiles and stats (`profiles`) | locked | Tapping a player opens the account reminder. The profile route answers 403 `guest_locked`. |
 | Block players (`blocking`) | locked | The Block buttons are marked with a lock and open the account reminder. The server refuses the block. |
 | Report chat messages (`reports`) | locked | The Report buttons on chat messages are marked with a lock and open the account reminder. Reporting a player always needs an account, whatever this switch says. |
+| Write in the public community chat (`public_chat_post`) | locked | Guests can always read the public chat. While this is locked, posting there answers with the account reminder. The public chat is separate from every table's chat; its last 100 messages are kept in the database (table `public_chat_messages`, migration 044) and reloaded when the server restarts. Without a database they are kept in memory only. |
 
 - **Friend requests are always account-only.** They are not a switch. A guest gets 403 `guest_locked` (feature `friends`) on every friends route.
 - **Chat stays open** to guests. A locked switch never stops chat.

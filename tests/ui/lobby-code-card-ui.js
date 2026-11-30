@@ -36,7 +36,9 @@ const test = async (name, fn) => { try { await fn(); console.log('  ok  ' + name
     await test(`${visibility} table: Copy invite link, WhatsApp and Share sit above the visibility line`, async () => {
       const out = await measure(visibility);
       assert.ok(out.actionsAboveToggle, 'action row is not above the visibility line');
-      assert.deepEqual(out.actionLabels.filter((l) => /Copy invite link|WhatsApp|Share/.test(l)), ['Copy invite link', 'WhatsApp', ...(out.actionLabels.includes('Share…') ? ['Share…'] : [])]);
+      // A host of an open public table also sees "Share to Public chat" (between the invite link and WhatsApp).
+      const sharePublic = visibility === 'public' ? ['Share to Public chat'] : [];
+      assert.deepEqual(out.actionLabels.filter((l) => /Copy invite link|WhatsApp|Share/.test(l)), ['Copy invite link', ...sharePublic, 'WhatsApp', ...(out.actionLabels.includes('Share…') ? ['Share…'] : [])]);
     });
   }
   await test('the toggle swaps its label between public and private', async () => {

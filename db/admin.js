@@ -9,6 +9,8 @@ const crypto = require('crypto');
 const db = require('./pool');
 const policy = require('../lib/adminPolicy');
 const announcements = require('../lib/announcements');
+const communityLinks = require('../lib/communityLinks');
+const instagramLinks = require('../lib/instagramLink');
 
 const { validHistoryCursor } = require('../lib/historyCursor');
 
@@ -603,6 +605,46 @@ async function setSiteSwitch({ actorId, feature, enabled }) {
   });
 }
 
+/** The Instagram link as stored ('' when unset). Read by the server at start and on each refresh. */
+async function getInstagramLink() {
+  const r = await db.query('SELECT value FROM site_settings WHERE key = $1', [instagramLinks.KEY]);
+  return r.rows.length ? r.rows[0].value : '';
+}
+
+/** Saves the Instagram link (already validated by lib/instagramLink). Only a real change is written and audited. */
+async function setInstagramLink({ actorId, url }) {
+  await db.withTransaction(async (c) => {
+    const r = await c.query(
+      `INSERT INTO site_settings (key, value, updated_at, updated_by) VALUES ($1, $2, NOW(), $3)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW(), updated_by = EXCLUDED.updated_by
+       WHERE site_settings.value IS DISTINCT FROM EXCLUDED.value
+       RETURNING key`,
+      [instagramLinks.KEY, url, actorId]
+    );
+    if (r.rows.length) await audit(c, { actorId, action: 'site.instagram_link', targetType: 'site_setting', targetId: instagramLinks.KEY, detail: { set: url !== '' } });
+  });
+}
+
+/** The WhatsApp Community link as stored ('' when unset). Read by the server at start and on each refresh. */
+async function getCommunityLink() {
+  const r = await db.query('SELECT value FROM site_settings WHERE key = $1', [communityLinks.KEY]);
+  return r.rows.length ? r.rows[0].value : '';
+}
+
+/** Saves the WhatsApp Community link (already validated by lib/communityLinks). Only a real change is written and audited. */
+async function setCommunityLink({ actorId, url }) {
+  await db.withTransaction(async (c) => {
+    const r = await c.query(
+      `INSERT INTO site_settings (key, value, updated_at, updated_by) VALUES ($1, $2, NOW(), $3)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW(), updated_by = EXCLUDED.updated_by
+       WHERE site_settings.value IS DISTINCT FROM EXCLUDED.value
+       RETURNING key`,
+      [communityLinks.KEY, url, actorId]
+    );
+    if (r.rows.length) await audit(c, { actorId, action: 'site.community_link', targetType: 'site_setting', targetId: communityLinks.KEY, detail: { set: url !== '' } });
+  });
+}
+
 /** Writes one audit row on its own (used by the owner's Render redeploy, which changes no table). */
 async function recordAudit({ actorId, action, targetType = null, targetId = null, detail = {} }) {
   await db.withTransaction((c) => audit(c, { actorId, action, targetType, targetId, detail }));
@@ -682,7 +724,7 @@ async function setGameOrder({ actorId, order }) {
 module.exports = {
   RETENTION, PAGE,
   getRole, claimOwnerIfConfigured, bootstrapOwner, setRole, listUsers, signOutUser, authorizeVerifyResend, suspendUser, unsuspendUser, deleteUser, lookupUser, isOwner,
-  addCounters, addActive, forgetActor, overview, health, gameStats, matchHistory, listGameFlags, setGameFlag, setGameOrder, setGameTrialLimit, setGameBeta, listGuestFeatures, setGuestFeature, listSiteSwitches, setSiteSwitch, recordAudit,
+  addCounters, addActive, forgetActor, overview, health, gameStats, matchHistory, listGameFlags, setGameFlag, setGameOrder, setGameTrialLimit, setGameBeta, listGuestFeatures, setGuestFeature, listSiteSwitches, setSiteSwitch, getCommunityLink, setCommunityLink, getInstagramLink, setInstagramLink, recordAudit,
   insights: (opts) => require('./insights').insights(opts), // read-only usage figures for the Insights tab
   countryEngagement: (opts) => require('./countryStats').countryEngagement(opts), // per-country play figures (minimum sample applied)
   sessionStats: (opts) => require('./sessionStats').sessionStats(opts), // connections by hour and visit length (aggregate counters)

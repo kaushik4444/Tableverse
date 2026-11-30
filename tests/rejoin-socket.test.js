@@ -69,12 +69,15 @@ function connect(port, token) {
     a.send({ t: 'join', code });
     await until(() => a.view && a.view.me === seatA && a.chats.some((m) => m.sys && /took the seat/.test(m.text)), 'seat taken back inside the window');
     assert.equal(a.room.status, 'playing', 'the game still runs');
+    // The window is a total of time away: it paused when the seat came back, with what was left (here, GRACE minus the time away).
+    const remaining = GRACE_MS - (Date.now() - t0);
 
-    // 2. Leaving again does not restart the original deadline, which also refreshes the open home screen at expiry.
+    // 2. Leaving again resumes the window from what is left, measured from this leave; the open home screen refreshes at expiry.
     a.view = null;
     a.send({ t: 'leave' });
-    await until(() => a.rejoin.some((r) => r.code === code && r.canReclaim), 'rejoin remains available before original deadline');
-    await until(() => Date.now() >= t0 + GRACE_MS && a.rejoin.some((r) => r.code === code && !r.canReclaim), 'home screen refreshed when original deadline expires');
+    const tLeave2 = Date.now();
+    await until(() => a.rejoin.some((r) => r.code === code && r.canReclaim), 'rejoin remains available inside the remaining window');
+    await until(() => Date.now() >= tLeave2 + remaining && a.rejoin.some((r) => r.code === code && !r.canReclaim), 'home screen refreshed when the remaining window expires');
 
     // 3. Returning after that deadline is a spectator: no private state, no seat actions, and no new forfeits.
     a.view = null;

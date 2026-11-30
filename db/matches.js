@@ -196,6 +196,19 @@ async function getPlayerStats(playerId) {
  * Account level, time played, Game XP per game and the number of penalised leaves, from the stored matches.
  * Throws if the database fails (a zero would be misleading).
  */
+/** Games this signed-in player finished in the last `hours` (not bots). Without a database there is nothing to count: 0. */
+async function gamesFinishedSince(playerId, hours = 24) {
+  if (!db.hasDatabase() || !isUuid(playerId)) return 0;
+  const r = await db.query(
+    `SELECT COUNT(DISTINCT m.id)::int AS n
+       FROM match_participants mp JOIN matches m ON m.id = mp.match_id
+      WHERE mp.player_id = $1 AND mp.is_bot = FALSE AND m.match_key IS NOT NULL
+        AND m.finished_at >= NOW() - make_interval(hours => $2)`,
+    [playerId, hours]
+  );
+  return r.rows[0] ? r.rows[0].n : 0;
+}
+
 async function getProgress(playerId) {
   if (!db.hasDatabase()) return computeProgress(await memoryStore.getProgressRows(playerId), playerId);
   if (!isUuid(playerId)) return computeProgress([], playerId);
@@ -266,5 +279,6 @@ module.exports = {
   recordMatch,
   getPlayerProfile,
   getProgress,
+  gamesFinishedSince,
   getPlayerStats,
 };

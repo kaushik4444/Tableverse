@@ -198,6 +198,9 @@ button.card { cursor: pointer; }
 /* short phones: the caption stays (it is the only place the trump suit shows) but goes on one line, to save height */
 @media (max-width: 520px) and (max-height: 700px) { .pt:not(:is([data-n="3"], [data-n="5"], [data-n="6"], [data-n="7"], [data-n="8"])) .pt-corner .cap br { display: none; } }
 @media (min-width: 900px) { .wz { --av: 66px; } .pt-seat { width: 130px; } .plate b { font-size: 14px; } .plate span { font-size: 12px; } }
+/* Stage 10 with 3 to 6 players on a short laptop window (1280x800): its seats are a little smaller so the table fits
+   without scrolling. Firefox's text metrics put it about 2px past the window with the default size. */
+@media (min-width: 900px) and (max-height: 820px) { .wz.sr { --av: 58px; } }
 
 /* =====================================================================
    Wizard cards (authentic original design, see wizard-cards.js)
@@ -411,13 +414,42 @@ button.card { cursor: pointer; }
 .mb i { font-style: normal; }
 .mb p { margin: 1px 0 0; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
 .msg.sys { margin: 0 auto; max-width: 100%; font-size: 12px; color: var(--muted); text-align: center; }
-.mod-actions { display: inline-flex; gap: 8px; margin-top: 2px; }
-.mod-btn { background: none; border: 0; padding: 4px 2px; font: inherit; font-size: 12px; color: var(--muted); text-decoration: underline; cursor: pointer; min-height: 28px; }
+.mod-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-top: 2px; padding-top: 0; border-top: 0; }
+.mod-btn { background: none; border: 0; padding: 4px 2px; font: inherit; font-size: 12px; color: var(--muted); text-decoration: underline; cursor: pointer; min-height: 36px; min-width: 0; }
+.mod-btn[data-mod="reply"], .mod-btn[data-mod="react-open"] { color: var(--text, #e8f5ee); text-decoration: none; font-weight: 600; }
+.rxrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
+.rx { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 2px 9px; font: inherit; font-size: 13px; color: var(--text, #e8f5ee); background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .16); border-radius: 999px; cursor: pointer; }
+.rx span { font-size: 12px; color: var(--muted); }
+.rx.on { border-color: var(--accent, #ffc94d); background: rgba(255, 201, 77, .16); }
+.rx.on span { color: var(--text, #e8f5ee); }
+.rx-picker { display: inline-flex; gap: 2px; padding: 2px; background: rgba(0, 0, 0, .28); border-radius: 999px; }
+.rx-pick { min-width: 40px; min-height: 40px; font-size: 20px; line-height: 1; background: none; border: 0; border-radius: 999px; cursor: pointer; }
+.rx:focus-visible, .rx-pick:focus-visible { outline: 2px solid var(--accent, #ffc94d); outline-offset: 2px; }
+.rx-pick:hover { background: rgba(255, 255, 255, .12); }
 .mod-btn:focus-visible { outline: 2px solid var(--accent, #ffc94d); outline-offset: 2px; }
 .report-menu { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .report-menu .mod-btn { text-decoration: none; border: 1px solid rgba(255, 255, 255, .2); border-radius: 999px; padding: 4px 10px; }
 .chat-form { display: flex; gap: 8px; padding: 8px; border-top: 1px solid var(--panel-line); }
 .chat-form input { flex: 1; min-width: 0; font-size: 16px; }
+.chat-form input:disabled { opacity: .6; }
+/* one panel, two channels: tabs in the head, each with its own unread badge */
+.chat-tabs { display: flex; gap: 4px; flex: none; min-width: 0; }
+.chat-tab { position: relative; border: 1px solid transparent; background: transparent; color: var(--muted); font: 700 13px/1 var(--sans); padding: 8px 10px; border-radius: 999px; min-height: 36px; white-space: nowrap; }
+.chat-tab[aria-selected="true"] { background: rgba(255, 255, 255, .12); color: var(--ink); border-color: var(--panel-line); }
+.chat-tab[hidden] { display: none; }
+.chat-tab:focus-visible { outline: 2px solid var(--accent, #ffc94d); outline-offset: 2px; }
+.chat-tab .tb { display: inline-block; margin-left: 6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--danger); color: #2a0600; font: 800 11px/18px var(--sans); text-align: center; vertical-align: middle; }
+.chat-tab .tb[hidden] { display: none; }
+.chat-notice { margin: 8px 8px 0; padding: 6px 10px; font-size: 12px; line-height: 1.4; color: var(--muted); background: rgba(255, 255, 255, .06); border-radius: 8px; }
+.chat-notice[hidden] { display: none; }
+/* a phone (320-520px wide): the panel spans the screen width and sits low, with a shorter list, so the table above it stays visible */
+@media (max-width: 520px) {
+  .chat { left: 8px; right: 8px; width: auto; bottom: calc(env(safe-area-inset-bottom) + 8px); height: min(44vh, 340px); border-radius: 14px; }
+  @supports (height: 100dvh) { .chat { height: min(44dvh, 340px); } }
+  .chat-head { padding: 8px; gap: 6px; }
+  .chat-tab { padding: 6px 8px; font-size: 12px; min-height: 32px; }
+  .chat-watch { font-size: 11px; }
+}
 
 /* spectators */
 .watchers { position: fixed; z-index: 20; left: 10px; top: calc(env(safe-area-inset-top) + 118px); max-width: 60vw; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--panel-line); background: rgba(14, 15, 46, .85); color: var(--ink); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 36px; text-align: center; }
@@ -545,3 +577,35 @@ li .standin { margin-left: 6px; vertical-align: middle; flex: 0 0 auto; font-siz
 .msg.flash .mb { outline: 2px solid var(--accent, #ffc94d); }
 @media (prefers-reduced-motion: no-preference) { .msg .mb { transition: outline-color .3s; } }
 .msg .quote { box-sizing: border-box; max-width: 100%; }
+
+/* WhatsApp Community link on Home. Shown only when the owner or an admin has set one. */
+.home-community { display: block; margin: 0 0 12px; }
+.community-link { text-decoration: none; }
+/* Home: game search and player-count filters above the games */
+.game-filters { display: grid; gap: 10px; margin: 0 0 12px; }
+.game-filters input[type="search"] { width: 100%; min-height: 44px; font-size: 16px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid var(--panel-line); background: rgba(6, 16, 10, .55); color: var(--ink); }
+.game-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid var(--panel-line); background: rgba(255, 255, 255, .06); color: var(--ink); border-radius: 999px; padding: 8px 14px; min-height: 44px; font: 600 13px/1 var(--sans); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--accent, #ffc94d); color: #1a1205; border-color: transparent; }
+.chip:focus-visible, .game-filters input:focus-visible { outline: 2px solid var(--accent, #ffc94d); outline-offset: 2px; }
+/* Home: the Public chat entry, above the open tables */
+.home-chat-row { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+
+/* Public chat: an icon button in the top bar. Its badge is the public unread count. */
+.tb-chat { position: relative; display: inline-grid; place-items: center; min-width: 44px; height: 44px; padding: 0 8px; }
+.tb-chat svg { display: block; }
+
+/* Shared table card in public chat (posted by the host with "Share to Public chat") */
+.table-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--line, rgba(127,127,127,.35)); border-radius: 10px; background: var(--panel, transparent); }
+.table-card .tc-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.table-card .tc-head b { display: block; overflow-wrap: anywhere; }
+.table-card .tc-meta { display: block; font-size: 12px; opacity: .75; }
+.table-card .btn { min-height: 44px; flex: 0 0 auto; }
+/* Pinned community card: the WhatsApp Community and Instagram links (home page and the top of Public chat) */
+.community-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; width: 100%; box-sizing: border-box; padding: 12px 14px; background: rgba(255, 246, 222, .04); border: 1px solid var(--panel-line); border-radius: 16px; }
+.community-card .cc-title { font-weight: 600; font-size: 13px; }
+.community-card .cc-links { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.community-card .community-link.btn { min-height: 44px; padding: 0 2px; background: none; border: 0; box-shadow: none; font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: rgba(255, 240, 205, .35); text-underline-offset: 3px; display: inline-flex; align-items: center; }
+.community-card .community-link.btn:hover { transform: none; filter: none; box-shadow: none; text-decoration-color: currentColor; }
+.chat-pinned { padding: 8px 10px; border-bottom: 1px solid var(--line, rgba(127,127,127,.35)); }
+.chat-pinned[hidden] { display: none; }

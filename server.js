@@ -26,8 +26,11 @@ const dbMatches = require('./db/matches');
 const dbRatings = require('./db/ratings');
 const { createMatchQueue, defaultSpoolDir } = require('./db/matchQueue');
 const gameFlags = require('./lib/gameFlags');
+const sharePages = require('./lib/sharePages');
 const guestFeatures = require('./lib/guestFeatures'); // what guests may do, switched by the owner (Guests tab)
 const siteSwitches = require('./lib/siteSwitches'); // site-wide switches (Games & Features tab), e.g. Audio / Voice: OFF until switched on
+const communityLinks = require('./lib/communityLinks'); // the WhatsApp Community link (home page; empty = hidden)
+const instagramLinks = require('./lib/instagramLink'); // the Instagram link (pinned community card; empty = hidden)
 const guestPolicy = require('./lib/guestPolicy');
 const gameAccess = require('./public/game-access');
 const { makeAuthEmailSender } = require('./lib/email');
@@ -37,7 +40,10 @@ const dbAccount = require('./db/account');
 const { DELETED_NAME } = dbAccount;
 const dbFriends = require('./db/friends');
 const dbModeration = require('./db/moderation');
+const dbPublicChat = require('./db/publicChat');
 const moderation = require('./lib/moderation');
+const publicChatLib = require('./lib/publicChat');
+const chatReactions = require('./lib/chatReactions');
 const { decideAccess, visibilityForNewTable } = require('./lib/roomAccess');
 const { scrubText } = require('./games/scrub');
 const { createStaticFiles } = require('./lib/staticFiles');
@@ -72,6 +78,7 @@ const MIME = {
   '.webmanifest': 'application/manifest+json',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg', // game link-preview cards (public/share)
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
   '.ico': 'image/x-icon',
@@ -264,6 +271,7 @@ function start(opts = {}) {
   let flagPoller = null; // re-reads the owner's switches while somebody is connected (lib/gameFlags.js, lib/idlePoller.js)
   let flagsStopped = false;
   let flagsReady = Promise.resolve(); // resolves after the first switch read, so no game starts before the switches are known
+  let publicChatReady = Promise.resolve(); // resolves after the stored public chat is loaded (when a database is configured)
   let unsubscribeGames = () => {};
   let broadcastPoller = null;
   let shuttingDown = false; // set when the process is asked to stop: readiness fails, no new tables, players are told
@@ -418,7 +426,17 @@ function start(opts = {}) {
   const renderDeploy = createRenderDeploy({ env }); // owner-only redeploy (admin console, Logs tab)
   const renderLogs = createRenderLogs({ env }); // Stage 20.8: Render's history for the owner (off until the RENDER_ settings exist)
   // the account no longer exists (deleted by its owner, or by the admin-console owner): leave the table, close the socket, forget the player
+  // The stored public chat copy of a deleted account: a few tries, then logged. The in-memory copy is already scrubbed.
+  async function scrubStoredPublicChat(playerId) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try { await dbPublicChat.scrubStored(playerId, pchat.history(), publicChatLib.KEEP); return; } catch (e) {
+        if (attempt === 3) { console.error('[public chat] could not scrub the stored chat after 3 tries (the database copy keeps the old name): ' + e.message); return; }
+        await new Promise((r) => setTimeout(r, attempt * 500));
+      }
+    }
+  }
   const handleAccountDeleted = ({ playerId }) => {
+    let storedChatScrub = Promise.resolve(); // set below; returned so the deletion route can wait for the database copy
     // drop this account's pseudonymous activity: pending in memory first (so no later write recreates it), then the stored rows
     if (dbAdmin) analytics.forget(playerId, () => dbAdmin.forgetActor(playerId)).catch(() => {}); // best effort
     // Finished games keep each seat's XP rows in memory until the server restarts: anonymise them as the record is.
@@ -441,10 +459,22 @@ function start(opts = {}) {
       for (const m of seats) if (m.id === playerId) oldNames.add(m.name);
       // names their chat messages were sent under (collected before any sender name is overwritten below)
       for (const c of room.chat || []) if (c.id === playerId && typeof c.name === 'string') oldNames.add(c.name);
+      for (const c of room.chat || []) if (c.reply && c.reply.id === playerId && typeof c.reply.name === 'string') oldNames.add(c.reply.name);
     }
-    oldNames.delete(DELETED_NAME);
+    // and the names they used in the public chat, which may differ from any table name and outlive the in-memory player
+    // (a reply quote keeps its own copy of the name, which can outlive the original message once that leaves the history)
+    for (const c of pchat.history()) {
+      if (c.id === playerId && typeof c.name === 'string') oldNames.add(c.name);
+      if (c.reply && c.reply.id === playerId && typeof c.reply.name === 'string') oldNames.add(c.reply.name);
+    }    oldNames.delete(DELETED_NAME);
     // longest first: a shorter name ("Sam") must not be replaced inside a longer one ("Sam Smith") before the longer is matched
     const nameList = [...oldNames].sort((a, b) => b.length - a.length);
+    // a reply quote is a copy of someone's name and words: it is anonymised and scrubbed like the message itself
+    const scrubReply = (c) => {
+      if (!c.reply || c.reply.hidden) return;
+      if (c.reply.id === playerId) c.reply = { ...c.reply, id: null, name: DELETED_NAME };
+      if (typeof c.reply.text === 'string') c.reply = { ...c.reply, text: scrubText(c.reply.text, nameList, DELETED_NAME) };
+    };
     if (p) p.name = DELETED_NAME;
     for (const room of rooms.values()) {
       // chat first, in every room: someone who left a lobby keeps their messages there without a seat
@@ -463,7 +493,16 @@ function start(opts = {}) {
       // the game's own copy: players, every log line, trick records (the plugin owns its state)
       if (room.game && typeof room.game.scrub === 'function') room.game.scrub(nameList, DELETED_NAME);
     }
-    if (!p) return; // nothing else is held in memory for this account
+    // the public chat keeps its own copies of names, texts and reply quotes
+    for (const c of pchat.history()) {
+      if (c.id === playerId) { c.name = DELETED_NAME; c.avatar = '🧙'; }
+      if (typeof c.text === 'string') c.text = scrubText(c.text, nameList, DELETED_NAME);
+      scrubReply(c);
+    }
+    // the stored copy is scrubbed the same way, and older stored rows are trimmed away (see db/publicChat.js)
+    if (dbPool.hasDatabase()) storedChatScrub = scrubStoredPublicChat(playerId);
+    pLeave(playerId);
+    if (!p) return storedChatScrub; // nothing else is held in memory for this account
     try { if (p.room) leaveRoom(p); } catch { /* the player is going away either way */ }
     if (p.ws) revokeSocket(p.ws, 4001, 'account deleted');
     // another device that signed in separately has its own socket (and its own player object): close those too
@@ -472,6 +511,7 @@ function start(opts = {}) {
     for (const [tok, q] of tokens) if (q.id === playerId) tokens.delete(tok);
     clearTimeout(p.dropTimer);
     players.delete(playerId);
+    return storedChatScrub;
   };
   const authRoutes = createAuthRoutes({
     env,
@@ -601,7 +641,7 @@ function start(opts = {}) {
     }
     // Public snapshot for visitors: the home page shows the game list and the table directory without a session or a socket.
     if (rel === '/api/games') {
-      return sendJson(res, 200, { ok: true, games: gameListFor(games.list()), tables: publicTables(), announcement, guestPlay: guestPolicy.guestPlayEnabled(env), guestHours: guestPolicy.guestTtlHours(env), ...legalFlags });
+      return sendJson(res, 200, { ok: true, games: gameListFor(games.list()), tables: publicTables(), announcement, guestPlay: guestPolicy.guestPlayEnabled(env), guestHours: guestPolicy.guestTtlHours(env), communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags });
     }
     if (rel.includes('\0')) {
       res.writeHead(400);
@@ -619,6 +659,12 @@ function start(opts = {}) {
       const html = legalPages.legalPage(rel === '/privacy' ? 'Privacy notice' : 'Terms of use', body);
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Length': Buffer.byteLength(html) });
       return res.end(html);
+    }
+    // Link-preview pages for games (/play/<game>): only games a signed-out visitor can see (lib/sharePages.js)
+    const sharePage = sharePages.handle(rel, { visibleGame: (id) => gameFlags.withFlags(games.list()).find((g) => g.id === id && g.enabled) || null });
+    if (sharePage) {
+      res.writeHead(sharePage.status, { 'Content-Type': sharePage.type, 'Cache-Control': sharePage.cache, ...SECURITY });
+      return res.end(sharePage.body);
     }
     if (rel.endsWith('/')) rel += 'index.html';
     const file = path.normalize(path.join(PUBLIC_DIR, rel));
@@ -999,11 +1045,11 @@ function start(opts = {}) {
    */
   let tablesTimer = null;
   const rejoinExpiryTimers = new Set();
-  function scheduleRejoinExpiryRefresh() {
+  function scheduleRejoinExpiryRefresh(ms = rejoinWindowMs + 1) {
     const timer = setTimeout(() => {
       rejoinExpiryTimers.delete(timer);
       broadcastTables();
-    }, rejoinWindowMs + 1);
+    }, Math.max(1, ms));
     if (timer.unref) timer.unref();
     rejoinExpiryTimers.add(timer);
   }
@@ -1056,6 +1102,15 @@ function start(opts = {}) {
     if (!p || !p.pendingBlocks || !p.pendingBlocks.size) return p && p.blocked;
     return new Set([...(p.blocked || []), ...p.pendingBlocks.keys()]);
   };
+  /** One chat message as this viewer may see it: the reply rule, plus reaction counts for them (never who reacted). */
+  const chatFor = (m, p) => {
+    const blocked = effectiveBlocked(p);
+    const view = moderation.forViewer(m, blocked);
+    const { reactions, ...rest } = view; // the stored reactors are never sent
+    return m.reactions ? { ...rest, reactions: chatReactions.viewOf(m, p.id, blocked) } : rest;
+  };
+  /** The chat history one player may see (blocked authors removed), with reaction counts. */
+  const chatLogFor = (room, p) => room.chat.filter((m) => moderation.shouldDeliver(m, effectiveBlocked(p))).map((m) => chatFor(m, p));
   function pushChat(room, m) {
     m.ts = Date.now();
     room.chat.push(m);
@@ -1063,10 +1118,46 @@ function start(opts = {}) {
     for (const v of viewers(room)) {
       const p = players.get(v.id);
       // a viewer never receives chat from an account they have blocked (server-enforced, not a client-side mute)
-      if (p && p.connected && moderation.shouldDeliver(m, effectiveBlocked(p))) send(p.ws, { t: 'chat', m: moderation.forViewer(m, effectiveBlocked(p)) });
+      if (p && p.connected && moderation.shouldDeliver(m, effectiveBlocked(p))) send(p.ws, { t: 'chat', m: chatFor(m, p) });
     }
   }
   const sys = (room, text) => pushChat(room, { sys: true, text });
+
+  // ---- public community chat (lib/publicChat.js): in memory, separate from every table's chat. Only players who joined it
+  // (pjoin) receive anything from it, and nothing here reads or writes room.chat.
+  const pchat = publicChatLib.createPublicChat();
+  const TABLE_SHARE_GAP_MS = 5 * 60 * 1000; // one table card per table in this window
+  const pMember = (id) => { const q = players.get(id); return q && q.connected && pchat.has(id) ? q : null; };
+  // Messages and typing are hidden one way (from the person who blocked), as in table chat. The member list hides a blocked pair both ways.
+  const pBlocked = (a, b) => blocksPlayer(a, b.id) || blocksPlayer(b, a.id);
+  /** Sends one public message to every member who has not blocked its author (and the author's own copy). */
+  function pSendMessage(m) {
+    // stored before anyone is sent it, so a restart keeps what people have seen; a failed save is logged, never thrown
+    if (dbPool.hasDatabase()) dbPublicChat.saveMessage(m, publicChatLib.KEEP).catch((e) => console.error('[public chat] could not save a message: ' + e.message));
+    for (const id of pchat.ids()) {
+      const q = pMember(id);
+      if (q && moderation.shouldDeliver(m, effectiveBlocked(q))) send(q.ws, { t: 'pchat', m: moderation.forViewer(m, effectiveBlocked(q)) });
+    }
+  }
+  /** Who is in the public chat, as one member sees it: signed-in players only (guests are never listed), nobody in a block with them. */
+  function pMembersFor(q) {
+    const list = [];
+    for (const id of pchat.ids()) {
+      const o = players.get(id);
+      if (!o || !o.connected || o.id === q.id || roleOf(o) === 'guest' || pBlocked(q, o)) continue;
+      list.push({ id: o.id, name: o.name, avatar: o.avatar, free: !o.room });
+      if (list.length >= 100) break;
+    }
+    return { t: 'pmembers', count: pchat.size(), members: list };
+  }
+  let pMembersTimer = null;
+  const pMembersSoon = () => {
+    if (pMembersTimer) return;
+    pMembersTimer = setTimeout(() => { pMembersTimer = null; for (const id of pchat.ids()) { const q = pMember(id); if (q) send(q.ws, pMembersFor(q)); } }, 400);
+    if (pMembersTimer.unref) pMembersTimer.unref();
+  };
+  const PUBLIC_LIST_ON = new Set(['create', 'join', 'sit', 'leave', 'start', 'rematch', 'block', 'unblock', 'setName']);
+  const pLeave = (id) => { if (pchat.leave(id)) pMembersSoon(); };
   // A block in either direction keeps the pair out of each other's voice: the blocker does not hear the blocked person,
   // and the blocked person cannot reach the blocker through the table's voice chat. Nobody is told about the block.
   const blocksPlayer = (p, id) => { const s = effectiveBlocked(p); return !!s && s.has(id); };
@@ -1077,9 +1168,14 @@ function start(opts = {}) {
     const blocks = dbPool.hasDatabase() ? await dbModeration.listBlocked(p.id) : [];
     send(p.ws, { t: 'blocks', blocks });
   }
-  const sendChatLog = (p, room) => { send(p.ws, { t: 'chatlog', messages: moderation.visibleChat(room.chat, effectiveBlocked(p)) }); send(p.ws, { t: 'voice', ids: voiceFor(room, p.id) }); };
+  const sendChatLog = (p, room) => { send(p.ws, { t: 'chatlog', messages: chatLogFor(room, p) }); send(p.ws, { t: 'voice', ids: voiceFor(room, p.id) }); };
   /** Re-sends this viewer's chat history after a block or unblock, so the change shows at once. */
-  const resyncChat = (p) => { const room = rooms.get(p.room); if (room) send(p.ws, { t: 'chatlog', messages: moderation.visibleChat(room.chat, effectiveBlocked(p)) }); };
+  const resyncChat = (p) => {
+    const room = rooms.get(p.room);
+    if (room) send(p.ws, { t: 'chatlog', messages: chatLogFor(room, p) });
+    // the public history follows the same blocks: blocking hides what is already there, unblocking brings it back
+    if (pchat.has(p.id)) send(p.ws, { t: 'pchatlog', messages: moderation.visibleChat(pchat.history(), effectiveBlocked(p)) });
+  };
   /** Tell everyone at the table who is in voice (and who is muted), leaving out anyone blocked with that viewer. */
   /** Takes everybody out of voice at a table (the owner turned it off, or the site switched audio off) and tells them. */
   function clearVoiceAt(room) {
@@ -1446,11 +1542,10 @@ function start(opts = {}) {
     if (room.status === 'playing') {
       // Leaving a game that other people are still playing counts as a loss for the leaver. Leaving a game against bots
       // only does not. A second leaver makes the game "abandoned": the people still playing get no result for it.
-      // The window starts at the first departure only: later leaves keep its deadline, so the refresh is scheduled once.
-      const firstLeave = !(room.leaveDeadlines && room.leaveDeadlines.has(room.members[i].id));
-      voluntaryLeave(room, room.members[i], Date.now(), rejoinWindowMs); // a bot takes over the seat; the player can take it back in time
+      // The window is the time left of a total: it counts while this person is away, so each leave has its own deadline.
+      const deadline = voluntaryLeave(room, room.members[i], Date.now(), rejoinWindowMs); // a bot takes over the seat; the player can take it back in time
       syncSeatBot(room, room.members[i]);
-      if (firstLeave) scheduleRejoinExpiryRefresh(); // when the window closes, the home screens drop the "take your seat back" offer
+      scheduleRejoinExpiryRefresh(deadline - Date.now() + 1); // when this window closes, the home screens drop the "take your seat back" offer
       sys(room, `🚪 ${p.name} left the game. A bot took over the seat.`);
     } else {
       room.members.splice(i, 1);
@@ -1765,6 +1860,24 @@ function start(opts = {}) {
       pushChat(room, { mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, text, spec: isSpec(room, p.id), ...(reply ? { reply } : {}) });
     },
 
+    // A reaction on a table chat message (one tap adds it, the next takes it back). Same block rule as a reply: a pair that
+    // blocks each other cannot react to each other's messages. Everyone who can see the message is sent the new counts.
+    react(p, msg) {
+      const room = rooms.get(p.room);
+      if (!room || !chatReactions.isReaction(msg.e) || typeof msg.mid !== 'string' || msg.mid.length > 64) return;
+      const now = Date.now();
+      if (now - (p.lastReact || 0) < 300) return sendError(p, 'Slow down a little');
+      p.lastReact = now;
+      const m = room.chat.find((x) => x.mid === msg.mid && !x.sys);
+      if (!m) return; // no longer in this table's history
+      if (blocksPlayer(p, m.id) || (players.get(m.id) && blocksPlayer(players.get(m.id), p.id))) return;
+      chatReactions.toggle(m, p.id, msg.e);
+      for (const v of viewers(room)) {
+        const q = players.get(v.id);
+        if (q && q.connected && moderation.shouldDeliver(m, effectiveBlocked(q))) send(q.ws, { t: 'reaction', mid: m.mid, reactions: chatReactions.viewOf(m, q.id, effectiveBlocked(q)) });
+      }
+    },
+
     // "Name is typing": nothing is stored. Shown to this table only, never to someone who blocked the typist, and rate-limited.
     typing(p) {
       const room = rooms.get(p.room);
@@ -1781,6 +1894,69 @@ function start(opts = {}) {
       }
     },
 
+    // ------------------------------------------------ public community chat
+    pjoin(p) {
+      if (!pchat.join(p.id)) return sendError(p, 'The community chat is full right now.');
+      send(p.ws, { t: 'pchatlog', messages: moderation.visibleChat(pchat.history(), effectiveBlocked(p)) });
+      send(p.ws, pMembersFor(p));
+      pMembersSoon();
+    },
+    pleave(p) { pLeave(p.id); },
+    // The host of an open public table posts it to the public chat as a card with Join / Watch. The card is built here from the
+    // room (never from what the client sent), and a table is shared at most once every few minutes. Joining still goes through
+    // the same rules as the public table list, so the card can not let anyone into a private table.
+    pshareTable(p) {
+      const room = rooms.get(p.room);
+      if (!room || room.hostId !== p.id || room.visibility !== 'public' || (room.status !== 'lobby' && room.status !== 'playing')) {
+        return sendError(p, 'Only the host of an open public table can share it.');
+      }
+      if (!pchat.has(p.id)) return sendError(p, 'Open the community chat to share your table.');
+      if (guestLocked(p, 'public_chat_post')) return sendError(p, 'Posting in the public chat is off for guests right now.');
+      const now = Date.now();
+      if (room.sharedAt && now - room.sharedAt < TABLE_SHARE_GAP_MS) return sendError(p, 'You shared this table a moment ago. Try again in a few minutes.');
+      room.sharedAt = now;
+      const def = games.get(room.gameId);
+      const card = {
+        kind: 'table',
+        code: room.code,
+        gameId: room.gameId,
+        gameName: def ? def.name : room.gameId,
+        status: room.status,
+        seats: room.seats,
+        players: room.members.filter((m) => !m.bot).length,
+        spectators: room.spectators.length,
+      };
+      const m = pchat.add({ mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, text: `${p.name} opened a ${card.gameName} table`, card });
+      pSendMessage(m);
+    },
+    pchat(p, msg) {
+      if (!pchat.has(p.id)) return;
+      if (guestLocked(p, 'public_chat_post')) return;
+      const text = cleanText(msg.text);
+      if (!text) return;
+      const now = Date.now();
+      if (now - (p.lastPublic || 0) < publicChatLib.POST_GAP_MS) return sendError(p, 'Slow down a little');
+      p.lastPublic = now;
+      p.pTypingAt = 0;
+      let reply;
+      if (typeof msg.replyTo === 'string' && msg.replyTo.length <= 64) {
+        const orig = pchat.find(msg.replyTo);
+        const author = orig && players.get(orig.id);
+        if (orig && !blocksPlayer(p, orig.id) && !(author && blocksPlayer(author, p.id))) reply = publicChatLib.quoteOf(orig);
+      }
+      const m = pchat.add({ mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, text, ...(roleOf(p) === 'guest' ? { guest: true } : {}), ...(reply ? { reply } : {}) });
+      pSendMessage(m);
+    },
+    ptyping(p) {
+      if (!pchat.has(p.id) || (roleOf(p) === 'guest' && !guestFeatures.allowed('public_chat_post'))) return;
+      const now = Date.now();
+      if (now - (p.pTypingAt || 0) < publicChatLib.TYPING_GAP_MS) return;
+      p.pTypingAt = now;
+      for (const id of pchat.ids()) {
+        const q = id === p.id ? null : pMember(id);
+        if (q && !blocksPlayer(q, p.id)) send(q.ws, { t: 'ptyping', id: p.id, name: p.name }); // one way, like the messages themselves
+      }
+    },
     // Report a table chat message. The server looks the message up in its own copy of the table's chat.
     // A report about a player (from their card or profile). Needs an account; the reported account is checked on the server.
     async reportPlayer(p, msg) {
@@ -1804,19 +1980,21 @@ function start(opts = {}) {
 
     async report(p, msg) {
       if (guestLocked(p, 'reports')) return;
-      const room = rooms.get(p.room);
-      if (!room) return sendError(p, 'Join a table to report a message.');
+      const room = msg && msg.scope === 'public' ? null : rooms.get(p.room);
+      if (msg && msg.scope === 'public' && !pchat.has(p.id)) return sendError(p, 'Open the community chat to report a message.');
+      if (!room && !(msg && msg.scope === 'public')) return sendError(p, 'Join a table to report a message.');
       const checked = moderation.validateReport(msg);
       if (!checked.ok) return sendError(p, checked.error);
       const now = Date.now();
       if (now - (p.lastReport || 0) < moderation.REPORT_COOLDOWN_MS) return sendError(p, 'Slow down a little');
       p.lastReport = now;
-      const m = room.chat.find((x) => x.mid === checked.messageId);
+      const m = room ? room.chat.find((x) => x.mid === checked.messageId) : pchat.find(checked.messageId);
       if (!m || m.sys) return sendError(p, 'That message is no longer available to report.');
       if (m.id === p.id) return sendError(p, 'You cannot report your own message.');
+      if (!room && m.guest) return sendError(p, 'Messages from guests cannot be reported yet.');
       try {
         const out = await dbModeration.createChatReport({
-          reporterId: p.id, reportedId: m.id, roomCode: room.code, messageId: checked.messageId,
+          reporterId: p.id, reportedId: m.id, roomCode: room ? room.code : 'PUBLIC', messageId: checked.messageId,
           messageText: m.text, reason: checked.reason, details: checked.details,
         });
         send(p.ws, { t: 'notice', text: out.stored ? 'Thanks. Your report was recorded.' : 'You have already reported this message.' });
@@ -2267,7 +2445,8 @@ function start(opts = {}) {
       analytics.track('game_started', room.gameId);
       room.matchKey = crypto.randomUUID(); // identifies this game in the match history
       room.startedAt = Date.now();
-      room.leaveDeadlines = new Map(); // a rejoin window per person who left on purpose, started at their first departure
+      room.leaveDeadlines = new Map(); // while away: the deadline of a person who left on purpose
+      room.leaveRemaining = new Map(); // the time left of each such person's rejoin window (a total of time away)
       room.playTime = { open: new Map(), total: new Map() };
       // Only seated people who are connected now earn time. A person who drops in the lobby starts when they come back (see hello).
       for (const m of room.seated) if (!m.bot && isConnected(m)) startPlay(room, m.id, room.startedAt);
@@ -2506,6 +2685,7 @@ function start(opts = {}) {
         other.close(4000, 'replaced');
       }
     }
+    pLeave(p.id); // a new socket starts outside the public chat: it must send pjoin itself, whatever the old one did
     p.ws = ws;
     p.connected = true;
     p.pingMs = null; // measured again on this connection
@@ -2515,7 +2695,7 @@ function start(opts = {}) {
     // already been handled by its close handler (or by the newer socket), so this hello stops here: no welcome, no
     // cancelled drop timer, no seat, no room change.
     const stillOwner = () => ws.readyState === 1 && !ws.revoked && p.ws === ws;
-    send(ws, { t: 'welcome', id: p.id, token: includeDebugTokens ? p.token : undefined, name: p.name, avatar: p.avatar, avatars: AVATARS, emotes: EMOTES, role: roleOf(p), guestLocked: roleOf(p) === 'guest' ? guestFeatures.FEATURES.map((f) => f.key).filter((k) => !guestFeatures.allowed(k)) : [], games: gameListFor(games.list(), p), tables: publicTables(p.id), rejoin: rejoinFor(p), announcement, ...legalFlags, ...iceMsg(p.id) });
+    send(ws, { t: 'welcome', id: p.id, token: includeDebugTokens ? p.token : undefined, name: p.name, avatar: p.avatar, avatars: AVATARS, emotes: EMOTES, reactions: chatReactions.REACTIONS, role: roleOf(p), guestLocked: roleOf(p) === 'guest' ? guestFeatures.FEATURES.map((f) => f.key).filter((k) => !guestFeatures.allowed(k)) : [], games: gameListFor(games.list(), p), tables: publicTables(p.id), rejoin: rejoinFor(p), announcement, communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags, ...iceMsg(p.id) });
     markActive(p, ws);
     clearTimeout(p.dropTimer);
     const room = rooms.get(p.room);
@@ -2559,6 +2739,7 @@ function start(opts = {}) {
     // A lost connection pauses the play time (it is not a departure: the seat stays)
     const dropped = rooms.get(p.room);
     if (dropped && dropped.status === 'playing') stopPlay(dropped, p.id, Date.now());
+    pLeave(p.id); // a dropped connection leaves the public chat; they join it again when they open it
     presence.set(p.id, { online: false, lastSeen: new Date(p.lastSeen).toISOString() });
     dbAccount.updatePresence(p.id).catch(() => {});
     publishPresence(p.id);
@@ -2734,6 +2915,7 @@ function start(opts = {}) {
         try {
           const before = p.room;
           await handlers[msg.t](p, msg);
+          if (PUBLIC_LIST_ON.has(msg.t) && pchat.size()) pMembersSoon(); // the public member list shows who is free and hides blocked pairs
           if (PRESENCE_ON.has(msg.t)) {
             schedulePresence(p.id);
             const at = rooms.get(p.room);
@@ -2905,12 +3087,19 @@ function start(opts = {}) {
         gameFlags.reset();
         guestFeatures.reset();
         siteSwitches.reset();
+        communityLinks.reset();
+        instagramLinks.reset();
         // resolves true when the read worked; a failure is logged and reported as false (never thrown)
         const refreshFlags = () => {
           if (flagsStopped) return Promise.resolve(true);
           const token = gameFlags.begin(); // reads are applied in the order they started
           const gToken = guestFeatures.begin();
           const sToken = siteSwitches.begin();
+          const cToken = communityLinks.begin();
+          // Link reads are not part of the switch read: a failed read leaves that link hidden (fail closed) and never blocks games.
+          const linkRead = dbAdmin.getCommunityLink ? dbAdmin.getCommunityLink().then((v) => { if (!flagsStopped) communityLinks.apply(v, cToken); }).catch((e) => (opts.log || console).error('[links] the WhatsApp Community link could not be read (hidden until it can): ' + e.message)) : Promise.resolve();
+          const igToken = instagramLinks.begin();
+          const igRead = dbAdmin.getInstagramLink ? dbAdmin.getInstagramLink().then((v) => { if (!flagsStopped) instagramLinks.apply(v, igToken); }).catch((e) => (opts.log || console).error('[links] the Instagram link could not be read (hidden until it can): ' + e.message)) : Promise.resolve();
           const siteRead = dbAdmin.listSiteSwitches ? dbAdmin.listSiteSwitches().then((rows) => { if (!flagsStopped) siteSwitches.apply(rows, sToken); }) : Promise.resolve();
           const guestRead = dbAdmin.listGuestFeatures ? dbAdmin.listGuestFeatures().then((rows) => { if (!flagsStopped) guestFeatures.apply(rows, gToken); }) : Promise.resolve();
           return Promise.all([dbAdmin.listGameFlags().then((rows) => { if (!flagsStopped) gameFlags.apply(rows, token); }), guestRead, siteRead])
@@ -2928,6 +3117,12 @@ function start(opts = {}) {
         flagPoller = createIdlePoller({ run: refreshFlags, everyMs: backgroundReadMs, staleMs: backgroundStaleMs, active: siteInUse });
         flagPoller.start();
         flagsReady = flagRetry.run().then((ok) => { if (ok && flagPoller) flagPoller.markFresh(); });
+        // the newest public messages come back after a restart; a failure leaves the chat empty but the server still starts
+        if (dbPool.hasDatabase()) {
+          publicChatReady = dbPublicChat.loadRecent(publicChatLib.KEEP)
+            .then((list) => pchat.restore(list))
+            .catch((e) => console.error('[public chat] could not load the stored chat: ' + e.message));
+        }
       }
       // old rate-limit rows, expired sessions and used tokens: once now, then every 6 hours (best effort)
       const purge = () => dbAuth.purgeExpired().catch((e) => (opts.log || console).error('[auth] housekeeping failed: ' + e.message));
@@ -2950,7 +3145,7 @@ function start(opts = {}) {
     // no database (memory mode): there are no switches, so every game is on; with a database the switches were read above
     if (!(info && info.mode === 'postgres')) { gameFlags.apply([]); guestFeatures.apply([]); }
     if (metered) metered.start(); // both modes: the credential is fetched ahead of the first welcome, and refreshed in the background
-    return flagsReady.then(() => new Promise((resolve) => server.listen(port, () => resolve({ server, port: server.address().port, close, database: info, matchQueue, statusLine }))));
+    return Promise.all([flagsReady, publicChatReady]).then(() => new Promise((resolve) => server.listen(port, () => resolve({ server, port: server.address().port, close, database: info, matchQueue, statusLine }))));
   });
 }
 

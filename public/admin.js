@@ -560,6 +560,42 @@
       <div id="swMsg" class="ad-msg" role="status"></div>
       <div class="ad-scroll"><table class="ad-t stack"><thead><tr><th>Feature</th><th>On</th><th>Last changed</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     main.appendChild(sec);
+    // The WhatsApp Community link: shown on the home page; empty hides it. The server accepts only chat.whatsapp.com or wa.me.
+    const community = document.createElement('section');
+    community.id = 'communityLinkSection';
+    community.innerHTML = `<h3 style="margin-top:24px">WhatsApp Community link</h3>
+      <p class="ad-muted">Shown on the home page. Leave it empty to hide it. Only https links to chat.whatsapp.com or wa.me are accepted.</p>
+      <form id="communityForm" class="ad-row" style="gap:8px;flex-wrap:wrap"><label for="communityUrl" class="ad-muted">Link</label><input id="communityUrl" type="url" maxlength="200" placeholder="https://chat.whatsapp.com/…" style="min-width:min(100%,360px)"><button class="ad-btn" type="submit">Save</button></form>
+      <div id="communityMsg" class="ad-msg" role="status"></div>`;
+    main.appendChild(community);
+    // The Instagram link: the same form and rules as the WhatsApp link above. The server accepts only an instagram.com profile.
+    const insta = document.createElement('section');
+    insta.id = 'instagramLinkSection';
+    insta.innerHTML = `<h3 style="margin-top:24px">Instagram link</h3>
+      <p class="ad-muted">Shown in the community card on the home page and in Public chat. Leave it empty to hide it. Only https links to an instagram.com profile are accepted.</p>
+      <form id="instagramForm" class="ad-row" style="gap:8px;flex-wrap:wrap"><label for="instagramUrl" class="ad-muted">Link</label><input id="instagramUrl" type="url" maxlength="200" placeholder="https://www.instagram.com/your_name/" style="min-width:min(100%,360px)"><button class="ad-btn" type="submit">Save</button></form>
+      <div id="instagramMsg" class="ad-msg" role="status"></div>`;
+    main.appendChild(insta);
+    const instaInput = insta.querySelector('#instagramUrl');
+    api('/api/admin/instagram-link').then((r) => { if (instaInput.isConnected) instaInput.value = r.url || ''; }).catch((e) => say('instagramMsg', e.message, 'err'));
+    insta.querySelector('#instagramForm').onsubmit = async (ev) => {
+      ev.preventDefault();
+      try {
+        const r = await api('/api/admin/instagram-link', { url: instaInput.value });
+        instaInput.value = r.url || '';
+        say('instagramMsg', r.url ? 'Saved. The link now shows in the community card.' : 'Saved. The link is hidden.', 'ok');
+      } catch (e) { say('instagramMsg', e.message, 'err'); }
+    };
+    const communityInput = community.querySelector('#communityUrl');
+    api('/api/admin/community-link').then((r) => { if (communityInput.isConnected) communityInput.value = r.url || ''; }).catch((e) => say('communityMsg', e.message, 'err'));
+    community.querySelector('#communityForm').onsubmit = async (ev) => {
+      ev.preventDefault();
+      try {
+        const r = await api('/api/admin/community-link', { url: communityInput.value });
+        communityInput.value = r.url || '';
+        say('communityMsg', r.url ? 'Saved. The link now shows on the home page.' : 'Saved. The link is hidden.', 'ok');
+      } catch (e) { say('communityMsg', e.message, 'err'); }
+    };
     sec.querySelectorAll('input[data-sw]').forEach((box) => {
       box.onchange = async () => {
         const want = box.checked;
@@ -779,7 +815,7 @@
     const gen = state.gen;
     const o = await api('/api/admin/announcements');
     if (gen !== state.gen) return; // the admin has switched tabs since this was asked
-    const rows = o.items.map((a) => `<tr><td data-l="Message">${esc(a.message)}</td><td data-l="Status"><span class="ad-pill ${esc(a.status)}">${esc(a.status)}</span></td><td data-l="Who">${esc(a.audience.replace('_', ' '))}</td><td data-l="Starts">${esc(when(a.starts_at))}</td><td data-l="Ends">${esc(when(a.ended_at && new Date(a.ended_at) < new Date(a.ends_at) ? a.ended_at : a.ends_at))}</td><td data-l="">${a.status === 'live' || a.status === 'scheduled' ? `<button class="ad-btn danger" data-end="${esc(a.id)}">End now</button>` : ''}</td></tr>`).join('');
+    const rows = o.items.map((a) => `<tr><td data-l="Message">${esc(a.message)}</td><td data-l="Status"><span class="ad-pill ${esc(a.status)}">${esc(a.status)}</span></td><td data-l="Who">${esc(a.audience.replace('_', ' '))}</td><td data-l="Starts">${esc(when(a.starts_at))}</td><td data-l="Ends">${esc(when(a.ended_at && new Date(a.ended_at) < new Date(a.ends_at) ? a.ended_at : a.ends_at))}</td><td data-l="">${a.status === 'live' || a.status === 'scheduled' ? `<button class="ad-btn" data-edit="${esc(a.id)}">Edit</button> <button class="ad-btn danger" data-end="${esc(a.id)}">End now</button>` : ''}</td></tr>`).join('');
     main.innerHTML = `<h2>Announcements</h2>
       <form class="ad-form two" id="aForm">
         <label class="span2">Message <textarea name="message" rows="2" maxlength="${o.limits.maxMessage}" required></textarea></label>
@@ -789,7 +825,7 @@
         <label>Starts <input type="datetime-local" name="startsAt"></label>
         <label>Ends <input type="datetime-local" name="endsAt"></label>
         <div class="span2"><small class="ad-muted">Preview</small><div class="ad-preview" id="aPrev"></div></div>
-        <div class="span2 ad-row"><button class="ad-btn primary" id="aGo">Publish</button><small class="ad-muted">The start is now unless you choose custom dates. Times are in your time zone. Every banner expires (at most ${o.limits.maxDays} days).</small></div>
+        <input type="hidden" name="editId" value=""><div class="span2 ad-row"><button class="ad-btn primary" id="aGo">Publish</button><button type="button" class="ad-btn" id="aCancel" hidden>Cancel edit</button><small class="ad-muted">The start is now unless you choose custom dates. Times are in your time zone. Every banner expires (at most ${o.limits.maxDays} days).</small></div>
       </form>
       <p id="aMsg" class="ad-msg" role="status"></p>
       <h3>Recent and upcoming</h3>
@@ -811,11 +847,32 @@
     f.preset.onchange = custom;
     f.startsAt.onchange = f.endsAt.onchange = pickedDate;
     f.message.oninput = prev; prev(); custom();
+    // Edit: the text, style and audience can change on a live or scheduled announcement. Its times stay as they are.
+    const stopEdit = () => { f.reset(); f.editId.value = ''; document.getElementById('aGo').textContent = 'Publish'; document.getElementById('aCancel').hidden = true; prev(); custom(); };
+    const startEdit = (a) => {
+      f.editId.value = a.id;
+      f.message.value = a.message;
+      f.level.value = a.level || 'info';
+      f.audience.value = a.audience;
+      document.getElementById('aGo').textContent = 'Save changes';
+      document.getElementById('aCancel').hidden = false;
+      prev();
+      say('aMsg', 'Editing an announcement. Its times stay as they are; to change them, end it and publish a new one.', 'ok');
+      f.message.focus();
+    };
+    document.getElementById('aCancel').onclick = stopEdit;
+    main.querySelectorAll('[data-edit]').forEach((b) => { b.onclick = () => startEdit(o.items.find((a) => a.id === b.dataset.edit)); });
     f.onsubmit = async (e) => {
       e.preventDefault();
       const go = document.getElementById('aGo'); go.disabled = true;
       try {
         const d = new FormData(f);
+        if (d.get('editId')) {
+          await api('/api/admin/announcements/update', { id: d.get('editId'), message: d.get('message'), level: d.get('level'), audience: d.get('audience') });
+          await announcements();
+          say('aMsg', 'Saved. Players see the new text and style.', 'ok');
+          return;
+        }
         const body = { message: d.get('message'), level: d.get('level'), audience: d.get('audience') };
         if (d.get('preset') === 'custom') {
           const starts = new Date(d.get('startsAt'));

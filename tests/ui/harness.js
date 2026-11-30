@@ -11,8 +11,14 @@ const path = require('node:path');
 const PUBLIC = path.join(__dirname, '..', '..', 'public');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg' };
 
+// TV_BROWSER picks the engine the UI checks run in: chromium (default), firefox or webkit (Safari's engine).
+// The returned object keeps the name `chromium` so the test files do not change; it is the selected engine.
 function loadPlaywright() {
-  try { return require('playwright'); } catch { console.log('SKIPPED: playwright is not installed'); process.exit(0); }
+  let pw;
+  try { pw = require('playwright'); } catch { console.log('SKIPPED: playwright is not installed'); process.exit(0); }
+  const name = process.env.TV_BROWSER || 'chromium';
+  if (!['chromium', 'firefox', 'webkit'].includes(name)) throw new Error(`TV_BROWSER must be chromium, firefox or webkit, not ${name}`);
+  return { ...pw, chromium: pw[name] };
 }
 
 /** api: { 'GET /api/me/profile': (req) => json | { status, body }, ... }. Unknown /api/ calls get {ok:true}. */
@@ -55,6 +61,8 @@ async function scriptedPage(browser, { viewport = { width: 390, height: 844 }, m
   openContexts.add(ctx);
   ctx.on('close', () => openContexts.delete(ctx));
   const page = await ctx.newPage();
+  // a page that crashes or closes unexpectedly is logged with its engine, so a browser-only failure shows its cause in CI
+  page.on('crash', () => console.error(`PAGE CRASH (${browser.browserType().name()}) ${new Date().toISOString()}`));
   await page.addInitScript((msgs) => {
     window.__sent = [];
     let sock = null;
