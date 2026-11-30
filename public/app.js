@@ -29,6 +29,8 @@
     name: store.get('ct_name') || '',
     username: store.get('ct_username') || '',
     games: [],
+    gameQuery: '', // the Home search text
+    gameSeats: 'all', // the Home player-count filter: all, 2, 34 or 5
     gamesLoaded: false, // the game list has arrived at least once (an empty list is then an answer, not a loading state)
     gamesFailed: false, // the guest request for the list failed and nothing has arrived since
     room: null,
@@ -3184,6 +3186,60 @@
   }
   /** Which screen is showing: a redraw of the same screen keeps the person's scroll position. */
   function screenKey() { return `${S.page}|${S.room ? S.room.code + ':' + S.room.status : ''}|${S.ready ? 1 : 0}`; }
+  // The game cards on Home, filtered by the search text and the player-count filter (S.gameQuery, S.gameSeats).
+  function gameTilesHTML() {
+    return S.games.filter((g) => !(g.access === 'owner' && S.role !== 'owner') && gameMatches(g)).map((g) => {
+      const open = gameOpenFor(g);
+      const guestLocked = guestLockedFor(g); // a tap opens the account prompt (the button stays enabled)
+      const devOff = !open && !guestLocked && g.access === 'admins'; // hover or tap says it is in development and testing
+      const note = open ? '' : guestLocked && window.TvGuest ? window.TvGuest.lockedLabel(g.name) : devOff ? `<p class="game-off" role="status">${DEV_OFF_TEXT}</p>` : '<p class="game-off" role="status">Unavailable right now.</p>';
+      return `
+      <article class="game-card${open ? '' : ' is-locked'}" style="--accent:${esc(g.accent || '#7b4bd0')}">
+        <div class="game-art" aria-hidden="true">${gameMark(g)}</div>
+        <div class="game-body">
+          <h3>${esc(g.name)} ${g.beta ? '<span class="beta-tag" title="Experimental: still being improved">Beta</span> ' : ''}<small>${range(g.seats)}</small></h3>
+          <p>${esc(g.tagline)}</p>${note}
+          <div class="row game-actions">
+            <button class="btn small${devOff ? ' is-off' : ''}" type="button" data-act="create" data-game="${esc(g.id)}"${open || guestLocked ? '' : ' aria-disabled="true"'}${devOff ? ` title="${DEV_OFF_TEXT}"` : ''}>Create table</button>
+            <button class="btn ghost small" type="button" data-act="rules" data-game="${esc(g.id)}">Rules</button>
+          </div>
+          ${g.id === 'wizard' ? `<p class="game-extra">${S.guest ? '<button type="button" class="linklike" data-act="showLogin">Log in for the offline scorecard</button>' : '<a href="/scorecard.html?game=wizard">Offline scorecard</a>'}</p>` : ''}
+        </div>
+      </article>`;
+    }).join('');
+  }
+  // Player-count filter bands: a game is listed when its seat range overlaps the band.
+  const SEAT_BANDS = { all: null, '2': [2, 2], '34': [3, 4], '5': [5, 99] };
+  function gameMatches(g) {
+    const q = String(S.gameQuery || '').trim().toLowerCase();
+    if (q && !`${g.name} ${g.tagline}`.toLowerCase().includes(q)) return false;
+    const band = SEAT_BANDS[S.gameSeats];
+    return !band || (g.seats.min <= band[1] && g.seats.max >= band[0]);
+  }
+  /** The search box and the player-count chips above the games. */
+  function gameFilterHTML() {
+    const chips = [['all', 'Any size'], ['2', '2 players'], ['34', '3–4 players'], ['5', '5+ players']];
+    return `<div class="game-filters"><input id="gameSearch" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off" value="${esc(S.gameQuery || '')}"><div class="game-chips" role="group" aria-label="Players">${chips.map(([k, l]) => `<button type="button" class="chip" data-act="gameFilter" data-seats="${k}" aria-pressed="${S.gameSeats === k}">${l}</button>`).join('')}</div></div>`;
+  }
+  /** The grid under the filters, or the message that says why it is empty. */
+  function gameGridHTML() {
+    const tiles = gameTilesHTML();
+    const filtered = !!S.gameQuery || (S.gameSeats && S.gameSeats !== 'all');
+    return tiles ? `<div class="game-grid">${tiles}</div>`
+      : S.gamesFailed ? '<p class="game-off" role="status">Could not load the games. Check your connection, then reload the page.</p>'
+      : S.gamesLoaded && filtered ? '<p class="game-off" role="status">No games match. Try another search or player count.</p>'
+      : S.gamesLoaded ? '<p class="game-off" role="status">No games are open right now.</p>'
+      : loadingBlock('Loading games…') + '<div class="game-grid skeleton" aria-hidden="true">' + '<div class="game-card sk"><i></i><b></b><span></span></div>'.repeat(4) + '</div>';
+  }
+  /** Redraws the chips and the grid only, so the search box keeps its focus while the person types. */
+  function drawGameFilters() {
+    const grid = document.getElementById('gameGrid');
+    if (grid) grid.innerHTML = gameGridHTML();
+    document.querySelectorAll('[data-act="gameFilter"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.seats === S.gameSeats)));
+  }
+  document.addEventListener('input', (e) => {
+    if (e.target && e.target.id === 'gameSearch') { S.gameQuery = e.target.value; drawGameFilters(); }
+  });
   function render() {
     const scrollBefore = window.scrollY, screenBefore = screenKey();
     const ae = document.activeElement;
@@ -3261,25 +3317,7 @@
   function renderHome() {
     loadWelcome();
     // A game only the owner may play is not shown to anybody else (the server still refuses it).
-    const tiles = S.games.filter((g) => !(g.access === 'owner' && S.role !== 'owner')).map((g) => {
-      const open = gameOpenFor(g);
-      const guestLocked = guestLockedFor(g); // a tap opens the account prompt (the button stays enabled)
-      const devOff = !open && !guestLocked && g.access === 'admins'; // hover or tap says it is in development and testing
-      const note = open ? '' : guestLocked && window.TvGuest ? window.TvGuest.lockedLabel(g.name) : devOff ? `<p class="game-off" role="status">${DEV_OFF_TEXT}</p>` : '<p class="game-off" role="status">Unavailable right now.</p>';
-      return `
-      <article class="game-card${open ? '' : ' is-locked'}" style="--accent:${esc(g.accent || '#7b4bd0')}">
-        <div class="game-art" aria-hidden="true">${gameMark(g)}</div>
-        <div class="game-body">
-          <h3>${esc(g.name)} ${g.beta ? '<span class="beta-tag" title="Experimental: still being improved">Beta</span> ' : ''}<small>${range(g.seats)}</small></h3>
-          <p>${esc(g.tagline)}</p>${note}
-          <div class="row game-actions">
-            <button class="btn small${devOff ? ' is-off' : ''}" type="button" data-act="create" data-game="${esc(g.id)}"${open || guestLocked ? '' : ' aria-disabled="true"'}${devOff ? ` title="${DEV_OFF_TEXT}"` : ''}>Create table</button>
-            <button class="btn ghost small" type="button" data-act="rules" data-game="${esc(g.id)}">Rules</button>
-          </div>
-          ${g.id === 'wizard' ? `<p class="game-extra">${S.guest ? '<button type="button" class="linklike" data-act="showLogin">Log in for the offline scorecard</button>' : '<a href="/scorecard.html?game=wizard">Offline scorecard</a>'}</p>` : ''}
-        </div>
-      </article>`;
-    }).join('');
+    const tiles = null; // the cards are drawn by gameGridHTML() below
     const name = S.guest ? '' : (S.named ? S.name : '');
     const oldTables = $app.querySelector('.public-tables'); // the open-tables list keeps its place when the home page redraws
     const tablesAt = oldTables ? { x: oldTables.scrollLeft, y: oldTables.scrollTop } : null;
@@ -3310,10 +3348,8 @@
         ${publicTablesHTML()}
         <section class="home-section" id="games">
           <h2 class="section">Games</h2>
-          ${tiles ? `<div class="game-grid">${tiles}</div>`
-            : S.gamesFailed ? '<p class="game-off" role="status">Could not load the games. Check your connection, then reload the page.</p>'
-            : S.gamesLoaded ? '<p class="game-off" role="status">No games are open right now.</p>'
-            : loadingBlock('Loading games…') + '<div class="game-grid skeleton" aria-hidden="true">' + '<div class="game-card sk"><i></i><b></b><span></span></div>'.repeat(4) + '</div>'}
+          ${gameFilterHTML()}
+          <div id="gameGrid">${gameGridHTML()}</div>
         </section>
       </div>
       ${comingSoonHTML()}
@@ -4104,6 +4140,7 @@
     tableVoice: () => { if (S.room && S.room.hostId === S.id) send({ t: 'tableVoice', on: S.room.voiceTable !== true }); },
     voiceSpeaker: () => voice.toggleSpeaker(),
     sound: () => { CardTable.sound.toggle(); render(); },
+    gameFilter: (el) => { S.gameSeats = el.dataset.seats; drawGameFilters(); },
     create: (el) => {
       const game = el.dataset.game;
       const meta = gameMeta(game);

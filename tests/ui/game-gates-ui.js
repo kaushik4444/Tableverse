@@ -57,6 +57,7 @@ const gamesApi = (list) => () => ({ ok: true, guestPlay: true, games: list });
     const btn = page.locator('[data-act="create"][data-game="wizard"]');
     assert.equal(await btn.getAttribute('title'), DEV, 'hover shows the reason');
     assert.match(await page.textContent('.game-card:has([data-game="wizard"]) .game-off'), /In development and testing/);
+    await btn.evaluate((el) => el.scrollIntoView({ block: 'center' })); // the Home filters push the grid down; the fixed bottom bar must not sit over the button
     await btn.click({ force: true }); // aria-disabled, not disabled: a tap still fires; Playwright only refuses to click it by default
     await page.waitForSelector('.toast', { timeout: 4000 });
     assert.match(await page.textContent('.toast'), /In development and testing/);
