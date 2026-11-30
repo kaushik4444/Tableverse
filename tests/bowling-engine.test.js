@@ -293,4 +293,11 @@ t('names are scrubbed from the view and the log', () => {
   assert.ok(dump.includes('Someone'));
 });
 
+t('the view carries the public lane geometry and timing, and no more', () => {
+  const v = bowling.create(people(2), {}, seeded(12)).view('p0');
+  assert.deepStrictEqual(v.lane, { ...model.LANES.normal, pins: model.PIN_XY });
+  assert.strictEqual(v.lane.pins.length, 10);
+  assert.deepStrictEqual(v.timing, { rollMs: engine.ROLL_MS, settleMs: engine.SETTLE_MS });
+});
+
 console.log(`bowling-engine: ${n} tests passed`);
