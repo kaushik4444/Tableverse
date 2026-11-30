@@ -594,3 +594,11 @@ li .standin { margin-left: 6px; vertical-align: middle; flex: 0 0 auto; font-siz
 /* Public chat: an icon button in the top bar. Its badge is the public unread count. */
 .tb-chat { position: relative; display: inline-grid; place-items: center; min-width: 44px; height: 44px; padding: 0 8px; }
 .tb-chat svg { display: block; }
+
+/* Pinned community card: the WhatsApp Community and Instagram links (home page and the top of Public chat) */
+.community-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--line, rgba(127,127,127,.35)); border-radius: 12px; }
+.community-card .cc-title { font-weight: 600; font-size: 13px; }
+.community-card .cc-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.community-card .community-link { min-height: 44px; }
+.chat-pinned { padding: 8px 10px; border-bottom: 1px solid var(--line, rgba(127,127,127,.35)); }
+.chat-pinned[hidden] { display: none; }
