@@ -18,9 +18,10 @@ function client() {
     getJson: async () => ({ stats: { progress: { account: { level: 3, into: 10, need: 140 } } } }),
     hashCode: () => '', policyRequiresVerification: () => false,
     CardTable: { sound: { play: () => {} } }, // sound.js loads before app.js in the page; the level-up dialog plays the fanfare
+    window: {}, // table-skins.js is optional here: without it the table look is left alone
   });
   for (const name of ['render', 'hideBusy', 'closeModal', 'loadBanners', 'loadStaffHint', 'noteTurnStatus', 'scheduleIceRefresh', 'loadRecent', 'loadSocial', 'loadLockedPageData', 'closeOverlay', 'beginSignIn', 'connect']) c[name] = () => {};
-  for (const name of ['adoptPlayer', 'finishSignIn', 'clearClientSession', 'setAccount', 'noteLevelUp', 'applyWelcome', 'refreshLevel', 'loadProfile', 'applyLegal', 'onMessage']) {
+  for (const name of ['adoptPlayer', 'finishSignIn', 'clearClientSession', 'applyTableLook', 'setAccount', 'noteLevelUp', 'applyWelcome', 'refreshLevel', 'loadProfile', 'applyLegal', 'onMessage']) {
     const match = source.match(new RegExp('^  (?:async )?function ' + name + '\\([^]*?^  }', 'm'));
     assert.ok(match, name);
     vm.runInContext(match[0], c);
