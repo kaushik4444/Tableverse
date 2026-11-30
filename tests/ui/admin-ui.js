@@ -68,6 +68,7 @@ const api = (role) => ({
   'GET /api/admin/logs?level=&component=&event=&limit=100': () => ({ ok: true, held: 2, dropped: 0, capacity: 500, items: [{ time: '2026-11-08T08:00:00Z', level: 'error', component: 'db', event: 'db.pool_error', message: EVIL }, { time: '2026-11-08T07:00:00Z', level: 'info', component: 'app', event: 'server.started', port: 3000 }] }),
   'GET /api/admin/audit?page=1': () => ({ ok: true, total: 1, pageSize: 25, items: [{ id: 'x', at: '2026-11-08T08:00:00Z', actor: 'boss', action: 'role.grant_admin', target_type: 'player', target_id: 'abcdef1234', detail: { to: 'admin' } }] }),
   'POST /api/admin/announcements': () => ({ ok: true, announcement: { id: 'a2' } }),
+  'POST /api/admin/announcements/update': () => ({ ok: true, announcement: { id: 'a1' } }),
   'GET /api/admin/broadcasts': () => ({ ok: true, total: 1, pageSize: 25, items: [{ id: 'b1', created_at: '2026-11-08T08:00:00Z', audience: 'all', category: 'promo', subject: `${EVIL}`, status: 'sent', recipient_count: 6, sent_count: 5, failed_count: 1, created_by: 'boss' }] }),
   'GET /api/admin/broadcasts/preview?audience=all&category=account': () => ({ ok: true, count: 6 }),
   'GET /api/admin/broadcasts/preview?audience=verified&category=account': () => ({ ok: true, count: 5 }),
@@ -205,6 +206,29 @@ const api = (role) => ({
     await s.page.click('#aGo');
     const post = await until(() => s.calls.find((c) => c.method === 'POST' && c.path === '/api/admin/announcements'), 'POST');
     assert.deepEqual(JSON.parse(post.body), { message: 'Maintenance tonight', level: 'info', audience: 'all', durationHours: 24 });
+    await s.close();
+  });
+  await test('an announcement can be edited: the form loads it, and saving sends only the text, style and audience', async () => {
+    const s = await open('admin'); await tab(s.page, 'announcements'); await s.page.waitForSelector('#aForm');
+    await s.page.click('[data-edit="a1"]');
+    assert.equal(await s.page.inputValue('#aForm textarea'), EVIL);
+    assert.equal(await s.page.textContent('#aGo'), 'Save changes');
+    await s.page.fill('#aForm textarea', 'Edited text');
+    await s.page.click('#aGo');
+    const post = await until(() => s.calls.find((c) => c.method === 'POST' && c.path === '/api/admin/announcements/update'), 'update POST');
+    assert.deepEqual(JSON.parse(post.body), { id: 'a1', message: 'Edited text', level: 'info', audience: 'all' });
+    assert.equal(s.calls.filter((c) => c.method === 'POST' && c.path === '/api/admin/announcements').length, 0, 'an edit does not publish a new banner');
+    await s.close();
+  });
+  await test('cancelling an edit goes back to publishing a new announcement', async () => {
+    const s = await open('admin'); await tab(s.page, 'announcements'); await s.page.waitForSelector('#aForm');
+    await s.page.click('[data-edit="a1"]');
+    await s.page.click('#aCancel');
+    assert.equal(await s.page.textContent('#aGo'), 'Publish');
+    await s.page.fill('#aForm textarea', 'Brand new');
+    await s.page.click('#aGo');
+    const post = await until(() => s.calls.find((c) => c.method === 'POST' && c.path === '/api/admin/announcements'), 'publish POST');
+    assert.equal(JSON.parse(post.body).message, 'Brand new');
     await s.close();
   });
   await test('custom dates are sent as UTC instants', async () => {
