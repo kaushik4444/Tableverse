@@ -29,6 +29,7 @@
     name: store.get('ct_name') || '',
     username: store.get('ct_username') || '',
     games: [],
+    communityLink: '', // the WhatsApp Community link (admin console); '' hides it
     gamesLoaded: false, // the game list has arrived at least once (an empty list is then an answer, not a loading state)
     gamesFailed: false, // the guest request for the list failed and nothing has arrived since
     room: null,
@@ -628,6 +629,8 @@
     reports: 'Create a free account to report players or messages.',
     trial: 'You have used your free plays of this game. Create a free account to keep playing.',
   };
+  /** The WhatsApp Community link, or '' when it is unset or not an allowed WhatsApp link (the server checks the same rule). */
+  const communityHref = (u) => (typeof u === 'string' && /^https:\/\/(?:chat\.whatsapp\.com\/[A-Za-z0-9_-]{4,64}|wa\.me\/[A-Za-z0-9_-]{1,100}(?:\/[A-Za-z0-9_-]{1,100})?)\/?$/.test(u) ? u : '');
   const DEV_OFF_TEXT = 'In development and testing: currently disabled.';
   const guestLockedHere = (feature) => !!S.isGuest && Array.isArray(S.guestLocked) && S.guestLocked.includes(feature);
   /** Marks a control as locked for this guest (styled by [data-guest-lock]). Empty when the area is open. */
@@ -1320,6 +1323,7 @@
         if (Number(out.guestHours) > 0) S.guestHours = Number(out.guestHours);
         syncGuestOption();
         S.publicTables = out.tables || [];
+        S.communityLink = typeof out.communityLink === 'string' ? out.communityLink : '';
         S.announcement = typeof out.announcement === 'string' ? out.announcement : '';
         // signed-out visitors get the publication flag here (they have no welcome); only a real boolean may change it
         applyLegal(out);
@@ -1477,6 +1481,7 @@
         S.role = m.role || 'user'; // owner | admin | user | guest: decides which games are open (see gameOpenFor)
         S.isGuest = S.role === 'guest'; // the server's role decides guest reminders and the upgrade path, not an earlier sign-in
         S.guestLocked = Array.isArray(m.guestLocked) ? m.guestLocked : []; // areas the owner has locked for guests
+        S.communityLink = typeof m.communityLink === 'string' ? m.communityLink : ''; // the WhatsApp Community link; '' hides it
         if (S.page === 'player' && S.player && S.player.data) resyncPlayerBlock(); // the server's state after a drop, not the optimistic one
         applyLegal(m); // the server decides each link (see server.js legalFlags)
         S.token = '';
@@ -3306,6 +3311,7 @@
       ${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}
       ${welcomeHTML()}
       ${friendsStripHTML()}
+      ${communityHref(S.communityLink) ? `<div class="home-community"><a class="btn ghost small community-link" href="${esc(communityHref(S.communityLink))}" target="_blank" rel="noopener noreferrer">💬 Join our WhatsApp Community ↗</a></div>` : ''}
       <div class="home-split">
         ${publicTablesHTML()}
         <section class="home-section" id="games">

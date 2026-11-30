@@ -29,6 +29,7 @@ const gameFlags = require('./lib/gameFlags');
 const sharePages = require('./lib/sharePages');
 const guestFeatures = require('./lib/guestFeatures'); // what guests may do, switched by the owner (Guests tab)
 const siteSwitches = require('./lib/siteSwitches'); // site-wide switches (Games & Features tab), e.g. Audio / Voice: OFF until switched on
+const communityLinks = require('./lib/communityLinks'); // the WhatsApp Community link (home page; empty = hidden)
 const guestPolicy = require('./lib/guestPolicy');
 const gameAccess = require('./public/game-access');
 const { makeAuthEmailSender } = require('./lib/email');
@@ -604,7 +605,7 @@ function start(opts = {}) {
     }
     // Public snapshot for visitors: the home page shows the game list and the table directory without a session or a socket.
     if (rel === '/api/games') {
-      return sendJson(res, 200, { ok: true, games: gameListFor(games.list()), tables: publicTables(), announcement, guestPlay: guestPolicy.guestPlayEnabled(env), guestHours: guestPolicy.guestTtlHours(env), ...legalFlags });
+      return sendJson(res, 200, { ok: true, games: gameListFor(games.list()), tables: publicTables(), announcement, guestPlay: guestPolicy.guestPlayEnabled(env), guestHours: guestPolicy.guestTtlHours(env), communityLink: communityLinks.get() || null, ...legalFlags });
     }
     if (rel.includes('\0')) {
       res.writeHead(400);
@@ -2551,7 +2552,7 @@ function start(opts = {}) {
     // already been handled by its close handler (or by the newer socket), so this hello stops here: no welcome, no
     // cancelled drop timer, no seat, no room change.
     const stillOwner = () => ws.readyState === 1 && !ws.revoked && p.ws === ws;
-    send(ws, { t: 'welcome', id: p.id, token: includeDebugTokens ? p.token : undefined, name: p.name, avatar: p.avatar, avatars: AVATARS, emotes: EMOTES, reactions: chatReactions.REACTIONS, role: roleOf(p), guestLocked: roleOf(p) === 'guest' ? guestFeatures.FEATURES.map((f) => f.key).filter((k) => !guestFeatures.allowed(k)) : [], games: gameListFor(games.list(), p), tables: publicTables(p.id), rejoin: rejoinFor(p), announcement, ...legalFlags, ...iceMsg(p.id) });
+    send(ws, { t: 'welcome', id: p.id, token: includeDebugTokens ? p.token : undefined, name: p.name, avatar: p.avatar, avatars: AVATARS, emotes: EMOTES, reactions: chatReactions.REACTIONS, role: roleOf(p), guestLocked: roleOf(p) === 'guest' ? guestFeatures.FEATURES.map((f) => f.key).filter((k) => !guestFeatures.allowed(k)) : [], games: gameListFor(games.list(), p), tables: publicTables(p.id), rejoin: rejoinFor(p), announcement, communityLink: communityLinks.get() || null, ...legalFlags, ...iceMsg(p.id) });
     markActive(p, ws);
     clearTimeout(p.dropTimer);
     const room = rooms.get(p.room);
@@ -2941,15 +2942,18 @@ function start(opts = {}) {
         gameFlags.reset();
         guestFeatures.reset();
         siteSwitches.reset();
+        communityLinks.reset();
         // resolves true when the read worked; a failure is logged and reported as false (never thrown)
         const refreshFlags = () => {
           if (flagsStopped) return Promise.resolve(true);
           const token = gameFlags.begin(); // reads are applied in the order they started
           const gToken = guestFeatures.begin();
           const sToken = siteSwitches.begin();
+          const cToken = communityLinks.begin();
+          const linkRead = dbAdmin.getCommunityLink ? dbAdmin.getCommunityLink().then((v) => { if (!flagsStopped) communityLinks.apply(v, cToken); }) : Promise.resolve();
           const siteRead = dbAdmin.listSiteSwitches ? dbAdmin.listSiteSwitches().then((rows) => { if (!flagsStopped) siteSwitches.apply(rows, sToken); }) : Promise.resolve();
           const guestRead = dbAdmin.listGuestFeatures ? dbAdmin.listGuestFeatures().then((rows) => { if (!flagsStopped) guestFeatures.apply(rows, gToken); }) : Promise.resolve();
-          return Promise.all([dbAdmin.listGameFlags().then((rows) => { if (!flagsStopped) gameFlags.apply(rows, token); }), guestRead, siteRead])
+          return Promise.all([dbAdmin.listGameFlags().then((rows) => { if (!flagsStopped) gameFlags.apply(rows, token); }), guestRead, siteRead, linkRead])
             .then(() => true, (e) => {
               (opts.log || console).error('[games] switches not loaded (games stay unavailable until they are): ' + e.message);
               return false;

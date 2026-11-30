@@ -558,3 +558,7 @@ li .standin { margin-left: 6px; vertical-align: middle; flex: 0 0 auto; font-siz
 .msg.flash .mb { outline: 2px solid var(--accent, #ffc94d); }
 @media (prefers-reduced-motion: no-preference) { .msg .mb { transition: outline-color .3s; } }
 .msg .quote { box-sizing: border-box; max-width: 100%; }
+
+/* WhatsApp Community link on Home. Shown only when the owner or an admin has set one. */
+.home-community { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+.community-link { text-decoration: none; }
