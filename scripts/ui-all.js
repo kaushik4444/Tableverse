@@ -16,8 +16,9 @@ for (const file of files) {
   } catch (e) {
     results.push({ file, ok: false });
     console.log(`FAIL ${file}`);
-    const out = `${e.stdout || ''}${e.stderr || ''}`.split('\n').filter((l) => /FAIL|Error|expected|✗/.test(l)).slice(0, 6);
-    for (const line of out) console.log(`     ${line.slice(0, 240)}`);
+    // the last lines of the file's output hold the failing check and the error; print them so a CI log is enough to act on
+    const out = `${e.stdout || ''}${e.stderr || ''}`.split('\n').map((l) => l.trimEnd()).filter(Boolean).slice(-14);
+    for (const line of out) console.log(`     ${line.slice(0, 300)}`);
   }
 }
 const failed = results.filter((r) => !r.ok);

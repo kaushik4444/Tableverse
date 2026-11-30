@@ -40,6 +40,7 @@ const dbFriends = require('./db/friends');
 const dbModeration = require('./db/moderation');
 const moderation = require('./lib/moderation');
 const publicChatLib = require('./lib/publicChat');
+const chatReactions = require('./lib/chatReactions');
 const { decideAccess, visibilityForNewTable } = require('./lib/roomAccess');
 const { scrubText } = require('./games/scrub');
 const { createStaticFiles } = require('./lib/staticFiles');
@@ -74,6 +75,7 @@ const MIME = {
   '.webmanifest': 'application/manifest+json',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg', // game link-preview cards (public/share)
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
   '.ico': 'image/x-icon',
@@ -1083,6 +1085,15 @@ function start(opts = {}) {
     if (!p || !p.pendingBlocks || !p.pendingBlocks.size) return p && p.blocked;
     return new Set([...(p.blocked || []), ...p.pendingBlocks.keys()]);
   };
+  /** One chat message as this viewer may see it: the reply rule, plus reaction counts for them (never who reacted). */
+  const chatFor = (m, p) => {
+    const blocked = effectiveBlocked(p);
+    const view = moderation.forViewer(m, blocked);
+    const { reactions, ...rest } = view; // the stored reactors are never sent
+    return m.reactions ? { ...rest, reactions: chatReactions.viewOf(m, p.id, blocked) } : rest;
+  };
+  /** The chat history one player may see (blocked authors removed), with reaction counts. */
+  const chatLogFor = (room, p) => room.chat.filter((m) => moderation.shouldDeliver(m, effectiveBlocked(p))).map((m) => chatFor(m, p));
   function pushChat(room, m) {
     m.ts = Date.now();
     room.chat.push(m);
@@ -1090,7 +1101,7 @@ function start(opts = {}) {
     for (const v of viewers(room)) {
       const p = players.get(v.id);
       // a viewer never receives chat from an account they have blocked (server-enforced, not a client-side mute)
-      if (p && p.connected && moderation.shouldDeliver(m, effectiveBlocked(p))) send(p.ws, { t: 'chat', m: moderation.forViewer(m, effectiveBlocked(p)) });
+      if (p && p.connected && moderation.shouldDeliver(m, effectiveBlocked(p))) send(p.ws, { t: 'chat', m: chatFor(m, p) });
     }
   }
   const sys = (room, text) => pushChat(room, { sys: true, text });
@@ -1137,9 +1148,14 @@ function start(opts = {}) {
     const blocks = dbPool.hasDatabase() ? await dbModeration.listBlocked(p.id) : [];
     send(p.ws, { t: 'blocks', blocks });
   }
-  const sendChatLog = (p, room) => { send(p.ws, { t: 'chatlog', messages: moderation.visibleChat(room.chat, effectiveBlocked(p)) }); send(p.ws, { t: 'voice', ids: voiceFor(room, p.id) }); };
+  const sendChatLog = (p, room) => { send(p.ws, { t: 'chatlog', messages: chatLogFor(room, p) }); send(p.ws, { t: 'voice', ids: voiceFor(room, p.id) }); };
   /** Re-sends this viewer's chat history after a block or unblock, so the change shows at once. */
-  const resyncChat = (p) => { const room = rooms.get(p.room); if (room) send(p.ws, { t: 'chatlog', messages: moderation.visibleChat(room.chat, effectiveBlocked(p)) }); };
+  const resyncChat = (p) => {
+    const room = rooms.get(p.room);
+    if (room) send(p.ws, { t: 'chatlog', messages: chatLogFor(room, p) });
+    // the public history follows the same blocks: blocking hides what is already there, unblocking brings it back
+    if (pchat.has(p.id)) send(p.ws, { t: 'pchatlog', messages: moderation.visibleChat(pchat.history(), effectiveBlocked(p)) });
+  };
   /** Tell everyone at the table who is in voice (and who is muted), leaving out anyone blocked with that viewer. */
   /** Takes everybody out of voice at a table (the owner turned it off, or the site switched audio off) and tells them. */
   function clearVoiceAt(room) {
@@ -1822,6 +1838,24 @@ function start(opts = {}) {
       }
       // mid identifies the message for reports; the server keeps the text, so a report cannot carry different content
       pushChat(room, { mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, text, spec: isSpec(room, p.id), ...(reply ? { reply } : {}) });
+    },
+
+    // A reaction on a table chat message (one tap adds it, the next takes it back). Same block rule as a reply: a pair that
+    // blocks each other cannot react to each other's messages. Everyone who can see the message is sent the new counts.
+    react(p, msg) {
+      const room = rooms.get(p.room);
+      if (!room || !chatReactions.isReaction(msg.e) || typeof msg.mid !== 'string' || msg.mid.length > 64) return;
+      const now = Date.now();
+      if (now - (p.lastReact || 0) < 300) return sendError(p, 'Slow down a little');
+      p.lastReact = now;
+      const m = room.chat.find((x) => x.mid === msg.mid && !x.sys);
+      if (!m) return; // no longer in this table's history
+      if (blocksPlayer(p, m.id) || (players.get(m.id) && blocksPlayer(players.get(m.id), p.id))) return;
+      chatReactions.toggle(m, p.id, msg.e);
+      for (const v of viewers(room)) {
+        const q = players.get(v.id);
+        if (q && q.connected && moderation.shouldDeliver(m, effectiveBlocked(q))) send(q.ws, { t: 'reaction', mid: m.mid, reactions: chatReactions.viewOf(m, q.id, effectiveBlocked(q)) });
+      }
     },
 
     // "Name is typing": nothing is stored. Shown to this table only, never to someone who blocked the typist, and rate-limited.
@@ -2603,6 +2637,7 @@ function start(opts = {}) {
         other.close(4000, 'replaced');
       }
     }
+    pLeave(p.id); // a new socket starts outside the public chat: it must send pjoin itself, whatever the old one did
     p.ws = ws;
     p.connected = true;
     p.pingMs = null; // measured again on this connection
@@ -2612,7 +2647,7 @@ function start(opts = {}) {
     // already been handled by its close handler (or by the newer socket), so this hello stops here: no welcome, no
     // cancelled drop timer, no seat, no room change.
     const stillOwner = () => ws.readyState === 1 && !ws.revoked && p.ws === ws;
-    send(ws, { t: 'welcome', id: p.id, token: includeDebugTokens ? p.token : undefined, name: p.name, avatar: p.avatar, avatars: AVATARS, emotes: EMOTES, role: roleOf(p), guestLocked: roleOf(p) === 'guest' ? guestFeatures.FEATURES.map((f) => f.key).filter((k) => !guestFeatures.allowed(k)) : [], games: gameListFor(games.list(), p), tables: publicTables(p.id), rejoin: rejoinFor(p), announcement, ...legalFlags, ...iceMsg(p.id) });
+    send(ws, { t: 'welcome', id: p.id, token: includeDebugTokens ? p.token : undefined, name: p.name, avatar: p.avatar, avatars: AVATARS, emotes: EMOTES, reactions: chatReactions.REACTIONS, role: roleOf(p), guestLocked: roleOf(p) === 'guest' ? guestFeatures.FEATURES.map((f) => f.key).filter((k) => !guestFeatures.allowed(k)) : [], games: gameListFor(games.list(), p), tables: publicTables(p.id), rejoin: rejoinFor(p), announcement, ...legalFlags, ...iceMsg(p.id) });
     markActive(p, ws);
     clearTimeout(p.dropTimer);
     const room = rooms.get(p.room);

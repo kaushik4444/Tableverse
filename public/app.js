@@ -38,6 +38,7 @@
     avatar: store.get('ct_avatar') || '',
     avatars: [],
     emotes: [],
+    reactions: [], // the emoji that can be put under a table chat message (sent by the server in welcome)
     named: !!store.get('ct_name'),
     chat: [],
     chatOpen: false,
@@ -1500,6 +1501,7 @@
         loadStaffHint();
         S.avatars = m.avatars || [];
         S.emotes = m.emotes || [];
+        S.reactions = Array.isArray(m.reactions) ? m.reactions : [];
         S.ice = Array.isArray(m.ice) ? m.ice : [];
         S.iceExpiresAt = typeof m.iceExpiresAt === 'number' ? m.iceExpiresAt : null;
         S.voiceEnabled = m.voiceEnabled === true; // the server decides; voice controls stay hidden unless it says yes
@@ -1574,6 +1576,9 @@
         break;
       case 'chat':
         onChat(m.m);
+        break;
+      case 'reaction':
+        onReaction(m);
         break;
       case 'voice':
         voice.updateList(m.ids);
@@ -2052,7 +2057,12 @@
       ? '<div class="quote gone">Message hidden</div>'
       : `<button type="button" class="quote" data-mod="goto" data-mid="${esc(m.reply.mid)}" aria-label="Reply to ${esc(m.reply.name)}: go to the message"><b>${esc(m.reply.name)}</b> ${esc(m.reply.text)}</button>`) : '';
     const replyBtn = m.mid ? `<button type="button" class="mod-btn" data-mod="reply" data-mid="${esc(m.mid)}">Reply</button>` : '';
-    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}"><span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${q}<p>${esc(m.text)}</p><span class="mod-actions">${replyBtn}</span>${actions}${menu}</div></div>`;
+    const open = m.mid && S.reactPickerFor === m.mid;
+    const reactBtn = m.mid ? `<button type="button" class="mod-btn" data-mod="react-open" data-mid="${esc(m.mid)}" aria-expanded="${open ? 'true' : 'false'}">React</button>` : '';
+    const chips = (m.reactions || []).map((r) => `<button type="button" class="rx${r.mine ? ' on' : ''}" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(r.e)}" aria-pressed="${r.mine ? 'true' : 'false'}" aria-label="${esc(r.e)} ${r.n}${r.mine ? ', you reacted' : ''}">${esc(r.e)} <span>${r.n}</span></button>`).join('');
+    const picker = open ? `<span class="rx-picker" role="group" aria-label="Pick a reaction">${(S.reactions || []).map((e) => `<button type="button" class="rx-pick" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(e)}" aria-label="React ${esc(e)}">${esc(e)}</button>`).join('')}</span>` : '';
+    const reactRow = m.mid && (chips || open) ? `<div class="rxrow">${chips}${picker}</div>` : '';
+    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}"><span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${q}<p>${esc(m.text)}</p>${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}</span>${actions}${menu}</div></div>`;
   }
   const REPORT_REASONS = [['harassment', 'Harassment'], ['hate', 'Hate'], ['threats', 'Threats'], ['sexual', 'Sexual content'], ['spam', 'Spam'], ['other', 'Other']];
   function reportMenuHTML(mid) {
@@ -2062,11 +2072,11 @@
   function focusedChatControl(list) {
     const el = document.activeElement;
     if (!el || !list.contains(el) || !el.matches('[data-mod]')) return null;
-    return [el.dataset.mod, el.dataset.mid || '', el.dataset.id || '', el.dataset.reason || ''].join('|');
+    return [el.dataset.mod, el.dataset.mid || '', el.dataset.id || '', el.dataset.reason || '', el.dataset.e || ''].join('|');
   }
   function restoreChatFocus(list, sig) {
     if (!sig) return;
-    const match = [...list.querySelectorAll('[data-mod]')].find((b) => [b.dataset.mod, b.dataset.mid || '', b.dataset.id || '', b.dataset.reason || ''].join('|') === sig);
+    const match = [...list.querySelectorAll('[data-mod]')].find((b) => [b.dataset.mod, b.dataset.mid || '', b.dataset.id || '', b.dataset.reason || '', b.dataset.e || ''].join('|') === sig);
     if (match) match.focus({ preventScroll: true });
   }
   // the messages drawn last time, in order (one element each), for keeping the reader's place
@@ -2198,6 +2208,13 @@
     S.wantPublic = true;
     if (S.id) send({ t: 'pjoin' });
   }
+  /** New reaction counts for one message (the server sends each viewer their own view, with no names). */
+  function onReaction(m) {
+    const x = S.chat.find((c) => c.mid === m.mid);
+    if (!x) return;
+    x.reactions = Array.isArray(m.reactions) ? m.reactions : [];
+    if (S.chatOpen) drawChat();
+  }
   function onChat(m) {
     if (m.id) clearTyper(m.id); // their message arrived, so they have stopped typing
     S.chat.push(m);
@@ -2278,6 +2295,13 @@
     } else if (b.dataset.mod === 'reply-cancel') {
       S[replyKey()] = null;
       drawReply();
+    } else if (b.dataset.mod === 'react-open') {
+      S.reactPickerFor = S.reactPickerFor === b.dataset.mid ? null : b.dataset.mid;
+      drawChat();
+    } else if (b.dataset.mod === 'react') {
+      send({ t: 'react', mid: b.dataset.mid, e: b.dataset.e });
+      S.reactPickerFor = null; // the new counts arrive from the server; the picker closes now
+      drawChat();
     } else if (b.dataset.mod === 'goto') {
       const target = [...document.querySelectorAll('#chat-list .msg[data-mid]')].find((x) => x.dataset.mid === b.dataset.mid);
       if (!target) return toast('That message is no longer available.');
@@ -2446,10 +2470,22 @@
     if (page === 'profile') { if (guestLockedHere('profiles')) render(); else loadProfile(); } else if (page === 'player') { if (guestLockedHere('profiles')) render(); else loadPlayer(arg); } else if (page === 'friends') { render(); if (!S.isGuest) loadSocial({ quiet: true }); } else render();
   }
 
+  /** The table look the player chose on this device, if it is unlocked at their level (table-skins.js). */
+  function applyTableLook() {
+    const skins = window.TvSkins;
+    if (!skins) return;
+    let saved = null;
+    try { saved = store.get('tv_skin'); } catch { /* storage unavailable: the classic look */ }
+    const skin = skins.effective(saved, S.account ? S.account.level : 1);
+    const root = document.documentElement.style;
+    root.setProperty('--felt-1', skin.felt1);
+    root.setProperty('--felt-2', skin.felt2);
+  }
   /** Overall level (time played) shown beside the avatar. Null when the progress is missing. */
   function setAccount(progress) {
     const a = progress && progress.account;
     S.account = a ? { level: a.level, into: a.into, need: a.need } : null;
+    applyTableLook();
   }
   /**
    * The last level this device showed for this account, kept per device (a convenience, not a record). The first time a
@@ -2500,6 +2536,7 @@
       // a returning socket reconnect keeps the session, so the welcome-back answer is taken from this refresh too
       if (!S.guest) applyWelcome(me, gen, asked);
       if (mine !== levelRequest) return; // a newer profile response won the progress
+      S.today = (me && me.stats && me.stats.today) || null; // the daily play goal (lib/dailyGoal.js)
       const progress = me && me.stats && me.stats.progress;
       const key = (a) => (a ? `${a.level}|${a.into}|${a.need}` : '');
       const before = key(S.account);
@@ -2796,7 +2833,7 @@
     const av = avatar({ name, avatar: S.avatar }, 'tb-av');
     const item = (act, icon, label, extra = '', cls = '') => `<button type="button" role="menuitem" class="menu-item ${cls}" data-act="${act}"><span class="mi-ico" aria-hidden="true">${icon}</span><span class="mi-label">${label}</span>${extra}</button>`;
     const menu = S.menuOpen ? `<div class="menu" role="menu" aria-label="Account">
-        <div class="menu-head">${av}<div class="menu-who"><b>${esc(name)}</b>${S.username ? `<small>@${esc(S.username)}</small>` : ''}</div></div>
+        <div class="menu-head">${av}<div class="menu-who"><b>${esc(name)}</b>${S.username ? `<small>@${esc(S.username)}</small>` : ''}${S.today ? `<small class="goal">${S.today.done ? '🎯 Daily goal done' : `🎯 Today: ${Number(S.today.games)} of ${Number(S.today.goal)} games`}</small>` : ''}</div></div>
         ${item('openProfilePage', '👤', 'Profile and history')}
         ${item('openFriendsPage', '👥', 'Friends')}
         ${item('openSettings', '⚙️', 'Settings')}
@@ -3128,7 +3165,19 @@
   /** Settings: the choices a player makes for this device, and the list of recent tables. Account security and deletion stay on the profile's Account tab. */
   function openSettingsDialog() {
     const appearance = () => `<div class="setting-row"><div><b>Appearance</b><small>Dark, light, or whatever your device uses. Saved on this device.</small></div><span class="row" style="gap:6px" role="group" aria-label="Appearance">${[['dark', 'Dark'], ['light', 'Light'], ['system', 'System']].map(([m, l]) => `<button type="button" class="btn ${themeMode() === m ? '' : 'ghost'} small" aria-pressed="${themeMode() === m}" data-modal-act="setTheme" data-theme="${m}">${l}</button>`).join('')}</span></div>`;
-    const body = () => `${appearance()}
+    const tableLook = () => {
+      const skins = window.TvSkins;
+      if (!skins) return '';
+      const level = S.account ? S.account.level : 1;
+      const chosen = skins.effective(store.get('tv_skin'), level).id;
+      const buttons = skins.SKINS.map((k) => {
+        const open = skins.unlocked(k, level);
+        const label = open ? k.name : `${k.name} (level ${k.level})`;
+        return `<button type="button" class="btn ${chosen === k.id ? '' : 'ghost'} small" aria-pressed="${chosen === k.id}" data-modal-act="setSkin" data-skin="${esc(k.id)}"${open ? '' : ' disabled'}>${esc(label)}</button>`;
+      }).join('');
+      return `<div class="setting-row"><div><b>Table look</b><small>Colours of the table background. Looks unlock as your overall level goes up. Saved on this device.</small></div><span class="row" style="gap:6px;flex-wrap:wrap" role="group" aria-label="Table look">${buttons}</span></div>`;
+    };
+    const body = () => `${appearance()}${tableLook()}
       <div class="setting-row"><div><b>Sound effects</b><small>Card sounds, turn alerts, taps and fanfares. Saved on this device.</small></div><button type="button" class="btn ${CardTable.sound.isMuted() ? 'ghost' : ''} small" data-modal-act="toggleSound" aria-pressed="${!CardTable.sound.isMuted()}">${CardTable.sound.isMuted() ? 'Off' : 'On'}</button></div>
       <div class="setting-row"><div><b>Volume</b><small>How loud the sound effects are. Saved on this device.</small></div><input type="range" min="0" max="100" step="5" value="${CardTable.sound.volume()}" data-volume aria-label="Sound effects volume" style="width:150px"></div>
       <div class="setting-row"><div><b>Recent tables</b><small>${S.recentTables.length ? `${S.recentTables.length} still open, that you sat at or watched.` : 'Tables you sit at or watch show here while they stay open. A table closes when everyone leaves.'} Clearing removes them from this list; a table you sit at again is added back.</small></div><button type="button" class="btn ghost small" data-modal-act="clearRecent" ${S.recentTables.length ? '' : 'disabled'}>Clear</button></div>`;
@@ -3136,7 +3185,7 @@
       o.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-volume]')) CardTable.sound.setVolume(e.target.value); });
       // a redraw replaces the buttons; keep focus on the replacement of the button the player used (keyboard users keep their place)
       const redraw = (used) => {
-        const key = (b) => `${b.dataset.modalAct}:${b.dataset.theme || ''}`;
+        const key = (b) => `${b.dataset.modalAct}:${b.dataset.theme || b.dataset.skin || ''}`;
         const k = used && used.dataset ? key(used) : '';
         // move focus only if the player is still in this dialog (or nowhere): a busy wait can end after they moved elsewhere
         const active = document.activeElement;
@@ -3150,6 +3199,11 @@
         else { const close = o.querySelector('[data-modal-close]'); if (close) close.focus(); } // e.g. Clear disables itself once the list is empty
       };
       modalActions.setTheme = (el) => { chooseTheme(el.dataset.theme); redraw(el); };
+      modalActions.setSkin = (el) => {
+        try { store.set('tv_skin', el.dataset.skin); } catch { /* storage unavailable: the look applies for this visit only */ }
+        applyTableLook();
+        redraw(el);
+      };
       modalActions.toggleSound = (el) => { CardTable.sound.toggle(); redraw(el); };
       modalActions.clearRecent = async (el) => {
         try {

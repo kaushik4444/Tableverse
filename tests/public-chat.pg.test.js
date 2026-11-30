@@ -144,8 +144,12 @@ function socket(port, cookie) {
     });
 
     await test('blocking: the blocker gets none of the blocked player\'s messages, typing or quotes, in the stream, the history or the member list', async () => {
+      const logsBefore = sb.of('pchatlog').length;
       sb.send({ t: 'block', id: A.id });
       await until(() => sb.notices().some((n) => /Blocked/.test(n)), 'block confirmed');
+      // the history already on screen is refreshed straight away, without a rejoin
+      await until(() => sb.of('pchatlog').length > logsBefore, 'a refreshed public history');
+      assert.equal(sb.lastLog().messages.some((m) => m.id === A.id), false, 'earlier messages of the blocked player are gone from the history');
       await say(sa, 'alpha after block');
       await until(() => sc.ptexts().includes('alpha after block'), 'others still get it');
       sa.send({ t: 'ptyping' });
