@@ -414,8 +414,8 @@ button.card { cursor: pointer; }
 .mb i { font-style: normal; }
 .mb p { margin: 1px 0 0; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
 .msg.sys { margin: 0 auto; max-width: 100%; font-size: 12px; color: var(--muted); text-align: center; }
-.mod-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(255, 255, 255, .08); }
-.mod-btn { background: none; border: 0; padding: 8px 6px; font: inherit; font-size: 12px; color: var(--muted); text-decoration: underline; cursor: pointer; min-height: 36px; min-width: 44px; }
+.mod-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-top: 2px; padding-top: 0; border-top: 0; }
+.mod-btn { background: none; border: 0; padding: 4px 2px; font: inherit; font-size: 12px; color: var(--muted); text-decoration: underline; cursor: pointer; min-height: 36px; min-width: 0; }
 .mod-btn[data-mod="reply"], .mod-btn[data-mod="react-open"] { color: var(--text, #e8f5ee); text-decoration: none; font-weight: 600; }
 .rxrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
 .rx { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 2px 9px; font: inherit; font-size: 13px; color: var(--text, #e8f5ee); background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .16); border-radius: 999px; cursor: pointer; }
