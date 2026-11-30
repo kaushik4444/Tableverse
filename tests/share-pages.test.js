@@ -15,7 +15,7 @@ const visible = (...list) => (id) => list.find((g) => g.id === id) || null;
 
 console.log('game share pages');
 
-test('a visible game gets a 200 HTML page whose tags name the game and use the site card', () => {
+test('a visible game gets a 200 HTML page whose tags name the game and use its own card', () => {
   const r = sharePages.handle('/play/wizard', { visibleGame: visible(WIZARD) });
   assert.equal(r.status, 200);
   assert.equal(r.type, 'text/html; charset=utf-8');
@@ -23,7 +23,7 @@ test('a visible game gets a 200 HTML page whose tags name the game and use the s
   assert.match(r.body, /<meta property="og:title" content="Play Wizard on Tableverse">/);
   assert.match(r.body, /<meta property="og:description" content="Predict exactly how many tricks you will win\.">/);
   assert.match(r.body, /<meta name="twitter:card" content="summary_large_image">/);
-  assert.match(r.body, /<meta property="og:image" content="https:\/\/playtableverse\.com\/og-image\.png">/);
+  assert.match(r.body, /<meta property="og:image" content="https:\/\/playtableverse\.com\/share\/wizard\.jpg">/);
   assert.match(r.body, /<meta property="og:image:width" content="1200">/);
   assert.match(r.body, /<meta property="og:image:height" content="630">/);
   assert.match(r.body, /<link rel="canonical" href="https:\/\/playtableverse\.com\/play\/wizard">/);
@@ -73,6 +73,22 @@ test('every registered game that is visible gets a page with its own name', () =
     const r = sharePages.handle(`/play/${game.id}`, { visibleGame: (id) => (id === game.id ? game : null) });
     assert.equal(r.status, 200, game.id);
     assert.ok(r.body.includes(`Play ${game.name} on Tableverse`), game.id);
+  }
+});
+
+test('each game gets its own card when one exists, and the site card when it does not', () => {
+  assert.equal(sharePages.imageFor('wizard', () => true), 'https://playtableverse.com/share/wizard.jpg');
+  assert.equal(sharePages.imageFor('newgame', () => false), 'https://playtableverse.com/og-image.png');
+  const r = sharePages.handle('/play/newgame', { visibleGame: visible({ id: 'newgame', name: 'New Game', tagline: 'x' }), hasImage: () => false });
+  assert.match(r.body, /og:image" content="https:\/\/playtableverse\.com\/og-image\.png"/);
+});
+
+test('every visible game has its card in public/share (so no game falls back by accident)', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  for (const game of games.list()) {
+    const file = path.join(__dirname, '..', 'public', 'share', game.id + '.jpg');
+    assert.ok(fs.existsSync(file), 'missing card for ' + game.id);
   }
 });
 
