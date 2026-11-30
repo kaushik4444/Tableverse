@@ -141,6 +141,49 @@ jobs:
       - name: Run browser UI checks
         run: UI_SEED=1 npm run test:ui
 
+  # Safari's engine (WebKit) and Firefox. Not a required check yet: it reports how the same UI checks behave
+  # outside Chromium. Promote it to required only after it has run green for a while.
+  ui-other-engines:
+    name: Browser checks (${{ matrix.browser }}, not required)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [webkit, firefox]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install application dependencies
+        run: npm ci
+
+      - name: Install Playwright for browser checks
+        run: npm install --no-save playwright
+
+      - name: Install ${{ matrix.browser }}
+        run: |
+          for attempt in 1 2 3; do
+            if npx playwright install --with-deps ${{ matrix.browser }}; then exit 0; fi
+            echo "${{ matrix.browser }} install attempt $attempt failed; retrying in 30s"
+            sleep 30
+          done
+          exit 1
+
+      - name: Run browser UI checks in ${{ matrix.browser }}
+        env:
+          TV_BROWSER: ${{ matrix.browser }}
+        run: UI_SEED=1 npm run test:ui
+
   security:
     name: Production dependency audit
     runs-on: ubuntu-latest
