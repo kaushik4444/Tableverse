@@ -349,6 +349,25 @@ const flush = () => new Promise((r) => setImmediate(r));
     h.m.stop();
   });
 
+  await test('if the secret-key request and the API-key fallback both fail, no login is handed out and voice is unavailable', async () => {
+    const API = 'ak_both_fail_012345';
+    const calls = [];
+    const fetchImpl = async (url, init) => {
+      calls.push({ url, init });
+      if (calls.length === 1) return { ok: false, status: 400, json: async () => ({ error: 'secret key not allowed' }) };
+      return { ok: false, status: 500, json: async () => ({}) };
+    };
+    const logs = [];
+    const m = createMeteredTurn({ appName: 'tableverse', secretKey: SECRET, apiKey: API, fetchImpl, now: () => 1_000_000, log: { warn: (msg) => logs.push(String(msg)) }, timeoutMs: 1000, setTimer: () => ({ unref() {} }) });
+    m.start(); await flush();
+    assert.equal(calls.length, 2, 'both endpoints are tried once');
+    assert.equal(new URL(calls[1].url).pathname, '/api/v1/turn/credentials');
+    assert.equal(m.snapshot(), null, 'no credential is handed out');
+    assert.equal(m.status(), 'unavailable', 'the server reports voice as unavailable');
+    assert.ok(logs.every((l) => !l.includes(SECRET) && !l.includes(API)), 'neither key is logged');
+    m.stop();
+  });
+
   await test('with Metered unavailable, voice has STUN only (never the static login) and the status is what the browser is told', async () => {
     const h = harness({ answers: [new Error('down')] });
     h.m.start(); await flush();
