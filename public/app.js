@@ -218,7 +218,8 @@
   };
   /** Locked only because this viewer is a guest: a registered player could play it, so the account prompt applies. */
   const guestLockedFor = (g) => !!g && !gameOpenFor(g) && S.role === 'guest' && !!window.TvGameAccess && window.TvGameAccess.allows(g.access, 'user');
-  const inviteUrl = () => `${location.origin}/#${S.room.code}`;
+  // Invites point at /play/<game>#CODE so chat apps' preview bots see the game card. The fragment never reaches the server; play-forward.js sends people on to /#CODE.
+  const inviteUrl = () => (S.room.gameId ? `${location.origin}/play/${S.room.gameId}#${S.room.code}` : `${location.origin}/#${S.room.code}`);
   const safeTableUrl = () => S.room && S.room.visibility === 'public' ? inviteUrl() : `${location.origin}/`;
 
   // ------------------------------------------------------------ how to play: cards
