@@ -60,6 +60,7 @@ const PRESERVE = [
   { table: 'game_flags', stores: 'Owner switches: which games are on or off (configuration, not player data)' },
   { table: 'guest_features', stores: 'Owner switches: which guest features are open to guests (configuration, not player data)' },
   { table: 'site_switches', stores: 'Owner switches: site-wide features such as Audio / Voice (configuration, not player data)' },
+  { table: 'site_settings', stores: 'Owner settings: site-wide text such as the WhatsApp Community link (configuration, not player data)' },
 ];
 const CLEAN_TABLES = PLAN.map((p) => p.table);
 const KNOWN_TABLES = [...CLEAN_TABLES, ...PRESERVE.map((p) => p.table)].sort();
