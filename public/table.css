@@ -584,3 +584,10 @@ li .standin { margin-left: 6px; vertical-align: middle; flex: 0 0 auto; font-siz
 /* Public chat: an icon button in the top bar. Its badge is the public unread count. */
 .tb-chat { position: relative; display: inline-grid; place-items: center; min-width: 44px; height: 44px; padding: 0 8px; }
 .tb-chat svg { display: block; }
+
+/* Shared table card in public chat (posted by the host with "Share to Public chat") */
+.table-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--line, rgba(127,127,127,.35)); border-radius: 10px; background: var(--panel, transparent); }
+.table-card .tc-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.table-card .tc-head b { display: block; overflow-wrap: anywhere; }
+.table-card .tc-meta { display: block; font-size: 12px; opacity: .75; }
+.table-card .btn { min-height: 44px; flex: 0 0 auto; }

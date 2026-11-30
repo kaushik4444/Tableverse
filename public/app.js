@@ -2045,6 +2045,15 @@
   const muted = new Set((() => { try { return JSON.parse(store.get('ct_muted') || '[]').filter((x) => typeof x === 'string').slice(-200); } catch { return []; } })());
   const saveMuted = () => store.set('ct_muted', JSON.stringify([...muted].slice(-200)));
 
+  /** A shared table in the public chat: the game, its state and Join / Watch. The server built the card; the buttons reuse the table list's join rules. */
+  function tableCardHTML(c) {
+    if (!c || c.kind !== 'table') return '';
+    const g = gameMeta(c.gameId) || { name: c.gameName || c.gameId, icon: '🎴' };
+    const playing = c.status === 'playing';
+    const state = playing ? 'In play' : 'Waiting for players';
+    const action = playing ? 'Watch' : 'Join / Spectate';
+    return `<div class="table-card" role="group" aria-label="Shared table"><div class="tc-head"><span class="public-game-icon">${gameMark(g)}</span><div><b>${esc(g.name)}</b><span class="tc-meta">${state} · ${c.players}/${c.seats} players${c.spectators ? ` · 👁 ${c.spectators}` : ''}</span></div></div><button type="button" class="btn small" data-act="joinSharedTable" data-code="${esc(c.code)}" data-status="${esc(c.status)}">${action}</button></div>`;
+  }
   function msgHTML(m) {
     if (!m.sys && muted.has(m.id) && m.id !== S.id) return '';
     if (m.sys) return `<div class="msg sys">${esc(m.text)}</div>`;
@@ -2062,7 +2071,7 @@
     const chips = (m.reactions || []).map((r) => `<button type="button" class="rx${r.mine ? ' on' : ''}" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(r.e)}" aria-pressed="${r.mine ? 'true' : 'false'}" aria-label="${esc(r.e)} ${r.n}${r.mine ? ', you reacted' : ''}">${esc(r.e)} <span>${r.n}</span></button>`).join('');
     const picker = open ? `<span class="rx-picker" role="group" aria-label="Pick a reaction">${(S.reactions || []).map((e) => `<button type="button" class="rx-pick" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(e)}" aria-label="React ${esc(e)}">${esc(e)}</button>`).join('')}</span>` : '';
     const reactRow = m.mid && (chips || open) ? `<div class="rxrow">${chips}${picker}</div>` : '';
-    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}"><span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${q}<p>${esc(m.text)}</p>${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}</span>${actions}${menu}</div></div>`;
+    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}"><span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${q}<p>${esc(m.text)}</p>${tableCardHTML(m.card)}${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}</span>${actions}${menu}</div></div>`;
   }
   const REPORT_REASONS = [['harassment', 'Harassment'], ['hate', 'Hate'], ['threats', 'Threats'], ['sexual', 'Sexual content'], ['spam', 'Spam'], ['other', 'Other']];
   function reportMenuHTML(mid) {
@@ -3573,6 +3582,7 @@
         <div class="code">${esc(r.code)}</div>
         <div class="row" style="justify-content:center">
           <button class="btn small" data-act="copyLink">Copy invite link</button>
+          ${isHost && r.visibility === 'public' ? '<button class="btn small" data-act="shareTable">Share to Public chat</button>' : ''}
           <button class="btn small wa" data-act="whatsapp">WhatsApp</button>
           ${navigator.share ? '<button class="btn ghost small" data-act="share">Share…</button>' : ''}
         </div>
@@ -4257,6 +4267,13 @@
       askJoinMode(el.dataset.code, tableByCode(el.dataset.code));
     },
     watch: (el) => gateLogin(() => joinTable(el.dataset.code, 'spectate')),
+    shareTable: () => {
+      if (!authed()) return gateLogin(() => {});
+      joinPublic(); // the host must be in the public chat for the card to post
+      send({ t: 'pshareTable' });
+      toast('Shared to the public chat.');
+    },
+    joinSharedTable: (el) => askJoinMode(el.dataset.code, tableByCode(el.dataset.code) || { status: el.dataset.status }),
     joinPublic: (el) => askJoinMode(el.dataset.code, tableByCode(el.dataset.code)),
     toggleSessions: () => { S.sessionListOpen = !S.sessionListOpen; store.set('ct_sessions_open', S.sessionListOpen ? '1' : '0'); render(); },
     leave: () => requestLeave(),
