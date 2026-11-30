@@ -1109,6 +1109,7 @@ function start(opts = {}) {
   // ---- public community chat (lib/publicChat.js): in memory, separate from every table's chat. Only players who joined it
   // (pjoin) receive anything from it, and nothing here reads or writes room.chat.
   const pchat = publicChatLib.createPublicChat();
+  const TABLE_SHARE_GAP_MS = 5 * 60 * 1000; // one table card per table in this window
   const pMember = (id) => { const q = players.get(id); return q && q.connected && pchat.has(id) ? q : null; };
   // Messages and typing are hidden one way (from the person who blocked), as in table chat. The member list hides a blocked pair both ways.
   const pBlocked = (a, b) => blocksPlayer(a, b.id) || blocksPlayer(b, a.id);
@@ -1882,6 +1883,33 @@ function start(opts = {}) {
       pMembersSoon();
     },
     pleave(p) { pLeave(p.id); },
+    // The host of an open public table posts it to the public chat as a card with Join / Watch. The card is built here from the
+    // room (never from what the client sent), and a table is shared at most once every few minutes. Joining still goes through
+    // the same rules as the public table list, so the card can not let anyone into a private table.
+    pshareTable(p) {
+      const room = rooms.get(p.room);
+      if (!room || room.hostId !== p.id || room.visibility !== 'public' || (room.status !== 'lobby' && room.status !== 'playing')) {
+        return sendError(p, 'Only the host of an open public table can share it.');
+      }
+      if (!pchat.has(p.id)) return sendError(p, 'Open the community chat to share your table.');
+      if (guestLocked(p, 'public_chat_post')) return sendError(p, 'Posting in the public chat is off for guests right now.');
+      const now = Date.now();
+      if (room.sharedAt && now - room.sharedAt < TABLE_SHARE_GAP_MS) return sendError(p, 'You shared this table a moment ago. Try again in a few minutes.');
+      room.sharedAt = now;
+      const def = games.get(room.gameId);
+      const card = {
+        kind: 'table',
+        code: room.code,
+        gameId: room.gameId,
+        gameName: def ? def.name : room.gameId,
+        status: room.status,
+        seats: room.seats,
+        players: room.members.filter((m) => !m.bot).length,
+        spectators: room.spectators.length,
+      };
+      const m = pchat.add({ mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, text: `${p.name} opened a ${card.gameName} table`, card });
+      pSendMessage(m);
+    },
     pchat(p, msg) {
       if (!pchat.has(p.id)) return;
       if (guestLocked(p, 'public_chat_post')) return;
