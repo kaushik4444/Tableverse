@@ -1560,6 +1560,9 @@
         clearClientSession();
         S.ready = false;
         loadSnapshot();
+        // A visitor who has no session (a reconnect on the home page, or after logging out) is not asked to log in: the login
+        // sheet opens when they tap something that needs an account (gateLogin).
+        if (m.reason === 'visitor') break;
         // A reconnect of a visitor lands here too. Keep the sheet that is already open (sign-up included), so what was typed stays.
         openAuthSheet(document.getElementById('auth-overlay')?.dataset.tab || 'login', m.message || 'Log in to play.');
         break;
