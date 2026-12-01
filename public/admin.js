@@ -932,9 +932,9 @@
         const l = await api('/api/admin/live');
         const el = document.getElementById('liveNow');
         if (token !== liveToken || !el) return;
-        const t = (n, label) => `<div class="ad-card"><b>${esc(n ?? '—')}</b><small>${esc(label)}</small></div>`;
+        const t = (n, label, cls = '') => `<div class="ad-card"><b class="${cls}">${esc(n ?? '—')}</b><small>${esc(label)}</small></div>`;
         const sampled = new Date(l.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        el.innerHTML = t(l.players, 'players connected') + t(l.tables, 'tables open') + t(l.sockets, 'open connections') + t(sampled, 'sampled at, your local time');
+        el.innerHTML = t(l.players, 'players connected') + t(l.tables, 'tables open') + t(l.sockets, 'open connections') + t(sampled, 'sampled at, your local time', 'ad-time');
       } catch (e) {
         const el = document.getElementById('liveNow');
         if (el && token === liveToken) el.innerHTML = '<div class="ad-card"><b>—</b><small>could not load right now</small></div>';
