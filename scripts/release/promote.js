@@ -23,6 +23,8 @@ const REQUIRED_CHECKS = [
 // 'CodeRabbit' (see docs/RELEASES.md).
 const REVIEW_CHECK = 'copilot-pull-request-reviewer';
 const REVIEW_LABEL = 'Copilot';
+// The bot that posts the review itself (a submitted review on the head, not only the check run).
+const REVIEW_BOT = 'copilot-pull-request-reviewer[bot]';
 const RELEASE_HOUR = 2; // 02:00 Europe/Berlin
 // GitHub can start a scheduled run hours late (the first runs here started at 06:19 and 08:28 Berlin time). A scheduled run
 // that starts by 08:59 still releases; the one-release-per-Berlin-day check stops the second cron from releasing again.
@@ -50,7 +52,7 @@ function berlinHour(date) {
  *   openPrs: [{ number, head: 'development', base: 'main' }],
  *   rules: { main: string[], development: string[] },        // rule types present on each branch
  *   pr: null | { number, base, head, head_sha, mergeable: boolean|null, checks: {name, status, conclusion}[],
- *                reviewConclusion: string|undefined, threads: { unresolved: number, hasNextPage: boolean } }
+ *                reviewConclusion: string|undefined, reviewPublished: boolean, threads: { unresolved: number, hasNextPage: boolean } }
  * }
  * Returns { action: 'skip' | 'block' | 'create' | 'merge', reasons: string[] }.
  * 'create' means: open the release PR, then call decide() again with its state to evaluate the gates.
@@ -102,6 +104,8 @@ function decide(state) {
       : pr.reviewConclusion
         ? `${REVIEW_LABEL} review did not succeed on this PR head (${pr.reviewConclusion}).`
         : `${REVIEW_LABEL} review has not run on this PR head (docs/RELEASES.md).`);
+  } else if (!pr.reviewPublished) {
+    blockers.push(`${REVIEW_LABEL} check passed, but its review is not published on this PR head yet.`);
   }
   if (pr.threads.hasNextPage) blockers.push('More than 100 review conversations; the gate cannot confirm all are resolved.');
   if (pr.threads.unresolved > 0) blockers.push(`${pr.threads.unresolved} review conversation(s) still open.`);
@@ -193,13 +197,21 @@ async function prState(client, owner, name, number) {
   const checks = runs.map((r) => ({ name: r.name, status: r.status, conclusion: r.conclusion }));
   // Only the review check on this head counts; a check on an older head is never read as this head's review.
   const review = runs.find((r) => r.name === REVIEW_CHECK && r.head_sha === pr.head.sha);
+  // A completed check can appear a few seconds before its review is published, so the review itself must be submitted on this head.
+  const reviews = [];
+  for (let page = 1; page <= 10; page += 1) {
+    const got = (await client.call('GET', `/pulls/${number}/reviews?per_page=100&page=${page}`)).data;
+    reviews.push(...got);
+    if (got.length < 100) break;
+  }
+  const reviewPublished = reviews.some((r) => r.user && r.user.login === REVIEW_BOT && r.commit_id === pr.head.sha && r.state !== 'PENDING');
   const threadsData = (await client.graphql(
     'query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){reviewThreads(first:100){nodes{isResolved} pageInfo{hasNextPage}}}}}',
     { owner, name, number }
   )).repository.pullRequest.reviewThreads;
   return {
     number, base: pr.base.ref, head: pr.head.ref, head_sha: pr.head.sha, mergeable: pr.mergeable,
-    checks, reviewConclusion: review ? (review.status === 'completed' ? review.conclusion : 'in_progress') : undefined,
+    checks, reviewConclusion: review ? (review.status === 'completed' ? review.conclusion : 'in_progress') : undefined, reviewPublished,
     threads: { unresolved: threadsData.nodes.filter((n) => !n.isResolved).length, hasNextPage: threadsData.pageInfo.hasNextPage },
   };
 }
