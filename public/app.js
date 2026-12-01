@@ -2578,7 +2578,7 @@
     const left = S.account ? Math.max(0, Number(S.account.need) - Number(S.account.into)) : null;
     if (CardTable.sound) CardTable.sound.play('fanfare'); // when the dialog shows, not while a table holds it back
     // what this level opened: the table looks whose level falls between the old and the new level (table-skins.js)
-    const skins = window.TvSkins;
+    const skins = typeof window !== 'undefined' ? window.TvSkins : null; // absent where the page script runs without a browser (tests)
     const opened = skins ? skins.SKINS.filter((k) => k.level > n.from && k.level <= n.to) : [];
     const unlocks = opened.length ? `<p>New table look${opened.length > 1 ? 's' : ''} unlocked: <b>${opened.map((k) => esc(k.name)).join(', ')}</b>. Choose ${opened.length > 1 ? 'one' : 'it'} in Settings.</p>` : '';
     openModal('Level up', `<p>Congratulations on reaching level ${Number(n.to)}!</p>${unlocks}${left !== null ? `<p class="hint">Next level in ${left} min of play.</p>` : ''}<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">${opened.length ? '<button class="btn ghost" type="button" data-modal-act="openSettingsFromLevel">Open Settings</button>' : ''}<button class="btn" type="button" data-modal-close="1">OK</button></div>`);
