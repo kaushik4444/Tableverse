@@ -53,9 +53,11 @@ The review must also be submitted after the selected check run started, so a rev
 satisfy a later run. The review list is read to its end (100 per page), so an old long-lived PR never hides a current review.
 `REVIEW_NEEDS_SUBMISSION` is derived from `REVIEW_REVIEWER`: it is true for Copilot and false for CodeRabbit, whose completed check alone is the gate, because CodeRabbit can
 finish a clean re-review without submitting a review on every head.
-Copilot posts these reviews only when automatic review is on. For the gate to see a review on every release PR and every later push,
-enable **Automatically request Copilot code review** with **Review new pushes** (repository settings, Copilot → Code review; see
-GitHub's automatic code review guide). A release PR that already exists without a review needs one requested by hand.
+Copilot posts these reviews only when automatic review is on. Automatic requests are set up with a ruleset, not in Copilot settings:
+create or check an active ruleset that targets `main` (Settings → Rules → Rulesets), with automatic Copilot code review and
+**Review new pushes** enabled (see GitHub's guide to configuring automatic code review). Without it, a release PR or a later push can
+get no review, and the release script never requests one. A release PR that already exists without a review needs one requested by hand.
+This is separate from a merge-blocking review requirement: the automatic request makes Copilot review; it does not block a merge by itself.
 
 ### Switching the review gate (CodeRabbit)
 
@@ -131,10 +133,10 @@ Tick each item only after checking it in the GitHub or Render UI. Re-check after
 - [ ] **Variables:** `RELEASE_MERGE_METHOD` is unset or `merge` (the normal setting). Set `squash` only if you accept that later
       releases can be blocked by conflicts that a person must resolve.
 - [ ] **Review gate is Copilot:** Copilot code review is enabled for the repository and posts its `copilot-pull-request-reviewer`
-      check on each PR head. The release run reads that check. No ruleset rule is needed for it. CodeRabbit is not the gate now
-      with **Automatically request Copilot code review** and **Review new pushes** turned on (see "How the Copilot review is read").
-      Without that rule, bot-created release PRs and later pushes may get no review. CodeRabbit is not the gate now (see
-      "Switching the review gate" for when Copilot's quota runs out).
+      check on each PR head. The release run reads that check. CodeRabbit is not the gate now. Confirm an active ruleset on `main`
+      requests automatic Copilot review with **Review new pushes** on (Settings → Rules → Rulesets; see "How the Copilot review is
+      read"). Without it, bot-created release PRs and later pushes may get no review. See "Switching the review gate" for when
+      Copilot's quota runs out.
 - [ ] **Security features (public repository, GitHub Free):** Settings → Code security: private vulnerability reporting, Dependabot
       alerts, secret scanning and push protection are enabled. The code cannot check these.
 - [ ] **Environments:** the `production-cleanup` environment has the required reviewers you intend.
@@ -152,7 +154,7 @@ The repository is public and stays public. The audit of this change checked the 
   statuses. It uses the built-in `GITHUB_TOKEN` and no other secret.
 
 Features used and their plan position, to confirm on GitHub's current plan documentation before relying on them (the agent could
-not read the plan matrix from here): rulesets with required checks (no Copilot ruleset rule is needed, see above), environment protection rules,
+not read the plan matrix from here): rulesets with required checks and the automatic Copilot review ruleset (see above), environment protection rules,
 secret scanning and push protection. The owner checks each one in Settings.
 
 ## Dry run (manual, safe)

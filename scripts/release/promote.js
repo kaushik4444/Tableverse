@@ -371,4 +371,4 @@ if (require.main === module) {
   main().then((r) => { process.exitCode = r.code; }, (err) => { console.error(`::error::${err.message}`); process.exitCode = 1; });
 }
 
-module.exports = { decide, berlinHour, checkHealth, makeClient, main, latestRuns, mergeMethodOf, prState, REQUIRED_CHECKS, REVIEW_CHECK, RELEASE_HOUR, RELEASE_LAST_HOUR };
+module.exports = { decide, berlinHour, checkHealth, makeClient, main, latestRuns, mergeMethodOf, prState, REQUIRED_CHECKS, REVIEW_CHECK, REVIEW_REVIEWER, REVIEW_NEEDS_SUBMISSION, RELEASE_HOUR, RELEASE_LAST_HOUR };
