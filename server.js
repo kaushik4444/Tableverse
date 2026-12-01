@@ -1112,7 +1112,7 @@ function start(opts = {}) {
   /** Names of the people at a table for their reactions: the seat's name, a spectator's name, or null (never an id). */
   const tableNameOf = (room) => (id) => {
     const seat = room.members.find((x) => x.id === id && !x.bot) || room.spectators.find((s) => s.id === id);
-    return (seat && seat.name) || (players.get(id) && players.get(id).name) || null;
+    return (seat && seat.name) || null; // only people at this table are named; anyone else is an unnamed 'Player'
   };
   /** The chat history one player may see (blocked authors removed), with reaction counts and who reacted. */
   const chatLogFor = (room, p) => room.chat.filter((m) => moderation.shouldDeliver(m, effectiveBlocked(p))).map((m) => chatFor(m, p, tableNameOf(room)));

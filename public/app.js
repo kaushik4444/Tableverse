@@ -2119,13 +2119,15 @@
     const named = !publicTab ? (m.reactions || []).filter((r) => Array.isArray(r.who) && r.who.length) : [];
     const chips = (m.reactions || []).map((r) => `<button type="button" class="rx${r.mine ? ' on' : ''}" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(r.e)}" aria-pressed="${r.mine ? 'true' : 'false'}" aria-label="${esc(r.e)} ${r.n}${r.mine ? ', you reacted' : ''}${Array.isArray(r.who) && r.who.length ? ', by ' + esc(r.who.join(', ')) : ''}" title="${Array.isArray(r.who) ? esc(r.who.join(', ')) : ''}">${esc(r.e)} <span>${r.n}</span></button>`).join('');
     // a long name is cut short and only three names are listed; "+N more" reveals the full list (tap again to hide it)
-    const shortName = (w) => (String(w).length > 16 ? String(w).slice(0, 15) + '…' : String(w));
+    // cut by code point, so an emoji in a name is never split in two
+    const shortName = (w) => { const cs = Array.from(String(w)); return cs.length > 16 ? cs.slice(0, 15).join('') + '…' : String(w); };
     const whoOpen = S.reactWhoOpen || new Set();
     const whoLine = named.length ? `<div class="rx-who">${named.map((r) => {
       const key = `${m.mid}|${r.e}`;
       const expanded = whoOpen.has(key);
       const more = r.who.length - 3;
-      const names = expanded ? r.who.map((w) => esc(w)).join(', ') : r.who.slice(0, 3).map((w) => esc(shortName(w))).join(', ');
+      // names are cut short only when "+N more" can show the rest; with three or fewer, every name is shown in full
+      const names = expanded || more <= 0 ? r.who.map((w) => esc(w)).join(', ') : r.who.slice(0, 3).map((w) => esc(shortName(w))).join(', ');
       const toggle = more > 0 ? ` <button type="button" class="rx-more" data-mod="react-who" data-mid="${esc(m.mid)}" data-e="${esc(r.e)}" aria-expanded="${expanded ? 'true' : 'false'}">${expanded ? 'show less' : `+${more} more`}</button>` : '';
       return `${esc(r.e)} ${names}${toggle}`;
     }).join(' · ')}</div>` : '';
