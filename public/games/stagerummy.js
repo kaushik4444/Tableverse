@@ -334,7 +334,8 @@
     // the drawn-card popup closes itself: remove only that element, so the controls keep their focus
     if (ui.drawn && Date.now() - ui.drawn.at < DRAWN_MS) {
       const d = ui.drawn;
-      setTimeout(() => { if (ui.drawn === d) ui.drawn = null; if (root.isConnected) root.querySelector('.sr-drawn-ov')?.remove(); }, DRAWN_MS - (Date.now() - d.at) + 50);
+      // a popup that was dismissed and replaced by a newer draw is not this callback's to remove
+      setTimeout(() => { if (ui.drawn !== d) return; ui.drawn = null; if (root.isConnected) root.querySelector('.sr-drawn-ov')?.remove(); }, DRAWN_MS - (Date.now() - d.at) + 50);
     }
   }
 
