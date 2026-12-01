@@ -12,7 +12,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
   const browser = await chromium.launch();
   const GREYS = ['#e2e8f0', '#cbd5e1'];
 
-  for (const names of [['Aarav', 'Bo'], ['Aarav', 'Bo', 'Cy', 'Di']]) {
+  for (const names of [['Aarav', 'Bo'], ['Aarav', 'Bo', 'Cy', 'Di'], ['Aarav', 'Bo', 'Cy', 'Di', 'Ed'], ['Aarav', 'Bo', 'Cy', 'Di', 'Ed', 'Fay']]) {
     await test(`a ${names.length}-player Ludo board is fully coloured (no grey or white seat squares)`, async () => {
       const t = await scriptedPage(browser, { viewport: { width: 390, height: 844 }, messages: tableMessages('ludo', names.map((name) => ({ name }))) });
       await t.page.goto(url + '/');
