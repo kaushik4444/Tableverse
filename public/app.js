@@ -1704,6 +1704,13 @@
         setHash('');
         render();
         break;
+      case 'tableRatings':
+        // the current skill ratings of the people seated at this table, for this game (only for people at this table)
+        if (S.room && S.room.code === m.code && S.room.gameId === m.gameId) {
+          S.tableRatings = { code: m.code, gameId: m.gameId, enabled: m.enabled === true, ratings: m.ratings || {} };
+          if (S.card) drawCard();
+        }
+        break;
       case 'gameTotals':
         // the skill ratings for the finished game at this table; the game-over table is redrawn with them
         if (S.room && S.room.code === m.code && S.room.outcome && S.room.outcome.id === m.id) {
@@ -1962,6 +1969,16 @@
     return `<p class="pcard-xp">Level ${Number(prog.level)}</p>`;
   }
 
+  /** This game's current skill rating for a signed-in person at this table (from the server). Nothing when ratings are off. */
+  function cardRatingHTML(person) {
+    const T = S.tableRatings;
+    if (!T || !S.room || T.code !== S.room.code || T.gameId !== S.room.gameId || !T.enabled || person.bot || !person.username) return '';
+    const name = esc((gameMeta(S.room.gameId) || {}).name || 'This game');
+    const r = T.ratings[person.id];
+    return r ? `<p class="pcard-xp">${name} rating: <b>${Number(r.rating)}</b> from ${Number(r.ratedGames)} rated games</p>`
+      : `<p class="pcard-xp">${name} rating: not rated yet</p>`;
+  }
+
   function cardHTML() {
     const C = S.card;
     const person = roomPerson(C.pid) || C.last;
@@ -1998,7 +2015,7 @@
       else others.push(`<button type="button" class="btn ghost"${busy} data-modal-act="cardReport" aria-expanded="false"${lockAttr('reports')}>🚩 Report player</button>`);
     }
     if (rel.kind !== 'me' && rel.kind !== 'bot') others.push(`<button type="button" class="btn ghost" data-modal-act="cardMute">${muted.has(person.id) ? '🔔 Unmute in chat' : '🔇 Mute in chat'}</button>`);
-    return `<div class="pcard-head">${avatar(person, 'big')}<div><h3>${esc(person.name)}</h3><p>${sub}${person.id === S.id ? ' · you' : ''}</p>${conn}</div></div>${stats}${C.error ? `<p class="auth-msg" role="alert">${esc(C.error)}</p>` : ''}<div class="pcard-actions">${add.join('')}${others.join('')}</div>${S.guest && rel.kind === 'none' ? '<p class="pcard-note">Log in to add friends.</p>' : ''}`;
+    return `<div class="pcard-head">${avatar(person, 'big')}<div><h3>${esc(person.name)}</h3><p>${sub}${person.id === S.id ? ' · you' : ''}</p>${conn}</div></div>${stats}${C.error ? `<p class="auth-msg" role="alert">${esc(C.error)}</p>` : ''}${cardRatingHTML(person)}<div class="pcard-actions">${add.join('')}${others.join('')}</div>${S.guest && rel.kind === 'none' ? '<p class="pcard-note">Log in to add friends.</p>' : ''}`;
   }
   function drawCard() {
     if (!S.card) return;
@@ -2012,6 +2029,7 @@
     const loading = Boolean(person.username && !person.bot);
     const card = { pid, profile: null, busy: false, error: '', last: person, loading };
     S.card = card;
+    if (person.username && !person.bot) send({ t: 'tableRatings' }); // this game's current rating, shown on the card
     drawCard();
     // While loading, the body has no buttons, so keep keyboard focus in the dialog on its Close control.
     if (loading) { const x = document.querySelector('#modal-overlay [data-modal-close][aria-label="Close"]'); if (x) x.focus(); }
@@ -2736,7 +2754,7 @@
             <div class="setting-row"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Public profile</b><small>Anyone with the link can see your username, display name, avatar, join date and win totals.</small></div><button type="button" class="btn ghost small" data-act="copyProfileLink">Copy link</button></div>
             <div class="danger-zone"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Delete account</b><small>Permanently removes your account and sign-in. This cannot be undone.</small></div><button type="button" class="btn danger small" data-act="openDeleteAccount">Delete account…</button></div>
           </div>`
-        : P.game ? gameDetailHTML(P) : statsHTML(P.data.stats);
+        : P.game ? gameDetailHTML(P) : statsHTML(P.data.stats, true, true);
       inner = `<header class="pp-head">
           ${avatar({ name, avatar: me.avatar }, 'big')}
           <div class="pp-id"><h1>${esc(name)}</h1><p>${me.username ? `@${esc(me.username)} · ` : ''}${esc(joinedText(me.joinedAt))}</p><p class="pp-conn">📶 Connection ${pingBadge(S.ping, { label: true, live: 'self' })}</p></div>
@@ -2753,7 +2771,8 @@
     const f = (S.friends || []).find((x) => String(x.username).toLowerCase() === String(username).toLowerCase());
     if (!f) return '';
     if (!f.online) return '<p class="pp-conn">Friend · offline</p>';
-    return `<p class="pp-conn">Friend · ${f.playing ? '🎮 Playing ' + esc((gameMeta(f.playing) || {}).name || f.playing) : '🟢 Online'} · ${pingBadge(f.ping, { label: true })}</p>`;
+    const watch = f.playing && !S.guest ? `<button type="button" class="btn ghost small" data-act="spectateFriend" data-username="${esc(username)}">👁 Spectate their table</button>` : '';
+    return `<p class="pp-conn">Friend · ${f.playing ? '🎮 Playing ' + esc((gameMeta(f.playing) || {}).name || f.playing) : '🟢 Online'} · ${pingBadge(f.ping, { label: true })}</p>${watch}`;
   }
 
   /** Block / unblock and report for another registered player's page. Signed-in viewers only; the server resolves the username. */
@@ -3761,7 +3780,20 @@
       ${histHTML}`;
   }
 
-  function statsHTML(s, interactive = true) {
+  /** Your own goals and streak in one place (own profile only): today's daily goal, your win streak, and where the boards are. */
+  function goalsHTML(s) {
+    const t = s.today;
+    const goal = t ? Number(t.goal) : 3;
+    const daily = !t ? '–' : t.done ? '🎯 Done today' : `${Number(t.games)} of ${goal} games today`;
+    return `<section class="goals-panel" aria-label="Goals and streak">
+      <h3 class="stat-h">Goals and streak</h3>
+      <div class="goal-row"><div><b>Daily goal</b><small>Finish ${goal} games in any 24 hours. Only finished games count.</small></div><span>${daily}</span></div>
+      <div class="goal-row"><div><b>Win streak</b><small>Wins in a row across scored games. Best is your longest run.</small></div><span>${Number(s.streak.current)} now · best ${Number(s.streak.best)}</span></div>
+      <div class="goal-row"><div><b>Rating boards</b><small>Open a game's details to see its ratings and choose whether your name shows on its board.</small></div><span></span></div>
+    </section>`;
+  }
+
+  function statsHTML(s, interactive = true, own = false) {
     if (!s || !s.played) return progressHTML(s && s.progress, interactive) + emptyState('🃏', 'No finished games yet', 'Finish a game with friends or bots and your record shows up here. Leaving while others are still playing counts as a loss.');
     const fav = s.favouriteGame ? statsGame(s.favouriteGame) : null;
     const tile = (label, value, cls = '') => `<div class="stat-tile ${cls}"><span class="stat-v">${value}</span><span class="stat-l">${label}</span></div>`;
@@ -3773,14 +3805,14 @@
     const recent = s.recent.map((r) => `<span class="stat-chip ${r.unscored ? '' : r.draw ? 'd' : r.won ? 'w' : 'l'}" title="${esc(statsGame(r.gameId).name)} · ${esc(fmtDate(r.finishedAt))}${r.unscored ? ' · solo run, no result' : ''}">${gameMark({ id: r.gameId, icon: statsGame(r.gameId).icon })}<b>${r.unscored ? '–' : r.draw ? 'D' : r.won ? 'W' : 'L'}</b></span>`).join('');
     return `
       ${progressHTML(s.progress, interactive)}
+      ${own ? goalsHTML(s) : ''}
       <div class="stat-grid">
         ${tile('Games played', s.played)}
         ${tile('Wins', s.wins, 'good')}
         ${tile('Losses', s.losses)}
         ${tile('Win rate', s.winRate === null ? '–' : s.winRate + '%')}
         ${tile('Favourite game', fav ? `${gameMark(fav)} ${esc(fav.name)}` : '–', 'wide')}
-        ${tile('Win streak', s.streak.current)}
-        ${tile('Best streak', s.streak.best)}
+        ${own ? '' : `${tile('Win streak', s.streak.current)}${tile('Best streak', s.streak.best)}`}
       </div>
       <h3 class="stat-h">By game</h3>
       <div class="stat-games">${games}</div>
@@ -4198,6 +4230,7 @@
     endVote: () => send({ t: 'rematchVote', on: !(S.room.votes || []).includes(S.id) }),
     endLeave: () => requestLeave(),
     playerCard: (el) => openPlayerCard(el.dataset.pid),
+    spectateFriend: (el) => send({ t: 'spectateFriend', username: el.dataset.username }),
     avatar: (el) => { S.avatarOpen = false; changeAvatar(el.dataset.a); },
     scrollGames: () => document.getElementById('games')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
     goHome: (el, e) => { if (e) e.preventDefault(); openPage('home'); },
