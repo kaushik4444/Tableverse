@@ -8,12 +8,12 @@ const test = async (name, fn) => {
 };
 
 const RULES = ['required_status_checks', 'pull_request', 'non_fast_forward', 'deletion'];
-// A CodeRabbit check run belongs to one commit; GitHub returns head_sha on every check run, and the gate reads only the PR head's.
+// A Copilot check run belongs to one commit; GitHub returns head_sha on every check run, and the gate reads only the PR head's.
 const greenChecks = (sha = 'abc1234') => [...REQUIRED_CHECKS.map((name) => ({ name, status: 'completed', conclusion: 'success' })), { name: REVIEW_CHECK, status: 'completed', conclusion: 'success', head_sha: sha, id: 1 }];
 const shaOf = (url) => (url.match(/\/commits\/([0-9a-f]+)\//) || [])[1];
 const goodPr = (over = {}) => ({
   number: 130, base: 'main', head: 'development', head_sha: 'abc1234', mergeable: true,
-  checks: greenChecks(), reviewConclusion: 'success', threads: { unresolved: 0, hasNextPage: false }, ...over,
+  checks: greenChecks(), reviewConclusion: 'success', reviewSubmitted: true, threads: { unresolved: 0, hasNextPage: false }, ...over,
 });
 const base = (over = {}) => ({
   frozen: false, scheduled: true, berlinHour: 2, devTree: 'T1', mainTree: 'T0', mergeTree: 'T1',
@@ -78,11 +78,16 @@ const base = (over = {}) => ({
     const missing = greenChecks().filter((c) => c.name !== 'Browser layout and interaction checks');
     assert.match(decide(base({ openPrs: [{ number: 130 }], pr: goodPr({ checks: missing }) })).reasons.join(' '), /missing: "Browser layout/);
   });
-  await test('an incomplete CodeRabbit review blocks, with the owner note', async () => {
+  await test('an incomplete Copilot review blocks, with the owner note', async () => {
     const d = decide(base({ openPrs: [{ number: 130 }], pr: goodPr({ reviewConclusion: undefined }) }));
     assert.equal(d.action, 'block');
-    assert.match(d.reasons.join(' '), /CodeRabbit review has not run/);
+    assert.match(d.reasons.join(' '), /review has not run on this PR head/); // provider-independent, so the documented CodeRabbit switch keeps this test valid
     assert.equal(decide(base({ openPrs: [{ number: 130 }], pr: goodPr({ reviewConclusion: 'in_progress' }) })).action, 'block');
+  });
+  await test('a passing review check is not enough: the review must be submitted for this head', async () => {
+    const d = decide(base({ openPrs: [{ number: 130 }], pr: goodPr({ reviewSubmitted: false }) }));
+    assert.equal(d.action, 'block');
+    assert.match(d.reasons.join(' '), /review is not published yet/);
   });
   await test('an unresolved conversation blocks, and so does a list too long to confirm', async () => {
     assert.match(decide(base({ openPrs: [{ number: 130 }], pr: goodPr({ threads: { unresolved: 1, hasNextPage: false } }) })).reasons.join(' '), /1 review conversation/);
@@ -126,6 +131,7 @@ const base = (over = {}) => ({
       if (url.endsWith('/rules/branches/main?per_page=100') || url.endsWith('/rules/branches/development?per_page=100')) return json(RULES.map((type) => ({ type })));
       if (url.includes('/pulls?state=open')) return json([{ ...pr, number: 130 }]);
       if (url.endsWith('/pulls/130') && method === 'GET') return json(pr);
+      if (url.includes('/reviews?per_page=100')) return json([{ user: { login: 'copilot-pull-request-reviewer[bot]' }, state: 'COMMENTED', commit_id: 'abc1234' }, { user: { login: 'copilot-pull-request-reviewer[bot]' }, state: 'COMMENTED', commit_id: 'newpush9' }]);
       if (url.includes('/commits/abc1234/check-runs?per_page=100')) return json({ check_runs: greenChecks(shaOf(url)).map((c) => ({ ...c, status: c.status, conclusion: c.conclusion })) });
       if (url.endsWith('/git/ref/heads/development')) return { status: 200, ok: true, text: async () => JSON.stringify({ object: { sha: 'abc1234' } }) };
       if (url.endsWith('/git/ref/heads/main')) return { status: 200, ok: true, text: async () => JSON.stringify({ object: { sha: 'M0' } }) };
@@ -159,6 +165,7 @@ const base = (over = {}) => ({
       if (url.includes('/rules/branches/')) return json(RULES.map((type) => ({ type })));
       if (url.includes('/pulls?state=open')) return json([{ ...pr }]);
       if (url.endsWith('/pulls/130') && method === 'GET') { prReads += 1; return json(prReads === 1 ? pr : { ...pr, head: { ...pr.head, sha: 'newpush9' } }); }
+      if (url.includes('/reviews?per_page=100')) return json([{ user: { login: 'copilot-pull-request-reviewer[bot]' }, state: 'COMMENTED', commit_id: 'abc1234' }, { user: { login: 'copilot-pull-request-reviewer[bot]' }, state: 'COMMENTED', commit_id: 'newpush9' }]);
       if (url.includes('/commits/abc1234/check-runs?per_page=100') || url.includes('/commits/newpush9/check-runs?per_page=100')) return json({ check_runs: greenChecks(shaOf(url)) });
       if (url.startsWith('https://api.github.com/graphql')) return json({ data: { repository: { pullRequest: { reviewThreads: { nodes: [], pageInfo: { hasNextPage: false } } } } } });
       if (url.endsWith('/git/ref/heads/development')) return { status: 200, ok: true, text: async () => JSON.stringify({ object: { sha: 'abc1234' } }) };
@@ -184,6 +191,7 @@ const base = (over = {}) => ({
       if (url.includes('/rules/branches/')) return json(RULES.map((type) => ({ type })));
       if (url.includes('/pulls?state=open')) return json([pr]);
       if (url.endsWith('/pulls/130') && method === 'GET') return json(pr);
+      if (url.includes('/reviews?per_page=100')) return json([{ user: { login: 'copilot-pull-request-reviewer[bot]' }, state: 'COMMENTED', commit_id: 'abc1234' }, { user: { login: 'copilot-pull-request-reviewer[bot]' }, state: 'COMMENTED', commit_id: 'newpush9' }]);
       if (url.includes('/check-runs?per_page=100')) return json({ check_runs: greenChecks(shaOf(url)) });
       if (url.startsWith('https://api.github.com/graphql')) return json({ data: { repository: { pullRequest: { reviewThreads: { nodes: [], pageInfo: { hasNextPage: false } } } } } });
       if (url.endsWith('/git/ref/heads/development')) return json({ object: { sha: 'def5678' } });
@@ -207,6 +215,7 @@ const base = (over = {}) => ({
       if (url.includes('/rules/branches/')) return json(RULES.map((type) => ({ type })));
       if (url.includes('/pulls?state=open')) return json([pr]);
       if (url.endsWith('/pulls/130') && method === 'GET') return json(pr);
+      if (url.includes('/reviews?per_page=100')) return json([{ user: { login: 'copilot-pull-request-reviewer[bot]' }, state: 'COMMENTED', commit_id: 'abc1234' }, { user: { login: 'copilot-pull-request-reviewer[bot]' }, state: 'COMMENTED', commit_id: 'newpush9' }]);
       if (url.includes('/check-runs?per_page=100')) return json({ total_count: 6, check_runs: greenChecks(shaOf(url)) });
       if (url.startsWith('https://api.github.com/graphql')) return json({ data: { repository: { pullRequest: { reviewThreads: { nodes: [], pageInfo: { hasNextPage: false } } } } } });
       if (url.endsWith('/git/ref/heads/development')) return json({ object: { sha: 'abc1234' } });
@@ -287,6 +296,7 @@ const base = (over = {}) => ({
       if (url.includes('/rules/branches/')) return json(RULES.map((type) => ({ type })));
       if (url.includes('/pulls?state=open')) return json([pr]);
       if (url.endsWith('/pulls/130') && method === 'GET') return json(pr);
+      if (url.includes('/reviews?per_page=100')) return json([{ user: { login: 'copilot-pull-request-reviewer[bot]' }, state: 'COMMENTED', commit_id: 'abc1234' }, { user: { login: 'copilot-pull-request-reviewer[bot]' }, state: 'COMMENTED', commit_id: 'newpush9' }]);
       if (url.includes('/check-runs?per_page=100')) return json({ total_count: 6, check_runs: greenChecks(shaOf(url)) });
       if (url.startsWith('https://api.github.com/graphql')) return json({ data: { repository: { pullRequest: { reviewThreads: { nodes: [], pageInfo: { hasNextPage: false } } } } } });
       if (url.endsWith('/git/ref/heads/development')) return json({ object: { sha: 'abc1234' } });
@@ -311,6 +321,7 @@ const base = (over = {}) => ({
       if (url.includes('/rules/branches/')) return json(RULES.map((type) => ({ type })));
       if (url.includes('/pulls?state=open')) return json([pr]);
       if (url.endsWith('/pulls/130') && method === 'GET') return json(pr);
+      if (url.includes('/reviews?per_page=100')) return json([{ user: { login: 'copilot-pull-request-reviewer[bot]' }, state: 'COMMENTED', commit_id: 'abc1234' }, { user: { login: 'copilot-pull-request-reviewer[bot]' }, state: 'COMMENTED', commit_id: 'newpush9' }]);
       if (url.includes('/check-runs?per_page=100')) return json({ total_count: 6, check_runs: greenChecks(shaOf(url)) });
       if (url.startsWith('https://api.github.com/graphql')) return json({ data: { repository: { pullRequest: { reviewThreads: { nodes: [], pageInfo: { hasNextPage: false } } } } } });
       if (url.endsWith('/git/ref/heads/development')) return json({ object: { sha: 'abc1234' } });
@@ -338,7 +349,9 @@ const base = (over = {}) => ({
       if (url.includes('/rules/branches/')) return json(RULES.map((type) => ({ type })));
       if (url.includes('/pulls?state=open')) return json([pr]);
       if (url.endsWith('/pulls/130') && method === 'GET') return json(pr);
+      if (url.includes('/reviews?per_page=100')) return json([{ user: { login: 'copilot-pull-request-reviewer[bot]' }, state: 'COMMENTED', commit_id: 'abc1234' }, { user: { login: 'copilot-pull-request-reviewer[bot]' }, state: 'COMMENTED', commit_id: 'newpush9' }]);
       if (url.includes('/check-runs?per_page=100&page=1')) return json({ total_count: 107, check_runs: [...greenChecks().map((c, i) => ({ ...c, id: i + 1 })), ...many.slice(0, 100 - greenChecks().length)] });
+      if (url.includes('/reviews?per_page=100')) return json([{ user: { login: 'copilot-pull-request-reviewer[bot]' }, state: 'COMMENTED', commit_id: 'abc1234' }, { user: { login: 'copilot-pull-request-reviewer[bot]' }, state: 'COMMENTED', commit_id: 'newpush9' }]);
       if (url.includes('/check-runs?per_page=100&page=2')) return json({ total_count: 107, check_runs: [{ id: 999, name: 'Production dependency audit', status: 'completed', conclusion: 'failure' }] });
       if (url.startsWith('https://api.github.com/graphql')) return json({ data: { repository: { pullRequest: { reviewThreads: { nodes: [], pageInfo: { hasNextPage: false } } } } } });
       if (url.endsWith('/requested_reviewers')) return { status: 201, ok: true, text: async () => '{}', json: async () => ({}) };
@@ -379,6 +392,7 @@ const base = (over = {}) => ({
         if (url.includes('/rules/branches/')) return json(RULES.map((type) => ({ type })));
         if (url.includes('/pulls?state=open')) return json([pr]);
         if (url.endsWith('/pulls/130') && method === 'GET') return json(pr);
+        if (url.includes('/reviews?per_page=100')) return json([{ user: { login: 'copilot-pull-request-reviewer[bot]' }, state: 'COMMENTED', commit_id: 'abc1234' }, { user: { login: 'copilot-pull-request-reviewer[bot]' }, state: 'COMMENTED', commit_id: 'newpush9' }]);
         if (url.includes('/check-runs?per_page=100')) return json({ check_runs: greenChecks(shaOf(url)) });
         if (url.startsWith('https://api.github.com/graphql')) return json({ data: { repository: { pullRequest: { reviewThreads: { nodes: [], pageInfo: { hasNextPage: false } } } } } });
       if (url.endsWith('/git/ref/heads/development')) return { status: 200, ok: true, text: async () => JSON.stringify({ object: { sha: 'abc1234' } }) };
@@ -474,6 +488,7 @@ const base = (over = {}) => ({
       if (url.endsWith('/rules/branches/main?per_page=100') || url.endsWith('/rules/branches/development?per_page=100')) return json(RULES.map((type) => ({ type })));
       if (url.includes('/pulls?state=open')) return json([pr]);
       if (url.endsWith('/pulls/130') && method === 'GET') return json(pr);
+      if (url.includes('/reviews?per_page=100')) return json([{ user: { login: 'copilot-pull-request-reviewer[bot]' }, state: 'COMMENTED', commit_id: 'abc1234' }, { user: { login: 'copilot-pull-request-reviewer[bot]' }, state: 'COMMENTED', commit_id: 'newpush9' }]);
       if (url.includes('/check-runs?per_page=100')) return json({ total_count: 6, check_runs: checkRuns({ sha: shaOf(url) }) });
       if (url.endsWith('/git/ref/heads/development')) return json({ object: { sha: 'abc1234' } });
       if (url.endsWith('/git/ref/heads/main')) return json({ object: { sha: 'M0' } });
@@ -493,13 +508,13 @@ const base = (over = {}) => ({
     return { calls, run: () => main({ env, fetchFn, now: new Date('2026-12-01T01:30:00Z'), git, sleep: async () => {} }) };
   };
 
-  await test('a missing CodeRabbit review blocks the release, and nothing is requested from GitHub', async () => {
+  await test('a missing Copilot review blocks the release, and nothing is requested from GitHub', async () => {
     const f = releaseRun({ checkRuns: ({ sha }) => greenChecks(sha).filter((c) => c.name !== REVIEW_CHECK) });
     const r = await f.run();
     assert.equal(r.outcome, 'block');
     assert.equal(f.calls.filter((c) => c.includes('requested_reviewers')).length, 0, 'no review is requested');
   });
-  await test('a CodeRabbit review still running blocks until it finishes; it is not requested again', async () => {
+  await test('a Copilot review still running blocks until it finishes; it is not requested again', async () => {
     const f = releaseRun({ checkRuns: ({ sha }) => greenChecks(sha).map((c) => (c.name === REVIEW_CHECK ? { ...c, status: 'in_progress', conclusion: null } : c)) });
     const r = await f.run();
     assert.equal(r.outcome, 'block');
