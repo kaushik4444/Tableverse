@@ -34,8 +34,18 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
 
   await test('choosing an open look changes the table background colours', async () => {
     await page.locator('[aria-label="Table look"] button[data-skin="midnight"]').click();
-    const felt = await page.evaluate(() => document.documentElement.style.getPropertyValue('--felt-1').trim());
+    const felt = await page.evaluate(() => document.documentElement.style.getPropertyValue('--skin-felt-1').trim());
     assert.equal(felt.toLowerCase(), '#1b2b4a');
+  });
+
+  await test('the look shows on the page background, and the light appearance keeps its own colours', async () => {
+    await page.locator('[aria-label="Table look"] button[data-skin="midnight"]').click();
+    // the page background is painted with the look, not only the variable: html uses the look's dark colour
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(8, 13, 28)');
+    await page.locator('[aria-label="Appearance"] button[data-theme="light"]').click();
+    assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--skin-felt-1').trim()), '', 'the look is not applied in the light appearance');
+    assert.notEqual(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(8, 13, 28)');
+    await page.locator('[aria-label="Appearance"] button[data-theme="dark"]').click();
   });
 
   console.log(`\n${passed} table-look UI tests passed, ${failed} failed`);

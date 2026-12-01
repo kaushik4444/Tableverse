@@ -2532,8 +2532,15 @@
     try { saved = store.get('tv_skin'); } catch { /* storage unavailable: the classic look */ }
     const skin = skins.effective(saved, S.account ? S.account.level : 1);
     const root = document.documentElement.style;
-    root.setProperty('--felt-1', skin.felt1);
-    root.setProperty('--felt-2', skin.felt2);
+    // Own variables, not --felt-*: the light appearance sets --felt-* itself, and an inline value there would override it.
+    // The light appearance keeps its own colours, so the look is only set while the dark appearance is on.
+    if (document.documentElement.getAttribute('data-theme') === 'light') {
+      root.removeProperty('--skin-felt-1');
+      root.removeProperty('--skin-felt-2');
+      return;
+    }
+    root.setProperty('--skin-felt-1', skin.felt1);
+    root.setProperty('--skin-felt-2', skin.felt2);
   }
   /** Overall level (time played) shown beside the avatar. Null when the progress is missing. */
   function setAccount(progress) {
@@ -3356,6 +3363,7 @@
     const m = themeMode();
     const light = m === 'light' || (m === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
     if (light) document.documentElement.setAttribute('data-theme', 'light'); else document.documentElement.removeAttribute('data-theme');
+    applyTableLook(); // the look applies to the dark appearance only, so it follows the switch
   }
   // System mode follows the device appearance while the page stays open
   if (window.matchMedia) matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (themeMode() === 'system') applyTheme(); });
