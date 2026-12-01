@@ -17,7 +17,7 @@ Status: in progress. Delivered in five PRs; this file is updated as each lands.
 - Ties share the win (a draw for two players). No roll-off in version 1.
 - Hook control is included. One fixed **Normal** lane condition; the model keeps the lane condition as a parameter so others can be added later, but it is not a match option.
 - No fouls and no handicaps. Stats kind `none`.
-- Hidden behind the existing admin game switch, **disabled by default**.
+- Access is controlled from the admin console game switch by the owner. There is no migration or code-level default: a game with no switch row is enabled for everyone, so the owner switches Bowling off in the Games tab if it should not be playable yet.
 
 ## Rules (standard ten-pin)
 
