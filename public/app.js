@@ -563,6 +563,7 @@
       S.isGuest = out.isGuest === true;
       S.role = out.role || (S.isGuest ? 'guest' : 'user');
       S.welcomeDue = out.welcome === true; // first login: the welcome dialog is shown once, after the lobby starts
+      S.releaseSeen = out.releaseSeen; // the newest release this account has seen (undefined: the server did not say)
       refreshLevel();
       return true;
     } catch {
@@ -895,7 +896,7 @@
     S.welcomeDue = out.welcome === true;
     closeOverlay();
     beginSignIn();
-    if (S.welcomeDue) showWelcome();
+    if (S.welcomeDue) showWelcome(); else refreshReleaseAfterSignIn();
     connect();
     if (!S.emailVerified) toast('Email verification pending. Verify your email to enter the lobby.');
   }
@@ -1857,7 +1858,7 @@
       openAuthSheet('login', 'Please verify your email to enter the lobby.');
       return;
     }
-    if (S.welcomeDue) showWelcome();
+    if (S.welcomeDue) showWelcome(); else showReleaseIfDue();
     connect();
     if (!S.emailVerified) toast('Email verification pending. Verify your email to enter the lobby.');
   })();
@@ -3312,6 +3313,38 @@
       .map(releaseItemHTML).join('');
     openModal('Welcome to Tableverse', `<p class="hint" style="text-align:left">Tableverse is a place to play classic card and board games online, with friends and other players. Find a table, sit down and play. Your games and progress are kept on your profile, so you can see how you are getting on.</p>${list ? `<h3>What’s new</h3><ul class="wn-list">${list}</ul>` : ''}<div class="row" style="margin-top:12px"><button type="button" class="btn primary" data-modal-act="welcomeStart">Start playing</button></div>`);
     postJson('/api/me/welcome-seen', {}, false, { quiet: true }).catch(() => {}); // shown: remember it on the account (a failed save only means it may show once more)
+    S.releaseSeen = WHATS_NEW_VERSION; // the welcome lists the newest release's highlights, so the release popup is not shown after it
+    if (WHATS_NEW_VERSION) postJson('/api/me/release-seen', { version: WHATS_NEW_VERSION }, false, { quiet: true }).catch(() => {});
+  }
+
+  /** After sign-in the session answer is not in the login reply, so ask for it once and show the release popup if it is due. */
+  async function refreshReleaseAfterSignIn() {
+    try {
+      const out = await getJson('/api/auth/session', { quiet: true });
+      if (out && out.ok && out.authenticated) { S.releaseSeen = out.releaseSeen; showReleaseIfDue(); }
+    } catch { /* the popup is optional: a failed check only means it is not shown now */ }
+  }
+
+  /**
+   * After every release, the first time a signed-in player is in the app: one popup listing every major and minor update of the
+   * newest release, with OK. Marked as seen when it opens, so a reload or another device does not show it again.
+   * Guests and accounts that already saw this release skip it. The server sends releaseSeen only for accounts.
+   */
+  function showReleaseIfDue() {
+    if (!WHATS_NEW_VERSION || S.isGuest || S.releaseSeen === undefined || S.releaseSeen === WHATS_NEW_VERSION) return;
+    S.releaseSeen = WHATS_NEW_VERSION;
+    postJson('/api/me/release-seen', { version: WHATS_NEW_VERSION }, false, { quiet: true }).catch(() => {});
+    const newest = RELEASES[0] || { items: [] };
+    const shown = (w) => S.voiceEnabled || !w.voice;
+    const majors = newest.items.filter((w) => w.level === 'major' && shown(w)).map(releaseItemHTML).join('');
+    const minors = newest.items.filter((w) => w.level !== 'major' && shown(w)).map(releaseItemHTML).join('');
+    const when = newest.date ? new Date(newest.date + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    // the list scrolls inside its box, so the OK button stays in view on a phone
+    openModal('What’s new in Tableverse', `<p class="hint" style="text-align:left">Released ${esc(when)}</p>`
+      + `<div class="release-list" style="max-height:52vh;overflow-y:auto;padding-right:4px">`
+      + (majors ? `<h3 style="text-align:left">Major updates</h3><ul class="wn-list">${majors}</ul>` : '')
+      + (minors ? `<h3 style="text-align:left">Minor updates</h3><ul class="wn-list">${minors}</ul>` : '')
+      + '</div><div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" class="btn big" data-modal-close>OK</button></div>');
   }
 
   /** Every date, newest first. Major updates are shown; minor updates are behind "Show minor updates" (voice items only when voice chat is on). */
