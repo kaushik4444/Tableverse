@@ -211,7 +211,7 @@ Voice is off until both of these allow it. Nothing here changes production by it
 
 ## Migrations 043 and 044 (community links and public chat)
 - **043** (`db/migrations/043_site_settings.sql`): creates `site_settings`, a key and value table. It holds the WhatsApp Community link (`whatsapp_community_url`). The link is checked against an allowlist of `chat.whatsapp.com` and `wa.me` addresses in `lib/communityLinks.js`. Changes are written to the audit trail. Clean-up keeps this table (`db/cleanup.js`).
-- **044** (`db/migrations/044_public_chat.sql`): creates `public_chat_messages` (one row per public chat message, with a unique `mid`). It is additive; rollback is `DROP TABLE public_chat_messages`, which loses only stored public chat. Clean-up clears this table. Only the newest messages are kept (about 100, trimmed every 25 writes).
+- **044** (`db/migrations/044_public_chat.sql`): creates `public_chat_messages` (one row per public chat message, with a unique `mid`). It is additive. Rollback is the code revert only: keep the table, because the older code never reads it. Do not drop it in production, since that deletes the stored public chat.
 - Both migrations are additive, so the previous code keeps working on the new schema. Check that `schema_migrations` lists both after the deploy.
 - The Instagram link is stored in `site_settings` under `instagram_url` (no migration of its own; set from the admin console).
 - Account deletion scrubs the deleted player's name from stored public chat. If the scrub fails three times, the error is logged and the stored copy may keep the old name; the in-memory copy is always scrubbed.
