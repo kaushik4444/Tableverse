@@ -1711,7 +1711,10 @@
         // the current skill ratings of the people seated at this table, for this game (only for people at this table)
         if (S.room && S.room.code === m.code && S.room.gameId === m.gameId) {
           S.tableRatings = { code: m.code, gameId: m.gameId, enabled: m.enabled === true, ratings: m.ratings || {} };
-          if (S.card) drawCard();
+          // redraw only the card that is still on screen: a reply that arrives after it was closed (or after another dialog
+          // opened) must not reopen the card or replace that dialog
+          const open = document.querySelector('#modal-overlay .modal-body');
+          if (S.card && open && open.dataset.card === S.card.pid) drawCard();
         }
         break;
       case 'gameTotals':
@@ -3328,8 +3331,10 @@
 
   /** After sign-in the session answer is not in the login reply, so ask for it once and show the release popup if it is due. */
   async function refreshReleaseAfterSignIn() {
+    const gen = sessionGen; // an answer for an account that has since signed out or changed is dropped
     try {
       const out = await getJson('/api/auth/session', { quiet: true });
+      if (gen !== sessionGen) return;
       if (out && out.ok && out.authenticated) { S.releaseSeen = out.releaseSeen; showReleaseIfDue(); }
     } catch { /* the popup is optional: a failed check only means it is not shown now */ }
   }
