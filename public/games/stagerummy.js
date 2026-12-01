@@ -233,8 +233,12 @@
     const snd = window.CardTable.sound;
     const e = v.event;
     // draw tracking belongs to one table: another table (or a new one) starts from nothing, so its hands are never compared
-    const tableKey = feedKey() || '';
-    if (ui.tableKey !== tableKey) { ui.tableKey = tableKey; ui.handIds = null; ui.seq = null; ui.drawn = null; ui.floatText = ''; ui.floatAt = 0; }
+    // the match is part of the key, so a rematch at the same table starts fresh too
+    const tableKey = (feedKey() || '') + '|' + (v.matchId || '');
+    if (ui.tableKey !== tableKey) {
+      ui.tableKey = tableKey; ui.handIds = null; ui.seq = null; ui.drawn = null; ui.floatText = ''; ui.floatAt = 0;
+      ui.key = null; // sync() rebuilds the selection and the groups, so no choice from the previous table is submitted
+    }
     const prevIds = ui.handIds; // the hand as the last render saw it
     ui.handIds = new Set(v.hand.map((c) => c.id));
     if (ui.seq === null) { ui.seq = e ? e.seq : 0; return; }
