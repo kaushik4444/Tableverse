@@ -1553,8 +1553,9 @@
         }
         break;
       }
-      case 'authRequired':
+      case 'authRequired': {
         applyLegal(m); // signed-out sheet has no welcome, so the flags ride on this message too
+        const hadAccount = Boolean(S.id); // a player who was signed in (their cookie expired while disconnected) is still told so
         S.signingIn = false;
         hideBusy();
         clearClientSession();
@@ -1562,10 +1563,11 @@
         loadSnapshot();
         // A visitor who has no session (a reconnect on the home page, or after logging out) is not asked to log in: the login
         // sheet opens when they tap something that needs an account (gateLogin).
-        if (m.reason === 'visitor') break;
+        if (m.reason === 'visitor' && !hadAccount) break;
         // A reconnect of a visitor lands here too. Keep the sheet that is already open (sign-up included), so what was typed stays.
         openAuthSheet(document.getElementById('auth-overlay')?.dataset.tab || 'login', m.message || 'Log in to play.');
         break;
+      }
       case 'blocks':
         S.blocked = Array.isArray(m.blocks) ? m.blocks : [];
         if (S.page === 'profile') render();

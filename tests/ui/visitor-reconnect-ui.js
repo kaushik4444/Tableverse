@@ -1,8 +1,9 @@
 'use strict';
-// The server's "no session" reply (authRequired with reason 'visitor') does not open the login dialog: a visitor who is on the
-// home page, or who has logged out, is not asked to log in. A session that expired while the player was in is still told so.
+// The server's "no session" reply (authRequired with reason 'visitor') is not a request to log in when nobody was signed in:
+// a visitor (home page, or after logging out) gets no login dialog. A player who was signed in whose session expired while the
+// connection was down is still told so.
 const assert = require('node:assert/strict');
-const { serve, scriptedPage, loadPlaywright, closeOpenContexts } = require('./harness');
+const { serve, scriptedPage, loadPlaywright, closeOpenContexts, welcome } = require('./harness');
 const games = require('../../games');
 const { chromium } = loadPlaywright();
 
@@ -14,19 +15,22 @@ const api = () => ({
   'GET /api/auth/csrf': () => ({ csrfToken: 'c' }),
   'GET /api/games': () => ({ ok: true, guestPlay: true, games: games.list().map((g) => ({ ...g, access: 'on', enabled: true })) }),
   'POST /api/auth/guest': () => ({ ok: true, guest: true, isGuest: true, role: 'guest', csrfToken: 'c', player: { id: 'ann', display_name: 'Ann', avatar: '🧙', is_anonymous: true }, expiresInHours: 72 }),
+  'POST /api/auth/logout': () => ({ ok: true }),
 });
 
-// A visitor opens a connection the way a guest does ("Play as a guest"), then the server's reply to that connection is checked.
-async function connectWith(browser, url, message) {
-  const { page, ctx } = await scriptedPage(browser, { messages: [message] });
+// A guest visit: the page opens its connection the way a guest does ("Play as a guest" and a name).
+async function guestVisit(browser, url) {
+  const { page, ctx } = await scriptedPage(browser, { messages: [welcome({ id: 'ann', name: 'Ann', games: games.list(), ice: [], reactions: [] })] });
   await page.goto(url + '/');
   await page.waitForSelector('.game-card', { timeout: 10000 });
   await page.locator('[data-act="create"]:not([disabled])').first().click();
+  await page.waitForSelector('#auth-overlay [data-act="playAsGuest"]', { timeout: 8000 });
   await page.click('#auth-overlay [data-act="playAsGuest"]');
   await page.waitForSelector('#guestForm', { timeout: 4000 });
   await page.fill('#guestName', 'Ann');
   await page.click('#guestForm [type="submit"]');
-  await page.waitForTimeout(1500);
+  await page.waitForFunction(() => document.getElementById('auth-overlay') === null, null, { timeout: 6000 });
+  await page.waitForTimeout(300);
   return { page, ctx };
 }
 
@@ -34,14 +38,20 @@ async function connectWith(browser, url, message) {
   const { server, url } = await serve(api());
   const browser = await chromium.launch();
 
-  await test('a visitor with no session is not shown the login dialog by the server reply', async () => {
-    const { page, ctx } = await connectWith(browser, url, { t: 'authRequired', reason: 'visitor', message: 'Please log in to play.' });
+  await test('after logging out, the server\'s no-session reply does not open the login dialog', async () => {
+    const { page, ctx } = await guestVisit(browser, url);
+    await page.click('.tb-avatar-btn');
+    await page.click('[data-act="logout"]');
+    await page.waitForTimeout(400);
+    await page.evaluate(() => window.__push({ t: 'authRequired', reason: 'visitor', message: 'Please log in to play.' }));
+    await page.waitForTimeout(400);
     assert.equal(await page.locator('#auth-overlay').count(), 0, 'no login dialog for a visitor');
     await ctx.close();
   });
 
-  await test('a session that expired still shows the login dialog', async () => {
-    const { page, ctx } = await connectWith(browser, url, { t: 'authRequired', message: 'Your session is invalid or expired. Please log in again.' });
+  await test('a signed-in player whose session expired while disconnected is still asked to log in', async () => {
+    const { page, ctx } = await guestVisit(browser, url);
+    await page.evaluate(() => window.__push({ t: 'authRequired', reason: 'visitor', message: 'Your session is invalid or expired. Please log in again.' }));
     await page.waitForSelector('#auth-overlay', { timeout: 4000 });
     assert.match(await page.textContent('#auth-overlay'), /session is invalid or expired/);
     await ctx.close();
