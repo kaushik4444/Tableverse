@@ -18,8 +18,13 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
     const { page, ctx } = await scriptedPage(browser, { viewport: { width: 1280, height: 800 }, messages: [welcome({ games: games.list() })] });
     await page.goto(url + '/');
     await page.waitForSelector('.game-card', { timeout: 10000 });
-    const tops = await page.$$eval('.game-card .game-actions .btn.small', (els) => els.slice(0, 2).map((e) => Math.round(e.getBoundingClientRect().top)));
+    // the Create table button of each card (the Rules button is also in the row, so it is picked by its label)
+    const tops = await page.$$eval('.game-card', (cards) => cards.slice(0, 2).map((c) => {
+      const b = [...c.querySelectorAll('.game-actions button')].find((x) => /Create table/.test(x.textContent));
+      return b ? Math.round(b.getBoundingClientRect().top) : null;
+    }));
     assert.equal(tops.length, 2);
+    assert.ok(tops.every((t) => typeof t === 'number'), 'each of the first two cards has a Create table button');
     assert.equal(tops[0], tops[1], 'the first two cards have their buttons at the same height');
     await ctx.close();
   });
