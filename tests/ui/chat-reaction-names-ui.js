@@ -48,6 +48,25 @@ const msg = () => ({ id: 'b', name: 'Bo', text: 'good game', mid: 'tbl-names-1',
     await ctx.close();
   });
 
+  await test('a long name is cut short and more than three reactors show as +N more, with the full list in the tooltip', async () => {
+    const long = 'Bartholomew-the-Magnificent-Wizard';
+    const crowd = { ...msg(), reactions: [{ e: '👍', n: 6, mine: false, who: [long, 'Ann', 'Bo', 'Cy', 'Dee', 'Eve'] }] };
+    const { page, ctx } = await scriptedPage(browser, {
+      messages: [welcome({ id: 'a', name: 'Ann', games: games.list(), ice: [], reactions: ['👍', '😂', '😮', '🔥', '👏', '😢'] }),
+        { t: 'state', room: lobbyRoom, view: null }, { t: 'chatlog', messages: [crowd] }],
+    });
+    await page.goto(url + '/');
+    await page.waitForSelector('.code-card');
+    await page.click('.chat-btn');
+    await page.waitForSelector('#chat-list .rx-who');
+    const line = await page.locator('#chat-list .rx-who').first().innerText();
+    assert.match(line, /\+3 more/);
+    assert.doesNotMatch(line, /Bartholomew-the-Magnificent-Wizard/, 'the long name is cut short in the line');
+    const title = await page.locator('#chat-list .rx[data-e="👍"]').first().getAttribute('title');
+    assert.match(title, /Bartholomew-the-Magnificent-Wizard, Ann, Bo, Cy, Dee, Eve/);
+    await ctx.close();
+  });
+
   await closeOpenContexts(); await browser.close(); server.close();
   console.log(`\n${passed} table chat reaction name tests passed, ${failed} failed`);
   process.exitCode = failed ? 1 : 0;

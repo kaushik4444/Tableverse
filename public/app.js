@@ -2118,7 +2118,12 @@
     // table chat: who reacted, by name (the server sends names only for table chat; public chat has counts only)
     const named = !publicTab ? (m.reactions || []).filter((r) => Array.isArray(r.who) && r.who.length) : [];
     const chips = (m.reactions || []).map((r) => `<button type="button" class="rx${r.mine ? ' on' : ''}" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(r.e)}" aria-pressed="${r.mine ? 'true' : 'false'}" aria-label="${esc(r.e)} ${r.n}${r.mine ? ', you reacted' : ''}${Array.isArray(r.who) && r.who.length ? ', by ' + esc(r.who.join(', ')) : ''}" title="${Array.isArray(r.who) ? esc(r.who.join(', ')) : ''}">${esc(r.e)} <span>${r.n}</span></button>`).join('');
-    const whoLine = named.length ? `<div class="rx-who">${named.map((r) => `${esc(r.e)} ${r.who.map((w) => esc(w)).join(', ')}`).join(' · ')}</div>` : '';
+    // a long name is cut short and only three names are listed; the chip's tooltip and label keep the full list
+    const shortName = (w) => (String(w).length > 16 ? String(w).slice(0, 15) + '…' : String(w));
+    const whoLine = named.length ? `<div class="rx-who">${named.map((r) => {
+      const more = r.who.length - 3;
+      return `${esc(r.e)} ${r.who.slice(0, 3).map((w) => esc(shortName(w))).join(', ')}${more > 0 ? ` +${more} more` : ''}`;
+    }).join(' · ')}</div>` : '';
     const picker = open ? `<span class="rx-picker" role="group" aria-label="Pick a reaction">${(S.reactions || []).map((e) => `<button type="button" class="rx-pick" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(e)}" aria-label="React ${esc(e)}">${esc(e)}</button>`).join('')}</span>` : '';
     const reactRow = m.mid && (chips || open) ? `<div class="rxrow">${chips}${picker}</div>${whoLine}` : '';
     return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}"><span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${q}<p>${esc(m.text)}</p>${tableCardHTML(m.card)}${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}${reportBtn}</span>${menu}</div></div>`;
