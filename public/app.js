@@ -458,7 +458,6 @@
   document.body.appendChild(voiceAudio);
   const voice = window.TVVoice({ send, getIce: () => S.ice, myId: () => S.id, ready: () => !S.iceOnJoin || S.iceFresh, relayOnly: () => S.relayOnly, onEnd: () => { S.iceFresh = false; S.ice = []; S.relayOnly = false; }, onChange: () => { refreshVoiceUI(); if (voice.state.error && voice.state.error !== lastVoiceError) toast(voice.state.error); lastVoiceError = voice.state.error; }, audioRoot: voiceAudio });
   let lastVoiceError = '';
-  let voiceResumeFor = ''; // the table whose remembered voice we already tried to rejoin (once per table, so a later leave is kept)
   /** Microphone and speaker buttons: shown in the lobby header and in every game's toolbar. */
   function voiceButtonsHTML() {
     const st = voice.state;
@@ -478,10 +477,6 @@
     const st = voice.state;
     const root = $app;
     if (!root) return;
-    // A player who turned voice on before (remembered on this device) rejoins after a reload, where voice is allowed for them.
-    if (S.room && S.room.voiceTable === true && S.voiceEnabled && S.id && !S.isGuest && !isSpectator() && !st.joined && voice.wantsResume() && voiceResumeFor !== S.room.code) {
-      voiceResumeFor = S.room.code; voice.resume();
-    }
     const html = voiceButtonsHTML();
     const mic = root.querySelector('.vc-mic'), spk = root.querySelector('.vc-spk');
     if (mic && spk && html) {
