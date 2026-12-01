@@ -60,6 +60,43 @@
         title: 'Sixteen new profile pictures',
         text: 'Choose from more pictures for your profile, including superheroes, a villain, a robot and popcorn.'
       },
+      {
+        level: 'major',
+        ico: '🎙',
+        title: 'Mic and speaker start off',
+        text: 'When you join or reload, your mic and speaker are off: they show red. Tap them to turn them on; they turn green. Tap again to turn them off.',
+        voice: true
+      },
+      {
+        level: 'minor',
+        ico: '🎨',
+        title: 'Table looks are for dark mode',
+        text: 'In light mode the table looks are shown but cannot be picked. Choose Dark under Appearance to pick one; it applies again when you return to dark.'
+      },
+      {
+        level: 'minor',
+        ico: '🎨',
+        title: 'Your look across the page',
+        text: 'In dark mode, menus, the bottom bar, dialogs, table chat and the Ready bar take the colours of your table look.'
+      },
+      {
+        level: 'minor',
+        ico: '⭐',
+        title: 'Level-up shows the new look',
+        text: 'When you level up and unlock a table look, the notice shows it and links to Settings, where you can choose it.'
+      },
+      {
+        level: 'minor',
+        ico: '👀',
+        title: 'Who reacted at your table',
+        text: 'In table chat, a reaction shows the names of the people who chose it. A long list shows "+N more" that you can open.'
+      },
+      {
+        level: 'minor',
+        ico: '🔌',
+        title: 'Visiting without signing in',
+        text: 'If you are visiting without an account and the connection drops and returns, you are no longer shown a login dialog.'
+      },
     ]
   },
   {

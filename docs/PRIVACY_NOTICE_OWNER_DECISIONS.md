@@ -107,7 +107,7 @@ The published wording is `lib/legal/privacy.md`. Each statement in it was checke
 
 The publication switch and Google sign-in are not in this PR. The code's names are used below: the switch is `LEGAL_PRIVACY_PUBLISHED`, and Google sign-in follows it through `googleAllowed`. `PRIVACY_NOTICE_LIVE` is not read by the code.
 
-**Stage A (this PR, #234).** Merge into `development` once CI and CodeRabbit pass and threads are resolved. No switch is changed. The notice stays unpublished, `/privacy` returns 404, and Google sign-in stays off.
+**Stage A (this PR, #234).** Merge into `development` once CI and the review (Copilot) pass and threads are resolved. No switch is changed. The notice stays unpublished, `/privacy` returns 404, and Google sign-in stays off.
 
 <!-- coderabbit-ai-generated:v1 -->
 
