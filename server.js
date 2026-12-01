@@ -2239,6 +2239,37 @@ function start(opts = {}) {
       broadcast(room);
     },
 
+    // In a game at this table: each signed-in seated person's current skill rating for this game. The asker must be at this
+    // table (rooms.get(p.room)), and only its seated people are named. Nothing is sent when ratings are off.
+    async tableRatings(p) {
+      const room = rooms.get(p.room);
+      const now = Date.now();
+      if (!room || (p.ratingsAt && now - p.ratingsAt < 1000)) return;
+      p.ratingsAt = now;
+      let ratings = {};
+      try {
+        if (dbRatings.liveEnabled()) ratings = await dbRatings.ratingsNow({ playerIds: room.members.filter((m) => !m.bot).map((m) => m.id), gameId: room.gameId });
+      } catch (err) {
+        console.error('[server] table ratings failed:', err.message);
+      }
+      if (rooms.get(p.room) !== room) return;
+      send(p.ws, { t: 'tableRatings', code: room.code, gameId: room.gameId, enabled: dbRatings.liveEnabled(), ratings });
+    },
+
+    // A friend who is at a table: spectate it, through the same join as typing the code. The friendship and blocks are checked
+    // here, and the table code is never sent to the asker's client.
+    async spectateFriend(p, msg) {
+      const name = typeof (msg && msg.username) === 'string' ? msg.username : '';
+      const friend = name ? [...players.values()].find((q) => q.username === name && q.id !== p.id && q.room) : null;
+      const room = friend ? rooms.get(friend.room) : null;
+      if (!room || !p.id) return sendError(p, 'That friend is not at a table now.');
+      let allowed = false;
+      try { allowed = await dbFriends.canSpectateFriend(p.id, friend.id); } catch (err) { console.error('[server] spectate check failed:', err.message); }
+      if (!allowed) return sendError(p, 'You can only watch a friend who is at a table.');
+      if (rooms.get(friend.room) !== room) return sendError(p, 'That table is no longer available.');
+      return handlers.join(p, { code: room.code, spectate: true });
+    },
+
     // Game over: the skill ratings of each signed-in person at this table, for this game. Only the table's own finished game is
     // answered, so nobody can ask for ratings outside their table.
     gameTotals(p) {

@@ -258,6 +258,22 @@ async function ratingBoard({ gameId, scope, limit = BOARD_LIMIT }) {
   return rankRows(rows.map((r) => ({ username: r.username, displayName: r.display_name, rating: r.rating, ratedGames: r.rated_games })), { minRated: MIN_RATED_GAMES, limit });
 }
 
+/**
+ * The current ('lifetime') ratings of these players for one game, read only: { playerId: { rating, ratedGames } }. A player
+ * with no rating row for the game is simply absent.
+ */
+async function ratingsNow({ playerIds, gameId }) {
+  const ids = (Array.isArray(playerIds) ? playerIds : []).filter((x) => typeof x === 'string' && x.length <= 64).slice(0, 8);
+  if (!ids.length) return {};
+  const { rows } = await db.query(
+    "SELECT player_id::text AS player_id, rating, rated_games FROM player_ratings WHERE game_id = $1 AND scope = 'lifetime' AND player_id::text = ANY($2::text[])",
+    [String(gameId).slice(0, 40), ids],
+  );
+  const out = {};
+  for (const r of rows) out[r.player_id] = { rating: r.rating, ratedGames: r.rated_games };
+  return out;
+}
+
 /** One player's own rating for one game and scope, shown to that player whether or not they are on the boards. Read only. */
 async function ratingOwn({ playerId, gameId, scope }) {
   const { rows } = await db.query(
@@ -344,4 +360,4 @@ async function ratingsForMatch({ matchKey, gameId, playerIds }) {
   return out;
 }
 
-module.exports = { computeRatings, rebuildRatings, rebuildRatingsIncremental, liveEnabled, scheduleLiveRebuild, ratingsSettled, ratingsForMatch, ratingBoard, ratingOwn, loadMatches, forfeitRecordedSince, LOCK_KEY };
+module.exports = { ratingsNow, computeRatings, rebuildRatings, rebuildRatingsIncremental, liveEnabled, scheduleLiveRebuild, ratingsSettled, ratingsForMatch, ratingBoard, ratingOwn, loadMatches, forfeitRecordedSince, LOCK_KEY };
