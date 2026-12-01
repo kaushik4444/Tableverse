@@ -2245,7 +2245,8 @@
   }
   /** New reaction counts for one message (the server sends each viewer their own view, with no names). */
   function onReaction(m) {
-    const x = S.chat.find((c) => c.mid === m.mid);
+    const list = m.scope === 'public' ? S.pchat : S.chat; // the server says which history the message is in
+    const x = list.find((c) => c.mid === m.mid);
     if (!x) return;
     x.reactions = Array.isArray(m.reactions) ? m.reactions : [];
     if (S.chatOpen) drawChat();
@@ -3950,6 +3951,8 @@
       // a seat that has not pressed Ready sends no game action (the same seats the gate-locked page guard blocks)
       act: (action) => { const g = gateInfo(); if (!(g && g.seated && !g.youReady)) send({ t: 'act', action }); },
       ready: () => send({ t: 'ready' }), // this seat is ready for the next round (or the first)
+      // a game that redraws its own table (Sudoku does, between app renders) calls this, so the Ready bar and the board lock come back with it
+      refreshReady: () => placeReady(),
       leave: () => requestLeave(),
       rematch: () => send({ t: 'rematch' }),
       showRules: () => showRules(S.room.gameId),
