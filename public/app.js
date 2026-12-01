@@ -218,8 +218,10 @@
   };
   /** Locked only because this viewer is a guest: a registered player could play it, so the account prompt applies. */
   const guestLockedFor = (g) => !!g && !gameOpenFor(g) && S.role === 'guest' && !!window.TvGameAccess && window.TvGameAccess.allows(g.access, 'user');
-  // Invites point at /play/<game>#CODE so chat apps' preview bots see the game card. The fragment never reaches the server; play-forward.js sends people on to /#CODE.
-  const inviteUrl = () => (S.room.gameId ? `${location.origin}/play/${S.room.gameId}#${S.room.code}` : `${location.origin}/#${S.room.code}`);
+  // Invites point at /play/<game>#CODE so chat apps' preview bots see the game card, but only for a game a signed-out visitor may see
+  // (the server serves /play/<game> for those alone). Any other game keeps /#CODE, which reaches the app's sign-in and admission checks.
+  const signedOutSees = (g) => !!g && g.enabled !== false && (!window.TvGameAccess || !g.access || window.TvGameAccess.allows(g.access, 'guest'));
+  const inviteUrl = () => (signedOutSees(gameMeta(S.room.gameId)) ? `${location.origin}/play/${S.room.gameId}#${S.room.code}` : `${location.origin}/#${S.room.code}`);
   const safeTableUrl = () => S.room && S.room.visibility === 'public' ? inviteUrl() : `${location.origin}/`;
 
   // ------------------------------------------------------------ how to play: cards
@@ -3835,7 +3837,7 @@
   }
 
   function statsHTML(s, interactive = true, own = false) {
-    if (!s || !s.played) return progressHTML(s && s.progress, interactive) + emptyState('🃏', 'No finished games yet', 'Finish a game with friends or bots and your record shows up here. Leaving while others are still playing counts as a loss.');
+    if (!s || !s.played) return (own && s ? goalsHTML(s) : '') + progressHTML(s && s.progress, interactive) + emptyState('🃏', 'No finished games yet', 'Finish a game with friends or bots and your record shows up here. Leaving while others are still playing counts as a loss.');
     const fav = s.favouriteGame ? statsGame(s.favouriteGame) : null;
     const tile = (label, value, cls = '') => `<div class="stat-tile ${cls}"><span class="stat-v">${value}</span><span class="stat-l">${label}</span></div>`;
     const games = s.perGame.map((g) => {

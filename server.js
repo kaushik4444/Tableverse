@@ -2088,35 +2088,38 @@ function start(opts = {}) {
       sendChatLog(p, room);
     },
 
-    async join(p, msg) {
+    async join(p, msg, opts) {
       const code = joinCode(msg);
+      // quiet: the reply never names the table (used when a friend's table is spectated, so a refused asker learns nothing of the code)
+      const fail = (text) => sendJoinError(p, opts && opts.quiet ? undefined : code, text);
+      const replyCode = opts && opts.quiet ? undefined : code; // the table code in refusals that name a game or a feature
       const room = rooms.get(code);
       applyProfile(p, msg);
-      if (!room) return sendJoinError(p, code, `No table with code ${code || '?'}`);
-      if (refuseGame(p, room.gameId, code)) return;
+      if (!room) return fail(`No table with code ${code || '?'}`);
+      if (refuseGame(p, room.gameId, replyCode)) return;
       const alreadyHere = room.members.some((m) => m.id === p.id && !m.bot) || isSpec(room, p.id);
       const socketAtStart = p.ws;
       // their own seat again in the game being played, which was already paid for (not a lobby or spectator departure),
       // and only while the reclaim window is still open: after it closes they are checked like any other guest
       const reclaiming = room.status === 'playing' && Boolean(room.paidGuests && room.paidGuests.has(p.id) && room.guestLeavers && room.guestLeavers.has(p.id))
         && rejoinDecision(room, p.id, Date.now()).seat;
-      if (!alreadyHere && !reclaiming && await trialBlockedAtEntry(p, room.gameId, code)) return;
+      if (!alreadyHere && !reclaiming && await trialBlockedAtEntry(p, room.gameId, replyCode)) return;
       if (!p.ws || p.ws !== socketAtStart) return; // the connection ended or was replaced during the check: do not seat it
-      if (room.guestLeavers && room.guestLeavers.has(p.id) && guestLocked(p, 'rejoin', code)) return;
-      if (room.removed && room.removed.has(p.id)) return sendJoinError(p, code, 'The host removed you from this table.');
+      if (room.guestLeavers && room.guestLeavers.has(p.id) && guestLocked(p, 'rejoin', replyCode)) return;
+      if (room.removed && room.removed.has(p.id)) return fail('The host removed you from this table.');
       const here = room.members.some((m) => m.id === p.id && !m.bot) || isSpec(room, p.id);
-      if (!await canEnterRoom(p, room, { present: here })) return sendJoinError(p, code, 'This private table requires an accepted invitation.');
+      if (!await canEnterRoom(p, room, { present: here })) return fail('This private table requires an accepted invitation.');
       // The socket may have closed while we waited: an offline person must not take a seat or start a play-time clock.
       if (!p.connected) return;
       // the reclaim exemption only holds while its window is open: if the window closed during the admission check, the trial check applies again
-      if (reclaiming && !alreadyHere && !rejoinDecision(room, p.id, Date.now()).seat && await trialBlockedAtEntry(p, room.gameId, code)) return;
+      if (reclaiming && !alreadyHere && !rejoinDecision(room, p.id, Date.now()).seat && await trialBlockedAtEntry(p, room.gameId, replyCode)) return;
       if (!p.connected || p.ws !== socketAtStart) return; // the connection ended during that lookup: do not seat it
       // The owner may restrict the game while the admission check was waiting: refuse again before any seat changes
-      if (refuseGame(p, room.gameId, code)) return;
+      if (refuseGame(p, room.gameId, replyCode)) return;
       // Checked after the await: a join that resumes after the shutdown snapshot must not take a seat or clear a pending loss
-      if (shuttingDown) return sendJoinError(p, code, 'The server is restarting. Please try again in a minute.');
-      if (rooms.get(code) !== room) return sendJoinError(p, code, 'That table is no longer available.');
-      if (room.removed && room.removed.has(p.id)) return sendJoinError(p, code, 'The host removed you from this table.');
+      if (shuttingDown) return fail('The server is restarting. Please try again in a minute.');
+      if (rooms.get(code) !== room) return fail('That table is no longer available.');
+      if (room.removed && room.removed.has(p.id)) return fail('The host removed you from this table.');
       const seat = room.members.find((m) => m.id === p.id);
       // Already at this table (seated, or watching): nothing to add. This is decided BEFORE any capacity check, so a full
       // table or a full spectator list never turns away someone who is already in it, and no second "joined/watching"
@@ -2156,7 +2159,7 @@ function start(opts = {}) {
       if (room.status !== 'lobby') {
         // the game is already running: the newcomer watches
         if (seatDecision && seatDecision.reason === 'expired') send(p.ws, { t: 'notice', text: 'Your time to take your seat back has passed, so the bot keeps it to the end. You can watch as a spectator.' });
-        if (room.spectators.length >= MAX_SPECTATORS) return sendJoinError(p, code, 'Too many spectators at that table');
+        if (room.spectators.length >= MAX_SPECTATORS) return fail('Too many spectators at that table');
         if (p.room && p.room !== room.code) leaveByChoice(p);
         addSpectator(room, p);
         trackInviteJoin(msg);
@@ -2167,7 +2170,7 @@ function start(opts = {}) {
         return;
       }
       if (wantsSpectate) {
-        if (room.spectators.length >= MAX_SPECTATORS) return sendJoinError(p, code, 'Too many spectators at that table');
+        if (room.spectators.length >= MAX_SPECTATORS) return fail('Too many spectators at that table');
         if (p.room && p.room !== room.code) leaveByChoice(p);
         addSpectator(room, p);
         trackInviteJoin(msg);
@@ -2177,7 +2180,7 @@ function start(opts = {}) {
         sendChatLog(p, room);
         return;
       }
-      if (room.members.length >= room.seats) return sendJoinError(p, code, 'That table is full');
+      if (room.members.length >= room.seats) return fail('That table is full');
       if (p.room) leaveByChoice(p);
       addMember(room, p);
       trackInviteJoin(msg);
@@ -2267,7 +2270,7 @@ function start(opts = {}) {
       try { allowed = await dbFriends.canSpectateFriend(p.id, friend.id); } catch (err) { console.error('[server] spectate check failed:', err.message); }
       if (!allowed) return sendError(p, 'You can only watch a friend who is at a table.');
       if (rooms.get(friend.room) !== room) return sendError(p, 'That table is no longer available.');
-      return handlers.join(p, { code: room.code, spectate: true });
+      return handlers.join(p, { code: room.code, spectate: true }, { quiet: true });
     },
 
     // Game over: the skill ratings of each signed-in person at this table, for this game. Only the table's own finished game is

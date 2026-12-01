@@ -11,7 +11,7 @@ let sinceTrim = 0;
 async function saveMessage(m, keep) {
   await db.query(
     'INSERT INTO public_chat_messages (mid, player_id, data) VALUES ($1, $2, $3) ON CONFLICT (mid) DO NOTHING',
-    [m.mid, m.id == null ? null : String(m.id), JSON.stringify(m)]
+    [m.mid, m.id == null ? null : String(m.id), forStorage(m)]
   );
   if (++sinceTrim >= PRUNE_EVERY) {
     sinceTrim = 0;
@@ -29,9 +29,21 @@ async function trim(keep) {
 }
 
 /** The newest `keep` stored messages, oldest first. */
+// Reactions are kept in memory only: who reacted is never written down, and a Set does not survive JSON (it became {} and broke
+// the next reaction after a restart). Rows written before this change may still hold one, so reads drop it as well.
+function forStorage(m) {
+  const { reactions, ...rest } = m;
+  return JSON.stringify(rest);
+}
+
+function fromStorage(data) {
+  const { reactions, ...rest } = data || {};
+  return rest;
+}
+
 async function loadRecent(keep) {
   const r = await db.query('SELECT data FROM public_chat_messages ORDER BY seq DESC LIMIT $1', [keep]);
-  return r.rows.map((row) => row.data).reverse();
+  return r.rows.map((row) => fromStorage(row.data)).reverse();
 }
 
 /**
@@ -49,7 +61,7 @@ async function scrubStored(playerId, messages, keep) {
     for (const m of messages) {
       await client.query(
         'UPDATE public_chat_messages SET data = $2, player_id = CASE WHEN player_id = $3 THEN NULL ELSE player_id END WHERE mid = $1',
-        [m.mid, JSON.stringify(m), String(playerId)]
+        [m.mid, forStorage(m), String(playerId)]
       );
     }
   });
