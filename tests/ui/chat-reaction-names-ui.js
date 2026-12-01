@@ -73,6 +73,30 @@ const msg = () => ({ id: 'b', name: 'Bo', text: 'good game', mid: 'tbl-names-1',
     await ctx.close();
   });
 
+  await test('light theme: the "+N more" link has at least 4.5:1 contrast on the cream table chat', async () => {
+    const crowd = { ...msg(), reactions: [{ e: '👍', n: 6, mine: false, who: ['Ann', 'Bo', 'Cy', 'Dee', 'Eve', 'Fay'] }] };
+    const { page, ctx } = await scriptedPage(browser, {
+      messages: [welcome({ id: 'a', name: 'Ann', games: games.list(), ice: [], reactions: ['👍', '😂', '😮', '🔥', '👏', '😢'] }),
+        { t: 'state', room: lobbyRoom, view: null }, { t: 'chatlog', messages: [crowd] }],
+    });
+    await page.goto(url + '/');
+    await page.waitForSelector('.code-card');
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+    await page.click('.chat-btn');
+    await page.waitForSelector('#chat-list .rx-more');
+    const { link, bg } = await page.evaluate(() => {
+      const rgb = (s) => s.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+      const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+      const L = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+      const linkEl = document.querySelector('#chat-list .rx-more');
+      const chatEl = document.querySelector('.chat');
+      return { link: L(rgb(getComputedStyle(linkEl).color)), bg: L(rgb(getComputedStyle(chatEl).backgroundColor)) };
+    });
+    const ratio = (Math.max(link, bg) + 0.05) / (Math.min(link, bg) + 0.05);
+    assert.ok(ratio >= 4.5, `contrast ${ratio.toFixed(2)}:1 is below 4.5:1`);
+    await ctx.close();
+  });
+
   await closeOpenContexts(); await browser.close(); server.close();
   console.log(`\n${passed} table chat reaction name tests passed, ${failed} failed`);
   process.exitCode = failed ? 1 : 0;
