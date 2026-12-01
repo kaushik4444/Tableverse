@@ -1,7 +1,7 @@
 'use strict';
 /**
  * Bowling: two to six players, ten frames each. Scoring is in scoring.js, the outcome model in model.js, turn flow in
- * engine.js. NOT registered in games/index.js yet: the client, artwork and the owner-only switch come with later PRs.
+ * engine.js. Access is controlled from the admin console (Games tab), like every game.
  */
 const engine = require('./engine');
 const { scrubText, scrubDeep } = require('../scrub');
