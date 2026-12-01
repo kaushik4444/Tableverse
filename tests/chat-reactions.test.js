@@ -67,4 +67,23 @@ test('a missing message or no reactions gives an empty view, and a bad player id
   assert.equal(cr.toggle({ mid: 'x' }, 42, '👍'), false, 'a player id must be a string');
 });
 
+test('table chat can list who reacted by name, with no ids and no blocked people', () => {
+  const m = { mid: 'x' };
+  cr.toggle(m, 'p1', '👍'); cr.toggle(m, 'p2', '👍'); cr.toggle(m, 'p3', '😂');
+  const names = { p1: 'Ana', p2: 'Ben', p3: 'Cy' };
+  // the viewer p2 has blocked p3: p3's 😂 is left out entirely; p2 sees their own 👍 flag and both 👍 names
+  const view = cr.viewOf(m, 'p2', new Set(['p3']), (id) => names[id]);
+  assert.deepEqual(view, [{ e: '👍', n: 2, mine: true, who: ['Ana', 'Ben'] }],
+    'the blocked reactor is left out of the count and the names');
+  assert.ok(!JSON.stringify(view).includes('p1') && !JSON.stringify(view).includes('p3'), 'no ids in the view');
+});
+
+test('without nameOf (public chat) a view has counts only, no names', () => {
+  const m = { mid: 'x' };
+  cr.toggle(m, 'p1', '👍');
+  const view = cr.viewOf(m, 'p1', null);
+  assert.deepEqual(view, [{ e: '👍', n: 1, mine: true }]);
+  assert.equal('who' in view[0], false);
+});
+
 console.log(`\n${passed} chat-reaction tests passed`);

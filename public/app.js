@@ -2100,7 +2100,8 @@
     const action = playing ? 'Watch' : 'Join / Spectate';
     return `<div class="table-card" role="group" aria-label="Shared table"><div class="tc-head"><span class="public-game-icon">${gameMark(g)}</span><div><b>${esc(g.name)}</b><span class="tc-meta">${state} · ${Number(c.players) || 0}/${Number(c.seats) || 0} players${Number(c.spectators) ? ` · 👁 ${Number(c.spectators)}` : ''}</span></div></div><button type="button" class="btn small" data-act="joinSharedTable" data-code="${esc(c.code)}" data-status="${esc(c.status)}">${action}</button></div>`;
   }
-  function msgHTML(m) {
+  /** One chat message. publicTab: the public chat list, which shows reaction counts only (no names of who reacted). */
+  function msgHTML(m, publicTab = false) {
     if (!m.sys && muted.has(m.id) && m.id !== S.id) return '';
     if (m.sys) return `<div class="msg sys">${esc(m.text)}</div>`;
     const mine = m.id === S.id;
@@ -2114,9 +2115,12 @@
     const replyBtn = m.mid ? `<button type="button" class="mod-btn" data-mod="reply" data-mid="${esc(m.mid)}">Reply</button>` : '';
     const open = m.mid && S.reactPickerFor === m.mid;
     const reactBtn = m.mid ? `<button type="button" class="mod-btn" data-mod="react-open" data-mid="${esc(m.mid)}" aria-expanded="${open ? 'true' : 'false'}">React</button>` : '';
-    const chips = (m.reactions || []).map((r) => `<button type="button" class="rx${r.mine ? ' on' : ''}" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(r.e)}" aria-pressed="${r.mine ? 'true' : 'false'}" aria-label="${esc(r.e)} ${r.n}${r.mine ? ', you reacted' : ''}">${esc(r.e)} <span>${r.n}</span></button>`).join('');
+    // table chat: who reacted, by name (the server sends names only for table chat; public chat has counts only)
+    const named = !publicTab ? (m.reactions || []).filter((r) => Array.isArray(r.who) && r.who.length) : [];
+    const chips = (m.reactions || []).map((r) => `<button type="button" class="rx${r.mine ? ' on' : ''}" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(r.e)}" aria-pressed="${r.mine ? 'true' : 'false'}" aria-label="${esc(r.e)} ${r.n}${r.mine ? ', you reacted' : ''}${Array.isArray(r.who) && r.who.length ? ', by ' + esc(r.who.join(', ')) : ''}" title="${Array.isArray(r.who) ? esc(r.who.join(', ')) : ''}">${esc(r.e)} <span>${r.n}</span></button>`).join('');
+    const whoLine = named.length ? `<div class="rx-who">${named.map((r) => `${esc(r.e)} ${r.who.map((w) => esc(w)).join(', ')}`).join(' · ')}</div>` : '';
     const picker = open ? `<span class="rx-picker" role="group" aria-label="Pick a reaction">${(S.reactions || []).map((e) => `<button type="button" class="rx-pick" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(e)}" aria-label="React ${esc(e)}">${esc(e)}</button>`).join('')}</span>` : '';
-    const reactRow = m.mid && (chips || open) ? `<div class="rxrow">${chips}${picker}</div>` : '';
+    const reactRow = m.mid && (chips || open) ? `<div class="rxrow">${chips}${picker}</div>${whoLine}` : '';
     return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}"><span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${q}<p>${esc(m.text)}</p>${tableCardHTML(m.card)}${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}${reportBtn}</span>${menu}</div></div>`;
   }
   const REPORT_REASONS = [['harassment', 'Harassment'], ['hate', 'Hate'], ['threats', 'Threats'], ['sexual', 'Sexual content'], ['spam', 'Spam'], ['other', 'Other']];
@@ -2170,7 +2174,7 @@
       }
     }
     const msgs = msgsNow();
-    const rows = msgs.map((m) => ({ m, html: msgHTML(m) })).filter((r) => r.html);
+    const rows = msgs.map((m) => ({ m, html: msgHTML(m, isPublicTab()) })).filter((r) => r.html);
     list.innerHTML = msgs.length ? rows.map((r) => r.html).join('') : `<p class="hint">${isPublicTab() ? 'No public messages yet. Say hello!' : 'No messages yet. Say hello!'}</p>`;
     chatRows = rows.map((r) => r.m);
     restoreChatFocus(list, focusSig);
@@ -2267,7 +2271,7 @@
     S.wantPublic = true;
     if (S.id) send({ t: 'pjoin' });
   }
-  /** New reaction counts for one message (the server sends each viewer their own view, with no names). */
+  /** New reaction counts for one message (the server sends each viewer their own view; names only for table chat). */
   function onReaction(m) {
     const list = m.scope === 'public' ? S.pchat : S.chat; // the server says which history the message is in
     const x = list.find((c) => c.mid === m.mid);
