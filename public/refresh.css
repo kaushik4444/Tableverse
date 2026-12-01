@@ -14,13 +14,16 @@
   --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   --ease: cubic-bezier(.2, .8, .2, 1);
 }
+/* The table look (table-skins.js) sets --skin-felt-1/2 for the dark appearance. These are the classic defaults. */
+:root { --skin-felt-1: #153228; --skin-felt-2: #071510; }
 html { background: var(--felt-2); }
+:root:not([data-theme="light"]) { background: var(--skin-felt-2); }
 body {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .8 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E"),
     radial-gradient(900px 520px at 12% -8%, rgba(214, 160, 70, .13), transparent 62%),
-    radial-gradient(1100px 700px at 50% 0%, rgba(34, 110, 70, .30), transparent 65%),
-    linear-gradient(180deg, #0f2a1c, var(--felt-2) 80%);
+    radial-gradient(1100px 700px at 50% 0%, color-mix(in srgb, var(--skin-felt-1) 70%, transparent), transparent 65%),
+    linear-gradient(180deg, var(--skin-felt-1), var(--skin-felt-2) 80%);
   background-attachment: fixed;
   min-height: 100vh;
   min-height: 100vh;
