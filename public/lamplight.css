@@ -13,8 +13,8 @@
 body {
   background:
     radial-gradient(760px 440px at 50% -70px, var(--lamp), transparent 70%),
-    radial-gradient(900px 620px at 100% 35%, var(--mint-soft), transparent 70%),
-    linear-gradient(180deg, #0c1f17, #07130e 85%) fixed;
+    radial-gradient(900px 620px at 100% 35%, color-mix(in srgb, var(--skin-felt-1) 45%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--skin-felt-1), var(--skin-felt-2) 85%) fixed; /* the table look (table-skins.js) */
 }
 
 /* top bar: glass, with the tabs in the middle */
