@@ -17,7 +17,7 @@ Twenty-two games are open to players, Carrom included. Guests can play open game
 - **Ludo** (2–4): race your four tokens home on the classic cross board — roll a six to get out, send opponents back, finish by exact count. Two players sit opposite each other; optional bonus rolls for captures and getting home.
 - **Snakes and Ladders** (2–4): roll to race along a 10×10 path to square 100. Ladders lift you, snakes drop you. Optional exact roll to finish and roll again on a six.
 - **Take 5** (2–8): everyone secretly picks a card each turn; cards are played lowest first onto four rows of five. The sixth card in a row, or a card that fits nowhere, makes you take penalty points. Lowest total wins when someone reaches the target (35, 66 or 100).
-- **Stage 10** (2–6): a rummy game in stages. Lay down each stage's goal (sets, runs or one colour; wild cards help), add cards to laid groups, and be first to go out. Skip cards make the next player lose a turn. Short (5 stages) or full (10 stages).
+- **Stage 10** (2–6): a rummy game in stages. Lay down each stage's goal (sets, runs or one colour; wild cards help), add cards to laid groups, and be first to go out. Skip cards make the next player lose a turn. Short (5 stages) or full (10 stages). After a draw from the stock, a square shows the card you took (only you see it).
 - **Property Rivals** (2–6): an original world-tour board game: buy cities, ports and utilities, collect rent, build houses and hotels, trade, auction and bankrupt your rivals. Tap a city in your holdings for its card: mortgage value, rent now and the full rent table, and house and hotel costs. Options: game length, starting cash, auctions, Rest Stop jackpot.
 - **Tic-Tac-Toe** (2): a 3×3 line game. Line up three to win; a full board with no line is a draw.
 - **Four in a Row** (2): drop discs into a 7×6 grid and connect four. Choose *Line length* five for a bigger 9×8 grid (Five in a Row). Choose who starts; a bot fills the second seat.
@@ -35,7 +35,7 @@ Twenty-two games are open to players, Carrom included. Guests can play open game
 
 Bots can fill open seats so tables can start quickly.
 
-Resource Isles is in the codebase but is not listed to players. It is kept for owner use, and its access is set by the game switches in the admin console (see `docs/PLANNED_GAMES.md`).
+Resource Isles is in the codebase and is kept for owner use until it is released. Its access, like every game's, is set in the admin console (Games tab); see `docs/PLANNED_GAMES.md`. Bowling is in beta, and its access is set the same way in the admin console. No game is restricted in the code.
 
 ## Accounts and verification
 
@@ -55,7 +55,7 @@ Tableverse is open to players, with all twenty-two games available.
 - **Friends**: username search, requests (send, accept, decline, cancel), removal, online/offline, last seen, the game a friend is playing and a connection-quality (ping) badge.
 - **Public and private tables.** New tables are public and listed in the open tables; a host can make a table private, and private tables open with friend invitations, and **host tools** to hand over the table or remove people.
 - Real-time chat, spectators, reconnect/rejoin, activity log.
-- **Public chat**: one community chat, opened from the top bar on any screen. It keeps its latest 100 messages across server restarts (migration 044). Guests can read it; posting is for signed-in players and can be locked by the owner. Messages can be replied to and reported (not by guests).
+- **Public chat**: one community chat, opened from the top bar on any screen. It keeps its latest 100 messages across server restarts (migration 044). Guests can read it; posting is for signed-in players and can be locked by the owner. Messages can be replied to, reacted to (the same six emoji as table chat; counts only, never who reacted) and reported (not by guests). On phones the panel is 62% of the screen, and the community links are a slim line.
 - **Share to Public chat**: the host of a public table can post a card for it in Public chat, with Join or Watch. Private tables cannot be shared.
 - **Community links**: a pinned card on the home page and at the top of Public chat shows the WhatsApp Community link and the Instagram profile link. The owner and admins set both in the admin console; only links on the allowed hosts are accepted.
 - **Game search and filters**: the home page has a search box for games and filters for the number of players, on phones too.
@@ -81,6 +81,18 @@ What changes for the public beta. Code and docs are in this branch; the settings
   3. Admin console, Games tab: Carrom and every game you want open set to Enabled.
   4. Admin console, Guests tab: confirm the guest limits you want (private tables, profiles and blocking stay locked for guests).
 - **What's new** gets each release's player-facing items under its date in `public/whats-new-data.js`. Admin-only work is not listed there.
+
+## Released 2026-12-01 (on `development`, not yet on `main`)
+
+The player-facing items are in the in-app **What's new** under `2026-12-01`. In short:
+
+- **Reactions on Public chat messages**, the same six emoji as table chat. Counts only, never who reacted.
+- **Stage 10 drawn-card popup**: after a draw from the stock, a square shows the card you took, for you only.
+- **Friend requests say who accepted**: the requester's notice names the person who accepted.
+- **Sixteen more profile pictures** (superheroes, a villain, a robot, popcorn and more).
+- **Public chat on phones**: the panel is 62% of the screen, and the community links are a slim line.
+- **Fix**: Sudoku keeps the Ready button after the board redraws, so a solo player can start without rejoining.
+- **Database**: no new migrations in this release.
 
 ## Released 2026-11-30 (on `development`, not yet on `main`)
 
