@@ -14,6 +14,24 @@
     items: [
       {
         level: 'major',
+        ico: '🎯',
+        title: 'Goals and streak in one place',
+        text: 'Your profile has a Goals and streak panel: today’s daily goal (three finished games in any 24 hours), your win streak, and where to find the rating boards.'
+      },
+      {
+        level: 'major',
+        ico: '👁',
+        title: 'Watch a friend’s table',
+        text: 'When a friend is playing, their profile page has a Spectate button that takes you to their table. Friends who have blocked each other cannot watch.'
+      },
+      {
+        level: 'minor',
+        ico: '📈',
+        title: 'Your rating on the player card',
+        text: 'Tap a player at your table to see their current rating for the game you are playing. Only people at your table can see it.'
+      },
+      {
+        level: 'major',
         ico: '👍',
         title: 'Reactions in Public chat',
         text: 'Tap an emoji under a Public chat message to add it, and tap it again to take it back. Reactions from people you have blocked are hidden from you.'
