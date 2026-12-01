@@ -158,25 +158,27 @@
     }
   }
 
+  // The board keeps its colours whoever is playing: every seat's squares, yard and home are drawn. Only the tokens depend on the players.
   function crossSVG(seats, turnK = -1) {
     const G = CROSS;
+    const ALL = [0, 1, 2, 3];
     const cells = [];
     const rect = (c, r, fill) => `<rect x="${c + 0.04}" y="${r + 0.04}" width="0.92" height="0.92" rx="0.3" fill="${fill}" stroke="#94a3b8" stroke-width="0.05"/>`;
     CROSS_RING.forEach(([c, r], i) => {
       const startSeat = G.starts.indexOf(i);
-      const used = startSeat >= 0 && seats.includes(startSeat);
+      const used = startSeat >= 0 && ALL.includes(startSeat);
       cells.push(rect(c, r, startSeat >= 0 ? (used ? SEAT[startSeat].hex : SEAT[startSeat].light) : '#f1f5f9'));
       if (G.safe.has(i) && startSeat < 0) cells.push(`<text x="${c + 0.5}" y="${r + 0.72}" text-anchor="middle" font-size="0.62" fill="#94a3b8">★</text>`);
       if (startSeat >= 0) cells.push(`<text x="${c + 0.5}" y="${r + 0.72}" text-anchor="middle" font-size="0.62" fill="#fff">★</text>`);
     });
-    for (let k = 0; k < 4; k++) crossLane(k).forEach(([c, r]) => cells.push(rect(c, r, seats.includes(k) ? SEAT[k].hex : '#e2e8f0')));
+    for (let k = 0; k < 4; k++) crossLane(k).forEach(([c, r]) => cells.push(rect(c, r, ALL.includes(k) ? SEAT[k].hex : '#e2e8f0')));
     const yards = [0, 1, 2, 3].map((k) => {
-      const active = seats.includes(k);
+      const active = ALL.includes(k);
       const [x, y] = rot([3, 3], k);
       const slots = YARD0.map((p) => rot(p, k)).map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="0.78" fill="${active ? SEAT[k].dark : '#cbd5e1'}" opacity="${active ? 0.22 : 0.5}"/>`).join('');
       return `<g><rect class="${k === turnK ? 'ludo-turn-home' : ''}" x="${x - 3}" y="${y - 3}" width="6" height="6" rx="0.5" fill="${active ? SEAT[k].hex : '#cbd5e1'}"/><circle cx="${x}" cy="${y}" r="2.45" fill="#fff" opacity="${active ? 0.92 : 0.6}"/>${slots}</g>`;
     }).join('');
-    const tri = (pts, k) => `<path d="${softTriPath(pts.split(' '), 0.45)}" fill="${seats.includes(k) ? SEAT[k].hex : '#cbd5e1'}"/>`;
+    const tri = (pts, k) => `<path d="${softTriPath(pts.split(' '), 0.45)}" fill="${ALL.includes(k) ? SEAT[k].hex : '#cbd5e1'}"/>`;
     const centre = `${tri('6,6 6,9 7.5,7.5', 0)}${tri('6,6 9,6 7.5,7.5', 1)}${tri('9,6 9,9 7.5,7.5', 2)}${tri('6,9 9,9 7.5,7.5', 3)}`;
     return `<svg class="ludo-svg" viewBox="0 0 15 15" aria-hidden="true" focusable="false"><rect width="15" height="15" rx="1.2" fill="#fff"/>${yards}${cells.join('')}${centre}<circle cx="7.5" cy="7.5" r="0.28" fill="#fff" opacity=".9"/></svg>`;
   }
@@ -192,7 +194,8 @@
   }
 
   function hexSVG(b, seats, turnK = -1) {
-    const used = (k) => seats.includes(k);
+    // the board keeps its colours whoever is playing: every seat's yard, lane and home is drawn
+    const used = () => true;
     const f = (n) => n.toFixed(2);
     const h = b.size * 0.47; // half a square, leaving a thin gap
     // a square lined up with its arm: `ang` is the arm's direction, so the corners turn with it
