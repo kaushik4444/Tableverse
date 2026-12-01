@@ -8,7 +8,7 @@ const test = async (name, fn) => {
 };
 
 const RULES = ['required_status_checks', 'pull_request', 'non_fast_forward', 'deletion'];
-// A CodeRabbit check run belongs to one commit; GitHub returns head_sha on every check run, and the gate reads only the PR head's.
+// A Copilot check run belongs to one commit; GitHub returns head_sha on every check run, and the gate reads only the PR head's.
 const greenChecks = (sha = 'abc1234') => [...REQUIRED_CHECKS.map((name) => ({ name, status: 'completed', conclusion: 'success' })), { name: REVIEW_CHECK, status: 'completed', conclusion: 'success', head_sha: sha, id: 1 }];
 const shaOf = (url) => (url.match(/\/commits\/([0-9a-f]+)\//) || [])[1];
 const goodPr = (over = {}) => ({
@@ -78,10 +78,10 @@ const base = (over = {}) => ({
     const missing = greenChecks().filter((c) => c.name !== 'Browser layout and interaction checks');
     assert.match(decide(base({ openPrs: [{ number: 130 }], pr: goodPr({ checks: missing }) })).reasons.join(' '), /missing: "Browser layout/);
   });
-  await test('an incomplete CodeRabbit review blocks, with the owner note', async () => {
+  await test('an incomplete Copilot review blocks, with the owner note', async () => {
     const d = decide(base({ openPrs: [{ number: 130 }], pr: goodPr({ reviewConclusion: undefined }) }));
     assert.equal(d.action, 'block');
-    assert.match(d.reasons.join(' '), /CodeRabbit review has not run/);
+    assert.match(d.reasons.join(' '), /Copilot review has not run/);
     assert.equal(decide(base({ openPrs: [{ number: 130 }], pr: goodPr({ reviewConclusion: 'in_progress' }) })).action, 'block');
   });
   await test('an unresolved conversation blocks, and so does a list too long to confirm', async () => {
@@ -493,13 +493,13 @@ const base = (over = {}) => ({
     return { calls, run: () => main({ env, fetchFn, now: new Date('2026-12-01T01:30:00Z'), git, sleep: async () => {} }) };
   };
 
-  await test('a missing CodeRabbit review blocks the release, and nothing is requested from GitHub', async () => {
+  await test('a missing Copilot review blocks the release, and nothing is requested from GitHub', async () => {
     const f = releaseRun({ checkRuns: ({ sha }) => greenChecks(sha).filter((c) => c.name !== REVIEW_CHECK) });
     const r = await f.run();
     assert.equal(r.outcome, 'block');
     assert.equal(f.calls.filter((c) => c.includes('requested_reviewers')).length, 0, 'no review is requested');
   });
-  await test('a CodeRabbit review still running blocks until it finishes; it is not requested again', async () => {
+  await test('a Copilot review still running blocks until it finishes; it is not requested again', async () => {
     const f = releaseRun({ checkRuns: ({ sha }) => greenChecks(sha).map((c) => (c.name === REVIEW_CHECK ? { ...c, status: 'in_progress', conclusion: null } : c)) });
     const r = await f.run();
     assert.equal(r.outcome, 'block');

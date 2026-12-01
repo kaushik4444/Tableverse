@@ -17,9 +17,12 @@ const REQUIRED_CHECKS = [
   'Production dependency audit',
   'Build production Docker image',
 ];
-// The review gate: the CodeRabbit check run on the PR head. CodeRabbit reviews every push on its own, so the release run
-// only reads its result and never requests one. A check on an older head is never read as this head's review.
-const REVIEW_CHECK = 'CodeRabbit';
+// The review gate: the review check run on the PR head. Copilot's review check is the gate now. The release run only reads
+// its result and never requests one. A check on an older head is never read as this head's review.
+// To switch back to CodeRabbit (when Copilot's quota is used up), set REVIEW_CHECK to 'CodeRabbit' and REVIEW_LABEL to
+// 'CodeRabbit' (see docs/RELEASES.md).
+const REVIEW_CHECK = 'copilot-pull-request-reviewer';
+const REVIEW_LABEL = 'Copilot';
 const RELEASE_HOUR = 2; // 02:00 Europe/Berlin
 // GitHub can start a scheduled run hours late (the first runs here started at 06:19 and 08:28 Berlin time). A scheduled run
 // that starts by 08:59 still releases; the one-release-per-Berlin-day check stops the second cron from releasing again.
@@ -90,15 +93,15 @@ function decide(state) {
       blockers.push(`Check failed: "${c.name}" (${c.conclusion}).`);
     }
   }
-  // CodeRabbit must have reviewed this exact head (its check run concluded successfully). A review of an older head never counts.
+  // The review check must have run on this exact head and concluded successfully. A review of an older head never counts.
   const reviewRunning = pr.reviewConclusion === 'in_progress';
   const reviewDone = pr.reviewConclusion === 'success';
   if (!reviewDone) {
     blockers.push(reviewRunning
-      ? 'CodeRabbit review is still running on this PR head.'
+      ? `${REVIEW_LABEL} review is still running on this PR head.`
       : pr.reviewConclusion
-        ? `CodeRabbit review did not succeed on this PR head (${pr.reviewConclusion}).`
-        : 'CodeRabbit review has not run on this PR head (docs/RELEASES.md).');
+        ? `${REVIEW_LABEL} review did not succeed on this PR head (${pr.reviewConclusion}).`
+        : `${REVIEW_LABEL} review has not run on this PR head (docs/RELEASES.md).`);
   }
   if (pr.threads.hasNextPage) blockers.push('More than 100 review conversations; the gate cannot confirm all are resolved.');
   if (pr.threads.unresolved > 0) blockers.push(`${pr.threads.unresolved} review conversation(s) still open.`);
@@ -188,7 +191,7 @@ async function prState(client, owner, name, number) {
   }
   const runs = latestRuns(all);
   const checks = runs.map((r) => ({ name: r.name, status: r.status, conclusion: r.conclusion }));
-  // Only a CodeRabbit check on this head counts; a check on an older head is never read as this head's review.
+  // Only the review check on this head counts; a check on an older head is never read as this head's review.
   const review = runs.find((r) => r.name === REVIEW_CHECK && r.head_sha === pr.head.sha);
   const threadsData = (await client.graphql(
     'query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){reviewThreads(first:100){nodes{isResolved} pageInfo{hasNextPage}}}}}',
