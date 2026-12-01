@@ -64,6 +64,12 @@ const msg = () => ({ id: 'b', name: 'Bo', text: 'good game', mid: 'tbl-names-1',
     assert.doesNotMatch(line, /Bartholomew-the-Magnificent-Wizard/, 'the long name is cut short in the line');
     const title = await page.locator('#chat-list .rx[data-e="👍"]').first().getAttribute('title');
     assert.match(title, /Bartholomew-the-Magnificent-Wizard, Ann, Bo, Cy, Dee, Eve/);
+    // tapping "+3 more" reveals everyone who reacted with that emoji, and "show less" folds it back
+    await page.click('#chat-list .rx-more[data-mod="react-who"][data-e="👍"]');
+    const open = await page.locator('#chat-list .rx-who').first().innerText();
+    assert.match(open, /Bartholomew-the-Magnificent-Wizard, Ann, Bo, Cy, Dee, Eve/, 'the full list is shown when expanded');
+    await page.click('#chat-list .rx-more[data-mod="react-who"][data-e="👍"]');
+    assert.match(await page.locator('#chat-list .rx-who').first().innerText(), /\+3 more/, 'folded back to three names');
     await ctx.close();
   });
 

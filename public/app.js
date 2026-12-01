@@ -2118,11 +2118,16 @@
     // table chat: who reacted, by name (the server sends names only for table chat; public chat has counts only)
     const named = !publicTab ? (m.reactions || []).filter((r) => Array.isArray(r.who) && r.who.length) : [];
     const chips = (m.reactions || []).map((r) => `<button type="button" class="rx${r.mine ? ' on' : ''}" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(r.e)}" aria-pressed="${r.mine ? 'true' : 'false'}" aria-label="${esc(r.e)} ${r.n}${r.mine ? ', you reacted' : ''}${Array.isArray(r.who) && r.who.length ? ', by ' + esc(r.who.join(', ')) : ''}" title="${Array.isArray(r.who) ? esc(r.who.join(', ')) : ''}">${esc(r.e)} <span>${r.n}</span></button>`).join('');
-    // a long name is cut short and only three names are listed; the chip's tooltip and label keep the full list
+    // a long name is cut short and only three names are listed; "+N more" reveals the full list (tap again to hide it)
     const shortName = (w) => (String(w).length > 16 ? String(w).slice(0, 15) + '…' : String(w));
+    const whoOpen = S.reactWhoOpen || new Set();
     const whoLine = named.length ? `<div class="rx-who">${named.map((r) => {
+      const key = `${m.mid}|${r.e}`;
+      const expanded = whoOpen.has(key);
       const more = r.who.length - 3;
-      return `${esc(r.e)} ${r.who.slice(0, 3).map((w) => esc(shortName(w))).join(', ')}${more > 0 ? ` +${more} more` : ''}`;
+      const names = expanded ? r.who.map((w) => esc(w)).join(', ') : r.who.slice(0, 3).map((w) => esc(shortName(w))).join(', ');
+      const toggle = more > 0 ? ` <button type="button" class="rx-more" data-mod="react-who" data-mid="${esc(m.mid)}" data-e="${esc(r.e)}" aria-expanded="${expanded ? 'true' : 'false'}">${expanded ? 'show less' : `+${more} more`}</button>` : '';
+      return `${esc(r.e)} ${names}${toggle}`;
     }).join(' · ')}</div>` : '';
     const picker = open ? `<span class="rx-picker" role="group" aria-label="Pick a reaction">${(S.reactions || []).map((e) => `<button type="button" class="rx-pick" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(e)}" aria-label="React ${esc(e)}">${esc(e)}</button>`).join('')}</span>` : '';
     const reactRow = m.mid && (chips || open) ? `<div class="rxrow">${chips}${picker}</div>${whoLine}` : '';
@@ -2366,6 +2371,12 @@
       drawReply();
     } else if (b.dataset.mod === 'react-open') {
       S.reactPickerFor = S.reactPickerFor === b.dataset.mid ? null : b.dataset.mid;
+      drawChat();
+    } else if (b.dataset.mod === 'react-who') {
+      // "+N more" on a reaction: show everyone who reacted with that emoji, or fold the list back
+      if (!S.reactWhoOpen) S.reactWhoOpen = new Set();
+      const key = `${b.dataset.mid}|${b.dataset.e}`;
+      if (S.reactWhoOpen.has(key)) S.reactWhoOpen.delete(key); else S.reactWhoOpen.add(key);
       drawChat();
     } else if (b.dataset.mod === 'react') {
       send({ t: 'react', mid: b.dataset.mid, e: b.dataset.e });
