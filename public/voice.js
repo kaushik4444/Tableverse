@@ -222,12 +222,28 @@ window.TVVoice = function TVVoice(o) {
   }
 
   // ---- controls
+  // The player's choice on this device: voice on or off, microphone and speaker. It survives a page reload, so a player who
+  // turned voice on stays on; a player who never turned it on starts with both buttons off (red).
+  const PREF_KEY = 'tv_voice';
+  function readPref() { try { const p = JSON.parse(localStorage.getItem(PREF_KEY) || 'null'); return p && typeof p === 'object' ? p : null; } catch { return null; } }
+  function rememberPref(patch) { const p = { on: false, mic: false, deaf: false, ...(readPref() || {}), ...patch }; try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch { /* not kept: works for this visit */ } }
+  /** True when the player turned voice on before and is not in it now (the app calls resume() where voice is allowed). */
+  function wantsResume() { const p = readPref(); return Boolean(p && p.on && state.supported && !state.joined); }
+  /** Rejoin with the remembered microphone and speaker choice. Only the browser's permission prompt can appear here, and only when the player has not granted it before. */
+  async function resume() {
+    if (!wantsResume()) return;
+    const p = readPref();
+    await join(Boolean(p.mic));
+    if (state.joined && p.deaf) { state.deafened = true; for (const q of peers.values()) if (q.audio) q.audio.muted = true; changed(); }
+  }
+
   async function join(withMic) {
     if (!state.supported) { state.error = 'Voice chat needs a secure connection (https) and a modern browser.'; changed(); return; }
     state.joined = true;
     state.muted = true;
     if (audioCtx() && ctx.state === 'suspended') ctx.resume().catch(() => {});
     if (withMic && await acquireMic()) state.muted = false;
+    rememberPref({ on: true, mic: !state.muted, deaf: state.deafened });
     announce(true);
     startMeter();
     reconcile();
@@ -240,6 +256,7 @@ window.TVVoice = function TVVoice(o) {
       state.muted = false;
     } else state.muted = true;
     if (local) local.track.enabled = !state.muted;
+    rememberPref({ mic: !state.muted });
     announce(true);
     changed();
   }
@@ -247,10 +264,12 @@ window.TVVoice = function TVVoice(o) {
     if (!state.joined) return join(false); // listen without a microphone, no permission needed
     state.deafened = !state.deafened;
     for (const p of peers.values()) if (p.audio) p.audio.muted = state.deafened;
+    rememberPref({ deaf: state.deafened });
     changed();
   }
   function leave() {
     const was = state.joined;
+    rememberPref({ on: false });
     for (const id of [...peers.keys()]) closePeer(id);
     releaseMic();
     stopMeter();
@@ -331,5 +350,5 @@ window.TVVoice = function TVVoice(o) {
     } catch { /* the next update or the connection's own failure handling tries again */ }
   }
 
-  return { state, join, toggleMic, toggleSpeaker, leave, reset, updateList, handleRtc, resumeAudio, refreshIce, reconcile, _peers: peers };
+  return { state, join, toggleMic, toggleSpeaker, leave, reset, updateList, handleRtc, resumeAudio, refreshIce, reconcile, wantsResume, resume, _peers: peers };
 };

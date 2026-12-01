@@ -458,6 +458,7 @@
   document.body.appendChild(voiceAudio);
   const voice = window.TVVoice({ send, getIce: () => S.ice, myId: () => S.id, ready: () => !S.iceOnJoin || S.iceFresh, relayOnly: () => S.relayOnly, onEnd: () => { S.iceFresh = false; S.ice = []; S.relayOnly = false; }, onChange: () => { refreshVoiceUI(); if (voice.state.error && voice.state.error !== lastVoiceError) toast(voice.state.error); lastVoiceError = voice.state.error; }, audioRoot: voiceAudio });
   let lastVoiceError = '';
+  let voiceResumeFor = ''; // the table whose remembered voice we already tried to rejoin (once per table, so a later leave is kept)
   /** Microphone and speaker buttons: shown in the lobby header and in every game's toolbar. */
   function voiceButtonsHTML() {
     const st = voice.state;
@@ -469,14 +470,18 @@
     if (!S.voiceEnabled || !st.supported || S.isGuest || !(r && r.voiceTable === true) || (S.room && isSpectator())) return ownerSwitch;
     const talking = st.joined && !st.muted;
     const hearing = st.joined && !st.deafened;
-    return ownerSwitch + `<button type="button" class="btn ghost small vc-btn vc-mic ${talking ? 'on' : st.joined ? 'muted' : ''}" data-act="voiceMic" aria-pressed="${talking}" aria-label="${talking ? 'Mute your microphone' : st.joined ? 'Unmute your microphone' : 'Join voice chat and talk'}" title="${talking ? 'Microphone on: tap to mute' : st.joined ? 'Microphone muted: tap to talk' : 'Talk to the table'}">🎙️</button>`
-      + `<button type="button" class="btn ghost small vc-btn vc-spk ${hearing ? 'on' : st.joined ? 'muted' : ''}" data-act="voiceSpeaker" aria-pressed="${hearing}" aria-label="${hearing ? 'Silence the other players' : st.joined ? 'Hear the other players' : 'Join voice chat and listen'}" title="${hearing ? 'Hearing everyone: tap to silence' : st.joined ? 'Silenced: tap to hear' : 'Listen to the table'}">${hearing ? '🔊' : '🔈'}</button>`;
+    return ownerSwitch + `<button type="button" class="btn ghost small vc-btn vc-mic ${talking ? 'on' : 'muted'}" data-act="voiceMic" aria-pressed="${talking}" aria-label="${talking ? 'Mute your microphone' : st.joined ? 'Unmute your microphone' : 'Join voice chat and talk'}" title="${talking ? 'Microphone on: tap to mute' : st.joined ? 'Microphone muted: tap to talk' : 'Talk to the table'}">🎙️</button>`
+      + `<button type="button" class="btn ghost small vc-btn vc-spk ${hearing ? 'on' : 'muted'}" data-act="voiceSpeaker" aria-pressed="${hearing}" aria-label="${hearing ? 'Silence the other players' : st.joined ? 'Hear the other players' : 'Join voice chat and listen'}" title="${hearing ? 'Hearing everyone: tap to silence' : st.joined ? 'Silenced: tap to hear' : 'Listen to the table'}">${hearing ? '🔊' : '🔈'}</button>`;
   }
   /** Update the voice buttons, the little mic next to people in voice, and the ring around whoever is talking, in place. */
   function refreshVoiceUI() {
     const st = voice.state;
     const root = $app;
     if (!root) return;
+    // A player who turned voice on before (remembered on this device) rejoins after a reload, where voice is allowed for them.
+    if (S.room && S.room.voiceTable === true && S.voiceEnabled && S.id && !S.isGuest && !isSpectator() && !st.joined && voice.wantsResume() && voiceResumeFor !== S.room.code) {
+      voiceResumeFor = S.room.code; voice.resume();
+    }
     const html = voiceButtonsHTML();
     const mic = root.querySelector('.vc-mic'), spk = root.querySelector('.vc-spk');
     if (mic && spk && html) {
@@ -3276,12 +3281,14 @@
       if (!skins) return '';
       const level = S.account ? S.account.level : 1;
       const chosen = skins.effective(store.get('tv_skin'), level).id;
+      // table looks are for dark mode: in light mode the choices are shown but cannot be picked
+      const light = document.documentElement.getAttribute('data-theme') === 'light';
       const buttons = skins.SKINS.map((k) => {
-        const open = skins.unlocked(k, level);
+        const open = skins.unlocked(k, level) && !light;
         const label = open ? k.name : `${k.name} (level ${k.level})`;
         return `<button type="button" class="btn ${chosen === k.id ? '' : 'ghost'} small" aria-pressed="${chosen === k.id}" data-modal-act="setSkin" data-skin="${esc(k.id)}"${open ? '' : ' disabled'}>${esc(label)}</button>`;
       }).join('');
-      return `<div class="setting-row"><div><b>Table look</b><small>Colours of the table background. Looks unlock as your overall level goes up. Saved on this device.</small></div><span class="row" style="gap:6px;flex-wrap:wrap" role="group" aria-label="Table look">${buttons}</span></div>`;
+      return `<div class="setting-row"><div><b>Table look</b><small>Colours of the table background. Looks unlock as your overall level goes up. Saved on this device.${light ? ' <b>Light mode:</b> looks are for dark mode. Choose Dark under Appearance to pick one.' : ''}</small></div><span class="row" style="gap:6px;flex-wrap:wrap" role="group" aria-label="Table look">${buttons}</span></div>`;
     };
     const body = () => `${appearance()}${tableLook()}
       <div class="setting-row"><div><b>Sound effects</b><small>Card sounds, turn alerts, taps and fanfares. Saved on this device.</small></div><button type="button" class="btn ${CardTable.sound.isMuted() ? 'ghost' : ''} small" data-modal-act="toggleSound" aria-pressed="${!CardTable.sound.isMuted()}">${CardTable.sound.isMuted() ? 'Off' : 'On'}</button></div>
