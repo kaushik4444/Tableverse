@@ -322,3 +322,13 @@ input, select, textarea { font-family: inherit; }
 .goal-row > div { display: grid; gap: 2px; min-width: 0; }
 .goal-row small { color: var(--muted, #888); font-size: .85em; }
 .goal-row > span { font-weight: 600; text-align: right; white-space: nowrap; }
+
+/* ---------- chrome follows the table look (table-skins.js). The account menu, the bottom tab bar and dialogs used fixed greens;
+   in dark mode they now take their colour from the chosen look's felt, so Ember red does not sit on green surfaces. */
+:root:not([data-theme="light"]) { --menu-bg: color-mix(in srgb, var(--skin-felt-1) 72%, var(--skin-felt-2)); }
+:root:not([data-theme="light"]) .bn { background: color-mix(in srgb, var(--skin-felt-1) 60%, var(--skin-felt-2)); }
+:root:not([data-theme="light"]) .sheet {
+  background:
+    radial-gradient(520px 260px at 50% -10%, rgba(230, 171, 74, .14), transparent 70%),
+    linear-gradient(170deg, color-mix(in srgb, var(--skin-felt-1) 80%, #000), var(--skin-felt-2));
+}
