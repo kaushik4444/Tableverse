@@ -538,7 +538,7 @@ li .standin { margin-left: 6px; vertical-align: middle; flex: 0 0 auto; font-siz
    and everything above it never change size; while it shows it covers the bottom of the hand, which cannot be played until Ready. */
 .ready-slot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; }
 .ready-slot:empty { display: none; }
-.ready-slot:not(:empty) { padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: var(--menu-bg, #1b2a22); box-shadow: 0 -6px 18px rgba(0, 0, 0, .28); }
+.ready-slot:not(:empty) { padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: var(--menu-bg, var(--skin-felt-2, #071510)); box-shadow: 0 -6px 18px rgba(0, 0, 0, .28); }
 .ready-box[data-ready-placed] { margin: 0; height: 60px; box-sizing: border-box; overflow: hidden; }
 .ready-box[data-ready-placed] > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 /* while the table waits, the bid panel keeps its place (hidden, not removed), so the table above it never changes size */
