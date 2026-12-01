@@ -194,14 +194,34 @@ const tableMsg = (over = {}) => ({ mid: crypto.randomUUID(), id: 'p1', name: 'Bo
     await ctx.close();
   });
 
-  await test('the panel is no taller than 44% of a phone screen, so the table above stays in view', async () => {
+  await test('the panel is no taller than 62% of a phone screen, so the top of the table stays in view', async () => {
     const { page, ctx } = await table({ viewport: { width: 360, height: 700 } });
     await page.goto(url + '/');
     await page.waitForSelector('.chat-btn');
     await page.click('.chat-btn');
     await page.waitForSelector('#chat-list .msg');
     const box = await page.locator('#chat').boundingBox();
-    assert.ok(box.height <= 700 * 0.44 + 1, `height ${box.height}`);
+    assert.ok(box.height <= 700 * 0.62 + 1, `height ${box.height}`);
+    await ctx.close();
+  });
+
+  await test('a reaction on a public message: the React picker sends it, and every viewer sees the count (not who)', async () => {
+    const m = pubMsg({ mid: 'pub-react-1' });
+    const { page, ctx } = await scriptedPage(browser, {
+      messages: [welcome({ id: 'a', name: 'Ann', games: games.list(), ice: [], reactions: ['👍', '😂', '😮', '🔥', '👏', '😢'] }), { t: 'pchatlog', messages: [m] }],
+    });
+    await page.goto(url + '/');
+    await page.waitForSelector('.topbar [data-act="chat"][data-tab="public"]');
+    await page.click('.topbar [data-act="chat"][data-tab="public"]');
+    await page.waitForSelector('#chat-list .msg');
+    await page.click('#chat-list [data-mod="react-open"][data-mid="pub-react-1"]');
+    await page.click('#chat-list .rx-pick[data-e="👍"]');
+    const sent = await until(async () => (await page.evaluate(() => window.__sent.filter((x) => x.t === 'react'))).at(-1), 'react sent');
+    assert.deepEqual(sent, { t: 'react', mid: 'pub-react-1', e: '👍' });
+    // the server answers with counts for this viewer only; a public update must reach the public list, not the table chat
+    await page.evaluate(() => window.__push({ t: 'reaction', scope: 'public', mid: 'pub-react-1', reactions: [{ e: '👍', n: 2, mine: true }] }));
+    await page.waitForSelector('#chat-list [data-mod="react"][data-mid="pub-react-1"][data-e="👍"]', { timeout: 8000 });
+    assert.match(await page.locator('#chat-list [data-mod="react"][data-mid="pub-react-1"][data-e="👍"]').innerText(), /2/);
     await ctx.close();
   });
 

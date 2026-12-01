@@ -167,7 +167,10 @@
   // the table is on screen only while its own screen is in the page; after the player leaves, nothing may draw it again
   const showing = () => Boolean(ui.root && ui.root.querySelector('.wz.su'));
   function draw() {
-    if (showing() && ui.latest && ui.ctx) render(ui.root, ui.latest, ui.ctx);
+    if (!showing() || !ui.latest || !ui.ctx) return;
+    render(ui.root, ui.latest, ui.ctx);
+    // this redraw replaces the table, and with it the app's Ready bar; put it back and re-apply the board lock
+    if (ui.ctx.refreshReady) ui.ctx.refreshReady();
   }
 
   function render(root, v, ctx) {

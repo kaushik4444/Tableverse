@@ -6,8 +6,9 @@
 (() => {
   'use strict';
   const { esc } = window.CardTable;
-  const ui = { ctx: null, latest: null, sel: new Set(), groups: [], key: '', seq: null, floatText: '', floatAt: 0, phases: false, feeds: new Map() };
+  const ui = { ctx: null, latest: null, sel: new Set(), groups: [], key: '', seq: null, floatText: '', floatAt: 0, phases: false, feeds: new Map(), handIds: null, drawn: null };
   const FLOAT_MS = 2600;
+  const DRAWN_MS = 2600; // the square popup that shows the card you took from the stock
 
   const COL = { R: { name: 'Red', sym: '●' }, B: { name: 'Blue', sym: '■' }, G: { name: 'Green', sym: '▲' }, Y: { name: 'Yellow', sym: '◆' } };
   const groupName = (r) => (r.kind === 'colour' ? `${r.size} of one colour` : `${r.kind} of ${r.size}`);
@@ -206,8 +207,14 @@
     const rows = v.goals.map((goal, i) => `<li class="${i === now ? 'ph-current' : ''}"${i === now ? ' aria-current="step"' : ''}><span class="ph-n">${i + 1}</span><span class="ph-body"><b>${esc(v.stageNames[i])}</b><small>${goal.map(groupLabel).join(' and ')}</small></span></li>`).join('');
     return `<div class="overlay" data-sr="closePhases"><div class="sheet" data-stop="1" role="dialog" aria-modal="true" aria-labelledby="sr-phases-title"><h2 id="sr-phases-title">Stages</h2><p class="hint" style="text-align:left">Lay down the groups of your current stage to move on. Your stage is highlighted.</p><ol class="ph-list">${rows}</ol><div class="row"><button class="btn" data-sr="closePhases">Close</button></div></div></div>`;
   }
+  /** The square popup for a stock draw: the card you took, and a tap anywhere closes it. It also closes by itself. */
+  function drawnHTML(card) {
+    return `<div class="overlay sr-drawn-ov" data-sr="closeDrawn"><div class="sr-drawn-sq" role="status" aria-label="You drew ${esc(cardName(card))}">
+      <span class="label">You drew</span>${cardHTML(card, { cls: 'big' })}<small>Tap to close</small></div></div>`;
+  }
   function overlayHTML(v, ctx) {
     if (ui.phases) return phasesHTML(v);
+    if (ui.drawn && Date.now() - ui.drawn.at < DRAWN_MS) return drawnHTML(ui.drawn.card);
     if (v.phase === 'roundEnd' && v.lastRound) {
       const r = v.lastRound;
       const rows = v.players.map((p, i) => ({ p, i })).sort((a, b) => r.points[a.i] - r.points[b.i]).map(({ p, i }) => `<li class="${i === r.outBy ? 'win' : ''}"><span>${i === r.outBy ? '🏁 ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${r.laid[i] ? '✅ stage done' : 'stage open'} · +${r.points[i]} · ${p.score} pts</span></li>`).join('');
@@ -225,11 +232,18 @@
   function react(v) {
     const snd = window.CardTable.sound;
     const e = v.event;
+    const prevIds = ui.handIds; // the hand as the last render saw it
+    ui.handIds = new Set(v.hand.map((c) => c.id));
     if (ui.seq === null) { ui.seq = e ? e.seq : 0; return; }
     if (!e || e.seq === ui.seq) return;
     ui.seq = e.seq;
     ui.floatText = floaterText(v);
     ui.floatAt = Date.now();
+    // a stock draw is public only as "drew from the stock": the card itself is shown to the player who took it, and to no one else
+    if (e.type === 'draw' && e.from === 'stock' && e.by === v.me && prevIds) {
+      const got = v.hand.find((c) => !prevIds.has(c.id));
+      if (got) ui.drawn = { card: got, at: Date.now() };
+    }
     if (!snd) return;
     if (v.phase === 'gameOver') snd.play(v.winners.includes(v.me) ? 'win' : 'lose');
     else snd.play(e.type === 'lay' || e.type === 'roundEnd' ? 'collect' : 'card');
@@ -310,6 +324,11 @@
     if (sheetHadFocus && !root.closest('.endhold')) root.querySelector('[aria-labelledby="sr-phases-title"] button[data-sr="closePhases"]')?.focus({ preventScroll: true });
     // once the float has faded, remove only that element: a full redraw would drop keyboard focus on the controls
     if (ui.floatText && Date.now() - ui.floatAt < FLOAT_MS) setTimeout(() => { if (ui.latest === v && root.isConnected) { const f = root.querySelector('.sr-float'); if (f) f.remove(); } }, FLOAT_MS - (Date.now() - ui.floatAt) + 50);
+    // the drawn-card popup closes itself: remove only that element, so the controls keep their focus
+    if (ui.drawn && Date.now() - ui.drawn.at < DRAWN_MS) {
+      const d = ui.drawn;
+      setTimeout(() => { if (ui.drawn === d) ui.drawn = null; if (root.isConnected) root.querySelector('.sr-drawn-ov')?.remove(); }, DRAWN_MS - (Date.now() - d.at) + 50);
+    }
   }
 
   function onClick(e) {
@@ -339,6 +358,7 @@
         ctx.rerender();
         document.querySelector('.sr .sheet button[data-sr="closePhases"]')?.focus({ preventScroll: true });
         break;
+      case 'closeDrawn': ui.drawn = null; ctx.rerender(); break;
       case 'closePhases': {
         ui.phases = false;
         ctx.rerender();

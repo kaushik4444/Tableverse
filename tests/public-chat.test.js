@@ -31,6 +31,7 @@ function client(port, token) {
     if (m.t === 'chat' && !m.m.sys) c.tchat.push(m.m);
     if (m.t === 'pchat') c.pchat.push(m.m);
     if (m.t === 'pchatlog') c.plog = m.messages;
+    if (m.t === 'reaction') (c.reactions = c.reactions || []).push(m);
     if (m.t === 'ptyping') c.ptyping.push(m);
     if (m.t === 'typing') c.typing.push(m);
     if (m.t === 'pmembers') c.members = m;
@@ -232,6 +233,23 @@ test('the channel has a member cap, and a member already in is never refused', (
       host.send({ t: 'ping' });
       await sleep(100);
       assert.equal(host.ws.readyState, 1);
+    });
+    await test('a reaction on a public message: viewers get counts only, history carries them, a second tap takes it back', async () => {
+      await join(host); await join(bea); await join(ann);
+      ann.send({ t: 'pchat', text: 'react to this' });
+      const sentMsg = await until(() => host.pchat.find((x) => x.text === 'react to this'), 'public message');
+      host.send({ t: 'react', mid: sentMsg.mid, e: '👍' });
+      const r = await until(() => (bea.reactions || []).find((x) => x.mid === sentMsg.mid), 'public reaction');
+      assert.equal(r.scope, 'public');
+      assert.deepEqual(r.reactions, [{ e: '👍', n: 1, mine: false }]);
+      assert.equal(JSON.stringify(r).includes(host.id), false, 'no reactor id is sent');
+      host.plog = null; host.send({ t: 'pjoin' });
+      const log = await until(() => host.plog, 'history');
+      assert.deepEqual(log.find((x) => x.mid === sentMsg.mid).reactions, [{ e: '👍', n: 1, mine: true }], 'history carries the counts for this viewer');
+      await sleep(350); // the server asks for a short gap between reactions
+      host.send({ t: 'react', mid: sentMsg.mid, e: '👍' });
+      await until(() => (bea.reactions || []).filter((x) => x.mid === sentMsg.mid).length >= 2, 'take back');
+      assert.deepEqual(bea.reactions.filter((x) => x.mid === sentMsg.mid).at(-1).reactions, []);
     });
     console.log(`\n${passed} passed`);
   } finally {

@@ -114,6 +114,13 @@ async function authorizedRoomInvitees(inviterId, roomCode, gameId) {
   return r.rows.map((row) => row.invitee_id);
 }
 
+/** A friend may spectate the other's table only when they are friends and neither has blocked the other. Read only. */
+async function canSpectateFriend(actorId, friendId) {
+  requireDb();
+  if (!(await hasFriendship(actorId, friendId))) return false;
+  return !(await isBlockedBetween(db, actorId, friendId));
+}
+
 async function expireInvitation(invitationId) {
   requireDb();
   await db.query(
@@ -299,7 +306,7 @@ async function transitionInvitation(actorId, invitationId, action) {
 
 module.exports = {
   USERNAME_RE, CODE_RE, STATUSES, validateUsername, validateRoomCode, validateGameId, validateId,
-  searchPlayers, listFriends, hasFriendship, canJoinPrivateRoom, authorizedRoomInvitees,
+  searchPlayers, listFriends, hasFriendship, canSpectateFriend, canJoinPrivateRoom, authorizedRoomInvitees,
   expireInvitation, expireClosedRoomInvitations, listRequests, sendRequest, transitionRequest, removeFriend,
   listInvitations, createInvitation, transitionInvitation,
 };

@@ -69,6 +69,18 @@ const PW = 'TestPass123!';
         await q("UPDATE private_table_invitations SET status='revoked', updated_at=NOW() WHERE status='pending' AND ((inviter_id=$1 AND invitee_id=$2) OR (inviter_id=$2 AND invitee_id=$1))", [playerA.id, playerB.id]);
       };
 
+      await test('the person who asked is told by name who accepted', async () => {
+        await breakFriendship(a, b);
+        const sent = await a.browser.post('/api/me/friend-requests', { username: b.username });
+        assert.equal(sent.status, 201, JSON.stringify(sent.json));
+        const before = hostSocket.messages.length;
+        const accepted = await b.browser.post('/api/me/friend-requests/accept', { requestId: sent.json.request.id });
+        assert.equal(accepted.status, 200, JSON.stringify(accepted.json));
+        const notice = await until(() => hostSocket.messages.slice(before).find((m) => m.t === 'socialNotice' && m.kind === 'friend-accepted'), 'accepted notice');
+        assert.equal(notice.text, 'Bravo accepted your friend request.');
+        await breakFriendship(a, b); // the tests after this expect Alpha and Bravo not to be friends
+      });
+
       console.log('authentication and request creation');
       await test('requires authentication and CSRF, validates names, prevents self and duplicate requests', async () => {
         assert.equal((await anon.get('/api/me/friends')).status, 401);

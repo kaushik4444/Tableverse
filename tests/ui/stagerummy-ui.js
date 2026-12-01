@@ -34,6 +34,48 @@ function scene(phase, handIds, tweak) {
     return { page, ctx };
   };
 
+  /** Push the state after a stock draw by `by`, with the card `got` now in the hand. */
+  async function pushStockDraw(page, msgs, by, got) {
+    await page.evaluate(({ st, by, got }) => {
+      const v = st.view;
+      v.hand = v.hand.concat([got]);
+      v.phase = 'play';
+      v.log = v.log.concat([{ type: 'draw', by, from: 'stock', card: null, label: null, seq: 2 }]);
+      v.event = v.log[v.log.length - 1];
+      window.__push({ t: 'state', room: st.room, view: v });
+    }, { st: msgs[1], by, got: card(got) });
+  }
+
+  await test('a stock draw shows the drawn card in a square popup to the player who drew it only', async () => {
+    const msgs = scene('draw', [4, 5, 6], (v) => { v.log = []; v.event = null; });
+    const { page, ctx } = await open(msgs);
+    await pushStockDraw(page, msgs, 0, 7);
+    await page.waitForSelector('.sr-drawn-sq', { timeout: 8000 });
+    const label = await page.getAttribute('.sr-drawn-sq', 'aria-label');
+    assert.match(label, new RegExp('^You drew (Red|Blue|Green|Yellow) ' + card(7).v + '$'), 'the popup names the card drawn');
+    const box = await page.locator('.sr-drawn-sq').boundingBox();
+    assert.ok(Math.abs(box.width - box.height) < 1, 'the popup is square');
+    await page.click('.sr-drawn-ov');
+    await page.waitForSelector('.sr-drawn-sq', { state: 'detached', timeout: 2000 });
+    await ctx.close();
+  });
+
+  await test('another player’s stock draw shows no popup', async () => {
+    const msgs = scene('draw', [4, 5, 6], (v) => { v.log = []; v.event = null; v.myTurn = false; });
+    const { page, ctx } = await open(msgs);
+    await page.waitForFunction(() => document.querySelector('.sr') !== null, null, { timeout: 8000 });
+    await page.evaluate((st) => {
+      const v = st.view;
+      v.phase = 'draw';
+      v.log = [{ type: 'draw', by: 1, from: 'stock', card: null, label: null, seq: 2 }];
+      v.event = v.log[0];
+      window.__push({ t: 'state', room: st.room, view: v });
+    }, msgs[1]);
+    await page.waitForFunction(() => /drew from the stock/.test((document.querySelector('.sr-event') || {}).textContent || ''), null, { timeout: 8000 });
+    assert.equal(await page.locator('.sr-drawn-sq').count(), 0, 'nobody else sees the card');
+    await ctx.close();
+  });
+
   await test('draw phase: stock and discard are buttons and send the draw', async () => {
     const { page, ctx } = await open(scene('draw', [4, 5, 6]));
     await page.click('[data-sr="draw"][data-from="stock"]');

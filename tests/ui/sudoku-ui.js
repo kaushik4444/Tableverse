@@ -35,6 +35,21 @@ const firstEmpty = (view) => view.puzzle.findIndex((v) => !v);
     return { page, ctx };
   };
 
+  await test('a solo start waiting for Ready keeps its Ready bar after the board redraws', async () => {
+    const msgs = table(() => {}, { count: 1 });
+    msgs[1].room.gate = { ready: [], waiting: ['me'] }; // the first round waits for this seat's Ready
+    const { page, ctx } = await open(msgs);
+    await page.waitForSelector('.ready-bar [data-act="readyUp"]', { timeout: 8000 });
+    // tapping a square redraws the table on its own, outside the app's render: the Ready bar must come back
+    const k = firstEmpty(msgs[1].view);
+    await page.click(`.su-board .su-c >> nth=${k}`, { force: true });
+    await page.waitForTimeout(150);
+    assert.equal(await page.locator('.ready-bar [data-act="readyUp"]').count(), 1, 'Ready is still there');
+    assert.equal(await page.evaluate(() => document.getElementById('app').classList.contains('gate-locked')), true, 'the board stays locked until Ready');
+    await page.click('.ready-bar [data-act="readyUp"]');
+    await ctx.close();
+  });
+
   await test('your grid has 81 squares; given numbers cannot be tapped, empty ones can', async () => {
     const { page, ctx } = await open(table());
     assert.equal(await page.locator('.su-board .su-c').count(), 81);

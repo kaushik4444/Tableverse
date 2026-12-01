@@ -100,7 +100,7 @@ const BOT_NAMES = ['Merlin', 'Morgana', 'Gandalf', 'Circe', 'Rincewind', 'Radaga
 const MAX_ROOMS = 500;
 const DEFAULT_MAX_SPECTATORS = 20;
 const CHAT_KEEP = 60; // messages remembered per table
-const AVATARS = ['🧙', '🧝', '🧛', '🧞', '🦊', '🐺', '🦉', '🐉', '🦄', '🐙', '🐸', '🦁', '🐼', '🐯', '🦅', '🐲'];
+const AVATARS = ['🧙', '🧝', '🧛', '🧞', '🦊', '🐺', '🦉', '🐉', '🦄', '🐙', '🐸', '🦁', '🐼', '🐯', '🦅', '🐲', '🦸', '🦹', '🦇', '⚡', '🔨', '🦾', '🤖', '👽', '🎬', '🍿', '🏹', '💎', '🧲', '🌟', '👑', '🥷'];
 const EMOTES = ['👍', '👏', '😂', '🤣', '😮', '😱', '😡', '🤔', '🔥', '😎', '🥳', '😜', '😭', '🙌', '💪', '🤝', '👀', '😴', '🏆', '💀', '🎉'];
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -835,7 +835,7 @@ function start(opts = {}) {
     if (!recipient || !recipient.connected) return; // live-only; DB records remain authoritative
     const text = {
       'friend-request': 'You have a new friend request.',
-      'friend-accepted': 'Your friend request was accepted.',
+      'friend-accepted': event.by ? `${event.by} accepted your friend request.` : 'Your friend request was accepted.',
       'table-invitation': 'You have a new private-table invitation.',
       'invitation-declined': 'A friend declined your table invitation. You can invite them again.',
     }[event.type];
@@ -1111,6 +1111,8 @@ function start(opts = {}) {
   };
   /** The chat history one player may see (blocked authors removed), with reaction counts. */
   const chatLogFor = (room, p) => room.chat.filter((m) => moderation.shouldDeliver(m, effectiveBlocked(p))).map((m) => chatFor(m, p));
+  /** The public chat history one player may see, with reaction counts for them (the same view as table chat). */
+  const pchatLogFor = (p) => pchat.history().filter((m) => moderation.shouldDeliver(m, effectiveBlocked(p))).map((m) => chatFor(m, p));
   function pushChat(room, m) {
     m.ts = Date.now();
     room.chat.push(m);
@@ -1136,7 +1138,7 @@ function start(opts = {}) {
     if (dbPool.hasDatabase()) dbPublicChat.saveMessage(m, publicChatLib.KEEP).catch((e) => console.error('[public chat] could not save a message: ' + e.message));
     for (const id of pchat.ids()) {
       const q = pMember(id);
-      if (q && moderation.shouldDeliver(m, effectiveBlocked(q))) send(q.ws, { t: 'pchat', m: moderation.forViewer(m, effectiveBlocked(q)) });
+      if (q && moderation.shouldDeliver(m, effectiveBlocked(q))) send(q.ws, { t: 'pchat', m: chatFor(m, q) });
     }
   }
   /** Who is in the public chat, as one member sees it: signed-in players only (guests are never listed), nobody in a block with them. */
@@ -1174,7 +1176,7 @@ function start(opts = {}) {
     const room = rooms.get(p.room);
     if (room) send(p.ws, { t: 'chatlog', messages: chatLogFor(room, p) });
     // the public history follows the same blocks: blocking hides what is already there, unblocking brings it back
-    if (pchat.has(p.id)) send(p.ws, { t: 'pchatlog', messages: moderation.visibleChat(pchat.history(), effectiveBlocked(p)) });
+    if (pchat.has(p.id)) send(p.ws, { t: 'pchatlog', messages: pchatLogFor(p) });
   };
   /** Tell everyone at the table who is in voice (and who is muted), leaving out anyone blocked with that viewer. */
   /** Takes everybody out of voice at a table (the owner turned it off, or the site switched audio off) and tells them. */
@@ -1860,21 +1862,30 @@ function start(opts = {}) {
       pushChat(room, { mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, text, spec: isSpec(room, p.id), ...(reply ? { reply } : {}) });
     },
 
-    // A reaction on a table chat message (one tap adds it, the next takes it back). Same block rule as a reply: a pair that
-    // blocks each other cannot react to each other's messages. Everyone who can see the message is sent the new counts.
+    // A reaction on a table chat message or a public chat message (one tap adds it, the next takes it back). Same block rule as
+    // a reply: a pair that blocks each other cannot react to each other's messages. Everyone who can see the message is sent the new counts.
     react(p, msg) {
+      if (!chatReactions.isReaction(msg.e) || typeof msg.mid !== 'string' || msg.mid.length > 64) return;
       const room = rooms.get(p.room);
-      if (!room || !chatReactions.isReaction(msg.e) || typeof msg.mid !== 'string' || msg.mid.length > 64) return;
+      const inTable = room ? room.chat.find((x) => x.mid === msg.mid && !x.sys) : null;
+      const inPublic = !inTable && pchat.has(p.id) ? pchat.find(msg.mid) : null;
+      const m = inTable || inPublic;
+      if (!m) return; // no longer in a history this player can see
       const now = Date.now();
       if (now - (p.lastReact || 0) < 300) return sendError(p, 'Slow down a little');
       p.lastReact = now;
-      const m = room.chat.find((x) => x.mid === msg.mid && !x.sys);
-      if (!m) return; // no longer in this table's history
       if (blocksPlayer(p, m.id) || (players.get(m.id) && blocksPlayer(players.get(m.id), p.id))) return;
       chatReactions.toggle(m, p.id, msg.e);
-      for (const v of viewers(room)) {
-        const q = players.get(v.id);
-        if (q && q.connected && moderation.shouldDeliver(m, effectiveBlocked(q))) send(q.ws, { t: 'reaction', mid: m.mid, reactions: chatReactions.viewOf(m, q.id, effectiveBlocked(q)) });
+      if (inTable) {
+        for (const v of viewers(room)) {
+          const q = players.get(v.id);
+          if (q && q.connected && moderation.shouldDeliver(m, effectiveBlocked(q))) send(q.ws, { t: 'reaction', mid: m.mid, reactions: chatReactions.viewOf(m, q.id, effectiveBlocked(q)) });
+        }
+      } else {
+        for (const id of pchat.ids()) {
+          const q = pMember(id);
+          if (q && moderation.shouldDeliver(m, effectiveBlocked(q))) send(q.ws, { t: 'reaction', scope: 'public', mid: m.mid, reactions: chatReactions.viewOf(m, q.id, effectiveBlocked(q)) });
+        }
       }
     },
 
@@ -1897,7 +1908,7 @@ function start(opts = {}) {
     // ------------------------------------------------ public community chat
     pjoin(p) {
       if (!pchat.join(p.id)) return sendError(p, 'The community chat is full right now.');
-      send(p.ws, { t: 'pchatlog', messages: moderation.visibleChat(pchat.history(), effectiveBlocked(p)) });
+      send(p.ws, { t: 'pchatlog', messages: pchatLogFor(p) });
       send(p.ws, pMembersFor(p));
       pMembersSoon();
     },
@@ -2226,6 +2237,37 @@ function start(opts = {}) {
       if (!room) return;
       room.options = sanitizeOptions(games.get(room.gameId), msg.options);
       broadcast(room);
+    },
+
+    // In a game at this table: each signed-in seated person's current skill rating for this game. The asker must be at this
+    // table (rooms.get(p.room)), and only its seated people are named. Nothing is sent when ratings are off.
+    async tableRatings(p) {
+      const room = rooms.get(p.room);
+      const now = Date.now();
+      if (!room || (p.ratingsAt && now - p.ratingsAt < 1000)) return;
+      p.ratingsAt = now;
+      let ratings = {};
+      try {
+        if (dbRatings.liveEnabled()) ratings = await dbRatings.ratingsNow({ playerIds: room.members.filter((m) => !m.bot).map((m) => m.id), gameId: room.gameId });
+      } catch (err) {
+        console.error('[server] table ratings failed:', err.message);
+      }
+      if (rooms.get(p.room) !== room) return;
+      send(p.ws, { t: 'tableRatings', code: room.code, gameId: room.gameId, enabled: dbRatings.liveEnabled(), ratings });
+    },
+
+    // A friend who is at a table: spectate it, through the same join as typing the code. The friendship and blocks are checked
+    // here, and the table code is never sent to the asker's client.
+    async spectateFriend(p, msg) {
+      const name = typeof (msg && msg.username) === 'string' ? msg.username : '';
+      const friend = name ? [...players.values()].find((q) => q.username === name && q.id !== p.id && q.room) : null;
+      const room = friend ? rooms.get(friend.room) : null;
+      if (!room || !p.id) return sendError(p, 'That friend is not at a table now.');
+      let allowed = false;
+      try { allowed = await dbFriends.canSpectateFriend(p.id, friend.id); } catch (err) { console.error('[server] spectate check failed:', err.message); }
+      if (!allowed) return sendError(p, 'You can only watch a friend who is at a table.');
+      if (rooms.get(friend.room) !== room) return sendError(p, 'That table is no longer available.');
+      return handlers.join(p, { code: room.code, spectate: true });
     },
 
     // Game over: the skill ratings of each signed-in person at this table, for this game. Only the table's own finished game is
