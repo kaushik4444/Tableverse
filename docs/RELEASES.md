@@ -35,21 +35,41 @@ A release proceeds only when all of these hold on the PR head:
 | main has nothing development lacks | `git merge-tree` of main and development | main has changes that development does not (a hotfix not synced yet) |
 | No conflicts | `git merge-tree` and the PR `mergeable` field | either reports a conflict |
 | Five required checks green | check runs on the head commit | any missing, pending or failed |
-| CodeRabbit review of this head finished | check run `CodeRabbit` on the PR head commit | missing, running or not successful. A review of an older commit never counts. |
+| Copilot review of this head finished | check run `copilot-pull-request-reviewer` on the PR head commit | missing, running or not successful. A review of an older commit never counts. |
 | Newest run decides | every page of check runs, newest run per name | an older green run can never stand in for a newer red or running one |
 | Production target set | repository variable `PRODUCTION_URL` | it is not set (checked before the merge, so nothing is merged) |
 | Conversations resolved | GraphQL `reviewThreads` | any unresolved (lists over 100 are blocked) |
 | Rules as expected | `GET /rules/branches/{main,development}` | a required rule type is missing |
 | One release PR | open PRs | more than one |
 
-A successful CI run alone is not enough: the workflow checks the CodeRabbit review and the conversations separately.
+A successful CI run alone is not enough: the workflow checks the review and the conversations separately.
 
-### How the CodeRabbit review is read
+### How the Copilot review is read
 
-The release run reads the `CodeRabbit` check run on the PR head commit. CodeRabbit reviews each push itself, so the run never
-requests a review and never waits for one. A review that is missing, still running, failed, or belongs to an older commit blocks
-the release, and the next scheduled run reads it again. The ruleset must not require a Copilot code review (see the owner steps):
-Copilot is not used for this repository.
+The release run reads the `copilot-pull-request-reviewer` check run on the PR head commit. The run never requests a review and never waits for one. A review that is missing, still running, failed, or belongs to an older
+commit blocks the release, and the next scheduled run reads it again. The check alone is not enough: the gate also needs Copilot's review
+submitted for that same head (`commit_id` matches), so a check that finished a few seconds before its review is still waiting.
+The review must also be submitted after the selected check run started, so a review left on an earlier run of the same head does not
+satisfy a later run. The review list is read to its end (100 per page), so an old long-lived PR never hides a current review.
+`REVIEW_NEEDS_SUBMISSION` is derived from `REVIEW_REVIEWER`: it is true for Copilot and false for CodeRabbit, whose completed check alone is the gate, because CodeRabbit can
+finish a clean re-review without submitting a review on every head.
+Copilot posts these reviews only when automatic review is on. Automatic requests are set up with a ruleset, not in Copilot settings:
+create or check an active ruleset that targets `main` (Settings → Rules → Rulesets), with automatic Copilot code review and
+**Review new pushes** enabled (see GitHub's guide to configuring automatic code review). Without it, a release PR or a later push can
+get no review, and the release script never requests one. A release PR that already exists without a review needs one requested by hand.
+This is separate from a merge-blocking review requirement: the automatic request makes Copilot review; it does not block a merge by itself.
+
+### Switching the review gate (CodeRabbit)
+
+When Copilot's monthly quota is used up, switch the gate to CodeRabbit:
+
+1. Install or re-enable the CodeRabbit GitHub App on the repository (owner step, see below).
+2. In `scripts/release/promote.js`, set `REVIEW_CHECK = 'CodeRabbit'`, `REVIEW_REVIEWER = 'coderabbitai[bot]'` and
+   `REVIEW_LABEL = 'CodeRabbit'`.
+3. Run `node tests/daily-release.test.js` and open a PR to `development`. Switch back the same way when Copilot is available again.
+4. The scheduled release runs the copy of `promote.js` on `main`, so the switch takes effect for scheduled releases only once it is on
+   `main`. Apply it as a hotfix to `main` and sync it into `development` (hotfix procedure above), or the scheduled run keeps asking
+   for Copilot while its quota is used up.
 
 A blocked release fails the run (red) with `Release blocked: …`, so a blocked release is never shown as a completed one.
 
@@ -112,9 +132,11 @@ Tick each item only after checking it in the GitHub or Render UI. Re-check after
       slash (for example `https://tableverse.example.com`). Without it, every release is blocked before anything merges.
 - [ ] **Variables:** `RELEASE_MERGE_METHOD` is unset or `merge` (the normal setting). Set `squash` only if you accept that later
       releases can be blocked by conflicts that a person must resolve.
-- [ ] **CodeRabbit is the review gate:** CodeRabbit is installed on the repository and posts its `CodeRabbit` check on each PR head.
-      The release run reads that check. The ruleset rule *Copilot code review* must be removed, because Copilot is not used
-      (Settings → Rules → Rulesets, both `main` and `development`). Until it is removed, GitHub keeps blocking merges.
+- [ ] **Review gate is Copilot:** Copilot code review is enabled for the repository and posts its `copilot-pull-request-reviewer`
+      check on each PR head. The release run reads that check. CodeRabbit is not the gate now. Confirm an active ruleset on `main`
+      requests automatic Copilot review with **Review new pushes** on (Settings → Rules → Rulesets; see "How the Copilot review is
+      read"). Without it, bot-created release PRs and later pushes may get no review. See "Switching the review gate" for when
+      Copilot's quota runs out.
 - [ ] **Security features (public repository, GitHub Free):** Settings → Code security: private vulnerability reporting, Dependabot
       alerts, secret scanning and push protection are enabled. The code cannot check these.
 - [ ] **Environments:** the `production-cleanup` environment has the required reviewers you intend.
@@ -132,7 +154,7 @@ The repository is public and stays public. The audit of this change checked the 
   statuses. It uses the built-in `GITHUB_TOKEN` and no other secret.
 
 Features used and their plan position, to confirm on GitHub's current plan documentation before relying on them (the agent could
-not read the plan matrix from here): rulesets with required checks (the Copilot code review rule must be removed, see above), environment protection rules,
+not read the plan matrix from here): rulesets with required checks and the automatic Copilot review ruleset (see above), environment protection rules,
 secret scanning and push protection. The owner checks each one in Settings.
 
 ## Dry run (manual, safe)
@@ -155,7 +177,7 @@ stops with the freeze reason. A frozen run does not close or change the open rel
 
 ## What happens when a gate fails
 
-- **Blocked (CI red, CodeRabbit not finished, conversation open, conflict):** the release PR stays open, the reason appears in the
+- **Blocked (CI red, review not finished, conversation open, conflict):** the release PR stays open, the reason appears in the
   run summary and as an error, and the run fails (red) so it is never mistaken for a release. Fix the cause on `development` (or resolve the conversation); the next run, or a manual run,
   proceeds. Nothing is merged, so nothing reaches production.
 - **Blocked because main has changes development lacks:** see *Hotfixes* below. The release waits until development has them.
@@ -187,7 +209,7 @@ completely needs serialized writes to `main` (for example a merge queue), which 
 ## Hotfixes
 
 1. Branch from `main`, make the smallest fix, and open a PR **to `main`** (the only exception to "features target development").
-   CI and CodeRabbit must pass as usual.
+   CI and the Copilot review must pass as usual.
 2. Merge it, then **immediately open the same change as a PR to `development`** (a cherry-pick or a branch from `main`). Merge it.
 3. The release gate blocks any release until development contains everything on main. Once step 2 is done, the next release
    proceeds normally.
@@ -205,8 +227,8 @@ one serving: `/healthz` has no version field. Adding the build commit to `/healt
 
 ## Testing
 
-`npm test` runs `tests/daily-release.test.js` (39 cases): no changes, eligible, failed CI, missing or running CodeRabbit review (blocked, never requested, stale-head reviews ignored), unresolved
+`npm test` runs `tests/daily-release.test.js` (44 cases): no changes, eligible, failed CI, missing or running Copilot review (blocked, never requested, stale-head reviews ignored), unresolved
 conversations, conflict, freeze, duplicate PRs, missing rules, the Berlin release window across summer and winter time, health streaks, the
 full flow with the merge pinned to the verified head, a head or branch that moves before the merge (checked against the start-of-run snapshot), the head-filtered PR lookup, the merge
 method (merge by default, squash only when set, case and spacing ignored, unknown values refused), every runbook section the script names exists, a duplicate run after a release, the second scheduled run on the same Berlin day, a fork PR named `development` (ignored), an endless closed-PR list (the run stops rather than releasing), a missing `PRODUCTION_URL`
-(blocked before the merge), a content mismatch after the merge (no tag), and check runs beyond the first page.
+(blocked before the merge), a content mismatch after the merge (no tag), and check runs beyond the first page, a Copilot review submitted before the selected check started (ignored), reviews beyond the first page (read to the end), and CodeRabbit's check-only gate.

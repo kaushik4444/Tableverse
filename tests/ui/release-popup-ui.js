@@ -30,7 +30,8 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
     assert.match(text, /Major updates/);
     const minors = release.items.filter((w) => w.level !== 'major');
     if (minors.length) assert.match(text, /Minor updates/);
-    for (const w of release.items.filter((x) => x.level === 'major')) assert.ok(text.includes(w.title), 'major listed: ' + w.title);
+    // voice: true items are hidden when voice chat is off (whats-new-data.js), which this session has
+    for (const w of release.items.filter((x) => x.level === 'major' && !x.voice)) assert.ok(text.includes(w.title), 'major listed: ' + w.title);
     await popup.getByRole('button', { name: 'OK' }).click();
     assert.equal(await page.locator('[role="dialog"][aria-label="What’s new in Tableverse"]').count(), 0, 'OK closes the popup');
     await ctx.close(); server.close();

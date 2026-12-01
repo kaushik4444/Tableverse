@@ -90,8 +90,15 @@ The player-facing items are in the in-app **What's new** under `2026-12-01`. In 
 - **Stage 10 drawn-card popup**: after a draw from the stock, a square shows the card you took, for you only.
 - **Friend requests say who accepted**: the requester's notice names the person who accepted.
 - **Sixteen more profile pictures** (superheroes, a villain, a robot, popcorn and more).
+- **Mic and speaker start off** on every join or reload (red). Tap to turn on (green); they are not remembered across reloads or reconnects.
+- **Table looks are for dark mode**: in light mode they show but cannot be picked. The level-up notice for a new look links to Settings.
+- **Look across the page**: in dark mode, menus, the bottom bar, dialogs, table chat and the Ready bar follow the table look.
+- **Table chat reactions show who reacted**, with "+N more" for long lists. Public chat reactions still show counts only.
+- **Fix**: a visitor without an account is no longer shown a login dialog after a reconnect.
 - **Public chat on phones**: the panel is 62% of the screen, and the community links are a slim line.
 - **Fix**: Sudoku keeps the Ready button after the board redraws, so a solo player can start without rejoining.
+- **Release gate**: the review check is Copilot. A release needs Copilot's review submitted for the same head, after its check started; the review list is read to its end (see `docs/RELEASES.md`).
+- **Dependencies**: `ws` is 8.23.1 (GHSA-37g9-w4hg-h9qr), so the production dependency audit passes.
 - **Database**: no new migrations in this release.
 
 ## Released 2026-11-30 (on `development`, not yet on `main`)
