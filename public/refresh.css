@@ -333,4 +333,4 @@ input, select, textarea { font-family: inherit; }
 }
 /* the floating table chat takes the same look as the menu and dialogs (it was a fixed green in dark mode and indigo underneath) */
 :root:not([data-theme="light"]) .chat { background: linear-gradient(160deg, color-mix(in srgb, var(--skin-felt-1) 80%, #000), var(--skin-felt-2)); }
-:root[data-theme="light"] .chat { background: #fffaf0; color: var(--ink); --text: var(--ink); } /* --text: the chat labels read it, not --ink */
+:root[data-theme="light"] .chat { background: #fffaf0; color: var(--ink); --text: var(--ink); --accent: #8a5a00; } /* --text: the chat labels read it, not --ink; --accent: dark gold, 5.7:1 on the cream chat (the bright gold is 1.5:1) */

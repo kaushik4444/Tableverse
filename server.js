@@ -1103,15 +1103,20 @@ function start(opts = {}) {
     return new Set([...(p.blocked || []), ...p.pendingBlocks.keys()]);
   };
   /** One chat message as this viewer may see it: the reply rule, plus reaction counts for them (never who reacted). */
-  const chatFor = (m, p) => {
+  const chatFor = (m, p, nameOf = null) => {
     const blocked = effectiveBlocked(p);
     const view = moderation.forViewer(m, blocked);
     const { reactions, ...rest } = view; // the stored reactors are never sent
-    return m.reactions ? { ...rest, reactions: chatReactions.viewOf(m, p.id, blocked) } : rest;
+    return m.reactions ? { ...rest, reactions: chatReactions.viewOf(m, p.id, blocked, nameOf) } : rest;
   };
-  /** The chat history one player may see (blocked authors removed), with reaction counts. */
-  const chatLogFor = (room, p) => room.chat.filter((m) => moderation.shouldDeliver(m, effectiveBlocked(p))).map((m) => chatFor(m, p));
-  /** The public chat history one player may see, with reaction counts for them (the same view as table chat). */
+  /** Names of the people at a table for their reactions: the seat's name, a spectator's name, or null (never an id). */
+  const tableNameOf = (room) => (id) => {
+    const seat = room.members.find((x) => x.id === id && !x.bot) || room.spectators.find((s) => s.id === id);
+    return (seat && seat.name) || null; // only people at this table are named; anyone else is an unnamed 'Player'
+  };
+  /** The chat history one player may see (blocked authors removed), with reaction counts and who reacted. */
+  const chatLogFor = (room, p) => room.chat.filter((m) => moderation.shouldDeliver(m, effectiveBlocked(p))).map((m) => chatFor(m, p, tableNameOf(room)));
+  /** The public chat history one player may see, with reaction counts for them. Public chat never shows names. */
   const pchatLogFor = (p) => pchat.history().filter((m) => moderation.shouldDeliver(m, effectiveBlocked(p))).map((m) => chatFor(m, p));
   function pushChat(room, m) {
     m.ts = Date.now();
@@ -1879,7 +1884,7 @@ function start(opts = {}) {
       if (inTable) {
         for (const v of viewers(room)) {
           const q = players.get(v.id);
-          if (q && q.connected && moderation.shouldDeliver(m, effectiveBlocked(q))) send(q.ws, { t: 'reaction', mid: m.mid, reactions: chatReactions.viewOf(m, q.id, effectiveBlocked(q)) });
+          if (q && q.connected && moderation.shouldDeliver(m, effectiveBlocked(q))) send(q.ws, { t: 'reaction', mid: m.mid, reactions: chatReactions.viewOf(m, q.id, effectiveBlocked(q), tableNameOf(room)) });
         }
       } else {
         for (const id of pchat.ids()) {
@@ -2627,7 +2632,8 @@ function start(opts = {}) {
     // accepted: anything a page can send can then never be mistaken for a session.
     const presentedToken = ws.cookieToken || null;
     if (!presentedToken) {
-      send(ws, { t: 'authRequired', ...legalFlags, message: 'Please log in to play.' });
+      // a visitor with no session (the home page, or after logging out): the page shows the public home, without a login dialog
+      send(ws, { t: 'authRequired', ...legalFlags, reason: 'visitor', message: 'Please log in to play.' });
       return ws.close(1008, 'auth required');
     }
 
