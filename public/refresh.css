@@ -120,6 +120,11 @@ input[type=text]:focus, input[type=email]:focus, input[type=password]:focus, inp
 .game-card .game-body p:not(.game-off):not(.game-extra) { flex: 1 1 auto; }
 .game-card .game-actions { margin-top: 8px; }
 .game-card .game-extra { margin-top: 0; }
+/* the scorecard link sits above the buttons, so the buttons line up at the foot of every card in a row */
+.game-card .game-extra { order: 1; }
+.game-card .game-actions { order: 2; }
+/* search and other text fields use the page font, not the browser's default */
+input, select, textarea { font-family: inherit; }
 /* the friends strip: the heading keeps its rule off (the label is the heading of a box, not of a section) and the line reads left to right */
 .friends-strip { background: rgba(255, 246, 222, .04); border-color: var(--panel-line); border-radius: 16px; }
 .fs-title .section::after { display: none; }
