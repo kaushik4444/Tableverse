@@ -22,6 +22,8 @@ const REQUIRED_CHECKS = [
 // To switch back to CodeRabbit (when Copilot's quota is used up), set REVIEW_CHECK to 'CodeRabbit' and REVIEW_LABEL to
 // 'CodeRabbit' (see docs/RELEASES.md).
 const REVIEW_CHECK = 'copilot-pull-request-reviewer';
+// The reviewer whose submitted review must exist on the head. Set with REVIEW_CHECK when switching (CodeRabbit: 'coderabbitai[bot]').
+const REVIEW_REVIEWER = 'copilot-pull-request-reviewer[bot]';
 const REVIEW_LABEL = 'Copilot';
 const RELEASE_HOUR = 2; // 02:00 Europe/Berlin
 // GitHub can start a scheduled run hours late (the first runs here started at 06:19 and 08:28 Berlin time). A scheduled run
@@ -50,7 +52,7 @@ function berlinHour(date) {
  *   openPrs: [{ number, head: 'development', base: 'main' }],
  *   rules: { main: string[], development: string[] },        // rule types present on each branch
  *   pr: null | { number, base, head, head_sha, mergeable: boolean|null, checks: {name, status, conclusion}[],
- *                reviewConclusion: string|undefined, threads: { unresolved: number, hasNextPage: boolean } }
+ *                reviewConclusion: string|undefined, reviewSubmitted: boolean, threads: { unresolved: number, hasNextPage: boolean } }
  * }
  * Returns { action: 'skip' | 'block' | 'create' | 'merge', reasons: string[] }.
  * 'create' means: open the release PR, then call decide() again with its state to evaluate the gates.
@@ -95,10 +97,12 @@ function decide(state) {
   }
   // The review check must have run on this exact head and concluded successfully. A review of an older head never counts.
   const reviewRunning = pr.reviewConclusion === 'in_progress';
-  const reviewDone = pr.reviewConclusion === 'success';
+  const reviewDone = pr.reviewConclusion === 'success' && pr.reviewSubmitted === true;
   if (!reviewDone) {
     blockers.push(reviewRunning
       ? `${REVIEW_LABEL} review is still running on this PR head.`
+      : pr.reviewConclusion === 'success'
+        ? `${REVIEW_LABEL} check passed on this head, but its review is not published yet (the review and its conversations must be submitted for this head).`
       : pr.reviewConclusion
         ? `${REVIEW_LABEL} review did not succeed on this PR head (${pr.reviewConclusion}).`
         : `${REVIEW_LABEL} review has not run on this PR head (docs/RELEASES.md).`);
@@ -193,13 +197,17 @@ async function prState(client, owner, name, number) {
   const checks = runs.map((r) => ({ name: r.name, status: r.status, conclusion: r.conclusion }));
   // Only the review check on this head counts; a check on an older head is never read as this head's review.
   const review = runs.find((r) => r.name === REVIEW_CHECK && r.head_sha === pr.head.sha);
+  // The check passing is not enough: Copilot posts its review a few seconds after its check run completes. The gate also needs
+  // that submitted review, on this exact head, before it reads the conversations.
+  const reviews = (await client.call('GET', `/pulls/${number}/reviews?per_page=100`)).data;
+  const reviewSubmitted = reviews.some((r) => r.user && r.user.login === REVIEW_REVIEWER && r.commit_id === pr.head.sha && r.state !== 'PENDING');
   const threadsData = (await client.graphql(
     'query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){reviewThreads(first:100){nodes{isResolved} pageInfo{hasNextPage}}}}}',
     { owner, name, number }
   )).repository.pullRequest.reviewThreads;
   return {
     number, base: pr.base.ref, head: pr.head.ref, head_sha: pr.head.sha, mergeable: pr.mergeable,
-    checks, reviewConclusion: review ? (review.status === 'completed' ? review.conclusion : 'in_progress') : undefined,
+    checks, reviewConclusion: review ? (review.status === 'completed' ? review.conclusion : 'in_progress') : undefined, reviewSubmitted,
     threads: { unresolved: threadsData.nodes.filter((n) => !n.isResolved).length, hasNextPage: threadsData.pageInfo.hasNextPage },
   };
 }

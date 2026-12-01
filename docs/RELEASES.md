@@ -46,17 +46,24 @@ A successful CI run alone is not enough: the workflow checks the review and the 
 
 ### How the Copilot review is read
 
-The release run reads the `copilot-pull-request-reviewer` check run on the PR head commit. Copilot reviews each push itself, so the
-run never requests a review and never waits for one. A review that is missing, still running, failed, or belongs to an older commit
-blocks the release, and the next scheduled run reads it again. This is read as a check, so no ruleset rule for Copilot is needed.
+The release run reads the `copilot-pull-request-reviewer` check run on the PR head commit. The run never requests a review and never waits for one. A review that is missing, still running, failed, or belongs to an older
+commit blocks the release, and the next scheduled run reads it again. The check alone is not enough: the gate also needs Copilot's review
+submitted for that same head (`commit_id` matches), so a check that finished a few seconds before its review is still waiting.
+Copilot posts these reviews only when automatic review is on. For the gate to see a review on every release PR and every later push,
+enable **Automatically request Copilot code review** with **Review new pushes** (repository settings, Copilot → Code review; see
+GitHub's automatic code review guide). A release PR that already exists without a review needs one requested by hand.
 
 ### Switching the review gate (CodeRabbit)
 
 When Copilot's monthly quota is used up, switch the gate to CodeRabbit:
 
 1. Install or re-enable the CodeRabbit GitHub App on the repository (owner step, see below).
-2. In `scripts/release/promote.js`, set `REVIEW_CHECK = 'CodeRabbit'` and `REVIEW_LABEL = 'CodeRabbit'`.
+2. In `scripts/release/promote.js`, set `REVIEW_CHECK = 'CodeRabbit'`, `REVIEW_REVIEWER = 'coderabbitai[bot]'` and
+   `REVIEW_LABEL = 'CodeRabbit'`.
 3. Run `node tests/daily-release.test.js` and open a PR to `development`. Switch back the same way when Copilot is available again.
+4. The scheduled release runs the copy of `promote.js` on `main`, so the switch takes effect for scheduled releases only once it is on
+   `main`. Apply it as a hotfix to `main` and sync it into `development` (hotfix procedure above), or the scheduled run keeps asking
+   for Copilot while its quota is used up.
 
 A blocked release fails the run (red) with `Release blocked: …`, so a blocked release is never shown as a completed one.
 
@@ -121,7 +128,9 @@ Tick each item only after checking it in the GitHub or Render UI. Re-check after
       releases can be blocked by conflicts that a person must resolve.
 - [ ] **Review gate is Copilot:** Copilot code review is enabled for the repository and posts its `copilot-pull-request-reviewer`
       check on each PR head. The release run reads that check. No ruleset rule is needed for it. CodeRabbit is not the gate now
-      (see "Switching the review gate" for when Copilot's quota runs out).
+      with **Automatically request Copilot code review** and **Review new pushes** turned on (see "How the Copilot review is read").
+      Without that rule, bot-created release PRs and later pushes may get no review. CodeRabbit is not the gate now (see
+      "Switching the review gate" for when Copilot's quota runs out).
 - [ ] **Security features (public repository, GitHub Free):** Settings → Code security: private vulnerability reporting, Dependabot
       alerts, secret scanning and push protection are enabled. The code cannot check these.
 - [ ] **Environments:** the `production-cleanup` environment has the required reviewers you intend.
