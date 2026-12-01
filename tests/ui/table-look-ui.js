@@ -1,7 +1,7 @@
 'use strict';
 // Settings: the table look row shows which looks the level has reached, and choosing one changes the table background.
 const assert = require('node:assert/strict');
-const { serve, scriptedPage, loadPlaywright, welcome, sessionOk, closeOpenContexts } = require('./harness');
+const { serve, scriptedPage, loadPlaywright, welcome, sessionOk, closeOpenContexts, tableMessages } = require('./harness');
 const { chromium } = loadPlaywright();
 
 let passed = 0; let failed = 0;
@@ -46,6 +46,20 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
     assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--skin-felt-1').trim()), '', 'the look is not applied in the light appearance');
     assert.notEqual(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(8, 13, 28)');
     await page.locator('[aria-label="Appearance"] button[data-theme="dark"]').click();
+  });
+
+  await test('the table felt takes the chosen look', async () => {
+    const t = await scriptedPage(browser, { viewport: { width: 390, height: 844 }, messages: tableMessages('wizard', [{ name: 'Aarav' }, { name: 'Bo' }, { name: 'Cy' }]) });
+    await t.page.addInitScript(() => { try { localStorage.setItem('tv_skin', 'midnight'); } catch (e) {} });
+    await t.page.goto(url + '/');
+    await t.page.waitForSelector('.pt-felt', { timeout: 10000 });
+    // the look waits for the account level (profile), so wait for it to be applied before reading the felt
+    await t.page.waitForFunction(() => document.documentElement.style.getPropertyValue('--skin-felt-1').trim().toLowerCase() === '#1b2b4a', null, { timeout: 10000 });
+    const felt = await t.page.evaluate(() => getComputedStyle(document.querySelector('.pt-felt')).backgroundImage);
+    // the old fixed green (#1b5640 / #123a2b) is gone; the felt is drawn from the chosen look (Midnight is open at level 4)
+    assert.doesNotMatch(felt, /rgb\(27, 86, 64\)|rgb\(18, 58, 43\)/);
+    assert.match(felt, /rgb\(27, 43, 74\)/, 'the felt is drawn from the chosen look');
+    await t.ctx.close();
   });
 
   console.log(`\n${passed} table-look UI tests passed, ${failed} failed`);

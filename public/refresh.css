@@ -48,7 +48,7 @@ input[type=text], input[type=email], input[type=password], input[type=search] { 
 input[type=text]:focus, input[type=email]:focus, input[type=password]:focus, input[type=search]:focus { box-shadow: 0 0 0 3px rgba(230, 171, 74, .22); }
 
 /* ---------- top bar */
-.topbar { background: rgba(8, 21, 14, .78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255, 240, 205, .07); }
+.topbar { background: color-mix(in srgb, var(--skin-felt-2, #08150e) 80%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255, 240, 205, .07); }
 .tb-brand { font-family: var(--serif); font-size: 21px; letter-spacing: -.01em; }
 .tb-bell, .tb-avatar-btn { background: rgba(255, 246, 222, .05); transition: background .18s, transform .18s var(--ease); }
 .tb-bell:hover, .tb-avatar-btn:hover { transform: translateY(-1px); }
@@ -133,7 +133,7 @@ input[type=text]:focus, input[type=email]:focus, input[type=password]:focus, inp
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 .9 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E"),
     radial-gradient(ellipse at 50% 28%, rgba(255, 240, 200, .10), transparent 58%),
-    radial-gradient(ellipse at 50% 55%, #1b5640 0%, #123a2b 58%, #0a2119 100%);
+    radial-gradient(ellipse at 50% 55%, var(--skin-felt-1, #153228) 0%, var(--skin-felt-1, #153228) 45%, var(--skin-felt-2, #071510) 100%);
   box-shadow:
     0 0 0 clamp(7px, 1.4vw, 12px) #6a4426,
     0 0 0 calc(clamp(7px, 1.4vw, 12px) + 2px) #2d1b0d,
@@ -142,7 +142,7 @@ input[type=text]:focus, input[type=email]:focus, input[type=password]:focus, inp
     0 30px 50px -10px rgba(0, 0, 0, .7);
 }
 .pt-felt::after { border-color: rgba(255, 240, 205, .1); }
-.plate { background: rgba(26, 16, 8, .82); border: 1px solid rgba(230, 171, 74, .28); color: var(--ink); box-shadow: 0 6px 12px -6px rgba(0, 0, 0, .7); }
+.plate { background: color-mix(in srgb, var(--skin-felt-2, #1a1008) 82%, transparent); border: 1px solid rgba(230, 171, 74, .28); color: var(--ink); box-shadow: 0 6px 12px -6px rgba(0, 0, 0, .7); }
 .pseat.turn .plate { background: rgba(230, 171, 74, .16); border-color: rgba(230, 171, 74, .7); }
 .wz-status { background: rgba(255, 246, 222, .05); border: 1px solid var(--panel-line); }
 .wz-status.mine { background: rgba(230, 171, 74, .18); border-color: rgba(230, 171, 74, .5); }
