@@ -374,8 +374,9 @@ select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* ---------- dialogs opened from the menu */
 .modal-sheet { max-width: 460px; }
-.modal-head { justify-content: space-between; align-items: center; }
-.modal-head h2 { margin-bottom: 0; font-size: 22px; }
+.modal-head { justify-content: space-between; align-items: center; flex-wrap: nowrap; gap: 12px; } /* the close button stays on the title's line, top right, even on a narrow phone */
+.modal-head h2 { margin-bottom: 0; font-size: 22px; min-width: 0; }
+.modal-head [data-modal-close] { flex-shrink: 0; }
 .modal-body { display: grid; gap: 10px; margin-top: 12px; }
 .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--panel-line); }
 .setting-row:last-child { border-bottom: 0; }
