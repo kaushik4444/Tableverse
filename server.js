@@ -2632,7 +2632,8 @@ function start(opts = {}) {
     // accepted: anything a page can send can then never be mistaken for a session.
     const presentedToken = ws.cookieToken || null;
     if (!presentedToken) {
-      send(ws, { t: 'authRequired', ...legalFlags, message: 'Please log in to play.' });
+      // a visitor with no session (the home page, or after logging out): the page shows the public home, without a login dialog
+      send(ws, { t: 'authRequired', ...legalFlags, reason: 'visitor', message: 'Please log in to play.' });
       return ws.close(1008, 'auth required');
     }
 
