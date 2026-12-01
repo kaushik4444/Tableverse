@@ -3826,12 +3826,13 @@
   /** Your own goals and streak in one place (own profile only): today's daily goal, your win streak, and where the boards are. */
   function goalsHTML(s) {
     const t = s.today;
+    const streak = s.streak || { current: 0, best: 0 };
     const goal = t ? Number(t.goal) : 3;
     const daily = !t ? '–' : t.done ? '🎯 Done today' : `${Number(t.games)} of ${goal} games today`;
     return `<section class="goals-panel" aria-label="Goals and streak">
       <h3 class="stat-h">Goals and streak</h3>
       <div class="goal-row"><div><b>Daily goal</b><small>Finish ${goal} games in any 24 hours. Only finished games count.</small></div><span>${daily}</span></div>
-      <div class="goal-row"><div><b>Win streak</b><small>Wins in a row across scored games. Best is your longest run.</small></div><span>${Number(s.streak.current)} now · best ${Number(s.streak.best)}</span></div>
+      <div class="goal-row"><div><b>Win streak</b><small>Wins in a row across scored games. Best is your longest run.</small></div><span>${Number(streak.current)} now · best ${Number(streak.best)}</span></div>
       <div class="goal-row"><div><b>Rating boards</b><small>Open a game's details to see its ratings and choose whether your name shows on its board.</small></div><span></span></div>
     </section>`;
   }

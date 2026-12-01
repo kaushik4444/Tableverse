@@ -73,7 +73,8 @@ const row = (matchId, gameId, seat, playerId, over = {}) => ({ matchId, gameId, 
   });
   await test('a new account sees its level before the first game (the empty profile keeps the progress card)', () => {
     const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'app.js'), 'utf8');
-    assert.match(src, /if \(!s \|\| !s\.played\) return progressHTML\(s && s\.progress, interactive\) \+ emptyState\(/);
+    // the own profile puts its Goals panel in front of the progress card; the card itself is unchanged
+    assert.match(src, /if \(!s \|\| !s\.played\) return \(own && s \? goalsHTML\(s\) : ''\) \+ progressHTML\(s && s\.progress, interactive\) \+ emptyState\(/);
   });
   await test('bots and other people never count as me, and a match I was not in is ignored', () => {
     const p = computeProgress([row('1', 'tictactoe', 0, 'bot', { isBot: true, isWinner: true }), row('1', 'tictactoe', 1, 'x')], 'me');
