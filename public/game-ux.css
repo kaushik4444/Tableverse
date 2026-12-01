@@ -173,3 +173,6 @@ button:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--g
 
 /* Beta tag on a game card: an experimental game still being fixed (owner ticks Beta in the Games tab) */
 .beta-tag { display: inline-block; vertical-align: middle; margin-left: 4px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #5b3a00; background: #fbbf24; }
+/* the table's voice switch: green when voice is on at this table, red when it is off (same colours as the mic and speaker buttons) */
+.vc-table.on { border-color: #43c07a; background: rgba(67, 192, 122, .18); }
+.vc-table.muted { border-color: #ff8a7a; color: #ffb4a8; }
