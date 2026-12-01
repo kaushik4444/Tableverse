@@ -240,7 +240,8 @@ const clone = (g) => JSON.parse(JSON.stringify(g));
     await ctx.close();
   });
 
-  await test('touch swipe on a phone rolls (real touch events)', async () => {
+  // newCDPSession and touch dispatch are Chromium-only: the other engines skip this case rather than fail it
+  if ((process.env.TV_BROWSER || 'chromium') === 'chromium') await test('touch swipe on a phone rolls (real touch events)', async () => {
     const { page, ctx } = await open(build(fresh(2), 2), { width: 360, height: 640 });
     const cdp = await ctx.newCDPSession(page);
     const b = await laneBox(page);

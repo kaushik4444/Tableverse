@@ -87,7 +87,7 @@
 @keyframes srFloat { 0% { opacity: 0; transform: translate(-50%, 10px); } 12% { opacity: 1; transform: translate(-50%, 0); } 78% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -14px); } }
 .sr .sr-tip { margin: 0; font-size: 12px; opacity: .85; }
 .sr .sr-drawn-ov { z-index: 30; cursor: pointer; background: rgba(0, 0, 0, .45); }
-.sr .sr-drawn-sq { width: min(230px, 72vw); aspect-ratio: 1 / 1; box-sizing: border-box; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 14px; border-radius: 18px; background: rgba(7, 21, 16, .96); border: 1px solid var(--gold, #f2c14e); color: var(--ink, #f0fdf4); text-align: center; }
+.sr .sr-drawn-sq { width: min(230px, 72vw); aspect-ratio: 1 / 1; box-sizing: border-box; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 14px; border-radius: 18px; background: var(--menu-bg, rgba(7, 21, 16, .96)); color: var(--ink); border: 1px solid var(--gold, #f2c14e); color: var(--ink, #f0fdf4); text-align: center; }
 .sr .sr-drawn-sq .label { font-weight: 700; font-size: 14px; }
 .sr .sr-drawn-sq .sr-card { width: 92px; }
 .sr .sr-drawn-sq small { font-size: 11px; opacity: .75; }

@@ -1158,7 +1158,7 @@ function start(opts = {}) {
     pMembersTimer = setTimeout(() => { pMembersTimer = null; for (const id of pchat.ids()) { const q = pMember(id); if (q) send(q.ws, pMembersFor(q)); } }, 400);
     if (pMembersTimer.unref) pMembersTimer.unref();
   };
-  const PUBLIC_LIST_ON = new Set(['create', 'join', 'sit', 'leave', 'start', 'rematch', 'block', 'unblock', 'setName']);
+  const PUBLIC_LIST_ON = new Set(['create', 'join', 'sit', 'leave', 'start', 'rematch', 'block', 'unblock', 'setName', 'spectateFriend']);
   const pLeave = (id) => { if (pchat.leave(id)) pMembersSoon(); };
   // A block in either direction keeps the pair out of each other's voice: the blocker does not hear the blocked person,
   // and the blocked person cannot reach the blocker through the table's voice chat. Nobody is told about the block.
@@ -1595,8 +1595,8 @@ function start(opts = {}) {
   }
 
   // Tables a player sits at or watches are remembered on their account (shown as "Recent tables" on any device).
-  const RECENT_ON = new Set(['create', 'join', 'sit']);
-  const PRESENCE_ON = new Set(['create', 'join', 'sit', 'leave', 'start', 'rematch']);
+  const RECENT_ON = new Set(['create', 'join', 'sit', 'spectateFriend']); // spectateFriend joins the friend's table: it is recent and presence like any join
+  const PRESENCE_ON = new Set(['create', 'join', 'sit', 'leave', 'start', 'rematch', 'spectateFriend']);
   function trackRecent(p) {
     const room = rooms.get(p.room);
     if (!room) return;
@@ -2265,11 +2265,14 @@ function start(opts = {}) {
       const name = typeof (msg && msg.username) === 'string' ? msg.username : '';
       const friend = name ? [...players.values()].find((q) => q.username === name && q.id !== p.id && q.room) : null;
       const room = friend ? rooms.get(friend.room) : null;
-      if (!room || !p.id) return sendError(p, 'That friend is not at a table now.');
+      // One generic refusal for every reason it can fail (no such friend, not at a table, not a friend, blocked), so the reply
+      // never shows whether someone who is not allowed to see them is at a table.
+      const refuse = () => sendError(p, 'That table cannot be opened from here.');
+      if (!room || !p.id) return refuse();
       let allowed = false;
       try { allowed = await dbFriends.canSpectateFriend(p.id, friend.id); } catch (err) { console.error('[server] spectate check failed:', err.message); }
-      if (!allowed) return sendError(p, 'You can only watch a friend who is at a table.');
-      if (rooms.get(friend.room) !== room) return sendError(p, 'That table is no longer available.');
+      if (!allowed) return refuse();
+      if (rooms.get(friend.room) !== room) return refuse();
       return handlers.join(p, { code: room.code, spectate: true }, { quiet: true });
     },
 

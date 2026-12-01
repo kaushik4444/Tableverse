@@ -46,6 +46,14 @@ async function run(name, { level = 3, seen = null, url = '#profile' }, check) {
     assert.equal(stored, '3', 'the device remembers level 3 now');
   });
 
+  await run('the level-up dialog names the table look the new level opened, and links to Settings to change it', { level: 3, seen: '2', url: '#home' }, async (page) => {
+    await page.waitForSelector('#modal-overlay');
+    assert.match(await page.textContent('#modal-overlay'), /New table look unlocked: Midnight blue/);
+    await page.click('[data-modal-act="openSettingsFromLevel"]');
+    await page.waitForSelector('#modal-overlay button[data-modal-act="setSkin"][data-skin="midnight"]', { timeout: 5000 });
+    assert.doesNotMatch(await page.textContent('#modal-overlay'), /Congratulations on reaching level/);
+  });
+
   await run('a device that has never seen the account announces nothing', { level: 3, seen: null }, async (page) => {
     await page.waitForTimeout(500);
     assert.equal(await page.locator('#modal-overlay').count(), 0, 'no notice on a first visit');

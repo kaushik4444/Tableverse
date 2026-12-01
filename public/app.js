@@ -1711,7 +1711,10 @@
         // the current skill ratings of the people seated at this table, for this game (only for people at this table)
         if (S.room && S.room.code === m.code && S.room.gameId === m.gameId) {
           S.tableRatings = { code: m.code, gameId: m.gameId, enabled: m.enabled === true, ratings: m.ratings || {} };
-          if (S.card) drawCard();
+          // redraw only the card that is still on screen: a reply that arrives after it was closed (or after another dialog
+          // opened) must not reopen the card or replace that dialog
+          const open = document.querySelector('#modal-overlay .modal-body');
+          if (S.card && open && open.dataset.card === S.card.pid) drawCard();
         }
         break;
       case 'gameTotals':
@@ -2574,7 +2577,11 @@
     S.levelUp = null;
     const left = S.account ? Math.max(0, Number(S.account.need) - Number(S.account.into)) : null;
     if (CardTable.sound) CardTable.sound.play('fanfare'); // when the dialog shows, not while a table holds it back
-    openModal('Level up', `<p>Congratulations on reaching level ${Number(n.to)}!</p>${left !== null ? `<p class="hint">Next level in ${left} min of play.</p>` : ''}<div class="row" style="margin-top:12px"><button class="btn" type="button" data-modal-close="1">OK</button></div>`);
+    // what this level opened: the table looks whose level falls between the old and the new level (table-skins.js)
+    const skins = typeof window !== 'undefined' ? window.TvSkins : null; // absent where the page script runs without a browser (tests)
+    const opened = skins ? skins.SKINS.filter((k) => k.level > n.from && k.level <= n.to) : [];
+    const unlocks = opened.length ? `<p>New table look${opened.length > 1 ? 's' : ''} unlocked: <b>${opened.map((k) => esc(k.name)).join(', ')}</b>. Choose ${opened.length > 1 ? 'one' : 'it'} in Settings.</p>` : '';
+    openModal('Level up', `<p>Congratulations on reaching level ${Number(n.to)}!</p>${unlocks}${left !== null ? `<p class="hint">Next level in ${left} min of play.</p>` : ''}<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">${opened.length ? '<button class="btn ghost" type="button" data-modal-act="openSettingsFromLevel">Open Settings</button>' : ''}<button class="btn" type="button" data-modal-close="1">OK</button></div>`);
   }
   /** Refreshes the overall level. Silent on failure: the badge just stays as it was. Redraws when progress or its notice changes. */
   let levelRequest = 0; // shared ordering for both profile loaders
@@ -3007,6 +3014,7 @@
   const modalActions = {
     versionHistory: () => openVersionHistoryDialog(),
     welcomeStart: () => closeModal(),
+    openSettingsFromLevel: () => { closeModal(); openSettingsDialog(); }, // level-up notice: the new look is changed in Settings
     cardAdd: () => { const p = S.card && S.card.last; if (p && p.username) cardAction('/api/me/friend-requests', { username: p.username }, 'Friend request sent.', 'Sending request…'); },
     cardCancel: () => { const r = relationTo(S.card && S.card.last); if (r.request) cardAction('/api/me/friend-requests/cancel', { requestId: r.request.id }, undefined, 'Cancelling…'); },
     cardAccept: () => { const r = relationTo(S.card && S.card.last); if (r.request) cardAction('/api/me/friend-requests/accept', { requestId: r.request.id }, 'Friend request accepted.', 'Accepting…'); },
@@ -3328,8 +3336,10 @@
 
   /** After sign-in the session answer is not in the login reply, so ask for it once and show the release popup if it is due. */
   async function refreshReleaseAfterSignIn() {
+    const gen = sessionGen; // an answer for an account that has since signed out or changed is dropped
     try {
       const out = await getJson('/api/auth/session', { quiet: true });
+      if (gen !== sessionGen) return;
       if (out && out.ok && out.authenticated) { S.releaseSeen = out.releaseSeen; showReleaseIfDue(); }
     } catch { /* the popup is optional: a failed check only means it is not shown now */ }
   }
