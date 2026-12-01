@@ -49,6 +49,10 @@ A successful CI run alone is not enough: the workflow checks the review and the 
 The release run reads the `copilot-pull-request-reviewer` check run on the PR head commit. The run never requests a review and never waits for one. A review that is missing, still running, failed, or belongs to an older
 commit blocks the release, and the next scheduled run reads it again. The check alone is not enough: the gate also needs Copilot's review
 submitted for that same head (`commit_id` matches), so a check that finished a few seconds before its review is still waiting.
+The review must also be submitted after the selected check run started, so a review left on an earlier run of the same head does not
+satisfy a later run. The review list is read to its end (100 per page), so an old long-lived PR never hides a current review.
+`REVIEW_NEEDS_SUBMISSION` is derived from `REVIEW_REVIEWER`: it is true for Copilot and false for CodeRabbit, whose completed check alone is the gate, because CodeRabbit can
+finish a clean re-review without submitting a review on every head.
 Copilot posts these reviews only when automatic review is on. For the gate to see a review on every release PR and every later push,
 enable **Automatically request Copilot code review** with **Review new pushes** (repository settings, Copilot → Code review; see
 GitHub's automatic code review guide). A release PR that already exists without a review needs one requested by hand.
@@ -221,8 +225,8 @@ one serving: `/healthz` has no version field. Adding the build commit to `/healt
 
 ## Testing
 
-`npm test` runs `tests/daily-release.test.js` (39 cases): no changes, eligible, failed CI, missing or running Copilot review (blocked, never requested, stale-head reviews ignored), unresolved
+`npm test` runs `tests/daily-release.test.js` (44 cases): no changes, eligible, failed CI, missing or running Copilot review (blocked, never requested, stale-head reviews ignored), unresolved
 conversations, conflict, freeze, duplicate PRs, missing rules, the Berlin release window across summer and winter time, health streaks, the
 full flow with the merge pinned to the verified head, a head or branch that moves before the merge (checked against the start-of-run snapshot), the head-filtered PR lookup, the merge
 method (merge by default, squash only when set, case and spacing ignored, unknown values refused), every runbook section the script names exists, a duplicate run after a release, the second scheduled run on the same Berlin day, a fork PR named `development` (ignored), an endless closed-PR list (the run stops rather than releasing), a missing `PRODUCTION_URL`
-(blocked before the merge), a content mismatch after the merge (no tag), and check runs beyond the first page.
+(blocked before the merge), a content mismatch after the merge (no tag), and check runs beyond the first page, a Copilot review submitted before the selected check started (ignored), reviews beyond the first page (read to the end), and CodeRabbit's check-only gate.

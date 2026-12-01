@@ -18,6 +18,7 @@
   const $toasts = document.getElementById('toasts');
 
   let sessionGen = 0; // bumped when the signed-in account changes, so an answer for the previous account is dropped
+  let settingsRedraw = null; // redraws the open Settings dialog (set by openSettingsDialog)
   // how long a seat change may hold the seat controls while waiting for the server's state (a fallback; an error or the new order ends it sooner)
   const SEAT_CHANGE_FALLBACK_MS = 10000;
   const S = {
@@ -3307,7 +3308,10 @@
         else { const close = o.querySelector('[data-modal-close]'); if (close) close.focus(); } // e.g. Clear disables itself once the list is empty
       };
       modalActions.setTheme = (el) => { chooseTheme(el.dataset.theme); redraw(el); };
+      settingsRedraw = redraw;
       modalActions.setSkin = (el) => {
+        // a look is saved only in dark mode; a stale button (the theme changed while Settings was open) is refused here too
+        if (document.documentElement.getAttribute('data-theme') === 'light') { toast('Table looks are for dark mode. Choose Dark under Appearance first.'); redraw(el); return; }
         try { store.set('tv_skin', el.dataset.skin); } catch { /* storage unavailable: the look applies for this visit only */ }
         applyTableLook();
         redraw(el);
@@ -3438,6 +3442,8 @@
     const light = m === 'light' || (m === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
     if (light) document.documentElement.setAttribute('data-theme', 'light'); else document.documentElement.removeAttribute('data-theme');
     applyTableLook(); // the look applies to the dark appearance only, so it follows the switch
+    // an open Settings dialog shows the look buttons for the current appearance, so it is redrawn when the appearance changes
+    if (settingsRedraw && document.querySelector('#modal-overlay [aria-label="Settings"]')) settingsRedraw(document.activeElement);
   }
   // System mode follows the device appearance while the page stays open
   if (window.matchMedia) matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (themeMode() === 'system') applyTheme(); });

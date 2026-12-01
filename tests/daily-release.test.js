@@ -1,7 +1,7 @@
 'use strict';
 // The daily release decision (scripts/release/promote.js): every gate, the Berlin time slot, the health check and one full flow.
 const assert = require('node:assert/strict');
-const { decide, berlinHour, checkHealth, main, REQUIRED_CHECKS, REVIEW_CHECK } = require('../scripts/release/promote');
+const { decide, berlinHour, checkHealth, main, prState, REQUIRED_CHECKS, REVIEW_CHECK } = require('../scripts/release/promote');
 let passed = 0;
 const test = async (name, fn) => {
   try { await fn(); passed += 1; console.log('  ok  ' + name); } catch (e) { console.error('  FAIL  ' + name + '\n' + (e && e.stack)); process.exitCode = 1; }
@@ -530,6 +530,53 @@ const base = (over = {}) => ({
     assert.equal(r.outcome, 'block');
     assert.equal(r.code, 1);
     assert.ok(logged.some((l) => l.startsWith('::error::Release blocked: ') && /PRODUCTION_URL/.test(l)), 'the error names the blocker');
+  });
+
+  // The review gate reads the GitHub state through prState(). A small fake client answers the three calls it makes.
+  const fakePrClient = ({ reviews, reviewRun, reviewPages }) => {
+    const prNumber = 130;
+    const check = { id: 5, name: REVIEW_CHECK, status: 'completed', conclusion: 'success', head_sha: 'abc1234', started_at: reviewRun, completed_at: reviewRun };
+    return {
+      call: async (method, url) => {
+        if (url === `/pulls/${prNumber}`) return { data: { base: { ref: 'main' }, head: { ref: 'development', sha: 'abc1234' }, mergeable: true } };
+        if (url.includes('/check-runs?per_page=100')) {
+          const data = [...REQUIRED_CHECKS.map((name, i) => ({ id: 10 + i, name, status: 'completed', conclusion: 'success' })), check];
+          return { data: { total_count: data.length, check_runs: data } };
+        }
+        const m = url.match(/\/reviews\?per_page=100&page=(\d+)/);
+        if (m) return { data: reviewPages ? reviewPages[Number(m[1]) - 1] || [] : (Number(m[1]) === 1 ? reviews : []) };
+        throw new Error('unexpected ' + url);
+      },
+      graphql: async () => ({ repository: { pullRequest: { reviewThreads: { nodes: [], pageInfo: { hasNextPage: false } } } } }),
+    };
+  };
+  const copilotReview = (over = {}) => ({ user: { login: 'copilot-pull-request-reviewer[bot]' }, state: 'COMMENTED', commit_id: 'abc1234', submitted_at: '2026-12-01T10:05:00Z', ...over });
+
+  await test('a Copilot review submitted before the selected check started does not satisfy the gate for this run', async () => {
+    const client = fakePrClient({ reviews: [copilotReview({ submitted_at: '2026-11-30T09:00:00Z' })], reviewRun: '2026-12-01T10:00:00Z' });
+    const pr = await prState(client, 'kaushik4444', 'Tableverse', 130);
+    assert.equal(pr.reviewSubmitted, false);
+    assert.equal(decide(base({ openPrs: [{ number: 130 }], pr })).action, 'block');
+  });
+
+  await test('a Copilot review submitted after the selected check started satisfies the gate', async () => {
+    const client = fakePrClient({ reviews: [copilotReview()], reviewRun: '2026-12-01T10:00:00Z' });
+    const pr = await prState(client, 'kaushik4444', 'Tableverse', 130);
+    assert.equal(pr.reviewSubmitted, true);
+    assert.equal(decide(base({ openPrs: [{ number: 130 }], pr })).action, 'merge');
+  });
+
+  await test('the review list is read to the end: a matching review on page two still counts', async () => {
+    const filler = Array.from({ length: 100 }, () => copilotReview({ commit_id: 'older999' }));
+    const client = fakePrClient({ reviewPages: [filler, [copilotReview()]], reviewRun: '2026-12-01T10:00:00Z' });
+    const pr = await prState(client, 'kaushik4444', 'Tableverse', 130);
+    assert.equal(pr.reviewSubmitted, true);
+  });
+
+  await test('CodeRabbit may finish a clean re-review without a submission on each head: its check result is the gate', async () => {
+    const pr = goodPr({ reviewSubmitted: false, reviewNeedsSubmission: false });
+    assert.equal(decide(base({ openPrs: [{ number: 130 }], pr })).action, 'merge');
+    assert.equal(decide(base({ openPrs: [{ number: 130 }], pr: goodPr({ reviewSubmitted: false }) })).action, 'block', 'Copilot still needs its submission');
   });
 
   console.log(`${passed} daily release tests passed`);

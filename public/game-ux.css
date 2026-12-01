@@ -130,8 +130,8 @@ button:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--g
 
 /* Table voice chat: microphone and speaker buttons, a little mic next to people in voice, a ring round whoever is talking. */
 .vc-btn { position: relative; }
-.vc-btn.on { border-color: #43c07a; background: rgba(67, 192, 122, .18); }
-.vc-btn.muted { opacity: .8; }
+.btn.ghost.vc-btn.on, .btn.ghost.vc-btn.on:hover { border-color: #43c07a; background: rgba(67, 192, 122, .18); }
+.btn.ghost.vc-btn.muted { opacity: .8; }
 .vc-btn.muted::after { content: ''; position: absolute; left: 22%; right: 22%; top: 50%; height: 2px; background: #ff8a7a; border-radius: 2px; transform: rotate(-35deg); box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
 .wz-top .row, .ludo-tools { gap: 4px; }
 @media (max-width: 400px) { .wz-top .row .btn.small, .ludo-tools .btn.small { min-width: 38px; padding-inline: 5px; } .wz-top .wz-round .label { display: none; } }
@@ -174,5 +174,9 @@ button:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--g
 /* Beta tag on a game card: an experimental game still being fixed (owner ticks Beta in the Games tab) */
 .beta-tag { display: inline-block; vertical-align: middle; margin-left: 4px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #5b3a00; background: #fbbf24; }
 /* the table's voice switch: green when voice is on at this table, red when it is off (same colours as the mic and speaker buttons) */
-.vc-table.on { border-color: #43c07a; background: rgba(67, 192, 122, .18); }
-.vc-table.muted { border-color: #ff8a7a; color: #ffb4a8; }
+/* The theme files restyle .btn.ghost at the same specificity, so these states are written one level deeper (and cover hover)
+   to show the red/green state in both appearances. */
+.btn.ghost.vc-table.on, .btn.ghost.vc-table.on:hover { border-color: #43c07a; background: rgba(67, 192, 122, .18); color: var(--ink); }
+.btn.ghost.vc-table.muted, .btn.ghost.vc-table.muted:hover { border-color: #ff8a7a; background: rgba(255, 138, 122, .12); color: #ffb4a8; }
+:root[data-theme="light"] .btn.ghost.vc-table.muted { color: #b3261e; }
+:root[data-theme="light"] .btn.ghost.vc-table.on { color: #1b6b3a; }

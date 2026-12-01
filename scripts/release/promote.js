@@ -25,6 +25,9 @@ const REVIEW_CHECK = 'copilot-pull-request-reviewer';
 // The reviewer whose submitted review must exist on the head. Set with REVIEW_CHECK when switching (CodeRabbit: 'coderabbitai[bot]').
 const REVIEW_REVIEWER = 'copilot-pull-request-reviewer[bot]';
 const REVIEW_LABEL = 'Copilot';
+// Copilot posts a submitted review for every head, so the gate requires that submission. CodeRabbit can finish a clean
+// re-review without submitting one on each head, so its check result alone is the gate when it is the reviewer.
+const REVIEW_NEEDS_SUBMISSION = REVIEW_REVIEWER === 'copilot-pull-request-reviewer[bot]';
 const RELEASE_HOUR = 2; // 02:00 Europe/Berlin
 // GitHub can start a scheduled run hours late (the first runs here started at 06:19 and 08:28 Berlin time). A scheduled run
 // that starts by 08:59 still releases; the one-release-per-Berlin-day check stops the second cron from releasing again.
@@ -97,7 +100,7 @@ function decide(state) {
   }
   // The review check must have run on this exact head and concluded successfully. A review of an older head never counts.
   const reviewRunning = pr.reviewConclusion === 'in_progress';
-  const reviewDone = pr.reviewConclusion === 'success' && pr.reviewSubmitted === true;
+  const reviewDone = pr.reviewConclusion === 'success' && (pr.reviewSubmitted === true || pr.reviewNeedsSubmission === false);
   if (!reviewDone) {
     blockers.push(reviewRunning
       ? `${REVIEW_LABEL} review is still running on this PR head.`
@@ -185,6 +188,16 @@ function latestRuns(runs) {
   return [...newest.values()];
 }
 
+/** Every review on the PR, across all pages. A short page is the last one; a PR with many reviews is never cut off at 100. */
+async function allReviews(client, number) {
+  const all = [];
+  for (let page = 1; ; page += 1) {
+    const got = (await client.call('GET', `/pulls/${number}/reviews?per_page=100&page=${page}`)).data;
+    all.push(...got);
+    if (got.length < 100) return all;
+  }
+}
+
 async function prState(client, owner, name, number) {
   const pr = (await client.call('GET', `/pulls/${number}`)).data;
   const all = [];
@@ -198,9 +211,12 @@ async function prState(client, owner, name, number) {
   // Only the review check on this head counts; a check on an older head is never read as this head's review.
   const review = runs.find((r) => r.name === REVIEW_CHECK && r.head_sha === pr.head.sha);
   // The check passing is not enough: Copilot posts its review a few seconds after its check run completes. The gate also needs
-  // that submitted review, on this exact head, before it reads the conversations.
-  const reviews = (await client.call('GET', `/pulls/${number}/reviews?per_page=100`)).data;
-  const reviewSubmitted = reviews.some((r) => r.user && r.user.login === REVIEW_REVIEWER && r.commit_id === pr.head.sha && r.state !== 'PENDING');
+  // that submitted review, on this exact head, before it reads the conversations. A review on this head submitted before the
+  // selected check run started belongs to an earlier run of the same head, so it cannot satisfy the gate for this one.
+  const reviews = await allReviews(client, number);
+  const since = review && review.started_at ? Date.parse(review.started_at) : null;
+  const reviewSubmitted = reviews.some((r) => r.user && r.user.login === REVIEW_REVIEWER && r.commit_id === pr.head.sha && r.state !== 'PENDING'
+    && (since === null || (r.submitted_at && Date.parse(r.submitted_at) >= since)));
   const threadsData = (await client.graphql(
     'query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){reviewThreads(first:100){nodes{isResolved} pageInfo{hasNextPage}}}}}',
     { owner, name, number }
@@ -208,6 +224,7 @@ async function prState(client, owner, name, number) {
   return {
     number, base: pr.base.ref, head: pr.head.ref, head_sha: pr.head.sha, mergeable: pr.mergeable,
     checks, reviewConclusion: review ? (review.status === 'completed' ? review.conclusion : 'in_progress') : undefined, reviewSubmitted,
+    reviewNeedsSubmission: REVIEW_NEEDS_SUBMISSION,
     threads: { unresolved: threadsData.nodes.filter((n) => !n.isResolved).length, hasNextPage: threadsData.pageInfo.hasNextPage },
   };
 }
@@ -354,4 +371,4 @@ if (require.main === module) {
   main().then((r) => { process.exitCode = r.code; }, (err) => { console.error(`::error::${err.message}`); process.exitCode = 1; });
 }
 
-module.exports = { decide, berlinHour, checkHealth, makeClient, main, latestRuns, mergeMethodOf, REQUIRED_CHECKS, REVIEW_CHECK, RELEASE_HOUR, RELEASE_LAST_HOUR };
+module.exports = { decide, berlinHour, checkHealth, makeClient, main, latestRuns, mergeMethodOf, prState, REQUIRED_CHECKS, REVIEW_CHECK, RELEASE_HOUR, RELEASE_LAST_HOUR };
