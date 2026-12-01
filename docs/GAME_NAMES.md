@@ -81,6 +81,12 @@ Tetris, Bullhead Run (the removed working title for what is now Take 5), Beer Po
 - The board is drawn in code (SVG). Tile names (Timber, Clay, Wool, Grain, Stone) and the rules text are Tableverse's own. Trading with a bank at harbour rates and building roads, settlements and cities are game mechanics, which copyright and trademark do not protect. Patents on any unusual mechanic would still need a check before launch.
 - Not verified: a trademark search for the name in the target markets, before any public release.
 
+## Bowling (access set by the admin game switch)
+
+- "Bowling" is the generic name of the sport and is not a brand. The game uses no league, brand or alley names and no commercial artwork: the lane, pins, ball, icon, how-to pictures and share image are drawn by Tableverse (`games/bowling/`, `public/games/bowling.*`, `public/share/bowling.jpg`).
+- Ten-pin scoring (strikes, spares, ten frames) is a public rule set; the code and text are Tableverse's own.
+- Not verified: a trademark search for the name in the target markets, before any public release (owner).
+
 ## Falling Blocks
 
 - The owner named the game Falling Blocks (2026-11-27). A final name check is still needed before any release, as for every name in this table.

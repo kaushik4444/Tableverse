@@ -32,6 +32,12 @@ async function markWelcomed(playerId) {
   await db.query('UPDATE players SET welcomed_at = NOW() WHERE id = $1 AND welcomed_at IS NULL', [playerId]);
 }
 
+/** The release date the player has seen in the release popup. Only a date (YYYY-MM-DD) is stored. */
+async function markReleaseSeen(playerId, version) {
+  need();
+  await db.query('UPDATE players SET release_seen = $2 WHERE id = $1 AND release_seen IS DISTINCT FROM $2', [playerId, version]);
+}
+
 async function getOwnProfile(playerId) {
   need();
   const r = await db.query(
@@ -239,4 +245,4 @@ async function updatePresence(playerId) {
   await db.query('UPDATE players SET last_seen_at = NOW() WHERE id = $1', [playerId]);
 }
 
-module.exports = { DELETED_NAME, RECENT_LIMIT, HISTORY_PAGE_SIZE, cleanDisplayName, setLeaderboardOptIn, deleteAccountWithGoogle, removePlayerTx, getOwnProfile, updateDisplayName, updateCountry, updateAvatar, getHistory, getPublicProfile, idForUsername, rememberTable, listRecentTables, forgetRecentTables, clearRecentTables, deleteAccount, updatePresence, markWelcomed };
+module.exports = { DELETED_NAME, RECENT_LIMIT, HISTORY_PAGE_SIZE, cleanDisplayName, setLeaderboardOptIn, deleteAccountWithGoogle, removePlayerTx, getOwnProfile, updateDisplayName, updateCountry, updateAvatar, getHistory, getPublicProfile, idForUsername, rememberTable, listRecentTables, forgetRecentTables, clearRecentTables, deleteAccount, updatePresence, markWelcomed, markReleaseSeen };

@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased (on `development`, not yet on `main`)
+- Public chat: one community chat from the top bar on any screen. Guests can read; posting needs an account (`public_chat_post` switch). The last 100 messages persist across restarts (migration 044, `public_chat_messages`); the server waits for the load before it listens. Account deletion scrubs the name from memory and the stored copy (three tries, logged on failure).
+- Share to Public chat: the host of a public table can post a table card (Join or Watch). Private tables cannot be shared. A share is limited to one per table every five minutes.
+- Community links: a pinned card on the home page and at the top of Public chat with WhatsApp Community (migration 043, `site_settings`) and an Instagram profile link (`instagram_url`). The owner and admins set both in the admin console; links are checked against an allowlist. A failed link read does not block games.
+- Home page: game search box and player-count filters.
+- Rejoin window: now a total of time away (default 2 minutes), counted only while the player is away and resumed from what is left, instead of a fixed window from the first departure.
+- Daily goal (three finished games in 24 hours) and table looks (classic, midnight blue, ember red, gold rush), unlocked at levels 1, 3, 5 and 8.
+- Shared game links show the game in link previews.
+- Docs: README, runbook (migrations 043 and 044), guest play, moderation, support, deletion, cleanup and private-table docs updated to match.
 - Table chat: react to a message with one of six emoji (👍 😂 😮 🔥 👏 😢). Tap an emoji under a message to add it, tap it again to take it back. The count is shown to everybody at the table; nobody's name is shown with it. Reactions from people you have blocked are hidden from you. The Reply, React and Report buttons under a message have more room.
 - Bingo: the called number is a ball that rolls in from the left, rests in the middle and rolls out to the right; the "still to call" counter is removed; your card no longer highlights called numbers (marking is the player's job; the server still refuses uncalled numbers). Rules text and README follow; the how-to pictures are deferred and do not yet show the new ball.
 - Falling Blocks: with no time limit, a block now falls row by row to where it lands (Drop sends it to the bottom), in every well.

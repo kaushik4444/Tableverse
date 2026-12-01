@@ -14,13 +14,16 @@
   --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   --ease: cubic-bezier(.2, .8, .2, 1);
 }
+/* The table look (table-skins.js) sets --skin-felt-1/2 for the dark appearance. These are the classic defaults. */
+:root { --skin-felt-1: #153228; --skin-felt-2: #071510; }
 html { background: var(--felt-2); }
+:root:not([data-theme="light"]) { background: var(--skin-felt-2); }
 body {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .8 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E"),
     radial-gradient(900px 520px at 12% -8%, rgba(214, 160, 70, .13), transparent 62%),
-    radial-gradient(1100px 700px at 50% 0%, rgba(34, 110, 70, .30), transparent 65%),
-    linear-gradient(180deg, #0f2a1c, var(--felt-2) 80%);
+    radial-gradient(1100px 700px at 50% 0%, color-mix(in srgb, var(--skin-felt-1) 70%, transparent), transparent 65%),
+    linear-gradient(180deg, var(--skin-felt-1), var(--skin-felt-2) 80%);
   background-attachment: fixed;
   min-height: 100vh;
   min-height: 100vh;
@@ -45,7 +48,7 @@ input[type=text], input[type=email], input[type=password], input[type=search] { 
 input[type=text]:focus, input[type=email]:focus, input[type=password]:focus, input[type=search]:focus { box-shadow: 0 0 0 3px rgba(230, 171, 74, .22); }
 
 /* ---------- top bar */
-.topbar { background: rgba(8, 21, 14, .78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255, 240, 205, .07); }
+.topbar { background: color-mix(in srgb, var(--skin-felt-2, #08150e) 80%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255, 240, 205, .07); }
 .tb-brand { font-family: var(--serif); font-size: 21px; letter-spacing: -.01em; }
 .tb-bell, .tb-avatar-btn { background: rgba(255, 246, 222, .05); transition: background .18s, transform .18s var(--ease); }
 .tb-bell:hover, .tb-avatar-btn:hover { transform: translateY(-1px); }
@@ -120,6 +123,11 @@ input[type=text]:focus, input[type=email]:focus, input[type=password]:focus, inp
 .game-card .game-body p:not(.game-off):not(.game-extra) { flex: 1 1 auto; }
 .game-card .game-actions { margin-top: 8px; }
 .game-card .game-extra { margin-top: 0; }
+/* the scorecard link sits above the buttons, so the buttons line up at the foot of every card in a row */
+.game-card .game-extra { order: 1; }
+.game-card .game-actions { order: 2; }
+/* search and other text fields use the page font, not the browser's default */
+input, select, textarea { font-family: inherit; }
 /* the friends strip: the heading keeps its rule off (the label is the heading of a box, not of a section) and the line reads left to right */
 .friends-strip { background: rgba(255, 246, 222, .04); border-color: var(--panel-line); border-radius: 16px; }
 .fs-title .section::after { display: none; }
@@ -130,7 +138,7 @@ input[type=text]:focus, input[type=email]:focus, input[type=password]:focus, inp
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 .9 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E"),
     radial-gradient(ellipse at 50% 28%, rgba(255, 240, 200, .10), transparent 58%),
-    radial-gradient(ellipse at 50% 55%, #1b5640 0%, #123a2b 58%, #0a2119 100%);
+    radial-gradient(ellipse at 50% 55%, var(--skin-felt-1, #153228) 0%, var(--skin-felt-1, #153228) 45%, var(--skin-felt-2, #071510) 100%);
   box-shadow:
     0 0 0 clamp(7px, 1.4vw, 12px) #6a4426,
     0 0 0 calc(clamp(7px, 1.4vw, 12px) + 2px) #2d1b0d,
@@ -139,7 +147,7 @@ input[type=text]:focus, input[type=email]:focus, input[type=password]:focus, inp
     0 30px 50px -10px rgba(0, 0, 0, .7);
 }
 .pt-felt::after { border-color: rgba(255, 240, 205, .1); }
-.plate { background: rgba(26, 16, 8, .82); border: 1px solid rgba(230, 171, 74, .28); color: var(--ink); box-shadow: 0 6px 12px -6px rgba(0, 0, 0, .7); }
+.plate { background: color-mix(in srgb, var(--skin-felt-2, #1a1008) 82%, transparent); border: 1px solid rgba(230, 171, 74, .28); color: var(--ink); box-shadow: 0 6px 12px -6px rgba(0, 0, 0, .7); }
 .pseat.turn .plate { background: rgba(230, 171, 74, .16); border-color: rgba(230, 171, 74, .7); }
 .wz-status { background: rgba(255, 246, 222, .05); border: 1px solid var(--panel-line); }
 .wz-status.mine { background: rgba(230, 171, 74, .18); border-color: rgba(230, 171, 74, .5); }
@@ -307,3 +315,10 @@ input[type=text]:focus, input[type=email]:focus, input[type=password]:focus, inp
 @media (prefers-reduced-motion: reduce) {
   .home-hero h1, .empty-ico, .stat-grid > .stat-tile, .stat-bar i, .levelup-note, .bell-count, .tb-bell:has(.bell-count) { animation: none !important; }
 }
+
+/* Goals and streak on your own profile */
+.goals-panel { margin: 12px 0 4px; }
+.goal-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line, rgba(127,127,127,.2)); }
+.goal-row > div { display: grid; gap: 2px; min-width: 0; }
+.goal-row small { color: var(--muted, #888); font-size: .85em; }
+.goal-row > span { font-weight: 600; text-align: right; white-space: nowrap; }

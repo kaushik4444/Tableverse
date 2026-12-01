@@ -48,7 +48,7 @@ Watch `rssMB` (Render free has 512 MB), `pending`/`failed` (a database problem) 
 4. `/readyz` shows `pending` or `failed` matches → a database problem that has not cleared; see "Database failure".
 
 ## What happens to players on a restart
-Tables, games in progress, chat and presence live in memory and are **lost** on every restart or deploy. Players get a notice and a normal reconnect; they must create a new table. Unfinished games are not recorded. Finished matches are written to PostgreSQL (retried, idempotent) and the server waits up to 15 s for pending writes on SIGTERM. Deploy when few tables are active.
+Tables, games in progress, table chat and presence live in memory and are **lost** on every restart or deploy. Players get a notice and a normal reconnect; they must create a new table. The **public chat** is the exception: its last 100 messages are stored in `public_chat_messages` (migration 044) and reloaded at start, so the server waits for that load before it starts listening. If the load fails, the public chat starts empty and the server keeps running. Unfinished games are not recorded. Finished matches are written to PostgreSQL (retried, idempotent) and the server waits up to 15 s for pending writes on SIGTERM. Deploy when few tables are active.
 
 ## Guest switches and owner redeploy (admin console)
 
@@ -208,6 +208,13 @@ Voice is off until both of these allow it. Nothing here changes production by it
 5. **Who may use voice**: only a signed-in, seated player who has joined voice may receive TURN logins. Guests (including a guest who owns the table), spectators and bots are refused on the server for joining voice, for the owner's switch and for relayed signals, and they never receive TURN logins. Hiding the buttons is not the control; the server checks each action.
 6. **Migration 042** (`db/migrations/042_site_switches.sql`): creates the `site_switches` table, one row per switch (`enabled` defaults to false). The default for new tables reuses this table as a second row (`voice_default`), so no further migration is needed. The migration is additive, runs in the normal `db/migrate.js` transaction under its advisory lock, has no foreign key and needs no backfill. Old code never reads the table, and a missing row reads as OFF. Backup: restoring a database from before the migration also loses everything written after that backup (accounts, match results and more), not only the switch rows, which then read OFF. Follow the recovery procedure in this runbook before any restore.
 7. **Production steps, in order (owner only)**: deploy the merged `main` (the migration runs with it); confirm in the admin console that Audio / Voice enabled and New tables start with voice on are both OFF; then, only when you choose, switch Audio / Voice on and test at one table with two signed-in accounts.
+
+## Migrations 043 and 044 (community links and public chat)
+- **043** (`db/migrations/043_site_settings.sql`): creates `site_settings`, a key and value table. It holds the WhatsApp Community link (`whatsapp_community_url`). The link is checked against an allowlist of `chat.whatsapp.com` and `wa.me` addresses in `lib/communityLinks.js`. Changes are written to the audit trail. Clean-up keeps this table (`db/cleanup.js`).
+- **044** (`db/migrations/044_public_chat.sql`): creates `public_chat_messages` (one row per public chat message, with a unique `mid`). It is additive. Rollback is the code revert only: keep the table, because the older code never reads it. Do not drop it in production, since that deletes the stored public chat.
+- Both migrations are additive, so the previous code keeps working on the new schema. Check that `schema_migrations` lists both after the deploy.
+- The Instagram link is stored in `site_settings` under `instagram_url` (no migration of its own; set from the admin console).
+- Account deletion scrubs the deleted player's name from stored public chat. If the scrub fails three times, the error is logged and the stored copy may keep the old name; the in-memory copy is always scrubbed.
 
 ### Admin reference: Games & Features (site features)
 - Who: the owner and admins. Other players get HTTP 403 on `GET` and `POST /api/admin/site-switches`, and the request is refused before any change is stored.

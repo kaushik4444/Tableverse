@@ -71,7 +71,7 @@ trial cookie, so clearing cookies starts a new count: the limit is a deterrent, 
 - The player row: display name, avatar, a creation time, and the last-seen time. No e-mail, no password, no username.
 - The session: a hash of the session token (never the token), its expiry and whether it was revoked.
 - Match records the guest plays: one row per seat with the name shown at the table, the seat, the score and whether the seat won (the same rows as for registered players).
-- Chat messages are not stored (as for everybody). Table chat is in memory while the table is open.
+- Table chat messages are not stored (as for everybody). Table chat is in memory while the table is open. The public chat is the exception: its last 100 messages are stored (see the public chat row above).
 
 ## How long it is kept
 

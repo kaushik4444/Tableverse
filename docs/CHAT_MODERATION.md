@@ -8,7 +8,7 @@ the server. It does not replace human review, and it does not take automatic act
 | Action | Where | Effect |
 | --- | --- | --- |
 | **Block** an account | Block action on another player's chat message | Their table chat and table voice are hidden between you. You cannot invite each other, and their profile shows as blocked. You can still share a table, including one hosted by someone else. |
-| **Report** a message | Report button, then a reason | Records the report in the database. There is no review queue yet. Nothing is hidden or sanctioned automatically. |
+| **Report** a message | Report button, then a reason | Records the report, which staff see in the admin console's Reports tab. Nothing is hidden or sanctioned automatically. |
 | **Report** a player | Report player, on their table card (signed-in accounts only), then a reason | Records a player report (`player_reports`, migration 023). It is about conduct, not one message, and counts toward the same daily cap. One report per reporter and player; a repeat is ignored. Nothing is hidden automatically. |
 | **Unblock** | WebSocket action `unblock` (no button yet) | Restores their chat. |
 | **Mute** (local) | Existing mute in the chat list | Hides that player's messages in this browser only. Not enforced on the server. |
@@ -68,7 +68,7 @@ both foreign keys so either account-deletion behavior is explicit.
 
 ## Reviewing reports
 
-There is no review screen. Reports are read directly from the database, by an operator with access to the database.
+Staff see reports in the admin console's Reports tab (read-only). Resolving a report is still a manual step; a database query is an optional operator method.
 Example query (review the most recent reports, nothing else):
 
 ```sql
@@ -80,10 +80,17 @@ LIMIT 50;
 
 A decision to remove a player's access is a manual action taken outside this feature.
 
+## Public chat
+
+- One community chat, separate from every table's chat. Guests can read it. Posting needs a signed-in account and can be locked by the owner with the `public_chat_post` switch (`docs/GUEST_PLAY.md`).
+- The last 100 messages are kept in the database (`public_chat_messages`, migration 044) and reloaded at start. Messages are trimmed as new ones arrive.
+- Signed-in players can report a public message. A guest cannot; the server says so.
+- When an account is deleted, its name is replaced with `Deleted player` in the stored copy as well as in memory (see `docs/ACCOUNT_DELETION_AND_RETENTION.md`).
+
 ## Known gaps
 
 - **There is no unblock screen yet.** The unblock action exists and is tested; a settings screen is a follow-up.
-- **There is no review queue or admin tool.** Reports are stored for manual review only.
+- **Reports are read, not worked through.** The admin console's Reports tab lists chat and player reports (read-only). Resolving a report is still a manual step.
 - **Reports are retained when the reported account is deleted**, but reports made by a deleted reporter are removed. No independent retention period is enforced yet.
 - **The block list is cached in memory per server.** The server runs as a single instance, so this matches the rest of the
   table state. A future multi-instance setup would need the cache moved or invalidated.

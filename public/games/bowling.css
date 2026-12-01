@@ -1,0 +1,42 @@
+/* Bowling (public/games/bowling.js). The lane is an SVG, so it scales with the table. */
+.bw-card { overflow: auto; max-height: 160px; margin-bottom: 8px; border: 1px solid var(--line, #e5e7eb); border-radius: 10px; -webkit-overflow-scrolling: touch; }
+.bw-table { border-collapse: collapse; width: 100%; min-width: 330px; font-size: 11px; table-layout: fixed; }
+.bw-table th, .bw-table td { padding: 2px 1px; text-align: center; border-bottom: 1px solid var(--line, #e5e7eb); }
+.bw-table thead th { font-weight: 600; position: sticky; top: 0; z-index: 1; background: var(--panel, #16241d); }
+.bw-table th:first-child, .bw-name { width: 54px; text-align: left; padding-left: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.bw-table .bw-total { width: 36px; font-size: 13px; }
+.bw-fr { border-left: 1px solid var(--line, #e5e7eb); height: 34px; vertical-align: top; }
+.bw-fr b { display: block; font-size: 12px; line-height: 1.2; }
+.bw-marks { display: flex; justify-content: flex-end; gap: 1px; min-height: 13px; padding-right: 1px; }
+.bw-marks i { font-style: normal; min-width: 9px; font-size: 10px; line-height: 13px; border: 1px solid var(--line, #cbd5e1); }
+.bw-table tr.turn { background: rgba(14, 116, 144, .14); }
+.bw-table tr.won { background: rgba(14, 116, 144, .22); }
+
+.bw-lane-wrap { display: flex; justify-content: center; flex: none; width: 100%; }
+.bw-svg { flex: none; height: clamp(170px, calc(100dvh - 470px), 380px); width: auto; max-width: 100%; aspect-ratio: 60 / 215; display: block; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.bw-gutter { fill: #3b3f46; }
+.bw-lane { fill: #d9a964; }
+.bw-boards line { stroke: #b98a45; stroke-width: .25; opacity: .6; }
+.bw-arrows path { fill: #8a5a2b; opacity: .65; }
+.bw-deck { fill: #c99a55; opacity: .55; }
+.bw-foul { stroke: #7c2d12; stroke-width: 1; }
+.bw-pin-body { fill: #fafafa; stroke: #6b7280; stroke-width: .35; }
+.bw-pin-neck { fill: #fafafa; stroke: #6b7280; stroke-width: .35; }
+.bw-pin-stripe { fill: #dc2626; }
+.bw-pin { transition: opacity .25s, transform .25s; transform-box: fill-box; transform-origin: center; }
+.bw-pin.down { opacity: .12; }
+.bw-ball { fill: #164e63; stroke: #0b2a36; stroke-width: .6; }
+.bw-ball.mine { cursor: ew-resize; stroke: #f2c14e; stroke-width: .9; }
+.bw-preview { fill: none; stroke: #0e7490; stroke-width: 1.1; stroke-dasharray: 3 2.2; stroke-linecap: round; opacity: .9; pointer-events: none; }
+.bw-preview.bad { stroke: #b91c1c; }
+.bowling-game.bw-cancelling .bw-preview { opacity: .25; }
+
+.bw-controls { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.bw-row { display: grid; grid-template-columns: 64px 1fr 96px; align-items: center; gap: 8px; font-size: 13px; }
+.bw-row input[type=range] { width: 100%; min-height: 28px; accent-color: #0e7490; }
+.bw-row output { font-size: 12px; opacity: .8; }
+.bw-note { min-height: 20px; margin: 0; }
+.bw-more summary { cursor: pointer; font-size: 13px; padding: 6px 0; }
+.bw-roll { align-self: stretch; min-height: 44px; }
+.bw-roll:disabled, .bw-row input:disabled { opacity: .45; }
+@media (prefers-reduced-motion: reduce) { .bw-pin { transition: none; } }
