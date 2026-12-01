@@ -59,19 +59,7 @@ create or check an active ruleset that targets `main` (Settings → Rules → Ru
 get no review, and the release script never requests one. A release PR that already exists without a review needs one requested by hand.
 This is separate from a merge-blocking review requirement: the automatic request makes Copilot review; it does not block a merge by itself.
 
-### Switching the review gate (CodeRabbit)
-
-When Copilot's monthly quota is used up, switch the gate to CodeRabbit:
-
-1. Install or re-enable the CodeRabbit GitHub App on the repository (owner step, see below).
-2. In `scripts/release/promote.js`, set `REVIEW_CHECK = 'CodeRabbit'`, `REVIEW_REVIEWER = 'coderabbitai[bot]'` and
-   `REVIEW_LABEL = 'CodeRabbit'`.
-3. Run `node tests/daily-release.test.js` and open a PR to `development`. Switch back the same way when Copilot is available again.
-4. The scheduled release runs the copy of `promote.js` on `main`, so the switch takes effect for scheduled releases only once it is on
-   `main`. Apply it as a hotfix to `main` and sync it into `development` (hotfix procedure above), or the scheduled run keeps asking
-   for Copilot while its quota is used up.
-
-A blocked release fails the run (red) with `Release blocked: …`, so a blocked release is never shown as a completed one.
+There is no fallback reviewer. When Copilot's monthly quota is used up, its review check does not complete, so scheduled releases wait until the quota resets. A blocked release fails the run (red) with `Release blocked: …`, so a blocked release is never shown as a completed one.
 
 ## Merge history
 
