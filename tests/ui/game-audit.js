@@ -105,7 +105,9 @@ function inPage() {
     }
   }
   // overlaps between controls and seats (a fanned hand overlaps by design, so cards are not compared with each other)
-  const cand = all.filter((el) => !el.closest('.hand') && el.matches('button, a.btn, input, select, .pt-seat, .wz-status, .wz-top, .bidbox, .gf-ask, .sl-panel, .sl-players li, .sl-feedback') && !el.parentElement.closest('button'));
+  // a closed <details> still lays out its contents (they are not painted or reachable), so they are not measured
+  const closedDetails = (el) => { const d = el.closest('details'); return !!d && !d.open && !el.closest('summary'); };
+  const cand = all.filter((el) => !el.closest('.hand') && !closedDetails(el) && el.matches('button, a.btn, input, select, .pt-seat, .wz-status, .wz-top, .bidbox, .gf-ask, .sl-panel, .sl-players li, .sl-feedback') && !el.parentElement.closest('button'));
   const inter = (a, b) => { const x = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)), y = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)); return x * y; };
   for (let i = 0; i < cand.length; i++) for (let j = i + 1; j < cand.length; j++) {
     const a = cand[i], b = cand[j];
@@ -124,7 +126,7 @@ function inPage() {
   }
   // small tap targets and clipped text
   for (const el of all) {
-    if (el.matches('button:not(:disabled), a.btn, select, input:not([type=hidden])')) {
+    if (!closedDetails(el) && el.matches('button:not(:disabled), a.btn, select, input:not([type=hidden])')) {
       const r = el.getBoundingClientRect();
       if (Math.min(r.width, r.height) < 30) add('WARN', 'tap-target', `${label(el)} is ${Math.round(r.width)}x${Math.round(r.height)}`);
     }
