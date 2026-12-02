@@ -188,7 +188,11 @@
       const step = path.shift();
       // finish through the app's rerender, so the app-level chrome (settings chip, toolbar) is rebuilt too
       if (!step) { stopAnimation(); if (ui.ctx && ui.latest) ui.ctx.rerender(); return; }
-      if (ui.root) ui.root.querySelector('.sl').classList.toggle('sl-jumping', step.ms === JUMP_MS);
+      // the table can be replaced mid-walk (the player left, or the app redrew the screen): stop instead of throwing,
+      // which would leave ui.animating set and the Roll button disabled as "Moving…"
+      const board = ui.root && ui.root.querySelector('.sl');
+      if (!board) { stopAnimation(); return; }
+      board.classList.toggle('sl-jumping', step.ms === JUMP_MS);
       ui.shown[e.by] = step.n; placeTokens();
       if (snd && step.ms === STEP_MS) snd.play('card');
       ui.timer = setTimeout(next, step.ms + (path.length ? 0 : 500)); // a beat after the last square before the turn moves on
