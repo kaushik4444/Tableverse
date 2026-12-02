@@ -20,7 +20,7 @@
     o: '<svg class="lg-glyph" viewBox="0 0 100 100" focusable="false"><circle cx="50" cy="50" r="28" pathLength="100"/></svg>',
   };
   const marks = (v) => MARKS[v.game];
-  const nameOf = (v, i) => (i === v.me ? 'You' : esc(v.players[i].name));
+  const nameOf = window.CardTable.playerName;
 
   function guidance(v) {
     if (v.phase === 'gameOver') {
