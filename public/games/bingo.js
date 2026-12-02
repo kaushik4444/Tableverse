@@ -174,6 +174,9 @@
 
   /** A chime for each new number, and win or lose when the game ends. The first render plays nothing (no replay on reconnect). */
   function react(v, ctx) {
+    // playback belongs to one table: another table (or a fresh join) starts from its own state, not this one's events
+    const tableKey = ui.ctx && ui.ctx.room ? ui.ctx.room.code : '';
+    if (ui.table !== tableKey) { ui.table = tableKey; ui.called = null; }
     const snd = window.CardTable.sound;
     const over = v.phase === 'gameOver';
     if (ui.called === null) { ui.called = v.called.length; ui.over = over; return; }

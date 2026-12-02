@@ -117,6 +117,9 @@
 
   function reactToEvent(v) {
     const e = v.event;
+    // playback belongs to one table: another table (or a fresh join) starts from its own state, not this one's events
+    const tableKey = ui.ctx && ui.ctx.room ? ui.ctx.room.code : '';
+    if (ui.table !== tableKey) { ui.table = tableKey; ui.seq = null; }
     const snd = window.CardTable.sound;
     if (ui.seq === null) { ui.seq = e ? e.seq : 0; return; } // first render (page load): do not replay an old event
     if (!e || e.seq === ui.seq) return;
