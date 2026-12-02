@@ -125,7 +125,8 @@ function awaiting(g) {
 
 function applyAction(g, playerId, action) {
   if (g.phase === 'roundEnd') { // between rounds: nothing is played until everybody is ready, then the next round starts
-    if (action && action.type === 'continue') { startRound(g); return { ok: true }; }
+    // the server's own automatic continue passes no player; a person must be seated to continue
+    if (action && action.type === 'continue' && (playerId == null || indexOf(g, playerId) >= 0)) { startRound(g); return { ok: true }; }
     return { ok: false, error: 'The next round starts when everybody is ready' };
   }
   if (g.phase === 'gameOver') return { ok: false, error: 'The game is over' };
