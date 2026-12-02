@@ -72,6 +72,7 @@ const gateOpen = (ready) => ({ ready, waiting: ids.filter((i) => !ready.includes
     // the first showing (and any redraw that lands with it, which may mark the sheet settled) finishes before the count is taken
     await page.waitForTimeout(600);
     const before = await page.evaluate(() => window.__riseStarts);
+    assert.ok(before >= 1, 'the score sheet plays its entrance on first showing');
     const again = tableMessages('penaltyrows', four, { roomExtra: { status: 'playing', gate: gateOpen(['me']) } });
     again[1].view.phase = 'roundEnd'; again[1].view.lastRound = { round: 1, penalties: [1, 2, 0, 3] };
     await page.evaluate((msg) => window.__push(msg), again[1]);

@@ -49,8 +49,8 @@ async function main() {
       } else {
         failed.push(file);
         console.log(`FAIL ${file} (exit ${code})`);
-        // the last lines hold the failing check and its error, enough to act on from a CI log
-        for (const line of out.split('\n').map((l) => l.trimEnd()).filter(Boolean).slice(-40)) console.log(`     ${line.slice(0, 300)}`);
+        // print the whole output: a file such as admin-ui.js keeps going after a failed check, so the failing check can be early
+        for (const line of out.split('\n').map((l) => l.trimEnd()).filter(Boolean)) console.log(`     ${line.slice(0, 300)}`);
       }
     }
   };
