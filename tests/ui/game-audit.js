@@ -126,8 +126,8 @@ function inPage() {
   for (const el of all) {
     if (el.matches('button:not(:disabled), a.btn, select, input:not([type=hidden])')) {
       const r = el.getBoundingClientRect();
-      // touch sizes only, as in touch-targets-ui.js: a mouse on a desktop does not need a large target
-      if (vw <= 768 && Math.min(r.width, r.height) < 30) add('WARN', 'tap-target', `${label(el)} is ${Math.round(r.width)}x${Math.round(r.height)}`);
+      // touch sizes only, as in touch-targets-ui.js. 24 px is the WCAG 2.2 AA minimum for a target (2.5.8)
+      if (vw <= 768 && Math.min(r.width, r.height) < 24) add('WARN', 'tap-target', `${label(el)} is ${Math.round(r.width)}x${Math.round(r.height)}`);
     }
     // .sr-only text is clipped on purpose (it is read by screen readers only), so it is not a cut-off
     if (el.matches('button, .pt-seat .nm, .wz-status span, h1, h2, h3, b') && !el.classList.contains('sr-only') && el.scrollWidth > el.clientWidth + 2 && /(hidden|clip)/.test(getComputedStyle(el).overflowX) && getComputedStyle(el).textOverflow !== 'ellipsis') add('WARN', 'clipped-text', `${label(el)} text is cut (${el.scrollWidth} > ${el.clientWidth})`);
