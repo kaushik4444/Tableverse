@@ -147,7 +147,7 @@ input, select, textarea { font-family: inherit; }
     0 30px 50px -10px rgba(0, 0, 0, .7);
 }
 .pt-felt::after { border-color: rgba(255, 240, 205, .1); }
-.plate { background: color-mix(in srgb, var(--skin-felt-2, #1a1008) 82%, transparent); border: 1px solid rgba(230, 171, 74, .28); color: var(--ink); box-shadow: 0 6px 12px -6px rgba(0, 0, 0, .7); }
+.plate { background: color-mix(in srgb, var(--skin-felt-2, #1a1008) 82%, transparent); border: 1px solid rgba(230, 171, 74, .28); color: #f4eddc; box-shadow: 0 6px 12px -6px rgba(0, 0, 0, .7); } /* the plate sits on the felt, which is dark in both themes, so its text is always cream (--ink is dark in light theme) */
 .pseat.turn .plate { background: rgba(230, 171, 74, .16); border-color: rgba(230, 171, 74, .7); }
 .wz-status { background: rgba(255, 246, 222, .05); border: 1px solid var(--panel-line); }
 .wz-status.mine { background: rgba(230, 171, 74, .18); border-color: rgba(230, 171, 74, .5); }
