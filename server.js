@@ -1307,6 +1307,9 @@ function start(opts = {}) {
   /** A bot has played this person's turn (they are away, or ran out of the table's time). After three in a row they are removed. */
   function noteBotTurnFor(room, m) {
     if (!m || m.bot || !room.members.includes(m)) return;
+    // the owner has switched this game off for this person: they cannot play, so a bot turn is not counted against them (no removal)
+    const seated = players.get(m.id);
+    if (seated && !gameFlags.isEnabled(room.gameId, roleOf(seated))) return;
     const n = idlePolicy.noteBotTurn(room, m.id);
     const q = players.get(m.id);
     if (n < kickTurns) {
@@ -2532,8 +2535,6 @@ function start(opts = {}) {
       if (shuttingDown) return sendError(p, 'The server is restarting. Please try again in a minute.');
       if (isSpec(room, p.id)) return sendError(p, 'You are watching this game');
       if (room.gate) return sendError(p, 'Everybody must press Ready before play continues');
-      // a game the owner has switched off stops for the seated players too, not only for new joins, starts and rematches
-      if (!gameFlags.isEnabled(room.gameId, roleOf(p))) return sendError(p, 'That game is not available right now.');
       const res = room.game.act(p.id, msg.action);
       if (!res.ok) {
         sendError(p, res.error || 'Not allowed');
