@@ -188,6 +188,13 @@ button.card { cursor: pointer; }
   .wz.wiz > .pt, .wz.t29 > .pt { grid-column: 1; grid-row: 3; align-self: stretch; margin-inline: 14px; --pt-min: 208px; min-height: 208px; min-width: 0; }
   .wz.wiz, .wz.t29 { --av: 30px; }
   .wz.wiz .pt-seat, .wz.t29 .pt-seat { width: 80px; }
+  /* six or more seats on this short screen: narrower plates, or they overlap each other and the played cards */
+  .wz.wiz .pt:is([data-n="6"], [data-n="7"], [data-n="8"]) .pt-seat, .wz.t29 .pt:is([data-n="6"], [data-n="7"], [data-n="8"]) .pt-seat { width: 68px; }
+  .wz.wiz .pt:is([data-n="6"], [data-n="7"], [data-n="8"]) .plate { max-width: 70px; padding: 2px 4px; }
+  .wz.wiz .pt:is([data-n="6"], [data-n="7"], [data-n="8"]) .plate b { font-size: 11px; }
+  .wz.wiz .pt:is([data-n="6"], [data-n="7"], [data-n="8"]) .plate span { font-size: 9px; }
+  .wz.wiz .pt:is([data-n="6"], [data-n="7"], [data-n="8"]) .pt-center { max-width: 26%; }
+  .wz.wiz .pt:is([data-n="6"], [data-n="7"], [data-n="8"]) .pt-center .tcard { --cw: calc(var(--cw0, 62px) * .5); }
   .wz .wz-side .hand { flex: none; position: sticky; bottom: 0; z-index: 2; padding: 12px 0 4px; background: rgba(6, 18, 14, .94); border-radius: 12px; }
   .wz .wz-side { display: flex; flex-direction: column; gap: 6px; grid-column: 2; grid-row: 2 / span 2; align-self: stretch; min-height: 0; min-width: 0; overflow-y: auto; }
 }
