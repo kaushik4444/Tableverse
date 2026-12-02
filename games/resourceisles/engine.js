@@ -811,6 +811,12 @@ function legalFor(g, seat) {
   return out;
 }
 
+function offerView(g, me) {
+  const o = g.offer;
+  const party = o.to === null || me === o.seat || me === o.to;
+  return { id: o.id, from: o.seat, to: o.to, give: party ? { ...o.give } : {}, get: party ? { ...o.get } : {} };
+}
+
 function viewFor(g, playerId) {
   const me = seatOf(g, playerId);
   const myTurn = me >= 0 && awaitingSeats(g).includes(me);
@@ -835,7 +841,8 @@ function viewFor(g, playerId) {
         knights: g.knights[i], army: g.army === i, devCards: devTotal(g.devHand[i]) + devTotal(g.devNew[i]),
       };
     }),
-    offer: g.offer ? { id: g.offer.id, from: g.offer.seat, to: g.offer.to, give: { ...g.offer.give }, get: { ...g.offer.get } } : null,
+    // an offer to one player is private: its terms go only to the proposer and that player (anyone else sees that it exists)
+    offer: g.offer ? offerView(g, me) : null,
     dev: me >= 0 ? { playable: { ...g.devHand[me] }, fresh: { ...g.devNew[me] } } : null,
     board: {
       hexes: g.board.hexes.map((h) => ({ x: h.x, y: h.y, res: h.res, num: h.num, verts: h.verts })),
