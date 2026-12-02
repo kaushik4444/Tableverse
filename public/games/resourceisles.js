@@ -19,7 +19,7 @@
   const DEV_HINT = { knight: 'Move the robber and take a card', road: 'Place two roads for free', plenty: 'Take any two cards from the bank', monopoly: 'Take every card of one kind from the others', victory: 'Counts toward the win, hidden until the end' };
   const TRADE_MAX = 5;
   const PHASE_LABEL = { setup: 'Placing', roll: 'Rolling', discard: 'Waiting', robber: 'Robber', free: 'Roads', main: 'Building' };
-  const nameOf = (v, i) => (i === v.me ? 'You' : esc(v.players[i].name));
+  const nameOf = window.CardTable.playerName;
 
   /* ---------- little pictures, all in a 1-unit box centred on 0,0. Soft shapes, a light and a shadow, no hard outlines ---------- */
   // buildings: cream plaster walls and a coloured tile roof in the seat's colour, with windows, a door and a chimney

@@ -556,7 +556,7 @@
     const sec = document.createElement('section');
     sec.id = 'featuresSection';
     sec.innerHTML = `<h3 style="margin-top:24px">Site features</h3>
-      <p class="ad-muted">These apply to every game. Off is the default: nobody can join voice until you turn this on. Then each table owner decides for their own table, and each player must join voice and allow the microphone.</p>
+      <p class="ad-muted">These apply to every game. Voice is off until you turn it on: nobody can join voice before then, and then each table owner decides for their own table. Friends, table invitations, table chat, ratings and the feedback form are on by default; switch one off to pause it for everyone. Nothing is deleted, and it comes back when switched on.</p>
       <div id="swMsg" class="ad-msg" role="status"></div>
       <div class="ad-scroll"><table class="ad-t stack"><thead><tr><th>Feature</th><th>On</th><th>Last changed</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     main.appendChild(sec);

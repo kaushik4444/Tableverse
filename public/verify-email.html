@@ -47,13 +47,13 @@
   </style>
 </head>
 <body>
-  <main id="verifyApp" class="verify-container" role="status" aria-live="polite" aria-atomic="true">
+  <main id="verifyApp" class="verify-container">
     <div id="verifyLoading">
       <h1>Verifying your email...</h1>
-      <div class="spinner" role="status" aria-label="Loading"></div>
+      <div class="spinner" role="img" aria-label="Loading"></div>
       <p>Please wait while we confirm your account.</p>
     </div>
-    <div id="verifySuccess" hidden>
+    <div id="verifySuccess" hidden aria-live="polite">
       <h1 id="successTitle" tabindex="-1">Email verified successfully!</h1>
       <p>Your email has been confirmed. You can now sign in and join the table.</p>
       <a href="/" class="btn">Sign in to Tableverse</a>

@@ -10,7 +10,7 @@
   const ui = { ctx: null, latest: null, seq: null, feeds: new Map(), called: null, over: false, prevSq: new Map(), roll: null };
 
   const letterOf = (n) => LETTERS[Math.floor((n - 1) / 15)];
-  const nameOf = (v, i) => (i === v.me ? 'You' : (v.players[i] ? esc(v.players[i].name) : 'Someone'));
+  const nameOf = window.CardTable.playerName;
 
   /** What just happened, in words. Only the closing event carries text: each call is shown on the number itself. */
   function eventText(v) {

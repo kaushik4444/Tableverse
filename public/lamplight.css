@@ -138,3 +138,15 @@ body {
 
 /* primary buttons keep dark ink on the amber fill in the light theme (white on amber is hard to read) */
 :root[data-theme="light"] .btn:not(.ghost) { color: #2a1a05; }
+
+/* Light theme text on cream backgrounds. The dark-theme colours in style.css are pale and were nearly invisible on the cream
+   sheet (How-to rule text about 1.2:1; error, result and warning text 1.4 to 1.9:1). These restore readable contrast (about 5:1 or more). */
+:root[data-theme="light"] .rule { color: var(--ink); }
+:root[data-theme="light"] .error-block { color: #8a1c1c; border-color: rgba(185, 28, 28, .35); background: rgba(185, 28, 28, .06); }
+:root[data-theme="light"] .result.lost { color: #8a1c1c; border-color: rgba(185, 28, 28, .35); }
+:root[data-theme="light"] .hint.bad { color: #8a1c1c; }
+:root[data-theme="light"] .notice-bar.notice-warning { color: #7a3d00; border-color: rgba(180, 90, 20, .5); background: rgba(255, 140, 77, .14); }
+:root[data-theme="light"] .ping.q-great { color: #1b6b3a; }
+:root[data-theme="light"] .ping.q-good { color: #3d6b12; }
+:root[data-theme="light"] .ping.q-fair { color: #8a5a00; }
+:root[data-theme="light"] .ping.q-poor { color: #a8321f; }

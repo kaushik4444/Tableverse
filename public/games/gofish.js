@@ -20,7 +20,7 @@
     return `<${tag} class="card ${s.cls} ${cls}" aria-label="${esc(c.rank + ' of ' + s.name)}" ${attrs}><span class="rk">${esc(c.rank)}<i>${s.sym}</i></span><span class="pip">${s.sym}</span><span class="rk br">${esc(c.rank)}<i>${s.sym}</i></span></${tag}>`;
   }
   const backHTML = (cls = '') => `<div class="card back ${cls}" aria-hidden="true"><span class="pip">🐟</span></div>`;
-  const nameOf = (v, i) => (i === v.me ? 'You' : (v.players[i] ? esc(v.players[i].name) : 'Someone'));
+  const nameOf = window.CardTable.playerName;
 
   /** What just happened, in words. Only public facts (and, for the player who fished, the card they drew). */
   function eventText(v) {

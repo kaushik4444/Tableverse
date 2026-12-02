@@ -30,7 +30,7 @@
     return `<${tag} class="card cc cc-${c.c} cc-k-${c.k} ${cls}" aria-label="${esc(label(c))}" ${attrs}><span class="rk">${esc(corner(c))}${shape}</span><span class="pip">${esc(corner(c))}</span><span class="rk br">${esc(corner(c))}${shape}</span></${tag}>`;
   }
   const backHTML = (cls = '') => '<div class="card back cc-back ' + cls + '" aria-hidden="true"><span class="pip">CC</span></div>';
-  const nameOf = (v, i) => (i === v.me ? 'You' : (v.players[i] ? esc(v.players[i].name) : 'Someone'));
+  const nameOf = window.CardTable.playerName;
   const colourChip = (col) => `<span class="cc-chip cc-chip-${col}">${COLOURS[col].shape} ${COLOURS[col].name}</span>`;
 
   /** What just happened, in words. Only public facts (and, for the player who drew, the card they drew). */

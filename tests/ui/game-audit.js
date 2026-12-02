@@ -20,7 +20,9 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const CASES = process.env.UI_GAME ? [[process.env.UI_GAME, Number(process.env.UI_SEATS || 4)]]
   : [['wizard', 3], ['wizard', 6], ['twentynine', 4], ['poker', 2], ['poker', 6], ['poker', 8], ['themind', 2], ['themind', 4], ['gofish', 2], ['gofish', 4], ['gofish', 6]].concat(games.get('snakesladders') ? [['snakesladders', 2], ['snakesladders', 4]] : []).concat(['ludo'].filter((id) => games.get(id)).flatMap((id) => [[id, 2], [id, 4], [id, 6]]))
     .concat([['penaltyrows', 2], ['penaltyrows', 4], ['penaltyrows', 8], ['stagerummy', 2], ['stagerummy', 4], ['stagerummy', 6], ['colorclash', 2], ['colorclash', 8], ['hiddenminers', 3], ['hiddenminers', 8]].filter(([id]) => games.get(id)))
-    .concat(['propertyrivals', 'tictactoe', 'fourinarow'].filter((id) => games.get(id)).flatMap((id) => (id === 'propertyrivals' ? [[id, 2], [id, 4], [id, 6]] : [[id, 2]])));
+    .concat(['propertyrivals', 'tictactoe', 'fourinarow'].filter((id) => games.get(id)).flatMap((id) => (id === 'propertyrivals' ? [[id, 2], [id, 4], [id, 6]] : [[id, 2]])))
+    // the other games, at their default seat count (a game that is not registered is skipped)
+    .concat(['carrom', 'chess', 'bingo', 'sudoku', 'dotsboxes', 'seabattle', 'fallingblocks', 'memorymatch', 'bowling', 'resourceisles'].filter((id) => games.get(id)).map((id) => [id, (games.get(id).seats || {}).default || 2]));
 const SIZES = [
   { name: '320x568', width: 320, height: 568 }, { name: '360x640', width: 360, height: 640 }, { name: '390x844', width: 390, height: 844 },
   { name: '667x375', width: 667, height: 375 }, { name: '768x1024', width: 768, height: 1024 }, { name: '1280x800', width: 1280, height: 800 },
@@ -105,11 +107,15 @@ function inPage() {
     }
   }
   // overlaps between controls and seats (a fanned hand overlaps by design, so cards are not compared with each other)
-  const cand = all.filter((el) => !el.closest('.hand') && el.matches('button, a.btn, input, select, .pt-seat, .wz-status, .wz-top, .bidbox, .gf-ask, .sl-panel, .sl-players li, .sl-feedback') && !el.parentElement.closest('button'));
+  // a closed <details> still lays out its contents (they are not painted or reachable), so they are not measured
+  const closedDetails = (el) => { const d = el.closest('details'); return !!d && !d.open && !el.closest('summary'); };
+  const cand = all.filter((el) => !el.closest('.hand') && !closedDetails(el) && el.matches('button, a.btn, input, select, .pt-seat, .wz-status, .wz-top, .bidbox, .gf-ask, .sl-panel, .sl-players li, .sl-feedback') && !el.parentElement.closest('button'));
   const inter = (a, b) => { const x = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)), y = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)); return x * y; };
   for (let i = 0; i < cand.length; i++) for (let j = i + 1; j < cand.length; j++) {
     const a = cand[i], b = cand[j];
     if (a.contains(b) || b.contains(a)) continue;
+    // Ludo tokens move with a CSS transition, so a reading taken mid-move can show two tokens on one square: not a layout overlap
+    if (a.matches(".ludo-token") && b.matches(".ludo-token")) continue;
     const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
     const area = inter(ra, rb);
     if (area > 0 && area / Math.min(ra.width * ra.height, rb.width * rb.height) > 0.2) add('ERROR', 'overlap', `${label(a)} overlaps ${label(b)} (${Math.round(area)}px2)`);
@@ -124,9 +130,10 @@ function inPage() {
   }
   // small tap targets and clipped text
   for (const el of all) {
-    if (el.matches('button:not(:disabled), a.btn, select, input:not([type=hidden])')) {
+    if (!closedDetails(el) && el.matches('button:not(:disabled), a.btn, select, input:not([type=hidden])')) {
       const r = el.getBoundingClientRect();
-      if (Math.min(r.width, r.height) < 30) add('WARN', 'tap-target', `${label(el)} is ${Math.round(r.width)}x${Math.round(r.height)}`);
+      // touch sizes only, as in touch-targets-ui.js. 24 px is the WCAG 2.2 AA minimum for a target (2.5.8)
+      if (vw <= 768 && Math.min(r.width, r.height) < 24) add('WARN', 'tap-target', `${label(el)} is ${Math.round(r.width)}x${Math.round(r.height)}`);
     }
     // .sr-only text is clipped on purpose (it is read by screen readers only), so it is not a cut-off
     if (el.matches('button, .pt-seat .nm, .wz-status span, h1, h2, h3, b') && !el.classList.contains('sr-only') && el.scrollWidth > el.clientWidth + 2 && /(hidden|clip)/.test(getComputedStyle(el).overflowX) && getComputedStyle(el).textOverflow !== 'ellipsis') add('WARN', 'clipped-text', `${label(el)} text is cut (${el.scrollWidth} > ${el.clientWidth})`);
