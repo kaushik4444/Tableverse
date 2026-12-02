@@ -38,12 +38,15 @@ async function test(name, fn) {
       assert.equal((await guest.b.post('/api/admin/site-switches', { feature: 'voice_default', enabled: true })).status, 403);
       assert.equal(rows.size, 0);
     });
-    await test('both switches are listed OFF by default, with their labels', async () => {
+    await test('the voice switches are listed OFF by default; the kill switches are ON by default; labels are given', async () => {
       const r = await admin.b.get('/api/admin/site-switches');
       assert.equal(r.status, 200);
-      assert.deepEqual(r.json.switches.map((f) => f.key), ['audio_voice', 'voice_default']);
-      assert.ok(r.json.switches.every((f) => f.enabled === false && f.updatedAt === null));
-      assert.equal(r.json.switches[0].label, 'Audio / Voice enabled');
+      const byKey = new Map(r.json.switches.map((f) => [f.key, f]));
+      assert.equal(byKey.get('audio_voice').enabled, false);
+      assert.equal(byKey.get('voice_default').enabled, false);
+      assert.equal(byKey.get('audio_voice').updatedAt, null);
+      for (const k of ['friends', 'table_invitations', 'table_chat', 'leaderboards', 'feedback']) assert.equal(byKey.get(k).enabled, true, k);
+      assert.equal(byKey.get('audio_voice').label, 'Audio / Voice enabled');
     });
     await test('an admin turns the default for new tables on; it is live and read back, and audio stays off', async () => {
       const r = await admin.b.post('/api/admin/site-switches', { feature: 'voice_default', enabled: true });

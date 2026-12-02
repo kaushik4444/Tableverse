@@ -20,13 +20,14 @@ const api = (state) => ({
     const board = scope === 'month'
       ? [{ username: 'aarav', displayName: 'Aarav', rating: 1012, ratedGames: 5 }]
       : [{ username: 'alice', displayName: 'Alice', rating: 1085, ratedGames: 9 }, { username: 'aarav', displayName: 'Aarav', rating: 1031, ratedGames: 6 }];
+    if (state.paused) return { __status: 503, body: { ok: false, error: 'Ratings are paused on Tableverse right now. Please try again later.', code: 'feature_paused', feature: 'leaderboards' } };
     return { ok: true, enabled: true, game: 'ludo', scope, board };
   },
   'POST /api/me/leaderboard': (r) => { const body = JSON.parse(r.body || '{}'); state.optIn = body.optIn === true; return { ok: true, optIn: state.optIn }; },
 });
 
 (async () => {
-  const state = { optIn: false };
+  const state = { optIn: false, paused: false };
   const srv = await serve(api(state));
   const browser = await chromium.launch();
   try {
@@ -58,7 +59,14 @@ const api = (state) => ({
       assert.equal(posts.length, 1, 'saved once');
       assert.deepEqual(JSON.parse(posts[0].body), { optIn: true });
       assert.equal(state.optIn, true);
-      passed++; console.log('  ok  skill ratings: no XP on the profile, ranked board per period, the switch saves');
+      // ratings paused while the board is open: changing the period hides the section (no board, no switch, no load error)
+      state.paused = true;
+      await page.click('[data-act="ratingScope"][data-scope="lifetime"]');
+      await page.waitForFunction(() => document.querySelectorAll('[data-act="boardOptIn"]').length === 0, null, { timeout: 5000 });
+      assert.equal(await page.locator('.board-list').count(), 0, 'the board is hidden while ratings are paused');
+      assert.doesNotMatch(await page.textContent('.profile-page'), /could not load|Could not load/i, 'a pause is not shown as a load error');
+      state.paused = false;
+      passed++; console.log('  ok  skill ratings: no XP on the profile, ranked board per period, the switch saves, paused ratings hide the section');
     } finally { await ctx.close(); }
   } catch (e) { failed++; console.error('FAIL  skill ratings\n' + (e.stack || e)); }
   finally { await browser.close(); srv.server.close(); }

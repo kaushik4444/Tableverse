@@ -13,7 +13,7 @@
 .sb .sb-board { display: flex; flex-direction: column; align-items: center; }
 /* placing: the chooser and the controls sit under the sea, so the sea is smaller to fit a phone screen */
 .sb[data-placing="1"] .sb-grid { width: min(84vw, 380px, 36vh); }
-.sb .sb-grid { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 2px; width: min(78vw, 300px); aspect-ratio: 1; padding: 4px; box-sizing: border-box; background: rgba(0, 0, 0, .25); border-radius: 10px; }
+.sb .sb-grid { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 2px; width: min(86vw, 300px); aspect-ratio: 1; padding: 4px; box-sizing: border-box; background: rgba(0, 0, 0, .25); border-radius: 10px; }
 .sb .sb-cell { display: block; min-width: 0; min-height: 0; border: 0; padding: 0; margin: 0; border-radius: 3px; background: var(--sb-sea); position: relative; }
 .sb .sb-cell.open { cursor: pointer; }
 .sb .sb-cell:disabled { cursor: default; }
@@ -65,6 +65,8 @@
 .sb .sb-hull.picked svg { filter: sepia(.45) saturate(1.6) brightness(1.15) drop-shadow(0 2px 1.5px rgba(0, 0, 0, .35)); }
 /* while the battle is on, my fleet is a small sea that stays in view under the attack sea (beside it on a wide screen): no switching */
 .sb .sb-board.mine .sb-grid { width: min(42vw, 160px); gap: 1px; padding: 2px; border-radius: 6px; }
+/* the placing sea is drawn with .sb-board.mine too, so it needs this longer selector to keep its size; 270 px keeps each square at 24 px or more */
+.sb .sb-board.mine .sb-grid.placing { width: min(86vw, 340px, max(36vh, 270px)); }
 .sb .sb-board.mine .sb-cell { border-radius: 1px; }
 .sb .sb-board.mine .sb-hull { margin: 1px; }
 .sb .sb-board.mine .sb-cell.hit::after, .sb .sb-board.mine .sb-cell.sunk::after, .sb .sb-board.mine .sb-cell.miss::after, .sb .sb-board.mine .sb-cell.fresh::before { font-size: 9px; }
@@ -76,10 +78,9 @@
   .sb .sb-board.mine .sb-grid { width: min(20vw, 190px); }
 }
 @media (max-height: 700px) {
-  .sb .sb-grid { width: min(70vw, 250px); }
+  .sb .sb-grid { width: min(86vw, 280px); }
   .sb .sb-board.mine .sb-grid { width: min(34vw, 120px); }
   /* placing on a short phone: the chooser, controls and status need the room, so the sea is smaller (CI fonts run taller).
      Below about 400 px of height the page scrolls to reach the controls. */
-  .sb[data-placing="1"] .sb-grid { width: min(84vw, 340px, max(36vh, 220px)); }
       .sb .sb-seat { padding: 4px 6px; }
 }
