@@ -97,6 +97,40 @@ const msg = () => ({ id: 'b', name: 'Bo', text: 'good game', mid: 'tbl-names-1',
     await ctx.close();
   });
 
+  await test('phone width: each emoji has its own row, its names are not cut off, and "+N more" stays visible', async () => {
+    const long = 'Bartholomew-the-Magnificent-Wizard';
+    const mixed = { ...msg(), reactions: [
+      { e: '👍', n: 6, mine: false, who: [long, 'Ann', 'Bo', 'Cy', 'Dee', 'Eve'] }, // more than three: cut short, "+3 more"
+      { e: '😂', n: 2, mine: false, who: [long, 'Fay'] }, // three or fewer: every name in full, wrapped
+      { e: '🔥', n: 1, mine: false, who: ['Gus'] },
+    ] };
+    const { page, ctx } = await scriptedPage(browser, {
+      viewport: { width: 360, height: 780 },
+      messages: [welcome({ id: 'a', name: 'Ann', games: games.list(), ice: [], reactions: ['👍', '😂', '😮', '🔥', '👏', '😢'] }),
+        { t: 'state', room: lobbyRoom, view: null }, { t: 'chatlog', messages: [mixed] }],
+    });
+    await page.goto(url + '/');
+    await page.waitForSelector('.code-card');
+    await page.click('.chat-btn');
+    await page.waitForSelector('#chat-list .rx-who-row');
+    const rows = page.locator('#chat-list .rx-who-row');
+    assert.equal(await rows.count(), 3, 'one row per emoji');
+    const tops = await rows.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    assert.ok(tops[0] < tops[1] && tops[1] < tops[2], 'the rows are stacked, not overlapping');
+    // a row with three or fewer names shows them all, wrapped: none may be cut off. (A folded row with "+N more" is cut
+    // short on purpose; its full list is one tap away.)
+    const clipped = () => page.evaluate(() => [...document.querySelectorAll('#chat-list .rx-who-row')]
+      .filter((r) => !r.querySelector('.rx-more') || r.classList.contains('open'))
+      .map((r) => r.querySelector('.rx-who-names')).filter((n) => n.scrollWidth > n.clientWidth + 1).length);
+    assert.equal(await clipped(), 0, 'a name is cut off in a row that shows its names in full');
+    assert.equal(await page.locator('#chat-list .rx-more').filter({ hasText: '+3 more' }).isVisible(), true, '"+3 more" is visible');
+    // expanded: the full list shows, still unclipped, and the toggle stays visible
+    await page.click('#chat-list .rx-more[data-e="👍"]');
+    assert.equal(await clipped(), 0, 'a name is cut off once expanded');
+    assert.equal(await page.locator('#chat-list .rx-more[data-e="👍"]').isVisible(), true, '"show less" is visible');
+    await ctx.close();
+  });
+
   await closeOpenContexts(); await browser.close(); server.close();
   console.log(`\n${passed} table chat reaction name tests passed, ${failed} failed`);
   process.exitCode = failed ? 1 : 0;
