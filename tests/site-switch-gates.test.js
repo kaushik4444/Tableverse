@@ -18,7 +18,7 @@ const flag = (f) => siteSwitches.FEATURES.find((x) => x.key === f);
 const reset = () => siteSwitches.reset();
 
 test('kill switches are marked on by default; voice switches are not', async () => {
-  for (const k of ['friends', 'table_invitations', 'leaderboards', 'feedback']) assert.equal(flag(k).defaultOn, true, k);
+  for (const k of ['friends', 'table_invitations', 'leaderboards', 'feedback', 'table_chat']) assert.equal(flag(k).defaultOn, true, k);
   for (const k of ['audio_voice', 'voice_default']) assert.equal(flag(k).defaultOn, undefined, k);
 });
 
@@ -101,6 +101,6 @@ test('guard and allowed refuse unknown keys', async () => {
   assert.throws(() => siteSwitches.guard('nope', async () => {}), /unknown switch/);
 });
 
+// the tests are async: the summary is printed when the process is done, so it counts every test
+process.on('exit', () => { console.log(`\n${passed} site switch gate tests passed, ${failed} failed`); if (failed) process.exitCode = 1; });
 reset();
-console.log(`\n${passed} site switch gate tests passed, ${failed} failed`);
-process.exitCode = failed ? 1 : 0;

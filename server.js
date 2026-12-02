@@ -1849,6 +1849,7 @@ function start(opts = {}) {
     chat(p, msg) {
       const room = rooms.get(p.room);
       if (!room) return;
+      if (!siteSwitches.allowed('table_chat')) return sendError(p, 'Table chat is paused on Tableverse right now.'); // kill switch (admin console)
       const text = cleanText(msg.text);
       if (!text) return;
       const now = Date.now();
@@ -1874,6 +1875,7 @@ function start(opts = {}) {
       const room = rooms.get(p.room);
       const inTable = room ? room.chat.find((x) => x.mid === msg.mid && !x.sys) : null;
       const inPublic = !inTable && pchat.has(p.id) ? pchat.find(msg.mid) : null;
+      if (inTable && !siteSwitches.allowed('table_chat')) return sendError(p, 'Table chat is paused on Tableverse right now.'); // kill switch: table reactions too
       const m = inTable || inPublic;
       if (!m) return; // no longer in a history this player can see
       const now = Date.now();
