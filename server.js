@@ -148,7 +148,6 @@ function start(opts = {}) {
   };
   // When the owner switches audio off, everybody leaves voice at once (and the TURN logins stop being handed out).
   // HTTP-only workers re-read the switches themselves (the guards refresh a stale snapshot; lib/siteSwitches.js)
-  if (dbAdmin && dbAdmin.listSiteSwitches) siteSwitches.setLoader(() => dbAdmin.listSiteSwitches());
   const unsubscribeSiteSwitches = siteSwitches.onChange(() => {
     if (!audioOn()) for (const room of rooms.values()) clearVoiceAt(room);
     pushIceToAll(true);
@@ -340,6 +339,8 @@ function start(opts = {}) {
   const emailSender = opts.emailSender || makeAuthEmailSender({ env, logger: opts.log || console });
   // Stage 20.5: privacy-light analytics (buffered, never blocks) and the admin store. Both need PostgreSQL; without it they are off.
   const dbAdmin = dbPool.hasDatabase() ? require('./db/admin') : null;
+  // The switches re-read the rows from here when a worker only serves HTTP (lib/siteSwitches.js refreshIfStale).
+  if (dbAdmin && dbAdmin.listSiteSwitches) siteSwitches.setLoader(() => dbAdmin.listSiteSwitches());
   // Stage 20.7: owner e-mail broadcasts. The worker sends queued mail in small batches; one instance sends (the provider's
   // idempotency key stops a retry from repeating a delivery). Off without PostgreSQL or without a configured mail provider.
   const broadcastStore = dbPool.hasDatabase() ? require('./db/broadcast') : null;
