@@ -33,3 +33,5 @@
   .fb .fb-mine { width: min(128px, 40vw); }
   .fb .fb-seat { padding: 4px 6px; }
 }
+/* the status line can wrap to two lines ("Press Ready to start..."): keep room for both so the boxes below never move */
+.fb .wz-status > span { display: block; width: 100%; min-height: 2lh; }
