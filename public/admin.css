@@ -1,5 +1,5 @@
 /* Admin console (Stage 20.5). Mobile first; no external resources. */
-:root { --felt-1: #143626; --felt-2: #08150e; --bg: #08150e; --surface: rgba(255,246,222,.045); --line: rgba(255,240,205,.13); --text: #f4eddc; --muted: #aab6a2; --accent: #e6ab4a; --accent-ink: #2a1a05; --chart: #34d399; --warn: #fbbf24; --ok: #34d399; --bad: #f87171; --radius: 16px; --serif: 'Inter', system-ui, -apple-system, sans-serif; --sans: system-ui, -apple-system, "Segoe UI", sans-serif; color-scheme: dark; } /* same heading font as the game (public/style.css): headings were falling back to a book serif */
+:root { --felt-1: #143626; --felt-2: #08150e; --bg: #08150e; --surface: rgba(255,246,222,.045); --line: rgba(255,240,205,.13); --text: #f4eddc; --muted: #aab6a2; --accent: #e6ab4a; --accent-ink: #2a1a05; --chart: #34d399; --warn: #fbbf24; --ok: #34d399; --bad: #f87171; --radius: 16px; --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; --sans: system-ui, -apple-system, "Segoe UI", sans-serif; color-scheme: dark; } /* the same heading font as the player app (public/refresh.css, the token that wins in the cascade) */
 /* The console follows the game's felt-and-gold look (public/style.css) in one theme, so it reads as part of the same product. */
 * { box-sizing: border-box; }
 html { background: var(--bg); }
