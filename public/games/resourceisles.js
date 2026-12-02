@@ -97,6 +97,7 @@
     if (v.me < 0) return `Watching: ${esc(v.players[v.turn].name)} is ${v.phase === 'setup' ? 'placing' : 'playing'}`;
     if (!v.myTurn) return v.phase === 'discard' ? 'Waiting for players to discard…' : `${esc(v.players[v.turn].name)} is thinking…`;
     if (v.phase === 'setup') return v.setupVertex === null ? 'Place a settlement on a glowing corner' : 'Now place a road from your new settlement';
+    if (v.phase === 'roll' && v.mustPlayKnight) return 'Play your knight, then roll the dice';
     if (v.phase === 'roll') return 'Roll the dice to start your turn';
     if (v.phase === 'discard') return `A 7 was rolled: discard ${v.owed} card${v.owed === 1 ? '' : 's'}`;
     if (v.phase === 'robber') return 'Move the robber to a glowing land';
@@ -367,6 +368,10 @@
 
   function dockHTML(v) {
     if (v.me < 0 || !v.myTurn || v.phase === 'gameOver') return '';
+    if (v.phase === 'roll' && v.mustPlayKnight) {
+      // the knight must be played before the roll: the Roll control is not offered
+      return `<div class="ri-acts one"><button class="ri-act primary" data-ra="playDev" data-card="knight">${glyph('army')}<span>Play your knight</span></button></div>`;
+    }
     if (v.phase === 'roll') {
       // a knight may be played before the roll
       const knight = v.dev && v.dev.playable.knight > 0 && !v.devPlayed;

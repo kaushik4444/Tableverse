@@ -782,6 +782,8 @@ function applyAction(g, playerId, action, rng) {
       // a knight may be played before the roll; nothing else may
       if (action.type === 'playDev' && action.card === 'knight') return playDev(g, seat, action);
       if (action.type !== 'roll') return fail('Roll the dice first');
+      // the turn player's knight must be played first once nothing else can be built (enforced here, not only by the scheduler)
+      if (forcedPlay(g)) return fail('Play your knight first');
       const d = [1 + Math.floor(rng() * 6), 1 + Math.floor(rng() * 6)];
       const sum = d[0] + d[1];
       g.dice = d;
@@ -851,6 +853,8 @@ function viewFor(g, playerId) {
     bank: { ...g.bank },
     devLeft: g.deck.length,
     devPlayed: g.devPlayed,
+    // the turn player must play a held knight before the roll (only the turn player is told: the knight is hidden from others)
+    mustPlayKnight: me === g.turn && forcedPlay(g) !== null,
     freeRoads: g.freeRoads,
     players: g.players.map((p, i) => {
       const c = countOf(g, i);

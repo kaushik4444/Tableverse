@@ -521,6 +521,16 @@ test('once nothing is left to build, the turn player must play a knight they hol
   assert.equal(E.forcedPlay(g), null, 'only the turn player\'s knight is forced');
 });
 
+test('the roll is refused while the turn player holds a knight that must be played first', () => {
+  const g = noBuildState(1);
+  g.devHand[0] = devs({ knight: 1 });
+  const refused = E.applyAction(g, 'p0', { type: 'roll' }, rng(3));
+  assert.equal(refused.ok, false, 'a roll is refused while the knight is forced');
+  assert.equal(g.phase, 'roll', 'the refused roll changes nothing');
+  const knight = E.applyAction(g, 'p0', { type: 'playDev', card: 'knight' }, rng(3));
+  assert.equal(knight.ok, true, 'the knight can be played instead');
+});
+
 test('a knight is not forced while a settlement, city or road can still be built', () => {
   const g = setupDone(2);
   g.phase = 'roll'; g.turn = 0; g.deck = [];
