@@ -167,7 +167,9 @@ function applyAction(g, playerId, action) {
       return r;
     }
     case 'bankrupt': {
-      if (!mine || g.phase !== 'debt') return bad('You can only give up when you owe more than you can pay');
+      if (!mine || g.phase !== 'debt' || !g.debt) return bad('You can only give up when you owe more than you can pay');
+      // giving up is allowed only when the debt really exceeds the cash on hand (pay is the route when it does not)
+      if (g.players[who].cash >= g.debt.amount) return bad('You have enough cash to pay this debt');
       E.bankrupt(g, who);
       return { ok: true };
     }
@@ -327,7 +329,7 @@ function viewFor(g, playerId) {
       decline: !!sqr,
       endTurn: me === turn && g.phase === 'manage',
       pay: me === turn && g.phase === 'debt' && !!g.debt && p.cash >= g.debt.amount,
-      bankrupt: me === turn && g.phase === 'debt',
+      bankrupt: me === turn && g.phase === 'debt' && !!g.debt && p.cash < g.debt.amount,
       propose: me === turn && ['roll', 'manage'].includes(g.phase),
       build: list(canBuild), sell: list(canSell), mortgage: list(canMortgage), unmortgage: list(canUnmortgage),
     },
