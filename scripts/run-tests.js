@@ -17,9 +17,20 @@ if (!Number.isInteger(TIMEOUT_MS) || TIMEOUT_MS < 1 || TIMEOUT_MS > 2147483647) 
   console.error('run-tests: configuration error: TEST_TIMEOUT_MS must be an integer from 1 through 2147483647');
   process.exit(2);
 }
-const script = process.argv[2] || JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).scripts.test;
+const SCRIPTS = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).scripts;
+const script = process.argv[2] || SCRIPTS.test;
 
-const steps = script.split(' && ').map((s) => s.trim()).filter(Boolean);
+/** Expands `npm run <name>` steps (the test groups) into their own steps, in order. */
+function expand(chain, depth = 0) {
+  if (depth > 5) { console.error('run-tests: groups nest too deeply'); process.exit(2); }
+  return chain.split(' && ').map((s) => s.trim()).filter(Boolean).flatMap((step) => {
+    const m = step.match(/^npm run (\S+)$/);
+    if (!m) return [step];
+    if (!SCRIPTS[m[1]]) { console.error(`run-tests: no script named ${m[1]}`); process.exit(2); }
+    return expand(SCRIPTS[m[1]], depth + 1);
+  });
+}
+const steps = expand(script);
 for (const step of steps) {
   if (!/^node \S+/.test(step)) { console.error(`run-tests: only "node <file>" steps are supported, got: ${step}`); process.exit(2); }
 }

@@ -183,7 +183,7 @@ The player directory's Level column shows the level for the players on the curre
 - No owner transfer in the UI, no two-factor step for admins, no e-mail alerts.
 - Multi-instance: the 15 s banner cache is per instance (fine for one Render instance; at most 15 s of delay across several).
 - Analytics counts a session per WebSocket connection, so a reconnecting player counts again.
-- The PostgreSQL suites (`tests/admin.pg.test.js`, the `test:pg` run) are the authority for the database parts. They are wired into `npm run test:pg` and CI; see PROGRESS.md for what has been run locally and what has not.
+- The PostgreSQL suites (`tests/admin.pg.test.js`, the `test:pg` run) are the authority for the database parts. They are wired into `npm run test:pg` and CI; see docs/archive/PROGRESS.md for what has been run locally and what has not.
 
 ## Visits by hour and visit length (Insights)
 

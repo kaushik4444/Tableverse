@@ -34,7 +34,7 @@
  *   No real Argon2 hashing, no real session persistence, no Neon latency.
  * - Rate-limit and connection caps are disabled so N players can connect.
  * - Use this to compare before/after a specific change, not as a capacity
- *   promise for production. See docs/PRODUCTION_READINESS_AUDIT.md §F5.
+ *   promise for production. See docs/archive/PRODUCTION_READINESS_AUDIT.md §F5.
  */
 process.env.NODE_ENV = process.env.NODE_ENV || 'test';
 // This script starts its own local server and registers accounts through the test helper, which needs the debug-token opt-in
