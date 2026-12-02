@@ -85,8 +85,7 @@
       const cur = ui.disp.get(id);
       if (cur === pos) { ui.plans.delete(id); ui.snaps.delete(id); return; }
       if (pos > cur && pos - cur <= 12 && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { ui.plans.set(id, pos); ui.snaps.delete(id); }
-      else if (pos === -1 && !ui.plans.size) { ui.snaps.set(id, pos); } // captured: drops back once the capturing token has arrived
-      else if (pos === -1) ui.snaps.set(id, pos);
+      else if (pos === -1) { ui.plans.delete(id); ui.snaps.set(id, pos); } // captured: its walk is dropped, it returns once the capturing token has arrived
       else { ui.disp.set(id, pos); ui.plans.delete(id); } // anything else (a rewind after a reconnect): no walking
     }));
     if (busy() && !ui.timer) ui.timer = setInterval(tick, STEP_MS);
