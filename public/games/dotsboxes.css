@@ -9,7 +9,7 @@
 .db .db-who { display: grid; min-width: 0; }
 .db .db-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .db .db-who small { opacity: .75; }
-.db .db-board { position: relative; width: min(calc(100% - 48px), 340px); aspect-ratio: 1; margin: 12px auto 0; }
+.db .db-board { position: relative; width: min(calc(100% - 48px), 340px); aspect-ratio: 1; margin: 12px auto 10px; } /* 10px below: the status line under the board stays clear of the bottom row's tap area */
 @media (min-width: 700px) { .db .db-board { width: min(calc(100% - 48px), 440px); } }
 .db .db-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--ink-dot); pointer-events: none; }
 .db .db-box { position: absolute; display: grid; place-items: center; box-sizing: border-box; background: color-mix(in srgb, var(--c) 35%, transparent); color: var(--c); font: 800 clamp(12px, 3.6vw, 16px) system-ui, sans-serif; border-radius: 4px; pointer-events: none; }
