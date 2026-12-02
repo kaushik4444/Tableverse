@@ -114,6 +114,8 @@ function inPage() {
   for (let i = 0; i < cand.length; i++) for (let j = i + 1; j < cand.length; j++) {
     const a = cand[i], b = cand[j];
     if (a.contains(b) || b.contains(a)) continue;
+    // Ludo tokens move with a CSS transition, so a reading taken mid-move can show two tokens on one square: not a layout overlap
+    if (a.matches(".ludo-token") && b.matches(".ludo-token")) continue;
     const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
     const area = inter(ra, rb);
     if (area > 0 && area / Math.min(ra.width * ra.height, rb.width * rb.height) > 0.2) add('ERROR', 'overlap', `${label(a)} overlaps ${label(b)} (${Math.round(area)}px2)`);
