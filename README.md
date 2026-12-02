@@ -282,7 +282,7 @@ To change it again later, or to add another domain:
 
 ## Production readiness
 
-The application-level safeguards and remaining launch requirements are tracked in [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md). In particular, the current in-memory room/presence model is single-instance, and the default match-result spool is not durable across replacement of an ephemeral host. Review the release checklist before opening the service to the public.
+The application-level safeguards and launch requirements are tracked in [docs/WAVE_1_LAUNCH_READINESS.md](docs/WAVE_1_LAUNCH_READINESS.md). In particular, the current in-memory room/presence model is single-instance, and the default match-result spool is not durable across replacement of an ephemeral host. Review the release checklist before opening the service to the public.
 
 ## Development
 
