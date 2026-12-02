@@ -17,12 +17,10 @@ const REQUIRED_CHECKS = [
   'Production dependency audit',
   'Build production Docker image',
 ];
-// The review gate: the review check run on the PR head. Copilot's review check is the gate now. The release run only reads
-// its result and never requests one. A check on an older head is never read as this head's review.
-// To switch back to CodeRabbit (when Copilot's quota is used up), set REVIEW_CHECK to 'CodeRabbit' and REVIEW_LABEL to
-// 'CodeRabbit' (see docs/RELEASES.md).
+// The review gate: Copilot's review check on the PR head. The release run only reads its result and never requests one.
+// A check on an older head is never read as this head's review.
 const REVIEW_CHECK = 'copilot-pull-request-reviewer';
-// The reviewer whose submitted review must exist on the head. Set with REVIEW_CHECK when switching (CodeRabbit: 'coderabbitai[bot]').
+// The reviewer whose submitted review must exist on the head.
 const REVIEW_REVIEWER = 'copilot-pull-request-reviewer[bot]';
 const REVIEW_LABEL = 'Copilot';
 // Copilot posts a submitted review for every head, so the gate requires that submission. CodeRabbit can finish a clean
