@@ -78,7 +78,7 @@
     const slots = [];
     for (let k = 0; k < 5; k++) slots.push(v.board[k] ? cardHTML(v.board[k], k >= ui.dealFrom ? 'deal' : '') : '<div class="pkc slot"></div>');
     const win = v.result && (v.phase === 'handEnd' || v.phase === 'gameOver') && v.result.showdown ? new Set(v.result.winners.flatMap((w) => w.best || [])) : null;
-    const board = v.board.map((c) => cardHTML(c, win && win.has(c.id) ? 'hl' : win ? 'dimc' : ''));
+    const board = v.board.map((c, k) => cardHTML(c, [k >= ui.dealFrom ? 'deal' : '', win && win.has(c.id) ? 'hl' : win ? 'dimc' : ''].filter(Boolean).join(' ')));
     const cards = slots.map((s, k) => (k < v.board.length ? board[k] : s));
     const street = { preflop: 'Pre-flop', flop: 'Flop', turn: 'Turn', river: 'River' }[v.street] || '';
     return `<div class="pk-center" style="--bw:${z.board}px"><div class="pk-pot"><i class="chip"></i><b>${fmt(v.pot)}</b><span>${v.phase === 'betting' ? street : v.phase === 'runout' ? 'All-in · ' + street : ''}</span></div><div class="pk-board">${cards.join('')}</div></div>`;

@@ -234,6 +234,8 @@
     const v = Object.assign({}, view, { myTurn: view.myTurn && !hold.active, _hold: hold.active ? hold.phase : null });
     ui.ctx = ctx;
     ui.latest = v;
+    const tableNow = (ctx.room && ctx.room.code) || '';
+    if (ui.shownTable !== tableNow) { ui.shownTable = tableNow; ui.shownKey = null; }
     // The table's own final result, in place of app.js's generic always-fanfare fallback: a losing team hears it too.
     if (ui.prevPhase && ui.prevPhase !== 'gameOver' && v.phase === 'gameOver' && window.CardTable.sound) {
       window.CardTable.sound.play(v.winnerTeam === myTeam(v) ? 'fanfare' : 'lose');
@@ -261,7 +263,7 @@
         ui.timer = null;
         const cur = ui.latest;
         const here = ui.ctx && ui.ctx.room && ui.ctx.room.code;
-        if (cur && cur.phase + ':' + cur.handNo === key && (here || '') === tableCode) {
+        if (cur && cur.phase + ':' + cur.handNo === key && (here || '') === tableCode && document.querySelector('.t29')) {
           ui.shownKey = key;
           ui.ctx.rerender();
         }

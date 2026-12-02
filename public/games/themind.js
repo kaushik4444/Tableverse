@@ -141,7 +141,8 @@
       ui.shakeTimer = setTimeout(() => {
         ui.shakeTimer = null; ui.shake = 0; ui.flash = '';
         const here = ui.ctx && ui.ctx.room ? ui.ctx.room.code : '';
-        if (ui.ctx && here === shakeTable) ui.ctx.rerender();
+        // ctx.rerender is the app's global renderer: redraw only while The Mind is still the game on screen
+        if (ui.ctx && here === shakeTable && document.querySelector('.tm')) ui.ctx.rerender();
       }, 900);
     } else if (e.type === 'star') snd && snd.play('collect');
     else if (e.type === 'cleared') snd && snd.play('win');
