@@ -366,7 +366,7 @@
     if (!inerted.length && !BUSY_MOD.has(kind)) {
       busyFocus = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
       for (const n of document.body.children) {
-        if (n === el || n.id === 'toasts' || n.id === 'banner' || n.tagName === 'SCRIPT' || n.hasAttribute('inert')) continue;
+        if (n === el || n.id === 'toasts' || n.id === 'liveStatus' || n.id === 'banner' || n.tagName === 'SCRIPT' || n.hasAttribute('inert')) continue; // the live regions stay announced
         n.setAttribute('inert', '');
         inerted.push(n);
       }

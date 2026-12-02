@@ -10,7 +10,7 @@ const games = require('../../games');
 const { chromium } = loadPlaywright();
 
 const SIZES = [['iPhone SE', 320, 568], ['Android 360', 360, 640], ['iPhone 14', 390, 844], ['landscape phone', 667, 375], ['tablet', 768, 1024]];
-const PROFILE = { ok: true, profile: { id: 'me', username: 'aarav', display_name: 'Aarav', avatar: '🧙', created_at: '2026-01-01T00:00:00Z' }, stats: { progress: { account: { level: 4, into: 0, need: 100, minutes: 0 }, games: {}, penalisedLeaves: 0 }, today: { games: 1, goal: 3, done: false, windowHours: 24 } }, welcomeBack: null };
+const PROFILE = { ok: true, profile: { id: 'me', username: 'aarav', displayName: 'Aarav', avatar: '🧙', joinedAt: '2026-01-01T00:00:00Z' }, stats: { progress: { account: { level: 4, into: 0, need: 100, minutes: 0 }, games: {}, penalisedLeaves: 0 }, today: { games: 1, goal: 3, done: false, windowHours: 24 } }, welcomeBack: null };
 
 // Visible, enabled controls inside one area, measured once their entrance animations have settled.
 const MEASURE = (selector) => {
@@ -51,7 +51,8 @@ async function check(name, fn) {
   const srv = await serve({
     'GET /api/auth/session': () => sessionOk(),
     'GET /api/me/profile': () => PROFILE,
-    'GET /api/me/history': () => ({ ok: true, history: [], page: 1, pages: 1 }),
+    // the real shape (db/account.js): items, total and pages, with a populated row so the History count is shown
+    'GET /api/me/history': () => ({ ok: true, items: [{ gameId: 'wizard', finishedAt: '2026-01-02T00:00:00Z', seats: 4, humans: 4, score: 12, result: 'won' }], page: 1, pages: 1, total: 3, pageSize: 10 }),
   });
   try {
     for (const [label, width, height] of SIZES) {
@@ -96,13 +97,20 @@ async function check(name, fn) {
           assert.ok(r.count >= 3, `expected the settings controls, found ${r.count}`);
           rules(r);
           // the dialog scrolls inside itself when it is taller than the screen: its last control must be scrollable into view
+          // scroll the last enabled control into view, then check it is actually on screen and inside the dialog
           const reach = await page.evaluate(() => {
             const sheet = document.querySelector('#modal-overlay .modal-sheet');
             const cs = getComputedStyle(sheet);
-            const scrollable = /auto|scroll/.test(cs.overflowY) || sheet.getBoundingClientRect().bottom <= innerHeight + 1;
-            return { scrollable, overflowY: cs.overflowY };
+            const controls = [...sheet.querySelectorAll('button, input, select, textarea, a[href]')].filter((el) => !el.disabled && !el.closest('[hidden],[aria-hidden=true]') && el.getBoundingClientRect().width > 0);
+            const last = controls[controls.length - 1];
+            if (!last) return { none: true };
+            last.scrollIntoView({ block: 'end' });
+            const r = last.getBoundingClientRect(); const s = sheet.getBoundingClientRect();
+            return { none: false, overflowY: cs.overflowY, onScreen: r.top >= -1 && r.bottom <= innerHeight + 1, inSheet: r.top >= s.top - 1 && r.bottom <= s.bottom + 1 };
           });
-          assert.ok(reach.scrollable, `the settings dialog is taller than the screen and cannot scroll (overflow-y: ${reach.overflowY})`);
+          assert.equal(reach.none, false, 'the settings dialog has no enabled control');
+          assert.ok(reach.onScreen, `the last control of the settings dialog cannot be reached on screen (overflow-y: ${reach.overflowY})`);
+          assert.ok(reach.inSheet, 'the last control is outside the dialog');
         } finally { await ctx.close(); }
       });
     }
