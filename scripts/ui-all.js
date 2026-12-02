@@ -6,7 +6,15 @@ const { execFileSync } = require('child_process');
 const path = require('path');
 const root = path.join(__dirname, '..');
 const pkg = require(path.join(root, 'package.json'));
-const files = [...new Set([...pkg.scripts['test:ui'].matchAll(/node (tests\/ui\/[\w.\-\/]+\.js)/g)].map((m) => m[1]))];
+// test:ui is a list of groups (npm run test:ui:<group>); collect each group's files, in order, once.
+const expandUi = (name, depth = 0) => {
+  if (depth > 5) throw new Error('test:ui groups nest too deeply');
+  return pkg.scripts[name].split(' && ').flatMap((step) => {
+    const g = step.trim().match(/^npm run (\S+)$/);
+    return g ? expandUi(g[1], depth + 1) : [...step.matchAll(/node (tests\/ui\/[\w.\-\/]+\.js)/g)].map((m) => m[1]);
+  });
+};
+const files = [...new Set(expandUi('test:ui'))];
 const results = [];
 for (const file of files) {
   try {
