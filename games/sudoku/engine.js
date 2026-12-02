@@ -155,9 +155,14 @@ function botAction(g, playerId) {
   if (k < 0) return null;
   const r = Math.floor(k / 9), c = k % 9;
   if (slips(g.rng, SUDOKU_SLIP)) {
-    // a wrong digit: any of the other eight, so the square is wrong and costs the bot a life
-    let d = 1 + Math.floor(g.rng() * 8);
-    if (d >= g.solution[k]) d++;
+    // a wrong digit: any of the other eight, so the square is wrong and costs the bot a life. Not the digit it already
+    // holds there (a repeat is refused, not a second mistake), so the retry is always a legal move
+    const held = g.boards[i][k];
+    let d;
+    do {
+      d = 1 + Math.floor(g.rng() * 8);
+      if (d >= g.solution[k]) d++;
+    } while (d === held);
     return { type: 'place', r, c, v: d };
   }
   return { type: 'place', r, c, v: g.solution[k] };

@@ -69,7 +69,8 @@ const gateOpen = (ready) => ({ ready, waiting: ids.filter((i) => !ready.includes
     await page.waitForSelector('.overlay .sheet', { timeout: 5000 });
     const anim = (selector) => page.locator(selector).evaluate((el) => getComputedStyle(el).animationName);
     assert.equal(await anim('.overlay'), 'none', 'the backdrop does not fade in');
-    await page.waitForFunction(() => window.__riseStarts > 0, null, { timeout: 5000 });
+    // the first showing (and any redraw that lands with it, which may mark the sheet settled) finishes before the count is taken
+    await page.waitForTimeout(600);
     const before = await page.evaluate(() => window.__riseStarts);
     const again = tableMessages('penaltyrows', four, { roomExtra: { status: 'playing', gate: gateOpen(['me']) } });
     again[1].view.phase = 'roundEnd'; again[1].view.lastRound = { round: 1, penalties: [1, 2, 0, 3] };
