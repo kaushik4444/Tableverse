@@ -65,7 +65,7 @@
 
   /** The end of the table as plain text: callers escape it once when they put it into the page. */
   function endText(v) {
-    if (v.draw) return 'A draw: the table was not finished in time';
+    if (v.draw) return 'A draw: the shot limit was reached';
     if (v.reason === 'resignation') {
       const me = colourOfMe(v);
       if (me === null) return `${colourLabel(v.winner)} won: ${colourLabel(v.winner === 'w' ? 'b' : 'w')} resigned`; // a spectator names the sides
@@ -164,6 +164,8 @@
   function boardHTML(v, frame) {
     const discs = discsFor(frame) || v.board;
     const aiming = !frame && v.myTurn && !ui.anim;
+    // an aim belongs to the turn it was set on: once it is not your turn to aim, the arrow and power are cleared, so Enter cannot fire an old shot
+    if (!aiming) { ui.aim.power = 0; ui.aim.angle = 0; }
     const striker = aiming ? `<circle class="cb-striker ${colourOfMe(v) === 'w' ? 'w' : 'b'}" data-id="striker" cx="${dispToSvg([ui.aim.x / 100, BASE_Y])[0]}" cy="${dispToSvg([ui.aim.x / 100, BASE_Y])[1]}" r="0.026" tabindex="0" role="slider" aria-label="Striker position along your baseline" aria-valuemin="20" aria-valuemax="80" aria-valuenow="${ui.aim.x}"/>` : '';
     return boardSVG(v, discs, striker, aiming ? ringHTML() + aimHTML() : '');
   }
