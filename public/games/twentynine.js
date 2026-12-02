@@ -230,7 +230,7 @@
   }
 
   function render(root, view, ctx) {
-    const hold = pt.trickHold(view, ctx.rerender);
+    const hold = pt.trickHold(view, ctx.rerender, ctx.room && ctx.room.code);
     const v = Object.assign({}, view, { myTurn: view.myTurn && !hold.active, _hold: hold.active ? hold.phase : null });
     ui.ctx = ctx;
     ui.latest = v;
