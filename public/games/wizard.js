@@ -116,6 +116,9 @@
     if (placed < v.n) {
       const sofar = hidden ? '' : `Bids so far <b>${v.players.reduce((s, p) => s + (p.bid || 0), 0)}</b> for ${plural(tricks, 'trick')} · `;
       bids = `${sofar}<b>${placed}</b>/${v.n} bid${hidden ? ' (hidden)' : ''}`;
+    } else if (hidden) {
+      // secret variant: other bids are not shown, so a total would count the hidden ones as 0 and mislead
+      bids = `All bids are in <span class="muted">(hidden)</span> · <b>${tricks}</b> ${tricks === 1 ? 'trick' : 'tricks'} to win`;
     } else {
       const total = v.players.reduce((s, p) => s + p.bid, 0);
       const diff = total - tricks;
