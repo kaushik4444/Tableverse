@@ -147,6 +147,7 @@ function start(opts = {}) {
     }
   };
   // When the owner switches audio off, everybody leaves voice at once (and the TURN logins stop being handed out).
+  // HTTP-only workers re-read the switches themselves (the guards refresh a stale snapshot; lib/siteSwitches.js)
   const unsubscribeSiteSwitches = siteSwitches.onChange(() => {
     if (!audioOn()) for (const room of rooms.values()) clearVoiceAt(room);
     pushIceToAll(true);
@@ -338,6 +339,8 @@ function start(opts = {}) {
   const emailSender = opts.emailSender || makeAuthEmailSender({ env, logger: opts.log || console });
   // Stage 20.5: privacy-light analytics (buffered, never blocks) and the admin store. Both need PostgreSQL; without it they are off.
   const dbAdmin = dbPool.hasDatabase() ? require('./db/admin') : null;
+  // The switches re-read the rows from here when a worker only serves HTTP (lib/siteSwitches.js refreshIfStale).
+  if (dbAdmin && dbAdmin.listSiteSwitches) siteSwitches.setLoader(() => dbAdmin.listSiteSwitches());
   // Stage 20.7: owner e-mail broadcasts. The worker sends queued mail in small batches; one instance sends (the provider's
   // idempotency key stops a retry from repeating a delivery). Off without PostgreSQL or without a configured mail provider.
   const broadcastStore = dbPool.hasDatabase() ? require('./db/broadcast') : null;
@@ -861,6 +864,8 @@ function start(opts = {}) {
   }
   async function publishPresence(playerId) {
     if (!dbPool.hasDatabase()) return; // friends exist only with PostgreSQL
+    await siteSwitches.refreshIfStale(); // another instance may have switched friends off: re-read a stale snapshot first
+    if (!siteSwitches.allowed('friends')) return; // friends switched off: no friends list is read or sent, over WebSocket either
     try {
       const friends = await dbFriends.listFriends(playerId, presenceView);
       const owner = players.get(playerId);
@@ -1602,6 +1607,7 @@ function start(opts = {}) {
   // Tables a player sits at or watches are remembered on their account (shown as "Recent tables" on any device).
   const RECENT_ON = new Set(['create', 'join', 'sit', 'spectateFriend']); // spectateFriend joins the friend's table: it is recent and presence like any join
   const PRESENCE_ON = new Set(['create', 'join', 'sit', 'leave', 'start', 'rematch', 'spectateFriend']);
+  const SWITCH_CHECKED_ON = new Set(['chat', 'react']); // messages that a site switch can pause (see the dispatch below)
   function trackRecent(p) {
     const room = rooms.get(p.room);
     if (!room) return;
@@ -1849,6 +1855,7 @@ function start(opts = {}) {
     chat(p, msg) {
       const room = rooms.get(p.room);
       if (!room) return;
+      if (!siteSwitches.allowed('table_chat')) return sendError(p, 'Table chat is paused on Tableverse right now.'); // kill switch (admin console)
       const text = cleanText(msg.text);
       if (!text) return;
       const now = Date.now();
@@ -1874,6 +1881,7 @@ function start(opts = {}) {
       const room = rooms.get(p.room);
       const inTable = room ? room.chat.find((x) => x.mid === msg.mid && !x.sys) : null;
       const inPublic = !inTable && pchat.has(p.id) ? pchat.find(msg.mid) : null;
+      if (inTable && !siteSwitches.allowed('table_chat')) return sendError(p, 'Table chat is paused on Tableverse right now.'); // kill switch: table reactions too
       const m = inTable || inPublic;
       if (!m) return; // no longer in a history this player can see
       const now = Date.now();
@@ -2966,6 +2974,11 @@ function start(opts = {}) {
         if (Date.now() - ws.sessionCheckedAt >= sessionCheckMs) {
           await checkSocketSession(ws);
           if (ws.revoked || ws.readyState !== 1 || ws.player !== p) return;
+        }
+        // another instance may have paused table chat or reactions: a stale switch snapshot is re-read first (at most every 5 s, one read at a time)
+        if (SWITCH_CHECKED_ON.has(msg.t)) {
+          await siteSwitches.refreshIfStale();
+          if (ws.revoked || ws.readyState !== 1 || ws.player !== p) return; // revoked, closed or replaced while the read was pending
         }
         markActive(p, ws); // at most one analytics mark per account per day
         try {

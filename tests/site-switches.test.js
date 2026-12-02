@@ -63,7 +63,7 @@ async function test(name, fn) {
   });
 
   await test('the switch is per site: there is no per-game audio switch', () => {
-    assert.deepEqual(S.FEATURES.map((f) => f.key), ['audio_voice', 'voice_default']);
+    assert.deepEqual(S.FEATURES.filter((f) => !f.defaultOn).map((f) => f.key), ['audio_voice', 'voice_default'], 'the voice switches (the kill switches are covered in site-switch-gates)');
     assert.equal(S.setOne('audio_voice_bingo', true), false, 'unknown keys are refused');
     assert.equal(S.allowed('audio_voice_bingo'), false);
   });

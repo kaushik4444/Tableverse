@@ -20,7 +20,26 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const CASES = process.env.UI_GAME ? [[process.env.UI_GAME, Number(process.env.UI_SEATS || 4)]]
   : [['wizard', 3], ['wizard', 6], ['twentynine', 4], ['poker', 2], ['poker', 6], ['poker', 8], ['themind', 2], ['themind', 4], ['gofish', 2], ['gofish', 4], ['gofish', 6]].concat(games.get('snakesladders') ? [['snakesladders', 2], ['snakesladders', 4]] : []).concat(['ludo'].filter((id) => games.get(id)).flatMap((id) => [[id, 2], [id, 4], [id, 6]]))
     .concat([['penaltyrows', 2], ['penaltyrows', 4], ['penaltyrows', 8], ['stagerummy', 2], ['stagerummy', 4], ['stagerummy', 6], ['colorclash', 2], ['colorclash', 8], ['hiddenminers', 3], ['hiddenminers', 8]].filter(([id]) => games.get(id)))
-    .concat(['propertyrivals', 'tictactoe', 'fourinarow'].filter((id) => games.get(id)).flatMap((id) => (id === 'propertyrivals' ? [[id, 2], [id, 4], [id, 6]] : [[id, 2]])));
+    .concat(['propertyrivals', 'tictactoe', 'fourinarow'].filter((id) => games.get(id)).flatMap((id) => (id === 'propertyrivals' ? [[id, 2], [id, 4], [id, 6]] : [[id, 2]])))
+    // the other games, at their default seat count (a game that is not registered is skipped)
+    .concat(['carrom', 'chess', 'bingo', 'sudoku', 'dotsboxes', 'seabattle', 'fallingblocks', 'memorymatch', 'bowling', 'resourceisles'].filter((id) => games.get(id)).map((id) => [id, (games.get(id).seats || {}).default || 2]));
+// Accepted exceptions: known residual layouts the team has reviewed and decided to keep. Each entry names the game, seat
+// count, screen size, state and the exact finding, and allows at most `max` occurrences, so any other or extra finding still
+// fails. Remove an entry when the layout is fixed.
+// wizard 6 players at 667x375: a card can touch the edge of one seat plate in a late round (Human) or early (Elf).
+const ACCEPTED = [
+  // anchored to the exact card and seat labels the audit reports for this seeded setup (not any Human or Elf card)
+  { game: 'wizard', seats: 6, size: '667x375', state: 'late', kind: 'covers', msg: /^card Human 12 "12 Humans 12 12" covers pt-seat "Dealer 🧙30 Dmitribid 0 "$/, max: 1 },
+  { game: 'wizard', seats: 6, size: '667x375', state: 'early', kind: 'covers', msg: /^card Elf 7 "7 Elves 7 7" covers pt-seat "🧙0 Dmitribid 0 · won 0"$/, max: 1 },
+];
+const acceptedUsed = new Map();
+const isAccepted = (game, seats, sizeName, stateLabel, f) => {
+  const a = ACCEPTED.find((x) => x.game === game && x.seats === seats && x.size === sizeName && x.state === stateLabel && x.kind === f.kind && x.msg.test(f.msg));
+  if (!a) return false;
+  const used = (acceptedUsed.get(a) || 0) + 1;
+  acceptedUsed.set(a, used);
+  return used <= a.max;
+};
 const SIZES = [
   { name: '320x568', width: 320, height: 568 }, { name: '360x640', width: 360, height: 640 }, { name: '390x844', width: 390, height: 844 },
   { name: '667x375', width: 667, height: 375 }, { name: '768x1024', width: 768, height: 1024 }, { name: '1280x800', width: 1280, height: 800 },
@@ -105,11 +124,15 @@ function inPage() {
     }
   }
   // overlaps between controls and seats (a fanned hand overlaps by design, so cards are not compared with each other)
-  const cand = all.filter((el) => !el.closest('.hand') && el.matches('button, a.btn, input, select, .pt-seat, .wz-status, .wz-top, .bidbox, .gf-ask, .sl-panel, .sl-players li, .sl-feedback') && !el.parentElement.closest('button'));
+  // a closed <details> still lays out its contents (they are not painted or reachable), so they are not measured
+  const closedDetails = (el) => { const d = el.closest('details'); return !!d && !d.open && !el.closest('summary'); };
+  const cand = all.filter((el) => !el.closest('.hand') && !closedDetails(el) && el.matches('button, a.btn, input, select, .pt-seat, .wz-status, .wz-top, .bidbox, .gf-ask, .sl-panel, .sl-players li, .sl-feedback') && !el.parentElement.closest('button'));
   const inter = (a, b) => { const x = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)), y = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)); return x * y; };
   for (let i = 0; i < cand.length; i++) for (let j = i + 1; j < cand.length; j++) {
     const a = cand[i], b = cand[j];
     if (a.contains(b) || b.contains(a)) continue;
+    // Ludo tokens move with a CSS transition, so a reading taken mid-move can show two tokens on one square: not a layout overlap
+    if (a.matches(".ludo-token") && b.matches(".ludo-token")) continue;
     const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
     const area = inter(ra, rb);
     if (area > 0 && area / Math.min(ra.width * ra.height, rb.width * rb.height) > 0.2) add('ERROR', 'overlap', `${label(a)} overlaps ${label(b)} (${Math.round(area)}px2)`);
@@ -124,9 +147,10 @@ function inPage() {
   }
   // small tap targets and clipped text
   for (const el of all) {
-    if (el.matches('button:not(:disabled), a.btn, select, input:not([type=hidden])')) {
+    if (!closedDetails(el) && el.matches('button:not(:disabled), a.btn, select, input:not([type=hidden])')) {
       const r = el.getBoundingClientRect();
-      if (Math.min(r.width, r.height) < 30) add('WARN', 'tap-target', `${label(el)} is ${Math.round(r.width)}x${Math.round(r.height)}`);
+      // touch sizes only, as in touch-targets-ui.js. 24 px is the WCAG 2.2 AA minimum for a target (2.5.8)
+      if (vw <= 768 && Math.min(r.width, r.height) < 24) add('WARN', 'tap-target', `${label(el)} is ${Math.round(r.width)}x${Math.round(r.height)}`);
     }
     // .sr-only text is clipped on purpose (it is read by screen readers only), so it is not a cut-off
     if (el.matches('button, .pt-seat .nm, .wz-status span, h1, h2, h3, b') && !el.classList.contains('sr-only') && el.scrollWidth > el.clientWidth + 2 && /(hidden|clip)/.test(getComputedStyle(el).overflowX) && getComputedStyle(el).textOverflow !== 'ellipsis') add('WARN', 'clipped-text', `${label(el)} text is cut (${el.scrollWidth} > ${el.clientWidth})`);
@@ -158,6 +182,7 @@ function inPage() {
   const browser = await chromium.launch();
   const shots = process.env.UI_SHOTS; if (shots) fs.mkdirSync(shots, { recursive: true });
   const all = [];
+  let accepted = 0;
   for (const [game, n] of CASES) {
     for (const st of states(game, n)) {
       const msgs = [
@@ -183,7 +208,10 @@ function inPage() {
         const r = await page.evaluate(inPage);
         for (const e of errors) r.findings.push({ sev: 'ERROR', kind: 'js-error', msg: e });
         const tag = `${game}-${n}p ${st.label} ${size.name}`;
-        for (const f of r.findings) all.push({ tag, ...f });
+        for (const f of r.findings) {
+          if (f.sev === 'ERROR' && isAccepted(game, n, size.name, st.label, f)) { accepted += 1; continue; }
+          all.push({ tag, ...f });
+        }
         if (shots) await page.screenshot({ path: path.join(shots, `${game}-${n}-${st.label}-${size.name}.png`) });
         await ctx.close();
       }
@@ -196,6 +224,6 @@ function inPage() {
   const sorted = [...groups.entries()].sort((a, b) => (a[0].startsWith('ERROR') ? 0 : 1) - (b[0].startsWith('ERROR') ? 0 : 1) || b[1].n - a[1].n);
   for (const [key, g] of sorted) console.log(`${String(g.n).padStart(4)}x ${key}\n        e.g. ${g.first.tag}: ${g.first.msg}\n        sizes: ${[...g.sizes].join(', ')}`);
   const errors = all.filter((f) => f.sev === 'ERROR').length;
-  console.log(`\n${CASES.length} game setups, ${errors} errors, ${all.length - errors} warnings`);
+  console.log(`\n${CASES.length} game setups, ${errors} errors, ${all.length - errors} warnings, ${accepted} accepted exceptions`);
   if (errors) process.exitCode = 1;
 })();

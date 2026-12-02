@@ -484,9 +484,6 @@ test('an offer sent to a bot: the table waits for it, and the bot accepts a fair
   assert.equal(g.offer, null);
 });
 
-console.log(`${passed} Resource Isles engine tests passed${failed ? `, ${failed} FAILED` : ''}`);
-if (failed) process.exit(1);
-
 test('a private offer shows its terms only to the proposer and the player it is for; a public offer shows them to everyone', () => {
   const g = mainGame();
   g.hand[0] = cards({ wool: 1 });
@@ -500,3 +497,6 @@ test('a private offer shows its terms only to the proposer and the player it is 
     assert.deepEqual(seen(who).get, {}, `${who} does not see the cards asked for`);
   }
 });
+
+console.log(`${passed} Resource Isles engine tests passed${failed ? `, ${failed} FAILED` : ''}`);
+if (failed) process.exit(1);

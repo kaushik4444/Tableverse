@@ -6,7 +6,7 @@
   const { esc } = window.CardTable;
   const ui = { ctx: null, v: null, seq: null, resultSeen: null };
   const COLOURS = ['Blue', 'Red', 'Green', 'Gold'];
-  const nameOf = (v, i) => (i === v.me ? 'You' : esc(v.players[i].name));
+  const nameOf = window.CardTable.playerName;
 
   function guidance(v) {
     if (v.phase === 'gameOver') {
