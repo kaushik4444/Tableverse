@@ -173,6 +173,8 @@
   function react(v) {
     const e = v.event;
     const snd = window.CardTable.sound;
+    // first render after a join or reconnect: the recent moves come from the server's log, so the list is not empty
+    if (ui.seq === null && v.log && v.log.length) ui.log = v.log.slice(-LOG_MAX).reverse().map((l) => (l.by === 'Table' ? l.card : `${l.by} ${l.card}`));
     if (ui.seq === null) { ui.seq = e ? e.seq : 0; ui.shown = ui.seq; ui.seenRound = v.roundResult ? v.roundResult.round : null; ui.summaryKey = summaryKeyOf(v); return; } // first render: do not replay an old event or hold the summary
     if (!e || e.seq === ui.seq) return;
     ui.seq = e.seq;
