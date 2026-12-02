@@ -107,12 +107,14 @@ function startHand(g) {
 
 /**
  * The points the bidding team must reach. With the marriage-bid option, a marriage by the bidding team
- * lowers the bid by 4 (never below 15); a marriage by the other team raises it by 4.
+ * lowers the bid by 4 (never below 15); a marriage by the other team raises it by 4 (never above 29).
  */
 function bidTarget(g) {
   if (g.highBidder < 0) return null;
   if (!g.options.marriageBid || g.marriageTeam < 0) return g.highBid;
-  return g.marriageTeam === team(g.highBidder) ? Math.max(MIN_BID, g.highBid - 4) : g.highBid + 4;
+  // a marriage by the other team raises the bid by 4, but never above 29: the card points cannot go higher, so a bid
+  // over 29 could never be made
+  return g.marriageTeam === team(g.highBidder) ? Math.max(MIN_BID, g.highBid - 4) : Math.min(29, g.highBid + 4);
 }
 
 function minBid(g) {

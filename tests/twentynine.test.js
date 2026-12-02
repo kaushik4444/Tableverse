@@ -259,6 +259,16 @@ test('Marriage changes the bid: bidding team marriage lowers by 4 (min 15); othe
   assert.equal(endHand(g, { bidder: 0, bid: 20, points: [15, 14] }), -1, 'lowered bid of 16 is missed with 15, so -1 not the half rule');
 });
 
+test('a raised marriage bid is capped at 29: a bid of 30 or more could never be made from card points', () => {
+  const on = () => E.createGame(people(), { marriageBid: true }, mulberry32(5));
+  let g = on(); g.marriageTeam = 1; g.highBidder = 0; g.highBid = 26;
+  assert.equal(E.bidTarget(g), 29, 'raised from 26 by 4 gives 29, the most card points can reach');
+  g = on(); g.marriageTeam = 1; g.highBidder = 0; g.highBid = 28;
+  assert.equal(E.bidTarget(g), 29, 'raised from 28 is capped at 29, not 32');
+  g = on(); g.marriageTeam = 1; g.highBidder = 0; g.highBid = 16;
+  assert.equal(E.bidTarget(g), 20, 'a lower raised bid still rises by 4');
+});
+
 test('marriage with the bid option adds no hand points and is still declared once per hand', () => {
   const g = toPlaying(31);
   g.options.marriageBid = true;
