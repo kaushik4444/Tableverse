@@ -45,6 +45,8 @@ const measure = (page) => page.evaluate(() => {
       await page.goto(url + '/');
       const table = await page.waitForSelector('#app > .wz', { timeout: 8000 });
       await page.waitForTimeout(400);
+      await page.evaluate(() => document.fonts.ready); // a web font that swaps in late would resize text and count as a shift
+      await page.waitForTimeout(100);
       assert.ok((await table.boundingBox())?.height > 0, 'the game table must have positive height');
       const before = await measure(page);
       assert.ok(before.length > 0, 'the table must have measurable boxes before Ready appears');
