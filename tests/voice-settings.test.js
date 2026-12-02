@@ -43,7 +43,7 @@ async function guestToken(port) {
   const b = new Browser(port);
   await b.csrf();
   const r = await b.post('/api/auth/guest', {});
-  assert.equal(r.status, 200, 'guest session created');
+  assert.equal(r.status, 201, 'guest session created (the guest route answers 201 Created)');
   return decodeURIComponent(b.cookies.get('ct_session'));
 }
 /** No ICE answer ever carries a TURN login (a username or a credential). */

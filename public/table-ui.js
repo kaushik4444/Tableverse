@@ -145,4 +145,6 @@
 }
 window.CardTable.readyBox = readyBox;
   window.CardTable.pt = { trickHold, layout, seatHTML, tableHTML, avatarOf, avatarColor, leaderOf };
+  /** A player's name as HTML for the table text: "You" for the viewer, the name (escaped), or "Someone" when the seat is empty. */
+  window.CardTable.playerName = (v, i) => (i === v.me ? 'You' : (v.players[i] ? esc(v.players[i].name) : 'Someone'));
 })();

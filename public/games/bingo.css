@@ -58,6 +58,7 @@
   font: 700 clamp(15px, 4.4vw, 21px) system-ui, sans-serif; color: var(--ink, #f0fdf4); background: var(--panel, rgba(255, 255, 255, .04)); border: 2px solid var(--panel-line, rgba(255, 255, 255, .09)); }
 button.bg-sq { cursor: pointer; }
 button.bg-sq:focus-visible { outline: 3px solid var(--gold, #fbbf24); outline-offset: 2px; }
+button.bg-sq:disabled { cursor: default; opacity: 1; }
 .bg .bg-sq.on { background: linear-gradient(#34d399, #059669); color: #052e1b; border-color: transparent; }
 .bg .bg-sq.free { background: var(--gold, #fbbf24); color: var(--gold-ink, #1e1100); border-color: transparent; }
 .bg .btn.big:disabled { opacity: .45; }

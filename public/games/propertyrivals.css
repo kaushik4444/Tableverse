@@ -2,7 +2,7 @@
 .pr { --pa: #e8283c; --pb: #1f6feb; --pc: #ffc400; --pd: #12a150; --pe: #9b4dde; --pf: #ff7a00; } /* six clearly different hues (red, blue, yellow, green, purple, orange); a token also carries its own emoji */
 .pr .p-a { --pc0: var(--pa); } .pr .p-b { --pc0: var(--pb); } .pr .p-c { --pc0: var(--pc); }
 .pr .p-d { --pc0: var(--pd); } .pr .p-e { --pc0: var(--pe); } .pr .p-f { --pc0: var(--pf); }
-.pr .pr-board { display: grid; grid-template: minmax(0, 1.7fr) repeat(9, minmax(0, 1fr)) minmax(0, 1.7fr) / minmax(0, 1.7fr) repeat(9, minmax(0, 1fr)) minmax(0, 1.7fr); gap: 2px; width: min(100%, 780px); overflow: hidden; aspect-ratio: 1; margin: 6px auto; padding: 2px; border-radius: 12px; background: rgba(0, 0, 0, .35); }
+.pr .pr-board { display: grid; grid-template: minmax(0, 1.7fr) repeat(9, minmax(0, 1fr)) minmax(0, 1.7fr) / minmax(0, 1.7fr) repeat(9, minmax(0, 1fr)) minmax(0, 1.7fr); gap: 2px; width: min(100%, 780px, calc(100vh - 260px)); width: min(100%, 780px, calc(100dvh - 260px)); /* the board leaves room for the status and the Roll button on a short laptop screen */ overflow: hidden; aspect-ratio: 1; margin: 6px auto; padding: 2px; border-radius: 12px; background: rgba(0, 0, 0, .35); }
 .pr .pr-sq { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-width: 0; overflow: hidden; border-radius: 3px; background: #f4efe0; color: #20201a; text-align: center; font-size: clamp(6px, 1.9vw, 12px); line-height: 1.08; }
 .pr .pr-sq b { padding: 0 1px; font-weight: 700; overflow-wrap: anywhere; }
 .pr .pr-sq small { opacity: .85; font-weight: 600; }

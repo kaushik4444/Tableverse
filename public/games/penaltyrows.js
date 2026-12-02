@@ -86,7 +86,7 @@
   }
 
   const penWord = (p) => `${p} penalty point${p === 1 ? '' : 's'}`;
-  const nameOf = (v, i) => (i === v.me ? 'You' : (v.players[i] ? esc(v.players[i].name) : 'Someone'));
+  const nameOf = window.CardTable.playerName;
   const rowName = (e) => `row ${e.row + 1}`;
 
   /** The feed line for one event of the last turn: who played which card, and who took which row. */

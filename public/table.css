@@ -110,7 +110,7 @@ button.card { cursor: pointer; }
   box-shadow: 0 0 0 clamp(7px, 1.4vw, 12px) rgba(52, 211, 153, .22), 0 0 0 clamp(9px, 1.7vw, 14px) rgba(5, 18, 13, .95), inset 0 0 70px rgba(0, 0, 0, .55), 0 24px 50px rgba(0, 0, 0, .6), 0 0 70px rgba(16, 185, 129, .2);
 }
 .pt-felt::after { content: ''; position: absolute; inset: 9%; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .1); }
-.pt-info { position: absolute; left: 1%; bottom: 1%; z-index: 1; display: grid; gap: 2px; font-size: 12px; color: rgba(255, 255, 255, .7); pointer-events: none; }
+.pt-info { position: absolute; left: 1%; bottom: 1%; z-index: 1; display: grid; gap: 2px; font-size: 12px; color: #f4eddc; background: color-mix(in srgb, var(--skin-felt-2, #0c2a1d) 84%, transparent); padding: 4px 8px; border-radius: 8px; pointer-events: none; } /* its own dark backing: readable on the cream page in light theme and on the felt in dark */
 .pt-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; display: grid; justify-items: center; gap: 5px; text-align: center; max-width: 34%; pointer-events: none; }
 .pt-corner { position: absolute; right: 1%; top: 1%; z-index: 2; display: grid; justify-items: center; gap: 4px; text-align: center; padding: 6px 8px; border-radius: 12px; background: rgba(0, 0, 0, .28); pointer-events: none; }
 .pt-corner .tcard { --cw: calc(var(--cw0, 62px) * .6); }
@@ -188,6 +188,13 @@ button.card { cursor: pointer; }
   .wz.wiz > .pt, .wz.t29 > .pt { grid-column: 1; grid-row: 3; align-self: stretch; margin-inline: 14px; --pt-min: 208px; min-height: 208px; min-width: 0; }
   .wz.wiz, .wz.t29 { --av: 30px; }
   .wz.wiz .pt-seat, .wz.t29 .pt-seat { width: 80px; }
+  /* six or more seats on this short screen: narrower plates, or they overlap each other and the played cards */
+  .wz.wiz .pt:is([data-n="6"], [data-n="7"], [data-n="8"]) .pt-seat, .wz.t29 .pt:is([data-n="6"], [data-n="7"], [data-n="8"]) .pt-seat { width: 68px; }
+  .wz.wiz .pt:is([data-n="6"], [data-n="7"], [data-n="8"]) .plate { max-width: 70px; padding: 2px 4px; }
+  .wz.wiz .pt:is([data-n="6"], [data-n="7"], [data-n="8"]) .plate b { font-size: 11px; }
+  .wz.wiz .pt:is([data-n="6"], [data-n="7"], [data-n="8"]) .plate span { font-size: 9px; }
+  .wz.wiz .pt:is([data-n="6"], [data-n="7"], [data-n="8"]) .pt-center { max-width: 26%; }
+  .wz.wiz .pt:is([data-n="6"], [data-n="7"], [data-n="8"]) .pt-center .tcard { --cw: calc(var(--cw0, 62px) * .5); }
   .wz .wz-side .hand { flex: none; position: sticky; bottom: 0; z-index: 2; padding: 12px 0 4px; background: rgba(6, 18, 14, .94); border-radius: 12px; }
   .wz .wz-side { display: flex; flex-direction: column; gap: 6px; grid-column: 2; grid-row: 2 / span 2; align-self: stretch; min-height: 0; min-width: 0; overflow-y: auto; }
 }
@@ -420,7 +427,12 @@ button.card { cursor: pointer; }
 .rxrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
 .rx { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 2px 9px; font: inherit; font-size: 13px; color: var(--text, #e8f5ee); background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .16); border-radius: 999px; cursor: pointer; }
 .rx span { font-size: 12px; color: var(--muted); }
-.rx-who { font-size: 12px; color: var(--muted); margin-top: 3px; overflow-wrap: anywhere; }
+.rx-who { display: grid; gap: 2px; margin-top: 4px; font-size: 12px; color: var(--muted); }
+.rx-who-row { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.rx-who-e { flex: 0 0 auto; }
+.rx-who-names { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rx-who-row.open .rx-who-names, .rx-who-row.full .rx-who-names { white-space: normal; overflow-wrap: anywhere; } /* no "+N more" to cut for: the names wrap */
+.rx-who-row .rx-more { flex: 0 0 auto; }
 .rx-more { display: inline; min-height: 30px; padding: 0 4px; font: inherit; font-size: 12px; color: var(--accent, #ffc94d); background: none; border: 0; text-decoration: underline; cursor: pointer; }
 .rx-more:focus-visible { outline: 2px solid var(--accent, #ffc94d); outline-offset: 2px; }
 .rx.on { border-color: var(--accent, #ffc94d); background: rgba(255, 201, 77, .16); }

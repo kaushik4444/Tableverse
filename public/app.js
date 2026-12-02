@@ -260,7 +260,8 @@
     let i = 0;
     const el = document.createElement('div');
     el.className = 'overlay ht-overlay';
-    const inerted = [...document.body.children].filter((n) => n.tagName !== 'SCRIPT' && n.id !== 'toasts' && !n.hasAttribute('inert'));
+    // the live regions stay announced while the How-to sheet is open (reconnect and duplicate-tab messages)
+    const inerted = [...document.body.children].filter((n) => n.tagName !== 'SCRIPT' && n.id !== 'toasts' && n.id !== 'liveStatus' && !n.hasAttribute('inert'));
     const opener = document.activeElement;
     const close = () => {
       inerted.forEach((n) => n.removeAttribute('inert'));
@@ -366,7 +367,7 @@
     if (!inerted.length && !BUSY_MOD.has(kind)) {
       busyFocus = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
       for (const n of document.body.children) {
-        if (n === el || n.id === 'toasts' || n.id === 'banner' || n.tagName === 'SCRIPT' || n.hasAttribute('inert')) continue;
+        if (n === el || n.id === 'toasts' || n.id === 'liveStatus' || n.id === 'banner' || n.tagName === 'SCRIPT' || n.hasAttribute('inert')) continue; // the live regions stay announced
         n.setAttribute('inert', '');
         inerted.push(n);
       }
@@ -1108,15 +1109,18 @@
         const r = await fetch(url, { credentials: 'same-origin' });
         // a proxy or server error page is not JSON: say the friends list could not load, not show a parse error
         const data = await r.json().catch(() => ({ ok: false }));
+        // a paused switch (friends or table invitations) empties only its own group; the other groups still load
+        if (r.status === 503 && data.code === 'feature_paused') return { paused: true };
         if (!r.ok || !data.ok) throw new Error(data.error || 'Could not load friends. Try again.');
         return data;
       }));
+      const list = (i, key) => (results[i].paused ? [] : results[i][key] || []);
       before = (S.friendRequests.incoming || []).length + (S.invitations.incoming || []).length;
-      S.friends = results[0].friends || [];
-      S.friendRequests = { incoming: results[1].requests || [], outgoing: results[2].requests || [] };
-      S.invitations = { incoming: results[3].invitations || [], outgoing: results[4].invitations || [] };
+      S.friends = list(0, 'friends');
+      S.friendRequests = { incoming: list(1, 'requests'), outgoing: list(2, 'requests') };
+      S.invitations = { incoming: list(3, 'invitations'), outgoing: list(4, 'invitations') };
       S.socialError = '';
-      latestKeys = [...(results[1].requests || []).map((r) => 'f:' + (r.id ?? r.username ?? JSON.stringify(r))), ...(results[3].invitations || []).map((r) => 'i:' + (r.id ?? r.code ?? JSON.stringify(r)))];
+      latestKeys = [...S.friendRequests.incoming.map((r) => 'f:' + (r.id ?? r.username ?? JSON.stringify(r))), ...S.invitations.incoming.map((r) => 'i:' + (r.id ?? r.code ?? JSON.stringify(r)))];
     } catch (error) {
       S.socialError = error.message || 'Could not load friends.';
     } finally {
@@ -2128,15 +2132,16 @@
     // cut by code point, so an emoji in a name is never split in two
     const shortName = (w) => { const cs = Array.from(String(w)); return cs.length > 16 ? cs.slice(0, 15).join('') + '…' : String(w); };
     const whoOpen = S.reactWhoOpen || new Set();
+    // one row per emoji: the emoji, the names on one line (cut short when folded), and the "+N more" toggle at the end
     const whoLine = named.length ? `<div class="rx-who">${named.map((r) => {
       const key = `${m.mid}|${r.e}`;
       const expanded = whoOpen.has(key);
       const more = r.who.length - 3;
       // names are cut short only when "+N more" can show the rest; with three or fewer, every name is shown in full
       const names = expanded || more <= 0 ? r.who.map((w) => esc(w)).join(', ') : r.who.slice(0, 3).map((w) => esc(shortName(w))).join(', ');
-      const toggle = more > 0 ? ` <button type="button" class="rx-more" data-mod="react-who" data-mid="${esc(m.mid)}" data-e="${esc(r.e)}" aria-expanded="${expanded ? 'true' : 'false'}">${expanded ? 'show less' : `+${more} more`}</button>` : '';
-      return `${esc(r.e)} ${names}${toggle}`;
-    }).join(' · ')}</div>` : '';
+      const toggle = more > 0 ? `<button type="button" class="rx-more" data-mod="react-who" data-mid="${esc(m.mid)}" data-e="${esc(r.e)}" aria-expanded="${expanded ? 'true' : 'false'}">${expanded ? 'show less' : `+${more} more`}</button>` : '';
+      return `<div class="rx-who-row${expanded ? ' open' : ''}${more <= 0 ? ' full' : ''}"><span class="rx-who-e">${esc(r.e)}</span><span class="rx-who-names">${names}</span>${toggle}</div>`;
+    }).join('')}</div>` : '';
     const picker = open ? `<span class="rx-picker" role="group" aria-label="Pick a reaction">${(S.reactions || []).map((e) => `<button type="button" class="rx-pick" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(e)}" aria-label="React ${esc(e)}">${esc(e)}</button>`).join('')}</span>` : '';
     const reactRow = m.mid && (chips || open) ? `<div class="rxrow">${chips}${picker}</div>${whoLine}` : '';
     return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}"><span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${q}<p>${esc(m.text)}</p>${tableCardHTML(m.card)}${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}${reportBtn}</span>${menu}</div></div>`;
@@ -2504,7 +2509,7 @@
       openAuthSheet('register', GUEST_LOCK_TEXT[out.feature] || out.error || 'Create a free account to use this.');
       const e = new Error(out.error || 'Create a free account to use this.'); e.status = 403; e.code = 'guest_locked'; throw e;
     }
-    if (!r.ok || !out || out.ok === false) { const e = new Error((out && out.error) || `Request failed (${r.status})`); e.status = r.status; throw e; }
+    if (!r.ok || !out || out.ok === false) { const e = new Error((out && out.error) || `Request failed (${r.status})`); e.status = r.status; if (out && out.code) e.code = out.code; throw e; }
     return out;
   }
 
@@ -4310,7 +4315,12 @@
     const current = () => gen === sessionGen && S.profile === prof && prof.game === id && prof.ratingBoardGen === boardGen;
     getJson(`/api/ratings/board?game=${encodeURIComponent(id)}&scope=${scope}`)
       .then((b) => { if (current()) { prof.ratingsEnabled = b.enabled === true; prof.ratingBoard = { ...b, game: id }; render(); } })
-      .catch(() => { if (current()) { prof.ratingBoard = { failed: true, game: id }; render(); } });
+      .catch((err) => {
+        if (!current()) return;
+        // ratings paused while the board was open: hide the section (its switch and board) instead of showing a load error
+        if (err && err.code === 'feature_paused') prof.ratingsEnabled = false;
+        prof.ratingBoard = { failed: true, game: id }; render();
+      });
   }
 
   // ------------------------------------------------------------ events

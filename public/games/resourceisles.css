@@ -17,7 +17,7 @@
 .ri .ri-tab { display: flex; align-items: center; gap: 4px; background: var(--c); padding: 4px 18px 4px 22px; border-radius: 8px 8px 0 0; min-width: 0; }
 .ri .ri-tab b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; color: #fff; min-width: 0; text-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
 .ri .ri-vpbadge { position: absolute; left: -7px; top: -8px; z-index: 1; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--c); border: 2px solid #fff; color: #fff; font-weight: 800; font-size: 15px; box-shadow: 0 2px 4px rgba(0, 0, 0, .4); }
-.ri .ri-body { display: flex; justify-content: center; gap: 10px; padding: 5px 2px 1px; }
+.ri .ri-body { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 5px 2px 1px; }
 .ri .ri-stat { display: inline-flex; align-items: center; gap: 3px; font-size: 14px; }
 .ri .ri-stat b { font-weight: 700; }
 .ri .ri-stat.gold { color: var(--gold); }
@@ -134,6 +134,8 @@
 
 @media (max-width: 380px) {
   .ri .ri-tab b { font-size: 11px; }
+  .ri .ri-body { gap: 2px 6px; }
+  .ri .ri-stat { font-size: 12px; }
   .ri .ri-hcard { width: 50px; }
   /* a 360px phone keeps the whole game, dock included, on one screen */
   .ri .ri-dock { gap: 4px; }

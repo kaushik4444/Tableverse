@@ -6,7 +6,7 @@
   const ui = { ctx: null, v: null, root: null, seq: null, resultSeen: null, hold: null, holdTimer: null };
   const HOLD_MS = 1200; // how long a missed pair stays face up before it is turned back
   const COLOURS = ['Blue', 'Red', 'Green', 'Gold'];
-  const nameOf = (v, i) => (i === v.me ? 'You' : esc(v.players[i].name));
+  const nameOf = window.CardTable.playerName;
 
   function guidance(v) {
     if (v.phase === 'gameOver') {

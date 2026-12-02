@@ -10,7 +10,7 @@
   const ui = { ctx: null, v: null, seq: null, sel: null, promo: null, resignArmed: false, lastKey: null, focusAfter: null };
   const isWhite = (p) => p === p.toUpperCase();
   const myColour = (v) => (v.me < 0 ? 'w' : v.colours[v.me]);
-  const nameOf = (v, seat) => (seat === v.me ? 'You' : esc(v.players[seat].name));
+  const nameOf = window.CardTable.playerName;
   const squareName = (i) => 'abcdefgh'[i % 8] + (Math.floor(i / 8) + 1);
 
   function pieceHTML(p) {

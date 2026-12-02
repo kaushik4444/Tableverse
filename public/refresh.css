@@ -147,8 +147,9 @@ input, select, textarea { font-family: inherit; }
     0 30px 50px -10px rgba(0, 0, 0, .7);
 }
 .pt-felt::after { border-color: rgba(255, 240, 205, .1); }
-.plate { background: color-mix(in srgb, var(--skin-felt-2, #1a1008) 82%, transparent); border: 1px solid rgba(230, 171, 74, .28); color: var(--ink); box-shadow: 0 6px 12px -6px rgba(0, 0, 0, .7); }
-.pseat.turn .plate { background: rgba(230, 171, 74, .16); border-color: rgba(230, 171, 74, .7); }
+.plate { background: color-mix(in srgb, var(--skin-felt-2, #1a1008) 82%, transparent); border: 1px solid rgba(230, 171, 74, .28); color: #f4eddc; box-shadow: 0 6px 12px -6px rgba(0, 0, 0, .7); } /* the plate sits on the felt, which is dark in both themes, so its text is always cream (--ink is dark in light theme) */
+/* the gold tint sits over the same dark felt backing as the plate, so the cream names stay readable on a turn */
+.pseat.turn .plate { background: linear-gradient(rgba(230, 171, 74, .16), rgba(230, 171, 74, .16)), color-mix(in srgb, var(--skin-felt-2, #1a1008) 82%, transparent); border-color: rgba(230, 171, 74, .7); }
 .wz-status { background: rgba(255, 246, 222, .05); border: 1px solid var(--panel-line); }
 .wz-status.mine { background: rgba(230, 171, 74, .18); border-color: rgba(230, 171, 74, .5); }
 
@@ -284,7 +285,7 @@ input, select, textarea { font-family: inherit; }
   .back-link { display: inline-flex; align-items: center; min-height: 44px; }
   [data-modal-close], [data-auth-close] { min-width: 44px; min-height: 44px; }
   .pk-step { width: 44px; height: 44px; }
-  input[type="range"][data-pk="slider"] { min-height: 44px; }
+  input[type="range"][data-pk="slider"], input[type="range"][data-volume] { min-height: 44px; } /* the settings volume slider is as hard to hit as the picker slider */
   .cc-game .wz-status .btn.small, .cc-game .cc-log .btn { min-height: 44px; }
 }
 

@@ -10,7 +10,7 @@
   const ui = { ctx: null, latest: null, seq: null, feeds: new Map(), called: null, over: false, prevSq: new Map(), roll: null };
 
   const letterOf = (n) => LETTERS[Math.floor((n - 1) / 15)];
-  const nameOf = (v, i) => (i === v.me ? 'You' : (v.players[i] ? esc(v.players[i].name) : 'Someone'));
+  const nameOf = window.CardTable.playerName;
 
   /** What just happened, in words. Only the closing event carries text: each call is shown on the number itself. */
   function eventText(v) {
@@ -131,9 +131,10 @@
     const squares = v.card.map((c, k) => {
       if (c.free) return `<span class="bg-sq free on${full.has(k) ? ' line' : ''}" aria-label="Free square">★</span>`;
       // the card never shows which numbers have been called: keeping track and marking them is the player's job
-      const tappable = manual && !c.marked && v.phase === 'playing' && !gated();
+      // the same button while Ready is open, only disabled, so the card keeps its boxes when the gate opens
+      const tappable = manual && !c.marked && v.phase === 'playing';
       const cls = `bg-sq${c.marked ? ' on' : ''}${full.has(k) ? ' line' : ''}${near.has(k) && !c.marked ? ' near' : ''}`;
-      if (tappable) return `<button type="button" class="${cls}" data-bg="mark" data-n="${c.n}" aria-label="${c.n}, tap to mark it">${c.n}</button>`;
+      if (tappable) return `<button type="button" class="${cls}" data-bg="mark" data-n="${c.n}" aria-label="${c.n}, tap to mark it"${gated() ? ' disabled' : ''}>${c.n}</button>`;
       return `<span class="${cls}" aria-label="${c.n}${c.marked ? ', marked' : ''}">${c.n}</span>`;
     }).join('');
     return `<div class="bg-head">${head}</div><div class="bg-card">${squares}</div>`;
