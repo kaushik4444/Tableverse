@@ -36,7 +36,8 @@
 </head>
 <body>
   <div id="app"></div>
-  <div id="banner" hidden>Reconnecting…</div>
+  <!-- the live region stays in the page; a region that is hidden when it appears is often not announced -->
+  <div id="liveStatus" role="status" aria-live="polite"><div id="banner" hidden>Reconnecting…</div></div>
   <div id="toasts" aria-live="polite"></div>
   <script src="/sound.js" defer></script>
   <script src="/fx.js" defer></script>

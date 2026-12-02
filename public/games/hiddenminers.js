@@ -6,7 +6,7 @@
   const TOOLS = { lamp: { name: 'Lamp', icon: '🔦' }, pick: { name: 'Pick', icon: '⛏️' }, cart: { name: 'Cart', icon: '🛒' } };
   const ui = { ctx: null, latest: null, seq: null, seenRound: null, sel: null, flip: false, turnKey: '', feeds: new Map() };
   const flipMask = (m) => ((m << 2) | (m >> 2)) & 15;
-  const nameOf = (v, i) => (i === v.me ? 'You' : (v.players[i] ? esc(v.players[i].name) : 'Someone'));
+  const nameOf = window.CardTable.playerName;
   const roleName = (r) => (r === 'saboteur' ? 'Saboteur' : 'Digger');
 
   /** One tunnel piece, drawn as rock with tunnels cut to the open sides. A dead end has a rock plug in the middle. */

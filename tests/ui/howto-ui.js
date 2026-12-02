@@ -46,6 +46,8 @@ const OWN = /made with our own cards/i;
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(() => !!document.activeElement.closest('.ht-overlay')), true, 'focus never leaves the card');
     }
+    // the live status region is not made inert by the sheet, so a reconnect message is still announced
+    assert.equal(await page.evaluate(() => document.getElementById('liveStatus').hasAttribute('inert')), false, 'the live region is inert while the How-to sheet is open');
     await ctx.close();
   });
 
