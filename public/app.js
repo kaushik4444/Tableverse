@@ -2131,15 +2131,16 @@
     // cut by code point, so an emoji in a name is never split in two
     const shortName = (w) => { const cs = Array.from(String(w)); return cs.length > 16 ? cs.slice(0, 15).join('') + '…' : String(w); };
     const whoOpen = S.reactWhoOpen || new Set();
+    // one row per emoji: the emoji, the names on one line (cut short when folded), and the "+N more" toggle at the end
     const whoLine = named.length ? `<div class="rx-who">${named.map((r) => {
       const key = `${m.mid}|${r.e}`;
       const expanded = whoOpen.has(key);
       const more = r.who.length - 3;
       // names are cut short only when "+N more" can show the rest; with three or fewer, every name is shown in full
       const names = expanded || more <= 0 ? r.who.map((w) => esc(w)).join(', ') : r.who.slice(0, 3).map((w) => esc(shortName(w))).join(', ');
-      const toggle = more > 0 ? ` <button type="button" class="rx-more" data-mod="react-who" data-mid="${esc(m.mid)}" data-e="${esc(r.e)}" aria-expanded="${expanded ? 'true' : 'false'}">${expanded ? 'show less' : `+${more} more`}</button>` : '';
-      return `${esc(r.e)} ${names}${toggle}`;
-    }).join(' · ')}</div>` : '';
+      const toggle = more > 0 ? `<button type="button" class="rx-more" data-mod="react-who" data-mid="${esc(m.mid)}" data-e="${esc(r.e)}" aria-expanded="${expanded ? 'true' : 'false'}">${expanded ? 'show less' : `+${more} more`}</button>` : '';
+      return `<div class="rx-who-row${expanded ? ' open' : ''}${more <= 0 ? ' full' : ''}"><span class="rx-who-e">${esc(r.e)}</span><span class="rx-who-names">${names}</span>${toggle}</div>`;
+    }).join('')}</div>` : '';
     const picker = open ? `<span class="rx-picker" role="group" aria-label="Pick a reaction">${(S.reactions || []).map((e) => `<button type="button" class="rx-pick" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(e)}" aria-label="React ${esc(e)}">${esc(e)}</button>`).join('')}</span>` : '';
     const reactRow = m.mid && (chips || open) ? `<div class="rxrow">${chips}${picker}</div>${whoLine}` : '';
     return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}"><span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${q}<p>${esc(m.text)}</p>${tableCardHTML(m.card)}${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}${reportBtn}</span>${menu}</div></div>`;

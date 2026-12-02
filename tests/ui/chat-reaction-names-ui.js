@@ -27,9 +27,9 @@ const msg = () => ({ id: 'b', name: 'Bo', text: 'good game', mid: 'tbl-names-1',
     await page.waitForSelector('.code-card');
     await page.click('.chat-btn');
     await page.waitForSelector('#chat-list .msg');
-    const who = await page.locator('#chat-list .rx-who').first().innerText();
-    assert.match(who, /👍 Bo, Cy/);
-    assert.match(who, /😂 Ann/);
+    const who = await page.locator('#chat-list .rx-who').first().textContent();
+    assert.match(who, /👍\s*Bo, Cy/);
+    assert.match(who, /😂\s*Ann/);
     const title = await page.locator('#chat-list .rx[data-e="👍"]').first().getAttribute('title');
     assert.equal(title, 'Bo, Cy');
     await ctx.close();
@@ -44,7 +44,7 @@ const msg = () => ({ id: 'b', name: 'Bo', text: 'good game', mid: 'tbl-names-1',
     await page.waitForSelector('.code-card');
     await page.click('.chat-btn');
     await page.waitForSelector('#chat-list .rx-who');
-    assert.match(await page.locator('#chat-list .rx-who').first().innerText(), /👍 Dee/);
+    assert.match(await page.locator('#chat-list .rx-who').first().textContent(), /👍\s*Dee/);
     await ctx.close();
   });
 
@@ -59,17 +59,17 @@ const msg = () => ({ id: 'b', name: 'Bo', text: 'good game', mid: 'tbl-names-1',
     await page.waitForSelector('.code-card');
     await page.click('.chat-btn');
     await page.waitForSelector('#chat-list .rx-who');
-    const line = await page.locator('#chat-list .rx-who').first().innerText();
+    const line = await page.locator('#chat-list .rx-who').first().textContent();
     assert.match(line, /\+3 more/);
     assert.doesNotMatch(line, /Bartholomew-the-Magnificent-Wizard/, 'the long name is cut short in the line');
     const title = await page.locator('#chat-list .rx[data-e="👍"]').first().getAttribute('title');
     assert.match(title, /Bartholomew-the-Magnificent-Wizard, Ann, Bo, Cy, Dee, Eve/);
     // tapping "+3 more" reveals everyone who reacted with that emoji, and "show less" folds it back
     await page.click('#chat-list .rx-more[data-mod="react-who"][data-e="👍"]');
-    const open = await page.locator('#chat-list .rx-who').first().innerText();
+    const open = await page.locator('#chat-list .rx-who').first().textContent();
     assert.match(open, /Bartholomew-the-Magnificent-Wizard, Ann, Bo, Cy, Dee, Eve/, 'the full list is shown when expanded');
     await page.click('#chat-list .rx-more[data-mod="react-who"][data-e="👍"]');
-    assert.match(await page.locator('#chat-list .rx-who').first().innerText(), /\+3 more/, 'folded back to three names');
+    assert.match(await page.locator('#chat-list .rx-who').first().textContent(), /\+3 more/, 'folded back to three names');
     await ctx.close();
   });
 
@@ -94,6 +94,40 @@ const msg = () => ({ id: 'b', name: 'Bo', text: 'good game', mid: 'tbl-names-1',
     });
     const ratio = (Math.max(link, bg) + 0.05) / (Math.min(link, bg) + 0.05);
     assert.ok(ratio >= 4.5, `contrast ${ratio.toFixed(2)}:1 is below 4.5:1`);
+    await ctx.close();
+  });
+
+  await test('phone width: each emoji has its own row, its names are not cut off, and "+N more" stays visible', async () => {
+    const long = 'Bartholomew-the-Magnificent-Wizard';
+    const mixed = { ...msg(), reactions: [
+      { e: '👍', n: 6, mine: false, who: [long, 'Ann', 'Bo', 'Cy', 'Dee', 'Eve'] }, // more than three: cut short, "+3 more"
+      { e: '😂', n: 2, mine: false, who: [long, 'Fay'] }, // three or fewer: every name in full, wrapped
+      { e: '🔥', n: 1, mine: false, who: ['Gus'] },
+    ] };
+    const { page, ctx } = await scriptedPage(browser, {
+      viewport: { width: 360, height: 780 },
+      messages: [welcome({ id: 'a', name: 'Ann', games: games.list(), ice: [], reactions: ['👍', '😂', '😮', '🔥', '👏', '😢'] }),
+        { t: 'state', room: lobbyRoom, view: null }, { t: 'chatlog', messages: [mixed] }],
+    });
+    await page.goto(url + '/');
+    await page.waitForSelector('.code-card');
+    await page.click('.chat-btn');
+    await page.waitForSelector('#chat-list .rx-who-row');
+    const rows = page.locator('#chat-list .rx-who-row');
+    assert.equal(await rows.count(), 3, 'one row per emoji');
+    const tops = await rows.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    assert.ok(tops[0] < tops[1] && tops[1] < tops[2], 'the rows are stacked, not overlapping');
+    // a row with three or fewer names shows them all, wrapped: none may be cut off. (A folded row with "+N more" is cut
+    // short on purpose; its full list is one tap away.)
+    const clipped = () => page.evaluate(() => [...document.querySelectorAll('#chat-list .rx-who-row')]
+      .filter((r) => !r.querySelector('.rx-more') || r.classList.contains('open'))
+      .map((r) => r.querySelector('.rx-who-names')).filter((n) => n.scrollWidth > n.clientWidth + 1).length);
+    assert.equal(await clipped(), 0, 'a name is cut off in a row that shows its names in full');
+    assert.equal(await page.locator('#chat-list .rx-more').filter({ hasText: '+3 more' }).isVisible(), true, '"+3 more" is visible');
+    // expanded: the full list shows, still unclipped, and the toggle stays visible
+    await page.click('#chat-list .rx-more[data-e="👍"]');
+    assert.equal(await clipped(), 0, 'a name is cut off once expanded');
+    assert.equal(await page.locator('#chat-list .rx-more[data-e="👍"]').isVisible(), true, '"show less" is visible');
     await ctx.close();
   });
 
