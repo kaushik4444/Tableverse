@@ -242,6 +242,10 @@
       ui.queuedCard = null;
       ui.selected = id;
       ctx.act({ type: 'play', cardId: id });
+    } else if (v.phase === 'playing' && v.myTurn && ui.queuedCard) {
+      // the queued card is not legal on this turn (the lead suit changed the rules): drop it and say so, as Twenty-Nine does
+      ui.queuedCard = null;
+      toast('Your queued card is no longer legal. Choose another card.');
     }
 
     // Show the round/game results a moment after the last trick, so the final trick is visible.
