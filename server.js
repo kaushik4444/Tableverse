@@ -2974,7 +2974,10 @@ function start(opts = {}) {
           if (ws.revoked || ws.readyState !== 1 || ws.player !== p) return;
         }
         // another instance may have paused table chat or reactions: a stale switch snapshot is re-read first (at most every 5 s, one read at a time)
-        if (SWITCH_CHECKED_ON.has(msg.t)) await siteSwitches.refreshIfStale();
+        if (SWITCH_CHECKED_ON.has(msg.t)) {
+          await siteSwitches.refreshIfStale();
+          if (ws.revoked || ws.readyState !== 1 || ws.player !== p) return; // revoked, closed or replaced while the read was pending
+        }
         markActive(p, ws); // at most one analytics mark per account per day
         try {
           const before = p.room;
