@@ -22,7 +22,7 @@
     const as = c.as ? `<u>${c.as}</u>` : '';
     return `<${tag} class="sr-card ${c.k === 'n' ? 'c' + c.c : c.k === 'w' ? 'wild' : 'skip'} ${cls}" aria-label="${esc(cardName(c) + (c.as ? ' as ' + c.as : ''))}" ${attrs}><b>${face}</b><i>${sym}</i>${as}</${tag}>`;
   }
-  const nameOf = (v, i) => (i === v.me ? 'You' : (v.players[i] ? esc(v.players[i].name) : 'Someone'));
+  const nameOf = window.CardTable.playerName;
 
   /** The line under the table: what just happened, in plain words. Kept for screen readers and the event log. */
   function eventText(v) {

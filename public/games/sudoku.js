@@ -9,7 +9,7 @@
   const ui = { ctx: null, latest: null, root: null, sel: -1, refocus: false, feeds: new Map(), prev: null, solo: null, soloState: 'idle' };
   const DIFFICULTY = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 
-  const nameOf = (v, i) => (i === v.me ? 'You' : (v.players[i] ? esc(v.players[i].name) : 'Someone'));
+  const nameOf = window.CardTable.playerName;
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const hearts = (left, max) => '♥'.repeat(left) + '♡'.repeat(Math.max(0, max - left));
 
