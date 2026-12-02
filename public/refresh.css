@@ -285,7 +285,7 @@ input, select, textarea { font-family: inherit; }
   .back-link { display: inline-flex; align-items: center; min-height: 44px; }
   [data-modal-close], [data-auth-close] { min-width: 44px; min-height: 44px; }
   .pk-step { width: 44px; height: 44px; }
-  input[type="range"][data-pk="slider"] { min-height: 44px; }
+  input[type="range"][data-pk="slider"], input[type="range"][data-volume] { min-height: 44px; } /* the settings volume slider is as hard to hit as the picker slider */
   .cc-game .wz-status .btn.small, .cc-game .cc-log .btn { min-height: 44px; }
 }
 
