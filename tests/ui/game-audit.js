@@ -23,13 +23,22 @@ const CASES = process.env.UI_GAME ? [[process.env.UI_GAME, Number(process.env.UI
     .concat(['propertyrivals', 'tictactoe', 'fourinarow'].filter((id) => games.get(id)).flatMap((id) => (id === 'propertyrivals' ? [[id, 2], [id, 4], [id, 6]] : [[id, 2]])))
     // the other games, at their default seat count (a game that is not registered is skipped)
     .concat(['carrom', 'chess', 'bingo', 'sudoku', 'dotsboxes', 'seabattle', 'fallingblocks', 'memorymatch', 'bowling', 'resourceisles'].filter((id) => games.get(id)).map((id) => [id, (games.get(id).seats || {}).default || 2]));
-// Accepted exceptions: known residual layouts the team has reviewed and decided to keep. Each one names the game, seat count,
-// screen size and the exact finding, so anything else still fails. Remove an entry when the layout is fixed.
-// wizard 6 players at 667x375 (short landscape): the card in the late rounds can touch the edge of a seat plate.
+// Accepted exceptions: known residual layouts the team has reviewed and decided to keep. Each entry names the game, seat
+// count, screen size, state and the exact finding, and allows at most `max` occurrences, so any other or extra finding still
+// fails. Remove an entry when the layout is fixed.
+// wizard 6 players at 667x375: a card can touch the edge of one seat plate in a late round (Human) or early (Elf).
 const ACCEPTED = [
-  { game: 'wizard', seats: 6, size: '667x375', kind: 'covers', msg: /^card .* covers pt-seat/ },
+  { game: 'wizard', seats: 6, size: '667x375', state: 'late', kind: 'covers', msg: /^card Human .* covers pt-seat/, max: 1 },
+  { game: 'wizard', seats: 6, size: '667x375', state: 'early', kind: 'covers', msg: /^card Elf .* covers pt-seat/, max: 1 },
 ];
-const isAccepted = (game, seats, sizeName, f) => ACCEPTED.some((a) => a.game === game && a.seats === seats && a.size === sizeName && a.kind === f.kind && a.msg.test(f.msg));
+const acceptedUsed = new Map();
+const isAccepted = (game, seats, sizeName, stateLabel, f) => {
+  const a = ACCEPTED.find((x) => x.game === game && x.seats === seats && x.size === sizeName && x.state === stateLabel && x.kind === f.kind && x.msg.test(f.msg));
+  if (!a) return false;
+  const used = (acceptedUsed.get(a) || 0) + 1;
+  acceptedUsed.set(a, used);
+  return used <= a.max;
+};
 const SIZES = [
   { name: '320x568', width: 320, height: 568 }, { name: '360x640', width: 360, height: 640 }, { name: '390x844', width: 390, height: 844 },
   { name: '667x375', width: 667, height: 375 }, { name: '768x1024', width: 768, height: 1024 }, { name: '1280x800', width: 1280, height: 800 },
@@ -199,7 +208,7 @@ function inPage() {
         for (const e of errors) r.findings.push({ sev: 'ERROR', kind: 'js-error', msg: e });
         const tag = `${game}-${n}p ${st.label} ${size.name}`;
         for (const f of r.findings) {
-          if (f.sev === 'ERROR' && isAccepted(game, n, size.name, f)) { accepted += 1; continue; }
+          if (f.sev === 'ERROR' && isAccepted(game, n, size.name, st.label, f)) { accepted += 1; continue; }
           all.push({ tag, ...f });
         }
         if (shots) await page.screenshot({ path: path.join(shots, `${game}-${n}-${st.label}-${size.name}.png`) });
