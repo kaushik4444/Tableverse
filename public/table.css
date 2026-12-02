@@ -427,7 +427,12 @@ button.card { cursor: pointer; }
 .rxrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
 .rx { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 2px 9px; font: inherit; font-size: 13px; color: var(--text, #e8f5ee); background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .16); border-radius: 999px; cursor: pointer; }
 .rx span { font-size: 12px; color: var(--muted); }
-.rx-who { font-size: 12px; color: var(--muted); margin-top: 3px; overflow-wrap: anywhere; }
+.rx-who { display: grid; gap: 2px; margin-top: 4px; font-size: 12px; color: var(--muted); }
+.rx-who-row { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.rx-who-e { flex: 0 0 auto; }
+.rx-who-names { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rx-who-row.open .rx-who-names, .rx-who-row.full .rx-who-names { white-space: normal; overflow-wrap: anywhere; } /* no "+N more" to cut for: the names wrap */
+.rx-who-row .rx-more { flex: 0 0 auto; }
 .rx-more { display: inline; min-height: 30px; padding: 0 4px; font: inherit; font-size: 12px; color: var(--accent, #ffc94d); background: none; border: 0; text-decoration: underline; cursor: pointer; }
 .rx-more:focus-visible { outline: 2px solid var(--accent, #ffc94d); outline-offset: 2px; }
 .rx.on { border-color: var(--accent, #ffc94d); background: rgba(255, 201, 77, .16); }
