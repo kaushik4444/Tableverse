@@ -28,8 +28,9 @@ const CASES = process.env.UI_GAME ? [[process.env.UI_GAME, Number(process.env.UI
 // fails. Remove an entry when the layout is fixed.
 // wizard 6 players at 667x375: a card can touch the edge of one seat plate in a late round (Human) or early (Elf).
 const ACCEPTED = [
-  { game: 'wizard', seats: 6, size: '667x375', state: 'late', kind: 'covers', msg: /^card Human .* covers pt-seat/, max: 1 },
-  { game: 'wizard', seats: 6, size: '667x375', state: 'early', kind: 'covers', msg: /^card Elf .* covers pt-seat/, max: 1 },
+  // anchored to the exact card and seat labels the audit reports for this seeded setup (not any Human or Elf card)
+  { game: 'wizard', seats: 6, size: '667x375', state: 'late', kind: 'covers', msg: /^card Human 12 "12 Humans 12 12" covers pt-seat "Dealer 🧙30 Dmitribid 0 "$/, max: 1 },
+  { game: 'wizard', seats: 6, size: '667x375', state: 'early', kind: 'covers', msg: /^card Elf 7 "7 Elves 7 7" covers pt-seat "🧙0 Dmitribid 0 · won 0"$/, max: 1 },
 ];
 const acceptedUsed = new Map();
 const isAccepted = (game, seats, sizeName, stateLabel, f) => {
