@@ -260,7 +260,8 @@
     let i = 0;
     const el = document.createElement('div');
     el.className = 'overlay ht-overlay';
-    const inerted = [...document.body.children].filter((n) => n.tagName !== 'SCRIPT' && n.id !== 'toasts' && !n.hasAttribute('inert'));
+    // the live regions stay announced while the How-to sheet is open (reconnect and duplicate-tab messages)
+    const inerted = [...document.body.children].filter((n) => n.tagName !== 'SCRIPT' && n.id !== 'toasts' && n.id !== 'liveStatus' && !n.hasAttribute('inert'));
     const opener = document.activeElement;
     const close = () => {
       inerted.forEach((n) => n.removeAttribute('inert'));
