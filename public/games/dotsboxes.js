@@ -104,10 +104,11 @@
     root.onfocusout = (e) => { if (!ui.redrawing && (!e.relatedTarget || !root.contains(e.relatedTarget))) ui.parkedFocus = false; };
   }
 
-  // Tap bands overlap near dots. Pick the closest visible line within its band instead of using paint order.
+  // Tap bands overlap near dots. Pick the closest line that can still be drawn within its band instead of using paint order.
+  // Drawn lines are spans without data-line and are never a target: a tap near a crossing must not land on one, or be dropped.
   function nearestLine(board, x, y) {
     let nearest = null, best = Infinity;
-    for (const line of board.querySelectorAll('.db-line')) {
+    for (const line of board.querySelectorAll('.db-line[data-line]:not([disabled])')) {
       const { left, right, top, bottom } = line.getBoundingClientRect();
       if (x < left || x > right || y < top || y > bottom) continue;
       const distance = line.classList.contains('db-h') ? Math.abs(y - (top + bottom) / 2) : Math.abs(x - (left + right) / 2);
