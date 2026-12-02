@@ -251,11 +251,17 @@
     if (!v.myTurn || v.phase !== 'bidding' || (ui.bid !== null && ui.bid < v.minBid)) ui.bid = null;
 
     const key = v.phase + ':' + v.handNo;
+    // the pending result belongs to one table and hand: a timer from another table is cancelled, so it cannot hide this table's result
+    const tableCode = (ctx.room && ctx.room.code) || '';
+    const want = tableCode + '|' + key;
+    if (ui.timer && ui.timerWant !== want) { clearTimeout(ui.timer); ui.timer = null; }
     if ((v.phase === 'handEnd' || v.phase === 'gameOver') && ui.shownKey !== key && !ui.timer) {
+      ui.timerWant = want;
       ui.timer = setTimeout(() => {
         ui.timer = null;
         const cur = ui.latest;
-        if (cur && cur.phase + ':' + cur.handNo === key) {
+        const here = ui.ctx && ui.ctx.room && ui.ctx.room.code;
+        if (cur && cur.phase + ':' + cur.handNo === key && (here || '') === tableCode) {
           ui.shownKey = key;
           ui.ctx.rerender();
         }
