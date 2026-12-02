@@ -12,12 +12,13 @@ require.cache[authPath] = { id: authPath, filename: authPath, loaded: true, expo
 const siteSwitches = require('../lib/siteSwitches');
 
 let passed = 0; let failed = 0;
-async function test(name, fn) { try { await fn(); passed++; console.log('  ok  ' + name); } catch (e) { failed++; console.error('FAIL  ' + name + '\n' + e.stack); } }
-
-const flag = (f) => siteSwitches.FEATURES.find((x) => x.key === f);
+// the cases run one after another (see the runner at the end), so shared switch state never interleaves
+const queue = [];
+function test(name, fn) { queue.push([name, fn]); }
 const reset = () => siteSwitches.reset();
 
 test('kill switches are marked on by default; voice switches are not', async () => {
+  const flag = (f) => siteSwitches.FEATURES.find((x) => x.key === f);
   for (const k of ['friends', 'table_invitations', 'leaderboards', 'feedback', 'table_chat']) assert.equal(flag(k).defaultOn, true, k);
   for (const k of ['audio_voice', 'voice_default']) assert.equal(flag(k).defaultOn, undefined, k);
 });
@@ -101,6 +102,43 @@ test('guard and allowed refuse unknown keys', async () => {
   assert.throws(() => siteSwitches.guard('nope', async () => {}), /unknown switch/);
 });
 
-// the tests are async: the summary is printed when the process is done, so it counts every test
-process.on('exit', () => { console.log(`\n${passed} site switch gate tests passed, ${failed} failed`); if (failed) process.exitCode = 1; });
-reset();
+test('a stale snapshot is re-read from the database before a guarded request', async () => {
+  reset();
+  siteSwitches.apply([], siteSwitches.begin());
+  let rows = [{ feature: 'feedback', enabled: false }];
+  siteSwitches.setLoader(async () => rows);
+  // the snapshot was read a moment ago: no re-read yet, so the change made by another worker is not seen
+  assert.equal(siteSwitches.allowed('feedback'), true);
+  await siteSwitches.refreshIfStale(0); // stale by definition (maxAgeMs 0)
+  assert.equal(siteSwitches.allowed('feedback'), false, 'the OFF saved by another worker is applied');
+  rows = [];
+  await siteSwitches.refreshIfStale(0);
+  assert.equal(siteSwitches.allowed('feedback'), true, 'a row that is gone means the default (on)');
+  siteSwitches.setLoader(null);
+});
+
+test('a failed re-read keeps the last state', async () => {
+  reset();
+  siteSwitches.apply([{ feature: 'leaderboards', enabled: false }], siteSwitches.begin());
+  siteSwitches.setLoader(async () => { throw new Error('database down'); });
+  await siteSwitches.refreshIfStale(0);
+  assert.equal(siteSwitches.allowed('leaderboards'), false);
+  siteSwitches.setLoader(null);
+});
+
+test('valueFrom: the rows decide, with the default for a missing row', () => {
+  assert.equal(siteSwitches.valueFrom([], 'friends'), true);
+  assert.equal(siteSwitches.valueFrom([], 'audio_voice'), false);
+  assert.equal(siteSwitches.valueFrom([{ feature: 'friends', enabled: false }], 'friends'), false);
+  assert.equal(siteSwitches.valueFrom([{ feature: 'audio_voice', enabled: true }], 'audio_voice'), true);
+});
+
+// Runs the cases in order, then resets the shared state and prints the summary (the exit code reflects failures).
+(async () => {
+  for (const [name, fn] of queue) {
+    try { await fn(); passed++; console.log('  ok  ' + name); } catch (e) { failed++; console.error('FAIL  ' + name + '\n' + e.stack); }
+  }
+  reset();
+  console.log(`\n${passed} site switch gate tests passed, ${failed} failed`);
+  process.exitCode = failed ? 1 : 0;
+})();

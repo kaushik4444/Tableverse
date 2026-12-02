@@ -147,6 +147,8 @@ function start(opts = {}) {
     }
   };
   // When the owner switches audio off, everybody leaves voice at once (and the TURN logins stop being handed out).
+  // HTTP-only workers re-read the switches themselves (the guards refresh a stale snapshot; lib/siteSwitches.js)
+  if (dbAdmin && dbAdmin.listSiteSwitches) siteSwitches.setLoader(() => dbAdmin.listSiteSwitches());
   const unsubscribeSiteSwitches = siteSwitches.onChange(() => {
     if (!audioOn()) for (const room of rooms.values()) clearVoiceAt(room);
     pushIceToAll(true);
