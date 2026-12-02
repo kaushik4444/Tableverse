@@ -724,11 +724,24 @@ function applyMain(g, seat, action) {
 }
 
 /** True when no seat has a legal settlement, city or road left (the piece limits are part of the check), and no one can still buy a development card. */
-function noBuildLeft(g) {
+function buildOver(g) {
   const devOpen = g.deck.length > 0 && Array.from({ length: SEATS }, (_, s) => canAfford(g, s, DEV_COST)).some(Boolean);
-  // a knight in a hand (or bought and waiting) can still change the largest army, so the game is not over while one is held
+  return !devOpen && Array.from({ length: SEATS }, (_, s) => buildLegal(g, s)).every((l) => !l.settle.length && !l.city.length && !l.road.length);
+}
+
+/** Nothing left to build, and no knight in a hand (or bought and waiting): a knight can still change the largest army. */
+function noBuildLeft(g) {
   const knightHeld = Array.from({ length: SEATS }, (_, s) => g.devHand[s].knight + g.devNew[s].knight > 0).some(Boolean);
-  return !devOpen && !knightHeld && Array.from({ length: SEATS }, (_, s) => legalFor(g, s)).every((l) => !l.settle.length && !l.city.length && !l.road.length);
+  return !knightHeld && buildOver(g);
+}
+
+/**
+ * Once nothing else is left to build, a knight still in the turn player's hand must be played before the roll, or the game
+ * would never end (a knight held blocks the end). Only the turn player's own unplayed knight is forced.
+ */
+function forcedPlay(g) {
+  if (g.phase !== 'roll' || g.devPlayed || !g.devHand[g.turn].knight || !buildOver(g)) return null;
+  return { playerId: g.players[g.turn].id, action: { type: 'playDev', card: 'knight' } };
 }
 
 function checkedWin(g, seat) {
@@ -769,6 +782,8 @@ function applyAction(g, playerId, action, rng) {
       // a knight may be played before the roll; nothing else may
       if (action.type === 'playDev' && action.card === 'knight') return playDev(g, seat, action);
       if (action.type !== 'roll') return fail('Roll the dice first');
+      // the turn player's knight must be played first once nothing else can be built (enforced here, not only by the scheduler)
+      if (forcedPlay(g)) return fail('Play your knight first');
       const d = [1 + Math.floor(rng() * 6), 1 + Math.floor(rng() * 6)];
       const sum = d[0] + d[1];
       g.dice = d;
@@ -802,13 +817,26 @@ function legalFor(g, seat) {
   } else if (g.phase === 'free') {
     out.road = roadSpots(g, seat);
   } else if (g.phase === 'main') {
-    // a piece the seat has used up is not offered (the limits are part of the legal moves)
-    const c = countOf(g, seat);
-    if (c.settlements < PIECES.settlement) out.settle = g.board.verts.map((_, v) => v).filter((v) => settleLegal(g, seat, v));
-    if (c.cities < PIECES.city) out.city = g.vertOwner.map((o, v) => (o && o.seat === seat && !o.city ? v : -1)).filter((v) => v >= 0);
-    if (c.roads < PIECES.road) out.road = g.board.edges.map((_, e) => e).filter((e) => roadLegal(g, seat, e));
+    Object.assign(out, buildLegal(g, seat));
   }
   return out;
+}
+
+/** The settlements, cities and roads the seat could place now, ignoring the phase (the piece limits are part of the check). */
+function buildLegal(g, seat) {
+  const out = { settle: [], city: [], road: [] };
+  // a piece the seat has used up is not offered (the limits are part of the legal moves)
+  const c = countOf(g, seat);
+  if (c.settlements < PIECES.settlement) out.settle = g.board.verts.map((_, v) => v).filter((v) => settleLegal(g, seat, v));
+  if (c.cities < PIECES.city) out.city = g.vertOwner.map((o, v) => (o && o.seat === seat && !o.city ? v : -1)).filter((v) => v >= 0);
+  if (c.roads < PIECES.road) out.road = g.board.edges.map((_, e) => e).filter((e) => roadLegal(g, seat, e));
+  return out;
+}
+
+function offerView(g, me) {
+  const o = g.offer;
+  const party = o.to === null || me === o.seat || me === o.to;
+  return { id: o.id, from: o.seat, to: o.to, give: party ? { ...o.give } : {}, get: party ? { ...o.get } : {} };
 }
 
 function viewFor(g, playerId) {
@@ -825,6 +853,8 @@ function viewFor(g, playerId) {
     bank: { ...g.bank },
     devLeft: g.deck.length,
     devPlayed: g.devPlayed,
+    // the turn player must play a held knight before the roll (only the turn player is told: the knight is hidden from others)
+    mustPlayKnight: me === g.turn && forcedPlay(g) !== null,
     freeRoads: g.freeRoads,
     players: g.players.map((p, i) => {
       const c = countOf(g, i);
@@ -835,7 +865,8 @@ function viewFor(g, playerId) {
         knights: g.knights[i], army: g.army === i, devCards: devTotal(g.devHand[i]) + devTotal(g.devNew[i]),
       };
     }),
-    offer: g.offer ? { id: g.offer.id, from: g.offer.seat, to: g.offer.to, give: { ...g.offer.give }, get: { ...g.offer.get } } : null,
+    // an offer to one player is private: its terms go only to the proposer and that player (anyone else sees that it exists)
+    offer: g.offer ? offerView(g, me) : null,
     dev: me >= 0 ? { playable: { ...g.devHand[me] }, fresh: { ...g.devNew[me] } } : null,
     board: {
       hexes: g.board.hexes.map((h) => ({ x: h.x, y: h.y, res: h.res, num: h.num, verts: h.verts })),
@@ -951,6 +982,6 @@ function botAction(g, playerId, rng) {
 
 module.exports = {
   SEATS, RESOURCES, DESERT, TARGET, PIECES, COST, PIPS, POINTS, HAND_LIMITS, DEV_DECK, DEV_COST, ARMY_MIN, ARMY_BONUS, TRADE_MAX, BANK_START, produce,
-  createGame, applyAction, awaiting, botAction, viewFor, results,
+  createGame, applyAction, awaiting, botAction, forcedPlay, viewFor, results,
   buildTopology, longestRoad, bankRate, vpOf, countOf, victimsOf, canSettle, roadLegal, settleLegal, legalFor, awaitingSeats,
 };

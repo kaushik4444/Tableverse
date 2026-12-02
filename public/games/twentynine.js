@@ -230,10 +230,12 @@
   }
 
   function render(root, view, ctx) {
-    const hold = pt.trickHold(view, ctx.rerender);
+    const hold = pt.trickHold(view, ctx.rerender, ctx.room && ctx.room.code);
     const v = Object.assign({}, view, { myTurn: view.myTurn && !hold.active, _hold: hold.active ? hold.phase : null });
     ui.ctx = ctx;
     ui.latest = v;
+    const tableNow = (ctx.room && ctx.room.code) || '';
+    if (ui.shownTable !== tableNow) { ui.shownTable = tableNow; ui.shownKey = null; }
     // The table's own final result, in place of app.js's generic always-fanfare fallback: a losing team hears it too.
     if (ui.prevPhase && ui.prevPhase !== 'gameOver' && v.phase === 'gameOver' && window.CardTable.sound) {
       window.CardTable.sound.play(v.winnerTeam === myTeam(v) ? 'fanfare' : 'lose');
@@ -251,11 +253,17 @@
     if (!v.myTurn || v.phase !== 'bidding' || (ui.bid !== null && ui.bid < v.minBid)) ui.bid = null;
 
     const key = v.phase + ':' + v.handNo;
+    // the pending result belongs to one table and hand: a timer from another table is cancelled, so it cannot hide this table's result
+    const tableCode = (ctx.room && ctx.room.code) || '';
+    const want = tableCode + '|' + key;
+    if (ui.timer && ui.timerWant !== want) { clearTimeout(ui.timer); ui.timer = null; }
     if ((v.phase === 'handEnd' || v.phase === 'gameOver') && ui.shownKey !== key && !ui.timer) {
+      ui.timerWant = want;
       ui.timer = setTimeout(() => {
         ui.timer = null;
         const cur = ui.latest;
-        if (cur && cur.phase + ':' + cur.handNo === key) {
+        const here = ui.ctx && ui.ctx.room && ui.ctx.room.code;
+        if (cur && cur.phase + ':' + cur.handNo === key && (here || '') === tableCode && document.querySelector('.t29')) {
           ui.shownKey = key;
           ui.ctx.rerender();
         }

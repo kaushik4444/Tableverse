@@ -76,9 +76,9 @@
 
   function centerHTML(v, z) {
     const slots = [];
-    for (let k = 0; k < 5; k++) slots.push(v.board[k] ? cardHTML(v.board[k], k >= (ui.snap ? ui.snap.board : 0) ? 'deal' : '') : '<div class="pkc slot"></div>');
+    for (let k = 0; k < 5; k++) slots.push(v.board[k] ? cardHTML(v.board[k], k >= ui.dealFrom ? 'deal' : '') : '<div class="pkc slot"></div>');
     const win = v.result && (v.phase === 'handEnd' || v.phase === 'gameOver') && v.result.showdown ? new Set(v.result.winners.flatMap((w) => w.best || [])) : null;
-    const board = v.board.map((c) => cardHTML(c, win && win.has(c.id) ? 'hl' : win ? 'dimc' : ''));
+    const board = v.board.map((c, k) => cardHTML(c, [k >= ui.dealFrom ? 'deal' : '', win && win.has(c.id) ? 'hl' : win ? 'dimc' : ''].filter(Boolean).join(' ')));
     const cards = slots.map((s, k) => (k < v.board.length ? board[k] : s));
     const street = { preflop: 'Pre-flop', flop: 'Flop', turn: 'Turn', river: 'River' }[v.street] || '';
     return `<div class="pk-center" style="--bw:${z.board}px"><div class="pk-pot"><i class="chip"></i><b>${fmt(v.pot)}</b><span>${v.phase === 'betting' ? street : v.phase === 'runout' ? 'All-in · ' + street : ''}</span></div><div class="pk-board">${cards.join('')}</div></div>`;
@@ -208,6 +208,8 @@
   function playSounds(v) {
     const snd = window.CardTable.sound;
     const prev = ui.snap;
+    // the cards that arrived since the last render are the ones that animate in; kept apart from ui.snap, which is overwritten below
+    ui.dealFrom = prev && prev.hand === v.handNo ? prev.board : 0;
     const cur = { phase: v.phase, hand: v.handNo, board: v.board.length, bets: v.players.reduce((s, p) => s + p.bet, 0), pot: v.pot, folds: v.players.filter((p) => p.folded).length, allin: v.players.filter((p) => p.allIn).length };
     ui.snap = cur;
     if (!snd || !prev || prev.hand > cur.hand) return;

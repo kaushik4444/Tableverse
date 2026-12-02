@@ -116,6 +116,9 @@
     if (placed < v.n) {
       const sofar = hidden ? '' : `Bids so far <b>${v.players.reduce((s, p) => s + (p.bid || 0), 0)}</b> for ${plural(tricks, 'trick')} · `;
       bids = `${sofar}<b>${placed}</b>/${v.n} bid${hidden ? ' (hidden)' : ''}`;
+    } else if (hidden) {
+      // secret variant: other bids are not shown, so a total would count the hidden ones as 0 and mislead
+      bids = `All bids are in <span class="muted">(hidden)</span> · <b>${tricks}</b> ${tricks === 1 ? 'trick' : 'tricks'} to win`;
     } else {
       const total = v.players.reduce((s, p) => s + p.bid, 0);
       const diff = total - tricks;
@@ -214,7 +217,7 @@
   }
 
   function render(root, view, ctx) {
-    const hold = pt.trickHold(view, ctx.rerender);
+    const hold = pt.trickHold(view, ctx.rerender, ctx.room && ctx.room.code);
     const v = Object.assign({}, view, { myTurn: view.myTurn && !hold.active, _hold: hold.active ? hold.phase : null });
     ui.ctx = ctx;
     ui.latest = v;
@@ -239,6 +242,10 @@
       ui.queuedCard = null;
       ui.selected = id;
       ctx.act({ type: 'play', cardId: id });
+    } else if (v.phase === 'playing' && v.myTurn && ui.queuedCard) {
+      // the queued card is not legal on this turn (the lead suit changed the rules): drop it and say so, as Twenty-Nine does
+      ui.queuedCard = null;
+      toast('Your queued card is no longer legal. Choose another card.');
     }
 
     // Show the round/game results a moment after the last trick, so the final trick is visible.

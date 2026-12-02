@@ -218,7 +218,7 @@ test('the lockup: pay, use a card, roll doubles, or a third failed try pays the 
   const poor = lock(); poor.players[0].cash = 10; assert.equal(act(poor, 0, { type: 'payLockup' }).ok, false);
 });
 
-test('debt: raise cash by mortgaging then pay; or go bankrupt to the creditor (properties pass on, buildings are cleared) or the bank', () => {
+test('debt: raise cash by mortgaging then pay; or go bankrupt to the creditor (properties and their houses pass on) or the bank (houses go)', () => {
   const raise = game(3); own(raise, 0, 24, 19); raise.players[0].cash = 100; dice(raise, [2, 2]);
   must(raise, 0, { type: 'roll' }); assert.equal(raise.phase, 'debt'); assert.equal(raise.debt.amount, 200);
   assert.equal(act(raise, 0, { type: 'pay' }).ok, false);
@@ -230,6 +230,7 @@ test('debt: raise cash by mortgaging then pay; or go bankrupt to the creditor (p
   must(g, 0, { type: 'roll' }); assert.equal(g.phase, 'debt'); assert.equal(g.debt.to, 1);
   must(g, 0, { type: 'bankrupt' });
   assert.equal(g.players[0].bankrupt, true); assert.equal(g.land[37].owner, 1); assert.equal(g.players[1].cash, 1500 + 5);
+  assert.equal(g.land[37].houses, 0, 'Park Lane had no houses in this setup');
   assert.equal(g.turn, 1, 'the turn passes on'); assert.equal(g.phase, 'roll');
   // bankrupt to the bank: properties become free again
   const b = game(3); own(b, 0, 1); b.land[1].mortgaged = true; b.players[0].cash = 10; dice(b, [2, 2]);
@@ -359,6 +360,49 @@ test('the log numbers every entry and says what was rolled and where the token l
   const before = g.log.at(-1).n; must(g, 0, { type: 'decline' });
   assert.ok(A.viewFor(g, 'p1').log.at(-1).n > before, 'new entries get higher numbers, so a client can tell which are new');
   assert.equal(g.afterDebtMove, null, 'the pending lockup-fine move is initialised');
+});
+
+test('giving up is refused while the cash covers the debt: the debtor must pay instead', () => {
+  const g = game(3); own(g, 0, 24); g.players[0].cash = 300; dice(g, [2, 2]);
+  g.debt = null; g.phase = 'roll';
+  // a debt of 200 while holding 300 is not a bankruptcy
+  g.debt = { from: 0, to: -1, amount: 200, per: 0 }; g.phase = 'debt';
+  const r = act(g, 0, { type: 'bankrupt' });
+  assert.equal(r.ok, false); assert.match(r.error, /enough cash/);
+  assert.equal(g.players[0].bankrupt, false, 'still in the game');
+  assert.equal(g.phase, 'debt');
+  assert.equal(A.viewFor(g, 'p0').can.bankrupt, false, 'the button is not offered while the cash covers the debt');
+  assert.equal(A.viewFor(g, 'p0').can.pay, true);
+});
+
+test('a debt larger than the cash allows giving up, and pays the creditor the cash and the property', () => {
+  const g = game(3); own(g, 1, 1); g.players[0].cash = 50; g.land[37].owner = 0;
+  g.debt = { from: 0, to: 1, amount: 200, per: 0 }; g.phase = 'debt';
+  must(g, 0, { type: 'bankrupt' });
+  assert.equal(g.players[1].cash, 1500 + 50);
+  assert.equal(g.land[37].owner, 1);
+});
+
+test('a creditor who takes a property keeps its houses; the bank takes houses back', () => {
+  const g = game(3); g.land[37].owner = 0; g.land[37].houses = 2;
+  g.debt = { from: 0, to: 1, amount: 200, per: 0 }; g.phase = 'debt'; g.players[0].cash = 10;
+  must(g, 0, { type: 'bankrupt' });
+  assert.equal(g.land[37].owner, 1); assert.equal(g.land[37].houses, 2, 'the creditor takes the houses');
+  const b = game(3); b.land[37].owner = 0; b.land[37].houses = 2; b.land[37].mortgaged = true;
+  b.debt = { from: 0, to: -1, amount: 200, per: 0 }; b.phase = 'debt'; b.players[0].cash = 10;
+  must(b, 0, { type: 'bankrupt' });
+  assert.equal(b.land[37].owner, -1); assert.equal(b.land[37].houses, 0); assert.equal(b.land[37].mortgaged, false);
+});
+
+test('a movement held for a lockup fine is dropped when the debtor goes bankrupt, so the next debtor does not move on paying', () => {
+  const g = game(3); g.players[0].cash = 10; g.afterDebtMove = 7;
+  g.debt = { from: 0, to: -1, amount: 200, per: 0 }; g.phase = 'debt';
+  must(g, 0, { type: 'bankrupt' });
+  assert.equal(g.afterDebtMove, null);
+  const pos = g.players[1].pos;
+  g.players[1].cash = 1000; g.debt = { from: 1, to: -1, amount: 50, per: 0 }; g.phase = 'debt'; g.turn = 1;
+  must(g, 1, { type: 'pay' });
+  assert.equal(g.players[1].pos, pos, 'the next debtor does not move');
 });
 
 console.log(`\n${passed} property rivals tests passed`);

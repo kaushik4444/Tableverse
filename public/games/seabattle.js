@@ -262,6 +262,10 @@
 
   /** A splash for a miss, a boom for a hit, a sinking sound and a chime for a sunk ship. The first look plays nothing. */
   function react(v) {
+    // playback belongs to one table: another table (or a fresh join) starts from its own state, not this one's events
+    const tableKey = ui.ctx && ui.ctx.room ? ui.ctx.room.code : '';
+    // render() already moves ui.table on a table change, so playback keeps its own key
+    if (ui.soundTable !== tableKey) { ui.soundTable = tableKey; ui.seq = null; }
     const e = v.event, snd = window.CardTable.sound;
     if (ui.seq === null) { ui.seq = e ? e.seq : 0; return; }
     if (!e || e.seq === ui.seq) return;

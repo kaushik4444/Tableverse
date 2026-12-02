@@ -1307,6 +1307,9 @@ function start(opts = {}) {
   /** A bot has played this person's turn (they are away, or ran out of the table's time). After three in a row they are removed. */
   function noteBotTurnFor(room, m) {
     if (!m || m.bot || !room.members.includes(m)) return;
+    // the owner has switched this game off for this person: they cannot play, so a bot turn is not counted against them (no removal)
+    const seated = players.get(m.id);
+    if (seated && !gameFlags.isEnabled(room.gameId, roleOf(seated))) return;
     const n = idlePolicy.noteBotTurn(room, m.id);
     const q = players.get(m.id);
     if (n < kickTurns) {

@@ -230,7 +230,8 @@ const take = (g, who, id) => {
  */
 function applyAction(g, playerId, action) {
   if (g.phase === 'roundEnd') {
-    if (action && action.type === 'continue') { startRound(g); g.phase = 'playing'; g.version++; return { ok: true }; }
+    // the server's own automatic continue passes no player; a person must be seated to continue
+    if (action && action.type === 'continue' && (playerId == null || indexOf(g, playerId) >= 0)) { startRound(g); g.phase = 'playing'; g.version++; return { ok: true }; }
     return { ok: false, error: 'The next round starts when everybody is ready' };
   }
   if (g.phase === 'gameOver') return { ok: false, error: 'The game is over' };
