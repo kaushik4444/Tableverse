@@ -424,7 +424,7 @@ button.card { cursor: pointer; }
 .rx-who-row { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .rx-who-e { flex: 0 0 auto; }
 .rx-who-names { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rx-who-row.open .rx-who-names { white-space: normal; overflow-wrap: anywhere; }
+.rx-who-row.open .rx-who-names, .rx-who-row.full .rx-who-names { white-space: normal; overflow-wrap: anywhere; } /* no "+N more" to cut for: the names wrap */
 .rx-who-row .rx-more { flex: 0 0 auto; }
 .rx-more { display: inline; min-height: 30px; padding: 0 4px; font: inherit; font-size: 12px; color: var(--accent, #ffc94d); background: none; border: 0; text-decoration: underline; cursor: pointer; }
 .rx-more:focus-visible { outline: 2px solid var(--accent, #ffc94d); outline-offset: 2px; }

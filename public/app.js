@@ -2136,7 +2136,7 @@
       // names are cut short only when "+N more" can show the rest; with three or fewer, every name is shown in full
       const names = expanded || more <= 0 ? r.who.map((w) => esc(w)).join(', ') : r.who.slice(0, 3).map((w) => esc(shortName(w))).join(', ');
       const toggle = more > 0 ? `<button type="button" class="rx-more" data-mod="react-who" data-mid="${esc(m.mid)}" data-e="${esc(r.e)}" aria-expanded="${expanded ? 'true' : 'false'}">${expanded ? 'show less' : `+${more} more`}</button>` : '';
-      return `<div class="rx-who-row${expanded ? ' open' : ''}"><span class="rx-who-e">${esc(r.e)}</span><span class="rx-who-names">${names}</span>${toggle}</div>`;
+      return `<div class="rx-who-row${expanded ? ' open' : ''}${more <= 0 ? ' full' : ''}"><span class="rx-who-e">${esc(r.e)}</span><span class="rx-who-names">${names}</span>${toggle}</div>`;
     }).join('')}</div>` : '';
     const picker = open ? `<span class="rx-picker" role="group" aria-label="Pick a reaction">${(S.reactions || []).map((e) => `<button type="button" class="rx-pick" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(e)}" aria-label="React ${esc(e)}">${esc(e)}</button>`).join('')}</span>` : '';
     const reactRow = m.mid && (chips || open) ? `<div class="rxrow">${chips}${picker}</div>${whoLine}` : '';
