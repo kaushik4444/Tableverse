@@ -13,6 +13,7 @@
   const HAS_CSS = new Set(['poker', 'themind', 'ludo', 'gofish', 'colorclash', 'hiddenminers', 'propertyrivals', 'penaltyrows', 'stagerummy', 'linegames', 'chess', 'carrom', 'snakesladders', 'bingo', 'fallingblocks', 'sudoku', 'dotsboxes', 'seabattle', 'memorymatch', 'resourceisles', 'bowling']);
   const loading = {};   // file -> promise while its script and stylesheet load (cleared on failure, so it can retry)
   const loaded = {};    // file -> true once both the script and the stylesheet have loaded
+  const scripts = {};   // file -> promise for its script tag; kept after success so a retry never runs the script twice
 
   const loadFile = (file) => {
     const parts = [];
@@ -22,19 +23,23 @@
         link.rel = 'stylesheet';
         link.href = `/games/${file}.css`;
         link.onload = () => resolve();
-        link.onerror = () => reject(new Error(`css ${file}`));
+        link.onerror = () => { link.remove(); reject(new Error(`css ${file}`)); }; // a retry adds a fresh link
         // keep the cascade: game styles sit after table.css and before game-feed.css, as they did when they were in index.html
         const anchor = document.querySelector('link[href="/game-feed.css"]');
         if (anchor) anchor.before(link); else document.head.appendChild(link);
       }));
     }
-    parts.push(new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = `/games/${file}.js`;
-      script.onload = () => resolve();
-      script.onerror = () => reject(new Error(`js ${file}`));
-      document.body.appendChild(script);
-    }));
+    // the script runs once per page: a retry after a stylesheet failure waits for the same script, it does not add another
+    if (!scripts[file]) {
+      scripts[file] = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = `/games/${file}.js`;
+        script.onload = () => resolve();
+        script.onerror = () => { script.remove(); delete scripts[file]; reject(new Error(`js ${file}`)); };
+        document.body.appendChild(script);
+      });
+    }
+    parts.push(scripts[file]);
     return Promise.all(parts);
   };
 
