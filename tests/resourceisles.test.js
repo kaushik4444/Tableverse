@@ -498,5 +498,47 @@ test('a private offer shows its terms only to the proposer and the player it is 
   }
 });
 
+// nothing left to build: every corner is taken and every edge is owned, so only a held knight keeps the game going
+function noBuildState(seed) {
+  const g = setupDone(seed);
+  g.phase = 'roll'; g.turn = 0; g.deck = [];
+  g.vertOwner = g.vertOwner.map(() => ({ seat: 0, city: true }));
+  g.edgeOwner = g.edgeOwner.map(() => 0);
+  g.target = 999; // the fixture gives seat 0 every corner, so keep the points from ending the game by themselves
+  return g;
+}
+
+test('once nothing is left to build, the turn player must play a knight they hold before the roll', () => {
+  const g = noBuildState(1);
+  assert.equal(E.forcedPlay(g), null, 'no knight in the hand: nothing forced');
+  g.devHand[0] = devs({ knight: 1 });
+  assert.deepEqual(E.forcedPlay(g), { playerId: 'p0', action: { type: 'playDev', card: 'knight' } });
+  g.devPlayed = true;
+  assert.equal(E.forcedPlay(g), null, 'one development card per turn: nothing forced after a card is played');
+  g.devPlayed = false; g.phase = 'main';
+  assert.equal(E.forcedPlay(g), null, 'only before the roll');
+  g.phase = 'roll'; g.turn = 1;
+  assert.equal(E.forcedPlay(g), null, 'only the turn player\'s knight is forced');
+});
+
+test('a knight is not forced while a settlement, city or road can still be built', () => {
+  const g = setupDone(2);
+  g.phase = 'roll'; g.turn = 0; g.deck = [];
+  g.devHand[0] = devs({ knight: 1 });
+  assert.equal(E.forcedPlay(g), null);
+});
+
+test('the forced knight is played through the robber, and then the game can end without another knight', () => {
+  const g = noBuildState(3);
+  g.devHand[0] = devs({ knight: 1 });
+  const forced = E.forcedPlay(g);
+  assert.equal(E.applyAction(g, forced.playerId, forced.action, rng(1)).ok, true);
+  assert.equal(g.phase, 'robber');
+  assert.equal(g.knights[0], 1);
+  E.applyAction(g, 'p0', { type: 'robber', hex: g.robber === 0 ? 1 : 0 }, rng(1));
+  assert.equal(g.phase, 'roll', 'the turn goes back to the roll');
+  assert.equal(E.forcedPlay(g), null, 'no card left to force');
+});
+
 console.log(`${passed} Resource Isles engine tests passed${failed ? `, ${failed} FAILED` : ''}`);
 if (failed) process.exit(1);
