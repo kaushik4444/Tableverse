@@ -51,7 +51,7 @@ module.exports = {
       key: 'marriageBid',
       type: 'boolean',
       label: 'Marriage changes the bid',
-      desc: 'Instead of +4 hand points, a King–Queen marriage (only in a game bid of 19 or more) changes the bid. If the bidding team declares it, the bid drops by 4 (never below 15). If the other team declares it, the bid rises by 4 (never above 29).',
+      desc: 'Instead of +4 hand points, a King–Queen marriage (only in a game bid of 19 or more) changes the bid. If the bidding team declares it, the bid drops by 4 (never below 15). If the other team declares it, the bid rises by 4.',
       default: true,
     },
     {
