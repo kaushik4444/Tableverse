@@ -131,7 +131,14 @@
       ui.shake++;
       snd && snd.play('lose');
       try { navigator.vibrate && navigator.vibrate([90, 50, 90]); } catch { /* ignore */ }
-      setTimeout(() => { ui.shake = 0; ui.flash = ''; ui.ctx && ui.ctx.rerender(); }, 900);
+      // the shake ends after 900 ms; it re-renders only the table it started on, and a newer shake replaces this timer
+      const shakeTable = ui.ctx && ui.ctx.room ? ui.ctx.room.code : '';
+      clearTimeout(ui.shakeTimer);
+      ui.shakeTimer = setTimeout(() => {
+        ui.shakeTimer = null; ui.shake = 0; ui.flash = '';
+        const here = ui.ctx && ui.ctx.room ? ui.ctx.room.code : '';
+        if (ui.ctx && here === shakeTable) ui.ctx.rerender();
+      }, 900);
     } else if (e.type === 'star') snd && snd.play('collect');
     else if (e.type === 'cleared') snd && snd.play('win');
     else if (e.type === 'won') snd && snd.play('fanfare');
