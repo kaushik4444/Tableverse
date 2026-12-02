@@ -73,6 +73,15 @@ test('an inherited property is not a pace: bot timings stay finite', () => {
   }
 });
 
+test('the same wrong number sent twice (a double tap) is one mistake, not two lives', () => {
+  const g = E.createGame(people(2), { difficulty: 'easy' }, mulberry32(4), clock().now);
+  const k = g.puzzle.findIndex((v) => !v);
+  const wrong = g.solution[k] === 9 ? 8 : g.solution[k] + 1;
+  must(g, 'p0', { type: 'place', ...sq(k), v: wrong });
+  assert.match(fails(g, 'p0', { type: 'place', ...sq(k), v: wrong }), /already there/);
+  assert.equal(E.viewFor(g, 'p0').mistakes, 1, 'counted once');
+});
+
 test('a right number counts, a wrong number is shown and counted, and erase clears it', () => {
   const g = E.createGame(people(2), { difficulty: 'easy' }, mulberry32(4), clock().now);
   const k = g.puzzle.findIndex((v) => !v);
