@@ -198,15 +198,15 @@ test('plugin: two to eight seats, the options, the fastest-grid stat, and a game
 });
 
 /** The first empty square and a wrong number for it. */
-const wrongMove = (g) => { const k = g.puzzle.findIndex((v) => !v); return { k, action: { type: 'place', ...sq(k), v: g.solution[k] === 9 ? 8 : g.solution[k] + 1 } }; };
+const wrongMove = (g, n = 0) => { const k = g.puzzle.map((v, i) => (v || g.boards[0][i] ? -1 : i)).filter((i) => i >= 0)[n]; return { k, action: { type: 'place', ...sq(k), v: g.solution[k] === 9 ? 8 : g.solution[k] + 1 } }; };
 
 test('a wrong number costs a life; the third takes you out, and the others still race on', () => {
   const g = E.createGame(people(2), { difficulty: 'easy' }, mulberry32(10), clock().now);
   const empties = g.puzzle.map((v, k) => (v ? -1 : k)).filter((k) => k >= 0);
-  for (let t = 0; t < 2; t++) must(g, 'p0', wrongMove(g).action);
+  for (let t = 0; t < 2; t++) must(g, 'p0', wrongMove(g, t).action);
   assert.equal(E.viewFor(g, 'p0').lives, 1);
   assert.equal(E.viewFor(g, 'p0').out, false);
-  must(g, 'p0', wrongMove(g).action);
+  must(g, 'p0', wrongMove(g, 2).action);
   assert.equal(E.viewFor(g, 'p0').out, true);
   assert.equal(g.phase, 'playing', 'the race goes on for the others');
   assert.match(fails(g, 'p0', { type: 'place', ...sq(empties[5]), v: g.solution[empties[5]] }), /out of lives/);
@@ -217,7 +217,7 @@ test('a wrong number costs a life; the third takes you out, and the others still
 
 test('alone, the third mistake is game over, with no winner', () => {
   const g = E.createGame(people(1), { difficulty: 'easy' }, mulberry32(11), clock().now);
-  for (let t = 0; t < 3; t++) must(g, 'p0', wrongMove(g).action);
+  for (let t = 0; t < 3; t++) must(g, 'p0', wrongMove(g, t).action);
   assert.equal(g.phase, 'gameOver');
   assert.equal(g.winner, -1);
   assert.equal(g.event.lost, true);
@@ -259,16 +259,16 @@ test('an undo can take back a correct number too, and a player out cannot undo',
   must(g, 'p0', { type: 'place', ...sq(k), v: g.solution[k] });
   must(g, 'p0', { type: 'undo' });
   assert.equal(E.viewFor(g, 'p0').board[k], 0);
-  for (let t = 0; t < 3; t++) must(g, 'p1', wrongMove(g).action);
+  for (let t = 0; t < 3; t++) must(g, 'p1', wrongMove(g, t).action);
   assert.equal(E.viewFor(g, 'p1').canUndo, false);
   assert.match(fails(g, 'p1', { type: 'undo' }), /out of lives/);
 });
 
 test('when everybody is out, the game ends with no winner', () => {
   const g = E.createGame(people(2), { difficulty: 'easy' }, mulberry32(15), clock().now);
-  for (let t = 0; t < 3; t++) must(g, 'p0', wrongMove(g).action);
+  for (let t = 0; t < 3; t++) must(g, 'p0', wrongMove(g, t).action);
   assert.equal(g.phase, 'playing');
-  for (let t = 0; t < 3; t++) must(g, 'p1', wrongMove(g).action);
+  for (let t = 0; t < 3; t++) must(g, 'p1', wrongMove(g, t).action);
   assert.equal(g.phase, 'gameOver');
   assert.equal(g.winner, -1);
 });

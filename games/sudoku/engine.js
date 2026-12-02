@@ -88,6 +88,7 @@ function applyAction(g, playerId, action) {
   if (g.puzzle[k]) return fail('That number is part of the puzzle.');
   const board = g.boards[i];
   if (board[k] === g.solution[k]) return fail('That square is already filled in.');
+  if (action.type === 'place' && (!Number.isInteger(action.v) || action.v < 1 || action.v > 9)) return fail('Choose a number from 1 to 9.');
   // the same number twice (a double tap) is not a second move: it would cost another life when it is wrong
   if (action.type === 'place' && board[k] === action.v) return fail('That number is already there.');
   const prev = board[k];
