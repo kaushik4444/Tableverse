@@ -1108,15 +1108,18 @@
         const r = await fetch(url, { credentials: 'same-origin' });
         // a proxy or server error page is not JSON: say the friends list could not load, not show a parse error
         const data = await r.json().catch(() => ({ ok: false }));
+        // a paused switch (friends or table invitations) empties only its own group; the other groups still load
+        if (r.status === 503 && data.code === 'feature_paused') return { paused: true };
         if (!r.ok || !data.ok) throw new Error(data.error || 'Could not load friends. Try again.');
         return data;
       }));
+      const list = (i, key) => (results[i].paused ? [] : results[i][key] || []);
       before = (S.friendRequests.incoming || []).length + (S.invitations.incoming || []).length;
-      S.friends = results[0].friends || [];
-      S.friendRequests = { incoming: results[1].requests || [], outgoing: results[2].requests || [] };
-      S.invitations = { incoming: results[3].invitations || [], outgoing: results[4].invitations || [] };
+      S.friends = list(0, 'friends');
+      S.friendRequests = { incoming: list(1, 'requests'), outgoing: list(2, 'requests') };
+      S.invitations = { incoming: list(3, 'invitations'), outgoing: list(4, 'invitations') };
       S.socialError = '';
-      latestKeys = [...(results[1].requests || []).map((r) => 'f:' + (r.id ?? r.username ?? JSON.stringify(r))), ...(results[3].invitations || []).map((r) => 'i:' + (r.id ?? r.code ?? JSON.stringify(r)))];
+      latestKeys = [...S.friendRequests.incoming.map((r) => 'f:' + (r.id ?? r.username ?? JSON.stringify(r))), ...S.invitations.incoming.map((r) => 'i:' + (r.id ?? r.code ?? JSON.stringify(r)))];
     } catch (error) {
       S.socialError = error.message || 'Could not load friends.';
     } finally {

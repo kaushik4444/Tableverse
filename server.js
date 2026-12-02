@@ -864,6 +864,7 @@ function start(opts = {}) {
   }
   async function publishPresence(playerId) {
     if (!dbPool.hasDatabase()) return; // friends exist only with PostgreSQL
+    if (!siteSwitches.allowed('friends')) return; // friends switched off: no friends list is read or sent, over WebSocket either
     try {
       const friends = await dbFriends.listFriends(playerId, presenceView);
       const owner = players.get(playerId);

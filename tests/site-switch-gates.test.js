@@ -133,6 +133,17 @@ test('valueFrom: the rows decide, with the default for a missing row', () => {
   assert.equal(siteSwitches.valueFrom([{ feature: 'audio_voice', enabled: true }], 'audio_voice'), true);
 });
 
+test('a burst of guarded requests on a stale snapshot shares one database read', async () => {
+  reset();
+  siteSwitches.apply([], siteSwitches.begin());
+  let reads = 0;
+  siteSwitches.setLoader(async () => { reads++; await new Promise((r) => setTimeout(r, 20)); return [{ feature: 'feedback', enabled: false }]; });
+  await Promise.all([1, 2, 3, 4, 5, 6].map(() => siteSwitches.refreshIfStale(0)));
+  assert.equal(reads, 1, 'each request started its own read');
+  assert.equal(siteSwitches.allowed('feedback'), false, 'the shared read was applied');
+  siteSwitches.setLoader(null);
+});
+
 // Runs the cases in order, then resets the shared state and prints the summary (the exit code reflects failures).
 (async () => {
   for (const [name, fn] of queue) {
