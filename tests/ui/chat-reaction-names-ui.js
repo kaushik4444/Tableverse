@@ -27,9 +27,9 @@ const msg = () => ({ id: 'b', name: 'Bo', text: 'good game', mid: 'tbl-names-1',
     await page.waitForSelector('.code-card');
     await page.click('.chat-btn');
     await page.waitForSelector('#chat-list .msg');
-    const who = await page.locator('#chat-list .rx-who').first().innerText();
-    assert.match(who, /👍 Bo, Cy/);
-    assert.match(who, /😂 Ann/);
+    const who = await page.locator('#chat-list .rx-who').first().textContent();
+    assert.match(who, /👍\s*Bo, Cy/);
+    assert.match(who, /😂\s*Ann/);
     const title = await page.locator('#chat-list .rx[data-e="👍"]').first().getAttribute('title');
     assert.equal(title, 'Bo, Cy');
     await ctx.close();
@@ -44,7 +44,7 @@ const msg = () => ({ id: 'b', name: 'Bo', text: 'good game', mid: 'tbl-names-1',
     await page.waitForSelector('.code-card');
     await page.click('.chat-btn');
     await page.waitForSelector('#chat-list .rx-who');
-    assert.match(await page.locator('#chat-list .rx-who').first().innerText(), /👍 Dee/);
+    assert.match(await page.locator('#chat-list .rx-who').first().textContent(), /👍\s*Dee/);
     await ctx.close();
   });
 
@@ -59,17 +59,17 @@ const msg = () => ({ id: 'b', name: 'Bo', text: 'good game', mid: 'tbl-names-1',
     await page.waitForSelector('.code-card');
     await page.click('.chat-btn');
     await page.waitForSelector('#chat-list .rx-who');
-    const line = await page.locator('#chat-list .rx-who').first().innerText();
+    const line = await page.locator('#chat-list .rx-who').first().textContent();
     assert.match(line, /\+3 more/);
     assert.doesNotMatch(line, /Bartholomew-the-Magnificent-Wizard/, 'the long name is cut short in the line');
     const title = await page.locator('#chat-list .rx[data-e="👍"]').first().getAttribute('title');
     assert.match(title, /Bartholomew-the-Magnificent-Wizard, Ann, Bo, Cy, Dee, Eve/);
     // tapping "+3 more" reveals everyone who reacted with that emoji, and "show less" folds it back
     await page.click('#chat-list .rx-more[data-mod="react-who"][data-e="👍"]');
-    const open = await page.locator('#chat-list .rx-who').first().innerText();
+    const open = await page.locator('#chat-list .rx-who').first().textContent();
     assert.match(open, /Bartholomew-the-Magnificent-Wizard, Ann, Bo, Cy, Dee, Eve/, 'the full list is shown when expanded');
     await page.click('#chat-list .rx-more[data-mod="react-who"][data-e="👍"]');
-    assert.match(await page.locator('#chat-list .rx-who').first().innerText(), /\+3 more/, 'folded back to three names');
+    assert.match(await page.locator('#chat-list .rx-who').first().textContent(), /\+3 more/, 'folded back to three names');
     await ctx.close();
   });
 
