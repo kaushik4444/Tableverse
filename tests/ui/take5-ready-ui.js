@@ -17,7 +17,7 @@ const gateOpen = (ready) => ({ ready, waiting: ids.filter((i) => !ready.includes
   const open = async (messages, viewport = { width: 390, height: 844 }) => {
     const { page, ctx } = await scriptedPage(browser, { messages, viewport });
     // counts entrance animations that start, so a later redraw cannot hide the first one from the check
-    await page.addInitScript(() => { window.__riseStarts = 0; document.addEventListener('animationstart', (e) => { if (e.animationName === 'rise') window.__riseStarts++; }, true); });
+    await page.addInitScript(() => { window.__riseStarts = 0; document.addEventListener('animationstart', (e) => { if (e.animationName === 'rise' && e.target.closest && e.target.closest('.overlay .sheet')) window.__riseStarts++; }, true); });
     await page.goto(url + '/');
     await page.waitForSelector('.prt', { timeout: 8000 });
     return { page, ctx };
