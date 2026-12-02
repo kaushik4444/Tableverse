@@ -2524,6 +2524,8 @@ function start(opts = {}) {
       if (shuttingDown) return sendError(p, 'The server is restarting. Please try again in a minute.');
       if (isSpec(room, p.id)) return sendError(p, 'You are watching this game');
       if (room.gate) return sendError(p, 'Everybody must press Ready before play continues');
+      // a game the owner has switched off stops for the seated players too, not only for new joins, starts and rematches
+      if (!gameFlags.isEnabled(room.gameId, roleOf(p))) return sendError(p, 'That game is not available right now.');
       const res = room.game.act(p.id, msg.action);
       if (!res.ok) {
         sendError(p, res.error || 'Not allowed');
