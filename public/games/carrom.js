@@ -31,6 +31,8 @@
   function remember(v) {
     for (const d of v.board) ui.known.set(d.id, { kind: d.kind, colour: d.colour, r: d.r });
     if (v.shot) ui.known.set('striker', { kind: 'striker', colour: v.shot.colour, r: 0.026 });
+    // discs pocketed in the last shot are no longer on the board: remember them so a late join or reconnect draws them right
+    if (v.shot && v.shot.pocketed) for (const p of v.shot.pocketed) if (p.id && !ui.known.has(p.id)) ui.known.set(p.id, { kind: p.kind, colour: p.colour, r: 0.022 });
   }
 
   function discHTML(v, d, alpha = 1) {

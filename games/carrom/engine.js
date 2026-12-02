@@ -164,7 +164,7 @@ function plan(g, seat, a) {
   const extra = !foul && own.length > 0 && winner === null;
   const shot = {
     seat, colour, foul, scored: foul ? 0 : own.length, keyframes: res.keyframes, events: res.events,
-    pocketed: res.pocketed.map((p) => ({ kind: p.kind, colour: p.colour })),
+    pocketed: res.pocketed.map((p) => ({ id: p.id, kind: p.kind, colour: p.colour })), // the id lets a player who joins mid-shot know the colour of each disc
   };
   const nextTurn = extra ? seat : (seat + 1) % g.players.length;
   return { next: { coins, score, queenHeld, nextId }, shot, winner, extra, nextTurn };
