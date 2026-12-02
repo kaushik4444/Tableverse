@@ -2507,7 +2507,7 @@
       openAuthSheet('register', GUEST_LOCK_TEXT[out.feature] || out.error || 'Create a free account to use this.');
       const e = new Error(out.error || 'Create a free account to use this.'); e.status = 403; e.code = 'guest_locked'; throw e;
     }
-    if (!r.ok || !out || out.ok === false) { const e = new Error((out && out.error) || `Request failed (${r.status})`); e.status = r.status; throw e; }
+    if (!r.ok || !out || out.ok === false) { const e = new Error((out && out.error) || `Request failed (${r.status})`); e.status = r.status; if (out && out.code) e.code = out.code; throw e; }
     return out;
   }
 
@@ -4313,7 +4313,12 @@
     const current = () => gen === sessionGen && S.profile === prof && prof.game === id && prof.ratingBoardGen === boardGen;
     getJson(`/api/ratings/board?game=${encodeURIComponent(id)}&scope=${scope}`)
       .then((b) => { if (current()) { prof.ratingsEnabled = b.enabled === true; prof.ratingBoard = { ...b, game: id }; render(); } })
-      .catch(() => { if (current()) { prof.ratingBoard = { failed: true, game: id }; render(); } });
+      .catch((err) => {
+        if (!current()) return;
+        // ratings paused while the board was open: hide the section (its switch and board) instead of showing a load error
+        if (err && err.code === 'feature_paused') prof.ratingsEnabled = false;
+        prof.ratingBoard = { failed: true, game: id }; render();
+      });
   }
 
   // ------------------------------------------------------------ events

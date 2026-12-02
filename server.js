@@ -864,6 +864,7 @@ function start(opts = {}) {
   }
   async function publishPresence(playerId) {
     if (!dbPool.hasDatabase()) return; // friends exist only with PostgreSQL
+    await siteSwitches.refreshIfStale(); // another instance may have switched friends off: re-read a stale snapshot first
     if (!siteSwitches.allowed('friends')) return; // friends switched off: no friends list is read or sent, over WebSocket either
     try {
       const friends = await dbFriends.listFriends(playerId, presenceView);
@@ -1606,6 +1607,7 @@ function start(opts = {}) {
   // Tables a player sits at or watches are remembered on their account (shown as "Recent tables" on any device).
   const RECENT_ON = new Set(['create', 'join', 'sit', 'spectateFriend']); // spectateFriend joins the friend's table: it is recent and presence like any join
   const PRESENCE_ON = new Set(['create', 'join', 'sit', 'leave', 'start', 'rematch', 'spectateFriend']);
+  const SWITCH_CHECKED_ON = new Set(['chat', 'react']); // messages that a site switch can pause (see the dispatch below)
   function trackRecent(p) {
     const room = rooms.get(p.room);
     if (!room) return;
@@ -2971,6 +2973,8 @@ function start(opts = {}) {
           await checkSocketSession(ws);
           if (ws.revoked || ws.readyState !== 1 || ws.player !== p) return;
         }
+        // another instance may have paused table chat or reactions: a stale switch snapshot is re-read first (at most every 5 s, one read at a time)
+        if (SWITCH_CHECKED_ON.has(msg.t)) await siteSwitches.refreshIfStale();
         markActive(p, ws); // at most one analytics mark per account per day
         try {
           const before = p.room;

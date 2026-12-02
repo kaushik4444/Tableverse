@@ -144,6 +144,21 @@ test('a burst of guarded requests on a stale snapshot shares one database read',
   siteSwitches.setLoader(null);
 });
 
+test('a failing database read is not retried by every request during an outage; the last state is kept', async () => {
+  reset();
+  siteSwitches.apply([{ feature: 'feedback', enabled: false }], siteSwitches.begin());
+  let reads = 0;
+  siteSwitches.setLoader(async () => { reads++; throw new Error('database down'); });
+  const logged = console.error; console.error = () => {}; // the failure is logged once; this case is about the reads
+  try {
+    for (let i = 0; i < 5; i++) await siteSwitches.refreshIfStale(0);
+  } finally { console.error = logged; }
+  assert.equal(reads, 1, 'each request queried the database again during the outage');
+  assert.equal(siteSwitches.allowed('feedback'), false, 'the last known state is kept');
+  siteSwitches.setLoader(null);
+  reset();
+});
+
 // Runs the cases in order, then resets the shared state and prints the summary (the exit code reflects failures).
 (async () => {
   for (const [name, fn] of queue) {
