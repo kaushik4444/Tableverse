@@ -250,7 +250,7 @@
       <div class="wz-top">
         <div class="wz-round"><b>Hand ${v.handNo}</b><span class="label">${limit}</span></div>
         <div class="pk-blinds"><span class="label">Blinds</span> <b>${b.sb} / ${b.bb}</b><small>${rise}</small></div>
-        <button class="btn ghost small pk-hands" data-pk="ranks" aria-label="Show hand rankings">Hands</button>
+        <button class="btn ghost small pk-hands" data-pk="ranks">Hands</button>
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-pk="standings">Chips</button>', 'pk')}
       </div>
       ${tableHTML(v, ctx, z)}

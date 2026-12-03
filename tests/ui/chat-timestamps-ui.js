@@ -24,7 +24,9 @@ const { chromium } = loadPlaywright();
     assert.equal(await time.getAttribute('datetime'), new Date(sentAt).toISOString(), 'the time carries the exact send instant');
     const shown = (await time.textContent()).trim();
     assert.match(shown, /\d{1,2}:\d{2}/, 'the time is shown as hours and minutes');
-    assert.equal(shown, new Date(sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), 'the time matches the viewer time zone');
+    // the expected text is formatted in the page, so it uses the browser's locale and time zone, not Node's
+    const expected = await page.evaluate((ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), sentAt);
+    assert.equal(shown, expected, 'the time matches the viewer time zone');
     console.log('  ok  each public chat message shows its send time');
   } catch (e) { failed++; console.error('FAIL  chat timestamps\n' + e.stack); }
   finally { await ctx.close(); }
