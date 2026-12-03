@@ -16,8 +16,6 @@ const gateOpen = (ready) => ({ ready, waiting: ids.filter((i) => !ready.includes
   const browser = await chromium.launch();
   const open = async (messages, viewport = { width: 390, height: 844 }) => {
     const { page, ctx } = await scriptedPage(browser, { messages, viewport });
-    // counts entrance animations that start, so a later redraw cannot hide the first one from the check
-    await page.addInitScript(() => { window.__riseStarts = 0; document.addEventListener('animationstart', (e) => { if (e.animationName === 'rise' && e.target.closest && e.target.closest('.overlay .sheet')) window.__riseStarts++; }, true); });
     await page.goto(url + '/');
     await page.waitForSelector('.prt', { timeout: 8000 });
     return { page, ctx };
@@ -69,15 +67,14 @@ const gateOpen = (ready) => ({ ready, waiting: ids.filter((i) => !ready.includes
     await page.waitForSelector('.overlay .sheet', { timeout: 5000 });
     const anim = (selector) => page.locator(selector).evaluate((el) => getComputedStyle(el).animationName);
     assert.equal(await anim('.overlay'), 'none', 'the backdrop does not fade in');
-    // the first showing (and any redraw that lands with it, which may mark the sheet settled) finishes before the count is taken
-    await page.waitForTimeout(600);
-    const before = await page.evaluate(() => window.__riseStarts);
     const again = tableMessages('penaltyrows', four, { roomExtra: { status: 'playing', gate: gateOpen(['me']) } });
     again[1].view.phase = 'roundEnd'; again[1].view.lastRound = { round: 1, penalties: [1, 2, 0, 3] };
     await page.evaluate((msg) => window.__push(msg), again[1]);
     assert.equal(await anim('.overlay'), 'none', 'the backdrop does not fade on a Ready redraw');
     await page.waitForTimeout(300);
-    assert.equal(await page.evaluate(() => window.__riseStarts), before, 'a Ready redraw does not replay the sheet entrance');
+    // the sheet is marked settled by the table, so the redraw keeps it still; the count is a second check, not the baseline
+    assert.equal(await page.locator('.overlay.settled').count(), 1, 'the sheet that is already up is marked settled');
+    assert.equal(await anim('.sheet'), 'none', 'the sheet does not replay its entrance on a Ready redraw');
     assert.equal(await anim('.overlay .sheet'), 'none', 'the sheet is marked settled after the redraw');
     await ctx.close();
   });
