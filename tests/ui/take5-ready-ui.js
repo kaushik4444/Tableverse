@@ -1,5 +1,5 @@
 'use strict';
-// Take 5: the Ready bar sits under the table (only while the gate is open), the top row never moves, and the round summary
+// Penalty Rows: the Ready bar sits under the table (only while the gate is open), the top row never moves, and the round summary
 // neither offers Ready again once everybody is ready nor replays its entrance on each redraw.
 const assert = require('node:assert/strict');
 const { serve, scriptedPage, loadPlaywright, tableMessages, sessionOk } = require('./harness');

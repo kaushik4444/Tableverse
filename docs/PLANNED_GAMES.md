@@ -1,6 +1,6 @@
 # Planned games (ideas, not committed)
 
-Built since this list was started: Sudoku, Chess, Carrom, Color Clash, Hidden Miners, Bingo, Dots and Boxes, Falling Blocks, Sea Battle, Memory Match. Bowling is built and kept for owner use (see `docs/BOWLING_DESIGN.md`). Resource Isles is kept for owner use: its access is set by the admin game switch (Games tab), not by this list. The Ball Pong idea is now Cup Pong below. Bullhead Run was only a working title for Take 5, so it is not planned separately.
+Built since this list was started: Sudoku, Chess, Carrom, Color Clash, Hidden Miners, Bingo, Dots and Boxes, Falling Blocks, Sea Battle, Memory Match. Bowling is built and kept for owner use (see `docs/BOWLING_DESIGN.md`). Resource Isles is kept for owner use: its access is set by the admin game switch (Games tab), not by this list. The Ball Pong idea is now Cup Pong below. Bullhead Run was only a working title for Penalty Rows, so it is not planned separately.
 
 Ideas only. Nothing here is committed to a release. Each needs a design note and a name check
 (`docs/GAME_NAMES.md`) before work starts. Order is not a promise.
@@ -14,4 +14,4 @@ Ideas only. Nothing here is committed to a release. Each needs a design note and
 Physics-based games (Carrom, Ball Pong, Pool, Bowling) share needs: an authoritative, deterministic simulation, touch aiming,
 and tolerance for latency on the single-instance server. A shared physics decision should be taken once, not per game.
 
-Built recently: Take 5, Stage 10, Chess, Hidden Miners, Color Clash and Carrom are open to players (Carrom from the beta launch decision, 2026-11-28). No game in this list is in progress.
+Built recently: Penalty Rows, Stage 10, Chess, Hidden Miners, Color Clash and Carrom are open to players (Carrom from the beta launch decision, 2026-11-28). No game in this list is in progress.
