@@ -149,3 +149,16 @@ test('a coin driven into the cushion by the striker makes a cushion sound, not o
 });
 
 console.log(`\n${passed} carrom physics tests passed`);
+
+// A full-power straight flick from the baseline crosses the board, bounces off the far end and comes back past the
+// middle towards the player's own end (it must not stop short on the way back).
+{
+  const P2 = require('../games/carrom/physics');
+  const start = { id: 's', kind: 'striker', x: 0.5, y: 0.12, vx: 0, vy: 0, r: P2.RADIUS.striker, colour: 'w' };
+  const v = P2.flickVelocity(0, 1, 1);
+  const out = P2.simulate([{ ...start, vx: v.vx, vy: v.vy }]);
+  const ys = out.keyframes.map((k) => (k.d[0] ? k.d[0][2] : null)).filter((y) => y !== null);
+  const far = ys.findIndex((y) => y > 0.85);
+  assert.ok(far >= 0, 'the striker reaches the far end');
+  assert.ok(ys.slice(far).some((y) => y < 0.4), 'after the far end it comes back past the middle towards its own end');
+}
