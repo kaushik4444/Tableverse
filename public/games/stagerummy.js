@@ -145,7 +145,7 @@
     const stage = shownStage(v, i);
     const sub = `Stage ${stage}/${v.stageCount}`; // short, so it fits a phone seat; the card count is under the seat
     const count = `<div class="sr-nolay">${p.cards} cards · ${p.score} pts</div>`; // points stay on the seat: fewer is better
-    const under = p.laid ? `<div class="sr-under"><div class="sr-laid">${p.laid.map((grp, k) => groupHTML(v, i, k, grp)).join('')}</div>${count}</div>` : (v.phase === 'gameOver' ? '' : `<div class="sr-laid sr-nolay"><span class="sr-wide">Not down · </span>${p.cards} cards · ${p.score} pts</div>`);
+    const under = p.laid ? `<div class="sr-under"><div class="sr-laid">${p.laid.map((grp, k) => groupHTML(v, i, k, grp)).join('')}</div>${count}</div>` : (v.phase === 'gameOver' ? '' : `<div class="sr-under"><div class="sr-laid sr-nolay"><span class="sr-wide">Not down · </span>${p.cards} cards · ${p.score} pts</div></div>`);
     // the same order the results use: a higher stage first, then fewer points. No crown while everyone is tied or after the game
     const lead = v.phase !== 'gameOver' && window.CardTable.pt.leaderOf(v.players.length, (k) => (v.players[k].stage - 1) * 100000 - v.players[k].score, -Infinity) === i;
     return window.CardTable.pt.seatHTML({
