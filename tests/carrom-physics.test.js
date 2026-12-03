@@ -28,7 +28,7 @@ test('flick: power is clamped to 0..1 and angle sets the sideways part', () => {
 });
 
 test('the distance a flick slides is linear in power', () => {
-  // Starts at y = 0.8 and slides up the board, so even a full flick stays clear of the cushions.
+  // Starts at y = 0.8 and slides up the board, so the flick stays clear of the cushions.
   const slide = (power) => {
     const d = [{ id: 's', kind: 'striker', colour: 'w', x: 0.5, y: 0.8, vx: 0, vy: 0, r: P.RADIUS.striker }];
     const v = P.flickVelocity(0, power, -1);
@@ -36,7 +36,8 @@ test('the distance a flick slides is linear in power', () => {
     const r = P.simulate(d);
     return 0.8 - r.keyframes.at(-1).d[0][2];
   };
-  const quarter = slide(0.1), half = slide(0.2), full = slide(0.4);
+  // Powers that stay on the board: a full-power flick now reaches the far end (see the test below), so the linear check uses smaller powers.
+  const quarter = slide(0.05), half = slide(0.1), full = slide(0.2);
   assert.ok(Math.abs(half / quarter - 2) < 0.05, `double power ${half} should slide twice ${quarter}`);
   assert.ok(Math.abs(full / quarter - 4) < 0.1, `four times power ${full} should slide four times ${quarter}`);
 });
