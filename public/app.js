@@ -2144,7 +2144,10 @@
     }).join('')}</div>` : '';
     const picker = open ? `<span class="rx-picker" role="group" aria-label="Pick a reaction">${(S.reactions || []).map((e) => `<button type="button" class="rx-pick" data-mod="react" data-mid="${esc(m.mid)}" data-e="${esc(e)}" aria-label="React ${esc(e)}">${esc(e)}</button>`).join('')}</span>` : '';
     const reactRow = m.mid && (chips || open) ? `<div class="rxrow">${chips}${picker}</div>${whoLine}` : '';
-    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}"><span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${q}<p>${esc(m.text)}</p>${tableCardHTML(m.card)}${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}${reportBtn}</span>${menu}</div></div>`;
+    // when it was sent, in the viewer's own time zone; the full date is in the tooltip
+    const when = Number.isFinite(m.ts) ? new Date(m.ts) : null;
+    const time = when ? `<time class="msg-time" datetime="${when.toISOString()}" title="${esc(when.toLocaleString())}">${esc(when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</time>` : '';
+    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}"><span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${time}${q}<p>${esc(m.text)}</p>${tableCardHTML(m.card)}${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}${reportBtn}</span>${menu}</div></div>`;
   }
   const REPORT_REASONS = [['harassment', 'Harassment'], ['hate', 'Hate'], ['threats', 'Threats'], ['sexual', 'Sexual content'], ['spam', 'Spam'], ['other', 'Other']];
   function reportMenuHTML(mid) {
