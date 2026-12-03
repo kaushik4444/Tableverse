@@ -1419,6 +1419,9 @@
   }
 
   function publicTableAction(t) {
+    // a seat the viewer can still reclaim gives the same Rejoin as the banner above, not Spectate
+    const seat = S.rejoin.find((r) => r.code === t.code && r.canReclaim !== false);
+    if (seat) return { label: 'Rejoin', disabled: false, cls: '', act: 'rejoin' };
     if (t.status === 'playing') return { label: 'Spectate', disabled: false, cls: 'ghost' };
     if (t.members >= t.seats) return { label: 'Full', disabled: true, cls: 'ghost' };
     return { label: 'Join / Spectate', disabled: false, cls: '' };
@@ -1430,7 +1433,7 @@
     const rows = S.publicTables.map((t) => {
       const g = gameMeta(t.gameId) || { id: t.gameId, name: t.gameId, icon: '🎴' };
       const action = publicTableAction(t);
-      return `<div class="public-table"><span class="public-game-icon">${gameMark(g)}</span><div class="public-table-info"><b>${esc(g.name)}</b><span>${esc(t.host)}'s table · ${t.members}/${t.seats} players <span class="seat-dots" aria-hidden="true">${Array.from({ length: Math.min(t.seats, 8) }, (_, k) => `<i class="${k < t.members ? 'on' : ''}"></i>`).join('')}</span>${t.spectators ? ` · 👁 ${t.spectators}` : ''}</span></div><button class="btn ${action.cls} small" data-act="joinPublic" data-code="${esc(t.code)}" ${action.disabled ? 'disabled' : ''}>${action.label}</button></div>`;
+      return `<div class="public-table"><span class="public-game-icon">${gameMark(g)}</span><div class="public-table-info"><b>${esc(g.name)}</b><span>${esc(t.host)}'s table · ${t.members}/${t.seats} players <span class="seat-dots" aria-hidden="true">${Array.from({ length: Math.min(t.seats, 8) }, (_, k) => `<i class="${k < t.members ? 'on' : ''}"></i>`).join('')}</span>${t.spectators ? ` · 👁 ${t.spectators}` : ''}</span></div><button class="btn ${action.cls} small" data-act="${action.act || 'joinPublic'}" data-code="${esc(t.code)}" ${action.disabled ? 'disabled' : ''}>${action.label}</button></div>`;
     }).join('');
     return `<section class="home-section public-tables-panel"><div class="row" style="justify-content:space-between;align-items:center"><div><h2 class="section">Open tables <span class="session-count">${count}</span></h2></div><button class="btn ghost small" data-act="toggleSessions" aria-expanded="${S.sessionListOpen}">${S.sessionListOpen ? 'Hide' : 'Show'}</button></div>${S.sessionListOpen ? count ? `<div class="public-tables">${rows}</div>` : emptyState('🪑', 'No open tables', 'Create a table and make it public, and it appears here for everyone.') : ''}</section>`;
   }
