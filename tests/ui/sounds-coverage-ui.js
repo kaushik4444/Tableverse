@@ -1,5 +1,5 @@
 'use strict';
-// Sound cues that had no test: button taps, the volume slider, chess captures and checks, Take 5 card-by-card sounds,
+// Sound cues that had no test: button taps, the volume slider, chess captures and checks, Penalty Rows card-by-card sounds,
 // a friend request arriving, and the level-up fanfare.
 const assert = require('assert');
 const { serve, scriptedPage, loadPlaywright, tableMessages, sessionOk, welcome } = require('./harness');
@@ -88,7 +88,7 @@ const { chromium } = loadPlaywright();
     assert.deepEqual(got, ['place', 'pocket', 'check', 'place'], `expected a move, the capture, the check, then a move; got ${got.join(' ') || 'none'}`);
   });
 
-  await check('Take 5: each card landing on a row plays a card sound, and the turn does not play a second one', async () => {
+  await check('Penalty Rows: each card landing on a row plays a card sound, and the turn does not play a second one', async () => {
     const pen = (n) => 1 + (n % 5 === 0 ? 1 : 0) + (n % 10 === 0 ? 1 : 0) + (n % 11 === 0 ? 4 : 0);
     const c = (n) => ({ n, p: pen(n) });
     const four = [{ name: 'Aarav' }, { name: 'Bo' }, { name: 'Cy' }, { name: 'Di' }];

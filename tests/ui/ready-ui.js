@@ -38,7 +38,7 @@ function atPhase(gameId, n, phase) {
     ['twentynine', 4, 'handEnd', '[data-ready-here] [data-act="readyUp"]', 'the Twenty-Nine hand summary'],
     ['poker', 3, 'handEnd', '[data-ready-here] [data-act="readyUp"]', 'the Poker hand summary'],
     ['stagerummy', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Stage 10 round summary'],
-    ['penaltyrows', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Take 5 round summary'],
+    ['penaltyrows', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Penalty Rows round summary'],
     ['colorclash', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Color Clash round summary'],
     ['hiddenminers', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Hidden Miners round summary'],
   ];

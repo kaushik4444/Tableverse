@@ -25,12 +25,12 @@ each name in the target markets (a trademark search or a short lawyer review is 
 | Property Rivals | Property Rivals | Low | Neutral name. Avoid "Monopoly", "Free Parking" etc. and the original board, token and card wording. |
 | Tic-Tac-Toe | Tic-Tac-Toe | Low | Generic. |
 | Four in a Row | Four in a Row | Low-medium | "Connect Four" is a Hasbro trademark; we use the generic descriptive name only. Keep it that way. |
-| Take 5 | Take 5 | **Medium-high** | Owner decision (2026-11-19): shown as "Take 5", internal id `penaltyrows` unchanged. "Take 5" is a known English title of AMIGO's "6 nimmt!", and the owner has said they are awaiting a response from AMIGO (that contact is the owner's own; it is not recorded in this repository). Do **not** use "6 nimmt!" or "Category 5", the cow-head artwork or the rule-book text. Own penalty table, own wording and artwork. Not legal advice; not verified. |
+| Penalty Rows | Penalty Rows | **Not verified** (generic name) | Owner decision (2026-12-03): the game is shown as "Penalty Rows" again, its original name, after being "Take 5" from 2026-11-19. Internal id `penaltyrows` unchanged. "Take 5" is a known English title of AMIGO's "6 nimmt!", so it is not used. Do **not** use "6 nimmt!" or "Category 5", the cow-head artwork or the rule-book text. Own penalty table, own wording and artwork. Not legal advice; not verified. |
 | Stage 10 | Stage 10 | **Medium** | Owner decision (2026-11-19): shown as "Stage 10", internal id `stagerummy` unchanged. "Phase 10" is a registered trademark (U.S. Reg. No. 1849974, Mattel) and "Stage 10" is a close variant: a sound-alike can still be confusing. Do **not** use "Phase 10", its card set, logos or phase-card wording. Own cards, own scoring wording. Not verified. |
 
 ## Non-affiliation
 
-The in-app rules of Take 5, Stage 10 and Mind say that they are Tableverse's own games, not affiliated with, endorsed by or licensed by the publisher of any similar game. Keep that line, and do not use any publisher's logo, artwork, packaging or rule-book text. The rename itself contacted no publisher and changed no legal setting or legal text.
+The in-app rules of Penalty Rows, Stage 10 and Mind say that they are Tableverse's own games, not affiliated with, endorsed by or licensed by the publisher of any similar game. Keep that line, and do not use any publisher's logo, artwork, packaging or rule-book text. The rename itself contacted no publisher and changed no legal setting or legal text.
 
 ## Color Clash
 
@@ -50,7 +50,7 @@ Bingo is Tableverse's own number-calling card game. "Bingo" is a generic word fo
 ## Never use
 
 Phase 10, Saboteur (as a game title), 6 nimmt!, Category 5, The Mind (as a title), Connect Four, Chutes and Ladders, Monopoly, Uno, Parcheesi, Scrabble, Catan, Cluedo,
-Tetris, Bullhead Run (the removed working title for what is now Take 5), Beer Pong (as a *brand*-style product name), and any publisher's art or rule-book text.
+Tetris, Bullhead Run (the removed working title for what is now Penalty Rows), Beer Pong (as a *brand*-style product name), and any publisher's art or rule-book text.
 
 ## Other things to keep clean
 

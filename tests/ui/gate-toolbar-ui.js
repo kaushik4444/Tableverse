@@ -58,7 +58,7 @@ const ids = ['me', 'p1', 'p2', 'p3'];
     await ctx.close();
   });
 
-  await test('before Ready: a Take 5 card does not go to the server, but the Take 5 leave works', async () => {
+  await test('before Ready: a Penalty Rows card does not go to the server, but the Penalty Rows leave works', async () => {
     const { page, ctx } = await open('penaltyrows');
     await page.locator('.pr-hand .pr-card').first().click({ force: true });
     assert.equal(await sent(page, 'act'), 0, 'no pick is sent before Ready');

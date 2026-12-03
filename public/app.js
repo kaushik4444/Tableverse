@@ -1930,7 +1930,7 @@
   }
 
   function showEmote(id, e, who) {
-    // a seat has an avatar; a Take 5 chip or a spectator has none, so fall back to the element that carries the player's id
+    // a seat has an avatar; a Penalty Rows chip or a spectator has none, so fall back to the element that carries the player's id
     const seat = document.querySelector(`[data-pid="${CSS.escape(id)}"] .av`) || document.querySelector(`[data-pid="${CSS.escape(id)}"]`);
     const r = seat ? seat.getBoundingClientRect() : { left: innerWidth / 2, top: 80, width: 0, height: 0 };
     const el = document.createElement('div');
