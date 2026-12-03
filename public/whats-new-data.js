@@ -10,6 +10,17 @@
 (function () {
   window.TV_RELEASES = [
   {
+    date: '2026-12-03',
+    items: [
+      {
+        level: 'major',
+        ico: '🏷️',
+        title: 'Take 5 is now Penalty Rows',
+        text: 'The penalty-points game is called Penalty Rows again. It plays exactly the same, and your matches and stats are all still there.'
+      }
+    ]
+  },
+  {
     date: '2026-12-01',
     items: [
       {

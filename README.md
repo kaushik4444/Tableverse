@@ -16,7 +16,7 @@ Twenty-two games are open to players, Carrom included. Guests can play open game
 - **Mind** (2–4): co-op, real-time ascending play with lives/stars and difficulty options.
 - **Ludo** (2–4): race your four tokens home on the classic cross board — roll a six to get out, send opponents back, finish by exact count. Two players sit opposite each other; optional bonus rolls for captures and getting home.
 - **Snakes and Ladders** (2–4): roll to race along a 10×10 path to square 100. Ladders lift you, snakes drop you. Optional exact roll to finish and roll again on a six.
-- **Take 5** (2–8): everyone secretly picks a card each turn; cards are played lowest first onto four rows of five. The sixth card in a row, or a card that fits nowhere, makes you take penalty points. Lowest total wins when someone reaches the target (35, 66 or 100).
+- **Penalty Rows** (2–8): everyone secretly picks a card each turn; cards are played lowest first onto four rows of five. The sixth card in a row, or a card that fits nowhere, makes you take penalty points. Lowest total wins when someone reaches the target (35, 66 or 100).
 - **Stage 10** (2–6): a rummy game in stages. Lay down each stage's goal (sets, runs or one colour; wild cards help), add cards to laid groups, and be first to go out. Skip cards make the next player lose a turn. Short (5 stages) or full (10 stages). After a draw from the stock, a square shows the card you took (only you see it).
 - **Property Rivals** (2–6): an original world-tour board game: buy cities, ports and utilities, collect rent, build houses and hotels, trade, auction and bankrupt your rivals. Tap a city in your holdings for its card: mortgage value, rent now and the full rent table, and house and hotel costs. Options: game length, starting cash, auctions, Rest Stop jackpot.
 - **Tic-Tac-Toe** (2): a 3×3 line game. Line up three to win; a full board with no line is a draw.
@@ -220,7 +220,7 @@ New endpoints: `GET /api/me/friends`, `GET /api/me/friends/search?username=`, `G
 - **Recent tables** are per account (migration 005) and sync across devices.
 - **Game logs** show who acted in every game.
 
-Take 5, Stage 10 and Mind are Tableverse's own games with their own cards, wording and artwork. They are not affiliated with, endorsed by or licensed by the publisher of any similar game. Their internal ids (`penaltyrows`, `stagerummy`, `themind`) are unchanged, so saved matches, stats and links keep working. See `docs/GAME_NAMES.md`.
+Penalty Rows, Stage 10 and Mind are Tableverse's own games with their own cards, wording and artwork. They are not affiliated with, endorsed by or licensed by the publisher of any similar game. Their internal ids (`penaltyrows`, `stagerummy`, `themind`) are unchanged, so saved matches, stats and links keep working. See `docs/GAME_NAMES.md`.
 
 ## Roadmap (planned, not shipped yet)
 

@@ -24,7 +24,7 @@ body:
         - Go Fish
         - Tic-Tac-Toe
         - Four in a Row
-        - Take 5
+        - Penalty Rows
         - Stage 10
     validations:
       required: true

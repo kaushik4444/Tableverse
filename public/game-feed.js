@@ -1,4 +1,4 @@
-/* Shared feed and spotlight for the table games that need them (Take 5 and Stage 10). Human-facing: the feed says who did
+/* Shared feed and spotlight for the table games that need them (Penalty Rows and Stage 10). Human-facing: the feed says who did
  * what, and the spotlight holds a card in the middle of the screen for a moment when something worth noticing happens
  * (a skip, a row taken, a stage laid). Callers pass HTML they have already escaped. Styles in game-feed.css. */
 (() => {
