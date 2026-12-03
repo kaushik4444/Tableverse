@@ -300,6 +300,50 @@ function table(setup = () => {}, { viewer = 'me', placing = false, placed = fals
     assert.equal(await page.locator('[data-sb="random"]').isDisabled(), false, 'Random is still there');
     await ctx.close();
   });
+  await test('a long ship is held by its middle: grabbed at its far end, its middle square goes where the pointer is released', async () => {
+    // the carrier (6 long, 2 deep) is at A1, with its middle at C1; grabbed at its far end and released on G6 (its middle),
+    // it lands on E5-J6: the first square is E5, so the middle square is G6
+    const { page, ctx } = await open(table(undefined, { placed: true }));
+    const hull = await page.locator('.sb-grid.placing .sb-hull[data-slot="0"]').boundingBox();
+    const grid = await page.locator('.sb-grid.placing').boundingBox();
+    const cell = grid.width / 10;
+    await page.mouse.move(hull.x + hull.width - 4, hull.y + hull.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grid.x + cell * 6.5, grid.y + cell * 5.5, { steps: 6 });
+    await page.mouse.up();
+    const act = (await sent(page)).at(-1).action;
+    assert.equal(act.type, 'place');
+    assert.deepEqual(act.ships[0], { r: 5, c: 4, vertical: false }, 'the carrier is now on E6-J7 (row 6 is the first row), held by its middle');
+    await ctx.close();
+  });
+
+  await test('Rotate turns a long ship about its middle square', async () => {
+    // after it is moved to E6-J7 its middle square is G6; turning it keeps G6 and it runs down columns G-H from row 4
+    const { page, ctx } = await open(table(undefined, { placed: true }));
+    const hull = await page.locator('.sb-grid.placing .sb-hull[data-slot="0"]').boundingBox();
+    const grid = await page.locator('.sb-grid.placing').boundingBox();
+    const cell = grid.width / 10;
+    await page.mouse.move(hull.x + hull.width - 4, hull.y + hull.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grid.x + cell * 6.5, grid.y + cell * 5.5, { steps: 6 });
+    await page.mouse.up();
+    await page.locator('.sb-grid.placing .sb-hull[data-slot="0"]').click();
+    await page.locator('[data-sb="rotate"]').click();
+    const act = (await sent(page)).at(-1).action;
+    assert.equal(act.type, 'place');
+    assert.deepEqual(act.ships[0], { r: 3, c: 6, vertical: true }, 'it turns about its middle square, not its first square');
+    await ctx.close();
+  });
+
+  await test('the destroyer, which is 2 long, turns in place: its one square is its middle', async () => {
+    const { page, ctx } = await open(table(undefined, { placed: true }));
+    await page.locator('.sb-grid.placing .sb-hull[data-slot="4"]').click();
+    await page.locator('[data-sb="rotate"]').click();
+    const act = (await sent(page)).at(-1).action;
+    assert.deepEqual(act.ships[4], { r: 0, c: 8, vertical: true }, 'it turns down from its square, as before');
+    await ctx.close();
+  });
+
   await test('a picked ship moves when its own covered square is tapped', async () => {
     const { page, ctx } = await open(table(undefined, { placed: true }));
     await page.locator('.sb-grid.placing .sb-hull[data-slot="0"]').click();   // pick up the carrier (A1-F2)
