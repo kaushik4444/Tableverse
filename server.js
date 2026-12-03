@@ -1160,7 +1160,10 @@ function start(opts = {}) {
       list.push({ id: o.id, name: o.name, avatar: o.avatar, free: !o.room });
       if (list.length >= 100) break;
     }
-    return { t: 'pmembers', count: pchat.size(), members: list };
+    // the count is everyone connected right now (guests and members of the list alike), not only the people in the chat list
+    let online = 0;
+    for (const o of players.values()) if (o.connected) online++;
+    return { t: 'pmembers', count: online, members: list };
   }
   let pMembersTimer = null;
   const pMembersSoon = () => {
@@ -2751,6 +2754,7 @@ function start(opts = {}) {
       }
     }
     pLeave(p.id); // a new socket starts outside the public chat: it must send pjoin itself, whatever the old one did
+    pMembersSoon(); // the online count changed
     p.ws = ws;
     p.connected = true;
     p.pingMs = null; // measured again on this connection
@@ -2805,6 +2809,7 @@ function start(opts = {}) {
     const dropped = rooms.get(p.room);
     if (dropped && dropped.status === 'playing') stopPlay(dropped, p.id, Date.now());
     pLeave(p.id); // a dropped connection leaves the public chat; they join it again when they open it
+    pMembersSoon(); // the online count changed
     presence.set(p.id, { online: false, lastSeen: new Date(p.lastSeen).toISOString() });
     dbAccount.updatePresence(p.id).catch(() => {});
     publishPresence(p.id);
