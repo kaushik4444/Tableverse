@@ -1517,7 +1517,8 @@
         S.instagramLink = typeof m.instagramLink === 'string' ? m.instagramLink : ''; // the Instagram link; '' hides it
         // Join public chat on every welcome, not only once it has been opened: the server sends new messages only to members,
         // so a player who never opened it would get no messages and no unread badge. The server forgets membership when the socket changes.
-        joinPublic();
+        S.wantPublic = true;
+        send({ t: 'pjoin' });
         if (S.page === 'player' && S.player && S.player.data) resyncPlayerBlock(); // the server's state after a drop, not the optimistic one
         applyLegal(m); // the server decides each link (see server.js legalFlags)
         S.token = '';
