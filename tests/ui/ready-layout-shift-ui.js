@@ -11,6 +11,9 @@ const { chromium } = loadPlaywright();
 const NAMES = ['Aarav', 'Bo', 'Charlotte', 'Dmitri', 'Eve', 'Frederick', 'Giuseppe', 'Hannah'];
 const ids = (n) => NAMES.slice(0, n).map((_, i) => (i === 0 ? 'me' : 'p' + i));
 const measure = (page) => page.evaluate(() => {
+  // Measure the settled layout. A pop-in animation (a bet pill that scales in) changes getBoundingClientRect while it runs,
+  // which is not a layout shift. Finish the running animations first; a real move or resize still shows.
+  for (const a of document.getAnimations()) { try { a.finish(); } catch (_) { /* an infinite animation cannot finish; it is left alone */ } }
   const root = document.querySelector('#app');
   const out = [];
   // a box is identified by where it sits in the tree, not by its classes (a class changes when the gate opens)
