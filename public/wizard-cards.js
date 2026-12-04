@@ -229,7 +229,7 @@
     <g transform="translate(50, 32)">
       <!-- Glowing drop shadow of text -->
       <text x="0" y="0" text-anchor="middle" font-family="'Cinzel', 'Times New Roman', Georgia, serif" font-weight="900" font-size="19" letter-spacing="0.06em" fill="#000" stroke="#f1c40f" stroke-width="2.5">wizard</text>
-      <text x="0" y="0" text-anchor="middle" font-family="'Cinzel', 'Times New Roman', Georgia, serif" font-weight="900" font-size="19" letter-spacing="0.06em" fill="#ffeaa7">wizard</text>
+      <text x="0" y="0" text-anchor="middle" font-family="'Cinzel', 'Times New Roman', Georgia, serif" font-weight="900" font-size="19" letter-spacing="0.06em" fill="#ffeaa7">mystic</text>
     </g>
 
     <!-- The 4 Authentic Suit Emblems Displayed on the Card Back -->
@@ -290,10 +290,10 @@
       return `<${tag} class="card wc back ${cls}" aria-label="Hidden card" ${attrs}><svg class="art" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><use href="#wz-back"/></svg></${tag}>`;
     }
     if (c.type === 'wizard') {
-      return `<${tag} class="card wc wizard ${cls}" aria-label="Wizard" ${attrs}><span class="wc-in"><span class="wc-rk tl"><span class="orig-corner">Z</span></span><svg class="art" viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#wz-wizard"/></svg><span class="wc-banner">Wizard</span><span class="wc-rk br"><span class="orig-corner">Z</span></span></span></${tag}>`;
+      return `<${tag} class="card wc wizard ${cls}" aria-label="Mystic" ${attrs}><span class="wc-in"><span class="wc-rk tl"><span class="orig-corner">Z</span></span><svg class="art" viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#wz-wizard"/></svg><span class="wc-banner">Mystic</span><span class="wc-rk br"><span class="orig-corner">Z</span></span></span></${tag}>`;
     }
     if (c.type === 'jester') {
-      return `<${tag} class="card wc jester ${cls}" aria-label="Jester" ${attrs}><span class="wc-in"><span class="wc-rk tl"><span class="orig-corner">N</span></span><svg class="art" viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#wz-jester"/></svg><span class="wc-banner">Jester</span><span class="wc-rk br"><span class="orig-corner">N</span></span></span></${tag}>`;
+      return `<${tag} class="card wc jester ${cls}" aria-label="Fool" ${attrs}><span class="wc-in"><span class="wc-rk tl"><span class="orig-corner">N</span></span><svg class="art" viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#wz-jester"/></svg><span class="wc-banner">Fool</span><span class="wc-rk br"><span class="orig-corner">N</span></span></span></${tag}>`;
     }
     const name = `${SUITS[c.suit].one} ${c.rank}`;
     return `<${tag} class="card wc suit-${c.suit} ${cls}" aria-label="${esc(name)}" ${attrs}><span class="wc-in">

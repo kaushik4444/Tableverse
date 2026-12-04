@@ -16,7 +16,7 @@
         level: 'major',
         ico: '🔮',
         title: 'Wizard is now Mystic Tricks',
-        text: 'The trick-taking game is called Mystic Tricks. It plays exactly the same, and your matches, stats and saved links are all still there. The offline scorecard is now the Mystic Tricks scorecard.'
+        text: 'The trick-taking game is called Mystic Tricks. It plays exactly the same, and your matches, stats and saved links are all still there. The Wizard cards are now Mystics and the Jesters are Fools. The offline scorecard is now the Mystic Tricks scorecard.'
       },
       {
         level: 'major',

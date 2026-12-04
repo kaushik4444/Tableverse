@@ -9,7 +9,7 @@
 
   const cardHTML = WC.cardHTML;
   const suitPill = (s) => `<span class="pill suit-${s}">${WC.suitIcon(s)} ${WC.SUITS[s].name}</span>`;
-  const cardName = (c) => (c.type === 'back' ? 'Hidden card' : c.type === 'wizard' ? 'Wizard' : c.type === 'jester' ? 'Jester' : `${WC.SUITS[c.suit].one} ${c.rank}`);
+  const cardName = (c) => (c.type === 'back' ? 'Hidden card' : c.type === 'wizard' ? 'Mystic' : c.type === 'jester' ? 'Fool' : `${WC.SUITS[c.suit].one} ${c.rank}`);
   const VARIANT_NAMES = { none: 'Standard bidding', plusminus: 'Plus / Minus 1', hidden: 'Hidden prediction', secret: 'Secret prediction' };
 
   function sizes(v) {
@@ -77,7 +77,7 @@
     let cap;
     if (v.trumpCard) {
       card = `<div class="tcard">${cardHTML(v.trumpCard)}</div>`;
-      cap = v.phase === 'chooseTrump' ? '<b>Wizard turned up</b><br>dealer picks trump' : v.trumpSuit ? 'Trump<br>' + suitPill(v.trumpSuit) : '<b>No trump</b>';
+      cap = v.phase === 'chooseTrump' ? '<b>Mystic turned up</b><br>dealer picks trump' : v.trumpSuit ? 'Trump<br>' + suitPill(v.trumpSuit) : '<b>No trump</b>';
     } else cap = '<b>No trump</b><br>last round';
     return `${card}<div class="cap">${cap}</div>`;
   }

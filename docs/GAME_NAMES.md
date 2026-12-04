@@ -15,7 +15,7 @@ each name in the target markets (a trademark search or a short lawyer review is 
 
 | Game | Name in app | Risk | Notes / action |
 |---|---|---|---|
-| Mystic Tricks | Mystic Tricks (internal id `wizard`) | **Not verified** (two-word name) | Owner decision (2026-12-04): the game is shown as "Mystic Tricks" instead of "Wizard", which is a registered word mark for card games (see the note below). "Mystic Tricks" was checked only with web searches: no product or registration with that exact name turned up, but MYSTIC WIZARD and MYSTIC CARDS are registered, so the name needs a formal register search (IP India, EUIPO, USPTO) before a commercial launch. **Still open:** the card types in the deck are called **Wizard** and **Jester** (rules, engine, card art), which keeps the old word in play. Decide whether to rename those too. Not legal advice; not verified. |
+| Mystic Tricks | Mystic Tricks (internal id `wizard`) | **Not verified** (two-word name) | Owner decision (2026-12-04): the game is shown as "Mystic Tricks" instead of "Wizard", which is a registered word mark for card games (see the note below). "Mystic Tricks" was checked only with web searches: no product or registration with that exact name turned up, but MYSTIC WIZARD and MYSTIC CARDS are registered, so the name needs a formal register search (IP India, EUIPO, USPTO) before a commercial launch. The deck's cards are now **Mystic** (internal type `wizard`) and **Fool** (type `jester`) in the rules, the table and the card art. **Still open:** the card-art comments in `public/wizard-cards.js` say the artwork is "original Ken Fisher / Amigo" card art. That contradicts the rule in this file that no publisher artwork is used. Check where the art came from, and replace it if it was copied from the publisher. Not legal advice; not verified. |
 | Twenty-nine | Twenty-nine / 29 | Low | Traditional card game, no known owner of the name. |
 | Poker | Poker | Low | Generic game name. Avoid "World Series of Poker", "Texas Hold'em" branding of third parties (we only use the generic name). |
 | Mind | Mind | **Medium** | Owner decision (2026-11-19): shown as "Mind", internal id `themind` unchanged. "The Mind" is the title of a published game (Pandasaurus / NSV) and "Mind" is close to it. Our implementation is original, with our own cards and wording. Not verified. Keep it under review before a commercial launch. |
@@ -60,7 +60,7 @@ Tetris, Bullhead Run (the removed working title for what is now Penalty Rows), B
 
 ## Suggested follow-up (owner decision)
 
-1. Done 2026-12-04: the game is shown as **Mystic Tricks** (id `wizard`). Still open: the Wizard and Jester card names, and a formal search for Mystic Tricks. **The Mind** is already shown as **Mind** (owner decision, 2026-11-19).
+1. Done 2026-12-04: the game is shown as **Mystic Tricks** (id `wizard`). Still open: a formal search for Mystic Tricks, and the card-art origin check (see the Mystic Tricks row). **The Mind** is already shown as **Mind** (owner decision, 2026-11-19).
 2. Run a proper trademark search in the target markets for every name in the table.
 3. Re-check this table whenever a game is added (see `docs/PLANNED_GAMES.md`).
 
