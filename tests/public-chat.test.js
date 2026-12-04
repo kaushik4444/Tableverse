@@ -66,6 +66,14 @@ test('passive members are not capped, and an active join is still refused when t
   assert.equal(log.leave('quiet'), true);
   assert.equal(log.has('quiet'), false);
 });
+test('a full active cap still leaves the player a passive member, and says the chat is full', () => {
+  const log = pc.createPublicChat();
+  for (let i = 0; i < pc.MAX_MEMBERS; i++) log.join('p' + i);
+  assert.deepEqual(pc.admitToChat(log, 'late'), { ok: false });
+  assert.equal(log.has('late'), true, 'the late player still gets notifications');
+  assert.equal(log.isActive('late'), false, 'and cannot post');
+  assert.deepEqual(pc.admitToChat(log, 'quiet', { passive: true }), { ok: true });
+});
 test('a passive member who opens the chat becomes active when there is room', () => {
   const log = pc.createPublicChat();
   assert.equal(log.join('a', { passive: true }), true);

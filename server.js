@@ -1940,11 +1940,8 @@ function start(opts = {}) {
     // ------------------------------------------------ public community chat
     // msg.passive: the welcome joins without taking one of the capped active places (see lib/publicChat.js)
     pjoin(p, msg = {}) {
-      if (!pchat.join(p.id, { passive: msg.passive === true })) {
-        // the active places are full: keep at least passive membership, so notifications and unread counts still arrive
-        pchat.join(p.id, { passive: true });
-        sendError(p, 'The community chat is full right now.'); // still sends the history and the member list below
-      }
+      // a full active place still leaves the player a passive member; the history and member list are sent either way
+      if (!publicChatLib.admitToChat(pchat, p.id, { passive: msg.passive === true }).ok) sendError(p, 'The community chat is full right now.');
       send(p.ws, { t: 'pchatlog', messages: pchatLogFor(p) });
       send(p.ws, pMembersFor(p));
       pMembersSoon();
