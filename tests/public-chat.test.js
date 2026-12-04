@@ -62,6 +62,7 @@ test('passive members are not capped, and an active join is still refused when t
   assert.equal(log.has('quiet'), true);
   assert.equal(log.join('extra'), false, 'an active join is refused while the active cap is full');
   assert.equal(log.join('p0', { passive: true }), true);
+  assert.equal(log.isActive('quiet'), false, 'a passive member cannot post, reply, type or share');
   assert.equal(log.leave('quiet'), true);
   assert.equal(log.has('quiet'), false);
 });

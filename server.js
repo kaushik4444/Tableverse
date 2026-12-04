@@ -1158,9 +1158,9 @@ function start(opts = {}) {
     for (const o of players.values()) if (o.connected) online++;
     return online;
   }
-  function pMembersFor(q, online = pOnlineCount()) {
+  function pMembersFor(q, online = pOnlineCount(), ids = pchat.ids()) {
     const list = [];
-    for (const id of pchat.ids()) {
+    for (const id of ids) {
       const o = players.get(id);
       if (!o || !o.connected || o.id === q.id || roleOf(o) === 'guest' || pBlocked(q, o)) continue;
       list.push({ id: o.id, name: o.name, avatar: o.avatar, free: !o.room });
@@ -1172,7 +1172,7 @@ function start(opts = {}) {
   let pMembersTimer = null;
   const pMembersSoon = () => {
     if (pMembersTimer) return;
-    pMembersTimer = setTimeout(() => { pMembersTimer = null; const online = pOnlineCount(); for (const id of pchat.ids()) { const q = pMember(id); if (q) send(q.ws, pMembersFor(q, online)); } }, 400);
+    pMembersTimer = setTimeout(() => { pMembersTimer = null; const online = pOnlineCount(); const ids = pchat.ids(); for (const id of ids) { const q = pMember(id); if (q) send(q.ws, pMembersFor(q, online, ids)); } }, 400);
     if (pMembersTimer.unref) pMembersTimer.unref();
   };
   const PUBLIC_LIST_ON = new Set(['create', 'join', 'sit', 'leave', 'start', 'rematch', 'block', 'unblock', 'setName', 'spectateFriend']);
@@ -1890,7 +1890,7 @@ function start(opts = {}) {
       if (!chatReactions.isReaction(msg.e) || typeof msg.mid !== 'string' || msg.mid.length > 64) return;
       const room = rooms.get(p.room);
       const inTable = room ? room.chat.find((x) => x.mid === msg.mid && !x.sys) : null;
-      const inPublic = !inTable && pchat.has(p.id) ? pchat.find(msg.mid) : null;
+      const inPublic = !inTable && pchat.isActive(p.id) ? pchat.find(msg.mid) : null;
       if (inTable && !siteSwitches.allowed('table_chat')) return sendError(p, 'Table chat is paused on Tableverse right now.'); // kill switch: table reactions too
       const m = inTable || inPublic;
       if (!m) return; // no longer in a history this player can see
@@ -1945,7 +1945,7 @@ function start(opts = {}) {
       if (!room || room.hostId !== p.id || room.visibility !== 'public' || (room.status !== 'lobby' && room.status !== 'playing')) {
         return sendError(p, 'Only the host of an open public table can share it.');
       }
-      if (!pchat.has(p.id)) return sendError(p, 'Open the community chat to share your table.');
+      if (!pchat.isActive(p.id)) return sendError(p, 'Open the community chat to share your table.');
       if (guestLocked(p, 'public_chat_post')) return sendError(p, 'Posting in the public chat is off for guests right now.');
       const now = Date.now();
       if (room.sharedAt && now - room.sharedAt < TABLE_SHARE_GAP_MS) return sendError(p, 'You shared this table a moment ago. Try again in a few minutes.');
@@ -1965,7 +1965,7 @@ function start(opts = {}) {
       pSendMessage(m);
     },
     pchat(p, msg) {
-      if (!pchat.has(p.id)) return;
+      if (!pchat.isActive(p.id)) return;
       if (guestLocked(p, 'public_chat_post')) return;
       const text = cleanText(msg.text);
       if (!text) return;
@@ -1983,7 +1983,7 @@ function start(opts = {}) {
       pSendMessage(m);
     },
     ptyping(p) {
-      if (!pchat.has(p.id) || (roleOf(p) === 'guest' && !guestFeatures.allowed('public_chat_post'))) return;
+      if (!pchat.isActive(p.id) || (roleOf(p) === 'guest' && !guestFeatures.allowed('public_chat_post'))) return;
       const now = Date.now();
       if (now - (p.pTypingAt || 0) < publicChatLib.TYPING_GAP_MS) return;
       p.pTypingAt = now;
