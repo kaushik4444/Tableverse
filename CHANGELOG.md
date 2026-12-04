@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased (on `development`, not yet on `main`)
+- Release 2026-12-04 (player-facing items are under `2026-12-04` in What's new):
+  - Public chat: every connected player joins on sign-in, so new messages and the unread badge reach people who never opened it. The online number counts everyone connected (`pmembers.count`), and updates on connect and drop.
+  - Carrom: `MAX_SPEED` 2.1 → 2.8 (`games/carrom/physics.js`). A full-power flick crosses the board, bounces off the far end and comes back to the near end. Regression test in `tests/carrom-physics.test.js`.
+  - Stage 10: five- and six-player phone seats are two across, each seat a row (avatar and name, then laid groups and count), inside a capped scrolling list. Test: `tests/ui/stagerummy-ui.js`.
+  - Merged from PR #583: poker coins and the Hands top-bar button, Sea Battle ships turn about their middle square, open tables show Rejoin, chat messages show their time.
+  - Test: the Ready layout-shift check measures settled layout (finishes running animations), so a pop-in animation is not reported as a shift.
 - Game name: Take 5 is shown as Penalty Rows again (its earlier name). Display names, docs, tests and the bug-report template changed; the id `penaltyrows`, saved matches and stats are unchanged. Release history above keeps the names each release shipped with.
 - Public chat: one community chat from the top bar on any screen. Guests can read; posting needs an account (`public_chat_post` switch). The last 100 messages persist across restarts (migration 044, `public_chat_messages`); the server waits for the load before it listens. Account deletion scrubs the name from memory and the stored copy (three tries, logged on failure).
 - Share to Public chat: the host of a public table can post a table card (Join or Watch). Private tables cannot be shared. A share is limited to one per table every five minutes.

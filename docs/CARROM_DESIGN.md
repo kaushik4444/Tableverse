@@ -33,7 +33,7 @@ Status: built and on `development` (merged in #302 and #331). Owner decision (20
 
 Drag the striker along your baseline to place it. Then drag back from the board and let go to flick. The further you
 drag, the harder the flick (within 75 degrees for the angle). Speed grows with the square root of power, so the distance the
-striker slides grows in a straight line with power. There are no sliders: the keyboard does the same job (← → place, Shift+←
+striker slides grows in a straight line with power. At full power the striker slides about 2.7 board lengths (`MAX_SPEED` 2.8 units per second in `games/carrom/physics.js`), so it crosses the board, bounces off the far end and comes back to the near end. There are no sliders: the keyboard does the same job (← → place, Shift+←
 → turn, ↑ ↓ power, Enter fires).
 
 ## Open questions
