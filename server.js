@@ -1159,11 +1159,19 @@ function start(opts = {}) {
     for (const o of players.values()) if (o.connected) online++;
     return online;
   }
-  function pMembersFor(q, online = pOnlineCount(), ids = pchat.ids()) {
-    const list = [];
-    for (const id of ids) {
+  /** The connected, signed-in members, computed once per broadcast: guests are never listed. */
+  function pChatCandidates() {
+    const out = [];
+    for (const id of pchat.ids()) {
       const o = players.get(id);
-      if (!o || !o.connected || o.id === q.id || roleOf(o) === 'guest' || pBlocked(q, o)) continue;
+      if (o && o.connected && roleOf(o) !== 'guest') out.push(o);
+    }
+    return out;
+  }
+  function pMembersFor(q, online = pOnlineCount(), candidates = pChatCandidates()) {
+    const list = [];
+    for (const o of candidates) {
+      if (o.id === q.id || pBlocked(q, o)) continue;
       list.push({ id: o.id, name: o.name, avatar: o.avatar, free: !o.room });
       if (list.length >= 100) break;
     }
@@ -1173,7 +1181,7 @@ function start(opts = {}) {
   let pMembersTimer = null;
   const pMembersSoon = () => {
     if (pMembersTimer) return;
-    pMembersTimer = setTimeout(() => { pMembersTimer = null; const online = pOnlineCount(); const ids = pchat.ids(); for (const id of ids) { const q = pMember(id); if (q) send(q.ws, pMembersFor(q, online, ids)); } }, 400);
+    pMembersTimer = setTimeout(() => { pMembersTimer = null; const online = pOnlineCount(); const candidates = pChatCandidates(); for (const id of pchat.ids()) { const q = pMember(id); if (q) send(q.ws, pMembersFor(q, online, candidates)); } }, 400);
     if (pMembersTimer.unref) pMembersTimer.unref();
   };
   const PUBLIC_LIST_ON = new Set(['create', 'join', 'sit', 'leave', 'start', 'rematch', 'block', 'unblock', 'setName', 'spectateFriend']);
@@ -1932,7 +1940,8 @@ function start(opts = {}) {
     // ------------------------------------------------ public community chat
     // msg.passive: the welcome joins without taking one of the capped active places (see lib/publicChat.js)
     pjoin(p, msg = {}) {
-      if (!pchat.join(p.id, { passive: msg.passive === true })) return sendError(p, 'The community chat is full right now.');
+      // a full active place still leaves the player a passive member; the history and member list are sent either way
+      if (!publicChatLib.admitToChat(pchat, p.id, { passive: msg.passive === true }).ok) sendError(p, 'The community chat is full right now.');
       send(p.ws, { t: 'pchatlog', messages: pchatLogFor(p) });
       send(p.ws, pMembersFor(p));
       pMembersSoon();
