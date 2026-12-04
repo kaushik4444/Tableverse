@@ -10,7 +10,7 @@ Tableverse is a browser-based multiplayer game arena for quick social sessions w
 
 Twenty-two games are open to players, Carrom included. Guests can play open games when guest play is switched on (see [Accounts and verification](#accounts-and-verification)).
 
-- **Wizard** (3–6): plus/minus one, hidden/secret prediction, foresight, short game.
+- **Mystic Tricks** (3–6), internal id `wizard`: plus/minus one, hidden/secret prediction, foresight, short game.
 - **29** (4): team-based trick play with secret trump and 3/6/9 match length options.
 - **Poker (No-Limit Texas Hold’em)** (2–8): blinds, all-ins, side pots, showdown resolution.
 - **Mind** (2–4): co-op, real-time ascending play with lives/stars and difficulty options.
@@ -132,7 +132,7 @@ This is the release record for the day. It is wider than what players see: the i
 - **Leaving a game.** Each leave counts: a first or second leave can be undone by taking your seat back in time, while the third leave in a game is final. Leaving a game that other people are still playing asks first. A bot takes the seat, and the others keep playing. If the game then finishes, the leaver's result is a loss. If a second player also leaves, the game is abandoned: no first or second leave is penalised, and the people who stayed get no result for it (not played, a draw or a loss). A third leave is still a final penalty, even when it is the one that abandons the game. Leaving a game played only against bots does not count. A game closed before it finished still records the losses of the people who left, unless it was abandoned. This applies to every game. You can take your own seat back within two minutes of your first departure (`REJOIN_GRACE_SECONDS`, default 120): the penalty for a first or second leave then goes. A third leave's penalty stays, even if you rejoin. After that the bot keeps the seat and you can only watch. A lost connection is different: it does not start that window. See `docs/LEAVING_AND_REJOINING.md`.
 - **Reactions.** There are 21 reactions (from 8). A spectator can react too: their reaction shows their name and a 👁 mark, so the table knows it came from a spectator.
 - **Database.** One additive migration (`024_match_forfeits.sql`) adds `forfeit` to match participants. Older rows read as before.
-- **29 and Wizard options.** The 29 rule options and Wizard's Shuffle seats now start switched on in a new table. The host can still change them in the lobby.
+- **29 and Mystic Tricks options.** The 29 rule options and Mystic Tricks' Shuffle seats now start switched on in a new table. The host can still change them in the lobby.
 - **29 double and redouble.** The whole answering side may double, redouble or accept, and one answer decides for both players. A new answer deadline starts when a double or redouble changes who answers.
 - **Blocking.** Block and unblock answer one request at a time, an unblock that changes nothing is answered, and a refusal shows an error that names the action.
 - **⋯ menu.** The same labels in the same order in every game.
@@ -146,7 +146,7 @@ This is the release record for the day. It is wider than what players see: the i
 - **Friend profiles open in the app.** Tapping a friend’s profile while seated in a game asks first, because it leaves the table. A dropped connection never moves you.
 - **⋯ menu.** How to play, the game log and game settings are in the ⋯ menu at the top right. The bottom bar keeps only the table controls, so it fits on phones.
 - **Profile loading.** The profile shows a loading state, then the name and the statistics together.
-- **Shuffle seats.** Wizard and 29 offer a host-controlled Shuffle seats option. When it is on, seats are shuffled when the game starts, and results are recorded against the seat each player actually had.
+- **Shuffle seats.** Mystic Tricks and 29 offer a host-controlled Shuffle seats option. When it is on, seats are shuffled when the game starts, and results are recorded against the seat each player actually had.
 - **29 rules in Game settings.** The options are explained in the settings, and the rules text matches the engine: with the *All 29 doubles the win* option on, taking all 29 points is worth +2 game points (instead of +1); with *Double loss below half* on, a bidding team that misses its bid with 14 or fewer points loses 2 (instead of 1); a K–Q marriage changes the bid when the *Marriage changes the bid* option is on (the bid rises by 4 when the other team declares it, and drops by 4 when the bidding team declares it, never below 15). *Double and redouble* is an optional challenge that doubles, then redoubles, the hand’s game points.
 - **Fixes.** The 29 trump indicator fits on phones (checked at phone sizes in the browser tests); the 29 score label is correct after a marriage or a double; the guest top bar fits a 360 px screen; a friend’s profile opened from a game no longer appears after a dropped connection.
 
@@ -169,8 +169,8 @@ This is the release record for the day. It is wider than what players see: the i
 
 ## What's new in v0.13 — shared feed and crowns
 
-- **Floating messages**: new public log lines (a bid, a raise, a capture, a mistake, a rent payment) float over the table for a few seconds in Wizard, 29, Poker, Ludo, Mind and Property Rivals. One shared module (`public/feed.js`) reads each game's log; a game picks which kinds float. Snakes and Ladders keeps its move banner, and Go Fish has no log (it would show what others asked for).
-- **Crown for who is ahead** is now in every scoring game: Wizard (score), Poker (chips, three or more players) and 29 (team score) join Go Fish, Snakes and Ladders, Ludo and Property Rivals.
+- **Floating messages**: new public log lines (a bid, a raise, a capture, a mistake, a rent payment) float over the table for a few seconds in Mystic Tricks, 29, Poker, Ludo, Mind and Property Rivals. One shared module (`public/feed.js`) reads each game's log; a game picks which kinds float. Snakes and Ladders keeps its move banner, and Go Fish has no log (it would show what others asked for).
+- **Crown for who is ahead** is now in every scoring game: Mystic Tricks (score), Poker (chips, three or more players) and 29 (team score) join Go Fish, Snakes and Ladders, Ludo and Property Rivals.
 - The phone-fit and audit checks now cover Property Rivals, Tic-Tac-Toe and Four in a Row.
 
 ## What's new in v0.12 — Tic-Tac-Toe and Four in a Row
@@ -209,7 +209,7 @@ This is the release record for the day. It is wider than what players see: the i
 - **Host tools.** In the lobby the host can make another seated player the host (also mid-game) and remove a player, spectator or bot. A removed person cannot rejoin that table (join, spectate, sit and reconnect are refused) until it closes. The old host keeps their seat.
 - **Player cards, avatars, ping.** Tap anyone at a table for their handle, ping, record and friend/mute actions. Your picture (the fixed emoji set) is saved to your account (`POST /api/me/avatar`).
 - **Sessions and spectators.** One active session per account (migration 006, partial unique index): a new login signs the other device out (WebSocket close code 4002). Repeat spectate/join requests are idempotent and never produce duplicate announcements; rematch keeps spectators as spectators.
-- **Phones.** Fixed real horizontal overflow instead of hiding it (Wizard/table header, lobby code and seat list at 320 px).
+- **Phones.** Fixed real horizontal overflow instead of hiding it (Mystic Tricks/table header, lobby code and seat list at 320 px).
 
 New endpoints: `GET /api/me/friends`, `GET /api/me/friends/search?username=`, `GET|POST /api/me/friend-requests` (+ `/accept`, `/decline`, `/cancel`), `POST /api/me/friends/remove`, `GET|POST /api/me/table-invitations` (+ `/accept`, `/decline`, `/revoke`), `POST /api/me/avatar`. New WebSocket messages: `makeHost`, `kick` (client to server); `socialNotice`, `socialPresence`, `latency` (server to client). Migrations 006 (single session), 007 (friends, requests, invitations), 008 (presence/invitation indexes).
 
@@ -220,7 +220,7 @@ New endpoints: `GET /api/me/friends`, `GET /api/me/friends/search?username=`, `G
 - **Recent tables** are per account (migration 005) and sync across devices.
 - **Game logs** show who acted in every game.
 
-Penalty Rows, Stage 10 and Mind are Tableverse's own games with their own cards, wording and artwork. They are not affiliated with, endorsed by or licensed by the publisher of any similar game. Their internal ids (`penaltyrows`, `stagerummy`, `themind`) are unchanged, so saved matches, stats and links keep working. See `docs/GAME_NAMES.md`.
+Penalty Rows, Stage 10 and Mind are Tableverse's own games with their own cards, wording and artwork. They are not affiliated with, endorsed by or licensed by the publisher of any similar game. Their internal ids (`penaltyrows`, `stagerummy`, `themind`) are unchanged; Mystic Tricks keeps its id `wizard`, so saved matches, stats and links keep working. See `docs/GAME_NAMES.md`.
 
 ## Roadmap (planned, not shipped yet)
 
