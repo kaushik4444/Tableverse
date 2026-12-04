@@ -1943,7 +1943,7 @@ function start(opts = {}) {
       if (!pchat.join(p.id, { passive: msg.passive === true })) {
         // the active places are full: keep at least passive membership, so notifications and unread counts still arrive
         pchat.join(p.id, { passive: true });
-        return sendError(p, 'The community chat is full right now.');
+        sendError(p, 'The community chat is full right now.'); // still sends the history and the member list below
       }
       send(p.ws, { t: 'pchatlog', messages: pchatLogFor(p) });
       send(p.ws, pMembersFor(p));
