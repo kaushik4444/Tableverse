@@ -1929,8 +1929,9 @@ function start(opts = {}) {
     },
 
     // ------------------------------------------------ public community chat
-    pjoin(p) {
-      if (!pchat.join(p.id)) return sendError(p, 'The community chat is full right now.');
+    // msg.passive: the welcome joins without taking one of the capped active places (see lib/publicChat.js)
+    pjoin(p, msg = {}) {
+      if (!pchat.join(p.id, { passive: msg.passive === true })) return sendError(p, 'The community chat is full right now.');
       send(p.ws, { t: 'pchatlog', messages: pchatLogFor(p) });
       send(p.ws, pMembersFor(p));
       pMembersSoon();
