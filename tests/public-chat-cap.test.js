@@ -65,6 +65,7 @@ function client(port, token) {
     checkHistoryAndList(cy, 'refused active join');
 
     // Cy is still a passive member: hears new messages, and cannot post
+    await sleep(2100); // the server allows one public message per player every 2 seconds
     ann.send({ t: 'pchat', text: 'hello from the full chat' });
     await until(() => cy.pchat.some((m) => m.text === 'hello from the full chat'), 'passive member gets the message');
     cy.send({ t: 'pchat', text: 'can I post' });
