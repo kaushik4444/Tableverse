@@ -52,6 +52,17 @@ const tableMsg = (over = {}) => ({ mid: crypto.randomUUID(), id: 'p1', name: 'Bo
     await ctx.close();
   });
 
+  await test('a player who never opened Public chat still gets its messages and the top-bar unread badge', async () => {
+    const { page, ctx } = await home();
+    await page.goto(url + '/');
+    await page.waitForSelector('.topbar [data-act="chat"][data-tab="public"]');
+    await until(() => page.evaluate(() => window.__sent.some((m) => m.t === 'pjoin')), 'joined on welcome');
+    await page.evaluate((m) => window.__push({ t: 'pchat', m }), pubMsg({ id: 'p9', name: 'Cleo', text: 'hello while away' }));
+    await until(() => page.locator('.topbar [data-act="chat"][data-tab="public"] .cb').isVisible(), 'public unread badge');
+    assert.equal(await page.locator('.topbar [data-act="chat"][data-tab="public"] .cb').innerText(), '1');
+    await ctx.close();
+  });
+
   await test('a table shows both tabs; each tab shows only its own history', async () => {
     const { page, ctx } = await table();
     await page.goto(url + '/');

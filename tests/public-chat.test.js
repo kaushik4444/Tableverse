@@ -55,6 +55,24 @@ test('the channel has a member cap, and a member already in is never refused', (
   assert.equal(log.join('extra'), false);
   assert.equal(log.join('p0'), true);
 });
+test('passive members are not capped, and an active join is still refused when the active cap is full', () => {
+  const log = pc.createPublicChat();
+  for (let i = 0; i < pc.MAX_MEMBERS; i++) assert.equal(log.join('p' + i), true);
+  assert.equal(log.join('quiet', { passive: true }), true, 'a passive join never fails');
+  assert.equal(log.has('quiet'), true);
+  assert.equal(log.join('extra'), false, 'an active join is refused while the active cap is full');
+  assert.equal(log.join('p0', { passive: true }), true);
+  assert.equal(log.isActive('quiet'), false, 'a passive member cannot post, reply, type or share');
+  assert.equal(log.leave('quiet'), true);
+  assert.equal(log.has('quiet'), false);
+});
+test('a passive member who opens the chat becomes active when there is room', () => {
+  const log = pc.createPublicChat();
+  assert.equal(log.join('a', { passive: true }), true);
+  assert.equal(log.size(), 1);
+  assert.equal(log.join('a'), true);
+  assert.deepEqual(log.ids(), ['a']);
+});
 (async () => {
   const srv = await start({ port: 0, trustProxy: false, env: { ...process.env, GUEST_PLAY_ENABLED: 'true' }, botDelay: [0, 3], autoAdvanceMs: 20, trickPauseMs: 0, forcedMs: 0, timeScale: 0.01, absentMs: 60000, maxMsgsPerSec: Infinity, matchLog: { log() {}, warn() {}, error() {} } });
   try {
@@ -130,9 +148,9 @@ test('the channel has a member cap, and a member already in is never refused', (
     });
 
     await test('guests are not listed for discovery', async () => {
-      await until(() => ann.members && ann.members.count >= 4, 'members list');
+      await until(() => ann.members && ann.members.count >= 5, 'members list');
       assert.equal(ann.members.members.some((m) => m.id === guest.id), false);
-      assert.equal(ann.members.count, 4, 'the count includes the guest');
+      assert.equal(ann.members.count, 5, 'the count includes the guest');
       assert.equal(ann.members.members.length, 2, 'the list is signed-in players other than yourself');
     });
 

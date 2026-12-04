@@ -1152,20 +1152,27 @@ function start(opts = {}) {
     }
   }
   /** Who is in the public chat, as one member sees it: signed-in players only (guests are never listed), nobody in a block with them. */
-  function pMembersFor(q) {
+  /** Everyone connected right now (guests and members alike). Computed once per broadcast, not once per recipient. */
+  function pOnlineCount() {
+    let online = 0;
+    for (const o of players.values()) if (o.connected) online++;
+    return online;
+  }
+  function pMembersFor(q, online = pOnlineCount(), ids = pchat.ids()) {
     const list = [];
-    for (const id of pchat.ids()) {
+    for (const id of ids) {
       const o = players.get(id);
       if (!o || !o.connected || o.id === q.id || roleOf(o) === 'guest' || pBlocked(q, o)) continue;
       list.push({ id: o.id, name: o.name, avatar: o.avatar, free: !o.room });
       if (list.length >= 100) break;
     }
-    return { t: 'pmembers', count: pchat.size(), members: list };
+    // the count is everyone connected right now (guests and members of the list alike), not only the people in the chat list
+    return { t: 'pmembers', count: online, members: list };
   }
   let pMembersTimer = null;
   const pMembersSoon = () => {
     if (pMembersTimer) return;
-    pMembersTimer = setTimeout(() => { pMembersTimer = null; for (const id of pchat.ids()) { const q = pMember(id); if (q) send(q.ws, pMembersFor(q)); } }, 400);
+    pMembersTimer = setTimeout(() => { pMembersTimer = null; const online = pOnlineCount(); const ids = pchat.ids(); for (const id of ids) { const q = pMember(id); if (q) send(q.ws, pMembersFor(q, online, ids)); } }, 400);
     if (pMembersTimer.unref) pMembersTimer.unref();
   };
   const PUBLIC_LIST_ON = new Set(['create', 'join', 'sit', 'leave', 'start', 'rematch', 'block', 'unblock', 'setName', 'spectateFriend']);
@@ -1883,7 +1890,7 @@ function start(opts = {}) {
       if (!chatReactions.isReaction(msg.e) || typeof msg.mid !== 'string' || msg.mid.length > 64) return;
       const room = rooms.get(p.room);
       const inTable = room ? room.chat.find((x) => x.mid === msg.mid && !x.sys) : null;
-      const inPublic = !inTable && pchat.has(p.id) ? pchat.find(msg.mid) : null;
+      const inPublic = !inTable && pchat.isActive(p.id) ? pchat.find(msg.mid) : null;
       if (inTable && !siteSwitches.allowed('table_chat')) return sendError(p, 'Table chat is paused on Tableverse right now.'); // kill switch: table reactions too
       const m = inTable || inPublic;
       if (!m) return; // no longer in a history this player can see
@@ -1922,8 +1929,9 @@ function start(opts = {}) {
     },
 
     // ------------------------------------------------ public community chat
-    pjoin(p) {
-      if (!pchat.join(p.id)) return sendError(p, 'The community chat is full right now.');
+    // msg.passive: the welcome joins without taking one of the capped active places (see lib/publicChat.js)
+    pjoin(p, msg = {}) {
+      if (!pchat.join(p.id, { passive: msg.passive === true })) return sendError(p, 'The community chat is full right now.');
       send(p.ws, { t: 'pchatlog', messages: pchatLogFor(p) });
       send(p.ws, pMembersFor(p));
       pMembersSoon();
@@ -1937,7 +1945,7 @@ function start(opts = {}) {
       if (!room || room.hostId !== p.id || room.visibility !== 'public' || (room.status !== 'lobby' && room.status !== 'playing')) {
         return sendError(p, 'Only the host of an open public table can share it.');
       }
-      if (!pchat.has(p.id)) return sendError(p, 'Open the community chat to share your table.');
+      if (!pchat.isActive(p.id)) return sendError(p, 'Open the community chat to share your table.');
       if (guestLocked(p, 'public_chat_post')) return sendError(p, 'Posting in the public chat is off for guests right now.');
       const now = Date.now();
       if (room.sharedAt && now - room.sharedAt < TABLE_SHARE_GAP_MS) return sendError(p, 'You shared this table a moment ago. Try again in a few minutes.');
@@ -1957,7 +1965,7 @@ function start(opts = {}) {
       pSendMessage(m);
     },
     pchat(p, msg) {
-      if (!pchat.has(p.id)) return;
+      if (!pchat.isActive(p.id)) return;
       if (guestLocked(p, 'public_chat_post')) return;
       const text = cleanText(msg.text);
       if (!text) return;
@@ -1975,7 +1983,7 @@ function start(opts = {}) {
       pSendMessage(m);
     },
     ptyping(p) {
-      if (!pchat.has(p.id) || (roleOf(p) === 'guest' && !guestFeatures.allowed('public_chat_post'))) return;
+      if (!pchat.isActive(p.id) || (roleOf(p) === 'guest' && !guestFeatures.allowed('public_chat_post'))) return;
       const now = Date.now();
       if (now - (p.pTypingAt || 0) < publicChatLib.TYPING_GAP_MS) return;
       p.pTypingAt = now;
@@ -2751,6 +2759,7 @@ function start(opts = {}) {
       }
     }
     pLeave(p.id); // a new socket starts outside the public chat: it must send pjoin itself, whatever the old one did
+    pMembersSoon(); // the online count changed
     p.ws = ws;
     p.connected = true;
     p.pingMs = null; // measured again on this connection
@@ -2805,6 +2814,7 @@ function start(opts = {}) {
     const dropped = rooms.get(p.room);
     if (dropped && dropped.status === 'playing') stopPlay(dropped, p.id, Date.now());
     pLeave(p.id); // a dropped connection leaves the public chat; they join it again when they open it
+    pMembersSoon(); // the online count changed
     presence.set(p.id, { online: false, lastSeen: new Date(p.lastSeen).toISOString() });
     dbAccount.updatePresence(p.id).catch(() => {});
     publishPresence(p.id);
