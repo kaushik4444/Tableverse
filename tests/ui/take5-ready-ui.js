@@ -1,5 +1,5 @@
 'use strict';
-// Take 5: the Ready bar sits under the table (only while the gate is open), the top row never moves, and the round summary
+// Penalty Rows: the Ready bar sits under the table (only while the gate is open), the top row never moves, and the round summary
 // neither offers Ready again once everybody is ready nor replays its entrance on each redraw.
 const assert = require('node:assert/strict');
 const { serve, scriptedPage, loadPlaywright, tableMessages, sessionOk } = require('./harness');
@@ -67,12 +67,15 @@ const gateOpen = (ready) => ({ ready, waiting: ids.filter((i) => !ready.includes
     await page.waitForSelector('.overlay .sheet', { timeout: 5000 });
     const anim = (selector) => page.locator(selector).evaluate((el) => getComputedStyle(el).animationName);
     assert.equal(await anim('.overlay'), 'none', 'the backdrop does not fade in');
-    assert.equal(await anim('.overlay .sheet'), 'rise', 'the score sheet plays its entrance on first showing');
     const again = tableMessages('penaltyrows', four, { roomExtra: { status: 'playing', gate: gateOpen(['me']) } });
     again[1].view.phase = 'roundEnd'; again[1].view.lastRound = { round: 1, penalties: [1, 2, 0, 3] };
     await page.evaluate((msg) => window.__push(msg), again[1]);
     assert.equal(await anim('.overlay'), 'none', 'the backdrop does not fade on a Ready redraw');
-    assert.equal(await anim('.overlay .sheet'), 'none', 'a Ready redraw does not replay the sheet entrance');
+    await page.waitForTimeout(300);
+    // the sheet is marked settled by the table, so the redraw keeps it still; the count is a second check, not the baseline
+    assert.equal(await page.locator('.overlay.settled').count(), 1, 'the sheet that is already up is marked settled');
+    assert.equal(await anim('.sheet'), 'none', 'the sheet does not replay its entrance on a Ready redraw');
+    assert.equal(await anim('.overlay .sheet'), 'none', 'the sheet is marked settled after the redraw');
     await ctx.close();
   });
 

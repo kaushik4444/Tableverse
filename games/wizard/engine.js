@@ -1,9 +1,9 @@
 'use strict';
 const { slips, pickOne } = require('../botSkill');
 /**
- * Wizard — pure rules engine (no I/O, no timers).
+ * Mystic Tricks (id wizard) — pure rules engine (no I/O, no timers).
  *
- * 60-card deck: 4 suits (R,Y,G,B) x 1..13, 4 Wizards, 4 Jesters.
+ * 60-card deck: 4 suits (R,Y,G,B) x 1..13, 4 Mystics (type 'wizard'), 4 Fools (type 'jester').
  * 3-6 players, 60/n rounds. In round r every player gets r cards.
  *
  * Phases: chooseTrump -> bidding -> playing -> roundEnd -> ... -> gameOver
@@ -34,8 +34,8 @@ function sortHand(hand) {
 }
 
 function cardName(c) {
-  if (c.type === 'wizard') return 'Wizard';
-  if (c.type === 'jester') return 'Jester';
+  if (c.type === 'wizard') return 'Mystic';
+  if (c.type === 'jester') return 'Fool';
   const names = { R: 'Red', Y: 'Yellow', G: 'Green', B: 'Blue' };
   return `${names[c.suit]} ${c.rank}`;
 }
@@ -79,7 +79,7 @@ const foresightActive = (g) => g.options.foresight && g.round === 1;
 
 function createGame(playerList, options = {}, rng = Math.random) {
   const n = playerList.length;
-  if (n < 3 || n > 6) throw new Error('Wizard needs 3-6 players');
+  if (n < 3 || n > 6) throw new Error('Mystic Tricks needs 3-6 players');
   const g = {
     rng,
     n,

@@ -10,14 +10,14 @@ Tableverse is a browser-based multiplayer game arena for quick social sessions w
 
 Twenty-two games are open to players, Carrom included. Guests can play open games when guest play is switched on (see [Accounts and verification](#accounts-and-verification)).
 
-- **Wizard** (3–6): plus/minus one, hidden/secret prediction, foresight, short game.
+- **Mystic Tricks** (3–6), internal id `wizard`: plus/minus one, hidden/secret prediction, foresight, short game.
 - **29** (4): team-based trick play with secret trump and 3/6/9 match length options.
 - **Poker (No-Limit Texas Hold’em)** (2–8): blinds, all-ins, side pots, showdown resolution.
 - **Mind** (2–4): co-op, real-time ascending play with lives/stars and difficulty options.
 - **Ludo** (2–4): race your four tokens home on the classic cross board — roll a six to get out, send opponents back, finish by exact count. Two players sit opposite each other; optional bonus rolls for captures and getting home.
 - **Snakes and Ladders** (2–4): roll to race along a 10×10 path to square 100. Ladders lift you, snakes drop you. Optional exact roll to finish and roll again on a six.
-- **Take 5** (2–8): everyone secretly picks a card each turn; cards are played lowest first onto four rows of five. The sixth card in a row, or a card that fits nowhere, makes you take penalty points. Lowest total wins when someone reaches the target (35, 66 or 100).
-- **Stage 10** (2–6): a rummy game in stages. Lay down each stage's goal (sets, runs or one colour; wild cards help), add cards to laid groups, and be first to go out. Skip cards make the next player lose a turn. Short (5 stages) or full (10 stages). After a draw from the stock, a square shows the card you took (only you see it).
+- **Penalty Rows** (2–8): everyone secretly picks a card each turn; cards are played lowest first onto four rows of five. The sixth card in a row, or a card that fits nowhere, makes you take penalty points. Lowest total wins when someone reaches the target (35, 66 or 100).
+- **Stage 10** (2–6): a rummy game in stages. Lay down each stage's goal (sets, runs or one colour; wild cards help), add cards to laid groups, and be first to go out. Skip cards make the next player lose a turn. Short (5 stages) or full (10 stages). After a draw from the stock, a square shows the card you took (only you see it). On a phone with five or six players the seats sit two across, each with its laid groups beside it, and the seat list scrolls.
 - **Property Rivals** (2–6): an original world-tour board game: buy cities, ports and utilities, collect rent, build houses and hotels, trade, auction and bankrupt your rivals. Tap a city in your holdings for its card: mortgage value, rent now and the full rent table, and house and hotel costs. Options: game length, starting cash, auctions, Rest Stop jackpot.
 - **Tic-Tac-Toe** (2): a 3×3 line game. Line up three to win; a full board with no line is a draw.
 - **Four in a Row** (2): drop discs into a 7×6 grid and connect four. Choose *Line length* five for a bigger 9×8 grid (Five in a Row). Choose who starts; a bot fills the second seat.
@@ -27,9 +27,9 @@ Twenty-two games are open to players, Carrom included. Guests can play open game
 - **Go Fish** (2–6): ask for a rank, collect four of a kind and make the most books. Optional “Fish your wish” (draw the card you asked for and go again).
 - **Memory Match** (2–4): turn two cards over to find pairs. A match keeps your turn; the most pairs wins. Pick 4×4, 4×6 or 6×6 cards.
 - **Dots and Boxes** (2–4): draw lines between the dots to close boxes. A box you close is yours and you move again. Pick a 3×3, 4×4 or 5×5 board; the most boxes wins.
-- **Sea Battle** (2): hide five ships in your 10 × 10 sea and fire at the other player’s. A sunk ship is shown whole, broken and burning, and your own fleet stays in view beside the attack sea. The first to sink the whole fleet wins.
+- **Sea Battle** (2): hide five ships in your 10 × 10 sea and fire at the other player’s. A sunk ship is shown whole, broken and burning, and your own fleet stays in view beside the attack sea. You drag a ship and turn it about its middle square. The first to sink the whole fleet wins.
 - **Falling Blocks** (2–4): everybody builds in their own well from the same blocks. Blocks fall visibly down each well; clear rows to send garbage to rivals; the last one still building wins.
-- **Carrom** (2–4): flick the striker to pocket your coins and the queen. Two players, or two teams of partners when there are four.
+- **Carrom** (2–4): flick the striker to pocket your coins and the queen. Two players, or two teams of partners when there are four. A full-power flick crosses the board, bounces off the far end and comes back to your end; the distance a flick slides grows with its power.
 - **Bingo** (2–8): every player has a 5×5 card and numbers are called one at a time. A ball rolls across the table for each number; you keep track and mark your own card (nothing on the card shows which numbers were called), then shout Bingo first. Choose *Winning pattern* (any line or the full card), *Pace*, and *Mark for me*. Bots mark and call Bingo themselves.
 - **Sudoku** (1–8): everybody gets the same puzzle on their own grid; the first grid filled in correctly wins. Each player has 3 lives: a wrong number shows red at once and costs one, and the third takes you out of the race (alone, it is game over). Each player has 3 undos, and each one takes back only the last move. Playing alone also gives a solo rating per difficulty, separate from race play (a solve within par moves it up; a game over moves it down). Easy, medium or hard, bots fill at a chosen speed, and you see only how many squares each player has right and their lives.
 
@@ -54,14 +54,14 @@ Tableverse is open to players, with all twenty-two games available.
 - Account menu (Profile, Settings, What's New, logout controls), a profile page (`#profile`; public pages at `#u/<username>`) and tap-a-player cards at the table. Signed-in players can block or report someone from the card or the public profile page.
 - **Friends**: username search, requests (send, accept, decline, cancel), removal, online/offline, last seen, the game a friend is playing and a connection-quality (ping) badge.
 - **Public and private tables.** New tables are public and listed in the open tables; a host can make a table private, and private tables open with friend invitations, and **host tools** to hand over the table or remove people.
-- Real-time chat, spectators, reconnect/rejoin, activity log.
-- **Public chat**: one community chat, opened from the top bar on any screen. It keeps its latest 100 messages across server restarts (migration 044). Guests can read it; posting is for signed-in players and can be locked by the owner. Messages can be replied to, reacted to (the same six emoji as table chat; counts only, never who reacted) and reported (not by guests). On phones the panel is 62% of the screen, and the community links are a slim line.
+- Real-time chat (each message shows the time it was sent), spectators, reconnect/rejoin, activity log. An open table you can still take your seat back in shows **Rejoin**, not Spectate.
+- **Public chat**: one community chat, opened from the top bar on any screen. It keeps its latest 100 messages across server restarts (migration 044). Guests can read it; posting is for signed-in players and can be locked by the owner. Every signed-in or guest player joins it when they connect, so new messages reach them and a number on the top-bar button shows the unread ones, even if they have not opened the chat. The number at the top of the panel counts everyone online now. Messages can be replied to, reacted to (the same six emoji as table chat; counts only, never who reacted) and reported (not by guests). On phones the panel is 62% of the screen, and the community links are a slim line.
 - **Share to Public chat**: the host of a public table can post a card for it in Public chat, with Join or Watch. Private tables cannot be shared.
 - **Community links**: a pinned card on the home page and at the top of Public chat shows the WhatsApp Community link and the Instagram profile link. The owner and admins set both in the admin console; only links on the allowed hosts are accepted.
 - **Game search and filters**: the home page has a search box for games and filters for the number of players, on phones too.
 - **Game settings at a glance**: every game shows its current settings at the top right. Tap them for the full list with each choice explained. Settings are set by the host in the lobby and can't change during a game.
 - **Home page**: open tables sit above the games (two rows that scroll sideways on a phone; a column beside the games on a wide screen). Each game has its own logo, and the games are listed in the order set in the admin console.
-- **Game guides in the table**: Poker has a hand-rankings sheet, and Stage 10 has a Phases sheet explaining each stage. Stage 10 shows every player's stage at the table.
+- **Game guides in the table**: Poker has a hand-rankings sheet (the **Hands** button in the top bar), and Stage 10 has a Phases sheet explaining each stage. Stage 10 shows every player's stage at the table.
 - **Levels and progress**: the profile shows an overall level from active play time (1 XP per full minute seated and connected), the minutes to the next level, and a one-time notice when you reach a new level.
 - **Instagram**: the home page footer links to @playtableverse, in a new tab.
 - **Keep me signed in on this device**: optional at sign-in. The browser stays signed in for 30 days after its last visit. It ends on sign-out, sign-out everywhere, a password reset, or a suspension.
@@ -132,7 +132,7 @@ This is the release record for the day. It is wider than what players see: the i
 - **Leaving a game.** Each leave counts: a first or second leave can be undone by taking your seat back in time, while the third leave in a game is final. Leaving a game that other people are still playing asks first. A bot takes the seat, and the others keep playing. If the game then finishes, the leaver's result is a loss. If a second player also leaves, the game is abandoned: no first or second leave is penalised, and the people who stayed get no result for it (not played, a draw or a loss). A third leave is still a final penalty, even when it is the one that abandons the game. Leaving a game played only against bots does not count. A game closed before it finished still records the losses of the people who left, unless it was abandoned. This applies to every game. You can take your own seat back within two minutes of your first departure (`REJOIN_GRACE_SECONDS`, default 120): the penalty for a first or second leave then goes. A third leave's penalty stays, even if you rejoin. After that the bot keeps the seat and you can only watch. A lost connection is different: it does not start that window. See `docs/LEAVING_AND_REJOINING.md`.
 - **Reactions.** There are 21 reactions (from 8). A spectator can react too: their reaction shows their name and a 👁 mark, so the table knows it came from a spectator.
 - **Database.** One additive migration (`024_match_forfeits.sql`) adds `forfeit` to match participants. Older rows read as before.
-- **29 and Wizard options.** The 29 rule options and Wizard's Shuffle seats now start switched on in a new table. The host can still change them in the lobby.
+- **29 and Mystic Tricks options.** The 29 rule options and Mystic Tricks' Shuffle seats now start switched on in a new table. The host can still change them in the lobby.
 - **29 double and redouble.** The whole answering side may double, redouble or accept, and one answer decides for both players. A new answer deadline starts when a double or redouble changes who answers.
 - **Blocking.** Block and unblock answer one request at a time, an unblock that changes nothing is answered, and a refusal shows an error that names the action.
 - **⋯ menu.** The same labels in the same order in every game.
@@ -146,7 +146,7 @@ This is the release record for the day. It is wider than what players see: the i
 - **Friend profiles open in the app.** Tapping a friend’s profile while seated in a game asks first, because it leaves the table. A dropped connection never moves you.
 - **⋯ menu.** How to play, the game log and game settings are in the ⋯ menu at the top right. The bottom bar keeps only the table controls, so it fits on phones.
 - **Profile loading.** The profile shows a loading state, then the name and the statistics together.
-- **Shuffle seats.** Wizard and 29 offer a host-controlled Shuffle seats option. When it is on, seats are shuffled when the game starts, and results are recorded against the seat each player actually had.
+- **Shuffle seats.** Mystic Tricks and 29 offer a host-controlled Shuffle seats option. When it is on, seats are shuffled when the game starts, and results are recorded against the seat each player actually had.
 - **29 rules in Game settings.** The options are explained in the settings, and the rules text matches the engine: with the *All 29 doubles the win* option on, taking all 29 points is worth +2 game points (instead of +1); with *Double loss below half* on, a bidding team that misses its bid with 14 or fewer points loses 2 (instead of 1); a K–Q marriage changes the bid when the *Marriage changes the bid* option is on (the bid rises by 4 when the other team declares it, and drops by 4 when the bidding team declares it, never below 15). *Double and redouble* is an optional challenge that doubles, then redoubles, the hand’s game points.
 - **Fixes.** The 29 trump indicator fits on phones (checked at phone sizes in the browser tests); the 29 score label is correct after a marriage or a double; the guest top bar fits a 360 px screen; a friend’s profile opened from a game no longer appears after a dropped connection.
 
@@ -169,8 +169,8 @@ This is the release record for the day. It is wider than what players see: the i
 
 ## What's new in v0.13 — shared feed and crowns
 
-- **Floating messages**: new public log lines (a bid, a raise, a capture, a mistake, a rent payment) float over the table for a few seconds in Wizard, 29, Poker, Ludo, Mind and Property Rivals. One shared module (`public/feed.js`) reads each game's log; a game picks which kinds float. Snakes and Ladders keeps its move banner, and Go Fish has no log (it would show what others asked for).
-- **Crown for who is ahead** is now in every scoring game: Wizard (score), Poker (chips, three or more players) and 29 (team score) join Go Fish, Snakes and Ladders, Ludo and Property Rivals.
+- **Floating messages**: new public log lines (a bid, a raise, a capture, a mistake, a rent payment) float over the table for a few seconds in Mystic Tricks, 29, Poker, Ludo, Mind and Property Rivals. One shared module (`public/feed.js`) reads each game's log; a game picks which kinds float. Snakes and Ladders keeps its move banner, and Go Fish has no log (it would show what others asked for).
+- **Crown for who is ahead** is now in every scoring game: Mystic Tricks (score), Poker (chips, three or more players) and 29 (team score) join Go Fish, Snakes and Ladders, Ludo and Property Rivals.
 - The phone-fit and audit checks now cover Property Rivals, Tic-Tac-Toe and Four in a Row.
 
 ## What's new in v0.12 — Tic-Tac-Toe and Four in a Row
@@ -209,7 +209,7 @@ This is the release record for the day. It is wider than what players see: the i
 - **Host tools.** In the lobby the host can make another seated player the host (also mid-game) and remove a player, spectator or bot. A removed person cannot rejoin that table (join, spectate, sit and reconnect are refused) until it closes. The old host keeps their seat.
 - **Player cards, avatars, ping.** Tap anyone at a table for their handle, ping, record and friend/mute actions. Your picture (the fixed emoji set) is saved to your account (`POST /api/me/avatar`).
 - **Sessions and spectators.** One active session per account (migration 006, partial unique index): a new login signs the other device out (WebSocket close code 4002). Repeat spectate/join requests are idempotent and never produce duplicate announcements; rematch keeps spectators as spectators.
-- **Phones.** Fixed real horizontal overflow instead of hiding it (Wizard/table header, lobby code and seat list at 320 px).
+- **Phones.** Fixed real horizontal overflow instead of hiding it (Mystic Tricks/table header, lobby code and seat list at 320 px).
 
 New endpoints: `GET /api/me/friends`, `GET /api/me/friends/search?username=`, `GET|POST /api/me/friend-requests` (+ `/accept`, `/decline`, `/cancel`), `POST /api/me/friends/remove`, `GET|POST /api/me/table-invitations` (+ `/accept`, `/decline`, `/revoke`), `POST /api/me/avatar`. New WebSocket messages: `makeHost`, `kick` (client to server); `socialNotice`, `socialPresence`, `latency` (server to client). Migrations 006 (single session), 007 (friends, requests, invitations), 008 (presence/invitation indexes).
 
@@ -220,7 +220,7 @@ New endpoints: `GET /api/me/friends`, `GET /api/me/friends/search?username=`, `G
 - **Recent tables** are per account (migration 005) and sync across devices.
 - **Game logs** show who acted in every game.
 
-Take 5, Stage 10 and Mind are Tableverse's own games with their own cards, wording and artwork. They are not affiliated with, endorsed by or licensed by the publisher of any similar game. Their internal ids (`penaltyrows`, `stagerummy`, `themind`) are unchanged, so saved matches, stats and links keep working. See `docs/GAME_NAMES.md`.
+Penalty Rows, Stage 10 and Mind are Tableverse's own games with their own cards, wording and artwork. They are not affiliated with, endorsed by or licensed by the publisher of any similar game. Their internal ids (`penaltyrows`, `stagerummy`, `themind`) are unchanged; Mystic Tricks keeps its id `wizard`, so saved matches, stats and links keep working. See `docs/GAME_NAMES.md`.
 
 ## Roadmap (planned, not shipped yet)
 

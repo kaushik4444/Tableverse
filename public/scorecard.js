@@ -1,4 +1,4 @@
-/* Wizard scorecard: scorekeeping for games played with a real deck. Works offline once loaded; data stays on this device. */
+/* Mystic Tricks scorecard (the Wizard-rules scorekeeper): scorekeeping for games played with a real deck. Works offline once loaded; data stays on this device. */
 (() => {
   'use strict';
   const urlParams = new URLSearchParams(location.search);
@@ -48,8 +48,8 @@
       .join('');
     const max = defaultRounds(cnt);
     return `<main class="sc">
-      <div class="sc-top"><h1>Wizard scorecard</h1><a href="/">Tableverse</a></div>
-      <p class="sub">Keep score for a game of Wizard played with a real deck. Works offline, and your game is saved on this device.</p>
+      <div class="sc-top"><h1>Mystic Tricks scorecard</h1><a href="/">Tableverse</a></div>
+      <p class="sub">Keep score for a game of Mystic Tricks played with a real deck. Works offline, and your game is saved on this device.</p>
       <section class="panel names"><div class="label">Players (3 to 6, in seating order)</div>${rows}
         ${cnt < 6 ? '<button class="btn ghost small" data-act="add" style="justify-self:start">+ Add player</button>' : ''}</section>
       <section class="panel names">
@@ -121,7 +121,7 @@
   function gameHTML() {
     const body = G.tab === 'scores' ? scoresHTML() : over() ? finishHTML() : playHTML();
     return `<main class="sc">
-      <div class="sc-top"><h1>Wizard scorecard</h1><a href="/">Tableverse</a></div>
+      <div class="sc-top"><h1>Mystic Tricks scorecard</h1><a href="/">Tableverse</a></div>
       <div class="tabs" role="tablist"><button class="${G.tab === 'scores' ? '' : 'on'}" data-act="tab" data-t="play">Round</button><button class="${G.tab === 'scores' ? 'on' : ''}" data-act="tab" data-t="scores">Scores</button></div>
       ${body}
       <div class="sc-actions"><button class="btn ghost small" data-act="undo" ${G.done.length ? '' : 'disabled'}>Undo last round</button><button class="btn ghost small" data-act="copy" ${G.done.length ? '' : 'disabled'}>Copy scores</button><button class="btn ghost small" data-act="new">New game</button></div>
@@ -139,7 +139,7 @@
 
   function summary() {
     const tot = totals();
-    return `Wizard scores after ${G.done.length} round${G.done.length === 1 ? '' : 's'}:\n` + G.names.map((nm, i) => ({ nm, t: tot[i] })).sort((a, b) => b.t - a.t).map((o, k) => `${k + 1}. ${o.nm}: ${o.t}`).join('\n');
+    return `Mystic Tricks scores after ${G.done.length} round${G.done.length === 1 ? '' : 's'}:\n` + G.names.map((nm, i) => ({ nm, t: tot[i] })).sort((a, b) => b.t - a.t).map((o, k) => `${k + 1}. ${o.nm}: ${o.t}`).join('\n');
   }
 
   const acts = {
@@ -200,11 +200,11 @@
 
   function showAccessGate(message, retryable = false) {
     $.innerHTML = `<main class="sc sc-gate">
-      <div class="sc-top"><h1>Wizard scorecard</h1><a href="/">Tableverse</a></div>
+      <div class="sc-top"><h1>Mystic Tricks scorecard</h1><a href="/">Tableverse</a></div>
       <section class="panel gate-panel" role="status">
         <div class="gate-icon" aria-hidden="true">🔐</div>
         <h2>Log in to use the scorecard</h2>
-        <p class="sub">${esc(message || 'The Wizard offline scorecard is part of your Tableverse account experience. Log in to continue.')}</p>
+        <p class="sub">${esc(message || 'The Mystic Tricks offline scorecard is part of your Tableverse account experience. Log in to continue.')}</p>
         <div class="row gate-actions">
           <a class="btn big" href="/">Go to Tableverse and log in</a>
           ${retryable ? '<button class="btn ghost" type="button" data-act="retry">Try again</button>' : ''}

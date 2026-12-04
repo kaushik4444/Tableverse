@@ -1,5 +1,5 @@
 'use strict';
-// A reaction names who sent it, on a table with avatars (Hidden Miners) and without them (Take 5 chips), and a spectator's
+// A reaction names who sent it, on a table with avatars (Hidden Miners) and without them (Penalty Rows chips), and a spectator's
 // reaction carries the 👁 mark. Runs in a real browser.
 const assert = require('node:assert/strict');
 const { serve, scriptedPage, loadPlaywright, tableMessages, sessionOk } = require('./harness');
@@ -13,8 +13,8 @@ const four = [{ name: 'Aarav' }, { name: 'Bo' }, { name: 'Charlotte' }, { name: 
   const { server, url } = await serve({ 'GET /api/auth/session': () => sessionOk() });
   const browser = await chromium.launch();
 
-  // Take 5 shows its players as chips with a data-pid and no avatar: the reaction must still appear and name the sender
-  await test('Take 5: a player reaction shows the sender name above their chip', async () => {
+  // Penalty Rows shows its players as chips with a data-pid and no avatar: the reaction must still appear and name the sender
+  await test('Penalty Rows: a player reaction shows the sender name above their chip', async () => {
     const { page, ctx } = await scriptedPage(browser, { messages: tableMessages('penaltyrows', four) });
     await page.goto(url + '/');
     await page.waitForSelector('.prt', { timeout: 8000 });

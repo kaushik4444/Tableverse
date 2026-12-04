@@ -173,6 +173,8 @@
   function react(v) {
     const e = v.event;
     const snd = window.CardTable.sound;
+    // first render after a join or reconnect: the recent moves come from the server's log, so the list is not empty
+    if (ui.seq === null && v.log && v.log.length) ui.log = v.log.slice(-LOG_MAX).reverse().map((l) => (l.by === 'Table' ? l.card : `${l.by} ${l.card}`));
     if (ui.seq === null) { ui.seq = e ? e.seq : 0; ui.shown = ui.seq; ui.seenRound = v.roundResult ? v.roundResult.round : null; ui.summaryKey = summaryKeyOf(v); return; } // first render: do not replay an old event or hold the summary
     if (!e || e.seq === ui.seq) return;
     ui.seq = e.seq;
@@ -217,7 +219,8 @@
     ui.ctx = ctx;
     ui.latest = state;
     // table-local state belongs to one table: another table starts from its own first render (no replay, no dismissed round)
-    const tableKey = ctx && ctx.room ? ctx.room.code : '';
+    // a new connection to the same table (a reconnect) is a new session: its first render takes the server's log again
+    const tableKey = ctx && ctx.room ? ctx.room.code + '|' + ctx.connection : '';
     if (ui.table !== tableKey) { ui.table = tableKey; ui.seq = null; ui.shown = null; ui.seenRound = null; ui.pending = null; ui.turnKey = ''; ui.holdUntil = 0; ui.log = []; ui.summaryKey = null; clearTimeout(ui.holdTimer); clearTimeout(ui.summaryTimer); ui.holdTimer = null; ui.summaryTimer = null; }
     react(state);
     // after each move the table holds still for a moment: nothing can be played in that time

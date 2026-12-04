@@ -484,5 +484,71 @@ test('an offer sent to a bot: the table waits for it, and the bot accepts a fair
   assert.equal(g.offer, null);
 });
 
+test('a private offer shows its terms only to the proposer and the player it is for; a public offer shows them to everyone', () => {
+  const g = mainGame();
+  g.hand[0] = cards({ wool: 1 });
+  assert.equal(E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 }, to: 1 }, rng(1)).ok, true);
+  const seen = (who) => E.viewFor(g, who).offer;
+  assert.deepEqual(seen('p0').give, { ...zero(), wool: 1 }, 'the proposer sees its terms');
+  assert.deepEqual(seen('p1').give, { ...zero(), wool: 1 }, 'the player it is for sees its terms');
+  for (const who of ['p2', 'p3', 'nobody']) {
+    assert.equal(seen(who).from, 0, 'others still see that an offer is open');
+    assert.deepEqual(seen(who).give, {}, `${who} does not see the cards offered`);
+    assert.deepEqual(seen(who).get, {}, `${who} does not see the cards asked for`);
+  }
+});
+
+// nothing left to build: every corner is taken and every edge is owned, so only a held knight keeps the game going
+function noBuildState(seed) {
+  const g = setupDone(seed);
+  g.phase = 'roll'; g.turn = 0; g.deck = [];
+  g.vertOwner = g.vertOwner.map(() => ({ seat: 0, city: true }));
+  g.edgeOwner = g.edgeOwner.map(() => 0);
+  g.target = 999; // the fixture gives seat 0 every corner, so keep the points from ending the game by themselves
+  return g;
+}
+
+test('once nothing is left to build, the turn player must play a knight they hold before the roll', () => {
+  const g = noBuildState(1);
+  assert.equal(E.forcedPlay(g), null, 'no knight in the hand: nothing forced');
+  g.devHand[0] = devs({ knight: 1 });
+  assert.deepEqual(E.forcedPlay(g), { playerId: 'p0', action: { type: 'playDev', card: 'knight' } });
+  g.devPlayed = true;
+  assert.equal(E.forcedPlay(g), null, 'one development card per turn: nothing forced after a card is played');
+  g.devPlayed = false; g.phase = 'main';
+  assert.equal(E.forcedPlay(g), null, 'only before the roll');
+  g.phase = 'roll'; g.turn = 1;
+  assert.equal(E.forcedPlay(g), null, 'only the turn player\'s knight is forced');
+});
+
+test('the roll is refused while the turn player holds a knight that must be played first', () => {
+  const g = noBuildState(1);
+  g.devHand[0] = devs({ knight: 1 });
+  const refused = E.applyAction(g, 'p0', { type: 'roll' }, rng(3));
+  assert.equal(refused.ok, false, 'a roll is refused while the knight is forced');
+  assert.equal(g.phase, 'roll', 'the refused roll changes nothing');
+  const knight = E.applyAction(g, 'p0', { type: 'playDev', card: 'knight' }, rng(3));
+  assert.equal(knight.ok, true, 'the knight can be played instead');
+});
+
+test('a knight is not forced while a settlement, city or road can still be built', () => {
+  const g = setupDone(2);
+  g.phase = 'roll'; g.turn = 0; g.deck = [];
+  g.devHand[0] = devs({ knight: 1 });
+  assert.equal(E.forcedPlay(g), null);
+});
+
+test('the forced knight is played through the robber, and then the game can end without another knight', () => {
+  const g = noBuildState(3);
+  g.devHand[0] = devs({ knight: 1 });
+  const forced = E.forcedPlay(g);
+  assert.equal(E.applyAction(g, forced.playerId, forced.action, rng(1)).ok, true);
+  assert.equal(g.phase, 'robber');
+  assert.equal(g.knights[0], 1);
+  E.applyAction(g, 'p0', { type: 'robber', hex: g.robber === 0 ? 1 : 0 }, rng(1));
+  assert.equal(g.phase, 'roll', 'the turn goes back to the roll');
+  assert.equal(E.forcedPlay(g), null, 'no card left to force');
+});
+
 console.log(`${passed} Resource Isles engine tests passed${failed ? `, ${failed} FAILED` : ''}`);
 if (failed) process.exit(1);

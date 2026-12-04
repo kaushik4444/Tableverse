@@ -85,8 +85,11 @@
    * Returns { phase: 'show' | 'sweep' | 'done', active: boolean }. While active the UI should treat the player as not
    * on turn yet and show the finished trick; `rerender` is called when the phase changes.
    */
-  function trickHold(v, rerender) {
+  function trickHold(v, rerender, tableCode) {
     const key = v.lastTrick ? `${v.round || v.handNo}:${v.trickNo}` : null;
+    // the hold belongs to one table: on another table it starts again from its first render (no replay of that table's last trick)
+    const tk = tableCode || '';
+    if (hold.table !== tk) { clearHold(); hold.init = false; hold.table = tk; }
     if (!hold.init) {
       hold.init = true; // first render (page load / reconnect): do not replay an old trick
       hold.key = key;

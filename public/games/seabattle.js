@@ -262,6 +262,10 @@
 
   /** A splash for a miss, a boom for a hit, a sinking sound and a chime for a sunk ship. The first look plays nothing. */
   function react(v) {
+    // playback belongs to one table: another table (or a fresh join) starts from its own state, not this one's events
+    const tableKey = ui.ctx && ui.ctx.room ? ui.ctx.room.code : '';
+    // render() already moves ui.table on a table change, so playback keeps its own key
+    if (ui.soundTable !== tableKey) { ui.soundTable = tableKey; ui.seq = null; }
     const e = v.event, snd = window.CardTable.sound;
     if (ui.seq === null) { ui.seq = e ? e.seq : 0; return; }
     if (!e || e.seq === ui.seq) return;
@@ -336,6 +340,12 @@
     return r * N + c;
   }
 
+  /** The square at the middle of a ship, as an offset from its top-left, for a ship of length L and width W in one direction. */
+  function centreOffset(L, W, vertical) {
+    const a = Math.floor((L - 1) / 2), b = Math.floor((W - 1) / 2);
+    return vertical ? { r: a, c: b } : { r: b, c: a };
+  }
+
   /** Pressing a placed ship picks it up: it is then dragged, or tapped and the next square is where it goes. */
   function onDown(e) {
     const v = ui.v;
@@ -345,10 +355,11 @@
     const p = (ui.setup || v.setup || [])[slot];
     if (!p) return;
     const k = gridK(hull.closest('.sb-grid'), e, N);
-    const grabR = Math.floor(k / N) - p.r, grabC = (k % N) - p.c; // the grabbed square's offset from the ship's top-left
+    // the ship is held by its centre: its middle square goes where the release happens, wherever on the ship it was pressed
+    const anchor = centreOffset(v.lengths[slot], v.widths[slot], p.vertical);
     // a press on a ship that is already picked up is the tap that says where it goes (see onUp)
     const pointerId = e.pointerId;
-    ui.drag = { slot, grabR: Math.max(0, grabR), grabC: Math.max(0, grabC), vertical: p.vertical, x: e.clientX, y: e.clientY, wasPicked: ui.pick === slot, pointerId };
+    ui.drag = { slot, grabR: anchor.r, grabC: anchor.c, vertical: p.vertical, x: e.clientX, y: e.clientY, wasPicked: ui.pick === slot, pointerId };
     ui.pick = slot;
     ui.vert = p.vertical;
     render(ui.root, v, ui.ctx);
@@ -418,7 +429,13 @@
           return;
         }
         // a placed ship turns where it is: the new direction is sent if it fits, and the ship stays picked up to move
-        const turned = { r: placed.r, c: placed.c, vertical: !placed.vertical };
+        // it turns about its middle square, so that square stays where it is; near an edge that turn may not fit,
+        // so it then turns about its top-left square as before
+        const L = v.lengths[ui.pick], W = v.widths[ui.pick];
+        const here = centreOffset(L, W, placed.vertical), there = centreOffset(L, W, !placed.vertical);
+        const aboutCentre = { r: placed.r + here.r - there.r, c: placed.c + here.c - there.c, vertical: !placed.vertical };
+        const aboutCorner = { r: placed.r, c: placed.c, vertical: !placed.vertical };
+        const turned = canPlace({ ...v, setup: base }, ui.pick, aboutCentre) ? aboutCentre : aboutCorner;
         if (!canPlace({ ...v, setup: base }, ui.pick, turned)) {
           ui.root.querySelector('.wz-status span').textContent = 'No room to turn it here. Move it to a square with space, then Rotate.';
           return;

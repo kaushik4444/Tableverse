@@ -145,9 +145,11 @@ function bankrupt(g, i) {
   p.cash = 0;
   for (const k of owned(g, i)) {
     const l = g.land[k];
-    l.houses = 0;
-    if (heir >= 0) l.owner = heir; else { l.owner = -1; l.mortgaged = false; }
+    // a creditor who takes a property takes its houses with it; the bank takes them back and the property is unmortgaged
+    if (heir >= 0) l.owner = heir; else { l.owner = -1; l.houses = 0; l.mortgaged = false; }
   }
+  // the movement held for the debtor's own turn belongs to that turn; it must not carry over to the next debtor
+  g.afterDebtMove = null;
   for (const kc of p.keeps) { if (heir >= 0) g.players[heir].keeps.push(kc); else g.decks[kc.deck].push(kc.idx); }
   p.keeps = [];
   p.bankrupt = true;

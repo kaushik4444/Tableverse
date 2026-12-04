@@ -2,7 +2,7 @@
 const { slips, pickOne } = require('../botSkill');
 const pacing = require('../pacing');
 /**
- * Take 5: the rules only (no sockets, no timers; the walk-time holds go through games/pacing.js).
+ * Penalty Rows: the rules only (no sockets, no timers; the walk-time holds go through games/pacing.js).
  *
  * 2-8 players, a deck of the numbers 1 to 104. Every number carries penalty points (see penaltyOf). Each round every
  * player gets 10 cards and four cards start four rows. In each of the 10 turns everybody secretly picks one card; when
@@ -62,7 +62,7 @@ function linger(g, ms) { pacing.hold(g, ms * PACE[g.options.pace]); }
 
 function createGame(players, options, rng = Math.random) {
   const n = players.length;
-  if (n < 2 || n > MAX_PLAYERS) throw new Error(`Take 5 is for 2 to ${MAX_PLAYERS} players`);
+  if (n < 2 || n > MAX_PLAYERS) throw new Error(`Penalty Rows is for 2 to ${MAX_PLAYERS} players`);
   const o = options || {};
   const countdown = o.target === 'countdown';
   const key = countdown || Object.hasOwn(TARGETS, o.target) ? o.target : 'standard';
@@ -125,7 +125,8 @@ function awaiting(g) {
 
 function applyAction(g, playerId, action) {
   if (g.phase === 'roundEnd') { // between rounds: nothing is played until everybody is ready, then the next round starts
-    if (action && action.type === 'continue') { startRound(g); return { ok: true }; }
+    // the server's own automatic continue passes no player; a person must be seated to continue
+    if (action && action.type === 'continue' && (playerId == null || indexOf(g, playerId) >= 0)) { startRound(g); return { ok: true }; }
     return { ok: false, error: 'The next round starts when everybody is ready' };
   }
   if (g.phase === 'gameOver') return { ok: false, error: 'The game is over' };

@@ -1,5 +1,5 @@
 'use strict';
-// Take 5 in a real browser: picking a card, changing the pick, taking a row, spectators, game over and a narrow phone.
+// Penalty Rows in a real browser: picking a card, changing the pick, taking a row, spectators, game over and a narrow phone.
 const assert = require('node:assert/strict');
 const { serve, scriptedPage, loadPlaywright, tableMessages, sessionOk } = require('./harness');
 const { chromium } = loadPlaywright();
@@ -259,7 +259,7 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
     }
   });
 
-  await test('the Take 5 hand and empty-strip hint respect the phone height and width cutoffs', async () => {
+  await test('the Penalty Rows hand and empty-strip hint respect the phone height and width cutoffs', async () => {
     const { page, ctx } = await open(tableMessages('penaltyrows', four), { width: 520, height: 700 });
     try {
       const hint = page.locator('.pr-strip .pr-hint');

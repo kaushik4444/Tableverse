@@ -9,7 +9,7 @@
 
   const cardHTML = WC.cardHTML;
   const suitPill = (s) => `<span class="pill suit-${s}">${WC.suitIcon(s)} ${WC.SUITS[s].name}</span>`;
-  const cardName = (c) => (c.type === 'back' ? 'Hidden card' : c.type === 'wizard' ? 'Wizard' : c.type === 'jester' ? 'Jester' : `${WC.SUITS[c.suit].one} ${c.rank}`);
+  const cardName = (c) => (c.type === 'back' ? 'Hidden card' : c.type === 'wizard' ? 'Mystic' : c.type === 'jester' ? 'Fool' : `${WC.SUITS[c.suit].one} ${c.rank}`);
   const VARIANT_NAMES = { none: 'Standard bidding', plusminus: 'Plus / Minus 1', hidden: 'Hidden prediction', secret: 'Secret prediction' };
 
   function sizes(v) {
@@ -77,7 +77,7 @@
     let cap;
     if (v.trumpCard) {
       card = `<div class="tcard">${cardHTML(v.trumpCard)}</div>`;
-      cap = v.phase === 'chooseTrump' ? '<b>Wizard turned up</b><br>dealer picks trump' : v.trumpSuit ? 'Trump<br>' + suitPill(v.trumpSuit) : '<b>No trump</b>';
+      cap = v.phase === 'chooseTrump' ? '<b>Mystic turned up</b><br>dealer picks trump' : v.trumpSuit ? 'Trump<br>' + suitPill(v.trumpSuit) : '<b>No trump</b>';
     } else cap = '<b>No trump</b><br>last round';
     return `${card}<div class="cap">${cap}</div>`;
   }
@@ -116,6 +116,9 @@
     if (placed < v.n) {
       const sofar = hidden ? '' : `Bids so far <b>${v.players.reduce((s, p) => s + (p.bid || 0), 0)}</b> for ${plural(tricks, 'trick')} · `;
       bids = `${sofar}<b>${placed}</b>/${v.n} bid${hidden ? ' (hidden)' : ''}`;
+    } else if (hidden) {
+      // secret variant: other bids are not shown, so a total would count the hidden ones as 0 and mislead
+      bids = `All bids are in <span class="muted">(hidden)</span> · <b>${tricks}</b> ${tricks === 1 ? 'trick' : 'tricks'} to win`;
     } else {
       const total = v.players.reduce((s, p) => s + p.bid, 0);
       const diff = total - tricks;
@@ -214,7 +217,7 @@
   }
 
   function render(root, view, ctx) {
-    const hold = pt.trickHold(view, ctx.rerender);
+    const hold = pt.trickHold(view, ctx.rerender, ctx.room && ctx.room.code);
     const v = Object.assign({}, view, { myTurn: view.myTurn && !hold.active, _hold: hold.active ? hold.phase : null });
     ui.ctx = ctx;
     ui.latest = v;
@@ -239,6 +242,10 @@
       ui.queuedCard = null;
       ui.selected = id;
       ctx.act({ type: 'play', cardId: id });
+    } else if (v.phase === 'playing' && v.myTurn && ui.queuedCard) {
+      // the queued card is not legal on this turn (the lead suit changed the rules): drop it and say so, as Twenty-Nine does
+      ui.queuedCard = null;
+      toast('Your queued card is no longer legal. Choose another card.');
     }
 
     // Show the round/game results a moment after the last trick, so the final trick is visible.

@@ -33,13 +33,13 @@ There are two kinds of result:
 
 | Game | Kind | What decides the place or result |
 |---|---|---|
-| Wizard | Placing | Points at the end of the game (higher is better). |
+| Mystic Tricks | Placing | Points at the end of the game (higher is better). |
 | Poker | Placing | Chips at the end of the game. |
 | Property Rivals | Placing | Net worth at the end of the game. Bankrupt players are last. |
 | Go Fish | Placing | Number of books collected. |
 | Ludo | Placing | Finishing order. |
 | Snakes & Ladders | Placing | Finishing order. |
-| Take 5 | Placing | Lowest penalty total is first. |
+| Penalty Rows | Placing | Lowest penalty total is first. |
 | Stage 10 | Placing | Most stages completed, then fewest points. |
 | Twenty-nine | Win or lose | Your team wins or loses (both players on a team get the same points). |
 | Line Games | Win or lose | Your side wins, draws or loses. |

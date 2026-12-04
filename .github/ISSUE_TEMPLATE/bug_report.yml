@@ -17,14 +17,14 @@ body:
         - Ludo
         - Snakes and Ladders
         - Property Rivals
-        - Wizard
+        - Mystic Tricks
         - Twenty-Nine (29)
         - Poker
         - Mind
         - Go Fish
         - Tic-Tac-Toe
         - Four in a Row
-        - Take 5
+        - Penalty Rows
         - Stage 10
     validations:
       required: true

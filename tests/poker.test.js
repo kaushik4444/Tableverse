@@ -235,3 +235,10 @@ test('300 bot-only games finish, bots are always legal and chips are conserved',
 });
 
 console.log(`\n${passed} poker tests passed`);
+
+// The poker coin must not use the bare .chip class: the home screen's filter chips use it, and a global rule here restyles them.
+{
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'games', 'poker.css'), 'utf8');
+  assert.ok(!/(^|[\s,}])\.chip\b/m.test(css), 'poker.css must not style the bare .chip class');
+  assert.ok(/\.pk-coin\b/.test(css), 'the poker coin is styled as .pk-coin');
+}

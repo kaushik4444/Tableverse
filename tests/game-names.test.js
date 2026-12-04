@@ -10,7 +10,7 @@ const root = path.join(__dirname, '..');
 const games = registry.list ? registry.list() : Object.values(registry.registry || registry);
 const byId = Object.fromEntries(games.map((g) => [g.id, g]));
 
-const NAMES = { wizard: 'Wizard', penaltyrows: 'Take 5', stagerummy: 'Stage 10', themind: 'Mind' };
+const NAMES = { wizard: 'Mystic Tricks', penaltyrows: 'Penalty Rows', stagerummy: 'Stage 10', themind: 'Mind' };
 for (const [id, name] of Object.entries(NAMES)) {
   assert.ok(byId[id], `the game id ${id} still exists`);
   assert.equal(byId[id].name, name, `${id} is shown as ${name}`);
@@ -22,10 +22,10 @@ for (const id of ['penaltyrows', 'stagerummy', 'themind']) {
 }
 
 // No old name in code, pages, docs or What's New (the naming review doc and the tests are the only places that may name them).
-const OLD = /Penalty Rows|Stage Rummy|The Mind|Phase 10|6 nimmt/i;
+const OLD = /Take 5|Stage Rummy|The Mind|Phase 10|6 nimmt/i;
 const ALLOWED = new Set(['docs/GAME_NAMES.md']);
-// The rename notes (What's New, changelog) name the old titles once, so players can tell which game is meant: only a line saying "now".
-const RENAME_NOTES = new Set(['CHANGELOG.md', 'public/whats-new-data.js']);
+// Release history (What's New, changelog) keeps the names each release shipped with, so those two files are not checked.
+const HISTORY = new Set(['CHANGELOG.md', 'public/whats-new-data.js', 'docs/archive/PROGRESS.md']);
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (['node_modules', '.git', 'tests', 'package-lock.json'].includes(e.name)) continue;
@@ -38,8 +38,8 @@ function walk(dir, out = []) {
 const hits = [];
 for (const f of walk(root)) {
   const rel = path.relative(root, f).split(path.sep).join('/');
-  if (ALLOWED.has(rel)) continue;
-  fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => { if (OLD.test(line) && !(RENAME_NOTES.has(rel) && /\bnow\b/.test(line))) hits.push(`${rel}:${i + 1}`); });
+  if (ALLOWED.has(rel) || HISTORY.has(rel)) continue;
+  fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => { if (OLD.test(line)) hits.push(`${rel}:${i + 1}`); });
 }
 assert.deepEqual(hits, [], `old game names remain in: ${hits.join(', ')}`);
 

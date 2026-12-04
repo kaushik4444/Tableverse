@@ -205,7 +205,9 @@ function scene(n, edit) {
     await page.waitForTimeout(1200);
     await page.click('[data-cc="log"]');
     const items = await page.locator('.cc-log li').allTextContents();
-    assert.equal(items.length, 2);
+    // the server's log comes first on a fresh render (round start), then the two live moves newest first
+    assert.equal(items.length, 3);
+    assert.match(items[2], /Round 1 begins/, 'the history from the server log is kept');
     assert.match(items[0], /Dmitri drew a card/, 'newest first');
     assert.match(items[1], /Charlotte played Sun 4/);
     await ctx.close();

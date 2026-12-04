@@ -45,6 +45,7 @@ module.exports = {
       },
       awaiting: () => engine.awaiting(g),
       botAction: (playerId) => engine.botAction(g, playerId, rng),
+      forcedPlay: () => engine.forcedPlay(g),
       // paced like a person at the table: a moment of thought for each step, longer for the dice and the robber so they can be followed
       botDelayMs: () => ({ setup: 1300, roll: 1600, discard: 1100, robber: 1700 }[g.phase] || 1300) + rng() * 700,
       autoAction: () => null,
