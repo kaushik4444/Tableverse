@@ -1518,7 +1518,11 @@
         S.guestLocked = Array.isArray(m.guestLocked) ? m.guestLocked : []; // areas the owner has locked for guests
         S.communityLink = typeof m.communityLink === 'string' ? m.communityLink : ''; // the WhatsApp Community link; '' hides it
         S.instagramLink = typeof m.instagramLink === 'string' ? m.instagramLink : ''; // the Instagram link; '' hides it
-        if (S.wantPublic) send({ t: 'pjoin' }); // the server forgets public chat membership when the socket changes
+        // Join public chat on every welcome, not only once it has been opened: the server sends new messages only to members,
+        // so a player who never opened it would get no messages and no unread badge. The server forgets membership when the socket changes.
+        S.wantPublic = true;
+        // Public chat open on this screen: rejoin actively, so posting works at once. Otherwise join passively (notifications only).
+        send({ t: 'pjoin', passive: !(S.chatOpen && S.chatTab === 'public') });
         if (S.page === 'player' && S.player && S.player.data) resyncPlayerBlock(); // the server's state after a drop, not the optimistic one
         applyLegal(m); // the server decides each link (see server.js legalFlags)
         S.token = '';
