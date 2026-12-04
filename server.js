@@ -135,7 +135,7 @@ function start(opts = {}) {
   const trickPauseMs = opts.trickPauseMs ?? 1700; // time everybody gets to see a finished trick being collected
   const env = opts.env || process.env;
   // ICE servers for table voice, sent in each welcome. TURN may get a login made for that player (see lib/voiceRelay.js).
-  // Metered REST credentials are created ahead of use (lib/meteredTurn.js); null unless METERED_APP_NAME, METERED_SECRET_KEY and TURN_URL are set
+  // Metered REST credentials are read ahead of use (lib/meteredTurn.js); null unless METERED_APP_NAME, METERED_API_KEY (or METERED_SECRET_KEY) and TURN_URL are set
   // a new Metered credential is pushed to every connected signed-in player the moment it becomes usable (no reconnect needed)
   /** Sends fresh ICE to people in voice. `everyone` also tells signed-in people who are not in voice whether voice is available
    *  (iceMsg gives them no logins), so a site switch shows at once without a reload. */
@@ -187,9 +187,10 @@ function start(opts = {}) {
   if (voiceOn) {
     // one line at start-up for a setting that cannot work; it never repeats a value
     if (turnCfg.error) console.warn(`[voice] ${turnCfg.error}: no TURN relay is offered until it is fixed`);
-    if (meteredSet && !metered) console.warn('[voice] Metered is only partly set up (METERED_APP_NAME, METERED_SECRET_KEY or METERED_API_KEY, and a TURN URL are all needed): no TURN relay is offered');
-    if (env.METERED_API_KEY && !env.METERED_SECRET_KEY && metered) console.warn('[voice] Metered is using METERED_API_KEY: its logins are long-lived. METERED_SECRET_KEY is preferred when it can be used');
-    if (env.TURN_USERNAME || env.TURN_CREDENTIAL) console.warn('[voice] TURN_USERNAME and TURN_CREDENTIAL are ignored: a static TURN login is never sent. Use Metered (METERED_APP_NAME, METERED_SECRET_KEY, TURN_URLS)');
+    if (meteredSet && !metered) console.warn('[voice] Metered is only partly set up (METERED_APP_NAME, METERED_API_KEY or METERED_SECRET_KEY, and a TURN URL are all needed): no TURN relay is offered');
+    if (env.METERED_API_KEY && env.METERED_SECRET_KEY && metered) console.warn('[voice] METERED_API_KEY and METERED_SECRET_KEY are both set: METERED_SECRET_KEY is ignored (the API key is the one the Free plan supports). Remove METERED_SECRET_KEY to silence this');
+    if (env.METERED_API_KEY && metered) console.warn('[voice] Metered is using METERED_API_KEY: its logins are long-lived, so they are re-read on a schedule');
+    if (env.TURN_USERNAME || env.TURN_CREDENTIAL) console.warn('[voice] TURN_USERNAME and TURN_CREDENTIAL are ignored: a static TURN login is never sent. Use Metered (METERED_APP_NAME, METERED_API_KEY, TURN_URLS)');
     if (env.ICE_SERVERS && /"(username|credential)"/.test(env.ICE_SERVERS)) console.warn('[voice] entries of ICE_SERVERS that carry a username or credential are ignored');
     if (relayMode.ignored) console.warn('[voice] VOICE_RELAY_ONLY is ignored outside a test environment');
     if (relayMode.on) console.warn('[voice] relay-only test mode is ON: audio must go through the TURN relay');

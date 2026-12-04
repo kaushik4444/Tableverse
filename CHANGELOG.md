@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased (on `development`, not yet on `main`)
+- Metered TURN on the Free 20 GB plan: with `METERED_API_KEY` set, the app reads logins only from the supported `GET /api/v1/turn/credentials?apiKey=` endpoint. It no longer sends the secret key to `POST /api/v1/turn/credential` first (the Free plan refuses it), so there is one request per refresh and no fallback warning on every refresh. `METERED_SECRET_KEY` is used only when no API key is set (paid plans). Tests in `tests/metered-turn.test.js` cover success, invalid key (401), HTTP 403 quota, timeout, malformed answers and key leakage.
 - Release 2026-12-04 (player-facing items are under `2026-12-04` in What's new):
   - Public chat: every connected player joins on sign-in, so new messages and the unread badge reach people who never opened it. The online number counts everyone connected (`pmembers.count`), and updates on connect and drop.
   - Carrom: `MAX_SPEED` 2.1 → 2.8 (`games/carrom/physics.js`). A full-power flick crosses the board, bounces off the far end and comes back to the near end. Regression test in `tests/carrom-physics.test.js`.
