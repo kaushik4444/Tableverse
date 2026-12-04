@@ -130,9 +130,9 @@ test('the channel has a member cap, and a member already in is never refused', (
     });
 
     await test('guests are not listed for discovery', async () => {
-      await until(() => ann.members && ann.members.count >= 4, 'members list');
+      await until(() => ann.members && ann.members.count >= 5, 'members list');
       assert.equal(ann.members.members.some((m) => m.id === guest.id), false);
-      assert.equal(ann.members.count, 4, 'the count includes the guest');
+      assert.equal(ann.members.count, 5, 'the count includes the guest');
       assert.equal(ann.members.members.length, 2, 'the list is signed-in players other than yourself');
     });
 

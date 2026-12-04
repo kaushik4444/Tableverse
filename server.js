@@ -1152,7 +1152,13 @@ function start(opts = {}) {
     }
   }
   /** Who is in the public chat, as one member sees it: signed-in players only (guests are never listed), nobody in a block with them. */
-  function pMembersFor(q) {
+  /** Everyone connected right now (guests and members alike). Computed once per broadcast, not once per recipient. */
+  function pOnlineCount() {
+    let online = 0;
+    for (const o of players.values()) if (o.connected) online++;
+    return online;
+  }
+  function pMembersFor(q, online = pOnlineCount()) {
     const list = [];
     for (const id of pchat.ids()) {
       const o = players.get(id);
@@ -1161,14 +1167,12 @@ function start(opts = {}) {
       if (list.length >= 100) break;
     }
     // the count is everyone connected right now (guests and members of the list alike), not only the people in the chat list
-    let online = 0;
-    for (const o of players.values()) if (o.connected) online++;
     return { t: 'pmembers', count: online, members: list };
   }
   let pMembersTimer = null;
   const pMembersSoon = () => {
     if (pMembersTimer) return;
-    pMembersTimer = setTimeout(() => { pMembersTimer = null; for (const id of pchat.ids()) { const q = pMember(id); if (q) send(q.ws, pMembersFor(q)); } }, 400);
+    pMembersTimer = setTimeout(() => { pMembersTimer = null; const online = pOnlineCount(); for (const id of pchat.ids()) { const q = pMember(id); if (q) send(q.ws, pMembersFor(q, online)); } }, 400);
     if (pMembersTimer.unref) pMembersTimer.unref();
   };
   const PUBLIC_LIST_ON = new Set(['create', 'join', 'sit', 'leave', 'start', 'rematch', 'block', 'unblock', 'setName', 'spectateFriend']);
