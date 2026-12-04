@@ -238,13 +238,13 @@ Voice stays off on the live site (`VOICE_ENABLED` unset). Test the relay on a se
 | `APP_ENV` | `staging` (needed because Render runs with `NODE_ENV=production`; a local run needs neither) |
 | `VOICE_RELAY_ONLY` | `true`: audio must go through the relay or not at all |
 | `METERED_APP_NAME` | the app name only (the `<app>` in `<app>.metered.live`) |
-| `METERED_SECRET_KEY` | the Secret Key from the Metered dashboard (preferred: short-lived logins) |
-| `METERED_API_KEY` | optional fallback: tried automatically if the secret-key request fails or returns an unusable answer. Its logins are long-lived (they stay valid until deleted in the Metered dashboard), so rotate them there too |
+| `METERED_API_KEY` | **the per-credential API key from the Metered dashboard. This is the key for the Free 20 GB plan.** The app reads logins from `GET /api/v1/turn/credentials?apiKey=`. Those logins are long-lived (they stay valid until deleted in the Metered dashboard), so rotate them there too. Keep it server-side only |
+| `METERED_SECRET_KEY` | paid plans only (short-lived logins from `POST /api/v1/turn/credential`). The Free 20 GB plan does not support it. Ignored when `METERED_API_KEY` is set, so it can stay in place without a request being sent to that endpoint, but on the Free plan it is safest to remove it |
 | `TURN_URLS` | JSON array from the Metered dashboard, e.g. `["turn:HOST:80","turn:HOST:80?transport=tcp","turn:HOST:443","turns:HOST:443?transport=tcp"]` |
 | `ICE_SERVERS`, `TURN_SHARED_SECRET` | unset |
 | `TURN_USERNAME`, `TURN_CREDENTIAL` | unset (ignored: a static login is never sent; remove them and rotate the old pair at Metered) |
 
-- **Check the start-up log**: no `[voice]` warning other than `relay-only test mode is ON`. A warning names the problem (`TURN_URLS ... is not valid`, `Metered is only partly set up`); it never prints a value. `[turn] Metered credential request failed (HTTP 401 ...)`: check the app name and the Secret Key (not the API key) first. The cause of the earlier 401 is still unproven, so also compare the app's Metered dashboard and look at the failure kind in the log before changing anything.
+- **Check the start-up log**: no `[voice]` warning other than `relay-only test mode is ON`. A warning names the problem (`TURN_URLS ... is not valid`, `Metered is only partly set up`); it never prints a value. `[turn] Metered credential request failed (HTTP 401 ...)`: with `METERED_API_KEY` set, check that this is the per-credential API key from the Metered dashboard (not the account or secret key), and that `METERED_APP_NAME` is the app name only. The log names the kind of failure (`HTTP 401`, `HTTP 403 (quota or access; waiting an hour)`, `timeout`, `bad answer`, `network error`) and never the key. Compare with the app's Metered dashboard before changing anything.
 - **Two phones**, each on mobile data (not the same Wi-Fi), signed in as two different test accounts:
   1. Phone A creates a table; phone B joins it.
   2. Both tap the microphone and allow it. A toast says "Voice test mode: audio is forced through the relay."
@@ -252,7 +252,7 @@ Voice stays off on the live site (`VOICE_ENABLED` unset). Test the relay on a se
   4. Metered dashboard > usage: the relay traffic counter must have gone up. That proves the audio went through TURN (relay-only allows no other path).
   5. Optional, on a computer with Chrome: open `chrome://webrtc-internals` during the call; the selected candidate pair must be of type `relay`.
   6. Leave a table open for over an hour, with both still in voice: the audio must continue (the logins are replaced in place). Metered logins are replaced every 24 hours, so to see a replacement within the test, set `TURN_TTL_SECONDS=900` on the test deployment BEFORE it starts (the value is read at start-up, and a restart ends every table), then create the table and keep the call going for 30 minutes (the shortest allowed lifetime; replaced about 7 minutes in): audio must continue across at least one replacement. Audio alone does not prove it (a call keeps its old login if the refresh fails and the relay still accepts it), so also confirm the replacement itself: in the browser's network tab (WebSocket frames) a new `ice` message arrives about 7 minutes in with a different TURN `username`, and the Metered dashboard lists a new credential labelled `tableverse-voice` created during the call. Record the step as passed only when the new login and continuous audio are both seen. Remove the setting afterwards.
-- **Failure checks**: with a wrong `METERED_SECRET_KEY`, voice buttons still work but the app says the relay is unavailable, and no static login is offered (look at the `ice` message in the browser's network tab: no TURN entry).
+- **Failure checks**: with a wrong `METERED_API_KEY`, voice buttons still work but the app says the relay is unavailable, and no static login is offered (look at the `ice` message in the browser's network tab: no TURN entry). The key must never appear in the start-up or request logs.
 - **Afterwards**: remove `VOICE_RELAY_ONLY` and `APP_ENV` from the test deployment. Voice on the live site needs the owner's approval, the 20 GB plan confirmed on the Metered dashboard, and this test passed.
 
 ## Failed deployment (added 2026-11-10)
@@ -304,7 +304,7 @@ The owner account is the highest-impact target: it can send e-mail to every regi
    - Announcements: check the admin console's Announcements list for banners the owner did not write.
 5. **Check the providers the owner account could reach**, and rotate what might have been seen (owner-run; see "Accidental exposure of credentials" for the list of secrets and where each is stored):
    - **GitHub:** account password and two-factor sign-in, personal access tokens, repository and environment secrets, the `production-cleanup` environment's reviewers, the Actions run history (any manual run of the cleanup workflow the owner did not start), and the Protect-Main ruleset.
-   - **Render:** account access, deploy history (any deploy not from `main`), and the environment values of the web service (`DATABASE_URL`, `RESEND_API_KEY`, `METERED_SECRET_KEY`, TURN values, `ADMIN_OWNER_*`). Compare with `render.yaml`.
+   - **Render:** account access, deploy history (any deploy not from `main`), and the environment values of the web service (`DATABASE_URL`, `RESEND_API_KEY`, `METERED_API_KEY`, TURN values, `ADMIN_OWNER_*`). Compare with `render.yaml`.
    - **Neon:** account access and database roles. Rotate the database password only after the Render value is ready to change, and redeploy.
    - **Resend** and **Metered**: account access and API or secret keys.
    Each rotation is recorded in the owner's private notes with the time. Do not paste any value into the repository, a chat or an issue.
@@ -313,12 +313,12 @@ The owner account is the highest-impact target: it can send e-mail to every regi
 8. **Record** the time the compromise was noticed, what was seen (account id, not e-mail), what was done, which providers were rotated and when, and what was left unresolved. Keep the note private.
 
 ## Accidental exposure of credentials (added 2026-11-10)
-Secrets in use: `DATABASE_URL` (Neon), `RESEND_API_KEY`, `METERED_SECRET_KEY`, `TURN_CREDENTIAL` and `TURN_SHARED_SECRET` (if set), `ADMIN_OWNER_*` configuration. Values never belong in the repository, in docs, in logs or in chat.
+Secrets in use: `DATABASE_URL` (Neon), `RESEND_API_KEY`, `METERED_API_KEY` (and `METERED_SECRET_KEY` if it is still set), `TURN_CREDENTIAL` and `TURN_SHARED_SECRET` (if set), `ADMIN_OWNER_*` configuration. Values never belong in the repository, in docs, in logs or in chat.
 1. Stop the spread: if a value was pasted into a chat, an issue, a commit or a log, treat it as exposed.
 2. **Tell the owner immediately.** Rotation of any production credential needs explicit owner approval; this repository does not rotate or revoke them.
 3. Where the value is in git history, the owner decides how to remove it. Do not force-push `main` without approval.
 4. After rotation (owner-run), update every store that holds the value and verify each consumer. Do not assume Render is the only place:
-   - Render's secret environment for the web service (`DATABASE_URL`, `RESEND_API_KEY`, `METERED_SECRET_KEY`, TURN values). Redeploy, then confirm `/readyz` and a voice test.
+   - Render's secret environment for the web service (`DATABASE_URL`, `RESEND_API_KEY`, `METERED_API_KEY`, TURN values). Redeploy, then confirm `/readyz` and a voice test.
    - GitHub repository secrets for the cleanup workflow (`.github/workflows/cleanup-unverified.yml`): `CLEANUP_DRYRUN_DATABASE_URL` (read-only dry run) and `CLEANUP_DATABASE_URL` (the gated deletion job, in the production-cleanup environment). If the database role changed, the dry-run job fails until its secret is updated, and the deletion job cannot run.
    - Any local or shell copy the owner keeps.
    Each of these updates is an owner action.
