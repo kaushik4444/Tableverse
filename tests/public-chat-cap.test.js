@@ -40,21 +40,29 @@ function client(port, token) {
     };
     const ann = await mk('Ann'); const bea = await mk('Bea'); const cy = await mk('Cy');
 
-    // the two active places are taken by Ann and Bea
+    // the two active places are taken by Ann and Bea, and a message is already in the chat
     ann.send({ t: 'pjoin' }); await until(() => ann.plog, 'Ann history');
     bea.send({ t: 'pjoin' }); await until(() => bea.plog, 'Bea history');
+    ann.send({ t: 'pchat', text: 'message before the cap is full' });
+    await until(() => bea.pchat.some((m) => m.text === 'message before the cap is full'), 'seed message');
 
-    // Cy's welcome: a passive join, which the cap does not refuse
+    // Cy's welcome: a passive join, which the cap does not refuse. The history keeps the seeded message and the list has Ann and Bea.
+    const checkHistoryAndList = (who, label) => {
+      assert.ok(who.plog.some((m) => m.text === 'message before the cap is full'), label + ': history keeps the message');
+      const ids = (who.members && who.members.members || []).map((m) => m.id);
+      assert.ok(ids.includes(ann.id) && ids.includes(bea.id), label + ': member list has the active players');
+      assert.equal(ids.includes(who.id), false, label + ': the list leaves out the viewer');
+    };
     cy.send({ t: 'pjoin', passive: true });
-    await until(() => cy.plog, 'Cy passive history');
-    await until(() => cy.members, 'Cy member list');
+    await until(() => cy.plog && cy.members, 'Cy passive history and list');
+    checkHistoryAndList(cy, 'passive join');
 
     // Cy opens the chat for real: refused, but with the history and member list still sent
     cy.plog = null; cy.members = null;
     cy.send({ t: 'pjoin' });
     await until(() => cy.errors.includes('The community chat is full right now.'), 'full message');
-    await until(() => cy.plog, 'history after the full message');
-    await until(() => cy.members, 'member list after the full message');
+    await until(() => cy.plog && cy.members, 'history and list after the full message');
+    checkHistoryAndList(cy, 'refused active join');
 
     // Cy is still a passive member: hears new messages, and cannot post
     ann.send({ t: 'pchat', text: 'hello from the full chat' });
@@ -64,10 +72,13 @@ function client(port, token) {
     assert.equal(ann.pchat.some((m) => m.text === 'can I post'), false, 'a passive member cannot post');
     console.log('  ok  a full active cap: the passive member gets history, list and messages, and cannot post');
     console.log('\n1 passed');
+  } catch (e) {
+    console.error('FAIL public chat cap\n' + e.stack);
+    process.exitCode = 1;
   } finally {
     clearTimeout(guard);
     for (const c of clients) { try { c.ws.close(); } catch { /* closed already */ } }
     await srv.close();
-    process.exit(process.exitCode || 0);
   }
+  process.exit(process.exitCode || 0); // after the finally, so a failure above sets a non-zero exit
 })().catch((e) => { console.error(e); process.exit(1); });
