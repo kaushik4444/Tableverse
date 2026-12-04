@@ -10,6 +10,59 @@
 (function () {
   window.TV_RELEASES = [
   {
+    date: '2026-12-04',
+    items: [
+      {
+        level: 'major',
+        ico: '💬',
+        title: 'Public chat tells you about new messages',
+        text: 'You now get the Public chat messages even if you have not opened the chat yet. A number on the Public chat button in the top bar shows how many you have not read.'
+      },
+      {
+        level: 'minor',
+        ico: '🟢',
+        title: 'Public chat counts everyone online',
+        text: 'The number at the top of Public chat is every player who is online now, not only the people who have opened the chat.'
+      },
+      {
+        level: 'minor',
+        ico: '🕒',
+        title: 'Chat messages show the time',
+        text: 'Each table and Public chat message shows the time it was sent, in your own time zone.'
+      },
+      {
+        level: 'minor',
+        ico: '🎯',
+        title: 'Carrom: a full flick reaches the far end',
+        text: 'Flicks now slide further than before. A full-power flick crosses the board, bounces off the far end and comes back to your end.'
+      },
+      {
+        level: 'minor',
+        ico: '🃏',
+        title: 'Stage 10 on phones with five or six players',
+        text: 'The seats sit two across, with each player’s name and laid groups side by side, so nothing overlaps. The list of seats scrolls on a short phone.'
+      },
+      {
+        level: 'minor',
+        ico: '🪙',
+        title: 'Poker: coins are clear, and Hands is in the top bar',
+        text: 'The bet coins no longer clash with the filter chips, and the hand rankings are a Hands button in the top bar.'
+      },
+      {
+        level: 'minor',
+        ico: '🚢',
+        title: 'Sea Battle: ships turn about their middle',
+        text: 'When you drag a ship or turn it, it turns about its middle square, so long ships stay where you put them.'
+      },
+      {
+        level: 'minor',
+        ico: '🔁',
+        title: 'Open tables: Rejoin, not Spectate',
+        text: 'If you can take your seat back in an open table, the button says Rejoin. Spectate is only shown when you cannot.'
+      }
+    ]
+  },
+  {
     date: '2026-12-03',
     items: [
       {
