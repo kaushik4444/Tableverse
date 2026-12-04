@@ -228,7 +228,7 @@
     <!-- Gothic / Runic "wizard" Title in Center Header -->
     <g transform="translate(50, 32)">
       <!-- Glowing drop shadow of text -->
-      <text x="0" y="0" text-anchor="middle" font-family="'Cinzel', 'Times New Roman', Georgia, serif" font-weight="900" font-size="19" letter-spacing="0.06em" fill="#000" stroke="#f1c40f" stroke-width="2.5">wizard</text>
+      <text x="0" y="0" text-anchor="middle" font-family="'Cinzel', 'Times New Roman', Georgia, serif" font-weight="900" font-size="19" letter-spacing="0.06em" fill="#000" stroke="#f1c40f" stroke-width="2.5">mystic</text>
       <text x="0" y="0" text-anchor="middle" font-family="'Cinzel', 'Times New Roman', Georgia, serif" font-weight="900" font-size="19" letter-spacing="0.06em" fill="#ffeaa7">mystic</text>
     </g>
 
