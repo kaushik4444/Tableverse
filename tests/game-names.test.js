@@ -10,7 +10,7 @@ const root = path.join(__dirname, '..');
 const games = registry.list ? registry.list() : Object.values(registry.registry || registry);
 const byId = Object.fromEntries(games.map((g) => [g.id, g]));
 
-const NAMES = { wizard: 'Wizard', penaltyrows: 'Penalty Rows', stagerummy: 'Stage 10', themind: 'Mind' };
+const NAMES = { wizard: 'Mystic Tricks', penaltyrows: 'Penalty Rows', stagerummy: 'Stage 10', themind: 'Mind' };
 for (const [id, name] of Object.entries(NAMES)) {
   assert.ok(byId[id], `the game id ${id} still exists`);
   assert.equal(byId[id].name, name, `${id} is shown as ${name}`);

@@ -79,7 +79,7 @@ const foresightActive = (g) => g.options.foresight && g.round === 1;
 
 function createGame(playerList, options = {}, rng = Math.random) {
   const n = playerList.length;
-  if (n < 3 || n > 6) throw new Error('Wizard needs 3-6 players');
+  if (n < 3 || n > 6) throw new Error('Mystic Tricks needs 3-6 players');
   const g = {
     rng,
     n,

@@ -2,6 +2,7 @@
 
 ## Unreleased (on `development`, not yet on `main`)
 - Release 2026-12-04 (player-facing items are under `2026-12-04` in What's new):
+  - Game name: Wizard is shown as Mystic Tricks (`games/wizard/index.js` `name`). Internal id `wizard`, saved matches and stats are unchanged. The offline scorecard, the home page description, the share page and the bug-report template use the new name. The Wizard and Jester card names are unchanged for now (see `docs/GAME_NAMES.md`); a formal trademark search for Mystic Tricks is still needed.
   - Public chat: every connected player joins on sign-in, so new messages and the unread badge reach people who never opened it. The online number counts everyone connected (`pmembers.count`), and updates on connect and drop.
   - Carrom: `MAX_SPEED` 2.1 → 2.8 (`games/carrom/physics.js`). A full-power flick crosses the board, bounces off the far end and comes back to the near end. Regression test in `tests/carrom-physics.test.js`.
   - Stage 10: five- and six-player phone seats are two across, each seat a row (avatar and name, then laid groups and count), inside a capped scrolling list. Test: `tests/ui/stagerummy-ui.js`.

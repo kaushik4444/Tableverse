@@ -33,7 +33,7 @@ There are two kinds of result:
 
 | Game | Kind | What decides the place or result |
 |---|---|---|
-| Wizard | Placing | Points at the end of the game (higher is better). |
+| Mystic Tricks | Placing | Points at the end of the game (higher is better). |
 | Poker | Placing | Chips at the end of the game. |
 | Property Rivals | Placing | Net worth at the end of the game. Bankrupt players are last. |
 | Go Fish | Placing | Number of books collected. |

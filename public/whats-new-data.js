@@ -14,6 +14,12 @@
     items: [
       {
         level: 'major',
+        ico: '🔮',
+        title: 'Wizard is now Mystic Tricks',
+        text: 'The trick-taking game is called Mystic Tricks. It plays exactly the same, and your matches, stats and saved links are all still there. The offline scorecard is now the Mystic Tricks scorecard.'
+      },
+      {
+        level: 'major',
         ico: '💬',
         title: 'Public chat tells you about new messages',
         text: 'You now get the Public chat messages even if you have not opened the chat yet. A number on the Public chat button in the top bar shows how many you have not read.'

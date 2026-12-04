@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Wizard plugin: adapts the pure engine to the server's game interface.
+ * Mystic Tricks (id wizard) plugin: adapts the pure engine to the server's game interface.
  * See games/README.md for the interface every game implements.
  */
 const engine = require('./engine');
@@ -9,7 +9,7 @@ const { TIME_LIMIT_OPTION } = require('../common');
 
 module.exports = {
   id: 'wizard',
-  name: 'Wizard',
+  name: 'Mystic Tricks',
   icon: '🧙',
   accent: '#7b4bd0',
   tagline: 'Predict exactly how many tricks you will win. Trump, wizards and jesters make it wild.',

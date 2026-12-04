@@ -58,7 +58,7 @@ function client(port, token) {
       assert.equal(card.card.kind, 'table');
       assert.equal(card.card.code, host.room.code);
       assert.equal(card.card.gameId, 'wizard');
-      assert.equal(card.card.gameName, 'Wizard');
+      assert.equal(card.card.gameName, 'Mystic Tricks');
       assert.equal(card.card.status, 'lobby');
       assert.equal(card.card.players, 1);
       assert.equal(card.name, 'Hosty');
