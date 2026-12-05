@@ -1138,7 +1138,7 @@ function start(opts = {}) {
 
   // ---- public community chat (lib/publicChat.js): in memory, separate from every table's chat. Only players who joined it
   // (pjoin) receive anything from it, and nothing here reads or writes room.chat.
-  const pchat = publicChatLib.createPublicChat();
+  const pchat = publicChatLib.createPublicChat({ maxMembers: opts.publicChatMax }); // opts.publicChatMax: tests only, the default cap otherwise
   const TABLE_SHARE_GAP_MS = 5 * 60 * 1000; // one table card per table in this window
   const pMember = (id) => { const q = players.get(id); return q && q.connected && pchat.has(id) ? q : null; };
   // Messages and typing are hidden one way (from the person who blocked), as in table chat. The member list hides a blocked pair both ways.
