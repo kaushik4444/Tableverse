@@ -62,7 +62,7 @@ html:root:root .tb-tabs { background: transparent; border: 0; padding: 0; gap: 6
 html:root:root .tb-tab { color: var(--cp-ink); font: 800 17px/1 var(--cp-body); padding: 0 16px; min-height: 44px; border-radius: 14px; border: 3px solid transparent; }
 html:root:root .tb-tab:hover { background: rgba(255, 255, 255, .55); }
 html:root:root .tb-tab[aria-current="page"] { color: var(--cp-ink); background: var(--cp-white); border-color: var(--cp-ink); }
-html:root:root .tb-pill { display: none; }
+html:root:root .tb-pill { opacity: 0; pointer-events: none; }
 html:root:root .tb-bell, html:root:root .tb-avatar-btn, html:root:root .tb-public { background: var(--cp-white); border: 3px solid var(--cp-ink); color: var(--cp-ink); border-radius: 16px; box-shadow: none; }
 html:root:root .tb-bell:hover, html:root:root .tb-avatar-btn:hover, html:root:root .tb-avatar-btn[aria-expanded="true"] { background: #F2FAFF; transform: none; }
 html:root:root .tb-level { background: var(--cp-yellow); color: var(--cp-ink); border: 2px solid var(--cp-ink); font-weight: 800; }
@@ -110,7 +110,6 @@ html:root:root .game-card {
   background: var(--tint); border: 0; border-radius: 30px; box-shadow: 0 0 0 5px var(--tint); transform: none;
 }
 html:root:root .game-card::after { display: none; }
-html:root:root .game-card:not(.sk) { animation: none; }
 html:root:root .game-card::before, html:root:root .game-card:hover::before, html:root:root .game-card:focus-within::before {
   content: ''; position: absolute; inset: 0; z-index: -1; opacity: 1; background: none; border-radius: 30px; border: 4px solid var(--cp-ink);
   box-shadow: 0 0 0 7px var(--cp-white), 0 12px 0 7px rgba(35, 49, 77, .22);
@@ -129,13 +128,9 @@ html:root:root .game-card p { color: var(--cp-ink); font-size: 15px; font-weight
 html:root:root .game-card .game-off { color: var(--cp-ink-2); }
 html:root:root .game-card .game-actions { margin-top: 10px; flex-wrap: wrap; }
 html:root:root .beta-tag { background: var(--cp-yellow); color: var(--cp-ink); border: 2px solid var(--cp-ink); border-radius: 10px; font: 800 12px/1 var(--cp-body); padding: 3px 7px; letter-spacing: 0; text-transform: none; vertical-align: middle; }
-@media (prefers-reduced-motion: no-preference) {
-  html:root:root .game-card::before { animation: cp-slap 450ms var(--cp-lift) both; }
-  html:root:root .game-card:nth-child(2)::before { animation-delay: 50ms; } html:root:root .game-card:nth-child(3)::before { animation-delay: 100ms; } html:root:root .game-card:nth-child(4)::before { animation-delay: 150ms; }
-  html:root:root #app.no-anim .game-card::before { animation: none; }
-}
-@keyframes cp-slap { from { transform: translateY(-30px) rotate(calc(var(--r) * -3)); } to { transform: rotate(var(--r)); } }
-@media (prefers-reduced-motion: reduce) { html:root:root .game-card::before, html:root:root .btn { animation: none; transition: none; } html:root:root .game-card:hover::before { transform: rotate(var(--r)); } }
+/* The shared entrance keeps its name (the app skips it on redraws) but only moves the card; nothing fades, so text contrast never dips */
+@keyframes deal { from { transform: translateY(18px); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { html:root:root .game-card, html:root:root .btn { animation: none; transition: none; } }
 
 /* game tables: the felt becomes a rug, seats and status bars become outlined blocks */
 html:root:root .wz-top .wz-round, html:root:root .wz-round b { font-family: var(--cp-display); font-weight: 400; color: var(--cp-ink); }
@@ -147,7 +142,7 @@ html:root:root .pt-felt::after { border: 3px dashed var(--cp-white); opacity: 1;
 html:root:root .plate { background: var(--cp-white); border: 3px solid var(--cp-ink); border-radius: 14px; color: var(--cp-ink); }
 html:root:root .plate b { color: var(--cp-ink); font-weight: 800; } html:root:root .plate span { color: var(--cp-ink-2); font-weight: 800; }
 html:root:root .pseat .av, html:root:root .av { border: 4px solid var(--cp-ink); box-shadow: none; }
-html:root:root .pseat.turn .plate { background: var(--cp-yellow); }
+html:root:root .pseat.turn .plate { background-image: linear-gradient(var(--cp-yellow), var(--cp-yellow)); }
 html:root:root .pseat.turn .av { box-shadow: 0 0 0 4px var(--cp-orange); }
 html:root:root .dealer, html:root:root .bdg { background: var(--cp-white); color: var(--cp-ink); border: 2px solid var(--cp-ink); font-weight: 800; letter-spacing: 0; text-transform: none; }
 html:root:root .pt-corner, html:root:root .pt-center .tcard { background: var(--cp-white); border: 3px solid var(--cp-ink); border-radius: 16px; color: var(--cp-ink); }
@@ -186,7 +181,7 @@ html:root:root .gf-item.gf-take, html:root:root .gf-item.gf-skip { background: v
   html:root:root .tb-caret { display: none; }
   html:root:root .tb-avatar-btn { padding-inline: 6px; }
 }
-@media (min-width: 521px) { html:root:root .prt .pr-table { padding-top: 52px; } }
+@media (min-width: 521px) { html:root:root .prt .pr-table { padding-top: 40px; } }
 html:root:root .prt .pr-chips li { line-height: 1.1; }
 @media (min-width: 760px) and (max-width: 979px) {
   html:root:root .tb-brand { font-size: 22px; }
@@ -235,3 +230,9 @@ html:root:root .pr .pr-pn small, html:root:root .sr .sr-table .sr-nolay { opacit
 
 /* Nunito's "normal" line height is taller than system fonts; keep table text as compact as before */
 html:root:root .wz { line-height: 1.15; }
+
+/* Hover lifts the whole card a little while the sticker straightens */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:root:root .game-card { transition: transform 200ms var(--cp-lift); }
+  html:root:root .game-card:hover { transform: translateY(-4px); }
+}

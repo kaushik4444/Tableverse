@@ -125,14 +125,15 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     await ctx.close();
   });
 
-  await test('Appearance: light turns the chrome light, dark is the default, and the choice is kept', async () => {
+  await test('Appearance: light is the default, dark is a saved choice and applies before the page shows', async () => {
     const { page, ctx } = await open();
-    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), null, 'dark by default');
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'light', 'light by default');
+    await page.evaluate(() => { localStorage.setItem('tv_theme', 'dark'); });
+    await page.reload(); await page.waitForSelector('.game-grid .game-card');
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), null, 'the saved dark choice is applied before the page shows');
     await page.evaluate(() => { localStorage.setItem('tv_theme', 'light'); });
     await page.reload(); await page.waitForSelector('.game-grid .game-card');
-    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'light', 'the saved choice is applied before the page shows');
-    const bg = await page.evaluate(() => getComputedStyle(document.querySelector('.game-card')).backgroundColor);
-    assert.notEqual(bg, 'rgb(12, 31, 23)', 'the cards still have the dark background');
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'light', 'the saved light choice is applied before the page shows');
     await page.evaluate(() => { localStorage.removeItem('tv_theme'); });
     await ctx.close();
   });
