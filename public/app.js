@@ -2586,10 +2586,12 @@
     if (document.documentElement.getAttribute('data-theme') === 'light') {
       root.removeProperty('--skin-felt-1');
       root.removeProperty('--skin-felt-2');
+      delete document.documentElement.dataset.look;
       return;
     }
     root.setProperty('--skin-felt-1', skin.felt1);
     root.setProperty('--skin-felt-2', skin.felt2);
+    document.documentElement.dataset.look = skin.id; // the stylesheet keeps the sky ground for Classic and uses the look's dark ground for the others
   }
   /** Overall level (time played) shown beside the avatar. Null when the progress is missing. */
   function setAccount(progress) {
@@ -2936,7 +2938,7 @@
   const hasNewNews = () => S.wnSeen !== WHATS_NEW_VERSION;
 
   function topbarHTML() {
-    const brand = '<a class="tb-brand" href="/" aria-label="Tableverse home"><svg class="tb-mark" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><ellipse cx="128" cy="126" rx="84" ry="58" fill="#153228" stroke="#86efac" stroke-opacity=".65" stroke-width="5"/><circle cx="128" cy="32" r="21" fill="#86efac"/><circle cx="24" cy="126" r="21" fill="#86efac"/><circle cx="232" cy="126" r="21" fill="#86efac"/><circle cx="128" cy="216" r="27" fill="#fbbf24"/></svg><span class="tb-name">Tableverse</span></a>';
+    const brand = '<a class="tb-brand" href="/" aria-label="Tableverse home"><svg class="tb-mark" viewBox="0 0 50 38" aria-hidden="true" focusable="false"><rect x="2" y="12" width="12" height="20" rx="6" fill="#FF7A3D" stroke="#23314D" stroke-width="3"/><rect x="36" y="12" width="12" height="20" rx="6" fill="#FF7A3D" stroke="#23314D" stroke-width="3"/><rect x="8" y="4" width="34" height="24" rx="9" fill="#FF7A3D" stroke="#23314D" stroke-width="3"/><rect x="6" y="18" width="38" height="12" rx="6" fill="#FF9560" stroke="#23314D" stroke-width="3"/></svg><span class="tb-name">Tableverse</span></a>';
     if (S.guest && S.signingIn) {
       const who = S.named && S.name ? S.name : 'Player';
       return `<nav class="topbar" aria-label="Main">${brand}<div class="tb-right"><span class="tb-avatar-btn tb-signing" role="status" aria-live="polite" aria-atomic="true"><span class="sr-only">Signing in as ${esc(who)}</span>${avatar({ name: who, avatar: S.avatar }, 'tb-av')}<span class="spinner" aria-hidden="true"></span></span></div></nav>`;
@@ -3444,11 +3446,11 @@
   const VALUE_FIELDS = ['friendSearch', 'tableInviteFriend']; // the others are driven by state (S.name, S.draftCode): only focus and cursor come back
   /** The last HTML written to the app root. A redraw with the same markup does nothing: no DOM churn, no replayed animations. */
   let lastAppHtml = null;
-  /** Appearance: 'dark' (the default), 'light', or 'system'. Kept on this device; the page's first script applies it before paint. */
+  /** Appearance: 'light' (the default sky look), 'dark', or 'system'. Kept on this device; the page's first script applies it before paint. */
   let themeChoice = null; // the choice made in this visit, kept even if storage refuses to save it
   function themeMode() {
     if (themeChoice) return themeChoice;
-    try { const m = localStorage.getItem('tv_theme'); return m === 'light' || m === 'system' ? m : 'dark'; } catch { return 'dark'; }
+    try { const m = localStorage.getItem('tv_theme'); return m === 'dark' || m === 'system' ? m : 'light'; } catch { return 'light'; }
   }
   /** Saves the Appearance choice on this device and applies it at once. */
   function chooseTheme(m) { themeChoice = m; try { localStorage.setItem('tv_theme', m); } catch { /* not kept after this visit, but applied now */ } applyTheme(); render(); }
@@ -3617,7 +3619,7 @@
         <div class="hero-dice" aria-hidden="true"><div class="hd d1" style="--r:-12deg"><i style="grid-area:1/1"></i><i style="grid-area:1/3"></i><i style="grid-area:2/2"></i><i style="grid-area:3/1"></i><i style="grid-area:3/3"></i></div><div class="hd d2" style="--r:10deg"><i style="grid-area:1/1"></i><i style="grid-area:2/2"></i><i style="grid-area:3/3"></i></div></div>
         <div class="home-intro">
           ${name && !S.guest ? `<small class="eyebrow">${dayPart()}</small>` : ''}
-          <h1>${name ? `Hi, ${esc(name)}` : 'Your friends. Your games. One table.'}</h1>
+          <h1>${name ? `Hi, ${esc(name)}` : 'Same couch, different cities.'}</h1>
           <p>${name ? 'Pick a game to host a table, or join one with a code.' : 'Play card and board games with friends in your browser. Bots can fill any empty seat.'}</p>
           ${S.guest ? `<div class="row" style="gap:8px"><button type="button" class="btn" data-act="showRegister">Create account</button><button type="button" class="btn ghost" data-act="showLogin">Log in</button>${S.guestPlay ? '<button type="button" class="btn ghost" data-act="playAsGuest">Play as a guest</button>' : ''}</div>` : ''}
         </div>

@@ -1,0 +1,214 @@
+/* Couchplay look, phase 1. Loaded after every other sheet, so it replaces colour, type, surfaces and motion and leaves layout alone.
+   Sky-blue ground, thick ink outlines, buttons that sit on a ledge and press down, game cards cut out like stickers.
+   Rules start with html:root:root so they also win over the old light and dark theme rules.
+   Everything that moves animates transform or opacity only, and stops for people who ask for reduced motion. */
+@font-face { font-family: 'Bagel Fat One'; src: url('/fonts/bagel-fat-one.woff') format('woff'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Nunito'; src: url('/fonts/nunito.woff') format('woff'); font-weight: 200 1000; font-style: normal; font-display: swap; }
+
+:root, :root[data-theme="light"] {
+  --cp-sky: #8ED1FF; --cp-sky-2: #A8DEFF; --cp-ink: #23314D; --cp-ink-2: #3A4A6B;
+  --cp-orange: #FF7A3D; --cp-orange-2: #FF9560; --cp-yellow: #FFD84D; --cp-pink: #FF8FB8; --cp-mint: #6EE7B7; --cp-lilac: #C9B6FF; --cp-white: #fff;
+  --cp-display: 'Bagel Fat One', 'Nunito', system-ui, sans-serif;
+  --cp-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --cp-lift: cubic-bezier(.16, 1, .3, 1);
+  --felt-1: var(--cp-sky); --felt-2: var(--cp-sky); --cp-rug-1: #FF8FB8; --cp-rug-2: #FF7AA6; --cp-ground: var(--cp-sky); --cp-on-ground: var(--cp-ink);
+  --ink: var(--cp-ink); --muted: var(--cp-ink-2); --gold: var(--cp-ink); --gold-ink: var(--cp-white); --first: #2E9E78;
+  --panel: var(--cp-white); --panel-line: var(--cp-ink); --danger: #C62F2F; --good: #1F8F68; --radius: 22px;
+  --serif: var(--cp-display); --sans: var(--cp-body);
+  --menu-bg: var(--cp-white); --menu-hover: #E6F5FF; --menu-line: var(--cp-ink);
+  color-scheme: light;
+}
+
+html:root:root { background: var(--cp-ground); }
+/* a table look other than Classic (Settings) gives a dark ground and the rug in its own colours; stickers and panels stay as they are */
+html[data-look]:not([data-look="classic"]):root { --cp-ground: var(--skin-felt-2); --cp-rug-1: var(--skin-felt-1); --cp-rug-2: var(--skin-felt-2); --cp-on-ground: #F2F6FF; }
+html:root:root .home-intro h1, html:root:root .home-intro p, html:root:root .home-foot, html:root:root .home-foot a, html:root:root .wz-top .wz-round, html:root:root .prt .pr-handlabel { color: var(--cp-on-ground); -webkit-text-fill-color: var(--cp-on-ground); }
+html:root:root .home-section > .section, html:root:root .home-section > .game-filters, html:root:root .home > .hint { color: var(--cp-on-ground); }
+html:root:root body { font-family: var(--cp-body); font-weight: 600; color: var(--cp-ink); background: transparent; min-height: 100vh; }
+html:root:root h1, html:root:root h2, html:root:root h3 { font-family: var(--cp-display); font-weight: 400; letter-spacing: 0; color: var(--cp-ink); }
+html:root:root :focus-visible, html:root:root .btn:focus-visible, html:root:root button:focus-visible, html:root:root a:focus-visible, html:root:root input:focus-visible, html:root:root select:focus-visible { outline: 4px solid var(--cp-ink); outline-offset: 3px; }
+
+/* buttons: a block on a ledge that presses down */
+html:root:root .btn:not(.ghost), html:root:root .btn { border: 3px solid var(--cp-ink); border-bottom-width: 6px; background: var(--cp-orange); color: var(--cp-ink); letter-spacing: 0; box-shadow: none; filter: none; transition: transform 100ms ease-out; }
+/* size lives at low specificity so a game's own button rules still decide how tall its controls are */
+:where(html:root) .btn { min-height: 44px; padding: 0 20px; border-radius: 16px; font: 800 16px/1.1 var(--cp-body); }
+:where(html:root) .btn.small { padding: 0 14px; font-size: 15px; border-radius: 14px; }
+html:root:root .btn:hover { filter: none; transform: translateY(-2px); box-shadow: none; }
+html:root:root .btn:active { transform: translateY(3px); border-bottom-width: 4px; box-shadow: none; }
+html:root:root .btn:disabled, html:root:root .btn[aria-disabled="true"] { opacity: .5; transform: none; }
+html:root:root .btn.ghost { background: var(--cp-white); border: 3px solid var(--cp-ink); border-bottom-width: 6px; color: var(--cp-ink); box-shadow: none; }
+html:root:root .btn.ghost:hover { background: #F2FAFF; border-color: var(--cp-ink); box-shadow: none; }
+html:root:root .btn.ghost:active { transform: translateY(3px); }
+html:root:root .btn.small { border-bottom-width: 5px; }
+html:root:root .btn.small:active { border-bottom-width: 3px; }
+html:root:root .linklike, html:root:root .game-extra a { color: var(--cp-ink); font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+html:root:root input[type=text], html:root:root input[type=email], html:root:root input[type=password], html:root:root input[type=search], html:root:root input[type=number], html:root:root select, html:root:root textarea {
+  font: 700 17px/1.2 var(--cp-body); color: var(--cp-ink); background: var(--cp-white); border: 3px solid var(--cp-ink); border-radius: 16px; min-height: 48px; padding: 0 16px; box-shadow: none;
+}
+html:root:root textarea { padding: 12px 16px; }
+html:root:root input::placeholder, html:root:root textarea::placeholder { color: #5A6A8C; opacity: 1; }
+html:root:root input[type=text]:focus, html:root:root input[type=email]:focus, html:root:root input[type=password]:focus, html:root:root input[type=search]:focus { border-color: var(--cp-ink); box-shadow: 0 0 0 4px var(--cp-yellow); }
+
+/* small text: no capitals, no tracking */
+html:root:root .label, html:root:root .section, html:root:root .section-sub, html:root:root .eyebrow, html:root:root .panel-tag { text-transform: none; letter-spacing: 0; color: var(--cp-ink-2); font-size: 15px; font-weight: 800; }
+html:root:root .hint, html:root:root .game-card p, html:root:root .home-intro p, html:root:root .home-foot, html:root:root .home-foot a { color: var(--cp-ink-2); font-weight: 700; }
+
+/* top bar */
+html:root:root .topbar { background: var(--cp-ground); backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 0; padding-block: calc(env(safe-area-inset-top) + 10px) 10px; }
+html:root:root .tb-brand { font-family: var(--cp-display); font-weight: 400; font-size: 26px; color: var(--cp-ink); }
+html:root:root .tb-mark { width: 44px; height: 34px; }
+html:root:root .tb-tabs { background: transparent; border: 0; padding: 0; gap: 6px; }
+html:root:root .tb-tab { color: var(--cp-ink); font: 800 17px/1 var(--cp-body); padding: 0 16px; min-height: 44px; border-radius: 14px; border: 3px solid transparent; }
+html:root:root .tb-tab:hover { background: rgba(255, 255, 255, .55); }
+html:root:root .tb-tab[aria-current="page"] { color: var(--cp-ink); background: var(--cp-white); border-color: var(--cp-ink); }
+html:root:root .tb-pill { display: none; }
+html:root:root .tb-bell, html:root:root .tb-avatar-btn, html:root:root .tb-public { background: var(--cp-white); border: 3px solid var(--cp-ink); color: var(--cp-ink); border-radius: 16px; box-shadow: none; }
+html:root:root .tb-bell:hover, html:root:root .tb-avatar-btn:hover, html:root:root .tb-avatar-btn[aria-expanded="true"] { background: #F2FAFF; transform: none; }
+html:root:root .tb-level { background: var(--cp-yellow); color: var(--cp-ink); border: 2px solid var(--cp-ink); font-weight: 800; }
+html:root:root .tb-caret { color: var(--cp-ink); }
+html:root:root .menu { background: var(--cp-white); border: 4px solid var(--cp-ink); border-radius: 22px; box-shadow: 0 8px 0 var(--cp-ink); color: var(--cp-ink); }
+html:root:root .menu-item { color: var(--cp-ink); font-weight: 800; }
+html:root:root .menu-item:hover, html:root:root .menu-item:focus-visible { background: #E6F5FF; }
+html:root:root .menu-sep { background: var(--cp-ink); opacity: .15; }
+@media (max-width: 759px) {
+  html:root:root .bn { background: var(--cp-white); border: 4px solid var(--cp-ink); border-radius: 26px; box-shadow: 0 6px 0 var(--cp-ink); }
+  html:root:root .bn .tb-tab { color: var(--cp-ink); font-size: 12px; border-radius: 18px; border-width: 0; }
+  html:root:root .bn .tb-tab[aria-current="page"] { background: var(--cp-yellow); border-width: 0; }
+}
+
+/* panels, strips and rows: white blocks with an ink outline */
+html:root:root .panel, html:root:root .friends-strip, html:root:root .notice-bar, html:root:root .social-row, html:root:root .public-table, html:root:root .opt-card, html:root:root .join-form, html:root:root .sheet, html:root:root .modal, html:root:root .chat {
+  background: var(--cp-white); color: var(--cp-ink); border: 3px solid var(--cp-ink); border-radius: 22px; box-shadow: none; backdrop-filter: none;
+}
+html:root:root .panel, html:root:root .friends-strip, html:root:root .notice-bar, html:root:root .join-form { box-shadow: 0 6px 0 var(--cp-ink); }
+html:root:root .social-row, html:root:root .public-table { border-radius: 16px; background: #F7FCFF; }
+html:root:root .social-info small, html:root:root .public-table-info small { color: var(--cp-ink-2); }
+
+/* home */
+html:root:root .home-intro h1 { background: none; color: var(--cp-ink); -webkit-text-fill-color: var(--cp-ink); font-family: var(--cp-display); font-size: clamp(40px, 7vw, 76px); line-height: 1; letter-spacing: 0; max-width: 14ch; }
+html:root:root .home-intro h1::after { display: none; }
+html:root:root .home-intro p { font-size: 19px; max-width: 36ch; color: var(--cp-ink); }
+html:root:root .home-intro small.eyebrow { display: none; }
+html:root:root .hero-dice { display: none; }
+html:root:root .join-form { padding: 16px 18px; gap: 8px; transform: rotate(-1.5deg); }
+html:root:root .join-form .label { font-size: 17px; color: var(--cp-ink); }
+html:root:root .join-row input { font-family: var(--cp-display); font-size: 26px; letter-spacing: .12em; text-align: center; background: var(--cp-yellow); text-transform: uppercase; }
+html:root:root .join-row input::placeholder { color: #4A5675; }
+html:root:root .section { font: 400 34px/1 var(--cp-display); color: var(--cp-ink); }
+html:root:root .section::before, html:root:root .section::after { display: none; }
+
+html:root:root .game-filters { display: grid; gap: 14px; }
+html:root:root .chip { background: var(--cp-white); color: var(--cp-ink); border: 3px solid var(--cp-ink); border-bottom-width: 6px; border-radius: 16px; min-height: 44px; padding: 0 16px; font: 800 15px/1 var(--cp-body); box-shadow: none; }
+html:root:root .chip[aria-pressed="true"] { background: var(--cp-ink); color: var(--cp-white); }
+
+html:root:root .game-grid { gap: 44px 28px; padding: 14px 12px 20px; }
+@media (min-width: 900px) { html:root:root .game-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+html:root:root .game-card {
+  --r: -1.2deg; position: relative; isolation: isolate; flex-direction: column; align-items: flex-start; gap: 6px; padding: 16px 20px 20px;
+  --tint: color-mix(in srgb, var(--accent, #7b4bd0) 24%, #fff);
+  background: var(--tint); border: 0; border-radius: 30px; box-shadow: 0 0 0 5px var(--tint); transform: none;
+}
+html:root:root .game-card::after { display: none; }
+html:root:root .game-card:not(.sk) { animation: none; }
+html:root:root .game-card::before, html:root:root .game-card:hover::before, html:root:root .game-card:focus-within::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; opacity: 1; background: none; border-radius: 30px; border: 4px solid var(--cp-ink);
+  box-shadow: 0 0 0 7px var(--cp-white), 0 12px 0 7px rgba(35, 49, 77, .22);
+  transform: rotate(var(--r)); transition: transform 250ms var(--cp-lift);
+}
+html:root:root .game-card:nth-child(4n+2) { --r: 1.2deg; } html:root:root .game-card:nth-child(4n+3) { --r: -.8deg; } html:root:root .game-card:nth-child(4n) { --r: 1.8deg; }
+html:root:root .game-card:hover { background: var(--tint); }
+html:root:root .game-card:hover::before { transform: rotate(0) translateY(-5px); }
+html:root:root .game-card.is-locked { opacity: 1; filter: none; --tint: #E3EBF3; }
+html:root:root .game-card.is-locked .game-art { opacity: .55; }
+html:root:root .game-card .game-art { width: auto; font-size: 64px; padding: 0; align-self: center; margin-bottom: 4px; filter: drop-shadow(0 4px 0 rgba(35, 49, 77, .25)); }
+html:root:root .game-card .game-art .gmark { border: 3px solid var(--cp-ink); border-radius: 18px; }
+html:root:root .game-card h3 { font: 400 26px/1.05 var(--cp-display); }
+html:root:root .game-card h3 small { display: block; margin: 4px 0 0; font: 800 15px/1.2 var(--cp-body); color: var(--cp-ink-2); }
+html:root:root .game-card p { color: var(--cp-ink); font-size: 15px; font-weight: 700; }
+html:root:root .game-card .game-off { color: var(--cp-ink-2); }
+html:root:root .game-card .game-actions { margin-top: 10px; flex-wrap: wrap; }
+html:root:root .beta-tag { background: var(--cp-yellow); color: var(--cp-ink); border: 2px solid var(--cp-ink); border-radius: 10px; font: 800 12px/1 var(--cp-body); padding: 3px 7px; letter-spacing: 0; text-transform: none; vertical-align: middle; }
+@media (prefers-reduced-motion: no-preference) {
+  html:root:root .game-card::before { animation: cp-slap 450ms var(--cp-lift) both; }
+  html:root:root .game-card:nth-child(2)::before { animation-delay: 50ms; } html:root:root .game-card:nth-child(3)::before { animation-delay: 100ms; } html:root:root .game-card:nth-child(4)::before { animation-delay: 150ms; }
+  html:root:root #app.no-anim .game-card::before { animation: none; }
+}
+@keyframes cp-slap { from { transform: translateY(-30px) rotate(calc(var(--r) * -3)); } to { transform: rotate(var(--r)); } }
+@media (prefers-reduced-motion: reduce) { html:root:root .game-card::before, html:root:root .btn { animation: none; transition: none; } html:root:root .game-card:hover::before { transform: rotate(var(--r)); } }
+
+/* game tables: the felt becomes a rug, seats and status bars become outlined blocks */
+html:root:root .wz-top .wz-round, html:root:root .wz-round b { font-family: var(--cp-display); font-weight: 400; color: var(--cp-ink); }
+html:root:root .wz-status { background: var(--cp-white); border: 3px solid var(--cp-ink); border-radius: 16px; color: var(--cp-ink); backdrop-filter: none; font-weight: 800; }
+html:root:root .wz-status.mine { background: var(--cp-yellow); }
+html:root:root .wz-status b, html:root:root .wz-bids b { color: var(--cp-ink); }
+html:root:root .pt-felt { background: radial-gradient(ellipse at 50% 40%, var(--cp-rug-1), var(--cp-rug-2)); border: 4px solid var(--cp-ink); box-shadow: 0 8px 0 var(--cp-ink), inset 0 0 0 10px color-mix(in srgb, var(--cp-rug-2) 70%, #fff); }
+html:root:root .pt-felt::after { border: 3px dashed var(--cp-white); opacity: 1; }
+html:root:root .plate { background: var(--cp-white); border: 3px solid var(--cp-ink); border-radius: 14px; color: var(--cp-ink); }
+html:root:root .plate b { color: var(--cp-ink); font-weight: 800; } html:root:root .plate span { color: var(--cp-ink-2); font-weight: 800; }
+html:root:root .pseat .av, html:root:root .av { border: 4px solid var(--cp-ink); box-shadow: none; }
+html:root:root .pseat.turn .plate { background: var(--cp-yellow); }
+html:root:root .pseat.turn .av { box-shadow: 0 0 0 4px var(--cp-orange); }
+html:root:root .dealer, html:root:root .bdg { background: var(--cp-white); color: var(--cp-ink); border: 2px solid var(--cp-ink); font-weight: 800; letter-spacing: 0; text-transform: none; }
+html:root:root .pt-corner, html:root:root .pt-center .tcard { background: var(--cp-white); border: 3px solid var(--cp-ink); border-radius: 16px; color: var(--cp-ink); }
+html:root:root .hand-in, html:root:root .hand { color: var(--cp-ink); }
+html:root:root .score-badge { background: var(--cp-white); color: var(--cp-ink); border: 2px solid var(--cp-ink); font: 800 12px var(--cp-body); }
+html:root:root .gf-item, html:root:root .gf-feed li { color: var(--cp-ink); }
+html:root:root .friends-strip h3, html:root:root .panel h3, html:root:root .notice-bar h3 { font-size: 22px; }
+
+/* Penalty Rows: the wooden board becomes an orange mat with white rows */
+html:root:root .prt .pr-table { background: var(--cp-orange-2); border: 4px solid var(--cp-ink); border-radius: 28px; box-shadow: 0 8px 0 var(--cp-ink); }
+html:root:root .prt .pr-strip { background: rgba(255, 255, 255, .45); border: 3px dashed var(--cp-ink); border-radius: 18px; }
+html:root:root .prt .pr-hint, html:root:root .prt .pr-played, html:root:root .prt .pr-rowhead .label { color: var(--cp-ink); opacity: 1; font-weight: 800; }
+html:root:root .prt .pr-row { background: var(--cp-white); border: 3px solid var(--cp-ink); border-radius: 18px; color: var(--cp-ink); }
+html:root:root .prt .pr-row.full { border-color: #C62F2F; box-shadow: 0 0 0 3px #C62F2F; }
+html:root:root .prt button.pr-row.take { box-shadow: 0 0 0 4px var(--cp-yellow), 0 0 0 7px var(--cp-ink); }
+html:root:root .prt button.pr-row.take:hover { background: #FFF6CC; }
+html:root:root .prt .pr-slot { border: 3px dashed rgba(35, 49, 77, .45); border-radius: 10px; }
+html:root:root .prt .pr-chips li { background: var(--cp-white); border: 2px solid var(--cp-ink); color: var(--cp-ink); border-radius: 10px; font-weight: 800; }
+html:root:root .prt .pr-chips li.me { background: var(--cp-yellow); border-color: var(--cp-ink); }
+html:root:root .prt .pr-chip-n small { opacity: 1; color: var(--cp-ink-2); }
+html:root:root .prt .pr-tabs [aria-selected="true"] { background: var(--cp-ink); color: var(--cp-white); }
+html:root:root .prt .pr-handlabel { color: var(--cp-ink); font: 400 22px/1 var(--cp-display); letter-spacing: 0; text-transform: none; }
+html:root:root .prt .pr-last { background: var(--cp-white); border: 3px solid var(--cp-ink); border-radius: 16px; color: var(--cp-ink); font-weight: 700; font-size: 14px; }
+html:root:root .prt .pr-card { border: 3px solid var(--cp-ink); box-shadow: 0 3px 0 var(--cp-ink); }
+html:root:root .prt .pr-hand .pr-card.sel { box-shadow: 0 0 0 4px var(--cp-yellow), 0 0 0 7px var(--cp-ink); }
+
+/* fixes after the first look */
+html:root:root .bn { background: var(--cp-white); }
+html:root:root .sheet, html:root:root .chat, html:root:root .menu { background: var(--cp-white); color: var(--cp-ink); }
+html:root:root .friends-strip .section { font-size: 24px; }
+html:root:root .gf-item { background: var(--cp-white); border: 2px solid var(--cp-ink); border-left-width: 6px; border-radius: 12px; color: var(--cp-ink); font-weight: 700; }
+html:root:root .gf-item.gf-take, html:root:root .gf-item.gf-skip { background: var(--cp-yellow); }
+@media (max-width: 520px) {
+  html:root:root .tb-brand { font-size: 17px; gap: 5px; }
+  html:root:root .tb-mark { width: 34px; height: 26px; }
+  html:root:root .tb-caret { display: none; }
+  html:root:root .tb-avatar-btn { padding-inline: 6px; }
+}
+@media (min-width: 521px) { html:root:root .prt .pr-table { padding-top: 52px; } }
+html:root:root .prt .pr-chips li { line-height: 1.1; }
+@media (min-width: 760px) and (max-width: 979px) {
+  html:root:root .tb-brand { font-size: 22px; }
+  html:root:root .tb-tab { padding: 0 10px; font-size: 16px; }
+  html:root:root .tb-tabs { gap: 2px; }
+}
+
+/* inside a table the buttons sit on a thinner ledge so a phone screen still fits the board and controls */
+html:root:root .wz .btn { border-bottom-width: 4px; }
+html:root:root .wz .btn:active { border-bottom-width: 3px; }
+
+/* phone home: cards lie flat in a row so 24 games stay a short scroll */
+@media (max-width: 759px) {
+  html:root:root .game-grid { gap: 26px; padding: 10px 8px 16px; }
+  html:root:root .game-card { flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; }
+  html:root:root .game-card .game-art { font-size: 48px; margin: 0; align-self: center; }
+  html:root:root .game-card h3 { font-size: 22px; }
+  html:root:root .game-card::before { box-shadow: 0 0 0 5px var(--cp-white), 0 8px 0 5px rgba(35, 49, 77, .22); }
+}
+
+/* table chrome stays slim so boards still fit short phones */
+html:root:root .wz-top .wz-round, html:root:root .wz-round b { font-size: 19px; line-height: 1.1; }
+html:root:root .wz-status { border-width: 2px; }
+html:root:root .plate { border-width: 2px; }
+html:root:root .pt-corner .cap, html:root:root .pt-corner small { color: var(--cp-ink); }

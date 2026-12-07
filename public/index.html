@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0d3b2c">
+  <meta name="theme-color" content="#8ED1FF">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Tableverse — Your friends. Your games. One table.</title>
   <meta name="description" content="Play card and board games online with your friends at a shared table: Mystic Tricks, 29, Poker, Ludo and more.">
@@ -25,7 +25,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <script>
     // Appearance: dark is the default; 'light', or 'system' (follow the device), is chosen in the profile's Account tab.
-    (function () { try { var m = localStorage.getItem('tv_theme'); var light = m === 'light' || (m === 'system' && matchMedia('(prefers-color-scheme: light)').matches); if (light) document.documentElement.setAttribute('data-theme', 'light'); } catch (e) { /* no storage: dark */ } })();
+    (function () { try { var m = localStorage.getItem('tv_theme'); var light = m === 'system' ? matchMedia('(prefers-color-scheme: light)').matches : m !== 'dark'; if (light) document.documentElement.setAttribute('data-theme', 'light'); } catch (e) { /* no storage: the light look */ } })();
   </script>
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/table.css">
@@ -33,6 +33,7 @@
   <link rel="stylesheet" href="/game-ux.css">
   <link rel="stylesheet" href="/refresh.css">
   <link rel="stylesheet" href="/lamplight.css">
+  <link rel="stylesheet" href="/couchplay.css">
 </head>
 <body>
   <div id="app"></div>
