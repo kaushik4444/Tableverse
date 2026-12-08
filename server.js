@@ -1277,16 +1277,19 @@ function start(opts = {}) {
     return { winners, at: Date.now(), playMs };
   }
 
-  function afterChange(room) {
-    const g = room.game;
-    if (g) {
-      if (g.isOver() && room.status !== 'finished') {
-        room.status = 'finished';
-        analytics.track('game_finished', room.gameId);
-        room.votes = new Set(); // who wants to play again (the host just starts it)
-        room.outcome = outcomeOf(room, g);
-        for (const m of humans(room)) schedulePresence(m.id);
-        // Persist the completed match once (the status guard above plus the per-game key make a second attempt a no-op)
+  /**
+   * The game is over (or ended early by a solo player, endedEarly): the table shows the finished game, the play time stops, the
+   * result is saved once, and the XP each seat earned is attached to the outcome. Shared by a natural finish and a solo end.
+   */
+  function finishGame(room, g, { endedEarly = false } = {}) {
+    room.status = 'finished';
+    analytics.track('game_finished', room.gameId);
+    room.votes = new Set(); // who wants to play again (the host just starts it)
+    room.outcome = outcomeOf(room, g);
+    if (endedEarly) room.outcome.endedEarly = true;
+    for (const m of humans(room)) schedulePresence(m.id);
+    // Persist the completed match once (the status guard in afterChange plus the per-game key make a second attempt a no-op)
+    {
         try {
           stopAllPlay(room, Date.now()); // play time ends with the game
           const record = buildMatchRecord(room, g);
@@ -1304,7 +1307,13 @@ function start(opts = {}) {
         } catch (e) {
           console.error('[server] Error preparing match record:', e.message);
         }
-      }
+    }
+  }
+
+  function afterChange(room) {
+    const g = room.game;
+    if (g) {
+      if (g.isOver() && room.status !== 'finished') finishGame(room, g);
       // a trick just finished: give everyone a moment to see it being collected before the next card
       const lt = g.stamp ? g.stamp() : null;
       if (lt && lt !== room.lastStamp && trickPauseMs > 0) room.pauseUntil = Date.now() + trickPauseMs;
@@ -2248,6 +2257,18 @@ function start(opts = {}) {
     },
 
     leave(p) {
+      // A solo game (one seat) that is still playing ends here instead of being left: the score counts as the game ended, and the
+      // player stays on the finished table to see it. Leaving that finished table is an ordinary leave.
+      const room = rooms.get(p.room);
+      if (room && room.status === 'playing' && room.seats === 1 && room.game && !room.game.isOver()) {
+        const hs = humans(room);
+        if (hs.length === 1 && hs[0].id === p.id) {
+          try { finishGame(room, room.game, { endedEarly: true }); } catch (e) { console.error('[server] Error ending a solo game early:', e.message); }
+          broadcast(room);
+          schedule(room);
+          return;
+        }
+      }
       leaveByChoice(p);
       send(p.ws, { t: 'left' });
       send(p.ws, tablesMsg(p)); // the home screen can offer "Rejoin" straight away

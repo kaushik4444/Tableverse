@@ -196,7 +196,8 @@
       publicButton: () => `<button type="button" class="btn ghost small tb-chat chat-btn" data-act="chat" data-tab="public" aria-label="Public chat${S.punread ? `, ${S.punread} unread` : ''}" title="Public chat"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18"/></svg><span class="cb" ${S.punread ? '' : 'hidden'}>${S.punread}</span></button>`,
     },
     // Shared toolbar seed: sound, chat, reactions, game-specific controls, then leave.
-    toolbarSeed: (midHTML, leaveKey, cls) => `<div class="${cls || 'row'}" data-table-tools${cls ? '' : ' style="gap:6px"'}>${window.CardTable.sound.button()}${window.CardTable.chat.button()}<button class="btn ghost small" data-act="emotes" aria-label="Send a reaction">😀</button>${midHTML}<button class="btn ghost small" data-act="leave" aria-label="Leave table">✕</button></div>`,
+    // A solo game is ended, not left: its button says so (the score counts as the game ended)
+    toolbarSeed: (midHTML, leaveKey, cls) => { const solo = S.room && S.room.seats === 1 && S.room.status === 'playing'; return `<div class="${cls || 'row'}" data-table-tools${cls ? '' : ' style="gap:6px"'}>${window.CardTable.sound.button()}${window.CardTable.chat.button()}<button class="btn ghost small" data-act="emotes" aria-label="Send a reaction">😀</button>${midHTML}${solo ? '<button class="btn ghost small" data-act="leave" aria-label="End game">End game</button>' : '<button class="btn ghost small" data-act="leave" aria-label="Leave table">✕</button>'}</div>`; },
   });
 
   const gameMeta = (id) => S.games.find((g) => g.id === id);
@@ -4191,7 +4192,8 @@
     if (stage === 'winner' && !$app.querySelector('.overlay, .ludo-end')) {
       const w = (r.outcome && r.outcome.winners) || [];
       const names = w.map((x) => (x.id === S.id ? 'You' : x.name));
-      const text = !names.length ? 'Game over' : names.length === 1 ? (w[0].id === S.id ? 'You won! 🎉' : `${esc(names[0])} won!`) : `${esc(names.join(' & '))} won!`;
+      // a solo game ended early by the player: the score counts as the game ended, nobody has won
+      const text = r.outcome.endedEarly ? 'Game ended' : !names.length ? 'Game over' : names.length === 1 ? (w[0].id === S.id ? 'You won! 🎉' : `${esc(names[0])} won!`) : `${esc(names.join(' & '))} won!`;
       // a burst of confetti for a winner, once per game (a later redraw of the same pop-up does not replay it)
       const won = w.some((x) => x.id === S.id);
       const burst = won && !f.celebrated ? confettiHTML() : '';
