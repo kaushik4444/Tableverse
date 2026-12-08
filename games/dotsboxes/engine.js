@@ -9,10 +9,10 @@ const { slips, pickOne } = require('../botSkill');
  *
  * Lines are numbered 0..L-1. Horizontal line (r, c) joins dots (r,c)-(r,c+1) and touches boxes (r-1,c) and (r,c).
  * Vertical line (r, c) joins dots (r,c)-(r+1,c) and touches boxes (r,c-1) and (r,c). Boxes are numbered r*n + c.
- * Option `size`: '3', '4' (default), '5' or '6' boxes per side.
+ * Option `size`: '3', '4' (default), '5', '6' or '8' boxes per side.
  */
 
-const SIZES = ['3', '4', '5', '6'];
+const SIZES = ['3', '4', '5', '6', '8'];
 
 /** The line table for an n x n board: the lines, and the boxes each line touches. */
 function boardFor(n) {
