@@ -27,7 +27,7 @@ const PACE_MS = { slow: 600, normal: 350, quick: 180 };
 const MAX_PLAYERS = 4;
 const FALL_MS = 1000;   // a falling block drops one row this often (level 1)
 // Speed levels: the block falls faster as a player clears more rows. The last level is the hardest to keep up with.
-const LEVELS = [{ from: 0, ms: FALL_MS }, { from: 10, ms: 750 }, { from: 20, ms: 550 }, { from: 30, ms: 400 }];
+const LEVELS = [{ from: 0, ms: FALL_MS }, { from: 30, ms: 750 }, { from: 60, ms: 550 }, { from: 100, ms: 400 }, { from: 150, ms: 250 }];
 const fallMs = (g, i) => { let ms = FALL_MS; for (const l of LEVELS) if (g.lines[i] >= l.from) ms = l.ms; return ms; };
 const LOCK_MS = 1500;   // once a block touches the stack, it has this long to be moved, turned or dropped before it locks
 
