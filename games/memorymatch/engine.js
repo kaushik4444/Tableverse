@@ -14,9 +14,11 @@
 
 const { FORGET } = require('../botSkill');
 
-const SIZES = { '4x4': [4, 4], '4x6': [4, 6], '6x6': [6, 6] };
+const SIZES = { '4x4': [4, 4], '4x6': [4, 6], '6x6': [6, 6], '8x8': [8, 8] };
 // Generic fruit, plants and creatures (not a brand, not a character): one symbol per pair.
-const SYMBOLS = ['🍎', '🍐', '🍊', '🍋', '🍉', '🍇', '🍓', '🍒', '🍑', '🥝', '🌽', '🥕', '🍄', '🌵', '🌻', '🍀', '🌙', '⭐', '🐸', '🦋', '🐢', '🐙', '🦊', '🐝'];
+const BASE_SYMBOLS = ['🍎', '🍐', '🍊', '🍋', '🍉', '🍇', '🍓', '🍒', '🍑', '🥝', '🌽', '🥕', '🍄', '🌵', '🌻', '🍀', '🌙', '⭐', '🐸', '🦋', '🐢', '🐙', '🦊', '🐝'];
+// the 8x8 board needs 32 pairs: eight more generic symbols, used only there so smaller deals stay the same
+const SYMBOLS = [...BASE_SYMBOLS, '🌸', '🍍', '🥥', '🍆', '🥦', '🍅', '🐞', '🐠'];
 
 const emit = (g, e) => { g.event = { seq: ++g.seq, ...e }; };
 const say = (g, by, text, kind = 'info') => { g.log.push({ by: g.players[by].name, card: text, kind }); if (g.log.length > 60) g.log.shift(); };
@@ -32,7 +34,8 @@ function createGame(players, options = {}, rng = Math.random) {
   const size = Object.prototype.hasOwnProperty.call(SIZES, options.size) ? options.size : '4x4';
   const [rows, cols] = SIZES[size];
   const total = rows * cols;
-  const symbols = shuffle(SYMBOLS, rng).slice(0, total / 2);
+  const pool = total / 2 <= BASE_SYMBOLS.length ? BASE_SYMBOLS : SYMBOLS;
+  const symbols = shuffle(pool, rng).slice(0, total / 2);
   const cards = shuffle([...symbols, ...symbols], rng);
   return {
     game: 'memorymatch', rng, rows, cols, total, options: { size },

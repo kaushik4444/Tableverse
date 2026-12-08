@@ -14,7 +14,7 @@ const LINES = [
   [0, 6, 12, 18, 24], [4, 8, 12, 16, 20], // diagonals
 ];
 const LETTERS = ['B', 'I', 'N', 'G', 'O'];
-const SPEEDS = { slow: 5000, normal: 3500, quick: 2200 }; // ms between calls
+const SPEEDS = { slow: 9000, normal: 7000, quick: 5000 }; // ms between calls (slow enough to read each ball)
 const letterOf = (n) => LETTERS[Math.floor((n - 1) / 15)];
 
 function shuffled(rng, from, to) {
