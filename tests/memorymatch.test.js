@@ -78,7 +78,7 @@ test('the most pairs wins; a tie for the most is a draw', () => {
 });
 
 test('bot games finish at every size and seat count, and the pairs add up to the board', () => {
-  for (const size of ['4x4', '4x6', '6x6']) {
+  for (const size of ['4x4', '4x6', '6x6', '8x8']) {
     for (const players of [2, 3, 4]) {
       const g = E.createGame(P(players), { size }, rng(size.length * 31 + players));
       const r = rng(players * 97);
@@ -114,7 +114,7 @@ test('a seat sees only the matched cards and the cards in play; the rest stay hi
 
 test('the plugin: 1 to 4 seats, a size option, and the rules have a title for each', () => {
   assert.deepEqual(game.seats, { min: 1, max: 4, default: 1 }); // a single player is the default
-  assert.deepEqual(game.options[0].choices.map((c) => c.value), ['4x4', '4x6', '6x6']);
+  assert.deepEqual(game.options[0].choices.map((c) => c.value), ['4x4', '4x6', '6x6', '8x8']);
   const inst = game.create(P(3), { size: '4x4' }, rng(17));
   assert.equal(inst.awaiting()[0], 'p0');
   assert.equal(inst.act('p0', { type: 'flip', index: 0 }).ok, true);
