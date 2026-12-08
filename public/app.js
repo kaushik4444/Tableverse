@@ -171,6 +171,8 @@
     if (S.room && S.room.status === 'finished') scheduleLevelRefresh();
     send({ t: 'leave' });
   }
+  /** A seated player at a one-seat table that is still playing: its toolbar button ends the game rather than leaving it. */
+  const soloGame = () => Boolean(S.room && S.room.seats === 1 && S.room.status === 'playing' && !isSpectator());
   function requestLeave() {
     if (!otherHumansPlaying()) { leaveNow(); return; }
     const state = leaveState();
@@ -187,6 +189,7 @@
 
   window.CardTable = Object.assign(window.CardTable || {}, {
     esc,
+    soloGame,
     toast,
     register: (id, p) => { plugins[id] = p; },
     announceStatus,
@@ -197,7 +200,7 @@
     },
     // Shared toolbar seed: sound, chat, reactions, game-specific controls, then leave.
     // A solo game is ended, not left: its button says so (the score counts as the game ended)
-    toolbarSeed: (midHTML, leaveKey, cls) => { const solo = S.room && S.room.seats === 1 && S.room.status === 'playing'; return `<div class="${cls || 'row'}" data-table-tools${cls ? '' : ' style="gap:6px"'}>${window.CardTable.sound.button()}${window.CardTable.chat.button()}<button class="btn ghost small" data-act="emotes" aria-label="Send a reaction">😀</button>${midHTML}${solo ? '<button class="btn ghost small" data-act="leave" aria-label="End game">End game</button>' : '<button class="btn ghost small" data-act="leave" aria-label="Leave table">✕</button>'}</div>`; },
+    toolbarSeed: (midHTML, leaveKey, cls) => { const solo = window.CardTable.soloGame(); return `<div class="${cls || 'row'}" data-table-tools${cls ? '' : ' style="gap:6px"'}>${window.CardTable.sound.button()}${window.CardTable.chat.button()}<button class="btn ghost small" data-act="emotes" aria-label="Send a reaction">😀</button>${midHTML}${solo ? '<button class="btn ghost small" data-act="leave" aria-label="End game">End game</button>' : '<button class="btn ghost small" data-act="leave" aria-label="Leave table">✕</button>'}</div>`; },
   });
 
   const gameMeta = (id) => S.games.find((g) => g.id === id);
@@ -4090,7 +4093,7 @@
       ready: () => send({ t: 'ready' }), // this seat is ready for the next round (or the first)
       // a game that redraws its own table (Sudoku does, between app renders) calls this, so the Ready bar and the board lock come back with it
       refreshReady: () => placeReady(),
-      leave: () => requestLeave(),
+      leave: () => (soloGame() ? send({ t: 'leave', endGame: true }) : requestLeave()), // a solo game's button ends it
       rematch: () => send({ t: 'rematch' }),
       showRules: () => showRules(S.room.gameId),
       connection: `${viewConnection}.${tableVisit}`,
@@ -4493,7 +4496,7 @@
     joinSharedTable: (el) => askJoinMode(el.dataset.code, tableByCode(el.dataset.code) || { status: el.dataset.status }),
     joinPublic: (el) => askJoinMode(el.dataset.code, tableByCode(el.dataset.code)),
     toggleSessions: () => { S.sessionListOpen = !S.sessionListOpen; store.set('ct_sessions_open', S.sessionListOpen ? '1' : '0'); render(); },
-    leave: () => requestLeave(),
+    leave: () => (soloGame() ? send({ t: 'leave', endGame: true }) : requestLeave()), // the toolbar's End game on a solo table
     chat: (el) => (S.chatOpen ? closeChat() : openChat(el && el.dataset.tab)),
     sit: () => send({ t: 'sit' }),
     rules: (el) => showRules(el.dataset.game),

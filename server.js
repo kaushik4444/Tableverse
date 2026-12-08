@@ -963,7 +963,7 @@ function start(opts = {}) {
       seatLabels: def.seatLabel ? Array.from({ length: room.seats }, (_, i) => def.seatLabel(i, room.seats)) : null,
       members: room.members.map((m) => ({ id: m.id, name: m.name, bot: m.bot, avatar: m.avatar, connected: isConnected(m), ping: pingOf(m), username: usernameOf(m), standIn: isStandIn(room, m) })),
       spectators: room.spectators.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, connected: isConnected(s), ping: pingOf(s), username: usernameOf(s) })),
-      outcome: room.status === 'finished' && room.outcome ? { id: room.outcome.at, winners: room.outcome.winners, sinceMs: Date.now() - room.outcome.at, playMs: room.outcome.playMs || 0, xp: room.outcome.xp || null } : null,
+      outcome: room.status === 'finished' && room.outcome ? { id: room.outcome.at, winners: room.outcome.winners, sinceMs: Date.now() - room.outcome.at, playMs: room.outcome.playMs || 0, xp: room.outcome.xp || null, endedEarly: room.outcome.endedEarly === true } : null,
       votes: room.status === 'finished' && room.votes ? [...room.votes] : [], // people who want to play again
       deadline: room.status === 'playing' ? room.deadline : null, // epoch ms when the awaited human(s) get auto-played
       turnMs: room.status === 'playing' && room.deadline ? limitMs(room) || null : null, // the length of that turn, so clients can draw the clock as a bar
@@ -1285,6 +1285,8 @@ function start(opts = {}) {
     room.status = 'finished';
     analytics.track('game_finished', room.gameId);
     room.votes = new Set(); // who wants to play again (the host just starts it)
+    // a solo game ended early: the game itself is over too, so its table shows the finished state and no controls
+    if (endedEarly && typeof g.endEarly === 'function') g.endEarly();
     room.outcome = outcomeOf(room, g);
     if (endedEarly) room.outcome.endedEarly = true;
     for (const m of humans(room)) schedulePresence(m.id);
@@ -2256,11 +2258,12 @@ function start(opts = {}) {
       broadcast(room);
     },
 
-    leave(p) {
-      // A solo game (one seat) that is still playing ends here instead of being left: the score counts as the game ended, and the
-      // player stays on the finished table to see it. Leaving that finished table is an ordinary leave.
+    leave(p, msg = {}) {
+      // The table's "End game" button (msg.endGame) on a solo game that is still playing ends it instead of leaving: the score
+      // counts as the game ended, and the player stays on the finished table to see it. Other leaves (profile, leaving a
+      // finished table) are ordinary leaves.
       const room = rooms.get(p.room);
-      if (room && room.status === 'playing' && room.seats === 1 && room.game && !room.game.isOver()) {
+      if (msg && msg.endGame === true && room && room.status === 'playing' && room.seats === 1 && room.game && !room.game.isOver()) {
         const hs = humans(room);
         if (hs.length === 1 && hs[0].id === p.id) {
           try { finishGame(room, room.game, { endedEarly: true }); } catch (e) { console.error('[server] Error ending a solo game early:', e.message); }

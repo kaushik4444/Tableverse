@@ -54,6 +54,7 @@ module.exports = {
       pauseClock: (now) => engine.pauseClock(g, now),
       resumeClock: (now) => engine.resumeClock(g, now),
       isOver: () => g.phase === 'gameOver',
+      endEarly: () => { g.phase = 'gameOver'; }, // a solo player ended the game: it is over, like a finished one
       results: () => engine.results(g),
     };
   },

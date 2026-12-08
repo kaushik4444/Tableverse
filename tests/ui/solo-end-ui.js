@@ -1,0 +1,65 @@
+'use strict';
+// A one-seat game that is still playing: the seated player's toolbar button says "End game" and sends the end-game flag.
+// A spectator at the same table keeps the ordinary leave button, since ending the game is not theirs to do.
+const assert = require('node:assert/strict');
+const { serve, scriptedPage, loadPlaywright, welcome, sessionOk, tableMessages } = require('./harness');
+const games = require('../../games');
+const { chromium } = loadPlaywright();
+let passed = 0; let failed = 0;
+async function test(name, fn) { try { await fn(); passed++; console.log('  ok  ' + name); } catch (e) { failed++; console.error('FAIL  ' + name + '\n' + e.stack); } }
+const rng = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+
+function soloTable(spectating) {
+  const def = games.get('memorymatch');
+  const players = [{ id: 'me', name: 'Ann', avatar: '🧙' }];
+  const g = def.create(players, { size: '4x4', timeLimit: 'off' }, rng(3));
+  const room = { code: 'SOLO02', gameId: 'memorymatch', hostId: 'me', status: 'playing', options: { size: '4x4' }, visibility: 'private', seats: 1, min: 1, max: 4, seatLabels: null, deadline: null, now: Date.now(), spectators: spectating ? [{ id: 'me', name: 'Ann' }] : [],
+    members: [{ id: 'host', name: 'Host', bot: false, avatar: '🦊', connected: true }] };
+  if (!spectating) room.members = [{ id: 'me', name: 'Ann', bot: false, avatar: '🧙', connected: true }];
+  return { room, view: JSON.parse(JSON.stringify(g.view(spectating ? 'host' : 'me'))) };
+}
+
+(async () => {
+  const srv = await serve({ 'GET /api/auth/session': () => sessionOk() });
+  const browser = await chromium.launch();
+  try {
+    await test('the seated solo player sees "End game", and its click sends the end-game flag', async () => {
+      const { room, view } = soloTable(false);
+      const { page, ctx } = await scriptedPage(browser, { viewport: { width: 390, height: 844 }, messages: [welcome({ id: 'me', name: 'Ann', games: games.list() }), { t: 'state', room, view }] });
+      await page.goto(srv.url + '/');
+      await page.waitForSelector('.mm', { timeout: 12000 });
+      const btn = page.locator('[data-act="leave"]').first();
+      assert.equal((await btn.textContent()).trim(), 'End game');
+      await btn.click();
+      await page.waitForFunction(() => window.__sent.some((m) => m.t === 'leave'), null, { timeout: 5000 });
+      const sent = await page.evaluate(() => window.__sent.filter((m) => m.t === 'leave'));
+      assert.deepEqual(sent, [{ t: 'leave', endGame: true }]);
+      await ctx.close();
+    });
+
+    await test('a spectator at the same one-seat table keeps the ordinary leave button', async () => {
+      const { room, view } = soloTable(true);
+      const { page, ctx } = await scriptedPage(browser, { viewport: { width: 390, height: 844 }, messages: [welcome({ id: 'me', name: 'Ann', games: games.list() }), { t: 'state', room, view }] });
+      await page.goto(srv.url + '/');
+      await page.waitForSelector('[data-table-tools]', { timeout: 12000 });
+      const labels = await page.$$eval('[data-act="leave"]', (els) => els.map((e) => e.textContent.trim()));
+      assert.ok(labels.length >= 1, 'a leave button is shown');
+      assert.ok(!labels.includes('End game'), 'a spectator is not offered End game: ' + JSON.stringify(labels));
+      await ctx.close();
+    });
+    await test('a game ended early shows "Game ended", not "Game over"', async () => {
+      const msgs = tableMessages('memorymatch', [{ name: 'Aarav' }, { name: 'Bo' }]);
+      const room = msgs[1].room;
+      room.status = 'finished';
+      room.outcome = { id: 'o2', winners: [], sinceMs: 0, playMs: 0, xp: [], endedEarly: true };
+      const { page, ctx } = await scriptedPage(browser, { messages: msgs });
+      await page.goto(srv.url + '/');
+      await page.waitForFunction(() => /Game ended/.test(document.body.innerText), null, { timeout: 15000 });
+      assert.ok(!/Game over/.test(await page.evaluate(() => document.body.innerText)), 'an early end is not reported as a normal finish');
+      await ctx.close();
+    });
+
+  } finally { await browser.close(); srv.server.close(); }
+  console.log(`\nsolo end UI: ${passed} passed, ${failed} failed`);
+  if (failed) process.exit(1);
+})().catch((e) => { console.error(e); process.exit(1); });

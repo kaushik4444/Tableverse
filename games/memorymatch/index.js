@@ -39,6 +39,7 @@ module.exports = {
       botDelayMs: () => 900 + rng() * 500,
       autoAction: () => null,
       isOver: () => g.phase === 'gameOver',
+      endEarly: () => { g.phase = 'gameOver'; }, // a solo player ended the game: it is over, like a finished one
       results: () => engine.results(g),
     };
   },
