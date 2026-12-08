@@ -4153,7 +4153,7 @@
         life = num(q.lifetimeRating);
         best = q.bestRating !== null && q.bestRating !== undefined ? num(q.bestRating) : '–';
       }
-      return `<div class="xp-tr${me ? ' me' : ''}" role="row"><span class="xp-name" role="cell">${name} ${guest}${left}</span><span class="xp-c" role="cell">${thisMatch}</span><span class="xp-c" role="cell">${month}</span><span class="xp-c" role="cell">${life}</span><span class="xp-c" role="cell">${best}</span></div>`;
+      return `<div class="xp-tr${me ? ' me' : ''}" role="row"><span class="xp-name" role="cell">${name} ${guest}${left}</span><span class="xp-c" role="cell" data-label="This match">${thisMatch}</span><span class="xp-c" role="cell" data-label="This month">${month}</span><span class="xp-c" role="cell" data-label="All time">${life}</span><span class="xp-c" role="cell" data-label="Best">${best}</span></div>`;
     }).join('');
     const status = { loading: 'Loading ratings…', pending: 'Updating ratings…', unavailable: 'Ratings are not available right now.' }[state] || '';
     // role=status stays outside any busy region, so the loading and updating text is announced

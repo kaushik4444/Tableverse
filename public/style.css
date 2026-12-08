@@ -730,6 +730,16 @@ button.friend-name:focus-visible, button.fs-chip:focus-visible { outline: 2px so
 .end-xp .xp-name { min-width: 0; overflow-wrap: anywhere; }
 .end-xp .xp-tr.me { font-weight: 700; }
 .end-xp .xp-table-rating .xp-tr { grid-template-columns: minmax(0, 1fr) 56px 88px 64px 56px; }
+/* Narrow places (a side panel): the rating table stacks each value under its label, so four columns never need 320px. */
+.end-xp { container-type: inline-size; width: 100%; }
+@container (max-width: 340px) {
+  .end-xp .xp-table-rating { position: relative; }
+  .end-xp .xp-table-rating .xp-th { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .end-xp .xp-table-rating .xp-tr:not(.xp-th) { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 6px; }
+  .end-xp .xp-table-rating .xp-tr:not(.xp-th) .xp-name { grid-column: 1 / -1; }
+  .end-xp .xp-table-rating .xp-c { text-align: left; }
+  .end-xp .xp-table-rating .xp-c::before { content: attr(data-label); display: block; font-size: 11px; line-height: 1.2; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+}
 .end-xp .xp-tag { font-size: 11px; font-weight: 400; color: var(--muted); margin-left: 4px; }
 @media (max-width: 420px) {
   .xp-summary { grid-template-columns: minmax(0, 1fr); }
