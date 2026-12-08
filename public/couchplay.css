@@ -236,3 +236,4 @@ html:root:root .wz { line-height: 1.15; }
   html:root:root .game-card { transition: transform 200ms var(--cp-lift); }
   html:root:root .game-card:hover { transform: translateY(-4px); }
 }
+html:root:root .wz-round b.t29-stakes { font: 800 13px/1.2 var(--cp-body); }
