@@ -3303,12 +3303,21 @@
       }).join('');
       return `<div class="setting-row"><div><b>Table look</b><small>Colours of the table background. Looks unlock as your overall level goes up. Saved on this device.${light ? ' <b>Light mode:</b> looks are for dark mode. Choose Dark under Appearance to pick one.' : ''}</small></div><span class="row" style="gap:6px;flex-wrap:wrap" role="group" aria-label="Table look">${buttons}</span></div>`;
     };
-    const body = () => `${appearance()}${tableLook()}
+    const groundRow = () => {
+      const G = window.TvGround; if (!G) return '';
+      const cur = G.saved();
+      const isPreset = G.PRESETS.some((c) => c.hex === cur);
+      const swatches = G.PRESETS.map((c) => `<button type="button" class="ground-swatch" style="--sw:${c.hex}" aria-label="${c.name}" aria-pressed="${cur === c.hex}" data-modal-act="setGround" data-ground="${c.hex}"></button>`).join('');
+      return `<div class="setting-row ground-row"><div><b>Page colour</b><small>The colour behind the panels in the light appearance. Saved on this device.</small></div><span class="row ground-swatches" role="group" aria-label="Page colour">${swatches}<label class="ground-custom${isPreset ? '' : ' on'}"><span>Custom</span><input type="color" value="${cur.toLowerCase()}" data-ground-input aria-label="Choose any colour"></label></span></div>`;
+    };
+    const body = () => `${appearance()}${groundRow()}${tableLook()}
       <div class="setting-row"><div><b>Sound effects</b><small>Card sounds, turn alerts, taps and fanfares. Saved on this device.</small></div><button type="button" class="btn ${CardTable.sound.isMuted() ? 'ghost' : ''} small" data-modal-act="toggleSound" aria-pressed="${!CardTable.sound.isMuted()}">${CardTable.sound.isMuted() ? 'Off' : 'On'}</button></div>
       <div class="setting-row"><div><b>Volume</b><small>How loud the sound effects are. Saved on this device.</small></div><input type="range" min="0" max="100" step="5" value="${CardTable.sound.volume()}" data-volume aria-label="Sound effects volume" style="width:150px"></div>
       <div class="setting-row"><div><b>Recent tables</b><small>${S.recentTables.length ? `${S.recentTables.length} still open, that you sat at or watched.` : 'Tables you sit at or watch show here while they stay open. A table closes when everyone leaves.'} Clearing removes them from this list; a table you sit at again is added back.</small></div><button type="button" class="btn ghost small" data-modal-act="clearRecent" ${S.recentTables.length ? '' : 'disabled'}>Clear</button></div>`;
     openModal('Settings', body(), (o) => {
       o.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-volume]')) CardTable.sound.setVolume(e.target.value); });
+      // the custom colour applies while the picker is open; the row is not redrawn so the picker stays open
+      o.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-ground-input]') && window.TvGround) { window.TvGround.save(e.target.value); const row = e.target.closest('.ground-row'); if (row) { row.querySelectorAll('.ground-swatch').forEach((b) => b.setAttribute('aria-pressed', 'false')); const lab = row.querySelector('.ground-custom'); if (lab) lab.classList.add('on'); } } });
       // a redraw replaces the buttons; keep focus on the replacement of the button the player used (keyboard users keep their place)
       const redraw = (used) => {
         const key = (b) => `${b.dataset.modalAct}:${b.dataset.theme || b.dataset.skin || ''}`;
@@ -3325,6 +3334,7 @@
         else { const close = o.querySelector('[data-modal-close]'); if (close) close.focus(); } // e.g. Clear disables itself once the list is empty
       };
       modalActions.setTheme = (el) => { chooseTheme(el.dataset.theme); redraw(el); };
+      modalActions.setGround = (el) => { if (window.TvGround) window.TvGround.save(el.dataset.ground); redraw(el); };
       settingsRedraw = redraw;
       modalActions.setSkin = (el) => {
         // a look is saved only in dark mode; a stale button (the theme changed while Settings was open) is refused here too

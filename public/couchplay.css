@@ -6,7 +6,7 @@
 @font-face { font-family: 'Nunito'; src: url('/fonts/nunito.woff') format('woff'); font-weight: 200 1000; font-style: normal; font-display: swap; }
 
 :root, :root[data-theme="light"] {
-  --cp-sky: #7FE0D8; --cp-sky-2: #A6EDE7; --cp-ink: #23314D; --cp-ink-2: #2F3E60;
+  --cp-sky: #F6EFDF; --cp-sky-2: #FBF7EC; --cp-ink: #23314D; --cp-ink-2: #243350;
   --cp-orange: #FF7A3D; --cp-orange-2: #FF9560; --cp-yellow: #FFD84D; --cp-pink: #FF8FB8; --cp-mint: #6EE7B7; --cp-lilac: #C9B6FF; --cp-white: #fff;
   --cp-display: 'Bagel Fat One', 'Nunito', system-ui, sans-serif;
   --cp-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -251,3 +251,13 @@ html:root:root .bidbox, html:root:root .pk-raise { border-width: 1px; box-shadow
 /* keep poker seats as compact as before: thinner borders on the small badges and the action tag */
 html:root:root .bdg { border-width: 1px; line-height: 1.1; }
 html:root:root .pk-act { border-width: 1px; line-height: 1.1; padding-block: 0; font-size: 11px; }
+
+/* Settings: page colour swatches */
+html:root:root .ground-swatches { gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+html:root:root .ground-swatch { width: 44px; height: 44px; border-radius: 50%; background: var(--sw); border: 3px solid var(--cp-ink); padding: 0; cursor: pointer; box-shadow: 0 3px 0 var(--cp-ink); }
+html:root:root .ground-swatch[aria-pressed="true"] { outline: 3px solid var(--cp-orange); outline-offset: 2px; }
+html:root:root .ground-custom { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 3px solid var(--cp-ink); border-radius: 22px; background: #fff; color: var(--cp-ink); font: 800 14px/1 var(--cp-body); cursor: pointer; }
+html:root:root .ground-custom.on { outline: 3px solid var(--cp-orange); outline-offset: 2px; }
+html:root:root .ground-custom input { width: 28px; height: 28px; padding: 0; border: 2px solid var(--cp-ink); border-radius: 50%; background: none; cursor: pointer; }
+html:root:root .ground-swatch:focus-visible, html:root:root .ground-custom:focus-within { outline: 3px solid var(--cp-ink); outline-offset: 3px; }
+html:root:root .wz small { opacity: 1; }

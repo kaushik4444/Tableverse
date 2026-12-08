@@ -58,6 +58,8 @@ async function scriptedPage(browser, { viewport = { width: 390, height: 844 }, m
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, hasTouch });
   // the how-to-play cards open by themselves the first time a game is played; tests switch that off unless they are about it
   if (!firstTime) await ctx.addInitScript(() => { try { localStorage.setItem('tv_howto_all', '1'); } catch (e) { /* ignore */ } });
+  // UI_GROUND=#RRGGBB runs any suite on that page colour (the colour picker's contrast check)
+  if (process.env.UI_GROUND) await ctx.addInitScript((g) => { try { localStorage.setItem('tv_ground', g); } catch (e) { /* ignore */ } }, process.env.UI_GROUND);
   openContexts.add(ctx);
   ctx.on('close', () => openContexts.delete(ctx));
   const page = await ctx.newPage();
