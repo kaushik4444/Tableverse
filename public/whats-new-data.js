@@ -10,6 +10,17 @@
 (function () {
   window.TV_RELEASES = [
   {
+    date: '2026-12-08',
+    items: [
+      {
+        level: 'minor',
+        ico: '🏆',
+        title: 'Best rating on the game-over card',
+        text: 'The game-over card has a Best column: the highest all-time rating you have reached in that game, so you can see how close you are to your peak.'
+      }
+    ]
+  },
+  {
     date: '2026-12-04',
     items: [
       {
