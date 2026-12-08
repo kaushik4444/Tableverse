@@ -253,7 +253,8 @@ html:root:root .bdg { border-width: 1px; line-height: 1.1; }
 html:root:root .pk-act { border-width: 1px; line-height: 1.1; padding-block: 0; font-size: 11px; }
 
 /* Settings: page colour swatches */
-html:root:root .ground-swatches { gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+html:root:root .ground-row { flex-direction: column; align-items: flex-start; }
+html:root:root .ground-swatches { gap: 10px; flex-wrap: wrap; justify-content: flex-start; padding: 4px; }
 html:root:root .ground-swatch { width: 44px; height: 44px; border-radius: 50%; background: var(--sw); border: 3px solid var(--cp-ink); padding: 0; cursor: pointer; box-shadow: 0 3px 0 var(--cp-ink); }
 html:root:root .ground-swatch[aria-pressed="true"] { outline: 3px solid var(--cp-orange); outline-offset: 2px; }
 html:root:root .ground-custom { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 3px solid var(--cp-ink); border-radius: 22px; background: #fff; color: var(--cp-ink); font: 800 14px/1 var(--cp-body); cursor: pointer; }
