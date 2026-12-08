@@ -237,3 +237,17 @@ html:root:root .wz { line-height: 1.15; }
   html:root:root .game-card:hover { transform: translateY(-4px); }
 }
 html:root:root .wz-round b.t29-stakes { font: 800 13px/1.2 var(--cp-body); }
+html:root:root .pt-corner { border-width: 2px; padding: 4px 6px; gap: 2px; border-radius: 12px; }
+html:root:root .pt-corner .cap { line-height: 1.1; }
+
+/* Bid and raise panels were dark wood; they become white panels like the rest */
+html:root:root .bidbox, html:root:root .pk-raise { background: var(--cp-white); border: 3px solid var(--cp-ink); border-radius: 16px; color: var(--cp-ink); }
+html:root:root .bidbox .label, html:root:root .bidbox .hint, html:root:root .bidbox small, html:root:root .pk-raise .label, html:root:root .pk-raise small { color: var(--cp-ink); opacity: 1; }
+html:root:root .pt-corner { padding: 2px 6px; border-width: 2px; border-radius: 10px; }
+html:root:root .pt-corner .cap { font-size: 10px; line-height: 1; }
+html:root:root .pt-corner { padding: 1px 6px; gap: 0; }
+html:root:root .bidbox, html:root:root .pk-raise { border-width: 2px; }
+html:root:root .bidbox, html:root:root .pk-raise { border-width: 1px; box-shadow: inset 0 0 0 1px var(--cp-ink); }
+/* keep poker seats as compact as before: thinner borders on the small badges and the action tag */
+html:root:root .bdg { border-width: 1px; line-height: 1.1; }
+html:root:root .pk-act { border-width: 1px; line-height: 1.1; padding-block: 0; font-size: 11px; }
