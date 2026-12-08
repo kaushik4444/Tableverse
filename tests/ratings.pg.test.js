@@ -85,6 +85,8 @@ async function test(name, fn) {
       assert.equal(out[A].rated, true);
       assert.equal(typeof out[A].lifetimeRating, 'number');
       assert.equal(typeof out[A].matchDelta, 'number');
+      assert.equal(typeof out[A].bestRating, 'number', 'the best all-time rating is returned');
+      assert.ok(out[A].bestRating >= out[A].lifetimeRating, 'the best is never below the current rating');
     });
 
     const snapshot = async () => ({

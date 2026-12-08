@@ -57,6 +57,24 @@ const cells = (page) => page.$$eval('.xp-table-rating .xp-tr:not(.xp-th) .xp-c',
       await ctx.close();
     });
 
+    await test('the Best column shows each player\'s best rating, a dash when there is none, and fits at 360px and 390px', async () => {
+      const ratings = { me: { rated: true, matchDelta: 5, monthRating: 1200, monthDelta: 3, lifetimeRating: 1100, bestRating: 1250 }, p1: { rated: true, matchDelta: -5, monthRating: 1100, monthDelta: -3, lifetimeRating: 1000, bestRating: null } };
+      for (const width of [360, 390]) {
+        const { at, messages } = finishedTable();
+        const { page, ctx } = await scriptedPage(browser, { viewport: { width, height: 844 }, messages });
+        await page.goto(srv.url + '/');
+        await page.waitForSelector('.end-xp', { timeout: 12000 });
+        await page.evaluate((m) => window.__push(m), { t: 'gameTotals', code: 'ENDTOT', id: at, ratings, pending: false });
+        await page.waitForFunction(() => !document.querySelector('.xp-status'), null, { timeout: 5000 });
+        const rows = await page.$$eval('.xp-table-rating .xp-tr:not(.xp-th)', (els) => els.map((r) => [...r.querySelectorAll('.xp-c')].map((c) => c.textContent.trim())));
+        const best = rows.map((r) => r[r.length - 1]);
+        assert.deepEqual(best, ['1250', '–'], `Best column at ${width}px: ${JSON.stringify(rows)}`);
+        const fits = await page.$eval('.xp-table-rating', (t) => t.scrollWidth <= t.clientWidth + 1);
+        assert.ok(fits, `the rating table does not overflow at ${width}px`);
+        await ctx.close();
+      }
+    });
+
     await test('a pending answer whose final message never arrives is asked for again, then shows the final numbers', async () => {
       // After a reconnect the final message can be lost: the cached pending answer must not stop the client from asking again
       const { at, messages } = finishedTable();
