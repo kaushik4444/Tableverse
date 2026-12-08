@@ -30,7 +30,7 @@ module.exports = {
   create(players, options, rng) {
     const g = engine.createGame(players, options, rng);
     return {
-      view: (playerId) => engine.viewFor(g, playerId),
+      view: (playerId) => ({ ...engine.viewFor(g, playerId), endedEarly: g.endedEarly === true }),
       // the phase is an internal value, never a name: keep it through the scrub
       // only names and log text: the card symbols (and what the bots have seen) are game content, not names
       scrub: (names, to) => scrubDeep([g.players, g.log], names, to),
@@ -40,7 +40,7 @@ module.exports = {
       botDelayMs: () => 900 + rng() * 500,
       autoAction: () => null,
       isOver: () => g.phase === 'gameOver',
-      endEarly: () => { g.phase = 'gameOver'; }, // a solo player ended the game: it is over, like a finished one
+      endEarly: () => { g.endedEarly = true; g.phase = 'gameOver'; }, // a solo player ended the game: it is over, like a finished one
       results: () => engine.results(g),
     };
   },

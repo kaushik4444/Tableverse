@@ -38,7 +38,7 @@ module.exports = {
   create(players, options, rng) {
     const g = engine.createGame(players, options, rng);
     return {
-      view: (playerId) => engine.viewFor(g, playerId),
+      view: (playerId) => ({ ...engine.viewFor(g, playerId), endedEarly: g.endedEarly === true }),
       // an account was deleted: its name is rewritten everywhere in the state
       scrub: (names, to) => scrubDeep([g, players], names, to),
       act: (playerId, action) => {
@@ -52,7 +52,7 @@ module.exports = {
       autoAction: () => null,
       autoDelayMs: () => 0,
       isOver: () => g.phase === 'gameOver',
-      endEarly: () => { g.phase = 'gameOver'; }, // a solo player ended the game: it is over, like a finished one
+      endEarly: () => { g.endedEarly = true; g.phase = 'gameOver'; }, // a solo player ended the game: it is over, like a finished one
       results: () => engine.results(g),
     };
   },

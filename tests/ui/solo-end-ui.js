@@ -59,6 +59,32 @@ function soloTable(spectating) {
       await ctx.close();
     });
 
+    for (const gameId of ['memorymatch', 'sudoku', 'fallingblocks']) {
+      await test(`${gameId}: an early end shows "Game ended" on its own result sheet, without a crash`, async () => {
+        // The real adapter: play a few moves, end the game as the server does, then render the finished table
+        const def = games.get(gameId);
+        const players = [{ id: 'me', name: 'Ann', avatar: '🧙' }];
+        const opts = Object.fromEntries((def.options || []).filter((o) => o.default !== undefined).map((o) => [o.key, o.default]));
+        const g = def.create(players, { ...opts, timeLimit: 'off' }, rng(9));
+        for (let i = 0; i < 4 && !g.isOver(); i++) { const w = [].concat(g.awaiting() || []); if (!w.length) break; g.act(w[0], g.botAction(w[0])); }
+        g.endEarly();
+        assert.ok(g.isOver(), gameId + ' is over after an early end');
+        const room = { code: 'SOLOEND', gameId, hostId: 'me', status: 'finished', options: opts, visibility: 'private', seats: 1, min: 1, max: def.seats.max, seatLabels: null, deadline: null, now: Date.now(), spectators: [],
+          outcome: { id: 'oe', winners: [], sinceMs: 0, playMs: 0, xp: [], endedEarly: true },
+          members: [{ id: 'me', name: 'Ann', bot: false, avatar: '🧙', connected: true }] };
+        const { page, ctx } = await scriptedPage(browser, { viewport: { width: 390, height: 844 }, messages: [welcome({ id: 'me', name: 'Ann', games: games.list() }), { t: 'state', room, view: JSON.parse(JSON.stringify(g.view('me'))) }] });
+        const errors = [];
+        page.on('pageerror', (e) => errors.push(e.message));
+        await page.goto(srv.url + '/');
+        await page.waitForFunction(() => /Game ended/.test(document.body.innerText), null, { timeout: 15000 });
+        const text = await page.evaluate(() => document.body.innerText);
+        assert.ok(!/Loading the game/.test(text), 'the table is not stuck loading');
+        assert.ok(!/Out of lives|wins|won!/.test(text), 'no winner or lives message for an early end');
+        assert.deepEqual(errors, [], 'no page errors: ' + errors.join('; '));
+        await ctx.close();
+      });
+    }
+
   } finally { await browser.close(); srv.server.close(); }
   console.log(`\nsolo end UI: ${passed} passed, ${failed} failed`);
   if (failed) process.exit(1);
