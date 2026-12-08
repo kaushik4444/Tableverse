@@ -8,6 +8,7 @@ const SIZE = { key: 'size', type: 'select', label: 'Cards', default: '4x4', choi
   { value: '4x4', label: '4 × 4 (16 cards)', desc: 'A quick game: eight pairs.' },
   { value: '4x6', label: '4 × 6 (24 cards)', desc: 'Twelve pairs to find.' },
   { value: '6x6', label: '6 × 6 (36 cards)', desc: 'Eighteen pairs: a long, careful game.' },
+  { value: '8x8', label: '8 × 8 (64 cards)', desc: 'Thirty-two pairs: a marathon.' },
 ] };
 const COLOURS = ['Blue', 'Red', 'Green', 'Gold'];
 
