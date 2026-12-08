@@ -37,7 +37,7 @@ module.exports = {
   create(players, options, rng) {
     const g = engine.createGame(players, options, rng);
     return {
-      view: (playerId) => engine.viewFor(g, playerId),
+      view: (playerId) => ({ ...engine.viewFor(g, playerId), endedEarly: g.endedEarly === true }),
       // an account was deleted: its name is rewritten everywhere in the state. Phase is kept, so a name cannot change it.
       // only the names are rewritten: piece letters and board cells are game data, and a name like "I" must not change them
       scrub: (names, to) => scrubDeep([g.players, players], names, to),
@@ -54,6 +54,7 @@ module.exports = {
       pauseClock: (now) => engine.pauseClock(g, now),
       resumeClock: (now) => engine.resumeClock(g, now),
       isOver: () => g.phase === 'gameOver',
+      endEarly: () => { g.endedEarly = true; g.phase = 'gameOver'; }, // a solo player ended the game: it is over, like a finished one
       results: () => engine.results(g),
     };
   },

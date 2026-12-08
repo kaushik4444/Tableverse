@@ -86,8 +86,9 @@ function finishedTable(gameId, n) {
           assert.ok(r.names >= 1, 'the XP rows render');
           assert.equal(r.cards, 0, 'no progress cards on the game-over screen');
           assert.equal(r.progressShown, false, 'Player Progress is not shown on the game-over screen');
-          assert.equal(r.headers.length, 4, 'table has Player, this match, this month and all-time columns: ' + r.headers.join(' | '));
-          assert.ok(/All time/.test(r.headers[3]), 'the last column is the all-time rating: ' + r.headers.join(' | '));
+          assert.equal(r.headers.length, 5, 'table has Player, this match, this month, all-time and best columns: ' + r.headers.join(' | '));
+          assert.ok(/All time/.test(r.headers[3]), 'the all-time rating column: ' + r.headers.join(' | '));
+          assert.ok(/Best/.test(r.headers[4]), 'the last column is the best rating ever: ' + r.headers.join(' | '));
           assert.equal(r.noTotal, true, 'there is no combined total on the game-over card');
           assert.ok(r.nameWide, 'the XP names keep their width');
           passed++; console.log('  ok  ' + name);

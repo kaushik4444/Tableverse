@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased (on `development`, not yet on `main`)
+- Game-over rating card: a Best column shows each player's highest all-time rating in that game (`ratingsForMatch` returns `bestRating` from `rating_events`; no migration). Covered by `tests/rating-best.test.js` and the layout test `tests/ui/game-end-xp-ui.js`.
 - Metered TURN on the Free 20 GB plan: with `METERED_API_KEY` set, the app reads logins only from the supported `GET /api/v1/turn/credentials?apiKey=` endpoint. It no longer sends the secret key to `POST /api/v1/turn/credential` first (the Free plan refuses it), so there is one request per refresh and no fallback warning on every refresh. `METERED_SECRET_KEY` is used only when no API key is set (paid plans). Tests in `tests/metered-turn.test.js` cover success, invalid key (401), HTTP 403 quota, timeout, malformed answers and key leakage.
 - Release 2026-12-04 (player-facing items are under `2026-12-04` in What's new):
   - Game name: Wizard is shown as Mystic Tricks (`games/wizard/index.js` `name`). Internal id `wizard`, saved matches and stats are unchanged. The offline scorecard, the home page description, the share page and the bug-report template use the new name. The card names are now Mystic (type `wizard`) and Fool (type `jester`); the internal types are unchanged. The card art credit comment still names the publisher and must be checked (see `docs/GAME_NAMES.md`); a formal trademark search for Mystic Tricks is still needed.
