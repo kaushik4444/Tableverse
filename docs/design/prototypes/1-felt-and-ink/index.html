@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableverse, direction 1: Felt and Ink</title>
+<meta name="description" content="Prototype only. Not part of the application.">
+<style>
+/* Direction 1: Felt and Ink. Prototype tokens, local to this file. Not the shared token system. */
+:root {
+  --paper: #f6f5f0;
+  --paper-2: #efeee7;
+  --ink: #17211d;
+  --ink-2: #4a5751;
+  --ink-3: #6b7770;
+  --rule: rgba(23, 33, 29, .14);
+  --you: #2448a8;          /* the one "you" accent: cobalt, never used decoratively */
+  --ok: #2f6b3f;
+  --danger: #a23b2a;
+  --felt: #d9e3dc;         /* the play surface only */
+  --r: 4px;
+  --gutter: 20px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); }
+body {
+  font: 400 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+a { color: inherit; }
+button, input { font: inherit; color: inherit; }
+.wrap { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 var(--gutter); }
+.num { font-variant-numeric: tabular-nums; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* header */
+.top { display: flex; align-items: center; justify-content: space-between; height: 64px; border-bottom: 1px solid var(--rule); }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600; font-size: 19px; letter-spacing: -.01em; }
+.top nav { display: flex; align-items: center; gap: 4px; }
+.text-btn { background: none; border: 0; padding: 0 12px; min-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--rule); color: var(--ink); }
+.text-btn:hover { text-decoration-color: var(--ink); }
+
+/* buttons: one filled action per view */
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border-radius: var(--r); border: 1px solid var(--ink); background: var(--ink); color: var(--paper); font-weight: 600; text-decoration: none; cursor: pointer; }
+.btn:hover { background: #2b3832; }
+.btn.line { background: transparent; color: var(--ink); }
+.btn.line:hover { background: var(--paper-2); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn:focus-visible, .text-btn:focus-visible, input:focus-visible, .chip:focus-visible, .row a:focus-visible { outline: 2px solid var(--you); outline-offset: 3px; }
+
+/* hero */
+.hero { padding: 40px 0 36px; display: grid; gap: 28px; }
+.eyebrow { font-size: 14px; color: var(--ink-2); margin: 0 0 12px; }
+h1 { font-size: 44px; line-height: 1.04; font-weight: 500; letter-spacing: -.03em; margin: 0; max-width: 14ch; }
+.lede { font-size: 18px; color: var(--ink-2); max-width: 36ch; margin: 18px 0 0; }
+.actions { display: grid; gap: 10px; margin-top: 28px; }
+.actions .note { font-size: 14px; color: var(--ink-3); margin: 6px 0 0; }
+
+/* join panel: a form on paper, not a card */
+.join { border-top: 1px solid var(--ink); padding-top: 18px; }
+.join h2 { font-size: 18px; font-weight: 600; margin: 0 0 4px; }
+.join p { margin: 0 0 14px; color: var(--ink-2); font-size: 15px; }
+.code-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+.code-in { min-height: 56px; border: 1px solid var(--ink); border-radius: var(--r); background: #fff; padding: 0 14px; font: 500 24px ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .28em; text-transform: uppercase; width: 100%; }
+.code-in::placeholder { color: #a9b1ad; letter-spacing: .28em; }
+.hint { font-size: 14px; color: var(--ink-3); margin: 10px 0 0; }
+.invite { margin-top: 16px; border-left: 3px solid var(--you); padding: 4px 0 4px 14px; }
+.invite[hidden] { display: none; }
+.invite b { font-weight: 600; }
+
+/* guest */
+.guest { border-top: 1px solid var(--rule); padding: 28px 0 0; }
+.guest h2 { font-size: 22px; font-weight: 500; letter-spacing: -.01em; margin: 0 0 14px; }
+.guest ul { list-style: none; margin: 0; padding: 0; }
+.guest li { display: grid; grid-template-columns: 1fr auto; gap: 16px; padding: 12px 0; border-top: 1px solid var(--rule); font-size: 15px; }
+.guest li:last-child { border-bottom: 1px solid var(--rule); }
+.guest li span:last-child { color: var(--ink-2); text-align: right; }
+
+/* discovery */
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0 0 16px; }
+.section-head h2 { font-size: 28px; font-weight: 500; letter-spacing: -.02em; margin: 0; }
+.section-head .count { color: var(--ink-3); font-size: 14px; }
+.tools { display: grid; gap: 12px; margin-bottom: 8px; }
+.search { min-height: 48px; width: 100%; border: 0; border-bottom: 1px solid var(--ink); background: transparent; padding: 0 2px; font-size: 16px; border-radius: 0; }
+.search:focus-visible { outline: 2px solid var(--you); outline-offset: 2px; }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0 4px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid var(--rule); border-radius: 999px; background: transparent; cursor: pointer; font-size: 15px; }
+.chip[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.index { border-top: 1px solid var(--ink); }
+.row { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
+.row-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.row h3 { font-size: 18px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+.dots { display: inline-flex; gap: 4px; align-items: center; vertical-align: middle; }
+.dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--ink); }
+.dot.on { background: var(--ink); }
+.row .range { font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.row p { margin: 0; color: var(--ink-2); font-size: 15px; }
+.row .links { display: flex; gap: 18px; margin-top: 6px; font-size: 15px; }
+.row .links a, .row .links button { background: none; border: 0; padding: 0; min-height: 40px; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--rule); }
+.row .links button:hover, .row .links a:hover { text-decoration-color: var(--ink); }
+.empty { padding: 24px 0; color: var(--ink-2); }
+
+/* table glimpse */
+.table-block { margin-top: 56px; border-top: 1px solid var(--ink); padding-top: 28px; display: grid; gap: 24px; }
+.table-block h2 { font-size: 28px; font-weight: 500; letter-spacing: -.02em; margin: 0 0 6px; }
+.table-block > div > p { margin: 0; color: var(--ink-2); max-width: 44ch; }
+.table-art { width: 100%; max-width: 420px; height: auto; display: block; }
+.seats-list { list-style: none; margin: 0; padding: 0; }
+.seats-list li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--rule); font-size: 15px; }
+.seats-list li:last-child { border-bottom: 1px solid var(--rule); }
+.seat-no { font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.you-mark { color: var(--you); font-weight: 600; }
+.state { font-size: 14px; color: var(--ink-2); }
+.state.ok { color: var(--ok); }
+
+/* footer */
+footer { margin-top: 64px; border-top: 1px solid var(--rule); padding: 20px 0 32px; font-size: 14px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 8px 20px; }
+footer a { color: var(--ink-2); }
+
+/* desktop */
+@media (min-width: 900px) {
+  :root { --gutter: 40px; }
+  .hero { grid-template-columns: 7fr 5fr; align-items: end; padding: 72px 0 56px; gap: 56px; }
+  h1 { font-size: 72px; }
+  .actions { grid-template-columns: auto auto auto; justify-content: start; align-items: center; gap: 14px; }
+  .actions .note { grid-column: 1 / -1; }
+  .games-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; }
+  .games-grid .index { border-top: 1px solid var(--ink); }
+  .row { grid-template-columns: 1fr; }
+  .table-block { grid-template-columns: 1fr 1fr; align-items: center; gap: 56px; }
+  .tools { grid-template-columns: 1fr auto; align-items: end; }
+  .chips { justify-content: flex-end; overflow: visible; flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<header class="wrap top">
+  <a class="brand" href="#top" aria-label="Tableverse home">
+    <svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><ellipse cx="14" cy="14" rx="11" ry="7.5" fill="none" stroke="#17211d" stroke-width="1.6"/><circle cx="14" cy="5.6" r="2.3" fill="#17211d"/><circle cx="5.2" cy="14" r="2.3" fill="#17211d"/><circle cx="22.8" cy="14" r="2.3" fill="#17211d"/><circle cx="14" cy="21.6" r="2.3" fill="#2448a8"/></svg>
+    Tableverse
+  </a>
+  <nav>
+    <button class="text-btn" type="button">Log in</button>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="wrap hero">
+    <div>
+      <p class="eyebrow">Card and board games with friends, in your browser</p>
+      <h1>Your friends. Your games. One table.</h1>
+      <p class="lede">Create a table, share the code, and friends take their seats from their phones. Bots fill any seat nobody takes.</p>
+      <div class="actions">
+        <a class="btn" href="#create">Create account</a>
+        <a class="btn line" href="#guest">Play as a guest</a>
+        <button class="text-btn" type="button">Log in</button>
+        <p class="note">Guests can play for 2 hours without an account.</p>
+      </div>
+    </div>
+
+    <form class="join" id="join" aria-labelledby="join-title" novalidate>
+      <h2 id="join-title">Have a table code?</h2>
+      <p>Private tables open with an invitation from the host.</p>
+      <div class="code-row">
+        <label class="sr" for="code">Table code, six letters</label>
+        <input class="code-in" id="code" name="code" maxlength="6" autocomplete="off" placeholder="ABCDEF" aria-describedby="code-hint">
+        <button class="btn" id="join-btn" type="submit" disabled>Join</button>
+      </div>
+      <p class="hint" id="code-hint">Six letters, from the host’s screen.</p>
+      <div class="invite" id="invite" hidden aria-live="polite">
+        <p><b><span id="inv-host"></span></b> invited you to <b><span id="inv-game"></span></b>.</p>
+        <p class="num"><span id="inv-seats"></span> seats taken. A bot takes any seat left empty.</p>
+        <p><button class="btn" type="button" style="margin-top:8px; min-height:44px">Take a seat</button></p>
+      </div>
+    </form>
+  </section>
+
+  <section class="wrap guest" id="guest" aria-labelledby="guest-title">
+    <h2 id="guest-title">Playing as a guest</h2>
+    <ul>
+      <li><span>Time</span><span class="num">2 hours, then you can make an account to keep playing</span></li>
+      <li><span>Games</span><span>Any game your host has switched on for guests</span></li>
+      <li><span>Chat</span><span>Read and send messages at your table</span></li>
+      <li><span>Needs an account</span><span>Profile, progress and rematches across tables</span></li>
+    </ul>
+  </section>
+
+  <section class="wrap" style="margin-top:56px" aria-labelledby="games-title">
+    <div class="section-head">
+      <h2 id="games-title">Games</h2>
+      <span class="count num" id="count" aria-live="polite"></span>
+    </div>
+    <div class="tools">
+      <div>
+        <label class="sr" for="q">Search games</label>
+        <input class="search" id="q" type="search" placeholder="Search games" autocomplete="off">
+      </div>
+      <div class="chips" role="group" aria-label="Filter by table size" id="chips">
+        <button class="chip" type="button" aria-pressed="true" data-size="all">Any size</button>
+        <button class="chip" type="button" aria-pressed="false" data-size="2">2 players</button>
+        <button class="chip" type="button" aria-pressed="false" data-size="34">3–4 players</button>
+        <button class="chip" type="button" aria-pressed="false" data-size="5">5+ players</button>
+      </div>
+    </div>
+    <div class="games-grid">
+      <div class="index" id="list"></div>
+      <div class="index" id="list2"></div>
+    </div>
+    <p class="empty" id="empty" hidden>No games match. Try another size.</p>
+  </section>
+
+  <section class="wrap table-block" aria-labelledby="table-title">
+    <div>
+      <h2 id="table-title">A table</h2>
+      <p>Every seat looks the same to everyone. Your seat is the only one in blue. The arrow shows whose turn it is. Open seats say so, in words.</p>
+    </div>
+    <div style="display:grid; gap:24px; justify-items:start">
+      <svg class="table-art" viewBox="0 0 420 300" role="img" aria-label="Four seats around a table: Priya ready, Tomas not ready, Bot, and you at the bottom with the turn">
+        <ellipse cx="210" cy="150" rx="150" ry="92" fill="var(--felt)" stroke="#17211d" stroke-opacity=".5" stroke-width="1.2"/>
+        <text x="210" y="146" text-anchor="middle" font-size="13" fill="#4a5751" font-family="system-ui, sans-serif">Go Fish · 1 of 5</text>
+        <text x="210" y="164" text-anchor="middle" font-size="12" fill="#6b7770" font-family="system-ui, sans-serif">Pond: 18 cards</text>
+        <circle cx="210" cy="40" r="26" fill="#f6f5f0" stroke="#17211d" stroke-width="1.5"/><text x="210" y="45" text-anchor="middle" font-size="16" font-weight="600" fill="#17211d" font-family="system-ui, sans-serif">P</text>
+        <text x="210" y="20" text-anchor="middle" font-size="13" fill="#17211d" font-family="system-ui, sans-serif">Priya · ready</text>
+        <circle cx="60" cy="150" r="26" fill="none" stroke="#17211d" stroke-width="1.5" stroke-dasharray="4 4"/><text x="60" y="155" text-anchor="middle" font-size="13" fill="#6b7770" font-family="system-ui, sans-serif">Bot</text>
+        <text x="60" y="194" text-anchor="middle" font-size="13" fill="#17211d" font-family="system-ui, sans-serif">Open seat</text>
+        <circle cx="360" cy="150" r="26" fill="#f6f5f0" stroke="#17211d" stroke-width="1.5"/><text x="360" y="155" text-anchor="middle" font-size="16" font-weight="600" fill="#17211d" font-family="system-ui, sans-serif">T</text>
+        <text x="360" y="194" text-anchor="middle" font-size="13" fill="#17211d" font-family="system-ui, sans-serif">Tomas · not ready</text>
+        <circle cx="210" cy="262" r="26" fill="#2448a8"/><text x="210" y="267" text-anchor="middle" font-size="16" font-weight="600" fill="#f6f5f0" font-family="system-ui, sans-serif">A</text>
+        <path d="M 252 262 L 270 262 M 264 256 L 270 262 L 264 268" fill="none" stroke="#2448a8" stroke-width="2" stroke-linecap="round"/>
+        <text x="210" y="296" text-anchor="middle" font-size="13" fill="#2448a8" font-family="system-ui, sans-serif">You (Ana), your turn</text>
+      </svg>
+      <ol class="seats-list" style="width:100%; max-width:420px">
+        <li><span class="seat-no">1</span><span>Priya</span><span class="state ok">Ready</span></li>
+        <li><span class="seat-no">2</span><span>Tomas</span><span class="state">Not ready</span></li>
+        <li><span class="seat-no">3</span><span>Bot</span><span class="state">Fills an empty seat</span></li>
+        <li><span class="seat-no">4</span><span class="you-mark">Ana (you)</span><span class="state">Your turn</span></li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <a href="#">Rules</a><a href="#">Privacy</a><a href="#">Imprint</a><a href="#">Feedback</a>
+  <span style="margin-left:auto">Direction 1 · prototype only</span>
+</footer>
+
+<script src="../shared/content.js"></script>
+<script>
+(function () {
+  var C = window.TV_CONTENT;
+  var list = document.getElementById('list');
+  var list2 = document.getElementById('list2');
+  var q = document.getElementById('q');
+  var count = document.getElementById('count');
+  var empty = document.getElementById('empty');
+  var size = 'all';
+
+  function dots(min, max) {
+    var out = '';
+    for (var i = 1; i <= Math.max(max, 1); i++) {
+      out += '<span class="dot' + (i <= min ? ' on' : '') + '" aria-hidden="true"></span>';
+    }
+    return '<span class="dots">' + out + '</span>';
+  }
+  function rangeText(g) { return g.min === g.max ? g.min + ' players' : g.min + '–' + g.max + ' players'; }
+  function matches(g) {
+    var term = q.value.trim().toLowerCase();
+    if (term && g.name.toLowerCase().indexOf(term) === -1 && g.tagline.toLowerCase().indexOf(term) === -1) return false;
+    if (size === '2') return g.min <= 2 && g.max >= 2;
+    if (size === '34') return g.max >= 3 && g.min <= 4;
+    if (size === '5') return g.max >= 5;
+    return true;
+  }
+  function row(g) {
+    return '<article class="row"><div class="row-head"><h3>' + g.name + '</h3><span class="range">' + dots(g.min, g.max) + ' ' + rangeText(g) + '</span></div>' +
+      '<p>' + g.tagline + '</p>' +
+      '<div class="links"><button type="button" aria-label="Create a table of ' + g.name + '">Create table</button><a href="#rules-' + g.id + '">Rules</a></div></article>';
+  }
+  function render() {
+    var shown = C.games.filter(matches);
+    var half = Math.ceil(shown.length / 2);
+    list.innerHTML = shown.slice(0, half).map(row).join('');
+    list2.innerHTML = shown.slice(half).map(row).join('');
+    count.textContent = shown.length + ' of ' + C.games.length;
+    empty.hidden = shown.length > 0;
+  }
+  q.addEventListener('input', render);
+  document.getElementById('chips').addEventListener('click', function (e) {
+    var b = e.target.closest('.chip');
+    if (!b) return;
+    size = b.getAttribute('data-size');
+    Array.prototype.forEach.call(this.querySelectorAll('.chip'), function (c) {
+      c.setAttribute('aria-pressed', c === b ? 'true' : 'false');
+    });
+    render();
+  });
+
+  var code = document.getElementById('code');
+  var joinBtn = document.getElementById('join-btn');
+  code.addEventListener('input', function () {
+    code.value = code.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    joinBtn.disabled = code.value.length !== 6;
+  });
+  document.getElementById('join').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (code.value.length !== 6) return;
+    var s = C.sample;
+    document.getElementById('inv-host').textContent = s.host;
+    document.getElementById('inv-game').textContent = s.game;
+    document.getElementById('inv-seats').textContent = s.seatsTaken + ' of ' + s.seatsTotal;
+    document.getElementById('invite').hidden = false;
+  });
+  render();
+})();
+</script>
+</body>
+</html>
