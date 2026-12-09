@@ -517,17 +517,22 @@ test('speed levels: the fall interval just below and at each threshold', () => {
   }
 });
 
-test('speed levels: a row cleared across a threshold changes the next fall', () => {
-  const g = E.createGame(P(2), {}, rng());
-  E.tick(g, 0);
+test('speed levels: a clear that reaches 30 rows makes the next block fall at the new level', () => {
+  let clock = 0;
+  const g = withPieces(E.createGame(P(2), {}, rng(), () => clock), ['O', 'I']);
   g.lines[0] = 29;
-  g.cur[0].fallAt = 5000;
-  E.tick(g, 5000);
-  assert.equal(g.cur[0].fallAt - 5000, 1000, 'still the first level at 29 rows');
-  g.lines[0] = 30; // the clear that reaches 30 rows
-  g.cur[0].fallAt = 9000;
-  E.tick(g, 9000);
-  assert.equal(g.cur[0].fallAt - 9000, 750, 'the next fall uses the level reached by the clear');
+  fillRows(g.boards[0], [19], [0, 1]); // the O piece completes this row
+  clock = 1000;
+  dropLock(g, 'p0', { type: 'drop', piece: 0, x: 0, rot: 0 });
+  assert.equal(g.lines[0], 30, 'the clear brought the player to 30 rows');
+  assert.ok(g.cur[0], 'the next block is in hand');
+  E.tick(g, clock); // the new block starts its clock at the spawn: its first fall is due at the 30-row interval
+  assert.equal(g.cur[0].fallAt - clock, 750, 'the replacement block uses the 30-row interval, not the first level');
+  const y = g.cur[0].y;
+  clock = g.cur[0].fallAt;
+  E.tick(g, clock);
+  assert.equal(g.cur[0].y, y + 1, 'and it falls a row when due');
+  assert.equal(g.cur[0].fallAt - clock, 750, 'subsequent falls keep the 30-row interval');
 });
 
 test('speed levels: two seats fall at their own levels in the same tick', () => {
