@@ -82,6 +82,7 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
   '.ico': 'image/x-icon',
+  '.woff': 'font/woff', // the self-hosted display and body fonts (public/fonts)
 };
 /** A player named by { id } (a UUID) or by { username } (a registered account, resolved here so no id is ever shown to a page). */
 async function resolveTarget(msg) {

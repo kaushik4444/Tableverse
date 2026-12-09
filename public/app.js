@@ -2590,10 +2590,12 @@
     if (document.documentElement.getAttribute('data-theme') === 'light') {
       root.removeProperty('--skin-felt-1');
       root.removeProperty('--skin-felt-2');
+      delete document.documentElement.dataset.look;
       return;
     }
     root.setProperty('--skin-felt-1', skin.felt1);
     root.setProperty('--skin-felt-2', skin.felt2);
+    document.documentElement.dataset.look = skin.id; // the stylesheet keeps the sky ground for Classic and uses the look's dark ground for the others
   }
   /** Overall level (time played) shown beside the avatar. Null when the progress is missing. */
   function setAccount(progress) {
@@ -2940,7 +2942,7 @@
   const hasNewNews = () => S.wnSeen !== WHATS_NEW_VERSION;
 
   function topbarHTML() {
-    const brand = '<a class="tb-brand" href="/" aria-label="Tableverse home"><svg class="tb-mark" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><ellipse cx="128" cy="126" rx="84" ry="58" fill="#153228" stroke="#86efac" stroke-opacity=".65" stroke-width="5"/><circle cx="128" cy="32" r="21" fill="#86efac"/><circle cx="24" cy="126" r="21" fill="#86efac"/><circle cx="232" cy="126" r="21" fill="#86efac"/><circle cx="128" cy="216" r="27" fill="#fbbf24"/></svg><span class="tb-name">Tableverse</span></a>';
+    const brand = '<a class="tb-brand" href="/" aria-label="Tableverse home"><svg class="tb-mark" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="26" fill="#FFD84D" stroke="#23314D" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="38" y="6" width="24" height="14" rx="7" fill="#FF8FB8" stroke="#23314D" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="38" y="80" width="24" height="14" rx="7" fill="#6EE7B7" stroke="#23314D" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="6" y="38" width="14" height="24" rx="7" fill="#C9B6FF" stroke="#23314D" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="80" y="38" width="14" height="24" rx="7" fill="#FF9560" stroke="#23314D" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><g transform="rotate(12 50 50)"><rect x="36" y="36" width="28" height="28" rx="7" fill="#fff" stroke="#23314D" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="44" cy="44" r="3.2" fill="#23314D"/><circle cx="56" cy="44" r="3.2" fill="#23314D"/><circle cx="50" cy="50" r="3.2" fill="#23314D"/><circle cx="44" cy="56" r="3.2" fill="#23314D"/><circle cx="56" cy="56" r="3.2" fill="#23314D"/></g></svg><span class="tb-name">Tableverse</span></a>';
     if (S.guest && S.signingIn) {
       const who = S.named && S.name ? S.name : 'Player';
       return `<nav class="topbar" aria-label="Main">${brand}<div class="tb-right"><span class="tb-avatar-btn tb-signing" role="status" aria-live="polite" aria-atomic="true"><span class="sr-only">Signing in as ${esc(who)}</span>${avatar({ name: who, avatar: S.avatar }, 'tb-av')}<span class="spinner" aria-hidden="true"></span></span></div></nav>`;
@@ -3305,12 +3307,21 @@
       }).join('');
       return `<div class="setting-row"><div><b>Table look</b><small>Colours of the table background. Looks unlock as your overall level goes up. Saved on this device.${light ? ' <b>Light mode:</b> looks are for dark mode. Choose Dark under Appearance to pick one.' : ''}</small></div><span class="row" style="gap:6px;flex-wrap:wrap" role="group" aria-label="Table look">${buttons}</span></div>`;
     };
-    const body = () => `${appearance()}${tableLook()}
+    const groundRow = () => {
+      const G = window.TvGround; if (!G) return '';
+      const cur = G.saved();
+      const isPreset = G.PRESETS.some((c) => c.hex === cur);
+      const swatches = G.PRESETS.map((c) => `<button type="button" class="ground-swatch" style="--sw:${c.hex}" aria-label="${c.name}" aria-pressed="${cur === c.hex}" data-modal-act="setGround" data-ground="${c.hex}"></button>`).join('');
+      return `<div class="setting-row ground-row"><div><b>Page colour</b><small>The colour behind the panels in the light appearance. Saved on this device.</small></div><span class="row ground-swatches" role="group" aria-label="Page colour">${swatches}<label class="ground-custom${isPreset ? '' : ' on'}"><span>Custom</span><input type="color" value="${cur.toLowerCase()}" data-ground-input aria-label="Choose any colour"></label></span></div>`;
+    };
+    const body = () => `${appearance()}${groundRow()}${tableLook()}
       <div class="setting-row"><div><b>Sound effects</b><small>Card sounds, turn alerts, taps and fanfares. Saved on this device.</small></div><button type="button" class="btn ${CardTable.sound.isMuted() ? 'ghost' : ''} small" data-modal-act="toggleSound" aria-pressed="${!CardTable.sound.isMuted()}">${CardTable.sound.isMuted() ? 'Off' : 'On'}</button></div>
       <div class="setting-row"><div><b>Volume</b><small>How loud the sound effects are. Saved on this device.</small></div><input type="range" min="0" max="100" step="5" value="${CardTable.sound.volume()}" data-volume aria-label="Sound effects volume" style="width:150px"></div>
       <div class="setting-row"><div><b>Recent tables</b><small>${S.recentTables.length ? `${S.recentTables.length} still open, that you sat at or watched.` : 'Tables you sit at or watch show here while they stay open. A table closes when everyone leaves.'} Clearing removes them from this list; a table you sit at again is added back.</small></div><button type="button" class="btn ghost small" data-modal-act="clearRecent" ${S.recentTables.length ? '' : 'disabled'}>Clear</button></div>`;
     openModal('Settings', body(), (o) => {
       o.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-volume]')) CardTable.sound.setVolume(e.target.value); });
+      // the custom colour applies while the picker is open; the row is not redrawn so the picker stays open
+      o.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-ground-input]') && window.TvGround) { window.TvGround.save(e.target.value); const row = e.target.closest('.ground-row'); if (row) { row.querySelectorAll('.ground-swatch').forEach((b) => b.setAttribute('aria-pressed', 'false')); const lab = row.querySelector('.ground-custom'); if (lab) lab.classList.add('on'); } } });
       // a redraw replaces the buttons; keep focus on the replacement of the button the player used (keyboard users keep their place)
       const redraw = (used) => {
         const key = (b) => `${b.dataset.modalAct}:${b.dataset.theme || b.dataset.skin || ''}`;
@@ -3327,6 +3338,7 @@
         else { const close = o.querySelector('[data-modal-close]'); if (close) close.focus(); } // e.g. Clear disables itself once the list is empty
       };
       modalActions.setTheme = (el) => { chooseTheme(el.dataset.theme); redraw(el); };
+      modalActions.setGround = (el) => { if (window.TvGround) window.TvGround.save(el.dataset.ground); redraw(el); };
       settingsRedraw = redraw;
       modalActions.setSkin = (el) => {
         // a look is saved only in dark mode; a stale button (the theme changed while Settings was open) is refused here too
@@ -3448,11 +3460,11 @@
   const VALUE_FIELDS = ['friendSearch', 'tableInviteFriend']; // the others are driven by state (S.name, S.draftCode): only focus and cursor come back
   /** The last HTML written to the app root. A redraw with the same markup does nothing: no DOM churn, no replayed animations. */
   let lastAppHtml = null;
-  /** Appearance: 'dark' (the default), 'light', or 'system'. Kept on this device; the page's first script applies it before paint. */
+  /** Appearance: 'light' (the default sky look), 'dark', or 'system'. Kept on this device; the page's first script applies it before paint. */
   let themeChoice = null; // the choice made in this visit, kept even if storage refuses to save it
   function themeMode() {
     if (themeChoice) return themeChoice;
-    try { const m = localStorage.getItem('tv_theme'); return m === 'light' || m === 'system' ? m : 'dark'; } catch { return 'dark'; }
+    try { const m = localStorage.getItem('tv_theme'); return m === 'dark' || m === 'system' ? m : 'light'; } catch { return 'light'; }
   }
   /** Saves the Appearance choice on this device and applies it at once. */
   function chooseTheme(m) { themeChoice = m; try { localStorage.setItem('tv_theme', m); } catch { /* not kept after this visit, but applied now */ } applyTheme(); render(); }
@@ -3550,7 +3562,7 @@
     }
     if (!S.room || S.room.status !== 'finished') S.endFlow = null;
     if (!S.ready && !S.guest && !S.room) {
-      paintApp('<div class="page"><div class="brand"><svg class="brand-seat" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><ellipse cx="128" cy="126" rx="84" ry="58" fill="#153228" stroke="#86efac" stroke-opacity=".65" stroke-width="5"/><circle cx="128" cy="32" r="21" fill="#86efac"/><circle cx="24" cy="126" r="21" fill="#86efac"/><circle cx="232" cy="126" r="21" fill="#86efac"/><circle class="seat-halo" cx="128" cy="216" r="27" fill="#fbbf24" fill-opacity=".25"/><circle cx="128" cy="216" r="27" fill="#fbbf24"/></svg><h1>Tableverse</h1><p>Connecting…</p></div></div>');
+      paintApp('<div class="page"><div class="brand"><svg class="brand-seat" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><rect class="seat-halo" x="38" y="80" width="24" height="14" rx="7" fill="#6EE7B7" fill-opacity=".45"/><circle cx="50" cy="50" r="26" fill="#FFD84D" stroke="#23314D" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="38" y="6" width="24" height="14" rx="7" fill="#FF8FB8" stroke="#23314D" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="38" y="80" width="24" height="14" rx="7" fill="#6EE7B7" stroke="#23314D" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="6" y="38" width="14" height="24" rx="7" fill="#C9B6FF" stroke="#23314D" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="80" y="38" width="14" height="24" rx="7" fill="#FF9560" stroke="#23314D" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><g transform="rotate(12 50 50)"><rect x="36" y="36" width="28" height="28" rx="7" fill="#fff" stroke="#23314D" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="44" cy="44" r="3.2" fill="#23314D"/><circle cx="56" cy="44" r="3.2" fill="#23314D"/><circle cx="50" cy="50" r="3.2" fill="#23314D"/><circle cx="44" cy="56" r="3.2" fill="#23314D"/><circle cx="56" cy="56" r="3.2" fill="#23314D"/></g></svg><h1>Tableverse</h1><p>Connecting…</p></div></div>');
     } else if (!S.room && S.page === 'profile' && guestLockedHere('profiles')) paintApp(topbarHTML() + lockedPageHTML('profiles', 'See player profiles and stats.'));
     else if (!S.room && S.page === 'player' && guestLockedHere('profiles')) paintApp(topbarHTML() + lockedPageHTML('profiles', 'See player profiles and stats.'));
     else if (!S.room && S.page === 'friends' && S.isGuest) paintApp(topbarHTML() + lockedPageHTML('friends', 'Use friends and table invitations.'));
@@ -3621,7 +3633,7 @@
         <div class="hero-dice" aria-hidden="true"><div class="hd d1" style="--r:-12deg"><i style="grid-area:1/1"></i><i style="grid-area:1/3"></i><i style="grid-area:2/2"></i><i style="grid-area:3/1"></i><i style="grid-area:3/3"></i></div><div class="hd d2" style="--r:10deg"><i style="grid-area:1/1"></i><i style="grid-area:2/2"></i><i style="grid-area:3/3"></i></div></div>
         <div class="home-intro">
           ${name && !S.guest ? `<small class="eyebrow">${dayPart()}</small>` : ''}
-          <h1>${name ? `Hi, ${esc(name)}` : 'Your friends. Your games. One table.'}</h1>
+          <h1>${name ? `Hi, ${esc(name)}` : 'Same couch, different cities.'}</h1>
           <p>${name ? 'Pick a game to host a table, or join one with a code.' : 'Play card and board games with friends in your browser. Bots can fill any empty seat.'}</p>
           ${S.guest ? `<div class="row" style="gap:8px"><button type="button" class="btn" data-act="showRegister">Create account</button><button type="button" class="btn ghost" data-act="showLogin">Log in</button>${S.guestPlay ? '<button type="button" class="btn ghost" data-act="playAsGuest">Play as a guest</button>' : ''}</div>` : ''}
         </div>

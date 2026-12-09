@@ -125,15 +125,43 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     await ctx.close();
   });
 
-  await test('Appearance: light turns the chrome light, dark is the default, and the choice is kept', async () => {
+  await test('Appearance: light is the default, dark is a saved choice and applies before the page shows', async () => {
     const { page, ctx } = await open();
-    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), null, 'dark by default');
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'light', 'light by default');
+    await page.evaluate(() => { localStorage.setItem('tv_theme', 'dark'); });
+    await page.reload(); await page.waitForSelector('.game-grid .game-card');
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), null, 'the saved dark choice is applied before the page shows');
     await page.evaluate(() => { localStorage.setItem('tv_theme', 'light'); });
     await page.reload(); await page.waitForSelector('.game-grid .game-card');
-    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'light', 'the saved choice is applied before the page shows');
-    const bg = await page.evaluate(() => getComputedStyle(document.querySelector('.game-card')).backgroundColor);
-    assert.notEqual(bg, 'rgb(12, 31, 23)', 'the cards still have the dark background');
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'light', 'the saved light choice is applied before the page shows');
     await page.evaluate(() => { localStorage.removeItem('tv_theme'); });
+    await ctx.close();
+  });
+
+  await test('Page colour: cream by default, swatches and a custom colour apply at once, are kept, and dark picks are lightened', async () => {
+    const { page, ctx } = await open();
+    const bg = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+    assert.equal(await bg(), 'rgb(246, 239, 223)', 'cream by default');
+    await page.click('.tb-avatar-btn');
+    await page.click('[data-act="openSettings"]');
+    await page.waitForSelector('#modal-overlay [data-ground]');
+    await page.click('#modal-overlay [data-ground="#7FE0D8"]');
+    assert.equal(await bg(), 'rgb(127, 224, 216)', 'the aqua swatch applies at once');
+    assert.equal(await page.evaluate(() => localStorage.getItem('tv_ground')), '#7FE0D8', 'kept on this device');
+    assert.equal(await page.$eval('#modal-overlay [data-ground="#7FE0D8"]', (b) => b.getAttribute('aria-pressed')), 'true');
+    for (const sw of await page.$$('#modal-overlay [data-ground]')) { const b = await sw.boundingBox(); assert.ok(b.width >= 44 && b.height >= 44, 'swatches are at least 44px'); }
+    await page.$eval('#modal-overlay [data-ground-input]', (el) => { el.value = '#102030'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    const lit = await bg();
+    assert.notEqual(lit, 'rgb(16, 32, 48)', 'a dark pick is lightened so the ink dark picks are lightened');
+    assert.equal(await page.evaluate(() => localStorage.getItem('tv_ground')), '#102030', 'the pick itself is what is kept');
+    await page.$eval('#modal-overlay [data-ground-input]', (el) => { el.value = '#ffcc00'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    assert.equal(await bg(), 'rgb(255, 204, 0)', 'a custom colour applies');
+    assert.equal(await page.evaluate(() => localStorage.getItem('tv_ground')), '#FFCC00');
+    await page.reload(); await page.waitForSelector('.game-grid .game-card');
+    assert.equal(await bg(), 'rgb(255, 204, 0)', 'applied before the page shows after a reload');
+    await page.evaluate(() => { localStorage.setItem('tv_ground', 'javascript:1'); });
+    await page.reload(); await page.waitForSelector('.game-grid .game-card');
+    assert.equal(await bg(), 'rgb(246, 239, 223)', 'a bad stored value falls back to cream');
     await ctx.close();
   });
 

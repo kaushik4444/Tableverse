@@ -42,7 +42,7 @@ function scan() {
   for (const d of unnamedDialogs) bad.push('dialog without a name');
   // WCAG 2.x contrast of visible text against the colour it is drawn on (semi-transparent backgrounds are composited).
   // Text on a background image or gradient cannot be measured this way and is skipped.
-  const parse = (s) => { const m = /rgba?\(([^)]+)\)/.exec(s); if (!m) return null; const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+  const parse = (s) => { const cm = /color\(srgb ([^)]+)\)/.exec(s); if (cm) { const q = cm[1].split(/[\s/]+/).filter(Boolean).map(Number); return { r: q[0] * 255, g: q[1] * 255, b: q[2] * 255, a: q.length > 3 ? q[3] : 1 }; } const m = /rgba?\(([^)]+)\)/.exec(s); if (!m) return null; const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
   const over = (top, under) => {
     const a = top.a + under.a * (1 - top.a);
     if (!a) return { r: 0, g: 0, b: 0, a: 0 };

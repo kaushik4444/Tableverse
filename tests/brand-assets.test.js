@@ -1,5 +1,5 @@
 'use strict';
-// The "Your Seat" brand wiring: every icon the pages and the manifest point at exists with the size it claims, the share image is the
+// The brand wiring: every icon the pages and the manifest point at exists with the size it claims, the share image is the
 // size its meta tags say, and the old emoji mark is gone from the public pages. A missing or wrong-sized file fails here, not on a phone.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

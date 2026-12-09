@@ -14,6 +14,8 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
   const { server, url } = await serve({ 'GET /api/auth/session': () => sessionOk(), 'GET /api/me/profile': () => profile() });
   const browser = await chromium.launch();
   const { page, ctx } = await scriptedPage(browser, { messages: [welcome({ games: [] })] });
+  // the default appearance is light; looks are a dark-appearance feature, so these tests start in dark
+  await page.addInitScript(() => { try { if (!localStorage.getItem('tv_theme')) localStorage.setItem('tv_theme', 'dark'); } catch (e) {} });
   await page.goto(url + '/');
   await page.waitForSelector('.tb-avatar-btn', { timeout: 10000 });
 
@@ -50,7 +52,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
 
   await test('the table felt takes the chosen look', async () => {
     const t = await scriptedPage(browser, { viewport: { width: 390, height: 844 }, messages: tableMessages('wizard', [{ name: 'Aarav' }, { name: 'Bo' }, { name: 'Cy' }]) });
-    await t.page.addInitScript(() => { try { localStorage.setItem('tv_skin', 'midnight'); } catch (e) {} });
+    await t.page.addInitScript(() => { try { localStorage.setItem('tv_skin', 'midnight'); localStorage.setItem('tv_theme', 'dark'); } catch (e) {} });
     await t.page.goto(url + '/');
     await t.page.waitForSelector('.pt-felt', { timeout: 10000 });
     // the look waits for the account level (profile), so wait for it to be applied before reading the felt
