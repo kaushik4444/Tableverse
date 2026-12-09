@@ -1,4 +1,4 @@
-/* Falling Blocks: everybody builds at once. Your well is large: the block in hand falls a row each second (the server moves it),
+/* Falling Blocks: everybody builds at once. Your well is large: the block in hand falls a row at a speed that rises with your cleared rows (the server moves it),
  * you move it, turn it and drop it as it falls, and a landing preview shows where it would land. The other wells are small and
  * read-only. Styles in fallingblocks.css. */
 (() => {
@@ -102,7 +102,7 @@
 
   function overlayHTML(v) {
     if (v.phase !== 'gameOver') return '';
-    const title = v.draw ? 'A draw' : v.winner === null || v.players.length === 1 ? 'Game over' : v.me < 0 ? `${esc(v.players[v.winner].name)} wins` : v.winner === v.me ? 'You won! 🎉' : `${esc(v.players[v.winner].name)} wins`;
+    const title = v.endedEarly ? 'Game ended' : v.draw ? 'A draw' : v.winner === null || v.players.length === 1 ? 'Game over' : v.me < 0 ? `${esc(v.players[v.winner].name)} wins` : v.winner === v.me ? 'You won! 🎉' : `${esc(v.players[v.winner].name)} wins`;
     const score = v.players.map((p) => `${esc(p.name)} ${p.lines} ${p.lines === 1 ? 'row' : 'rows'}`).join(' · ');
     return `<div class="overlay" role="dialog" aria-labelledby="fb-over-title"><div class="sheet"><h2 id="fb-over-title" tabindex="-1">${title}</h2>
       <p class="hint" style="text-align:left">${score}</p>

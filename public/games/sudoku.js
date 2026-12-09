@@ -128,7 +128,10 @@
     const e = v.event || {};
     let title;
     let hint;
-    if (v.winner < 0) {
+    if (v.endedEarly) {
+      title = 'Game ended';
+      hint = 'You ended this game before the grid was filled.';
+    } else if (v.winner < 0) {
       title = v.solo ? 'Out of lives: game over' : 'Everybody is out of lives';
       hint = `You made ${v.maxLives} mistakes. ${v.solo ? 'Try again' : 'Nobody filled the grid'}, and the answer is filled in gold on your grid.`;
     } else if (v.solo) {

@@ -171,6 +171,8 @@
     if (S.room && S.room.status === 'finished') scheduleLevelRefresh();
     send({ t: 'leave' });
   }
+  /** A seated player at a one-seat table that is still playing: its toolbar button ends the game rather than leaving it. */
+  const soloGame = () => Boolean(S.room && S.room.seats === 1 && S.room.status === 'playing' && !isSpectator());
   function requestLeave() {
     if (!otherHumansPlaying()) { leaveNow(); return; }
     const state = leaveState();
@@ -187,6 +189,7 @@
 
   window.CardTable = Object.assign(window.CardTable || {}, {
     esc,
+    soloGame,
     toast,
     register: (id, p) => { plugins[id] = p; },
     announceStatus,
@@ -196,7 +199,8 @@
       publicButton: () => `<button type="button" class="btn ghost small tb-chat chat-btn" data-act="chat" data-tab="public" aria-label="Public chat${S.punread ? `, ${S.punread} unread` : ''}" title="Public chat"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18"/></svg><span class="cb" ${S.punread ? '' : 'hidden'}>${S.punread}</span></button>`,
     },
     // Shared toolbar seed: sound, chat, reactions, game-specific controls, then leave.
-    toolbarSeed: (midHTML, leaveKey, cls) => `<div class="${cls || 'row'}" data-table-tools${cls ? '' : ' style="gap:6px"'}>${window.CardTable.sound.button()}${window.CardTable.chat.button()}<button class="btn ghost small" data-act="emotes" aria-label="Send a reaction">😀</button>${midHTML}<button class="btn ghost small" data-act="leave" aria-label="Leave table">✕</button></div>`,
+    // A solo game is ended, not left: its button says so (the score counts as the game ended)
+    toolbarSeed: (midHTML, leaveKey, cls) => { const solo = window.CardTable.soloGame(); return `<div class="${cls || 'row'}" data-table-tools${cls ? '' : ' style="gap:6px"'}>${window.CardTable.sound.button()}${window.CardTable.chat.button()}<button class="btn ghost small" data-act="emotes" aria-label="Send a reaction">😀</button>${midHTML}${solo ? '<button class="btn ghost small" data-act="leave" aria-label="End game">End game</button>' : '<button class="btn ghost small" data-act="leave" aria-label="Leave table">✕</button>'}</div>`; },
   });
 
   const gameMeta = (id) => S.games.find((g) => g.id === id);
@@ -4101,7 +4105,7 @@
       ready: () => send({ t: 'ready' }), // this seat is ready for the next round (or the first)
       // a game that redraws its own table (Sudoku does, between app renders) calls this, so the Ready bar and the board lock come back with it
       refreshReady: () => placeReady(),
-      leave: () => requestLeave(),
+      leave: () => (soloGame() ? send({ t: 'leave', endGame: true }) : requestLeave()), // a solo game's button ends it
       rematch: () => send({ t: 'rematch' }),
       showRules: () => showRules(S.room.gameId),
       connection: `${viewConnection}.${tableVisit}`,
@@ -4158,17 +4162,19 @@
       let thisMatch = none;
       let month = none;
       let life = none;
+      let best = none;
       if (q) {
         thisMatch = q.rated && q.matchDelta !== null ? signed(q.matchDelta) : (waiting && q.reason === null ? none : 'unrated');
         month = q.monthRating !== null ? `${num(q.monthRating)}${q.monthDelta !== null ? ` (${signed(q.monthDelta)})` : ''}` : '–';
         life = num(q.lifetimeRating);
+        best = q.bestRating !== null && q.bestRating !== undefined ? num(q.bestRating) : '–';
       }
-      return `<div class="xp-tr${me ? ' me' : ''}" role="row"><span class="xp-name" role="cell">${name} ${guest}${left}</span><span class="xp-c" role="cell">${thisMatch}</span><span class="xp-c" role="cell">${month}</span><span class="xp-c" role="cell">${life}</span></div>`;
+      return `<div class="xp-tr${me ? ' me' : ''}" role="row"><span class="xp-name" role="cell">${name} ${guest}${left}</span><span class="xp-c" role="cell" data-label="This match">${thisMatch}</span><span class="xp-c" role="cell" data-label="This month">${month}</span><span class="xp-c" role="cell" data-label="All time">${life}</span><span class="xp-c" role="cell" data-label="Best">${best}</span></div>`;
     }).join('');
     const status = { loading: 'Loading ratings…', pending: 'Updating ratings…', unavailable: 'Ratings are not available right now.' }[state] || '';
     // role=status stays outside any busy region, so the loading and updating text is announced
     const statusLine = status ? `<p class="xp-status" role="status">${status}</p>` : '';
-    const table = `<div class="xp-table xp-table-rating" role="table" aria-label="${game} ratings for each player"><div class="xp-tr xp-th" role="row"><span role="columnheader">Player</span><span class="xp-c" role="columnheader">This match</span><span class="xp-c" role="columnheader">This month</span><span class="xp-c" role="columnheader">All time</span></div>${body}</div>`;
+    const table = `<div class="xp-table xp-table-rating" role="table" aria-label="${game} ratings for each player"><div class="xp-tr xp-th" role="row"><span role="columnheader">Player</span><span class="xp-c" role="columnheader">This match</span><span class="xp-c" role="columnheader">This month</span><span class="xp-c" role="columnheader">All time</span><span class="xp-c" role="columnheader">Best</span></div>${body}</div>`;
     return `<section class="end-xp" aria-label="${game} ratings for this game">${note}${statusLine}${table}</section>`;
   }
 
@@ -4203,7 +4209,8 @@
     if (stage === 'winner' && !$app.querySelector('.overlay, .ludo-end')) {
       const w = (r.outcome && r.outcome.winners) || [];
       const names = w.map((x) => (x.id === S.id ? 'You' : x.name));
-      const text = !names.length ? 'Game over' : names.length === 1 ? (w[0].id === S.id ? 'You won! 🎉' : `${esc(names[0])} won!`) : `${esc(names.join(' & '))} won!`;
+      // a solo game ended early by the player: the score counts as the game ended, nobody has won
+      const text = r.outcome.endedEarly ? 'Game ended' : !names.length ? 'Game over' : names.length === 1 ? (w[0].id === S.id ? 'You won! 🎉' : `${esc(names[0])} won!`) : `${esc(names.join(' & '))} won!`;
       // a burst of confetti for a winner, once per game (a later redraw of the same pop-up does not replay it)
       const won = w.some((x) => x.id === S.id);
       const burst = won && !f.celebrated ? confettiHTML() : '';
@@ -4501,7 +4508,7 @@
     joinSharedTable: (el) => askJoinMode(el.dataset.code, tableByCode(el.dataset.code) || { status: el.dataset.status }),
     joinPublic: (el) => askJoinMode(el.dataset.code, tableByCode(el.dataset.code)),
     toggleSessions: () => { S.sessionListOpen = !S.sessionListOpen; store.set('ct_sessions_open', S.sessionListOpen ? '1' : '0'); render(); },
-    leave: () => requestLeave(),
+    leave: () => (soloGame() ? send({ t: 'leave', endGame: true }) : requestLeave()), // the toolbar's End game on a solo table
     chat: (el) => (S.chatOpen ? closeChat() : openChat(el && el.dataset.tab)),
     sit: () => send({ t: 'sit' }),
     rules: (el) => showRules(el.dataset.game),
