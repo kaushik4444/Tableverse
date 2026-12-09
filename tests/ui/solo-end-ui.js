@@ -80,6 +80,7 @@ function soloTable(spectating) {
         const text = await page.evaluate(() => document.body.innerText);
         assert.ok(!/Loading the game/.test(text), 'the table is not stuck loading');
         assert.ok(!/Out of lives|wins|won!/.test(text), 'no winner or lives message for an early end');
+        if (gameId === 'memorymatch') assert.ok(!/Every pair found/.test(text), 'an early end never says every pair was found');
         assert.deepEqual(errors, [], 'no page errors: ' + errors.join('; '));
         await ctx.close();
       });
