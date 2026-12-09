@@ -57,7 +57,7 @@ html:root:root .hint, html:root:root .game-card p, html:root:root .home-intro p,
 /* top bar */
 html:root:root .topbar { background: var(--cp-ground); backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 0; padding-block: calc(env(safe-area-inset-top) + 10px) 10px; }
 html:root:root .tb-brand { font-family: var(--cp-display); font-weight: 400; font-size: 26px; color: var(--cp-ink); }
-html:root:root .tb-mark { width: 44px; height: 34px; }
+html:root:root .tb-mark { width: 46px; height: 46px; }
 html:root:root .tb-tabs { background: transparent; border: 0; padding: 0; gap: 6px; }
 html:root:root .tb-tab { color: var(--cp-ink); font: 800 17px/1 var(--cp-body); padding: 0 16px; min-height: 44px; border-radius: 14px; border: 3px solid transparent; }
 html:root:root .tb-tab:hover { background: rgba(255, 255, 255, .55); }
@@ -177,7 +177,7 @@ html:root:root .gf-item { background: var(--cp-white); border: 2px solid var(--c
 html:root:root .gf-item.gf-take, html:root:root .gf-item.gf-skip { background: var(--cp-yellow); }
 @media (max-width: 520px) {
   html:root:root .tb-brand { font-size: 17px; gap: 5px; }
-  html:root:root .tb-mark { width: 34px; height: 26px; }
+  html:root:root .tb-mark { width: 40px; height: 40px; }
   html:root:root .tb-caret { display: none; }
   html:root:root .tb-avatar-btn { padding-inline: 6px; }
 }
