@@ -81,6 +81,17 @@ module.exports = {
         { value: 'quick', label: 'Quick', desc: 'The shortest pauses between the cards.' },
       ],
     },
+    {
+      key: 'special',
+      type: 'select',
+      label: 'Special bomb',
+      default: 'none',
+      choices: [
+        { value: 'none', label: 'None', desc: 'The classic game: no special card.' },
+        { value: 'parity', label: 'Parity bomb', desc: 'A marker sits next to one row and shows even or odd. Only cards of that side may go into its row. When anyone takes a row, the marker moves next to the row whose last card is lowest.' },
+        { value: 'hopping', label: 'Hopping bomb', desc: 'A marker sits on one row. Each card played onto that row makes the marker jump to the other row whose last card is lowest. If the marker lands on a row that is already full, that row is taken too.' },
+      ],
+    },
     TIME_LIMIT_OPTION,
   ],
   rules: [
@@ -91,6 +102,7 @@ module.exports = {
     'Scoring a round: when everyone has played their hand, the penalty points each player took are added to their total. A new round is dealt until someone reaches the game-length target: 66 by default, or as set under Game length.',
     'Winning: the lowest total wins, and equal totals share the win. With Starting score 66 everyone starts with 66 points instead, and penalty points are taken away. When someone reaches 0 the round is played out, then the game ends: every player who reached 0 loses, and the player with the most points left wins. If two or more reach 0 together, they all lose; if everyone reaches 0, nobody wins.',
     'The table options change these numbers: cards in hand, cards per row, scoring (simple scoring gives every card 1 point), game length, what happens to a card below every row, and pace (how long each card stays on the table).',
+    'Special bomb (table option): with Parity bomb, a marker next to one row shows odd or even, and only cards of that side may go into it; when anyone takes a row, the marker moves next to the row whose last card is lowest. With Hopping bomb, a marker sits on a row and jumps to the other row with the lowest last card whenever a card is played onto it or its row is taken; a row the marker lands on with too many cards is taken too, and that can chain.',
     'Penalty Rows is Tableverse\'s own game, made with our own cards, wording and artwork. It is not affiliated with, endorsed by or licensed by the publisher of any similar game.',
   ],
 
@@ -98,7 +110,13 @@ module.exports = {
     const g = engine.createGame(players, options, rng);
     return {
       view: (playerId) => engine.viewFor(g, playerId),
-      scrub: (names, to) => { const phase = g.phase; scrubDeep([g, players], names, to); g.phase = phase; }, // phase is an internal enum, never a name
+      scrub: (names, to) => {
+        // phase and the bomb setting are internal enums, never names: a player called 'parity' or 'hopping' must not overwrite them
+        const keep = { phase: g.phase, special: g.special, optionSpecial: g.options && g.options.special };
+        scrubDeep([g, players], names, to);
+        g.phase = keep.phase; g.special = keep.special;
+        if (g.options) g.options.special = keep.optionSpecial;
+      },
       act: (playerId, action) => {
         try { return engine.applyAction(g, playerId, action); } catch (e) { return { ok: false, error: 'Invalid action' }; }
       },

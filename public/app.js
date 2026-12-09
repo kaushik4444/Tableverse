@@ -663,6 +663,8 @@
     if (!wa && !ig) return '';
     return `<div class="community-card" role="region" aria-label="Community links"><span class="cc-title">Community</span><div class="cc-links">${wa ? `<a class="btn ghost small community-link" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">💬 WhatsApp Community ↗</a>` : ''}${ig ? `<a class="btn ghost small community-link" href="${esc(ig)}" target="_blank" rel="noopener noreferrer">📷 Instagram ↗</a>` : ''}</div></div>`;
   }
+  /** The share button in Public chat: sends the app's address, so a friend can open Tableverse and join the public chat. */
+  const shareAppHTML = () => '<div class="share-app"><button type="button" class="btn small" data-act="shareApp">Share Tableverse with friends</button></div>';
   const DEV_OFF_TEXT = 'In development and testing: currently disabled.';
   const guestLockedHere = (feature) => !!S.isGuest && Array.isArray(S.guestLocked) && S.guestLocked.includes(feature);
   /** Marks a control as locked for this guest (styled by [data-guest-lock]). Empty when the area is open. */
@@ -2223,7 +2225,7 @@
     const w = S.room && S.room.spectators && S.room.spectators.length ? `👁 ${S.room.spectators.map((x) => esc(x.name)).join(', ')} watching` : '';
     $chat.querySelector('.chat-watch').innerHTML = isPublicTab() ? esc(publicCountText()) : w;
     const pinned = $chat.querySelector('#chat-pinned');
-    const card = isPublicTab() ? communityCardHTML() : '';
+    const card = isPublicTab() ? `${communityCardHTML()}${shareAppHTML()}` : '';
     pinned.innerHTML = card;
     pinned.hidden = !card;
   }
@@ -4582,6 +4584,17 @@
         : `Join my private ${g ? g.name : 'card'} table on Tableverse. I will send you a friend invitation in the app.`;
       window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
     },
+    shareApp: async () => {
+      const url = `${location.origin}/`;
+      const text = 'Come and play card games with me on Tableverse.';
+      if (navigator.share) {
+        try { await navigator.share({ title: 'Tableverse', text, url }); return; } catch (err) {
+          if (err && err.name === 'AbortError') return; // the person closed the share sheet
+          // any other failure falls through to copying the link, so the person still gets a way to share it
+        }
+      }
+      try { await navigator.clipboard.writeText(url); toast('Tableverse link copied: send it to your friends'); } catch { window.prompt('Copy this link:', url); }
+    },
     share: () => {
       send({ t: 'share', channel: 'native' });
       const url = safeTableUrl();
@@ -4593,6 +4606,11 @@
   $app.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]');
     if (el && !el.disabled && Object.hasOwn(actions, el.dataset.act)) actions[el.dataset.act](el, e);
+  });
+  // The chat panel sits outside $app, so its share button is routed here.
+  $chat.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-act="shareApp"]');
+    if (el && !el.disabled) actions.shareApp(el, e);
   });
   $app.addEventListener('input', (e) => {
     if (e.target.id === 'name') {
