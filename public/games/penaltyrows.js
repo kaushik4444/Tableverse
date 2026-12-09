@@ -97,6 +97,7 @@
     const who = nameOf(v, e.by);
     if (e.kind === 'place') return { id, tone: 'play', html: `<b>${who}</b> played ${e.n} on ${rowName(e)}` };
     if (e.kind === 'sweep') return { id, tone: 'take', html: `<b>${who}</b> played the ${v.rowLimit + 1}th card and took ${rowName(e)} · ${penWord(e.took)}` };
+    if (e.kind === 'chain') return { id, tone: 'take', html: `<b>${who}</b> took ${rowName(e)} · ${penWord(e.took)}, forced by the hopping bomb` };
     return { id, tone: 'take', html: `<b>${who}</b> played ${e.n}, which fits no row, and took ${rowName(e)} · ${penWord(e.took)}` };
   }
   /** The feed and spotlight line for one step of the replay. A card landing needs only the feed; a row being collected
@@ -163,7 +164,7 @@
     const to = chip.getBoundingClientRect();
     const tx = to.left + to.width / 2; const ty = to.top + to.height / 2;
     // a sweep takes the cards already on the row; the card just played (e.n) is not collected: it starts the row again
-    const cards = [...lane.querySelectorAll('[data-cn]')].filter((el) => !(e.kind === 'sweep' && el.dataset.cn === String(e.n)));
+    const cards = [...lane.querySelectorAll('[data-cn]')].filter((el) => !((e.kind === 'sweep' || e.kind === 'chain') && el.dataset.cn === String(e.n)));
     cards.forEach((el, i) => {
       const r = el.getBoundingClientRect();
       const dx = tx - (r.left + r.width / 2); const dy = ty - (r.top + r.height / 2);
@@ -205,7 +206,7 @@
   function stripHTML(v) {
     let items = '';
     if (ui.anim && ui.anim.seq === v.seq) {
-      items = v.lastTurn.filter((_, j) => ui.anim.firstStep[j] > ui.anim.i).map((e) => playedHTML(v, e.by, e.n, e.p)).join('');
+      items = v.lastTurn.filter((e, j) => e.kind !== 'chain' && ui.anim.firstStep[j] > ui.anim.i).map((e) => playedHTML(v, e.by, e.n, e.p)).join('');
     } else if (v.phase === 'takeRow' && v.pending) {
       // the card waiting for a row, then the revealed cards that have not landed yet: the chooser sees the whole turn
       items = playedHTML(v, v.pending.by, v.pending.n, v.pending.p, 'waiting')
@@ -226,15 +227,17 @@
 
   /** One lane: its row label, the card slots, and the penalty badge. A row that was just taken shows a callout. */
   function laneHTML(v, k, row, mark, taking, bombs) {
-    const full = row.length >= v.rowLimit;
+    const hop = bombs.cow && bombs.cow.row === k ? 1 : 0; // the hopping marker takes a slot, as it does in the engine
+    const full = row.length + hop >= v.rowLimit;
     const points = row.reduce((s, c) => s + c.p, 0); // from the row as shown, so a step mid-turn counts only the cards on it
     const label = `Row ${k + 1}: ${row.length} card${row.length === 1 ? '' : 's'}, ${penWord(points)}`;
     const e = mark ? v.lastTurn[mark.j] : null;
     const here = e && e.row === k;
     const newAt = here && (mark.phase === 'place' || mark.phase === 'add') ? row.length - 1 : here && mark.phase === 'restart' ? 0 : -1;
-    const cols = Math.max(v.rowLimit, row.length); // the sixth card needs a sixth slot for the moment it lands
+    const cols = Math.max(v.rowLimit, row.length + hop); // the sixth card needs a sixth slot for the moment it lands
     const slots = Array.from({ length: cols }, (_, s) => (row[s]
       ? cardHTML(row[s], { cls: s === newAt ? 'new' : '' })
+      : s === row.length && hop ? '<div class="pr-slot pr-slot-hop" title="Hopping bomb" aria-hidden="true"></div>'
       : '<div class="pr-slot" aria-hidden="true"></div>')).join('');
     const collected = here && mark.phase === 'collect';
     const calloutText = here && mark.phase === 'add' ? `${v.rowLimit + 1}th card placed`

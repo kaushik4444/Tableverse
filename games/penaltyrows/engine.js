@@ -155,7 +155,7 @@ function chainCow(g, by) {
     const top = lastOf(g.rows[dest]);
     const took = collect(g, by, dest, top);
     jumpCow(g, dest);
-    g.lastTurn.push({ by, n: top.n, p: top.p, row: dest, kind: 'take', took, marks: markers(g) });
+    g.lastTurn.push({ by, n: top.n, p: top.p, row: dest, kind: 'chain', took, marks: markers(g) }); // kind 'chain': the top card stays on the row
     say(g, g.players[by].name, `the hopping marker forced row ${dest + 1}: took ${pts(took)}`, 'take');
     linger(g, 2 * STEP_MS + SWEEP_MS);
   }

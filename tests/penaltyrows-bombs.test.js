@@ -101,6 +101,16 @@ test('hopping: a sweep of the marked row takes it, then the marker jumps, and a 
   assert.deepEqual(g.cow, { row: 0 }, 'the marker ends on the row with the lowest last card of the others, after the chain');
 });
 
+test('hopping: a chained take is logged as kind "chain", so the replay and feed do not treat its retained card as played', () => {
+  const g = setup([[1, 2, 3, 4], [10, 11, 12, 13, 14], [20], [30]], [[5, 60], [99, 61]], { special: 'hopping' }, { cow: { row: 0 } });
+  pick(g, 0, 5); pick(g, 1, 99);
+  const chain = g.lastTurn.filter((x) => x.kind === 'chain');
+  assert.equal(chain.length, 1, 'one chained take is logged');
+  assert.equal(chain[0].n, 14, 'it names the top card that stays on the row');
+  assert.equal(chain[0].row, 1);
+  assert.ok(!g.lastTurn.some((x) => x.kind === 'take' && x.n === 14), 'the retained card is not logged as a played take');
+});
+
 test('hopping: the replay snapshot marks where the marker is after each event', () => {
   const g = setup([[10], [20], [30], [40]], [[15, 60], [61, 62]], { special: 'hopping' }, { cow: { row: 0 } });
   pick(g, 0, 15); pick(g, 1, 61);
