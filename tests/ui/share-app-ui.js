@@ -50,6 +50,20 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
     await ctx.close();
   });
 
+  await test('when the share sheet fails with an error, it copies the address instead of doing nothing', async () => {
+    const { page, ctx } = await publicChat();
+    await page.locator('[data-act="shareApp"]').waitFor();
+    await page.evaluate(() => {
+      window.__copied = null;
+      navigator.share = () => Promise.reject(Object.assign(new Error('not allowed'), { name: 'NotAllowedError' }));
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.__copied = t; return Promise.resolve(); } } });
+    });
+    await page.click('[data-act="shareApp"]');
+    await page.waitForFunction(() => window.__copied, null, { timeout: 5000 });
+    assert.equal(await page.evaluate(() => window.__copied), new URL(url).origin + '/');
+    await ctx.close();
+  });
+
   await test('without a share sheet, it copies the address', async () => {
     const { page, ctx } = await publicChat();
     await page.locator('[data-act="shareApp"]').waitFor();

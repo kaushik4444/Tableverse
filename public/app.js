@@ -4588,8 +4588,10 @@
       const url = `${location.origin}/`;
       const text = 'Come and play card games with me on Tableverse.';
       if (navigator.share) {
-        try { await navigator.share({ title: 'Tableverse', text, url }); } catch { /* the sheet was closed */ }
-        return;
+        try { await navigator.share({ title: 'Tableverse', text, url }); return; } catch (err) {
+          if (err && err.name === 'AbortError') return; // the person closed the share sheet
+          // any other failure falls through to copying the link, so the person still gets a way to share it
+        }
       }
       try { await navigator.clipboard.writeText(url); toast('Tableverse link copied: send it to your friends'); } catch { window.prompt('Copy this link:', url); }
     },
