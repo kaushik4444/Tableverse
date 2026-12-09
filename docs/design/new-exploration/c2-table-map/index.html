@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableverse C2: The Table Map</title>
+<meta name="description" content="Concept prototype. Not part of the application.">
+<style>
+/* C2 The Table Map. Local tokens only. Prototype, not the app. */
+:root {
+  --board: #1b2634;
+  --board-2: #243346;
+  --board-line: rgba(242, 233, 216, .12);
+  --card: #f2e9d8;         /* cardstock */
+  --ink: #14202c;
+  --tomato: #e4572e;       /* you and your turn only */
+  --mustard: #f2b134;      /* ready */
+  --teal: #2a9d8f;
+  --lilac: #9d8cd6;
+  --sky: #7fb7d6;
+  --rose: #e88a9c;
+  --gut: 24px;
+  --ease: cubic-bezier(.3,.7,.2,1);
+  --sans: "Franklin Gothic Medium", "Franklin Gothic", "Arial Narrow", "Liberation Sans Narrow", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--board); color: var(--card); }
+body { font: 400 17px/1.5 var(--sans); overflow-x: hidden; -webkit-font-smoothing: antialiased; font-stretch: 92%; }
+a { color: inherit; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--tomato); outline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* top bar: sits on the board like a scoreboard */
+.bar { position: relative; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px var(--gut); }
+.word { font-size: 26px; font-weight: 700; letter-spacing: -.01em; text-decoration: none; display: flex; align-items: center; gap: 10px; }
+.word svg { width: 30px; height: 30px; }
+.bar nav { display: flex; gap: 6px; white-space: nowrap; }
+.bar nav a { padding: 10px 14px; text-decoration: none; background: var(--board-2); box-shadow: 0 3px 0 #0d1520; transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
+.bar nav a:hover, .bar nav a[aria-current="page"] { transform: translateY(-2px); box-shadow: 0 5px 0 #0d1520; }
+.bar nav a[aria-current="page"] { background: var(--card); color: var(--ink); }
+
+/* the board: a canvas where pieces are placed */
+.board { position: relative; margin: 0 auto; width: 100%; min-height: 600px; overflow: hidden; }
+.piece { position: absolute; left: var(--x); top: var(--y); width: calc(var(--w) * 1px); aspect-ratio: 1 / 1.22; transform: rotate(var(--r)); background: var(--c); color: var(--ink); text-decoration: none; display: grid; grid-template-rows: 1fr auto auto; padding: 14px 14px 12px; gap: 4px; box-shadow: 0 3px 0 rgba(0,0,0,.45), 0 14px 0 -6px rgba(0,0,0,.28); transition: transform .5s var(--ease), box-shadow .5s var(--ease), opacity .6s var(--ease), left .8s var(--ease), top .8s var(--ease); z-index: 1; }
+.piece:hover, .piece:focus-visible { transform: rotate(0deg) translateY(-10px) scale(1.03); box-shadow: 0 6px 0 rgba(0,0,0,.45), 0 30px 0 -10px rgba(0,0,0,.25); z-index: 5; }
+.piece .pc-art { display: grid; place-items: center; min-height: 0; }
+.piece .pc-art svg { width: 72%; height: auto; max-height: 100%; transition: transform .7s var(--ease); }
+.piece:hover .pc-art svg { transform: rotate(-6deg) scale(1.06); }
+.piece .pc-name { font-size: 22px; font-weight: 700; line-height: 1.05; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.piece .pc-seats { font-size: 14px; font-weight: 700; display: flex; gap: 3px; align-items: center; }
+.piece .pc-seats i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); opacity: .25; }
+.piece .pc-seats i.on { opacity: 1; }
+.piece.away { opacity: .14; filter: saturate(.3); transform: rotate(var(--r)) translateY(40px) scale(.94); pointer-events: none; }
+.piece.pinned { outline: 3px solid var(--tomato); outline-offset: 4px; }
+
+/* emblem: printed in ink on coloured boxes */
+.emblem { display: block; overflow: visible; }
+.emblem .a { fill: var(--ink); }
+.emblem .b { fill: var(--card); }
+.emblem .e { fill: rgba(20,32,44,.5); }
+.emblem .c { fill: none; stroke: var(--ink); stroke-width: 3; }
+.emblem [stroke-width] { fill: none; stroke: var(--ink); stroke-linecap: round; }
+.emblem .b, .emblem .e { stroke: none; }
+
+/* homepage composition */
+.home-top { position: relative; z-index: 4; padding: 12px var(--gut) 0; max-width: 1200px; }
+.home-top h1 { margin: 0; font-size: clamp(64px, 11vw, 168px); line-height: .84; font-weight: 700; letter-spacing: -.04em; font-stretch: 80%; }
+.home-top h1 span { display: block; }
+.home-top h1 .t { color: var(--tomato); }
+.dealer { margin: 40px 0 0; max-width: 34ch; font-size: 21px; line-height: 1.35; background: var(--board); padding: 6px 10px; display: inline; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.ticket { position: absolute; z-index: 6; right: var(--gut); bottom: 110px; width: 340px; background: var(--card); color: var(--ink); padding: 20px 20px 22px; transform: rotate(2.5deg); box-shadow: 0 3px 0 #0d1520, 0 18px 0 -8px rgba(0,0,0,.3); transition: transform .8s var(--ease); }
+.ticket:hover { transform: rotate(0deg) translateY(-4px); }
+.ticket h2 { margin: 0 0 4px; font-size: 26px; line-height: 1.05; }
+.ticket p { margin: 0 0 14px; font-size: 16px; }
+.ticket form { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.ticket input { min-height: 52px; border: 2px solid var(--ink); background: #fff; padding: 0 12px; font-size: 22px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; width: 100%; border-radius: 0; }
+.ticket input:focus-visible { outline: 3px solid var(--tomato); outline-offset: 2px; }
+.ticket .go { min-height: 52px; padding: 0 16px; background: var(--ink); color: var(--card); border: 0; font-weight: 700; font-size: 17px; }
+.ticket .go[disabled] { opacity: .3; cursor: not-allowed; }
+.ticket .msg { margin: 12px 0 0; font-size: 15px; min-height: 0; }
+.ticket .msg:empty { display: none; }
+
+.seatrail { position: absolute; z-index: 6; left: var(--gut); bottom: 36px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.seatrail .token { width: 62px; height: 62px; border-radius: 50%; background: var(--tomato); color: var(--ink); display: grid; place-items: center; font-weight: 700; font-size: 22px; box-shadow: 0 4px 0 #0d1520; transition: transform .5s var(--ease); }
+.seatrail .token:hover { transform: translateY(-6px); }
+.seatrail p { margin: 0; font-size: 17px; max-width: 26ch; line-height: 1.3; }
+.btn { display: inline-flex; align-items: center; min-height: 56px; padding: 0 26px; background: var(--card); color: var(--ink); text-decoration: none; font-weight: 700; font-size: 19px; border: 0; box-shadow: 0 4px 0 #0d1520; transition: transform .3s var(--ease), box-shadow .3s var(--ease); }
+.btn:hover { transform: translateY(-3px); box-shadow: 0 7px 0 #0d1520; }
+.btn.ghost { background: transparent; color: var(--card); box-shadow: inset 0 0 0 2px var(--card); }
+.btn.ghost:hover { box-shadow: inset 0 0 0 2px var(--card), 0 5px 0 #0d1520; }
+
+/* discovery: the rail sends games off the table */
+.rail { position: sticky; top: 0; z-index: 8; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px var(--gut); background: var(--board); }
+.rail h1 { margin: 0 16px 0 0; font-size: 40px; line-height: 1; font-weight: 700; letter-spacing: -.02em; font-stretch: 80%; }
+.rail .tok { width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--card); background: transparent; font-weight: 700; font-size: 18px; transition: transform .35s var(--ease), background .35s var(--ease), color .35s var(--ease); }
+.rail .tok:hover { transform: translateY(-3px); }
+.rail .tok[aria-pressed="true"] { background: var(--tomato); border-color: var(--tomato); color: var(--ink); }
+.rail .said { flex-basis: 100%; font-size: 16px; color: var(--sky); margin: 4px 0 0; }
+.rail .search { margin-left: auto; min-height: 48px; min-width: 200px; background: var(--board-2); border: 0; padding: 0 14px; font-size: 17px; box-shadow: 0 3px 0 #0d1520; }
+.rail .search:focus-visible { outline: 3px solid var(--tomato); }
+.discover-intro { padding: 10px var(--gut) 0; font-size: 18px; color: var(--sky); max-width: 60ch; }
+
+/* detail: the box lid and the rule deck */
+.detail { display: grid; gap: 32px; padding: 32px var(--gut) 96px; }
+.lid { background: var(--c); color: var(--ink); padding: 26px; box-shadow: 0 4px 0 #0d1520, 0 22px 0 -10px rgba(0,0,0,.3); transform: rotate(-1.5deg); }
+.lid .emblem { width: 62%; margin: 20px auto 26px; transition: transform .9s var(--ease); }
+.lid:hover .emblem { transform: rotate(-8deg) scale(1.05); }
+.lid h1 { margin: 0; font-size: clamp(48px, 8vw, 96px); line-height: .9; font-weight: 700; letter-spacing: -.03em; font-stretch: 80%; overflow-wrap: anywhere; }
+.lid p { margin: 14px 0 0; font-size: 19px; line-height: 1.35; }
+.lid .spec { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 18px; font-weight: 700; font-size: 16px; }
+.deck { display: grid; gap: 18px; align-content: start; }
+.deck .eyebrow { font-size: 16px; color: var(--sky); }
+.stack { position: relative; min-height: 300px; perspective: 1200px; }
+.card-rule { position: absolute; inset: 0; background: var(--card); color: var(--ink); padding: 26px 26px 24px; display: grid; gap: 14px; align-content: start; box-shadow: 0 4px 0 #0d1520, 0 16px 0 -8px rgba(0,0,0,.3); transform-origin: 50% 0; transition: transform .75s var(--ease), opacity .75s var(--ease); }
+.card-rule h2 { margin: 0; font-size: 34px; line-height: 1; font-weight: 700; letter-spacing: -.01em; font-stretch: 80%; }
+.card-rule p { margin: 0; font-size: 19px; line-height: 1.45; }
+.card-rule .pos { position: absolute; right: 22px; top: 20px; font-weight: 700; font-size: 16px; }
+.card-rule.flip-out { transform: rotateY(-70deg) translateX(-30px); opacity: 0; }
+.card-rule.flip-in { transform: rotateY(0deg); }
+.card-rule.under { transform: translate(10px, 10px) rotate(1.2deg); opacity: .9; }
+.deck-ctl { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.deck-ctl button { min-height: 52px; padding: 0 22px; background: var(--board-2); color: var(--card); border: 0; font-weight: 700; font-size: 18px; box-shadow: 0 4px 0 #0d1520; transition: transform .3s var(--ease); }
+.deck-ctl button:hover:not([disabled]) { transform: translateY(-3px); }
+.deck-ctl button[disabled] { opacity: .35; cursor: default; }
+.deck-ctl .btn { min-height: 52px; }
+.deck-ctl .pct { font-weight: 700; margin-left: auto; color: var(--sky); }
+
+/* lobby: a top-down table with tokens that slide in */
+.lobby { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; padding: 24px var(--gut) 96px; }
+main { overflow-x: clip; }
+.table-top { position: relative; margin: 0 auto; width: min(100%, 760px); aspect-ratio: 1 / .86; }
+.table-top .felt { position: absolute; left: 12%; top: 16%; width: 76%; height: 68%; border-radius: 50%; background: #2f4a3f; box-shadow: 0 6px 0 #0d1520, inset 0 0 0 10px #213a31; }
+.table-top .middle { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); text-align: center; }
+.table-top .middle b { display: block; font-size: 34px; line-height: 1; font-stretch: 80%; font-weight: 700; }
+.table-top .middle span { font-size: 16px; color: #cfe2d8; }
+.seat { position: absolute; width: 104px; margin-left: -52px; margin-top: -52px; display: grid; justify-items: center; gap: 6px; transition: left .9s var(--ease), top .9s var(--ease); }
+.seat .disc { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 30px; background: var(--card); color: var(--ink); box-shadow: 0 4px 0 #0d1520; transition: transform .5s var(--ease); }
+.seat.empty .disc { background: transparent; box-shadow: inset 0 0 0 3px var(--card); color: var(--card); }
+.seat.bot .disc { background: var(--sky); }
+.seat.ready .disc { background: var(--mustard); }
+.seat.you .disc { background: var(--tomato); }
+.seat.you.ready .disc { box-shadow: 0 4px 0 #0d1520, 0 0 0 6px var(--mustard); }
+.seat .nm { font-size: 17px; font-weight: 700; text-align: center; line-height: 1.1; }
+.seat .st { font-size: 14px; color: var(--sky); text-align: center; line-height: 1.1; }
+.seat.join-in { animation: slidein .9s var(--ease) both; }
+@keyframes slidein { from { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(.6); } to { opacity: 1; transform: none; } }
+.seat.you .disc::after { content: ""; position: absolute; }
+.turnmark { position: absolute; width: 0; height: 0; transition: transform .8s var(--ease); }
+.lobby-side { display: grid; gap: 22px; }
+.lobby-side h2 { margin: 0; font-size: 34px; line-height: 1; font-weight: 700; font-stretch: 80%; }
+.code { display: inline-flex; align-items: baseline; gap: 14px; background: var(--card); color: var(--ink); padding: 12px 16px; box-shadow: 0 4px 0 #0d1520; }
+.code b { font-size: 40px; letter-spacing: .14em; line-height: 1; }
+.code span { font-size: 15px; }
+.readybtn { min-height: 60px; padding: 0 24px; border: 0; background: var(--mustard); color: var(--ink); font-weight: 700; font-size: 20px; box-shadow: 0 4px 0 #0d1520; justify-self: start; transition: transform .3s var(--ease), box-shadow .3s var(--ease); }
+.readybtn:hover { transform: translateY(-3px); box-shadow: 0 7px 0 #0d1520; }
+.readybtn[aria-pressed="true"] { background: var(--tomato); }
+.slips { display: grid; gap: 14px; }
+.slip { background: var(--card); color: var(--ink); padding: 12px 14px; font-size: 17px; line-height: 1.3; box-shadow: 0 3px 0 #0d1520; }
+.slip:nth-child(odd) { transform: rotate(-1deg); }
+.slip:nth-child(even) { transform: rotate(1deg) translateX(min(18px, 4vw)); }
+.slip b { font-weight: 700; }
+.say { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.say input { min-height: 52px; background: var(--board-2); border: 0; padding: 0 12px; font-size: 17px; box-shadow: 0 3px 0 #0d1520; }
+.say input:focus-visible { outline: 3px solid var(--tomato); }
+.say button { min-height: 52px; padding: 0 18px; background: var(--card); color: var(--ink); border: 0; font-weight: 700; box-shadow: 0 3px 0 #0d1520; }
+footer { padding: 22px var(--gut) 36px; font-size: 15px; color: var(--sky); display: flex; flex-wrap: wrap; gap: 10px 22px; border-top: 1px solid var(--board-line); }
+footer span { margin-left: auto; }
+
+/* entrance: pieces are dropped on the board, in order */
+.drop { animation: drop .9s var(--ease) both; animation-delay: var(--d, 0s); }
+@keyframes drop { from { opacity: 0; transform: translateY(-120px) rotate(calc(var(--r) * 3)); } to { opacity: 1; transform: rotate(var(--r)); } }
+.drop.piece:hover { transform: rotate(0deg) translateY(-10px) scale(1.03); }
+.fade-in { animation: fade .9s var(--ease) both; }
+@keyframes fade { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* desktop */
+@media (min-width: 900px) {
+  :root { --gut: 40px; }
+  .board { min-height: 1000px; }
+  .ticket { bottom: auto; top: 210px; right: 44px; width: 360px; }
+  .lobby { grid-template-columns: 1.2fr .8fr; align-items: start; gap: 56px; }
+  .lobby-side { position: sticky; top: 24px; }
+  .detail { grid-template-columns: 5fr 6fr; align-items: start; gap: 64px; }
+  .lid { position: sticky; top: 24px; }
+}
+@media (max-width: 899px) {
+  .bar nav a { padding: 8px 10px; font-size: 15px; }
+  .home-top h1 { font-size: clamp(60px, 22vw, 110px); }
+  .dealer { font-size: 18px; }
+  .seatrail p { font-size: 15px; }
+  .rail .search { margin-left: 0; width: 100%; }
+  .lobby { gap: 18px; }
+  .seat { width: 88px; margin-left: -44px; margin-top: -44px; }
+  .seat .disc { width: 66px; height: 66px; font-size: 24px; }
+  .seat .nm { font-size: 14px; }
+  .seat .st { font-size: 12px; }
+  .ticket { position: relative; right: auto; top: auto; bottom: auto; width: auto; margin: 18px var(--gut) 0; transform: rotate(-1deg); }
+  .seatrail { position: relative; left: auto; bottom: auto; margin: 22px var(--gut) 0; }
+}
+@media (max-width: 420px) {
+  .bar { padding: 16px var(--gut); }
+  .bar nav a:nth-child(2) { display: none; }
+  .piece .pc-name { font-size: 18px; }
+  .piece { padding: 10px 10px 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs></defs></svg>
+<header class="bar">
+  <a class="word" href="#/" aria-label="Tableverse, home">
+    <svg viewBox="0 0 30 30" aria-hidden="true"><ellipse cx="15" cy="15" rx="12" ry="8" fill="none" stroke="#f2e9d8" stroke-width="3"/><circle cx="15" cy="7" r="3" fill="#f2e9d8"/><circle cx="3.5" cy="15" r="3" fill="#f2e9d8"/><circle cx="26.5" cy="15" r="3" fill="#f2e9d8"/><circle cx="15" cy="23" r="3.5" fill="#e4572e"/></svg>
+    Tableverse
+  </a>
+  <nav aria-label="Main">
+    <a href="#/games" data-nav="games">Games</a>
+    <a href="#/table" data-nav="table">Table</a>
+    <a href="#/">Log in</a>
+  </nav>
+</header>
+<main id="app" tabindex="-1"></main>
+<footer><a href="#/games">Games</a><a href="#/table">Table</a><a href="#/">Rules</a><span>Concept prototype. Not the app.</span></footer>
+
+<script src="../shared/games.js"></script>
+<script>
+(function () {
+  var G = window.TV_GAMES, S = window.TV_SAMPLE;
+  var byId = {}; G.forEach(function (g) { byId[g.id] = g; });
+  var app = document.getElementById('app');
+  var COLORS = ['var(--tomato)', 'var(--mustard)', 'var(--teal)', 'var(--lilac)', 'var(--sky)', 'var(--rose)', 'var(--card)'];
+  var mobile = window.innerWidth < 900;
+  var pick = 4;
+  var isReady = false;
+  var ruleIndex = 0;
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function emblem(g) { return '<svg class="emblem" viewBox="0 0 100 100" aria-hidden="true">' + g.emblem + '</svg>'; }
+  function range(g) { return g.min === g.max ? g.min + ' players' : g.min + '–' + g.max + ' players'; }
+  function dots(g) { var s = ''; for (var i = 1; i <= g.max; i++) s += '<i class="' + (i <= g.min ? 'on' : '') + '"></i>'; return '<span class="pc-seats" aria-hidden="true">' + s + '</span>'; }
+  function fits(g, n) { return n >= g.min && n <= g.max; }
+
+  // Seeded, so the hand-placed look is the same on every load.
+  function rng(seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
+
+  // Desktop: scattered in six loose columns. Mobile: two columns, tighter.
+  function layout(list, mobile, seed) {
+    var r = rng(seed || 7);
+    var cols = mobile ? 2 : 6;
+    var rowH = mobile ? 210 : 300;
+    return list.map(function (g, i) {
+      var col = i % cols, row = Math.floor(i / cols);
+      var jx = (r() - .5) * (mobile ? 4 : 5);
+      var jy = (r() - .5) * (mobile ? 24 : 50);
+      var x = mobile ? 3 + col * 48 + jx : 4 + col * 16 + jx;
+      var w = mobile ? 150 + g.max * 4 : 170 + g.max * 14;
+      return { g: g, x: x, y: 40 + row * rowH + jy, w: w, r: (r() - .5) * (mobile ? 6 : 8), c: COLORS[i % COLORS.length] };
+    });
+  }
+  function boardHeight(pos, mobile) {
+    var m = 0; pos.forEach(function (p) { m = Math.max(m, p.y + p.w * 1.22); });
+    return Math.ceil(m + 120);
+  }
+  function pieceHTML(p, extra) {
+    var g = p.g;
+    return '<a class="piece drop ' + (extra || '') + '" href="#/game/' + g.id + '" data-id="' + g.id + '" aria-label="' + esc(g.name) + ', ' + range(g) + '"' +
+      ' style="--x:' + p.x + '%;--y:' + p.y + 'px;--w:' + p.w + ';--r:' + p.r + 'deg;--c:' + p.c + ';--d:' + (Math.random() * 0) + 's">' +
+      '<span class="pc-art">' + emblem(g) + '</span>' +
+      '<span class="pc-name">' + esc(g.name) + '</span>' + dots(g) + '</a>';
+  }
+
+  // Homepage: seven pieces placed by hand on desktop, the same layout system on mobile.
+  var FEATURED = [
+    { id: 'gofish', x: 58, y: 40, w: 230, r: 4, c: 0 },
+    { id: 'poker', x: 4, y: 430, w: 190, r: -5, c: 2 },
+    { id: 'chess', x: 28, y: 610, w: 200, r: -3, c: 3 },
+    { id: 'bingo', x: 66, y: 470, w: 180, r: 6, c: 1 },
+    { id: 'ludo', x: 56, y: 700, w: 190, r: -4, c: 4 },
+    { id: 'sudoku', x: 6, y: 800, w: 170, r: 3, c: 5 },
+    { id: 'snakesladders', x: 74, y: 820, w: 210, r: -6, c: 6 }
+  ];
+
+  var views = {
+    home: function () {
+      var pieces, h;
+      if (mobile) {
+        // Phones: the ticket and seat rail flow first, so the pieces start below them.
+        var mlay = layout(FEATURED.map(function (f) { return byId[f.id]; }), true, 3).map(function (p) { p.y += 560; return p; });
+        pieces = mlay.map(function (p) { return pieceHTML(p, ''); }).join('');
+        h = boardHeight(mlay, true);
+      } else {
+        pieces = FEATURED.map(function (f) {
+          return pieceHTML({ g: byId[f.id], x: f.x, y: f.y, w: f.w, r: f.r, c: COLORS[f.c] }, '');
+        }).join('');
+        h = 1000;
+      }
+      return '<section class="home-top fade-in">' +
+          '<h1><span>Pull up</span><span class="t">a chair.</span></h1>' +
+          '<p class="dealer">Tableverse is the table in your browser. Make a table, share the code, and friends sit down from their phones. Bots fill any seat nobody takes.</p>' +
+        '</section>' +
+        '<div class="board" style="min-height:' + h + 'px" aria-label="Games, laid out on the table">' + pieces +
+          '<div class="ticket" id="ticket"><h2>Have a code?</h2><p>Private tables open with an invitation from the host.</p>' +
+            '<form id="joinform" novalidate><label class="sr" for="code">Table code, six letters</label><input id="code" maxlength="6" autocomplete="off" placeholder="KQ7M2X"><button class="go" id="joinbtn" type="submit" disabled>Join</button></form>' +
+            '<p class="msg" id="joinmsg" aria-live="polite"></p></div>' +
+          '<div class="seatrail"><a class="token" href="#/table" aria-label="Sit down at the table">Y</a><p>Your seat is the red one. Sit down and the table will wait for you.</p><a class="btn" href="#/table">Sit down</a></div>' +
+        '</div>';
+    },
+
+    games: function () {
+      var lay = layout(G, mobile, 11);
+      var h = boardHeight(lay, mobile);
+      var toks = [1, 2, 3, 4, 5, 6, 7, 8].map(function (n) {
+        return '<button class="tok" type="button" data-n="' + n + '" aria-pressed="' + (n === pick) + '" aria-label="' + n + ' players">' + n + '</button>';
+      }).join('');
+      return '<div class="rail" role="group" aria-label="How many are at the table"><h1>Games</h1>' + toks +
+        '<input class="search" id="q" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off">' +
+        '<p class="said" id="said" aria-live="polite"></p></div>' +
+        '<p class="discover-intro">Pick how many are sitting down. Games that seat that many stay on the table. The rest slide off the edge, still there if you need them.</p>' +
+        '<div class="board" id="board" style="min-height:' + h + 'px">' + lay.map(function (p) { return pieceHTML(p, ''); }).join('') + '</div>';
+    },
+
+    game: function (id) {
+      var g = byId[id] || byId.gofish;
+      var rules = g.rules || [], titles = g.ruleTitles || [];
+      ruleIndex = 0;
+      var cards = rules.map(function (r, i) {
+        return '<article class="card-rule" data-i="' + i + '" aria-hidden="' + (i !== 0) + '"><span class="pos">' + (i + 1) + ' / ' + rules.length + '</span><h2>' + esc(titles[i] || 'Rule ' + (i + 1)) + '</h2><p>' + esc(r) + '</p></article>';
+      }).join('');
+      return '<section class="detail">' +
+        '<div><div class="lid" style="--c:' + COLORS[G.indexOf(g) % COLORS.length] + '">' + emblem(g) +
+          '<h1>' + esc(g.name) + '</h1><p>' + esc(g.tagline) + '</p>' +
+          '<div class="spec"><span>' + range(g) + '</span><span>Best with ' + g.defaultSeats + '</span><span>' + rules.length + ' rule cards</span></div>' +
+        '</div>' +
+        '<div style="margin-top:28px;display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="#/table">Open a table</a><a class="btn ghost" href="#/games">Back to the table</a></div></div>' +
+        '<div class="deck"><p class="eyebrow">Read the rules, one card at a time</p>' +
+          '<div class="stack" id="stack">' + cards + '</div>' +
+          '<div class="deck-ctl"><button type="button" id="prev">Previous card</button><button type="button" id="next">Next card</button><span class="pct" id="pct"></span></div>' +
+        '</div></section>';
+    },
+
+    table: function () {
+      var players = [
+        { name: 'Priya', init: 'P', kind: 'ready', st: 'Ready' },
+        { name: 'Tomas', init: 'T', kind: '', st: 'Not ready' },
+        { name: 'Bot', init: 'B', kind: 'bot', st: 'Fills a seat' },
+        { name: 'Ana (you)', init: 'A', kind: 'you' + (isReady ? ' ready' : ''), st: isReady ? 'Ready' : 'Your turn' },
+        { name: 'Open', init: '', kind: 'empty', st: 'Waiting' }
+      ];
+      var n = players.length;
+      var seats = players.map(function (p, i) {
+        var a = (-90 + i * (360 / n)) * Math.PI / 180;
+        var x = 50 + 40 * Math.cos(a), y = 50 + 38 * Math.sin(a);
+        var cls = 'seat ' + p.kind;
+        var fx = x < 50 ? '-120px' : '120px', fy = '0px';
+        return '<div class="' + cls + ' join-in" style="left:' + x.toFixed(2) + '%;top:' + y.toFixed(2) + '%;--fx:' + fx + ';--fy:' + fy + ';animation-delay:' + (0.15 * i) + 's">' +
+          '<div class="disc" aria-hidden="true">' + esc(p.init) + '</div>' +
+          '<div class="nm">' + esc(p.name) + '</div><div class="st">' + esc(p.st) + '</div></div>';
+      }).join('');
+      var you = players[3];
+      return '<section class="lobby">' +
+        '<div class="table-top" aria-label="Table, five seats">' +
+          '<div class="felt"></div>' +
+          '<div class="middle"><b>Go Fish</b><span>Round 1 of 5</span></div>' +
+          seats +
+        '</div>' +
+        '<aside class="lobby-side">' +
+          '<h2>The table</h2>' +
+          '<div class="code"><span>Table code</span><b>' + esc(S.tableCode) + '</b></div>' +
+          '<button class="readybtn" id="readyBtn" type="button" aria-pressed="' + isReady + '">' + (isReady ? 'Ready. Tap to undo' : 'I am ready') + '</button>' +
+          '<div><h2 style="font-size:26px;margin-bottom:12px">Notes on the table</h2><div class="slips" id="slips">' +
+            '<p class="slip"><b>Tomas</b> Who has the 9s? I think Priya.</p>' +
+            '<p class="slip"><b>Ana</b> Ask Priya, she was grinning earlier.</p>' +
+            '<p class="slip"><b>Priya</b> Ha. Ask me properly.</p>' +
+          '</div></div>' +
+          '<form class="say" id="say"><label class="sr" for="msg">Write a note</label><input id="msg" maxlength="120" autocomplete="off" placeholder="Write a note for the table"><button type="submit">Send</button></form>' +
+        '</aside></section>';
+    }
+  };
+
+  function route() {
+    var h = (location.hash || '#/').replace(/^#\/?/, '');
+    var p = h.split('/');
+    if (p[0] === 'games') return { v: 'games' };
+    if (p[0] === 'game') return { v: 'game', id: p[1] };
+    if (p[0] === 'table') return { v: 'table' };
+    return { v: 'home' };
+  }
+
+  function render() {
+    var r = route();
+    app.innerHTML = r.v === 'game' ? views.game(r.id) : views[r.v]();
+    Array.prototype.forEach.call(document.querySelectorAll('[data-nav]'), function (a) {
+      var on = a.getAttribute('data-nav') === r.v || (r.v === 'game' && a.getAttribute('data-nav') === 'games');
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    window.scrollTo(0, 0);
+    wire(r);
+  }
+
+  function wire(r) {
+    if (r.v === 'home') {
+      var code = document.getElementById('code'), btn = document.getElementById('joinbtn'), msg = document.getElementById('joinmsg');
+      code.addEventListener('input', function () {
+        code.value = code.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        btn.disabled = code.value.length !== 6;
+      });
+      document.getElementById('joinform').addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (code.value.length !== 6) return;
+        msg.textContent = S.host + ' is waiting with ' + S.game + '. ' + S.seatsTaken + ' of ' + S.seatsTotal + ' seats taken.';
+      });
+    }
+    if (r.v === 'games') {
+      var toks = app.querySelectorAll('.tok');
+      var q = document.getElementById('q');
+      function apply() {
+        var term = q.value.trim().toLowerCase(), fit = 0;
+        G.forEach(function (g) {
+          var el = document.querySelector('#board .piece[data-id="' + g.id + '"]');
+          var ok = fits(g, pick) && (!term || g.name.toLowerCase().indexOf(term) !== -1 || g.tagline.toLowerCase().indexOf(term) !== -1);
+          if (ok) fit++;
+          el.classList.toggle('away', !ok);
+        });
+        document.getElementById('said').textContent = fit + ' of 24 games seat ' + pick + '. The rest are off the edge, not gone.';
+      }
+      Array.prototype.forEach.call(toks, function (t) {
+        t.addEventListener('click', function () {
+          pick = Number(t.getAttribute('data-n'));
+          Array.prototype.forEach.call(toks, function (x) { x.setAttribute('aria-pressed', x === t ? 'true' : 'false'); });
+          apply();
+        });
+      });
+      q.addEventListener('input', apply);
+      apply();
+    }
+    if (r.v === 'game') {
+      var cards = Array.prototype.slice.call(document.querySelectorAll('#stack .card-rule'));
+      var prev = document.getElementById('prev'), next = document.getElementById('next'), pct = document.getElementById('pct');
+      function show(i) {
+        if (i < 0 || i >= cards.length) return;
+        ruleIndex = i;
+        cards.forEach(function (c, k) {
+          c.classList.remove('flip-in', 'flip-out', 'under');
+          c.setAttribute('aria-hidden', k !== i ? 'true' : 'false');
+          if (k === i) { c.classList.add('flip-in'); c.style.zIndex = 5; }
+          else if (k < i) { c.classList.add('flip-out'); c.style.zIndex = 1; }
+          else { c.classList.add('under'); c.style.zIndex = 2 - (k - i) * 0 ; }
+        });
+        prev.disabled = i === 0;
+        next.disabled = i === cards.length - 1;
+        pct.textContent = 'Card ' + (i + 1) + ' of ' + cards.length;
+      }
+      prev.addEventListener('click', function () { show(ruleIndex - 1); });
+      next.addEventListener('click', function () { show(ruleIndex + 1); });
+      show(0);
+    }
+    if (r.v === 'table') {
+      document.getElementById('readyBtn').addEventListener('click', function () { isReady = !isReady; render(); });
+      document.getElementById('say').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var input = document.getElementById('msg'), t = input.value.trim();
+        if (!t) return;
+        var p = document.createElement('p'); p.className = 'slip';
+        var b = document.createElement('b'); b.textContent = 'Ana'; p.appendChild(b);
+        p.appendChild(document.createTextNode(' ' + t));
+        document.getElementById('slips').appendChild(p);
+        input.value = '';
+      });
+    }
+  }
+
+  window.addEventListener('hashchange', render);
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableverse C1: The Engraved Parlour</title>
+<meta name="description" content="Concept prototype. Not part of the application.">
+<style>
+/* C1 The Engraved Parlour. Local tokens only. Prototype, not the app. */
+:root {
+  --night: #111b27;        /* the room */
+  --plate: #17243a;        /* printed plates */
+  --ochre: #d9b56e;        /* engraved line and type */
+  --ochre-2: #a88a52;
+  --ink-2: #b9aa86;        /* secondary text on night */
+  --oxblood: #b5483a;      /* "you" and the turn only */
+  --serif: "Didot", "Bodoni 72", "Bodoni MT", "Playfair Display", Georgia, "Times New Roman", serif;
+  --text: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  --gut: 24px;
+  --ease: cubic-bezier(.2,.7,.2,1);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--night); color: var(--ochre); }
+body { font: 400 17px/1.6 var(--text); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+:focus-visible { outline: 2px solid var(--oxblood); outline-offset: 4px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 var(--gut); }
+.hatch-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* masthead */
+.mast { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 22px; padding-bottom: 18px; border-bottom: 1px solid var(--ochre-2); }
+.mark { display: flex; align-items: center; gap: 12px; text-decoration: none; font: 400 26px var(--serif); letter-spacing: .02em; }
+.mark .emblem { width: 34px; height: 34px; }
+.mast nav { display: flex; gap: 22px; font-size: 15px; white-space: nowrap; }
+.mast nav a { text-decoration: none; padding: 10px 0; border-bottom: 1px solid transparent; transition: border-color .3s var(--ease); }
+.mast nav a:hover, .mast nav a[aria-current="page"] { border-bottom-color: var(--ochre); }
+
+/* emblems: the same drawing in each direction, styled as engraving */
+.emblem { display: block; overflow: visible; }
+.emblem .a { fill: var(--ochre); }
+.emblem .b { fill: url(#hatch); }
+.emblem .e { fill: var(--oxblood); }
+.emblem .c { fill: none; stroke: var(--ochre); stroke-width: 2; }
+.emblem [stroke-width] { fill: none; stroke: var(--ochre); stroke-linecap: round; }
+
+/* buttons: text with an engraved rule, one filled action per view */
+.btn { display: inline-flex; align-items: center; min-height: 52px; padding: 0 26px; background: var(--ochre); color: var(--night); font: 400 18px var(--serif); letter-spacing: .02em; text-decoration: none; border: 0; transition: background .35s var(--ease), transform .35s var(--ease); }
+.btn:hover { background: #ecd08f; transform: translateY(-2px); }
+.lnk { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; text-decoration: none; border-bottom: 1px solid var(--ochre-2); padding-bottom: 2px; transition: border-color .3s var(--ease), color .3s; }
+.lnk:hover { border-color: var(--ochre); color: #f1dca8; }
+
+/* door: the entrance on first visit */
+.door { position: fixed; inset: 0; z-index: 50; pointer-events: none; display: grid; grid-template-columns: 1fr 1fr; }
+.door .leaf { background: #0c1520; position: relative; overflow: hidden; transition: transform 1.3s var(--ease); }
+.door .leaf svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.door .leaf.r { border-left: 1px solid var(--ochre-2); }
+.door.open .leaf.l { transform: translateX(-102%); }
+.door.open .leaf.r { transform: translateX(102%); }
+.door.gone { display: none; }
+
+/* home */
+.hero { display: grid; gap: 40px; padding: 48px 0 72px; align-items: center; }
+.kicker { font-size: 14px; letter-spacing: .14em; text-transform: lowercase; color: var(--ink-2); margin: 0 0 18px; font-variant: small-caps; }
+h1 { font: 400 clamp(44px, 9vw, 92px)/.98 var(--serif); margin: 0; letter-spacing: -.01em; }
+h1 em { font-style: normal; color: var(--oxblood); }
+.lede { font-size: 19px; color: var(--ink-2); max-width: 40ch; margin: 24px 0 0; }
+.acts { display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: center; margin-top: 34px; }
+.note { font-size: 14px; color: var(--ink-2); margin: 14px 0 0; }
+.scene { width: 100%; max-width: 560px; justify-self: end; }
+.scene .seat { transition: transform .6s var(--ease); transform-box: fill-box; transform-origin: 50% 100%; }
+.scene:hover .seat { transform: translateY(-6px); }
+.scene .seat:hover { transform: translateY(-14px); }
+.scene figcaption { font-size: 14px; color: var(--ink-2); text-align: right; margin-top: 8px; }
+
+.chapter { padding: 64px 0; border-top: 1px solid var(--ochre-2); display: grid; gap: 32px; }
+.chapter h2 { font: 400 clamp(32px, 5vw, 52px)/1.04 var(--serif); margin: 0; max-width: 18ch; }
+.chapter > p { color: var(--ink-2); max-width: 52ch; margin: 0; }
+
+/* plates: the game index, sized by how many can sit down */
+.plates { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; grid-auto-flow: dense; }
+.plate { position: relative; background: var(--plate); padding: 8px; border: 1px solid var(--ochre-2); display: grid; grid-template-rows: auto 1fr; transition: opacity .5s var(--ease), transform .5s var(--ease); min-width: 0; }
+.plate:hover { transform: translateY(-4px); border-color: var(--ochre); }
+.plate-in { border: 1px solid rgba(217,181,110,.35); padding: 18px 18px 20px; display: grid; gap: 10px; min-width: 0; }
+.plate .art { padding: 14px 10%; background: var(--night); border-bottom: 1px solid rgba(217,181,110,.35); margin: -18px -18px 12px; }
+.plate .art .emblem { width: 100%; height: auto; max-height: 150px; margin: 0 auto; transition: transform .8s var(--ease); }
+.plate:hover .art .emblem { transform: rotate(-3deg) scale(1.06); }
+.plate h3 { font: 400 26px/1.1 var(--serif); margin: 0; overflow-wrap: anywhere; }
+.plate p { margin: 0; color: var(--ink-2); font-size: 15px; line-height: 1.5; }
+.plate .seats { font-size: 14px; color: var(--ochre); display: flex; gap: 10px; align-items: center; }
+.plate .seats i { display: inline-block; width: 9px; height: 9px; border: 1px solid var(--ochre); border-radius: 50%; }
+.plate .seats i.on { background: var(--ochre); }
+.plate.wide { grid-column: span 2; }
+.plate.wide .art { padding: 18px 16%; }
+.plate.dim { opacity: .28; }
+.plate.dim:hover { opacity: .6; }
+.plate .open { position: absolute; inset: 0; }
+.plate .open::after { content: ""; position: absolute; inset: 0; }
+
+/* counting seats: the discovery control */
+.count { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.count .lab { font-size: 15px; color: var(--ink-2); margin-right: 10px; }
+.count button { width: 48px; height: 48px; border: 1px solid var(--ochre-2); font: 400 20px var(--serif); transition: background .35s var(--ease), color .35s var(--ease), border-color .35s; }
+.count button:hover { border-color: var(--ochre); }
+.count button[aria-pressed="true"] { background: var(--ochre); color: var(--night); border-color: var(--ochre); }
+.count .msg { flex-basis: 100%; font-size: 15px; color: var(--ink-2); margin-top: 6px; }
+
+/* index heading row */
+.head-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 18px 40px; }
+
+/* game detail */
+.detail { display: grid; gap: 40px; padding: 48px 0 80px; }
+.detail .plate { max-width: 520px; }
+.detail .plate .art { padding: 32px 12%; }
+.detail .plate .art .emblem { max-height: 300px; }
+.detail .plate:hover .art .emblem { transform: none; }
+.detail h1 { font-size: clamp(44px, 7vw, 76px); }
+.detail .tag { font-size: 20px; color: var(--ink-2); max-width: 44ch; margin: 18px 0 0; }
+.rules { list-style: none; margin: 34px 0 0; padding: 0; display: grid; gap: 0; counter-reset: r; }
+.rules li { border-top: 1px solid rgba(217,181,110,.35); padding: 20px 0; display: grid; gap: 6px; }
+.rules h4 { font: 400 22px var(--serif); margin: 0; }
+.rules p { margin: 0; color: var(--ink-2); max-width: 60ch; font-size: 16px; }
+.rules li.hide { display: none; }
+.rules li:first-child p::first-letter { font: 400 54px/0.8 var(--serif); float: left; margin: 6px 10px 0 0; color: var(--oxblood); }
+.more { margin-top: 18px; }
+.detail-acts { display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: center; margin-top: 34px; }
+.meta { display: grid; gap: 4px; font-size: 15px; color: var(--ink-2); margin-top: 22px; }
+.meta b { color: var(--ochre); font-weight: 400; }
+
+/* the table: engraved plan and guest book */
+.table { display: grid; gap: 40px; padding: 48px 0 80px; }
+.plan { width: 100%; max-width: 600px; }
+.plan .ring { fill: url(#hatch); stroke: var(--ochre); stroke-width: 1.4; }
+.plan .sit { transition: transform .7s var(--ease); transform-box: fill-box; transform-origin: center; }
+.plan .sit.pop { animation: stamp .7s var(--ease); }
+@keyframes stamp { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.plan .turn { transition: opacity .4s; }
+.guest-book { display: grid; gap: 28px; align-content: start; }
+.guest-book h2 { font: 400 32px var(--serif); margin: 0; }
+.seatlist { list-style: none; padding: 0; margin: 0; display: grid; }
+.seatlist li { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 14px 0; border-top: 1px solid rgba(217,181,110,.35); }
+.seatlist li:last-child { border-bottom: 1px solid rgba(217,181,110,.35); }
+.seatlist .n { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.seatlist .you { color: var(--oxblood); }
+.seatlist .st { font-size: 14px; color: var(--ink-2); }
+.seatlist .st.ok { color: var(--ochre); }
+.notes { display: grid; gap: 10px; }
+.notes p { margin: 0; padding: 10px 14px; border-left: 2px solid var(--ochre-2); color: var(--ink-2); font-size: 16px; }
+.notes p b { font-weight: 400; color: var(--ochre); }
+.notes .me b { color: var(--oxblood); }
+.say { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+.say input { min-height: 48px; background: transparent; border: 0; border-bottom: 1px solid var(--ochre-2); padding: 0 4px; font-size: 16px; }
+.say input:focus-visible { outline: 2px solid var(--oxblood); outline-offset: 2px; }
+.say .btn { min-height: 48px; padding: 0 18px; font-size: 16px; }
+.code-box { border: 1px solid var(--ochre-2); padding: 18px 20px; display: grid; gap: 6px; }
+.code-box b { font: 400 36px var(--serif); letter-spacing: .24em; }
+.code-box span { font-size: 14px; color: var(--ink-2); }
+.ready-btn { min-height: 52px; border: 1px solid var(--ochre); padding: 0 22px; font: 400 18px var(--serif); transition: background .35s var(--ease), color .35s var(--ease); }
+.ready-btn[aria-pressed="true"] { background: var(--oxblood); border-color: var(--oxblood); color: #fbeee9; }
+
+/* join */
+.join { display: grid; gap: 18px; max-width: 620px; }
+.join form { display: grid; grid-template-columns: 1fr auto; gap: 12px; }
+.join input { min-height: 60px; background: transparent; border: 1px solid var(--ochre-2); padding: 0 16px; font: 400 28px var(--serif); letter-spacing: .3em; text-transform: uppercase; width: 100%; }
+.join input::placeholder { color: #4b5a6e; letter-spacing: .3em; }
+.join input:focus-visible { outline: 2px solid var(--oxblood); outline-offset: 2px; }
+.join .btn[disabled] { opacity: .35; cursor: not-allowed; }
+.join .hint { font-size: 14px; color: var(--ink-2); margin: 0; }
+
+footer { border-top: 1px solid var(--ochre-2); padding: 26px 0 40px; font-size: 14px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 10px 24px; }
+footer span { margin-left: auto; font-style: italic; }
+
+/* entrance: plates rise in once, in order */
+.rise { opacity: 0; transform: translateY(18px); animation: rise .9s var(--ease) forwards; }
+.rise.d1 { animation-delay: .15s; } .rise.d2 { animation-delay: .3s; } .rise.d3 { animation-delay: .45s; }
+@keyframes rise { to { opacity: 1; transform: none; } }
+.draw path, .draw line, .draw circle { stroke-dasharray: 400; animation: draw 1.6s var(--ease) both; }
+@keyframes draw { from { stroke-dashoffset: 400; } to { stroke-dashoffset: 0; } }
+
+
+/* frontispiece: the entrance is an empty chair */
+.frontis { display: grid; gap: 36px; padding: 36px 0 0; }
+.cartouche { position: relative; align-self: start; background: var(--night); padding: 30px 30px 32px; border: 1px solid var(--ochre); max-width: 520px; z-index: 2; }
+.cartouche::before { content: ""; position: absolute; inset: 6px; border: 1px solid rgba(217,181,110,.35); pointer-events: none; }
+.cartouche .acts { margin-top: 26px; }
+.table-wrap { position: relative; width: 100%; max-width: 720px; aspect-ratio: 560 / 440; justify-self: end; }
+.table-wrap > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.you-seat { transition: transform .6s var(--ease); transform-box: fill-box; transform-origin: center; }
+.you-seat rect { transition: fill .5s var(--ease), stroke-dasharray .5s; }
+.table-wrap:has(.sit-btn:hover) .you-seat rect, .table-wrap:has(.sit-btn:focus-visible) .you-seat rect { fill: #b5483a; stroke-dasharray: none; }
+.table-wrap:has(.sit-btn:hover) .you-seat, .table-wrap:has(.sit-btn:focus-visible) .you-seat { transform: translateY(-12px); }
+.sit-btn { position: absolute; left: 43.75%; top: 75%; width: 12.5%; height: 20.45%; display: block; border-radius: 0; }
+.sit-label { position: absolute; left: 0; right: 0; bottom: -34px; margin: 0; text-align: center; font-size: 14px; color: var(--ink-2); }
+
+/* desktop */
+@media (min-width: 760px) {
+  .plates { grid-template-columns: repeat(3, 1fr); }
+  .plate.wide { grid-column: span 2; }
+  .detail { grid-template-columns: 5fr 6fr; align-items: start; gap: 64px; }
+  .table { grid-template-columns: 7fr 5fr; align-items: start; gap: 56px; }
+}
+@media (min-width: 1000px) {
+  .frontis { grid-template-columns: 1fr; min-height: 82vh; padding-top: 24px; }
+  .frontis .cartouche { grid-column: 1; grid-row: 1; align-self: start; }
+  .frontis .table-wrap { grid-column: 1; grid-row: 1; align-self: end; justify-self: end; width: min(50%, 640px); }
+  .plates { grid-template-columns: repeat(4, 1fr); }
+  .plate.wide { grid-column: span 2; }
+  .chapter { grid-template-columns: 4fr 8fr; }
+  .chapter h2 { grid-column: 1; }
+  .chapter > p, .chapter > * { grid-column: 2; }
+  .chapter > h2 { grid-column: 1; grid-row: 1 / span 2; }
+}
+@media (max-width: 759px) {
+  .mast nav { gap: 14px; }
+  .mast nav a { font-size: 14px; white-space: nowrap; }
+  .mark { font-size: 21px; }
+  .kicker { letter-spacing: .06em; }
+  .plates { grid-template-columns: 1fr 1fr; gap: 14px; }
+  .plate.wide { grid-column: 1 / -1; }
+  .plate-in { padding: 14px 14px 16px; }
+  .plate .art { margin: -14px -14px 10px; padding: 12px 8%; }
+  .plate h3 { font-size: 22px; }
+  .join form { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) {
+  .plates { grid-template-columns: 1fr; }
+  .plate.wide { grid-column: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .rise { opacity: 1; transform: none; }
+  .door { display: none; }
+}
+</style>
+</head>
+<body>
+<svg class="hatch-defs" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
+      <line x1="0" y1="0" x2="0" y2="6" stroke="#d9b56e" stroke-width="1.1"/>
+    </pattern>
+  </defs>
+</svg>
+
+<div class="door" id="door" aria-hidden="true">
+  <div class="leaf l"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><rect width="100" height="100" fill="url(#hatch)" opacity=".5"/><rect x="10" y="8" width="80" height="84" fill="none" stroke="#d9b56e" stroke-width=".4" vector-effect="non-scaling-stroke"/></svg></div>
+  <div class="leaf r"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><rect width="100" height="100" fill="url(#hatch)" opacity=".5"/><rect x="10" y="8" width="80" height="84" fill="none" stroke="#d9b56e" stroke-width=".4" vector-effect="non-scaling-stroke"/></svg></div>
+</div>
+
+<div class="wrap">
+  <header class="mast">
+    <a class="mark" href="#/" aria-label="Tableverse, home">
+      <svg class="emblem" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="50" rx="40" ry="24" fill="none" stroke="#d9b56e" stroke-width="4"/><circle class="e" cx="50" cy="74" r="8" fill="#b5483a"/><circle cx="50" cy="26" r="7" fill="#d9b56e"/><circle cx="12" cy="50" r="7" fill="#d9b56e"/><circle cx="88" cy="50" r="7" fill="#d9b56e"/></svg>
+      Tableverse
+    </a>
+    <nav aria-label="Main">
+      <a href="#/games" data-nav="games">Games</a>
+      <a href="#/table" data-nav="table">The table</a>
+      <a href="#/">Log in</a>
+    </nav>
+  </header>
+  <main id="app" tabindex="-1"></main>
+  <footer>
+    <span>Set in Didot and Georgia. Concept prototype, not the app.</span>
+  </footer>
+</div>
+
+<script src="../shared/games.js"></script>
+<script>
+(function () {
+  var G = window.TV_GAMES, S = window.TV_SAMPLE;
+  var byId = {};
+  G.forEach(function (g) { byId[g.id] = g; });
+  var app = document.getElementById('app');
+  var door = document.getElementById('door');
+  var seatPick = 4;
+  var ready = false;
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function emblem(g, cls) { return '<svg class="emblem ' + (cls || '') + '" viewBox="0 0 100 100" aria-hidden="true">' + g.emblem + '</svg>'; }
+  function seatRange(g) { return g.min === g.max ? g.min + ' players' : g.min + '–' + g.max + ' players'; }
+  function seatDots(g) {
+    var s = '';
+    for (var i = 1; i <= g.max; i++) s += '<i class="' + (i <= g.min ? 'on' : '') + '"></i>';
+    return s;
+  }
+  function fits(g, n) { return n >= g.min && n <= g.max; }
+  function sizeClass(g) { return g.max >= 7 ? 'wide' : ''; }
+
+  function plate(g, i, n) {
+    var dim = n && !fits(g, n) ? ' dim' : '';
+    return '<article class="plate rise d' + ((i % 3) + 1) + ' ' + sizeClass(g) + dim + '">' +
+      '<div class="plate-in">' +
+        '<div class="art">' + emblem(g) + '</div>' +
+        '<h3>' + esc(g.name) + '</h3>' +
+        '<p>' + esc(g.tagline) + '</p>' +
+        '<div class="seats" aria-label="' + seatRange(g) + '">' + seatDots(g) + '<span>' + seatRange(g) + '</span></div>' +
+        '<a class="lnk" href="#/game/' + g.id + '" style="justify-self:start">Read the rules</a>' +
+      '</div></article>';
+  }
+
+  var views = {
+    home: function () {
+      var table = '<svg viewBox="0 0 560 440" role="img" aria-label="An engraved round table with five seats. The empty seat at the front is yours.">' +
+        '<defs><pattern id="hatch2" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><line x1="0" y1="0" x2="0" y2="6" stroke="#d9b56e" stroke-width="1"/></pattern></defs>' +
+        '<ellipse cx="280" cy="290" rx="230" ry="110" fill="#17243a" stroke="#d9b56e" stroke-width="1.5"/>' +
+        '<ellipse cx="280" cy="290" rx="210" ry="96" fill="url(#hatch2)" opacity=".55"/>' +
+        '<ellipse cx="280" cy="290" rx="120" ry="52" fill="#111b27" stroke="#d9b56e" stroke-opacity=".6"/>' +
+        '<text x="280" y="284" text-anchor="middle" font-family="Didot, Georgia, serif" font-size="26" fill="#d9b56e">Go Fish</text>' +
+        '<text x="280" y="306" text-anchor="middle" font-family="Georgia, serif" font-size="14" fill="#b9aa86">3 of 5 seats taken</text>' +
+        '<g class="seat"><rect x="60" y="150" width="70" height="100" fill="#17243a" stroke="#d9b56e" stroke-width="1.5"/><text x="95" y="222" text-anchor="middle" font-family="Georgia, serif" font-size="18" fill="#d9b56e">Priya</text></g>' +
+        '<g class="seat"><rect x="245" y="50" width="70" height="100" fill="#17243a" stroke="#d9b56e" stroke-width="1.5"/><text x="280" y="122" text-anchor="middle" font-family="Georgia, serif" font-size="18" fill="#d9b56e">Tomas</text></g>' +
+        '<g class="seat"><rect x="430" y="150" width="70" height="100" fill="#0c1520" stroke="#d9b56e" stroke-dasharray="4 4" stroke-width="1.2"/><text x="465" y="208" text-anchor="middle" font-family="Georgia, serif" font-size="14" fill="#b9aa86">Open</text></g>' +
+        '<g class="seat you-seat"><rect x="245" y="330" width="70" height="90" fill="#0c1520" stroke="#d9b56e" stroke-dasharray="4 4" stroke-width="1.4"/><text x="280" y="381" text-anchor="middle" font-family="Georgia, serif" font-size="15" fill="#d9b56e">Your seat</text></g>' +
+        '</svg>';
+      var hero = '<section class="frontis" aria-labelledby="h1">' +
+        '<div class="cartouche">' +
+          '<p class="kicker">Card and board games with friends, in your browser</p>' +
+          '<h1 id="h1">Come in. <em>Someone has saved you a chair.</em></h1>' +
+          '<p class="lede">Open a table, read the six-letter code across the room, and friends sit down from their phones. Bots take any seat nobody fills.</p>' +
+          '<div class="acts"><a class="lnk" href="#/games">Browse the 24 games</a><a class="lnk" href="#/table">Open a table</a></div>' +
+          '<p class="note">Guests can sit down for 2 hours without an account.</p>' +
+        '</div>' +
+        '<div class="table-wrap">' + table +
+          '<a class="sit-btn" href="#/table"><span class="sr">Sit down at the Go Fish table</span></a>' +
+          '<p class="sit-label" aria-hidden="true">Take the empty chair</p>' +
+        '</div>' +
+      '</section>';
+      var plates = '<section class="chapter" aria-labelledby="h2">' +
+        '<h2 id="h2">Twenty-four games, one room</h2>' +
+        '<p>Every game is laid out the same way: the seats, the table, the cards or pieces, then the rules in plain order. Pick one and read it before anyone arrives.</p>' +
+        '<div class="plates" style="margin-top:8px">' + G.slice(0, 6).map(function (g, i) { return plate(g, i); }).join('') + '</div>' +
+        '<p><a class="lnk" href="#/games">See all 24 games</a></p>' +
+      '</section>';
+      var join = '<section class="chapter" aria-labelledby="h3">' +
+        '<h2 id="h3">The code is the door</h2>' +
+        '<div class="join">' +
+          '<p>Private tables open with an invitation from the host. Enter the six letters from the host’s screen.</p>' +
+          '<form id="joinform" novalidate>' +
+            '<label class="sr" for="code">Table code, six letters</label>' +
+            '<input id="code" maxlength="6" autocomplete="off" placeholder="KQ7M2X">' +
+            '<button class="btn" id="joinbtn" type="submit" disabled>Join</button>' +
+          '</form>' +
+          '<p class="hint" id="joinmsg" aria-live="polite"></p>' +
+        '</div>' +
+      '</section>';
+      return hero + plates + join;
+    },
+
+    games: function () {
+      var counts = '<div class="count" role="group" aria-label="How many are at your table">' +
+        '<span class="lab">At your table</span>' +
+        [1, 2, 3, 4, 5, 6, 7, 8].map(function (n) {
+          return '<button type="button" data-n="' + n + '" aria-pressed="' + (n === seatPick) + '">' + n + '</button>';
+        }).join('') +
+        '<p class="msg" id="countmsg" aria-live="polite"></p></div>';
+      return '<section style="padding-top:56px">' +
+        '<div class="head-row"><div><h1 style="font-size:clamp(44px,7vw,76px)">The games</h1>' +
+        '<p class="lede" style="margin-top:12px">Choose how many friends are coming. Games that seat that many stay bright. The rest are still here, just quieter.</p></div>' + counts + '</div>' +
+        '<div class="plates" id="plates" style="margin-top:44px">' + G.map(function (g, i) { return plate(g, i, seatPick); }).join('') + '</div>' +
+      '</section>';
+    },
+
+    game: function (id) {
+      var g = byId[id] || byId.gofish;
+      var titles = g.ruleTitles || [];
+      var rules = g.rules || [];
+      var list = rules.map(function (r, i) {
+        var hide = i >= 2 ? ' hide' : '';
+        return '<li class="rule' + hide + '"><h4>' + esc(titles[i] || ('Rule ' + (i + 1))) + '</h4><p>' + esc(r) + '</p></li>';
+      }).join('');
+      return '<section class="detail">' +
+        '<div><article class="plate"><div class="plate-in" style="padding:0;border:0;display:block"><div class="art draw">' + emblem(g) + '</div></div></article>' +
+          '<div class="meta"><span><b>Seats</b> &nbsp; ' + seatRange(g) + '</span><span><b>Best with</b> &nbsp; ' + g.defaultSeats + ' players</span><span><b>Rules</b> &nbsp; ' + rules.length + ' chapters</span></div>' +
+        '</div>' +
+        '<div>' +
+          '<p class="kicker">' + esc(seatRange(g)) + '</p>' +
+          '<h1>' + esc(g.name) + '</h1>' +
+          '<p class="tag">' + esc(g.tagline) + '</p>' +
+          '<ol class="rules" id="rules">' + list + '</ol>' +
+          (rules.length > 2 ? '<p class="more"><button class="lnk" id="moreRules" type="button">Read the remaining ' + (rules.length - 2) + ' chapters</button></p>' : '') +
+          '<div class="detail-acts"><a class="btn" href="#/table">Open a table with ' + esc(g.name) + '</a><a class="lnk" href="#/games">All games</a></div>' +
+        '</div></section>';
+    },
+
+    table: function () {
+      var seats = [
+        { name: 'Priya', state: 'Host, ready', ok: true, bot: false, host: true },
+        { name: 'Tomas', state: 'Not ready', ok: false, bot: false },
+        { name: 'Bot', state: 'Fills an empty seat', ok: false, bot: true },
+        { name: 'Ana', state: 'You', you: true },
+        { name: 'Open', state: 'Waiting for a friend', open: true }
+      ];
+      var cx = 300, cy = 300, R = 200;
+      var placed = seats.map(function (s, i) {
+        var a = (-90 + i * 72) * Math.PI / 180;
+        return { s: s, x: cx + R * Math.cos(a), y: cy + R * Math.sin(a), i: i };
+      });
+      var svgSeats = placed.map(function (p) {
+        var s = p.s;
+        var fill = s.you ? '#b5483a' : (s.open ? 'none' : '#17243a');
+        var dash = s.open || s.bot ? ' stroke-dasharray="4 5"' : '';
+        var dot = s.ok && !s.you ? '<circle cx="' + p.x + '" cy="' + p.y + '" r="6" fill="#d9b56e"/>' : '';
+        var youRing = s.you ? '<circle cx="' + p.x + '" cy="' + p.y + '" r="6" fill="' + (ready ? '#fbeee9' : 'none') + '" stroke="#fbeee9" stroke-width="1.4"/>' : '';
+        var label = s.name;
+        var ly = p.y + (p.y < cy ? -44 : 58);
+        return '<g class="sit' + (s.you ? ' pop' : '') + '" transform-origin="' + p.x + ' ' + p.y + '">' +
+          '<circle cx="' + p.x + '" cy="' + p.y + '" r="30" fill="' + fill + '" stroke="#d9b56e" stroke-width="1.6"' + dash + '/>' +
+          dot + youRing +
+          '<text x="' + p.x + '" y="' + ly + '" text-anchor="middle" font-family="Didot, Georgia, serif" font-size="18" fill="' + (s.you ? '#b5483a' : '#d9b56e') + '">' + esc(label) + '</text>' +
+          '<text x="' + p.x + '" y="' + (ly + 17) + '" text-anchor="middle" font-family="Georgia, serif" font-size="13" fill="#b9aa86">' + esc(s.state) + '</text>' +
+          '</g>';
+      }).join('');
+      var plan = '<svg class="plan" viewBox="0 0 600 600" role="img" aria-label="A round table with five seats: Priya ready, Tomas not ready, a bot, you, and one open seat">' +
+        '<defs><pattern id="hatch3" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><line x1="0" y1="0" x2="0" y2="6" stroke="#d9b56e" stroke-width="1"/></pattern></defs>' +
+        '<circle cx="300" cy="300" r="150" fill="#17243a" stroke="#d9b56e" stroke-width="1.5"/>' +
+        '<circle cx="300" cy="300" r="136" fill="url(#hatch3)" opacity=".5"/>' +
+        '<circle cx="300" cy="300" r="92" fill="#111b27" stroke="#d9b56e" stroke-opacity=".6"/>' +
+        '<text x="300" y="294" text-anchor="middle" font-family="Didot, Georgia, serif" font-size="24" fill="#d9b56e">Go Fish</text>' +
+        '<text x="300" y="316" text-anchor="middle" font-family="Georgia, serif" font-size="14" fill="#b9aa86">Round 1 of 5</text>' +
+        svgSeats + '</svg>';
+      var rows = seats.map(function (s, i) {
+        var st = s.you ? (ready ? 'Ready' : 'Not ready') : s.state;
+        var cls = (s.you ? 'you' : '');
+        var ok = s.ok || (s.you && ready);
+        return '<li><span class="n">' + (i + 1) + '</span><span class="' + cls + '">' + esc(s.name) + (s.you ? ' (you)' : '') + '</span><span class="st' + (ok ? ' ok' : '') + '">' + esc(st) + '</span></li>';
+      }).join('');
+      return '<section class="table">' +
+        '<div>' + plan + '</div>' +
+        '<aside class="guest-book">' +
+          '<div class="code-box"><span>Read this to the table</span><b>' + esc(S.tableCode) + '</b><span>Friends join from the games page or the front door.</span></div>' +
+          '<button class="ready-btn" id="readyBtn" type="button" aria-pressed="' + ready + '">' + (ready ? 'Ready. Tap to change' : 'I am ready') + '</button>' +
+          '<div><h2>Seated</h2><ol class="seatlist" style="margin-top:12px">' + rows + '</ol></div>' +
+          '<div><h2>Notes passed across the table</h2><div class="notes" id="notes" style="margin-top:12px">' +
+            '<p><b>Tomas</b> &nbsp; Who has the 9s? I think it was Priya.</p>' +
+            '<p class="me"><b>Ana</b> &nbsp; Ask Priya, she was grinning earlier.</p>' +
+            '<p><b>Priya</b> &nbsp; Ha. Ask me properly.</p>' +
+          '</div>' +
+          '<form class="say" id="say" style="margin-top:14px"><label class="sr" for="msg">Pass a note</label><input id="msg" maxlength="120" autocomplete="off" placeholder="Pass a note across the table"><button class="btn" type="submit">Send</button></form></div>' +
+        '</aside></section>';
+    }
+  };
+
+  function currentRoute() {
+    var h = (location.hash || '#/').replace(/^#\/?/, '');
+    var p = h.split('/');
+    if (p[0] === 'games') return { v: 'games' };
+    if (p[0] === 'game') return { v: 'game', id: p[1] };
+    if (p[0] === 'table') return { v: 'table' };
+    return { v: 'home' };
+  }
+
+  function render(opts) {
+    var r = currentRoute();
+    var html = r.v === 'game' ? views.game(r.id) : views[r.v]();
+    app.innerHTML = html;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-nav]'), function (a) {
+      if (a.getAttribute('data-nav') === r.v || (r.v === 'game' && a.getAttribute('data-nav') === 'games')) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+    if (!opts || !opts.keep) window.scrollTo(0, 0);
+    wire(r);
+  }
+
+  function wire(r) {
+    if (r.v === 'games') {
+      var btns = app.querySelectorAll('[data-n]');
+      function updateCount() {
+        var n = seatPick;
+        var plates = document.querySelectorAll('#plates .plate');
+        var fit = 0;
+        G.forEach(function (g, i) {
+          var el = plates[i];
+          var ok = fits(g, n);
+          if (ok) fit++;
+          el.classList.toggle('dim', !ok);
+        });
+        document.getElementById('countmsg').textContent = fit + ' of 24 games seat ' + n + (n === 1 ? ' player' : ' players') + '. Others are dimmed, not hidden.';
+      }
+      Array.prototype.forEach.call(btns, function (b) {
+        b.addEventListener('click', function () {
+          seatPick = Number(b.getAttribute('data-n'));
+          Array.prototype.forEach.call(btns, function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+          updateCount();
+        });
+      });
+      updateCount();
+    }
+    if (r.v === 'game') {
+      var more = document.getElementById('moreRules');
+      if (more) more.addEventListener('click', function () {
+        Array.prototype.forEach.call(document.querySelectorAll('#rules .rule.hide'), function (li) { li.classList.remove('hide'); });
+        more.parentNode.remove();
+      });
+    }
+    if (r.v === 'table') {
+      var rb = document.getElementById('readyBtn');
+      rb.addEventListener('click', function () { ready = !ready; render({ keep: true }); });
+      document.getElementById('say').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var input = document.getElementById('msg');
+        var t = input.value.trim();
+        if (!t) return;
+        var p = document.createElement('p');
+        p.className = 'me';
+        p.innerHTML = '<b>Ana</b> &nbsp; ';
+        p.appendChild(document.createTextNode(t));
+        document.getElementById('notes').appendChild(p);
+        input.value = '';
+      });
+    }
+    if (r.v === 'home') {
+      var code = document.getElementById('code');
+      var btn = document.getElementById('joinbtn');
+      var msg = document.getElementById('joinmsg');
+      code.addEventListener('input', function () {
+        code.value = code.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        btn.disabled = code.value.length !== 6;
+      });
+      document.getElementById('joinform').addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (code.value.length !== 6) return;
+        msg.textContent = S.host + ' is waiting with ' + S.game + '. ' + S.seatsTaken + ' of ' + S.seatsTotal + ' seats taken. Bots fill the rest.';
+      });
+    }
+  }
+
+  window.addEventListener('hashchange', function () { render(); });
+
+  // The door opens once per session, unless the visitor prefers less motion.
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var seen = false;
+  try { seen = sessionStorage.getItem('c1-door') === '1'; sessionStorage.setItem('c1-door', '1'); } catch (e) { seen = false; }
+  if (reduce || seen || (location.hash && location.hash !== '#/' && location.hash !== '#')) {
+    door.classList.add('gone');
+  } else {
+    setTimeout(function () { door.classList.add('open'); }, 500);
+    setTimeout(function () { door.classList.add('gone'); }, 2000);
+  }
+  render();
+})();
+</script>
+</body>
+</html>
