@@ -11,19 +11,22 @@
 .db .db-who small { opacity: .75; }
 .db .db-board { position: relative; width: min(calc(100% - 48px), 340px); aspect-ratio: 1; margin: 12px auto 18px; } /* 18px below: the bottom row's 44px tap bands reach 22px under the board, so the status line stays clear of them on short phones */
 @media (min-width: 700px) { .db .db-board { width: min(calc(100% - 48px), 440px); } }
-.db .db-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--ink-dot); pointer-events: none; }
-.db .db-box { position: absolute; display: grid; place-items: center; box-sizing: border-box; background: color-mix(in srgb, var(--c) 35%, transparent); color: var(--c); font: 800 clamp(12px, 3.6vw, 16px) system-ui, sans-serif; border-radius: 4px; pointer-events: none; }
+.db .db-dot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #f0fdf4; pointer-events: none; }
+.db .db-box { position: absolute; display: grid; place-items: center; box-sizing: border-box; background: var(--c); color: #071510; font: 800 clamp(12px, 3.6vw, 16px) system-ui, sans-serif; border-radius: 4px; pointer-events: none; }
 .db .db-line { position: absolute; border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; }
 .db .db-line:disabled { cursor: default; }
 /* a 44px tap band across the line, centred on it */
 .db .db-line.db-h { height: 44px; transform: translateY(-50%); }
 .db .db-line.db-v { width: 44px; transform: translateX(-50%); }
-.db .db-line::after { content: ''; position: absolute; background: var(--c, rgba(255, 255, 255, .3)); border-radius: 3px; transition: background-color .15s ease; }
-.db .db-line.db-h::after { left: 0; right: 0; top: 50%; height: 6px; transform: translateY(-50%); }
-.db .db-line.db-v::after { top: 0; bottom: 0; left: 50%; width: 6px; transform: translateX(-50%); }
-.db .db-line:not(:disabled):not(.on):hover::after, .db .db-line:not(:disabled):not(.on):focus-visible::after { background: rgba(255, 255, 255, .45); }
+/* a solid line: the seat colour once drawn, a clear grey until then (no transparency, so it stays visible on the dark board) */
+.db .db-line::after { content: ''; position: absolute; background: var(--c, #5b7a6b); border-radius: 4px; transition: background-color .15s ease; }
+.db .db-line.db-h::after { left: 0; right: 0; top: 50%; height: 8px; transform: translateY(-50%); }
+.db .db-line.db-v::after { top: 0; bottom: 0; left: 50%; width: 8px; transform: translateX(-50%); }
+.db .db-line:not(:disabled):not(.on):hover::after, .db .db-line:not(:disabled):not(.on):focus-visible::after { background: #f0fdf4; }
+/* a drawn line gets a dark edge, so it reads apart from the coloured boxes it touches */
+.db .db-line.on::after { box-shadow: 0 0 0 2px #071510; }
 .db .db-line:focus-visible { outline: 3px solid var(--gold, #f2c14e); outline-offset: 2px; border-radius: 6px; }
-.db .db-line.on.last::after { box-shadow: 0 0 0 3px rgba(255, 255, 255, .5); }
+.db .db-line.on.last::after { box-shadow: 0 0 0 2px #071510, 0 0 0 5px #f0fdf4; }
 @media (max-height: 700px) {
   .db .db-seat { padding: 6px 8px; }
   .db .db-board { width: min(calc(100% - 48px), 300px); margin-top: 6px; }

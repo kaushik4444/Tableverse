@@ -332,8 +332,8 @@ async function ratingsForMatch({ matchKey, gameId, playerIds }) {
   );
   if (!m.rows.length) return null;
   const { id: matchId, rated, unrated_reason: reason, month } = m.rows[0];
-  // the two lookups do not depend on each other, so they run together (one round trip each, not one after the other)
-  const [ev, cur] = await Promise.all([
+  // the lookups do not depend on each other, so they run together (one round trip each, not one after the other)
+  const [ev, cur, best] = await Promise.all([
     db.query(
       'SELECT player_id, scope, delta FROM rating_events WHERE match_id = $1 AND game_id = $2 AND player_id = ANY($3::uuid[])',
       [matchId, gameId, playerIds],
@@ -342,9 +342,14 @@ async function ratingsForMatch({ matchKey, gameId, playerIds }) {
       'SELECT player_id, scope, rating FROM player_ratings WHERE game_id = $1 AND player_id = ANY($2::uuid[]) AND scope IN (\'lifetime\', $3)',
       [gameId, playerIds, month],
     ),
+    // the best all-time rating each player has reached in this game: the highest rating_after on the lifetime ledger
+    db.query(
+      "SELECT player_id, MAX(rating_after) AS best FROM rating_events WHERE game_id = $1 AND scope = 'lifetime' AND player_id = ANY($2::uuid[]) GROUP BY player_id",
+      [gameId, playerIds],
+    ),
   ]);
   const out = {};
-  for (const id of playerIds) out[id] = { rated: Boolean(rated), reason: reason || null, matchDelta: null, monthDelta: null, monthRating: null, lifetimeRating: null };
+  for (const id of playerIds) out[id] = { rated: Boolean(rated), reason: reason || null, matchDelta: null, monthDelta: null, monthRating: null, lifetimeRating: null, bestRating: null };
   for (const e of ev.rows) {
     const o = out[e.player_id];
     if (!o) continue;
@@ -357,6 +362,12 @@ async function ratingsForMatch({ matchKey, gameId, playerIds }) {
     if (c.scope === 'lifetime') o.lifetimeRating = Number(c.rating);
     else o.monthRating = Number(c.rating);
   }
+  for (const b of best.rows) {
+    const o = out[b.player_id];
+    if (o && b.best !== null) o.bestRating = Math.max(Number(b.best), o.lifetimeRating === null ? -Infinity : o.lifetimeRating);
+  }
+  // a player with a current rating but no ledger rows yet: the current rating is the best so far
+  for (const id of playerIds) if (out[id].bestRating === null && out[id].lifetimeRating !== null) out[id].bestRating = out[id].lifetimeRating;
   return out;
 }
 

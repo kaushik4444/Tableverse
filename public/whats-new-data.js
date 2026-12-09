@@ -10,6 +10,29 @@
 (function () {
   window.TV_RELEASES = [
   {
+    date: '2026-12-08',
+    items: [
+      {
+        level: 'major',
+        ico: '🔲',
+        title: 'Dots and Boxes goes up to 8 × 8',
+        text: 'Choose an 8 × 8 board for a long game with 64 boxes to fight over. In a four-player game, Green and Gold boxes now have their own marks, G and Y.'
+      },
+      {
+        level: 'minor',
+        ico: '⏹️',
+        title: 'End a solo game',
+        text: 'Leaving a single-player game now ends it: the table reads "End game", and the score counts as the game ended.'
+      },
+      {
+        level: 'minor',
+        ico: '🏆',
+        title: 'Best rating on the game-over card',
+        text: 'The game-over card has a Best column: the highest all-time rating you have reached in that game, so you can see how close you are to your peak.'
+      }
+    ]
+  },
+  {
     date: '2026-12-04',
     items: [
       {

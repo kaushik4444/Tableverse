@@ -59,8 +59,8 @@
 
   const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   /** How long one ball takes to roll in, rest in the middle and roll out: just under the gap between calls (at most 4.2 s). */
-  const rollMs = (v) => Math.max(1400, Math.min(4200, ((v.options && v.options.speed && SPEED_MS[v.options.speed]) || 3500) - 150));
-  const SPEED_MS = { slow: 5000, normal: 3500, quick: 2200 };
+  const rollMs = (v) => Math.max(1400, Math.min(10000, ((v.options && v.options.speed && SPEED_MS[v.options.speed]) || 7000) - 150));
+  const SPEED_MS = { slow: 9000, normal: 7000, quick: 5000 };
 
   /** Two dotted places on top: the previous call (left) and the call now (right). Each new call rolls in from the right, into the
    *  call-now place, and at the same time the call that was there rolls one place left, and the one that was on the left fades

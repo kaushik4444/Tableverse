@@ -25,7 +25,10 @@ const GARBAGE = { 2: 1, 3: 2, 4: 4 };       // rows cleared at once -> garbage r
 // the time between a bot's moves (one step a turn, a column, or a rotation): slow enough to follow every well
 const PACE_MS = { slow: 600, normal: 350, quick: 180 };
 const MAX_PLAYERS = 4;
-const FALL_MS = 1000;   // a falling block drops one row this often
+const FALL_MS = 1000;   // a falling block drops one row this often (level 1)
+// Speed levels: the block falls faster as a player clears more rows. The last level is the hardest to keep up with.
+const LEVELS = [{ from: 0, ms: FALL_MS }, { from: 30, ms: 750 }, { from: 60, ms: 550 }, { from: 100, ms: 400 }, { from: 150, ms: 250 }];
+const fallMs = (g, i) => { let ms = FALL_MS; for (const l of LEVELS) if (g.lines[i] >= l.from) ms = l.ms; return ms; };
 const LOCK_MS = 1500;   // once a block touches the stack, it has this long to be moved, turned or dropped before it locks
 
 const BASE = {
@@ -185,7 +188,7 @@ function spawn(g, i, at) {
   if (!fits(board, cells, SPAWN_X, 0)) { g.cur[i] = null; topOut(g, i); return; }
   g.cur[i] = {
     x: SPAWN_X, rot: 0, y: 0,
-    fallAt: at === null ? null : at + FALL_MS,
+    fallAt: at === null ? null : at + fallMs(g, i),
     lockAt: at !== null && !fits(board, cells, SPAWN_X, 1) ? at + LOCK_MS : null,
   };
   g.due[i] = at === null ? 0 : at + botMoveGap(g, i);
@@ -196,7 +199,7 @@ function spawn(g, i, at) {
 function settle(g, i, now, { afterMove = false } = {}) {
   const c = g.cur[i];
   if (!c) return;
-  if (c.fallAt === null) c.fallAt = now + FALL_MS; // start the clock now, including the lock delay if already grounded
+  if (c.fallAt === null) c.fallAt = now + fallMs(g, i); // start the clock now, including the lock delay if already grounded
   const board = g.boards[i];
   const kind = pieceAt(g, g.count[i]);
   let touchdownAt = now;
@@ -206,7 +209,7 @@ function settle(g, i, now, { afterMove = false } = {}) {
       if (now < c.fallAt) return;
       c.y++;
       if (!afterMove) touchdownAt = c.fallAt;
-      c.fallAt += FALL_MS;
+      c.fallAt += fallMs(g, i);
       continue;
     }
     // A move can release a block from a ledge, so any immediate touchdown is at the move time.
@@ -249,7 +252,7 @@ function dropTo(g, i, x, rot, now) {
   while (fits(g.boards[i], cells, x, y + 1)) y++;
   if (c.lockAt !== null && x === c.x && rot === c.rot && y === c.y) { lockPiece(g, i, now, { x, rot, y }); return true; }
   c.x = x; c.rot = rot; c.y = y;
-  c.fallAt = now + FALL_MS; // a block moved off the stack after landing falls again from here
+  c.fallAt = now + fallMs(g, i); // a block moved off the stack after landing falls again from here
   c.lockAt = now + LOCK_MS;
   return true;
 }
@@ -465,6 +468,6 @@ function results(g) {
 module.exports = {
   W, H, SPAWN_X, KINDS, GARBAGE, PACE_MS, FALL_MS, LOCK_MS, ROTATIONS,
   createGame, applyAction, awaiting, autoAction, autoDelayMs, syncBots, botAction, botDelayMs, viewFor, results, ensurePieces,
-  pauseClock, resumeClock,
+  pauseClock, resumeClock, tick, fallMs, LEVELS,
   fits, landingY, clearRows, addGarbage,
 };

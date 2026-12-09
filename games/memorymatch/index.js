@@ -8,6 +8,7 @@ const SIZE = { key: 'size', type: 'select', label: 'Cards', default: '4x4', choi
   { value: '4x4', label: '4 × 4 (16 cards)', desc: 'A quick game: eight pairs.' },
   { value: '4x6', label: '4 × 6 (24 cards)', desc: 'Twelve pairs to find.' },
   { value: '6x6', label: '6 × 6 (36 cards)', desc: 'Eighteen pairs: a long, careful game.' },
+  { value: '8x8', label: '8 × 8 (64 cards)', desc: 'Thirty-two pairs: a marathon.' },
 ] };
 const COLOURS = ['Blue', 'Red', 'Green', 'Gold'];
 
@@ -29,7 +30,7 @@ module.exports = {
   create(players, options, rng) {
     const g = engine.createGame(players, options, rng);
     return {
-      view: (playerId) => engine.viewFor(g, playerId),
+      view: (playerId) => ({ ...engine.viewFor(g, playerId), endedEarly: g.endedEarly === true }),
       // the phase is an internal value, never a name: keep it through the scrub
       // only names and log text: the card symbols (and what the bots have seen) are game content, not names
       scrub: (names, to) => scrubDeep([g.players, g.log], names, to),
@@ -39,6 +40,7 @@ module.exports = {
       botDelayMs: () => 900 + rng() * 500,
       autoAction: () => null,
       isOver: () => g.phase === 'gameOver',
+      endEarly: () => { g.endedEarly = true; g.phase = 'gameOver'; }, // a solo player ended the game: it is over, like a finished one
       results: () => engine.results(g),
     };
   },

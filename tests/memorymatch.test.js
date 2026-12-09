@@ -14,13 +14,22 @@ const partnerOf = (g, i) => g.cards.findIndex((s, k) => k !== i && s === g.cards
 const notPartner = (g, i) => g.cards.findIndex((s, k) => k !== i && s !== g.cards[i]);
 
 test('the deal has every symbol exactly twice, for each board size', () => {
-  for (const [size, total] of [['4x4', 16], ['4x6', 24], ['6x6', 36]]) {
+  for (const [size, total] of [['4x4', 16], ['4x6', 24], ['6x6', 36], ['8x8', 64]]) {
     const g = E.createGame(P(2), { size }, rng(3));
     assert.equal(g.cards.length, total);
     const counts = new Map();
     for (const s of g.cards) counts.set(s, (counts.get(s) || 0) + 1);
     assert.ok([...counts.values()].every((n) => n === 2), `${size}: each symbol twice`);
+    assert.equal(counts.size, total / 2, `${size}: one symbol per pair`);
   }
+});
+
+test('an 8x8 game is really 8 by 8: 64 cards, 32 distinct symbols', () => {
+  const g = E.createGame(P(2), { size: '8x8' }, rng(5));
+  assert.equal(g.rows, 8);
+  assert.equal(g.cols, 8);
+  assert.equal(g.total, 64);
+  assert.equal(new Set(g.cards).size, 32);
 });
 
 test('1 to 4 players; the default is 4x4; an unknown size falls back to it', () => {
@@ -78,7 +87,7 @@ test('the most pairs wins; a tie for the most is a draw', () => {
 });
 
 test('bot games finish at every size and seat count, and the pairs add up to the board', () => {
-  for (const size of ['4x4', '4x6', '6x6']) {
+  for (const size of ['4x4', '4x6', '6x6', '8x8']) {
     for (const players of [2, 3, 4]) {
       const g = E.createGame(P(players), { size }, rng(size.length * 31 + players));
       const r = rng(players * 97);
@@ -114,7 +123,7 @@ test('a seat sees only the matched cards and the cards in play; the rest stay hi
 
 test('the plugin: 1 to 4 seats, a size option, and the rules have a title for each', () => {
   assert.deepEqual(game.seats, { min: 1, max: 4, default: 1 }); // a single player is the default
-  assert.deepEqual(game.options[0].choices.map((c) => c.value), ['4x4', '4x6', '6x6']);
+  assert.deepEqual(game.options[0].choices.map((c) => c.value), ['4x4', '4x6', '6x6', '8x8']);
   const inst = game.create(P(3), { size: '4x4' }, rng(17));
   assert.equal(inst.awaiting()[0], 'p0');
   assert.equal(inst.act('p0', { type: 'flip', index: 0 }).ok, true);
