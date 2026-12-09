@@ -19,7 +19,7 @@ module.exports = {
   options: [
     // no TIME_LIMIT_OPTION: everybody builds at once, so nobody waits for a turn. Bots are timed by Bot speed.
     { key: 'pace', type: 'select', label: 'Bot speed', default: 'slow', choices: [
-      { value: 'slow', label: 'Slow', desc: 'Bots take a step about every 0.6 seconds. Falling is the same for everybody.' },
+      { value: 'slow', label: 'Slow', desc: 'Bots take a step about every 0.6 seconds.' },
       { value: 'normal', label: 'Normal', desc: 'Bots take a step about every 0.35 seconds.' },
       { value: 'quick', label: 'Quick', desc: 'Bots take a step about every 0.18 seconds.' },
     ] },
@@ -27,11 +27,11 @@ module.exports = {
   rules: [
     'Two to four players, each with a 10 × 20 well. Everybody gets the same sequence of blocks, so it is down to play.',
     'Playing alone, there is no one to send garbage to. Your well is the whole game: it ends when a block cannot appear at the top, and your score is the rows you cleared.',
-    'The block in your hand falls one row each second. Move it left or right, turn it, and Drop it whenever you like. Nobody waits for a turn, and everybody sees the other wells fall too.',
+    'The block in your hand falls one row each second to start with, and faster as you clear rows: every 0.75 seconds from 30 rows cleared, 0.55 from 60, 0.4 from 100 and 0.25 from 150. Each player\'s speed depends on their own rows. Move a block left or right, turn it, and Drop it whenever you like. Nobody waits for a turn, and everybody sees the other wells fall too.',
     'Dropping lands the block at once, and then it has 1.5 seconds to be moved or turned before it locks in place. Moving it off a ledge starts a fresh 1.5 seconds when it lands again. Press Drop again on a landed block to lock it straight away. When it locks, the next block starts falling.',
     'A full row clears. Clearing two, three or four rows at once sends one, two or four garbage rows to each of the others.',
     'A block that cannot appear at the top of your well tops you out, and you are out. The last player still building wins.',
-    'Bots play by the same rules: their blocks fall a row each second and lock like everybody\'s. Bot speed sets how quickly they move a block across.',
+    'Bots play by the same rules: their blocks fall at the same speeds as everybody\'s, and lock the same way. Bot speed sets how quickly they move a block across.',
   ],
 
   create(players, options, rng) {
@@ -47,7 +47,7 @@ module.exports = {
       awaiting: () => engine.awaiting(g),
       botAction: (playerId) => engine.botAction(g, playerId),
       botDelayMs: (playerId) => engine.botDelayMs(g, playerId),
-      // the table's clock: blocks fall a row each second, and bots drop when their time comes (see engine tick)
+      // the table's clock: blocks fall at the speed set by each player's rows, and bots drop when their time comes (see engine tick)
       autoAction: () => engine.autoAction(g),
       autoDelayMs: () => engine.autoDelayMs(g),
       syncBots: (ids) => engine.syncBots(g, ids),
