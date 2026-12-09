@@ -101,6 +101,16 @@ test('hopping: a sweep of the marked row takes it, then the marker jumps, and a 
   assert.deepEqual(g.cow, { row: 0 }, 'the marker ends on the row with the lowest last card of the others, after the chain');
 });
 
+test('scrubbing a player named like a bomb keeps the bomb setting for the next round', () => {
+  const mod = require('../games/penaltyrows/index');
+  const players = [{ id: 'p0', name: 'Ann' }, { id: 'p1', name: 'hopping' }];
+  const inst = mod.create(players, { special: 'hopping' }, rngFor(5));
+  inst.scrub(['hopping'], 'Deleted player');
+  const v = inst.view('p0');
+  assert.equal(v.special, 'hopping', 'the option survives the scrub');
+  assert.ok(v.cow, 'the hopping marker is still on the table');
+});
+
 test('hopping: a chained take is logged as kind "chain", so the replay and feed do not treat its retained card as played', () => {
   const g = setup([[1, 2, 3, 4], [10, 11, 12, 13, 14], [20], [30]], [[5, 60], [99, 61]], { special: 'hopping' }, { cow: { row: 0 } });
   pick(g, 0, 5); pick(g, 1, 99);

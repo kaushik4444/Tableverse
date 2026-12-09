@@ -230,7 +230,8 @@
     const hop = bombs.cow && bombs.cow.row === k ? 1 : 0; // the hopping marker takes a slot, as it does in the engine
     const full = row.length + hop >= v.rowLimit;
     const points = row.reduce((s, c) => s + c.p, 0); // from the row as shown, so a step mid-turn counts only the cards on it
-    const label = `Row ${k + 1}: ${row.length} card${row.length === 1 ? '' : 's'}, ${penWord(points)}`;
+    const bombNote = [bombs.action && bombs.action.row === k ? `${bombs.action.even ? 'even' : 'odd'} parity bomb` : '', bombs.cow && bombs.cow.row === k ? 'hopping bomb (it jumps when this row is taken)' : ''].filter(Boolean);
+    const label = `Row ${k + 1}: ${row.length} card${row.length === 1 ? '' : 's'}, ${penWord(points)}${bombNote.map((b) => ', ' + b).join('')}`;
     const e = mark ? v.lastTurn[mark.j] : null;
     const here = e && e.row === k;
     const newAt = here && (mark.phase === 'place' || mark.phase === 'add') ? row.length - 1 : here && mark.phase === 'restart' ? 0 : -1;

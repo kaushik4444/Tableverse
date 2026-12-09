@@ -110,7 +110,13 @@ module.exports = {
     const g = engine.createGame(players, options, rng);
     return {
       view: (playerId) => engine.viewFor(g, playerId),
-      scrub: (names, to) => { const phase = g.phase; scrubDeep([g, players], names, to); g.phase = phase; }, // phase is an internal enum, never a name
+      scrub: (names, to) => {
+        // phase and the bomb setting are internal enums, never names: a player called 'parity' or 'hopping' must not overwrite them
+        const keep = { phase: g.phase, special: g.special, optionSpecial: g.options && g.options.special };
+        scrubDeep([g, players], names, to);
+        g.phase = keep.phase; g.special = keep.special;
+        if (g.options) g.options.special = keep.optionSpecial;
+      },
       act: (playerId, action) => {
         try { return engine.applyAction(g, playerId, action); } catch (e) { return { ok: false, error: 'Invalid action' }; }
       },
