@@ -19,9 +19,9 @@ module.exports = {
       { value: 'full', label: 'Full card', desc: 'Every square on your card.' },
     ] },
     { key: 'speed', type: 'select', label: 'Pace', default: 'normal', choices: [
-      { value: 'slow', label: 'Slow', desc: 'About five seconds between numbers.' },
-      { value: 'normal', label: 'Normal', desc: 'About three and a half seconds between numbers.' },
-      { value: 'quick', label: 'Quick', desc: 'About two seconds between numbers.' },
+      { value: 'slow', label: 'Slow', desc: 'About nine seconds between numbers.' },
+      { value: 'normal', label: 'Normal', desc: 'About seven seconds between numbers.' },
+      { value: 'quick', label: 'Quick', desc: 'About five seconds between numbers.' },
     ] },
     { key: 'autoMark', type: 'boolean', label: 'Mark for me', desc: 'Called numbers on your card are marked for you. You still shout Bingo.', default: false },
   ],

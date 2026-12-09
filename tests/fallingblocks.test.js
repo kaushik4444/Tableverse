@@ -499,4 +499,53 @@ test('a pause with nobody connected does not count: blocks neither fall nor lock
   assert.equal(g.cur[0].y, 1, 'it falls one row a second again');
 });
 
+
+// Speed levels: the block falls faster as its player clears rows. Each test reads the clock the way the server does (tick).
+test('speed levels: the fall interval just below and at each threshold', () => {
+  const g = E.createGame(P(2), {}, rng());
+  E.tick(g, 0); // every seat has a block in hand and its clock running
+  const cases = [[0, 1000], [29, 1000], [30, 750], [59, 750], [60, 550], [99, 550], [100, 400], [149, 400], [150, 250]];
+  for (const [lines, ms] of cases) {
+    assert.equal(E.fallMs({ lines: [lines, 0] }, 0), ms, `${lines} rows cleared`);
+    g.lines[0] = lines;
+    const t = 10000 + lines * 10;
+    g.cur[0].fallAt = t; // the next fall is due now: one row, then the next fall is scheduled at this seat's interval
+    const y = g.cur[0].y;
+    E.tick(g, t);
+    assert.equal(g.cur[0].y, y + 1, `the block falls a row at ${lines} rows`);
+    assert.equal(g.cur[0].fallAt - t, ms, `the next fall after ${lines} rows is ${ms} ms away`);
+  }
+});
+
+test('speed levels: a clear that reaches 30 rows makes the next block fall at the new level', () => {
+  let clock = 0;
+  const g = withPieces(E.createGame(P(2), {}, rng(), () => clock), ['O', 'I']);
+  g.lines[0] = 29;
+  fillRows(g.boards[0], [19], [0, 1]); // the O piece completes this row
+  clock = 1000;
+  dropLock(g, 'p0', { type: 'drop', piece: 0, x: 0, rot: 0 });
+  assert.equal(g.lines[0], 30, 'the clear brought the player to 30 rows');
+  assert.ok(g.cur[0], 'the next block is in hand');
+  E.tick(g, clock); // the new block starts its clock at the spawn: its first fall is due at the 30-row interval
+  assert.equal(g.cur[0].fallAt - clock, 750, 'the replacement block uses the 30-row interval, not the first level');
+  const y = g.cur[0].y;
+  clock = g.cur[0].fallAt;
+  E.tick(g, clock);
+  assert.equal(g.cur[0].y, y + 1, 'and it falls a row when due');
+  assert.equal(g.cur[0].fallAt - clock, 750, 'subsequent falls keep the 30-row interval');
+});
+
+test('speed levels: two seats fall at their own levels in the same tick', () => {
+  const g = E.createGame(P(2), {}, rng());
+  E.tick(g, 0);
+  g.lines[0] = 150;
+  g.lines[1] = 0;
+  const t = 20000;
+  g.cur[0].fallAt = t;
+  g.cur[1].fallAt = t;
+  E.tick(g, t);
+  assert.equal(g.cur[0].fallAt - t, 250, 'the 150-row player falls every 250 ms');
+  assert.equal(g.cur[1].fallAt - t, 1000, 'the player with no rows still falls every second');
+});
+
 console.log(`\n${passed} Falling Blocks tests passed`);

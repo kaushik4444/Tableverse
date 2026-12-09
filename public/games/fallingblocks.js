@@ -1,4 +1,4 @@
-/* Falling Blocks: everybody builds at once. Your well is large: the block in hand falls a row each second (the server moves it),
+/* Falling Blocks: everybody builds at once. Your well is large: the block in hand falls a row at a speed that rises with your cleared rows (the server moves it),
  * you move it, turn it and drop it as it falls, and a landing preview shows where it would land. The other wells are small and
  * read-only. Styles in fallingblocks.css. */
 (() => {

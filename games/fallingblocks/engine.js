@@ -468,6 +468,6 @@ function results(g) {
 module.exports = {
   W, H, SPAWN_X, KINDS, GARBAGE, PACE_MS, FALL_MS, LOCK_MS, ROTATIONS,
   createGame, applyAction, awaiting, autoAction, autoDelayMs, syncBots, botAction, botDelayMs, viewFor, results, ensurePieces,
-  pauseClock, resumeClock,
+  pauseClock, resumeClock, tick, fallMs, LEVELS,
   fits, landingY, clearRows, addGarbage,
 };
