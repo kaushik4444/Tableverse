@@ -54,7 +54,9 @@
     if (ui.ctx.resultVisible !== false) ui.resultSeen = key;
     // alone there is no opponent to beat: the end is just Game over, and the turns say how it went
     const title = v.endedEarly ? 'Game ended' : v.solo ? 'Game over' : v.draw ? 'A draw' : v.me < 0 ? `${esc(v.players[v.winner].name)} wins` : v.winner === v.me ? 'You won! 🎉' : `${esc(v.players[v.winner].name)} wins`;
-    const score = v.solo ? `Every pair found in ${v.turns} ${v.turns === 1 ? 'turn' : 'turns'}` : v.players.map((p) => `${esc(p.name)} ${p.pairs} ${p.pairs === 1 ? 'pair' : 'pairs'}`).join(' · ');
+    const pairsTotal = (v.rows * v.cols) / 2;
+    // an early end reports the pairs actually found: a board that is not cleared never says every pair was found
+    const score = v.solo && v.endedEarly ? `Found ${v.players[0].pairs} of ${pairsTotal} ${pairsTotal === 1 ? 'pair' : 'pairs'} in ${v.turns} ${v.turns === 1 ? 'turn' : 'turns'}` : v.solo ? `Every pair found in ${v.turns} ${v.turns === 1 ? 'turn' : 'turns'}` : v.players.map((p) => `${esc(p.name)} ${p.pairs} ${p.pairs === 1 ? 'pair' : 'pairs'}`).join(' · ');
     return `<div class="overlay${settled ? ' settled' : ''}"><div class="sheet"><h2>${title}</h2>
       <p class="hint" style="text-align:left">${score}</p>
       <div class="row" style="margin-top:12px">${ui.ctx.isHost ? '<button class="btn" data-mm="again">Play again</button>' : '<span class="hint">Waiting for the host to start another game</span>'}<button class="btn ghost" data-mm="leave">Leave table</button></div></div></div>`;

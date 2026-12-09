@@ -2263,6 +2263,8 @@ function start(opts = {}) {
       // counts as the game ended, and the player stays on the finished table to see it. Other leaves (profile, leaving a
       // finished table) are ordinary leaves.
       const room = rooms.get(p.room);
+      // a repeated End game (sent before the finished table arrived, or after the game ended on its own) changes nothing
+      if (msg && msg.endGame === true && room && room.seats === 1 && (room.status !== 'playing' || (room.game && room.game.isOver()))) return;
       if (msg && msg.endGame === true && room && room.status === 'playing' && room.seats === 1 && room.game && !room.game.isOver()) {
         const hs = humans(room);
         if (hs.length === 1 && hs[0].id === p.id) {
