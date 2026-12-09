@@ -629,3 +629,6 @@ li .standin { margin-left: 6px; vertical-align: middle; flex: 0 0 auto; font-siz
 .chat-pinned .community-card .cc-title { display: none; }
 .chat-pinned .community-card .community-link.btn { min-height: 44px; padding: 0 4px; font-size: 12px; }
 .chat-pinned[hidden] { display: none; }
+
+/* Public chat: the share button sits under the community card (or alone when no community link is set). */
+.share-app { display: flex; justify-content: center; padding: 6px 10px; }

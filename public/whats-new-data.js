@@ -10,6 +10,23 @@
 (function () {
   window.TV_RELEASES = [
   {
+    date: '2026-12-09',
+    items: [
+      {
+        level: 'major',
+        ico: '💣',
+        title: 'Special bombs in Penalty Rows',
+        text: 'A new table option adds a bomb to Penalty Rows. The Parity bomb marks one row as odd or even only, and the Hopping bomb jumps between rows and can take a row in a chain. Choose it in the game settings; the classic game is still the default.'
+      },
+      {
+        level: 'minor',
+        ico: '📣',
+        title: 'Share Tableverse with friends',
+        text: 'Public chat has a button that shares the Tableverse address with a friend.'
+      },
+    ],
+  },
+  {
     date: '2026-12-08',
     items: [
       {

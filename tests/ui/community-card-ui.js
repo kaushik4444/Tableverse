@@ -86,10 +86,11 @@ const IG = 'https://www.instagram.com/tableverse/';
     await ctx.close();
   });
 
-  await test('Public chat: no card when both links are empty', async () => {
+  await test('Public chat: no community card when both links are empty (the share button is still there)', async () => {
     const { page, ctx } = await publicChatWith({ communityLink: '', instagramLink: '' });
     await page.waitForTimeout(300);
-    assert.equal(await page.locator('#chat-pinned').isVisible(), false);
+    assert.equal(await page.locator('#chat-pinned .community-card').count(), 0);
+    assert.equal(await page.locator('#chat-pinned [data-act="shareApp"]').count(), 1);
     await ctx.close();
   });
 
