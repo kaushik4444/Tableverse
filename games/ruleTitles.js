@@ -20,7 +20,7 @@ module.exports = {
   bingo: ['The card', 'Calling', 'Marking', 'Bingo', 'Bots'],
   snakesladders: ['Rolling', 'Ladders and snakes', 'Bonus rolls', 'Finishing', 'Winning'],
   propertyrivals: ['The world tour', 'Buying and rent', 'Building', 'Cards and taxes', 'Mortgages', 'Going broke'],
-  penaltyrows: ['Goal', 'Setup', 'Placing a card', 'Below every row', 'Scoring a round', 'Winning', 'Table options', 'About Penalty Rows'],
+  penaltyrows: ['Goal', 'Setup', 'Placing a card', 'Below every row', 'Scoring a round', 'Winning', 'Table options', 'Special bombs', 'About Penalty Rows'],
   stagerummy: ['Goal', 'Sets and runs', 'Your turn', 'Skip cards', 'Going out', 'The stages', 'Winning', 'About Stage 10'],
   hiddenminers: ['Secret roles', 'The tunnel', 'Your turn', 'Breaking tools', 'Rounds', 'The move log', 'Winning', 'About Hidden Miners'],
   chess: ['Moving', 'The pieces', 'Check and the result', 'Resigning'],

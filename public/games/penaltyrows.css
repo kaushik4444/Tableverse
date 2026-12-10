@@ -37,8 +37,13 @@
 .prt button.pr-row.take { cursor: pointer; box-shadow: 0 0 0 3px #fbbf24; }
 .prt button.pr-row.take:hover { background: rgba(251, 191, 36, .25); }
 .prt .pr-rowhead .label { color: #5b3a1c; font-weight: 800; font-size: 12px; }
+.prt .pr-rowhead { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.prt .pr-tag { display: inline-block; padding: 0 6px; border-radius: 999px; font-size: 10px; font-weight: 800; line-height: 1.6; white-space: nowrap; }
+.prt .pr-tag-parity { background: #e8f0ff; color: #1f3d7a; border: 1px solid #9db7e6; }
+.prt .pr-tag-hop { background: #fff1d6; color: #7a4a00; border: 1px solid #e8b860; }
 .prt .pr-cards { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 5px; max-width: calc(var(--cols, 5) * 74px); }
 .prt .pr-slot { aspect-ratio: 3 / 4; border-radius: 9px; border: 2px dashed rgba(91, 58, 28, .45); }
+.prt .pr-slot-hop { border-color: #b7791f; background: rgba(183, 121, 31, .12); } /* the hopping marker's reserved slot */
 .prt .pr-pile {
   display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 46px; padding: 3px 4px; border-radius: 12px;
   color: #fff; background: linear-gradient(180deg, #e8554a, #a72a20); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .25);

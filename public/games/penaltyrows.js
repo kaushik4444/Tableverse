@@ -23,29 +23,32 @@
     const marks = [null]; // what each step shows: the event (index into lastTurn) and which part of it
     const durs = [STEP_MS]; // how long each step stays up (before the pace factor); the engine holds the same time per event
     const firstStep = []; // the step on which each event first shows, so its card leaves the strip there
+    // the bombs (parity and hopping markers) as they stand in each step: they move when an event's last step shows
+    let mk = v.beforeMarks || { action: null, cow: null };
+    const bombs = [mk];
     v.lastTurn.forEach((e, j) => {
       const card = { n: e.n, p: e.p };
-      const push = (phase, ms) => {
+      const push = (phase, ms, last) => {
         if (firstStep[j] === undefined) firstStep[j] = steps.length;
-        steps.push(rows.map((r) => r.slice())); marks.push({ j, phase }); durs.push(ms);
+        if (last && e.marks) mk = e.marks;
+        steps.push(rows.map((r) => r.slice())); marks.push({ j, phase }); durs.push(ms); bombs.push(mk);
       };
-      if (e.kind === 'place') { rows[e.row].push(card); push('place', STEP_MS); return; }
+      if (e.kind === 'place') { rows[e.row].push(card); push('place', STEP_MS, true); return; }
       if (e.kind === 'sweep') {
         rows[e.row].push(card); push('add', STEP_MS); // the sixth card lands in the row
         push('collect', STEP_MS + SWEEP_MS); // the row is collected, the cards still on it
-        rows[e.row] = [card]; push('restart', STEP_MS); // the played card starts the row again
+        rows[e.row] = [card]; push('restart', STEP_MS, true); // the played card starts the row again
         return;
       }
-      push('collect', STEP_MS + SWEEP_MS); // a card that fits no row: its player collects the row first
-      rows[e.row] = [card]; push('restart', STEP_MS);
+      push('collect', STEP_MS + SWEEP_MS); // a card that fits no row (or a row taken by a bomb): its player collects the row first
+      rows[e.row] = [card]; push('restart', STEP_MS, true);
     });
     const last = steps[steps.length - 1];
     if (!v.after) return null;
-    const same = last.length === v.after.length && last.every((r, k) => r.length === v.after[k].length && r.every((c, s) => c.n === v.after[k][s].n)); // compare with the completed table: at a round's end the rows are already the next deal
-    return same && steps.length > 1 ? { steps, marks, durs, firstStep } : null;
+    const same = last.length === v.after.length && last.every((r, k) => r.length === v.after[k].length && r.every((c, s) => c.n === v.after[k][s].n)); // compare with the completed table: at a round's end the rows are al
+    return same && steps.length > 1 ? { steps, marks, durs, firstStep, bombs } : null;
   }
 
-  /** One sound per replayed step: a card landing or restarting a row, and a row taken (a penalty for you is the lower sound). */
   function playStep(anim, mark) {
     const snd = window.CardTable.sound;
     if (!snd || !mark) return;
@@ -94,6 +97,7 @@
     const who = nameOf(v, e.by);
     if (e.kind === 'place') return { id, tone: 'play', html: `<b>${who}</b> played ${e.n} on ${rowName(e)}` };
     if (e.kind === 'sweep') return { id, tone: 'take', html: `<b>${who}</b> played the ${v.rowLimit + 1}th card and took ${rowName(e)} · ${penWord(e.took)}` };
+    if (e.kind === 'chain') return { id, tone: 'take', html: `<b>${who}</b> took ${rowName(e)} · ${penWord(e.took)}, forced by the hopping bomb` };
     return { id, tone: 'take', html: `<b>${who}</b> played ${e.n}, which fits no row, and took ${rowName(e)} · ${penWord(e.took)}` };
   }
   /** The feed and spotlight line for one step of the replay. A card landing needs only the feed; a row being collected
@@ -160,7 +164,7 @@
     const to = chip.getBoundingClientRect();
     const tx = to.left + to.width / 2; const ty = to.top + to.height / 2;
     // a sweep takes the cards already on the row; the card just played (e.n) is not collected: it starts the row again
-    const cards = [...lane.querySelectorAll('[data-cn]')].filter((el) => !(e.kind === 'sweep' && el.dataset.cn === String(e.n)));
+    const cards = [...lane.querySelectorAll('[data-cn]')].filter((el) => !((e.kind === 'sweep' || e.kind === 'chain') && el.dataset.cn === String(e.n)));
     cards.forEach((el, i) => {
       const r = el.getBoundingClientRect();
       const dx = tx - (r.left + r.width / 2); const dy = ty - (r.top + r.height / 2);
@@ -202,7 +206,7 @@
   function stripHTML(v) {
     let items = '';
     if (ui.anim && ui.anim.seq === v.seq) {
-      items = v.lastTurn.filter((_, j) => ui.anim.firstStep[j] > ui.anim.i).map((e) => playedHTML(v, e.by, e.n, e.p)).join('');
+      items = v.lastTurn.filter((e, j) => e.kind !== 'chain' && ui.anim.firstStep[j] > ui.anim.i).map((e) => playedHTML(v, e.by, e.n, e.p)).join('');
     } else if (v.phase === 'takeRow' && v.pending) {
       // the card waiting for a row, then the revealed cards that have not landed yet: the chooser sees the whole turn
       items = playedHTML(v, v.pending.by, v.pending.n, v.pending.p, 'waiting')
@@ -222,22 +226,28 @@
   }
 
   /** One lane: its row label, the card slots, and the penalty badge. A row that was just taken shows a callout. */
-  function laneHTML(v, k, row, mark, taking) {
-    const full = row.length >= v.rowLimit;
+  function laneHTML(v, k, row, mark, taking, bombs) {
+    const hop = bombs.cow && bombs.cow.row === k ? 1 : 0; // the hopping marker takes a slot, as it does in the engine
+    const full = row.length + hop >= v.rowLimit;
     const points = row.reduce((s, c) => s + c.p, 0); // from the row as shown, so a step mid-turn counts only the cards on it
-    const label = `Row ${k + 1}: ${row.length} card${row.length === 1 ? '' : 's'}, ${penWord(points)}`;
+    const bombNote = [bombs.action && bombs.action.row === k ? `${bombs.action.even ? 'even' : 'odd'} parity bomb` : '', bombs.cow && bombs.cow.row === k ? 'hopping bomb (it jumps when this row is taken)' : ''].filter(Boolean);
+    const label = `Row ${k + 1}: ${row.length} card${row.length === 1 ? '' : 's'}, ${penWord(points)}${bombNote.map((b) => ', ' + b).join('')}`;
     const e = mark ? v.lastTurn[mark.j] : null;
     const here = e && e.row === k;
     const newAt = here && (mark.phase === 'place' || mark.phase === 'add') ? row.length - 1 : here && mark.phase === 'restart' ? 0 : -1;
-    const cols = Math.max(v.rowLimit, row.length); // the sixth card needs a sixth slot for the moment it lands
+    const cols = Math.max(v.rowLimit, row.length + hop); // the sixth card needs a sixth slot for the moment it lands
     const slots = Array.from({ length: cols }, (_, s) => (row[s]
       ? cardHTML(row[s], { cls: s === newAt ? 'new' : '' })
+      : s === row.length && hop ? '<div class="pr-slot pr-slot-hop" title="Hopping bomb" aria-hidden="true"></div>'
       : '<div class="pr-slot" aria-hidden="true"></div>')).join('');
     const collected = here && mark.phase === 'collect';
     const calloutText = here && mark.phase === 'add' ? `${v.rowLimit + 1}th card placed`
       : collected ? `${nameOf(v, e.by)} took ${e.took}` : '';
     const callout = calloutText ? `<span class="pr-callout">${calloutText}</span>` : '';
-    const inner = `<span class="pr-rowhead"><span class="label">Row ${k + 1}</span></span><span class="pr-cards" style="--cols:${cols}">${slots}</span>`
+    const tags = [];
+    if (bombs.action && bombs.action.row === k) tags.push(`<span class="pr-tag pr-tag-parity" title="Parity bomb: only ${bombs.action.even ? 'even' : 'odd'} cards may go into this row">${bombs.action.even ? 'Even' : 'Odd'}</span>`);
+    if (bombs.cow && bombs.cow.row === k) tags.push('<span class="pr-tag pr-tag-hop" title="Hopping bomb: it jumps when a card lands on this row or the row is taken">Hop</span>');
+    const inner = `<span class="pr-rowhead"><span class="label">Row ${k + 1}</span>${tags.join('')}</span><span class="pr-cards" style="--cols:${cols}">${slots}</span>`
       + `<span class="pr-pile" role="img" aria-label="${points} penalty point${points === 1 ? '' : 's'}" title="Penalty points on this row"><span class="pr-pile-n" aria-hidden="true">${points <= 3 ? (starsOf(points) || '0') : `💣×${points}`}</span></span>${callout}`;
     return taking
       ? `<button type="button" class="pr-row take" data-pr="take" data-row="${k}" aria-label="${esc('Take ' + label)}">${inner}</button>`
@@ -248,7 +258,8 @@
     const taking = v.phase === 'takeRow' && v.pending && v.pending.by === v.me;
     const rows = ui.anim && ui.anim.seq === v.seq ? ui.anim.steps[ui.anim.i] : v.rows;
     const mark = currentMark(v);
-    return `<div class="pr-rows">${rows.map((row, k) => laneHTML(v, k, row, mark, taking)).join('')}</div>`;
+    const bombs = (ui.anim && ui.anim.seq === v.seq && ui.anim.bombs && ui.anim.bombs[ui.anim.i]) || { action: v.action, cow: v.cow };
+    return `<div class="pr-rows">${rows.map((row, k) => laneHTML(v, k, row, mark, taking, bombs)).join('')}</div>`;
   }
 
   /** Who has how much left (countdown) or how many penalty points in total (race). */
