@@ -64,6 +64,18 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
     await ctx.close();
   });
 
+  await test('a new public chat message keeps keyboard focus on the same share button', async () => {
+    const { page, ctx } = await publicChat();
+    await page.locator('[data-act="shareApp"]').waitFor();
+    await page.focus('[data-act="shareApp"]');
+    await page.evaluate(() => { window.__shareBtn = document.querySelector('[data-act="shareApp"]'); });
+    await page.evaluate((m) => window.__push({ t: 'pchat', m }), { mid: crypto.randomUUID(), id: 'p7', name: 'Dan', avatar: '🦊', text: 'a message while focused', ts: Date.now() });
+    await page.waitForFunction(() => /a message while focused/.test(document.querySelector('#chat-list').innerText), null, { timeout: 12000 });
+    const kept = await page.evaluate(() => document.activeElement === window.__shareBtn && document.querySelector('[data-act="shareApp"]') === window.__shareBtn);
+    assert.equal(kept, true, 'the same button element is still focused after the redraw');
+    await ctx.close();
+  });
+
   await test('without a share sheet, it copies the address', async () => {
     const { page, ctx } = await publicChat();
     await page.locator('[data-act="shareApp"]').waitFor();
