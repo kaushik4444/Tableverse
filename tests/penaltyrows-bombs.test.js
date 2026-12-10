@@ -111,6 +111,24 @@ test('scrubbing a player named like a bomb keeps the bomb setting for the next r
   assert.ok(v.cow, 'the hopping marker is still on the table');
 });
 
+test('scrubbing a player named like an event kind keeps the logged kinds', () => {
+  const mod = require('../games/penaltyrows/index');
+  let captured = null;
+  const orig = e.createGame;
+  e.createGame = (...args) => { captured = orig(...args); return captured; };
+  let inst;
+  try {
+    const players = [{ id: 'p0', name: 'Ann' }, { id: 'p1', name: 'chain' }];
+    inst = mod.create(players, { special: 'hopping' }, rngFor(5));
+  } finally { e.createGame = orig; }
+  const g = captured;
+  g.lastTurn = [{ by: 0, n: 5, p: 1, row: 0, kind: 'take', took: 2, marks: null }, { by: 1, n: 9, p: 1, row: 1, kind: 'chain', took: 3, marks: null }];
+  g.log = [{ n: 1, by: 1, card: 'chain played', kind: 'take' }];
+  inst.scrub(['chain'], 'Deleted player');
+  assert.deepEqual(g.lastTurn.map((x) => x.kind), ['take', 'chain'], 'event kinds are kept');
+  assert.deepEqual(g.log.map((x) => x.kind), ['take'], 'log kinds are kept');
+});
+
 test('hopping: a chained take is logged as kind "chain", so the replay and feed do not treat its retained card as played', () => {
   const g = setup([[1, 2, 3, 4], [10, 11, 12, 13, 14], [20], [30]], [[5, 60], [99, 61]], { special: 'hopping' }, { cow: { row: 0 } });
   pick(g, 0, 5); pick(g, 1, 99);
