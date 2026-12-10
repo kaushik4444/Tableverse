@@ -124,7 +124,7 @@ test('scrubbing a player named like an event kind keeps the logged kinds', () =>
   const g = captured;
   g.lastTurn = [{ by: 0, n: 5, p: 1, row: 0, kind: 'take', took: 2, marks: null }, { by: 1, n: 9, p: 1, row: 1, kind: 'chain', took: 3, marks: null }];
   g.log = [{ n: 1, by: 1, card: 'chain played', kind: 'take' }];
-  inst.scrub(['chain'], 'Deleted player');
+  inst.scrub(['chain', 'take'], 'Deleted player');
   assert.deepEqual(g.lastTurn.map((x) => x.kind), ['take', 'chain'], 'event kinds are kept');
   assert.deepEqual(g.log.map((x) => x.kind), ['take'], 'log kinds are kept');
 });
