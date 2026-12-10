@@ -315,14 +315,43 @@ function endTurn(g) {
 }
 
 /** The cost of playing `n` now, for a bot: what it would take. Lower is better. */
+/** Penalty points that the hopping marker forces after card n lands on row `best` (or sweeps it), worked out on copies of
+ * the rows in the same order as play(): the marker jumps to the lowest other row, and while that row holds too many
+ * cards it is taken (all but its last card), and the marker jumps again. Nothing in the game is changed. */
+function chainCost(g, best, n) {
+  if (!g.cow) return 0;
+  const rows = g.rows.map((r) => r.map((c) => c.n));
+  const lowest = (exclude) => {
+    let row = -1;
+    for (let k = 0; k < rows.length; k++) {
+      if (k === exclude) continue;
+      if (row < 0 || rows[k][rows[k].length - 1] < rows[row][rows[row].length - 1]) row = k;
+    }
+    return row;
+  };
+  let cow = g.cow.row;
+  let cost = 0;
+  if (full(g, best)) rows[best] = [n]; // the sweep takes the row and the card starts it again (the take is counted by the caller)
+  else rows[best].push(n);
+  if (cow === best) cow = lowest(best); // the marker jumps off the row the card landed on
+  while (cow >= 0 && rows[cow].length + 1 > g.rowLimit) {
+    const dest = cow;
+    const top = rows[dest][rows[dest].length - 1];
+    cost += rows[dest].slice(0, -1).reduce((t, x) => t + (g.simple ? 1 : penaltyOf(x)), 0); // the game's scoring
+    rows[dest] = [top];
+    cow = lowest(dest);
+  }
+  return cost;
+}
 function costOf(g, n) {
   const best = targetRow(g, n);
   if (best < 0) return Math.min(...g.rows.map(sum)) + 1; // it must take the cheapest row
   const row = g.rows[best];
-  if (full(g, best)) return sum(row); // the sixth card takes the row
+  const chain = chainCost(g, best, n);
+  if (full(g, best)) return sum(row) + chain; // the sixth card takes the row
   // otherwise it is free now, but a nearly full row and a wide gap make it risky when others play in between
   const gap = n - lastOf(row).n;
-  return (slotsIn(g, best) === g.rowLimit - 1 ? 1.5 : 0) + gap / 40;
+  return (slotsIn(g, best) === g.rowLimit - 1 ? 1.5 : 0) + gap / 40 + chain;
 }
 
 function botAction(g, playerId) {
@@ -409,4 +438,4 @@ function results(g) {
   return g.players.map((_, i) => ({ score: -g.totals[i], winner: g.phase === 'gameOver' && g.winners.includes(i) }));
 }
 
-module.exports = { SPECIALS, DECK, HAND, START_ROWS, ROW_LIMIT, TARGETS, TARGETS_SIMPLE, ROW_SIZES, HAND_SIZES, PACE, STEP_MS, SWEEP_MS, MAX_PLAYERS, penaltyOf, createGame, applyAction, awaiting, botAction, forcedPlay, viewFor, results };
+module.exports = { costOf, SPECIALS, DECK, HAND, START_ROWS, ROW_LIMIT, TARGETS, TARGETS_SIMPLE, ROW_SIZES, HAND_SIZES, PACE, STEP_MS, SWEEP_MS, MAX_PLAYERS, penaltyOf, createGame, applyAction, awaiting, botAction, forcedPlay, viewFor, results };

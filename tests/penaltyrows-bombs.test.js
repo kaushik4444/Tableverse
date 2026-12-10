@@ -129,6 +129,24 @@ test('scrubbing a player named like an event kind keeps the logged kinds', () =>
   assert.deepEqual(g.log.map((x) => x.kind), ['take'], 'log kinds are kept');
 });
 
+test('bot cost: a card that forces a hopping chain costs its penalty, so a bot does not prefer it', () => {
+  // row 0 holds one card and carries the marker; row 1 is full (five numbers) and is the marker's next row
+  const g = setup([[1], [10, 11, 12, 13, 14], [30], [40]], [[2, 60], [99, 61]], { special: 'hopping' }, { cow: { row: 0 } });
+  const chainCard = e.costOf(g, 2);
+  const quietCard = e.costOf(g, 60);
+  assert.ok(chainCard >= pen(10, 11, 12, 13), `card 2 forces row 2 to be taken (cost ${chainCard})`);
+  assert.ok(quietCard < chainCard, 'the quiet card is cheaper than the chain-forcing one');
+});
+
+test('bot cost: successive hopping jumps are all counted, so a bot does not walk into a second forced take', () => {
+  // the marker jumps from row 0 to the full row 1, takes it, then jumps to the full row 2 and takes that too
+  const g = setup([[50], [10, 11, 12, 13, 14], [20, 21, 22, 23, 24], [40]], [[51, 15], [99, 61]], { special: 'hopping' }, { cow: { row: 0 } });
+  const chainCard = e.costOf(g, 51);
+  const quietCard = e.costOf(g, 15);
+  assert.ok(chainCard >= pen(10, 11, 12, 13) + pen(20, 21, 22, 23), `both forced takes are counted (cost ${chainCard})`);
+  assert.ok(quietCard < chainCard, 'the card that forces two takes costs more than the quiet one');
+});
+
 test('hopping: a chained take is logged as kind "chain", so the replay and feed do not treat its retained card as played', () => {
   const g = setup([[1, 2, 3, 4], [10, 11, 12, 13, 14], [20], [30]], [[5, 60], [99, 61]], { special: 'hopping' }, { cow: { row: 0 } });
   pick(g, 0, 5); pick(g, 1, 99);

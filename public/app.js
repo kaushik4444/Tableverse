@@ -2190,6 +2190,7 @@
   /** The channel to show: table chat only while there is a table; public chat otherwise. */
   const pickTab = (tab) => (tab === 'public' || !S.room ? 'public' : 'table');
   const publicCountText = () => `${S.pOnline || 0} online`;
+  let lastPinnedCard = null;
   function drawChat() {
     const list = document.getElementById('chat-list');
     if (!list) return;
@@ -2226,7 +2227,8 @@
     $chat.querySelector('.chat-watch').innerHTML = isPublicTab() ? esc(publicCountText()) : w;
     const pinned = $chat.querySelector('#chat-pinned');
     const card = isPublicTab() ? `${communityCardHTML()}${shareAppHTML()}` : '';
-    pinned.innerHTML = card;
+    // rebuild only when the card changed: a fresh button would drop keyboard focus on every chat message
+    if (card !== lastPinnedCard) { pinned.innerHTML = card; lastPinnedCard = card; }
     pinned.hidden = !card;
   }
   // ---- reply and "is typing" (nothing here is stored; the server checks and builds every quote)
