@@ -315,14 +315,23 @@ function endTurn(g) {
 }
 
 /** The cost of playing `n` now, for a bot: what it would take. Lower is better. */
+/** Penalty points a card landing on row `best` forces through the hopping marker: the marker jumps to the lowest other row,
+ * and if that row already holds rowLimit numbers, the marker makes it too many, so it is taken (all but its last card). */
+function chainCost(g, best) {
+  if (!g.cow || best !== g.cow.row) return 0;
+  const next = lowestRow(g, best);
+  if (next < 0 || g.rows[next].length < g.rowLimit) return 0;
+  return sum(g.rows[next]) - lastOf(g.rows[next]).p;
+}
 function costOf(g, n) {
   const best = targetRow(g, n);
   if (best < 0) return Math.min(...g.rows.map(sum)) + 1; // it must take the cheapest row
   const row = g.rows[best];
-  if (full(g, best)) return sum(row); // the sixth card takes the row
+  const chain = chainCost(g, best);
+  if (full(g, best)) return sum(row) + chain; // the sixth card takes the row
   // otherwise it is free now, but a nearly full row and a wide gap make it risky when others play in between
   const gap = n - lastOf(row).n;
-  return (slotsIn(g, best) === g.rowLimit - 1 ? 1.5 : 0) + gap / 40;
+  return (slotsIn(g, best) === g.rowLimit - 1 ? 1.5 : 0) + gap / 40 + chain;
 }
 
 function botAction(g, playerId) {
@@ -409,4 +418,4 @@ function results(g) {
   return g.players.map((_, i) => ({ score: -g.totals[i], winner: g.phase === 'gameOver' && g.winners.includes(i) }));
 }
 
-module.exports = { SPECIALS, DECK, HAND, START_ROWS, ROW_LIMIT, TARGETS, TARGETS_SIMPLE, ROW_SIZES, HAND_SIZES, PACE, STEP_MS, SWEEP_MS, MAX_PLAYERS, penaltyOf, createGame, applyAction, awaiting, botAction, forcedPlay, viewFor, results };
+module.exports = { costOf, SPECIALS, DECK, HAND, START_ROWS, ROW_LIMIT, TARGETS, TARGETS_SIMPLE, ROW_SIZES, HAND_SIZES, PACE, STEP_MS, SWEEP_MS, MAX_PLAYERS, penaltyOf, createGame, applyAction, awaiting, botAction, forcedPlay, viewFor, results };
