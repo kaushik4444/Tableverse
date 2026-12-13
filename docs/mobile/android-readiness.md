@@ -42,6 +42,7 @@ shown), **Future enhancement** (not needed for the prototype).
 | Cleartext traffic and mixed content | Compatible | Source-checked | `cleartext: false`, `allowMixedContent: false`, no `usesCleartextTraffic`. |
 | App backups and device transfer | Compatible (fixed) | Source-checked | `allowBackup="false"` for older Android, and `dataExtractionRules` on Android 12+ exclude all app data from cloud backup and device-to-device transfer. Both are needed: `allowBackup` alone does not cover device transfer. Confirm on Android 12+ before release. |
 | WebView debugging | Compatible | Source-checked | `webContentsDebuggingEnabled: false` in the config. Enable it only in a local, uncommitted change when you need `chrome://inspect`. |
+| Built-in native plugins (CapacitorHttp, CapacitorCookies, WebView) | Blocking for a store release | Source-checked | Callable from any script on the origin. `CapacitorHttp` native methods ignore `enabled: false`. See "Native bridge exposure". |
 | Text input in the WebView | Compatible | Source-checked | `captureInput` is `false`. Setting it to `true` replaces the WebView's input connection and breaks normal text entry (login, chat). |
 | File sharing (FileProvider) | Compatible | Source-checked | Only the app cache is shared. The site has no file inputs, so external storage is not exposed. |
 | External links | Compatible | Source-checked | Links to hosts outside the app origin open in the system browser (`Bridge.java`, `ACTION_VIEW`). Not tested on a device. |
@@ -60,32 +61,31 @@ WebView app. Plan for this before any store submission.
 
 ### Native bridge exposure
 
-With remote loading, Capacitor injects its JavaScript bridge into pages on `playtableverse.com`.
-Any script running on that origin can call the native plugins that the bridge registers. This
-prototype adds **no custom plugins**, but Capacitor registers these built-in ones for every page
-(`Bridge.java`):
+With remote loading, Capacitor injects its JavaScript bridge into pages on `playtableverse.com`,
+and the bridge exposes the built-in native plugins to any script on that origin. This prototype
+adds **no custom plugins**. In Capacitor 7.6.11, `Bridge.registerAllPlugins()` registers these three
+for every page, and there is no configuration switch to remove them:
 
+- **CapacitorHttp**: `enabled: false` (the default) only stops the JavaScript layer from routing
+  `fetch` and XHR through native HTTP (`isEnabled()` is a `@JavascriptInterface`). **It does not
+  disable the native methods.** `request`, `get`, `post` and the other `@PluginMethod`s are still
+  callable from page script, and `http()` never checks the flag. So a script on the origin could
+  make native HTTP requests to any URL, without browser CORS or CSP applying, and read the
+  responses. **Blocking for a store release.** Not fixed in this PR. The options are a reviewed patch
+  that does not register the plugin, or a Bridge subclass, both native changes that need their own
+  review and tests.
 - **CapacitorCookies**: `getCookies`, `setCookie`, `deleteCookie`, `clearCookies`, `clearAllCookies`.
   It reads cookies through Android's `CookieManager`. **Unverified:** whether it can return the
-  HttpOnly `ct_session` cookie. If it can, an XSS on the site could read the session through the
-  bridge. Test this on a device, and if it can, remove the plugin registration in a native change
-  with its own review.
+  HttpOnly `ct_session` cookie. Test on a device. If it can, it belongs in the same native change.
 - **WebView**: `setServerAssetPath`, `setServerBasePath`, `getServerBasePath`, `persistServerBasePath`.
-  A page could persist a different local base path. This does not change the remote site that
-  loads, but it should be reviewed with the cookie plugin.
-- **CapacitorHttp**: disabled by default (`plugins.CapacitorHttp.enabled` is `false`). Keep it disabled.
+  A page could persist a different local base path. This does not change the remote site that loads,
+  but it belongs in the same review.
 
-An XSS on the site would therefore reach the native layer, so keep site script safety (CSP,
-escaping) as a release requirement for the app. Do not widen `server.allowNavigation`.
-
-## WebView requirement
-
-The site sends `Content-Security-Policy` and `Permissions-Policy: microphone=(self)` (`server.js`).
-With `DOCUMENT_START_SCRIPT` support, the WebView loads the site directly and keeps these headers.
-Without it, Capacitor's remote-loading fallback rebuilds the response with its own headers and
-drops the site's protections. The app therefore checks the feature before it loads anything and
-shows an "Update required" dialog instead of running without the headers. The fallback is verified
-in source only; the dialog has not been seen on a device.
+What limits this today: an attacker needs script execution on the site first. The site's CSP blocks
+injected inline scripts, and `MainActivity` refuses to load the site on WebViews where that CSP would
+be dropped (see "WebView requirement"). An XSS that bypasses the CSP would reach the native layer, so
+keep site script safety (CSP, escaping, no `unsafe-inline`) as a release requirement for the app.
+Do not widen `server.allowNavigation`.
 
 ## Microphone review
 
