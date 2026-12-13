@@ -108,6 +108,12 @@ Mark each line with the result you saw. Anything you have not run stays unverifi
 Record the device model, Android version, the commit SHA and the test account type in the PR
 description.
 
+## If the app shows "Update required"
+
+The Android System WebView on the phone is too old for the app's security requirements. Update
+"Android System WebView" (or "Google Chrome", which provides it) from Google Play, then open the app
+again. Do not work around this by changing the code.
+
 ## Known limits of this prototype
 
 - It loads the live site, so it shows whatever is deployed. It does not work offline.

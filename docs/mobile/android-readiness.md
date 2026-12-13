@@ -25,6 +25,7 @@ shown), **Future enhancement** (not needed for the prototype).
 | Area | Classification | Status | Notes |
 | --- | --- | --- | --- |
 | Remote-hosted WebView (option A) | Blocking for a store release; accepted for the prototype | Source-checked | The app has no offline content and is effectively a website in a shell. Store review may reject a site-only wrapper (see "Store risk" below). See "Migration to a bundled frontend". |
+| WebView without DOCUMENT_START_SCRIPT | Blocking until verified | Source-checked, unverified on device | Capacitor fetches the site HTML natively on such WebViews and drops its Content-Security-Policy and Permissions-Policy headers. `MainActivity` refuses to load the site there and asks the user to update Android System WebView (fail closed). Test on an old WebView. |
 | Release signing (keystore) | Blocking for a store release | Not done | Only a debug APK is produced. No keystore or release signing config exists. |
 | Privacy notice URL | Blocking for store submission | Source-checked | `/privacy` is served only when the owner switches the notice on (`server.js`). Confirm it is live before submitting. |
 | Account deletion | Compatible | Source-checked | The "Delete account" dialog exists in `public/app.js` and the server route is in `lib/accountRoutes.js`. Confirm it works inside the WebView, and check the store's deletion-link requirement. |
@@ -76,6 +77,15 @@ prototype adds **no custom plugins**, but Capacitor registers these built-in one
 
 An XSS on the site would therefore reach the native layer, so keep site script safety (CSP,
 escaping) as a release requirement for the app. Do not widen `server.allowNavigation`.
+
+## WebView requirement
+
+The site sends `Content-Security-Policy` and `Permissions-Policy: microphone=(self)` (`server.js`).
+With `DOCUMENT_START_SCRIPT` support, the WebView loads the site directly and keeps these headers.
+Without it, Capacitor's remote-loading fallback rebuilds the response with its own headers and
+drops the site's protections. The app therefore checks the feature before it loads anything and
+shows an "Update required" dialog instead of running without the headers. The fallback is verified
+in source only; the dialog has not been seen on a device.
 
 ## Microphone review
 
