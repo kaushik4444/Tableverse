@@ -40,6 +40,11 @@ assert.doesNotMatch(fileProviderPaths, /external-path/, 'file provider must not 
 const instrumented = read('android/app/src/androidTest/java/com/getcapacitor/myapp/ExampleInstrumentedTest.java');
 assert.match(instrumented, /"com\.playtableverse\.app"/, 'instrumented test must expect the real application ID');
 
+assert.match(manifest, /android:dataExtractionRules="@xml\/data_extraction_rules"/, 'Android 12+ device transfer needs data extraction rules');
+const extraction = read('android/app/src/main/res/xml/data_extraction_rules.xml');
+for (const section of ['cloud-backup', 'device-transfer']) {
+  assert.match(extraction, new RegExp('<' + section + '>[\\s\\S]*<exclude domain="root" path="\\."\\s*/>[\\s\\S]*</' + section + '>'), `${section} must exclude app data`);
+}
 const gradle = read('android/app/build.gradle');
 assert.match(gradle, /applicationId "com\.playtableverse\.app"/);
 assert.match(read('android/variables.gradle'), /minSdkVersion = 23/);
