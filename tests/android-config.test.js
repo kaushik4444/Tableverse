@@ -30,6 +30,16 @@ for (const p of ['CAMERA', 'ACCESS_FINE_LOCATION', 'READ_EXTERNAL_STORAGE', 'WRI
   assert.doesNotMatch(manifest, new RegExp('android\\.permission\\.' + p), `unexpected permission ${p}`);
 }
 
+assert.equal(config.android.captureInput, false, 'captureInput replaces the WebView input connection and breaks text entry');
+assert.equal(config.server.allowNavigation, undefined, 'do not widen navigation without review');
+const raw = read('capacitor.config.json');
+assert.doesNotMatch(raw, /http:\/\/|localhost|10\.\d+\.\d+\.\d+|192\.168\./, 'config must not reference HTTP or local development hosts');
+assert.doesNotMatch(raw, /livereload|live-reload/i, 'live reload must not be committed');
+const fileProviderPaths = read('android/app/src/main/res/xml/file_paths.xml');
+assert.doesNotMatch(fileProviderPaths, /external-path/, 'file provider must not share external storage');
+const instrumented = read('android/app/src/androidTest/java/com/getcapacitor/myapp/ExampleInstrumentedTest.java');
+assert.match(instrumented, /"com\.playtableverse\.app"/, 'instrumented test must expect the real application ID');
+
 const gradle = read('android/app/build.gradle');
 assert.match(gradle, /applicationId "com\.playtableverse\.app"/);
 assert.match(read('android/variables.gradle'), /minSdkVersion = 23/);
