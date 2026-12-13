@@ -10,7 +10,7 @@ separate test server.
 
 ## 1. Install the tools
 
-1. **Node.js 20 or 22 LTS** (the versions CI tests). Check with `node -v`.
+1. **Node.js 20 or 22 LTS** (the versions CI tests; the Capacitor CLI needs Node 20 or later). Check with `node -v`.
 2. **Git for Windows.**
 3. **Android Studio** (latest stable). Its first-run wizard installs the Android SDK and the
    bundled JDK that Gradle uses. You do not need a separate JDK.
@@ -65,10 +65,10 @@ platform from step 1.
 3. Install the APK:
 
 ```powershell
-adb install -r app-debug.apk
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r "C:\path\to\app-debug.apk"
 ```
 
-`adb` is in `%LOCALAPPDATA%\Android\Sdk\platform-tools`. Alternatively, copy the APK to the
+Replace the APK path with where you saved it, for example the `app\build\outputs\apk\debug` folder of the repository. Alternatively, copy the APK to the
 phone and open it (this requires allowing installs from that source).
 
 ## 5. Test checklist
@@ -104,6 +104,7 @@ description.
   signing and store listing are separate tasks; see
   [android-readiness.md](android-readiness.md).
 - Google sign-in is not enabled and is not part of this build.
+- Do not use `npx cap run android --live-reload` (or any dev server URL) to build an APK for testing or sharing. The committed config loads the production site only.
 - To inspect the page in Chrome DevTools (`chrome://inspect`), temporarily set
   `webContentsDebuggingEnabled` to `true` in `capacitor.config.json`, then run `npx cap sync android`.
   Do not commit that change.

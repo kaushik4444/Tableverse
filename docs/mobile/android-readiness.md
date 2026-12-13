@@ -37,15 +37,17 @@ shown), **Future enhancement** (not needed for the prototype).
 | Cookies (session and device) | Compatible | Unverified in WebView | Same-origin navigation should keep `ct_session` and `ct_device` as they are on the web. Check login, a relaunch, and log-out. |
 | WebSocket (`wss://playtableverse.com/ws`) | Compatible | Unverified in WebView | Same-origin, so the existing client code should connect. Check table play with two devices. |
 | Lifecycle (background, resume, network change) | Needs improvement | Unverified | No App plugin is installed, so the page gets no resume event. The existing client reconnect logic has to recover the socket. Check after 1 minute in the background and after toggling airplane mode. |
-| Microphone and voice chat | Compatible | Source-checked, unverified on device | `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS` are declared. Capacitor's `BridgeWebChromeClient` asks for the permission when the page requests the microphone. Voice uses WebRTC with Metered TURN, which has not been tested in the WebView. |
+| Microphone and voice chat | Compatible, with follow-ups | Source-checked, unverified on device | `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS` are declared. Capacitor's `BridgeWebChromeClient` requests them when a page asks for audio, then grants or denies the page's request. Voice (`public/voice.js`) shows a message when the microphone is denied. See "Microphone review" below. |
 | Cleartext traffic and mixed content | Compatible | Source-checked | `cleartext: false`, `allowMixedContent: false`, no `usesCleartextTraffic`. |
 | App backups | Compatible (fixed) | Source-checked | `allowBackup="false"`, so adb or cloud backups cannot copy WebView session data. |
 | WebView debugging | Compatible | Source-checked | `webContentsDebuggingEnabled: false` in the config. Enable it only in a local, uncommitted change when you need `chrome://inspect`. |
+| Text input in the WebView | Compatible | Source-checked | `captureInput` is `false`. Setting it to `true` replaces the WebView's input connection and breaks normal text entry (login, chat). |
+| File sharing (FileProvider) | Compatible | Source-checked | Only the app cache is shared. The site has no file inputs, so external storage is not exposed. |
 | External links | Compatible | Source-checked | Links to hosts outside the app origin open in the system browser (`Bridge.java`, `ACTION_VIEW`). Not tested on a device. |
 | Invite links (`https://playtableverse.com/...`) | Future enhancement | Not done | Without App Links, invite links open in the browser. This needs `assetlinks.json` on the production site and intent filters in the manifest. It is outside this prototype. |
 | Offline and no-network state | Needs improvement | Unverified | The app needs a network connection. Decide what the user sees when the site cannot load. |
 | Google sign-in | Not in scope | Not enabled | Google sign-in is not enabled anywhere in Tableverse. Nothing was implemented for it. |
-| Icons and splash | Compatible | Tested here (generated) | Generated from `public/brand` by `scripts/mobile/generate-android-assets.py`. Check them visually on a device. |
+| Icons and splash | Compatible | Generated, not visually checked | Generated from `public/brand` by `scripts/mobile/generate-android-assets.py`. Check them on a device. |
 | Push notifications | Future enhancement | Not done | Not needed for the prototype. |
 | iOS | Not in scope | Not done | Only Android was requested. |
 
@@ -61,6 +63,13 @@ With remote loading, Capacitor injects its native bridge into pages on `playtabl
 Any script that runs on that origin could call the bridge, so an XSS on the site would reach
 the native layer. Keep the number of native plugins at zero for this prototype, and do not
 widen `server.allowNavigation`.
+
+## Microphone review
+
+- **Permission flow.** Capacitor asks Android for `RECORD_AUDIO` (and `MODIFY_AUDIO_SETTINGS`) only when the page requests audio, then grants or denies that request. Denying the request makes `getUserMedia` fail with `NotAllowedError`, which `voice.js` handles.
+- **Permanently denied.** After "don't ask again", Android returns the denial without showing a prompt. The message `voice.js` shows says "Allow it in your browser". Inside the app the user needs to open the app's permission settings instead. This copy is shared web code, so it is a follow-up and is not changed in this PR.
+- **Origin.** Capacitor grants the request without checking its origin. This is safe today because the WebView only loads `playtableverse.com`, and external links open in the system browser. The site has no third-party iframes (checked). Any future third-party frame would receive the microphone grant, so adding one needs a review of this grant.
+- **Additional native handling.** None is added. Audio routing, Bluetooth and phone-call interruptions are handled by Android and the WebView. Whether voice survives them is unverified.
 
 ## Migration to a bundled frontend
 
@@ -89,6 +98,12 @@ Before this migration, the following are needed. None of them is in place today.
 
 Until these are done and reviewed, option A stays in place.
 
+## Other review notes
+
+- **Back navigation.** `onBackPressed` is only called while predictive back is off, which is the default for `targetSdk` 35 unless `android:enableOnBackInvokedCallback` is set. Keep it off, or port the handler to `OnBackPressedDispatcher` before enabling it.
+- **External links.** Links to other hosts go to `ACTION_VIEW`. An `intent:` or custom-scheme URL from page content would also be handed to Android. The site is not known to use such links. Restricting schemes is a possible hardening step.
+- **Live reload.** `npx cap run android --live-reload` serves the app from a development server URL for that run only. It is not in the committed config, and `assembleDebug` does not use it. Never use it to build an APK for others.
+
 ## Verified in this change
 
 - `capacitor.config.json` and the Android XML files parse, and the Capacitor sync succeeds.
@@ -97,6 +112,8 @@ Until these are done and reviewed, option A stays in place.
   assets, and the pinned Capacitor version.
 - `npm run build`, `npm run test:unit:core` and `npm run test:unit:table` pass, which covers
   the desktop and server code that was not changed.
+- `MainActivity.java` has no syntax errors (javac reports only missing Android and Capacitor classes,
+  because the SDK is not present). Its types are not checked.
 
 ## Not verified
 
