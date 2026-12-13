@@ -50,12 +50,12 @@ configuration into the Android project. Run it again after any change to
 
 **Option B: command line** (from the repository root, after step 2):
 
-Gradle uses `JAVA_HOME` here, so point it at a JDK 21 install first. Check the version it will use:
+Gradle uses `JAVA_HOME` here, so point it at a JDK 21 install first. Check the JDK Gradle will actually run (not whichever `java` is first on PATH):
 
 ```powershell
 # Replace the path with your JDK 21 folder (Android Studio's bundled JDK, or a separately installed one)
 $env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-21.0.5.11-hotspot'
-java -version   # must report version 21 or later
+& "$env:JAVA_HOME\bin\java.exe" -version   # the JDK Gradle uses; must report version 21 or later
 cd android
 .\gradlew.bat assembleDebug
 ```
