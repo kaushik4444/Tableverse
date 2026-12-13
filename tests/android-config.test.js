@@ -56,6 +56,7 @@ const colors = read('android/app/src/main/res/values/colors.xml');
 for (const c of ['colorPrimary', 'colorPrimaryDark', 'colorAccent']) {
   assert.match(colors, new RegExp('name="' + c + '"'), `styles.xml needs @color/${c}`);
 }
+assert.match(read('android/app/src/main/res/values/ic_launcher_background.xml'), /name="ic_launcher_background">#143F2E</, 'adaptive icon background must be the brand colour');
 for (const f of ['mipmap-mdpi/ic_launcher.png', 'mipmap-xxxhdpi/ic_launcher_foreground.png', 'drawable-port-xhdpi/splash.png', 'drawable/splash.png']) {
   assert.ok(exists('android/app/src/main/res/' + f), 'missing generated asset ' + f);
 }
