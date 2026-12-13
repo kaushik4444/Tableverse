@@ -52,6 +52,9 @@ assert.match(read('android/variables.gradle'), /minSdkVersion = 23/);
 const main = read('android/app/src/main/java/com/playtableverse/app/MainActivity.java');
 assert.match(main, /webView\.canGoBack\(\)/, 'back must go through the site history first');
 
+assert.match(main, /WebViewFeature\.DOCUMENT_START_SCRIPT/, 'MainActivity must refuse WebViews that would drop the site CSP headers');
+assert.match(main, /protected void load\(\)/, 'the WebView check must run before the site is loaded');
+assert.match(read('android/app/build.gradle'), /androidx\.webkit:webkit:/, 'app must declare androidx.webkit for WebViewFeature');
 const colors = read('android/app/src/main/res/values/colors.xml');
 for (const c of ['colorPrimary', 'colorPrimaryDark', 'colorAccent']) {
   assert.match(colors, new RegExp('name="' + c + '"'), `styles.xml needs @color/${c}`);
