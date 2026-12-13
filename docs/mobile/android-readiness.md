@@ -29,7 +29,7 @@ shown), **Future enhancement** (not needed for the prototype).
 | Privacy notice URL | Blocking for store submission | Source-checked | `/privacy` is served only when the owner switches the notice on (`server.js`). Confirm it is live before submitting. |
 | Account deletion | Compatible | Source-checked | The "Delete account" dialog exists in `public/app.js` and the server route is in `lib/accountRoutes.js`. Confirm it works inside the WebView, and check the store's deletion-link requirement. |
 | Store listing, data-safety form, content rating | Blocking for store submission | Not done | Owner tasks. |
-| Target SDK and API level | Compatible | Source-checked | `minSdk 23`, `targetSdk 35`, `compileSdk 35`. Check the store's current target-API requirement on the day you submit. |
+| Target SDK, API level and Java | Compatible | Source-checked | `minSdk 23`, `targetSdk 35`, `compileSdk 35`, Java 21 (from Capacitor's Android library). Gradle must run on JDK 21 or later. Check the store's current target-API requirement on the day you submit. |
 | Edge-to-edge on Android 15+ (targetSdk 35) | Needs improvement | Unverified | The viewport already uses `viewport-fit=cover`, and some CSS uses `env(safe-area-inset-*)`. The top bar or bottom controls may sit under the status or navigation bar on some phones. Check on a device. |
 | Back button | Compatible (after fix) | Source-checked, unverified on device | Capacitor 7 has no default back handling here, and the App plugin is not installed, so Android's default would close the app. `MainActivity` now goes back in the WebView history first. Check that back does not leave a live table by accident. |
 | Keyboard and chat input | Needs improvement | Unverified | `windowSoftInputMode="adjustResize"` is set. Check that the chat box and game inputs stay visible. |
@@ -47,7 +47,7 @@ shown), **Future enhancement** (not needed for the prototype).
 | Invite links (`https://playtableverse.com/...`) | Future enhancement | Not done | Without App Links, invite links open in the browser. This needs `assetlinks.json` on the production site and intent filters in the manifest. It is outside this prototype. |
 | Offline and no-network state | Needs improvement | Unverified | The app needs a network connection. Decide what the user sees when the site cannot load. |
 | Google sign-in | Not in scope | Not enabled | Google sign-in is not enabled anywhere in Tableverse. Nothing was implemented for it. |
-| Icons and splash | Compatible | Generated, not visually checked | Generated from `public/brand` by `scripts/mobile/generate-android-assets.py`. Check them on a device. |
+| Icons and splash | Compatible | Generated, not visually checked | Generated from `public/brand` by `scripts/mobile/generate-android-assets.py`. The adaptive icon background reads `@color/ic_launcher_background` (`#143F2E`). Check the icon and splash on a device. |
 | Push notifications | Future enhancement | Not done | Not needed for the prototype. |
 | iOS | Not in scope | Not done | Only Android was requested. |
 

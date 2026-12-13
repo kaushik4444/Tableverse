@@ -12,8 +12,11 @@ separate test server.
 
 1. **Node.js 20 or 22 LTS** (the versions CI tests; the Capacitor CLI needs Node 20 or later). Check with `node -v`.
 2. **Git for Windows.**
-3. **Android Studio** (latest stable). Its first-run wizard installs the Android SDK and the
-   bundled JDK that Gradle uses. You do not need a separate JDK.
+3. **Android Studio** (latest stable). Its first-run wizard installs the Android SDK.
+   The project compiles for **Java 21** (Capacitor's Android library sets `VERSION_21`), so Gradle
+   must run on JDK 21 or later. Check it in Android Studio: **Settings > Build, Execution,
+   Deployment > Build Tools > Gradle > Gradle JDK**. If the bundled JDK is older than 21, install
+   a JDK 21 (for example Temurin 21 or Microsoft OpenJDK 21) and select it there.
 4. In Android Studio, open **Settings > Languages & Frameworks > Android SDK > SDK Platforms**
    and tick **Android 15.0 (API 35)**. In **SDK Tools**, tick **Android SDK Build-Tools** and
    **Android SDK Platform-Tools**. Click **Apply** and accept the licences.
@@ -104,6 +107,7 @@ description.
   signing and store listing are separate tasks; see
   [android-readiness.md](android-readiness.md).
 - Google sign-in is not enabled and is not part of this build.
+- If Gradle reports an unsupported class file version or a Java 21 error, the Gradle JDK is too old: fix it as in step 1.
 - Do not use `npx cap run android --live-reload` (or any dev server URL) to build an APK for testing or sharing. The committed config loads the production site only.
 - To inspect the page in Chrome DevTools (`chrome://inspect`), temporarily set
   `webContentsDebuggingEnabled` to `true` in `capacitor.config.json`, then run `npx cap sync android`.
