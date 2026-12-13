@@ -104,6 +104,10 @@ Mark each line with the result you saw. Anything you have not run stays unverifi
 - [ ] Top and bottom bars: content should not sit under the status bar or the navigation bar.
 - [ ] Links to other websites open in the system browser.
 - [ ] Icon and splash screen look right.
+- [ ] Security (needs remote DevTools, so enable `webContentsDebuggingEnabled` in a local, uncommitted
+      change first, then revert it): in the site's console, `typeof window.androidBridge` must be
+      `"undefined"`, and `window.Capacitor?.Plugins?.CapacitorHttp?.get` (if present) must fail with an
+      error. Do not commit either check.
 
 Record the device model, Android version, the commit SHA and the test account type in the PR
 description.

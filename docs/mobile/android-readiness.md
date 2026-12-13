@@ -42,7 +42,7 @@ shown), **Future enhancement** (not needed for the prototype).
 | Cleartext traffic and mixed content | Compatible | Source-checked | `cleartext: false`, `allowMixedContent: false`, no `usesCleartextTraffic`. |
 | App backups and device transfer | Compatible (fixed) | Source-checked | `allowBackup="false"` for older Android, and `dataExtractionRules` on Android 12+ exclude all app data from cloud backup and device-to-device transfer. Both are needed: `allowBackup` alone does not cover device transfer. Confirm on Android 12+ before release. |
 | WebView debugging | Compatible | Source-checked | `webContentsDebuggingEnabled: false` in the config. Enable it only in a local, uncommitted change when you need `chrome://inspect`. |
-| Built-in native plugins (CapacitorHttp, CapacitorCookies, WebView) | Blocking for a store release | Source-checked | Callable from any script on the origin. `CapacitorHttp` native methods ignore `enabled: false`. See "Native bridge exposure". |
+| Built-in native plugins (CapacitorHttp, CapacitorCookies, WebView) | Mitigated in the security PR; device test pending | Source-checked, unverified on device | The page-visible bridge object `androidBridge` is removed after load, so page scripts cannot call any plugin. See "Native bridge exposure". |
 | Text input in the WebView | Compatible | Source-checked | `captureInput` is `false`. Setting it to `true` replaces the WebView's input connection and breaks normal text entry (login, chat). |
 | File sharing (FileProvider) | Compatible | Source-checked | Only the app cache is shared. The site has no file inputs, so external storage is not exposed. |
 | External links | Compatible | Source-checked | Links to hosts outside the app origin open in the system browser (`Bridge.java`, `ACTION_VIEW`). Not tested on a device. |
@@ -61,31 +61,36 @@ WebView app. Plan for this before any store submission.
 
 ### Native bridge exposure
 
-With remote loading, Capacitor injects its JavaScript bridge into pages on `playtableverse.com`,
-and the bridge exposes the built-in native plugins to any script on that origin. This prototype
-adds **no custom plugins**. In Capacitor 7.6.11, `Bridge.registerAllPlugins()` registers these three
-for every page, and there is no configuration switch to remove them:
+Capacitor 7.6.11 registers three built-in plugins for every page (`Bridge.registerAllPlugins()`):
+`CapacitorHttp`, `CapacitorCookies` and `WebView`. The registration is private and has no
+configuration switch, so it cannot be removed from the app. `CapacitorHttp`'s `enabled: false` only
+affects the JavaScript layer: its native `@PluginMethod`s (`request`, `get`, `post`, ...) stay
+callable and do not check the flag.
 
-- **CapacitorHttp**: `enabled: false` (the default) only stops the JavaScript layer from routing
-  `fetch` and XHR through native HTTP (`isEnabled()` is a `@JavascriptInterface`). **It does not
-  disable the native methods.** `request`, `get`, `post` and the other `@PluginMethod`s are still
-  callable from page script, and `http()` never checks the flag. So a script on the origin could
-  make native HTTP requests to any URL, without browser CORS or CSP applying, and read the
-  responses. **Blocking for a store release.** Not fixed in this PR. The options are a reviewed patch
-  that does not register the plugin, or a Bridge subclass, both native changes that need their own
-  review and tests.
-- **CapacitorCookies**: `getCookies`, `setCookie`, `deleteCookie`, `clearCookies`, `clearAllCookies`.
-  It reads cookies through Android's `CookieManager`. **Unverified:** whether it can return the
-  HttpOnly `ct_session` cookie. Test on a device. If it can, it belongs in the same native change.
-- **WebView**: `setServerAssetPath`, `setServerBasePath`, `getServerBasePath`, `persistServerBasePath`.
-  A page could persist a different local base path. This does not change the remote site that loads,
-  but it belongs in the same review.
+Every call from a page reaches native code through one object, `androidBridge`. Capacitor publishes
+it either as a `WebMessageListener` restricted to the site's origin (modern WebViews) or as a
+`JavascriptInterface` (fallback). The website uses no Capacitor API (checked: no `window.Capacitor`,
+`Capacitor.Plugins` or `androidBridge` in `public/`), and native features used by the site (cookies,
+microphone, navigation) work without the bridge.
 
-What limits this today: an attacker needs script execution on the site first. The site's CSP blocks
-injected inline scripts, and `MainActivity` refuses to load the site on WebViews where that CSP would
-be dropped (see "WebView requirement"). An XSS that bypasses the CSP would reach the native layer, so
-keep site script safety (CSP, escaping, no `unsafe-inline`) as a release requirement for the app.
-Do not widen `server.allowNavigation`.
+**Mitigation (security PR):** `MainActivity.load()` removes both forms of `androidBridge` after
+Capacitor creates the WebView. If removal throws, the app blanks the page and shows the update
+dialog (fail closed). Plugin registration remains, but no page script can reach it.
+
+What this relies on, and what is not yet verified:
+
+- `WebViewCompat.removeWebMessageListener` (androidx.webkit 1.12.1) is used from memory of the API.
+  The library could not be fetched here, so the Windows build must confirm it compiles. Verified:
+  nothing; the static test only checks the source text.
+- The object name is Capacitor's internal name. `tests/android-config.test.js` fails if Capacitor
+  renames it, so an upgrade cannot silently reopen the bridge.
+- Unverified on a device: that `window.androidBridge` is `undefined` on the site, that a CapacitorHttp
+  call from the page fails, and that removal also covers later same-origin navigations.
+- Not addressed: the plugin classes are still registered natively. Native code added later could call
+  them, so any future native feature needs its own review. Removing the registration would need a
+  Capacitor patch or a Bridge subclass, which were judged larger than this change.
+- An XSS that bypasses the CSP can still act as the logged-in user on the website. The bridge removal
+  only closes the native route.
 
 ## Microphone review
 
