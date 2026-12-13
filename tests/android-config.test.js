@@ -55,6 +55,14 @@ assert.match(main, /webView\.canGoBack\(\)/, 'back must go through the site hist
 assert.match(main, /WebViewFeature\.DOCUMENT_START_SCRIPT/, 'MainActivity must refuse WebViews that would drop the site CSP headers');
 assert.match(main, /protected void load\(\)/, 'the WebView check must run before the site is loaded');
 assert.match(read('android/app/build.gradle'), /androidx\.webkit:webkit:/, 'app must declare androidx.webkit for WebViewFeature');
+// Native bridge: the page must not be able to reach Capacitor's native plugins.
+assert.match(main, /WebViewCompat\.removeWebMessageListener\(webView, BRIDGE_OBJECT_NAME\)/, 'remove the modern WebMessageListener');
+assert.match(main, /webView\.removeJavascriptInterface\(BRIDGE_OBJECT_NAME\)/, 'remove the fallback JavaScript interface');
+assert.match(main, /BRIDGE_OBJECT_NAME = "androidBridge"/);
+assert.match(main, /about:blank/, 'fail closed by blanking the page when the bridge cannot be removed');
+const capMessageHandler = fs.readFileSync(path.join(root, 'node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/MessageHandler.java'), 'utf8');
+assert.match(capMessageHandler, /"androidBridge"/, 'Capacitor renamed its bridge object; update MainActivity.BRIDGE_OBJECT_NAME');
+assert.doesNotMatch(read('public/app.js') + read('public/voice.js'), /androidBridge|window\.Capacitor|Capacitor\.Plugins/, 'the website must not depend on the native bridge');
 const colors = read('android/app/src/main/res/values/colors.xml');
 for (const c of ['colorPrimary', 'colorPrimaryDark', 'colorAccent']) {
   assert.match(colors, new RegExp('name="' + c + '"'), `styles.xml needs @color/${c}`);
