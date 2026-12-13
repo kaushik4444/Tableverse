@@ -40,7 +40,9 @@ def main():
 
     for density, px in FOREGROUND.items():
         canvas = Image.new("RGBA", (px, px), (0, 0, 0, 0))
-        inner = round(px * 0.66)  # keep the mark inside the 66dp adaptive safe zone
+        # The mark's opaque pixels reach 0.48 of its own size. At 60% of the 108dp canvas that is
+        # 0.288 of the canvas, inside the 66dp (0.306) safe circle, so round launchers do not clip it.
+        inner = round(px * 0.60)
         m = mark.resize((inner, inner), Image.LANCZOS)
         canvas.alpha_composite(m, ((px - inner) // 2, (px - inner) // 2))
         save(canvas, os.path.join(RES, f"mipmap-{density}", "ic_launcher_foreground.png"))
