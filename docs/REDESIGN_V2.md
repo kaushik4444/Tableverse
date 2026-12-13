@@ -1,0 +1,77 @@
+# Tableverse 2.0 redesign: audit, migration plan and status
+
+Branch: `redesign/v2-clubhouse` (from `development`). One PR, not merged by the agent. Owner reviews and approves.
+Blueprint: the approved "Clubhouse Plus" designs (Box top default, Baize and five more palettes; Home, Games, Friends,
+Leaders, Wardrobe, Me, Sign in; desktop and mobile; Lilita One display and Figtree text; 3px ink outlines with hard offset
+shadows; cream sheets; original character avatars).
+
+## 1. What exists today
+
+| Area | Where | Size | Notes |
+|---|---|---|---|
+| App shell, router, WebSocket client, all non-game screens | `public/app.js` | 4,668 lines, 156 functions | One `render()` dispatcher (home, lobby, game, profile, player, friends) writing HTML strings into `#app`; state in `S`; actions via `data-act` attributes (90 uses) |
+| Styles | `style.css`, `table.css`, `game-ux.css`, `game-feed.css`, `refresh.css`, `lamplight.css`, `admin.css`, 44 game stylesheets | ~12k lines | Dark felt-green "Your Seat" brand (docs/BRAND.md), Inter and Poppins outlines, gold and mint accents |
+| Game UIs | `public/games/*.js` + `.css` (22 modules) | ~650 KB | Each game draws its own table, loaded lazily by `game-loader.js` against the shared `CardTable` toolbar |
+| Admin | `public/admin.html`, `admin.js` (1,201), `admin.css` | | Separate page, staff only |
+| Other pages | scorecard, reset-password, verify-email, impressum | | Separate small pages |
+| Backend contract | `server.js`, `lib/*`, `games/*`, `db/` | | WebSocket messages, REST (`/api/auth/*`, `/api/me/*`, friends, ratings, public chat), 32 server-side avatar ids |
+| Tests | `tests/` (unit, pg) and `tests/ui/` (124 Playwright files) | | 13 UI tests assert top-bar classes, 12 assert `.game-card`; many assert game DOM and `data-act` names |
+
+## 2. Gap against the approved designs
+
+| Approved design | Today | Decision |
+|---|---|---|
+| Cream "box top" ground, ink outlines, hard shadows, Lilita One headings | Dark felt-green, Inter | **Replace** tokens and all shared components |
+| Pill nav on desktop, five-item bottom bar with raised centre Play on mobile | Text tabs plus pill, 3 mobile tabs | **Replace** `topbarHTML` and the bottom nav |
+| Home: hero with round table of seated characters, "In the clubhouse now", regulars podium | Game card grid with search and filters | **Replace** `renderHome`, keep search, filters, create-table and join-by-code logic |
+| Games: type chips, "pick up where you left off", cards with emblem, players, length | Game cards with Create table and Rules | **Replace** presentation, keep every handler and flag |
+| Friends: regulars with Join or Invite, welcome desk, share code | `friendsPageHTML` | **Replace** presentation, keep friend routes, presence, invites |
+| Leaders: podium, Friends / Everyone / This week | Per-game rating board inside profile (opt-in) | **New screen** over the existing rating boards. Friends and Everyone are real; "This week" only if the API supports it, otherwise omitted |
+| Wardrobe | Avatar picker in profile | **Replace** with the character picker over the 32 server avatar ids (`POST /api/me/avatar`) drawn by `avatars.js`. Hats, coins, shop and locks **do not exist in the backend** and are not built unless approved |
+| Me | `renderProfilePage` | **Replace** presentation; levels, daily goal and per-game stats already exist |
+| Sign in | login/register modals, guest play, Google sign-in | **Replace** as a page-style form; keep every route, throttle, verify-email, password policy |
+| Lobby and table | `renderLobby`, seat and ready gate | **Replace** presentation (round table, seats with characters, ready state); keep server contract and ready gate |
+| Games | 22 modules | **Re-skin through shared tokens and a per-game identity**, then per-game layout work. Mechanics untouched |
+| Admin | separate page | **Rebuild** on the same components in Phase 5 |
+
+## 3. Preserve (do not change)
+
+WebSocket message shapes, REST routes, auth and session handling, guest policy, rate limits, ready gate, ratings, XP and
+levels, daily goal, friends and invitations, voice and TURN, public chat and moderation, database and migrations, game
+engines and bots, CSP (no inline scripts, same-origin fonts). No backend change is planned. If one becomes necessary it will
+be called out before it is made.
+
+## 4. Migration strategy
+
+1. **Strangler by screen, one contract.** `S`, the socket layer and every `data-act` name stay. Screens are replaced one at a
+   time behind the same `render()` dispatcher, so there is never a half-working app.
+2. **Foundation first.** New tokens, fonts, components and shell are added as `v2.css` and loaded last; each phase deletes the
+   old CSS it replaces. Old stylesheets are removed when nothing references them.
+3. **Tests move with the screen.** A UI test that asserts old markup is rewritten to assert the same behaviour on the new
+   markup in the same commit. No test is deleted or loosened to pass.
+4. **Per phase exit:** `npm run build`, unit tests, the affected `test:ui` groups, desktop and mobile screenshots (1440, 390,
+   320), a real interaction pass, then commit and push.
+5. **No fake features.** Anything not backed by the server is either built with a backend change the owner approves, or left
+   out and listed here.
+
+## 5. Phases and status
+
+| Phase | Scope | Status |
+|---|---|---|
+| 0 | Audit and plan (this file) | done |
+| 1 | Foundation: tokens, fonts, avatars, shell, nav, core components | in progress |
+| 2 | Home, Games, Friends, Leaders, Wardrobe, Me, Sign in | not started |
+| 3 | Tables: create, join, invite, lobby, seats, ready, chat, voice | not started |
+| 4 | Every game's surroundings and look, one by one, mechanics preserved | not started |
+| 5 | Admin console | not started |
+| 6 | Polish: artwork, achievements, sound, motion, accessibility, consistency | not started |
+
+## 6. Risks and open decisions
+
+- **Scale.** About 12k lines of CSS/JS plus 22 game UIs and 124 UI tests. This is several sessions of work; progress is
+  committed and pushed per unit so any session can hand off.
+- **Wardrobe, coins, hats and shop** in the concept screens are not backed by data. Decision needed: build a backend for them,
+  or ship Wardrobe as a character picker.
+- **"This week" leaderboard** needs a time-bounded query; check `lib/ratingBoard.js` before promising it.
+- **Light palettes and old dark rules.** The old CSS assumes a dark UI. Boxtop and Sage are light; the dark palettes stay
+  available but the default must be Box top.
