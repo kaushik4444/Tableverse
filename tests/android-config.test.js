@@ -1,0 +1,53 @@
+'use strict';
+// Static checks for the Android (Capacitor) prototype. These protect the decisions in docs/mobile:
+// the app loads the production site over HTTPS, asks for the microphone, does not allow backups of
+// session data, and ships with generated assets. They do not build the APK (that needs Android Studio).
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+const exists = (p) => fs.existsSync(path.join(root, p));
+
+const config = JSON.parse(read('capacitor.config.json'));
+assert.equal(config.appId, 'com.playtableverse.app');
+assert.equal(config.appName, 'Tableverse');
+assert.equal(config.server.url, 'https://playtableverse.com', 'the prototype must load the production site over HTTPS');
+assert.equal(config.server.cleartext, false, 'cleartext HTTP must stay disabled');
+assert.equal(config.android.allowMixedContent, false);
+assert.equal(config.android.webContentsDebuggingEnabled, false, 'WebView debugging must be off in shipped builds');
+assert.ok(exists(config.webDir + '/index.html'), 'webDir placeholder must exist');
+
+const manifest = read('android/app/src/main/AndroidManifest.xml');
+assert.match(manifest, /android:allowBackup="false"/, 'backups would copy WebView session data');
+assert.match(manifest, /android:windowSoftInputMode="adjustResize"/);
+assert.match(manifest, /android\.permission\.INTERNET/);
+assert.match(manifest, /android\.permission\.RECORD_AUDIO/, 'voice chat needs the microphone permission');
+assert.match(manifest, /android\.permission\.MODIFY_AUDIO_SETTINGS/);
+assert.doesNotMatch(manifest, /usesCleartextTraffic="true"/);
+for (const p of ['CAMERA', 'ACCESS_FINE_LOCATION', 'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE']) {
+  assert.doesNotMatch(manifest, new RegExp('android\\.permission\\.' + p), `unexpected permission ${p}`);
+}
+
+const gradle = read('android/app/build.gradle');
+assert.match(gradle, /applicationId "com\.playtableverse\.app"/);
+assert.match(read('android/variables.gradle'), /minSdkVersion = 23/);
+
+const main = read('android/app/src/main/java/com/playtableverse/app/MainActivity.java');
+assert.match(main, /webView\.canGoBack\(\)/, 'back must go through the site history first');
+
+const colors = read('android/app/src/main/res/values/colors.xml');
+for (const c of ['colorPrimary', 'colorPrimaryDark', 'colorAccent']) {
+  assert.match(colors, new RegExp('name="' + c + '"'), `styles.xml needs @color/${c}`);
+}
+for (const f of ['mipmap-mdpi/ic_launcher.png', 'mipmap-xxxhdpi/ic_launcher_foreground.png', 'drawable-port-xhdpi/splash.png', 'drawable/splash.png']) {
+  assert.ok(exists('android/app/src/main/res/' + f), 'missing generated asset ' + f);
+}
+
+const pkg = JSON.parse(read('package.json'));
+assert.equal(pkg.dependencies['@capacitor/core'], pkg.dependencies['@capacitor/android'], 'Capacitor packages must share one version');
+assert.match(pkg.dependencies['@capacitor/core'], /^\d+\.\d+\.\d+$/, 'Capacitor must be pinned to an exact version');
+assert.ok(!/google/i.test(read('capacitor.config.json')), 'Google sign-in is not enabled for the Android prototype');
+
+console.log('android config test: ok');

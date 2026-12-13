@@ -1,0 +1,109 @@
+# Build and test the Android prototype on Windows
+
+This builds a **debug APK** on your Windows PC with Android Studio. The app loads
+`https://playtableverse.com`, so it needs an internet connection. It does not use a
+separate test server.
+
+> **Test accounts only.** The app talks to the live site and its production database. Test with
+> a guest session or a dedicated test account, never with a personal account. Do not change
+> production data on purpose.
+
+## 1. Install the tools
+
+1. **Node.js 20 or 22 LTS** (the versions CI tests). Check with `node -v`.
+2. **Git for Windows.**
+3. **Android Studio** (latest stable). Its first-run wizard installs the Android SDK and the
+   bundled JDK that Gradle uses. You do not need a separate JDK.
+4. In Android Studio, open **Settings > Languages & Frameworks > Android SDK > SDK Platforms**
+   and tick **Android 15.0 (API 35)**. In **SDK Tools**, tick **Android SDK Build-Tools** and
+   **Android SDK Platform-Tools**. Click **Apply** and accept the licences.
+
+## 2. Get the code
+
+Open PowerShell and run:
+
+```powershell
+git clone https://github.com/kaushik4444/Tableverse.git
+cd Tableverse
+git checkout feat/android-capacitor
+npm ci
+npx cap sync android
+```
+
+`npm ci` installs the pinned Capacitor 7.6.11 packages. `npx cap sync android` copies the
+configuration into the Android project. Run it again after any change to
+`capacitor.config.json`.
+
+## 3. Open the project and build the debug APK
+
+**Option A: Android Studio**
+
+1. **File > Open**, then select the `android` folder inside the repository. Do not select the
+   repository root.
+2. Wait for Gradle sync to finish. If Android Studio offers to upgrade the Gradle plugin, decline
+   it for this prototype.
+3. **Build > Build Bundle(s) / APK(s) > Build APK(s)**.
+4. The APK is at `android\app\build\outputs\apk\debug\app-debug.apk`.
+
+**Option B: command line** (from the repository root, after step 2):
+
+```powershell
+cd android
+.\gradlew.bat assembleDebug
+```
+
+If the build fails with "SDK location not found", create `android\local.properties` with one
+line, `sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk`. The file is ignored by git.
+If it fails with "Failed to find target with hash string 'android-35'", install the API 35 SDK
+platform from step 1.
+
+## 4. Install on a phone
+
+1. On the phone, open **Settings > About phone** and tap **Build number** seven times to enable
+   developer options. Then, in **Developer options**, turn on **USB debugging**.
+2. Connect the phone by USB and accept the debugging prompt.
+3. Install the APK:
+
+```powershell
+adb install -r app-debug.apk
+```
+
+`adb` is in `%LOCALAPPDATA%\Android\Sdk\platform-tools`. Alternatively, copy the APK to the
+phone and open it (this requires allowing installs from that source).
+
+## 5. Test checklist
+
+Mark each line with the result you saw. Anything you have not run stays unverified.
+
+- [ ] App opens and shows the Tableverse home page (no blank screen, no error page).
+- [ ] Guest play: start a guest session and reach a table.
+- [ ] Email sign-in and log-out, then close the app and reopen it. The session should persist
+      according to the normal website rules.
+- [ ] Two devices (or a phone and a browser on a test account): play a turn, and check that moves
+      appear on both sides without a reload.
+- [ ] Background the app for about 1 minute, return, and check that the table reconnects.
+- [ ] Turn airplane mode on for 10 seconds, then off. Check the reconnect and the message shown.
+- [ ] Back button: on a page inside the site, back goes to the previous page. On the home page,
+      back closes the app. Check that back during a live table does not end the game
+      unexpectedly.
+- [ ] Chat: type a message with the keyboard open. The input must stay visible.
+- [ ] Voice chat: join a voice table. Android should ask for the microphone permission the first
+      time. Check that audio goes both ways between two devices (Metered TURN).
+- [ ] Rotate the phone to landscape and back. Nothing should be cut off.
+- [ ] Top and bottom bars: content should not sit under the status bar or the navigation bar.
+- [ ] Links to other websites open in the system browser.
+- [ ] Icon and splash screen look right.
+
+Record the device model, Android version, the commit SHA and the test account type in the PR
+description.
+
+## Known limits of this prototype
+
+- It loads the live site, so it shows whatever is deployed. It does not work offline.
+- The APK is a **debug** build, signed with the debug key. It is not for the Play Store. Release
+  signing and store listing are separate tasks; see
+  [android-readiness.md](android-readiness.md).
+- Google sign-in is not enabled and is not part of this build.
+- To inspect the page in Chrome DevTools (`chrome://inspect`), temporarily set
+  `webContentsDebuggingEnabled` to `true` in `capacitor.config.json`, then run `npx cap sync android`.
+  Do not commit that change.
