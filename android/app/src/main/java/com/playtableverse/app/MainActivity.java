@@ -12,12 +12,19 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
 
     /**
-     * The JavaScript object Capacitor's message handler publishes to pages. Capacitor uses this name
-     * for its native bridge, and every built-in plugin (CapacitorHttp, CapacitorCookies, WebView) is
-     * reachable through it. Tableverse's website uses no native plugin, so the object is removed.
-     * The name is checked against Capacitor's source by tests/android-config.test.js.
+     * Capacitor's page-visible JavaScript objects. "androidBridge" is the message bridge (a
+     * WebMessageListener, or a JavascriptInterface on the fallback path). The other two are
+     * JavascriptInterfaces added by the CapacitorHttp and CapacitorCookies plugins at registration;
+     * their @JavascriptInterface methods (for example CapacitorCookies.setCookie) are callable from any
+     * page script. Tableverse's website uses none of them, so all three are removed after load.
+     * tests/android-config.test.js checks this list against Capacitor's source.
      */
     static final String BRIDGE_OBJECT_NAME = "androidBridge";
+    static final String[] PAGE_VISIBLE_INTERFACES = {
+        BRIDGE_OBJECT_NAME,
+        "CapacitorHttpAndroidInterface",
+        "CapacitorCookiesAndroidInterface",
+    };
 
     @Override
     protected void load() {
@@ -41,16 +48,24 @@ public class MainActivity extends BridgeActivity {
     }
 
     /**
-     * Removes the page-visible native bridge on both paths Capacitor may use: the WebMessageListener
-     * (modern WebViews, restricted to the site's origin) and the JavaScript interface (fallback).
+     * Removes every page-visible native object: the bridge WebMessageListener (modern WebViews,
+     * restricted to the site's origin), the bridge JavaScript interface (fallback), and the two plugin
+     * JavaScript interfaces, which exist on both paths.
      * Returns false if removal throws, so the caller can fail closed.
      */
     private boolean detachNativeBridge(WebView webView) {
         try {
-            WebViewCompat.removeWebMessageListener(webView, BRIDGE_OBJECT_NAME);
-            webView.removeJavascriptInterface(BRIDGE_OBJECT_NAME);
+            // removeWebMessageListener is @RequiresFeature(WEB_MESSAGE_LISTENER); calling it on a WebView
+            // without that feature is not allowed. Without the feature, Capacitor used the fallback path.
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                WebViewCompat.removeWebMessageListener(webView, BRIDGE_OBJECT_NAME);
+            }
+            for (String name : PAGE_VISIBLE_INTERFACES) {
+                webView.removeJavascriptInterface(name);
+            }
             return true;
-        } catch (RuntimeException ex) {
+        } catch (RuntimeException | LinkageError ex) {
+            // LinkageError covers a library that lacks the method at runtime (NoSuchMethodError).
             return false;
         }
     }

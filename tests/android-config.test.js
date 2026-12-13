@@ -57,11 +57,35 @@ assert.match(main, /protected void load\(\)/, 'the WebView check must run before
 assert.match(read('android/app/build.gradle'), /androidx\.webkit:webkit:/, 'app must declare androidx.webkit for WebViewFeature');
 // Native bridge: the page must not be able to reach Capacitor's native plugins.
 assert.match(main, /WebViewCompat\.removeWebMessageListener\(webView, BRIDGE_OBJECT_NAME\)/, 'remove the modern WebMessageListener');
-assert.match(main, /webView\.removeJavascriptInterface\(BRIDGE_OBJECT_NAME\)/, 'remove the fallback JavaScript interface');
+assert.match(main, /webView\.removeJavascriptInterface\(name\)/, 'remove the page-visible JavaScript interfaces');
+assert.match(main, /PAGE_VISIBLE_INTERFACES\s*=\s*\{[\s\S]*"CapacitorHttpAndroidInterface"[\s\S]*"CapacitorCookiesAndroidInterface"/, 'list the plugin interfaces');
+assert.match(main, /isFeatureSupported\(WebViewFeature\.WEB_MESSAGE_LISTENER\)[\s\S]*removeWebMessageListener/, 'removeWebMessageListener must be guarded by its @RequiresFeature');
 assert.match(main, /BRIDGE_OBJECT_NAME = "androidBridge"/);
+assert.match(main, /catch \(RuntimeException \| LinkageError ex\)/, 'a missing method at runtime must fail closed, not escape');
 assert.match(main, /about:blank/, 'fail closed by blanking the page when the bridge cannot be removed');
-const capMessageHandler = fs.readFileSync(path.join(root, 'node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/MessageHandler.java'), 'utf8');
-assert.match(capMessageHandler, /"androidBridge"/, 'Capacitor renamed its bridge object; update MainActivity.BRIDGE_OBJECT_NAME');
+// Every JavaScript object Capacitor's Android sources publish to pages must be removed by MainActivity.
+// A Capacitor upgrade that adds one fails here instead of silently reopening the bridge.
+const capJavaDir = path.join(root, 'node_modules/@capacitor/android/capacitor/src/main/java');
+const capFiles = [];
+(function walk(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walk(full);
+    else if (entry.name.endsWith('.java')) capFiles.push(full);
+  }
+})(capJavaDir);
+const exposed = new Set();
+const listenerNames = new Set();
+for (const file of capFiles) {
+  const src = fs.readFileSync(file, 'utf8');
+  for (const m of src.matchAll(/addJavascriptInterface\(\s*\w+\s*,\s*"([^"]+)"/g)) exposed.add(m[1]);
+  for (const m of src.matchAll(/addWebMessageListener\(\s*\w+\s*,\s*"([^"]+)"/g)) listenerNames.add(m[1]);
+}
+assert.ok(exposed.size >= 3, 'expected Capacitor to publish its JavaScript interfaces (source layout changed?)');
+assert.ok(listenerNames.has('androidBridge'), 'Capacitor renamed its message listener');
+for (const name of exposed) {
+  assert.match(main, new RegExp('"' + name + '"'), `MainActivity must remove Capacitor JavaScript interface ${name}`);
+}
 assert.doesNotMatch(read('public/app.js') + read('public/voice.js'), /androidBridge|window\.Capacitor|Capacitor\.Plugins/, 'the website must not depend on the native bridge');
 const colors = read('android/app/src/main/res/values/colors.xml');
 for (const c of ['colorPrimary', 'colorPrimaryDark', 'colorAccent']) {
