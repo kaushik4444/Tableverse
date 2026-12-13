@@ -59,10 +59,23 @@ WebView app. Plan for this before any store submission.
 
 ### Native bridge exposure
 
-With remote loading, Capacitor injects its native bridge into pages on `playtableverse.com`.
-Any script that runs on that origin could call the bridge, so an XSS on the site would reach
-the native layer. Keep the number of native plugins at zero for this prototype, and do not
-widen `server.allowNavigation`.
+With remote loading, Capacitor injects its JavaScript bridge into pages on `playtableverse.com`.
+Any script running on that origin can call the native plugins that the bridge registers. This
+prototype adds **no custom plugins**, but Capacitor registers these built-in ones for every page
+(`Bridge.java`):
+
+- **CapacitorCookies**: `getCookies`, `setCookie`, `deleteCookie`, `clearCookies`, `clearAllCookies`.
+  It reads cookies through Android's `CookieManager`. **Unverified:** whether it can return the
+  HttpOnly `ct_session` cookie. If it can, an XSS on the site could read the session through the
+  bridge. Test this on a device, and if it can, remove the plugin registration in a native change
+  with its own review.
+- **WebView**: `setServerAssetPath`, `setServerBasePath`, `getServerBasePath`, `persistServerBasePath`.
+  A page could persist a different local base path. This does not change the remote site that
+  loads, but it should be reviewed with the cookie plugin.
+- **CapacitorHttp**: disabled by default (`plugins.CapacitorHttp.enabled` is `false`). Keep it disabled.
+
+An XSS on the site would therefore reach the native layer, so keep site script safety (CSP,
+escaping) as a release requirement for the app. Do not widen `server.allowNavigation`.
 
 ## Microphone review
 
