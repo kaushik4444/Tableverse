@@ -42,7 +42,7 @@ shown), **Future enhancement** (not needed for the prototype).
 | Cleartext traffic and mixed content | Compatible | Source-checked | `cleartext: false`, `allowMixedContent: false`, no `usesCleartextTraffic`. |
 | App backups and device transfer | Compatible (fixed) | Source-checked | `allowBackup="false"` for older Android, and `dataExtractionRules` on Android 12+ exclude all app data from cloud backup and device-to-device transfer. Both are needed: `allowBackup` alone does not cover device transfer. Confirm on Android 12+ before release. |
 | WebView debugging | Compatible | Source-checked | `webContentsDebuggingEnabled: false` in the config. Enable it only in a local, uncommitted change when you need `chrome://inspect`. |
-| Built-in native plugins (CapacitorHttp, CapacitorCookies, WebView) | Mitigated in the security PR; device test pending | Source-checked, unverified on device | The page-visible bridge object `androidBridge` is removed after load, so page scripts cannot call any plugin. See "Native bridge exposure". |
+| Built-in native plugins (CapacitorHttp, CapacitorCookies, WebView) | Mitigated in the security PR; compile and device test pending | Source-checked; stub-compiled | Three page-visible JavaScript objects are removed after load (`androidBridge`, `CapacitorHttpAndroidInterface`, `CapacitorCookiesAndroidInterface`). See "Native bridge exposure". |
 | Text input in the WebView | Compatible | Source-checked | `captureInput` is `false`. Setting it to `true` replaces the WebView's input connection and breaks normal text entry (login, chat). |
 | File sharing (FileProvider) | Compatible | Source-checked | Only the app cache is shared. The site has no file inputs, so external storage is not exposed. |
 | External links | Compatible | Source-checked | Links to hosts outside the app origin open in the system browser (`Bridge.java`, `ACTION_VIEW`). Not tested on a device. |
@@ -63,34 +63,46 @@ WebView app. Plan for this before any store submission.
 
 Capacitor 7.6.11 registers three built-in plugins for every page (`Bridge.registerAllPlugins()`):
 `CapacitorHttp`, `CapacitorCookies` and `WebView`. The registration is private and has no
-configuration switch, so it cannot be removed from the app. `CapacitorHttp`'s `enabled: false` only
-affects the JavaScript layer: its native `@PluginMethod`s (`request`, `get`, `post`, ...) stay
-callable and do not check the flag.
+configuration switch, so it cannot be removed from the app. Their exposure to page script is
+through three JavaScript objects, not only one:
 
-Every call from a page reaches native code through one object, `androidBridge`. Capacitor publishes
-it either as a `WebMessageListener` restricted to the site's origin (modern WebViews) or as a
-`JavascriptInterface` (fallback). The website uses no Capacitor API (checked: no `window.Capacitor`,
-`Capacitor.Plugins` or `androidBridge` in `public/`), and native features used by the site (cookies,
-microphone, navigation) work without the bridge.
+| Object | Added by | Page-callable surface | Note |
+| --- | --- | --- | --- |
+| `androidBridge` | `MessageHandler` | `postMessage`, which dispatches to any registered plugin | A `WebMessageListener` restricted to the site's origin, or a `JavascriptInterface` on the fallback path. |
+| `CapacitorHttpAndroidInterface` | `CapacitorHttp.load()` | `isEnabled()` and its other `@JavascriptInterface` methods | `enabled: false` only stops the injected runtime from patching `fetch`. The native `@PluginMethod`s stay reachable through `androidBridge`, which does not check the flag. |
+| `CapacitorCookiesAndroidInterface` | `CapacitorCookies.load()` | `setCookie(domain, action)`, written through `CookieManager` with `ACCEPT_ALL` | Lets page script set cookies for domains it does not own. |
 
-**Mitigation (security PR):** `MainActivity.load()` removes both forms of `androidBridge` after
-Capacitor creates the WebView. If removal throws, the app blanks the page and shows the update
-dialog (fail closed). Plugin registration remains, but no page script can reach it.
+The injected runtime uses the two plugin objects only when their `enabled` flag is true, which it
+is not (checked in `native-bridge.js`). Plugin `load()` methods run during bridge construction, so
+all three objects exist by the time `MainActivity.load()` returns.
+
+**Mitigation (security PR #608):** `MainActivity.load()` removes all three objects after Capacitor
+creates the WebView: the `androidBridge` WebMessageListener (`WebViewCompat.removeWebMessageListener`,
+guarded by `WEB_MESSAGE_LISTENER`) and the three JavaScript interfaces (`removeJavascriptInterface`).
+If removal throws, or a method is missing at runtime (`LinkageError`), the app blanks the page and
+shows the update dialog (fail closed). The plugin classes stay registered natively, but no page
+script can reach them.
 
 What this relies on, and what is not yet verified:
 
-- `WebViewCompat.removeWebMessageListener` (androidx.webkit 1.12.1) is used from memory of the API.
-  The library could not be fetched here, so the Windows build must confirm it compiles. Verified:
-  nothing; the static test only checks the source text.
-- The object name is Capacitor's internal name. `tests/android-config.test.js` fails if Capacitor
-  renames it, so an upgrade cannot silently reopen the bridge.
-- Unverified on a device: that `window.androidBridge` is `undefined` on the site, that a CapacitorHttp
-  call from the page fails, and that removal also covers later same-origin navigations.
-- Not addressed: the plugin classes are still registered natively. Native code added later could call
-  them, so any future native feature needs its own review. Removing the registration would need a
-  Capacitor patch or a Bridge subclass, which were judged larger than this change.
-- An XSS that bypasses the CSP can still act as the logged-in user on the website. The bridge removal
-  only closes the native route.
+- **Verified here:** the `WebViewCompat.removeWebMessageListener(WebView, String)` signature, its
+  `@UiThread` and `@RequiresFeature(WEB_MESSAGE_LISTENER)` annotations, from the official AndroidX
+  reference. `MainActivity` compiles with JDK 21 against stub classes that carry those documented
+  signatures. The stubs are not the real library.
+- **Not verified:** that androidx.webkit 1.12.1 (the version pinned in `variables.gradle`) contains
+  `removeWebMessageListener`. The release notes do not say which version added it, and the library
+  could not be downloaded here. The Windows build must compile against 1.12.1, or the version must be
+  raised to one that has it.
+- **Tests:** `tests/android-config.test.js` derives the expected interface names from Capacitor's own
+  source, so an upgrade that adds an interface fails the test. The guard is only as good as its regex,
+  which matches the literal `addJavascriptInterface(this, "name")` form used in Capacitor 7.6.11.
+- **Not verified on a device:** that the three objects are `undefined` on the site, that a
+  CapacitorHttp call from the page fails, and that removal covers later same-origin navigations. The
+  removal runs synchronously after the page load starts, before any page script can run; this ordering
+  is from the source and has not been observed on a device.
+- **Not closed:** the plugin classes stay registered, so native code added later could call them. An
+  XSS that bypasses the CSP can still act as the logged-in user on the website. The bridge removal only
+  closes the native route.
 
 ## Microphone review
 

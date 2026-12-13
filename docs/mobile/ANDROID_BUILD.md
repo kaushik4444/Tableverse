@@ -105,9 +105,13 @@ Mark each line with the result you saw. Anything you have not run stays unverifi
 - [ ] Links to other websites open in the system browser.
 - [ ] Icon and splash screen look right.
 - [ ] Security (needs remote DevTools, so enable `webContentsDebuggingEnabled` in a local, uncommitted
-      change first, then revert it): in the site's console, `typeof window.androidBridge` must be
-      `"undefined"`, and `window.Capacitor?.Plugins?.CapacitorHttp?.get` (if present) must fail with an
-      error. Do not commit either check.
+      change first, then revert it). In the site's console, all of these must be `"undefined"`:
+      `typeof window.androidBridge`, `typeof window.CapacitorHttpAndroidInterface`,
+      `typeof window.CapacitorCookiesAndroidInterface`. Then `window.Capacitor?.Plugins?.CapacitorHttp?.get`
+      (if present) must fail with an error. Do not commit any of these checks.
+- [ ] Security, fail-closed: on a WebView without `DOCUMENT_START_SCRIPT` or `WEB_MESSAGE_LISTENER` (an
+      old Android System WebView, if you can get one), the app must show "Update required" and must not
+      show the site. Record which WebView version you used.
 
 Record the device model, Android version, the commit SHA and the test account type in the PR
 description.
