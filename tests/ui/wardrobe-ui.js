@@ -40,7 +40,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
     await page.waitForFunction(() => document.querySelector('.wd-pick.on').dataset.a === '🦊');
     const post = calls.slice(before).find((c) => c.path === '/api/me/avatar');
     assert.equal(JSON.parse(post.body).avatar, '🦊');
-    assert.equal(await page.evaluate(() => document.activeElement.dataset.a), '🦊');
+    await page.waitForFunction(() => document.activeElement && document.activeElement.dataset.a === '🦊');
     await ctx.close();
   });
 

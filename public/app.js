@@ -2537,6 +2537,7 @@
     if (h === 'profile') return { page: 'profile' };
     if (h === 'friends') return { page: 'friends' };
     if (h === 'wardrobe') return { page: 'wardrobe' };
+    if (h === 'leaders') return { page: 'leaders' };
     const m = /^u\/([a-z0-9_]{3,24})$/i.exec(h);
     if (m) return { page: 'player', username: m[1].toLowerCase() };
     return { page: 'home' };
@@ -2546,6 +2547,7 @@
     if (r.page === 'profile' && S.guest) { S.page = 'home'; openAuthSheet('register', GUEST_LOCK_TEXT.profiles); return; }
     if (r.page === 'friends' && S.guest) { S.page = 'home'; openAuthSheet('register', 'Create a free account to use friends.'); return; }
     if (r.page === 'wardrobe') return void openPage('wardrobe', null, true);
+    if (r.page === 'leaders') return void openPage('leaders', null, true);
     if (r.page === 'profile') return void openPage('profile', null, true);
     if (r.page === 'friends') return void openPage('friends', null, true);
     if (r.page === 'player') return void openPage('player', r.username, true);
@@ -2574,6 +2576,50 @@
       </div>
     </div>`;
   }
+  /**
+   * Leaders: the real skill-rating boards (GET /api/ratings/board), one game at a time, all time or this UTC month.
+   * Only players who switched the boards on appear, with at least 5 rated games. Public; the server says when ratings are off.
+   */
+  function leaderGames() { return (S.games || []).filter((g) => !(g.access === 'owner' && S.role !== 'owner')); }
+  function loadLeaders() {
+    const L = S.leaders = S.leaders || { game: '', scope: 'lifetime', gen: 0 };
+    const games = leaderGames();
+    if (!L.game || !games.some((g) => g.id === L.game)) L.game = games[0] ? games[0].id : '';
+    if (!L.game) { render(); return; }
+    const gen = L.gen = (L.gen || 0) + 1, game = L.game, scope = L.scope, session = sessionGen;
+    L.data = null;
+    render();
+    const current = () => session === sessionGen && S.leaders === L && L.gen === gen;
+    getJson(`/api/ratings/board?game=${encodeURIComponent(game)}&scope=${scope}`, { quiet: true })
+      .then((b) => { if (current()) { L.data = b; render(); } })
+      .catch((err) => { if (current()) { L.data = { failed: true, paused: !!(err && err.code === 'feature_paused') }; render(); } });
+  }
+  function leadersHTML() {
+    const L = S.leaders || { game: '', scope: 'lifetime' };
+    const games = leaderGames();
+    const cur = games.find((g) => g.id === L.game) || games[0];
+    const month = L.scope === 'month';
+    const chips = games.map((g) => `<button type="button" class="chip" data-act="leadersGame" data-g="${esc(g.id)}" aria-pressed="${!!cur && g.id === cur.id}">${esc(g.name)}</button>`).join('');
+    const seg = (scope, label) => `<button type="button" class="seg-btn" data-act="leadersScope" data-scope="${scope}" aria-pressed="${month === (scope === 'month')}">${label}</button>`;
+    const d = L.data;
+    let body;
+    if (!cur) body = '<p class="hint">Games are loading.</p>';
+    else if (!d) body = '<p class="hint" role="status">Loading ratings…</p>';
+    else if (d.failed) body = `<p class="hint" role="status">${d.paused ? 'Ratings are paused right now.' : 'Could not load the ratings. Try again in a moment.'}</p>`;
+    else if (d.enabled === false) body = '<p class="hint" role="status">Ratings are paused right now.</p>';
+    else if (!(d.board || []).length) body = `<p class="hint" role="status">Nobody has 5 rated ${esc(cur.name)} games ${month ? 'this month' : 'yet'}. Be the first: play, then switch the boards on in your profile.</p>`;
+    else body = `<ol class="ld-list">${d.board.map((r, i) => `<li class="${S.username && r.username === S.username ? 'me' : ''}"><span class="ld-rank r${i + 1}">${i + 1}</span><a class="ld-name" href="#u/${encodeURIComponent(r.username)}">${esc(r.displayName)}</a><span class="ld-games">${Number(r.ratedGames)} games</span><b class="ld-rating">${Number(r.rating)}</b></li>`).join('')}</ol>`;
+    const mine = d && !d.failed && d.me ? `<p class="ld-me">Your rating: <b>${Number(d.me.rating)}</b> from ${Number(d.me.ratedGames)} rated games${month ? ' this month' : ''}.</p>` : '';
+    return `<main class="page leaders" id="leaders">
+      <header class="wd-head"><h1>Leaders</h1><p>Skill ratings by game. Everyone starts at 1000; beating stronger players raises yours. Only players who switched the boards on are listed.</p></header>
+      <div class="ld-chips" role="group" aria-label="Game">${chips}</div>
+      <section class="ld-card" aria-label="${cur ? esc(cur.name) + ' ratings' : 'Ratings'}">
+        <div class="ld-top"><h2>${cur ? esc(cur.name) : ''}</h2><div class="seg" role="group" aria-label="Rating period">${seg('lifetime', 'All time')}${seg('month', 'This month')}</div></div>
+        ${mine}${body}
+      </section>
+    </main>`;
+  }
+
   /** Wardrobe: the real picker for the characters the server allows (S.avatars). Saving goes through changeAvatar, as everywhere else. */
   function wardrobeHTML() {
     const name = S.named && S.name ? S.name : 'Player';
@@ -2595,10 +2641,10 @@
   function openPage(page, arg, fromHash) {
     S.menuOpen = false; S.bellOpen = false;
     S.page = page;
-    if (!fromHash) { try { history.pushState(null, '', page === 'profile' ? '#profile' : page === 'friends' ? '#friends' : page === 'wardrobe' ? '#wardrobe' : page === 'player' ? '#u/' + arg : location.pathname + location.search); } catch { /* ignore */ } }
+    if (!fromHash) { try { history.pushState(null, '', page === 'profile' ? '#profile' : page === 'friends' ? '#friends' : page === 'wardrobe' ? '#wardrobe' : page === 'leaders' ? '#leaders' : page === 'player' ? '#u/' + arg : location.pathname + location.search); } catch { /* ignore */ } }
     window.scrollTo(0, 0);
     // a guest sees these pages locked (lockedPageHTML): nothing is fetched for them
-    if (page === 'profile') { if (guestLockedHere('profiles')) render(); else loadProfile(); } else if (page === 'player') { if (guestLockedHere('profiles')) render(); else loadPlayer(arg); } else if (page === 'friends') { render(); if (!S.isGuest) loadSocial({ quiet: true }); } else render();
+    if (page === 'profile') { if (guestLockedHere('profiles')) render(); else loadProfile(); } else if (page === 'player') { if (guestLockedHere('profiles')) render(); else loadPlayer(arg); } else if (page === 'friends') { render(); if (!S.isGuest) loadSocial({ quiet: true }); } else if (page === 'leaders') { render(); loadLeaders(); } else render();
   }
 
   /** The table look the player chose on this device, if it is unlocked at their level (table-skins.js). */
@@ -2979,6 +3025,7 @@
         <div class="menu-head">${av}<div class="menu-who"><b>${esc(name)}</b>${S.username ? `<small>@${esc(S.username)}</small>` : ''}${S.today ? `<small class="goal">${S.today.done ? '🎯 Daily goal done' : `🎯 Today: ${Number(S.today.games)} of ${Number(S.today.goal)} games`}</small>` : ''}</div></div>
         ${item('openProfilePage', '👤', 'Profile and history')}
         ${item('openFriendsPage', '👥', 'Friends')}
+        ${item('openLeadersPage', '🏆', 'Leaders')}
         ${item('openWardrobePage', '🧢', 'Wardrobe')}
         ${item('openSettings', '⚙️', 'Settings')}
         ${item('openWhatsNew', '🎉', 'What’s new', hasNewNews() ? '<span class="mi-new">New</span>' : '')}
@@ -2990,13 +3037,13 @@
         ${item('logoutAll', '🔒', 'Log out everywhere', '', 'dim')}
       </div>` : '';
     const tab = (act, label, on) => `<button type="button" data-act="${act}"${on ? ' aria-current="page"' : ''}>${label}</button>`;
-    const tabs = `<div class="v2-nav" role="group" aria-label="Sections">${tab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe')}${tab('goGames', 'Games', false)}${tab('openFriendsPage', 'Friends', S.page === 'friends')}${tab('openWardrobePage', 'Wardrobe', S.page === 'wardrobe')}${tab('openProfilePage', 'Profile', S.page === 'profile')}</div>`;
+    const tabs = `<div class="v2-nav" role="group" aria-label="Sections">${tab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe' && S.page !== 'leaders')}${tab('goGames', 'Games', false)}${tab('openFriendsPage', 'Friends', S.page === 'friends')}${tab('openLeadersPage', 'Leaders', S.page === 'leaders')}${tab('openWardrobePage', 'Wardrobe', S.page === 'wardrobe')}${tab('openProfilePage', 'Profile', S.page === 'profile')}</div>`;
     const ICON = {
       goHome: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>', goGames: '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
       openFriendsPage: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14c2.6 0 4.5 1.8 4.5 4.5"/>', openProfilePage: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
     };
     const btab = (act, label, on) => `<button type="button" data-act="${act}"${on ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[act]}</svg><span>${label}</span></button>`;
-    const bottom = `<nav class="v2-bar" aria-label="Sections">${btab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe')}${btab('goGames', 'Games', false)}<button type="button" class="play" data-act="goGames" aria-label="Play: choose a game"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></i><span>Play</span></button>${btab('openFriendsPage', 'Friends', S.page === 'friends')}${btab('openProfilePage', 'Me', S.page === 'profile')}</nav>`;
+    const bottom = `<nav class="v2-bar" aria-label="Sections">${btab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe' && S.page !== 'leaders')}${btab('goGames', 'Games', false)}<button type="button" class="play" data-act="goGames" aria-label="Play: choose a game"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></i><span>Play</span></button>${btab('openFriendsPage', 'Friends', S.page === 'friends')}${btab('openProfilePage', 'Me', S.page === 'profile')}</nav>`;
     return `<nav class="v2-top" aria-label="Main">${brand}${tabs}<div class="v2-right">${CardTable.chat.publicButton()}${bellHTML()}<div class="menu-wrap"><button type="button" class="v2-pill v2-me" data-act="toggleMenu" aria-haspopup="menu" aria-expanded="${S.menuOpen}" aria-label="Account menu for ${esc(name)}${S.account ? `, level ${Number(S.account.level)}` : ''}">${av}${S.account ? `<span class="v2-lv" title="Your overall level">Lv ${Number(S.account.level)}</span>` : ''}${hasNewNews() ? '<span class="tb-dot" aria-hidden="true"></span>' : ''}<span class="tb-caret" aria-hidden="true">▾</span></button>${menu}</div></div></nav>${bottom}`;
   }
 
@@ -3591,6 +3638,7 @@
     else if (!S.room && S.page === 'player') renderPlayerPage();
     else if (!S.room && S.page === 'friends' && !S.guest) paintApp(topbarHTML() + friendsPageHTML());
     else if (!S.room && S.page === 'wardrobe') paintApp(topbarHTML() + wardrobeHTML());
+    else if (!S.room && S.page === 'leaders') paintApp(topbarHTML() + leadersHTML());
     else if (!S.room) renderHome();
     else if (S.room.status === 'lobby') renderLobby();
     else renderGame();
@@ -4493,6 +4541,9 @@
       S.levelUp = null;
       render();
     },
+    openLeadersPage: () => { S.menuOpen = false; S.bellOpen = false; openPage('leaders'); },
+    leadersGame: (el) => { S.leaders.game = el.dataset.g; loadLeaders(); },
+    leadersScope: (el) => { S.leaders.scope = el.dataset.scope === 'month' ? 'month' : 'lifetime'; loadLeaders(); },
     openWardrobePage: () => { S.menuOpen = false; S.bellOpen = false; openPage('wardrobe'); },
     openFriendsPage: () => { S.menuOpen = false; S.bellOpen = false; openPage('friends'); },
     openSettings: () => { S.menuOpen = false; render(); openSettingsDialog(); },
