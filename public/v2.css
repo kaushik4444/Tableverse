@@ -259,7 +259,7 @@ html[data-palette] .fs-chip { background: var(--v-paper); color: var(--v-ink); }
 /* A phone on its side has no height to spare: the tabs move back into the top bar and the bottom bar goes. */
 @media (max-height: 480px) and (max-width: 900px) and (orientation: landscape) {
   .v2-bar { display: none !important; }
-  .v2-nav { display: flex; } .v2-nav button { min-height: 44px; }
+  .v2-nav { display: flex; } .v2-nav button { min-height: 44px; padding-inline: 10px; font-size: 14px; }
   .v2-brand .bm-word { display: none; }
   body[data-surface="page"] { padding-bottom: 0; }
 }
@@ -273,3 +273,30 @@ html[data-palette] .fs-chip { background: var(--v-paper); color: var(--v-ink); }
 .av-pick.on { border-color: var(--v-ink); background: var(--v-pri); box-shadow: 3px 3px 0 var(--v-ink); transform: none; }
 .av-pick:focus-visible { outline: 3px solid var(--v-pri); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .av-pick { transition: none; } }
+
+/* Wardrobe */
+.wardrobe { max-width: 1040px; margin: 0 auto; padding: 24px 16px 40px; }
+.wd-head h1 { font-family: var(--v-display); font-size: clamp(34px, 6vw, 52px); line-height: 1; margin: 0 0 6px; color: var(--v-on-ground); }
+.wd-head p { margin: 0 0 20px; color: var(--v-on-ground); opacity: .85; max-width: 52ch; }
+.wd-layout { display: grid; grid-template-columns: 280px 1fr; gap: 20px; align-items: start; }
+.wd-now, .wd-all { background: var(--v-paper); color: var(--v-ink); border: 3px solid var(--v-ink); border-radius: 22px; box-shadow: 5px 5px 0 var(--v-ink); padding: 18px; }
+.wd-now { text-align: center; position: sticky; top: 84px; }
+.wd-stage { width: 196px; height: 196px; margin: 0 auto 12px; border: 3px solid var(--v-ink); border-radius: 50%; overflow: hidden; background: var(--v-soft); }
+.wd-stage svg { width: 100%; height: 100%; display: block; }
+.wd-none { display: grid; place-items: center; height: 100%; font-weight: 800; }
+.wd-tag { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 6px 16px; background: var(--v-pri); color: var(--v-on-pri); border: 3px solid var(--v-ink); border-radius: 999px; font-family: var(--v-display); font-size: 20px; }
+.wd-now .hint { margin: 12px 0 0; font-size: 13px; color: var(--v-ink); opacity: .8; }
+.wd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 12px; }
+.wd-pick { aspect-ratio: 1; padding: 0; overflow: hidden; border-radius: 50%; border: 3px solid var(--v-ink); background: var(--v-paper-2); box-shadow: 3px 3px 0 var(--v-ink); cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
+.wd-pick svg { width: 100%; height: 100%; display: block; }
+.wd-pick:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 var(--v-ink); }
+.wd-pick:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--v-ink); }
+.wd-pick.on { background: var(--v-pri); box-shadow: 0 0 0 3px var(--v-paper), 0 0 0 6px var(--v-ink); }
+.wd-pick:focus-visible { outline: 3px solid var(--v-ink); outline-offset: 4px; }
+@media (max-width: 760px) {
+  .wd-layout { grid-template-columns: 1fr; }
+  .wd-now { position: static; }
+  .wd-stage { width: 140px; height: 140px; }
+  .wd-grid { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .wd-pick { transition: none; } }

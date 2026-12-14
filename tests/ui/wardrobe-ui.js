@@ -1,0 +1,69 @@
+'use strict';
+/** Wardrobe page: the real character picker, saved through the same API as Edit profile. */
+const assert = require('node:assert/strict');
+const { serve, scriptedPage, loadPlaywright, welcome, sessionOk } = require('./harness');
+const { chromium } = loadPlaywright();
+
+const IDS = ['🧙', '🧝', '🧛', '🧞', '🦊', '🐺', '🦉', '🐉', '🦄', '🐙', '🐸', '🦁', '🐼', '🐯', '🦅', '🐲', '🦸', '🦹', '🦇', '⚡', '🔨', '🦾', '🤖', '👽', '🎬', '🍿', '🏹', '💎', '🧲', '🌟', '👑', '🥷'];
+let passed = 0; let failed = 0;
+async function test(name, fn) { try { await fn(); passed++; console.log('  ok  ' + name); } catch (e) { failed++; console.error('FAIL  ' + name + '\n' + (e.stack || e)); } }
+
+(async () => {
+  let refuse = false;
+  const { server, url, calls } = await serve({
+    'GET /api/auth/session': () => sessionOk(),
+    'POST /api/me/avatar': ({ body }) => { const a = JSON.parse(body).avatar; return refuse ? { __status: 429, body: { ok: false, error: 'Too many changes. Try again later.' } } : { ok: true, avatar: a }; },
+  });
+  const browser = await chromium.launch();
+  const msgs = [welcome({ avatar: '🧙', avatars: IDS })];
+
+  await test('the page lists every character, marks the current one and is reachable from the nav', async () => {
+    const { page, ctx } = await scriptedPage(browser, { messages: msgs, viewport: { width: 1280, height: 800 } });
+    await page.goto(url + '/');
+    await page.waitForSelector('.v2-nav');
+    await page.click('.v2-nav [data-act="openWardrobePage"]');
+    await page.waitForSelector('#wardrobe .wd-pick');
+    assert.equal(await page.$$eval('.wd-pick', (b) => b.length), 32);
+    assert.equal(await page.$eval('.wd-pick.on', (b) => b.dataset.a), '🧙');
+    assert.equal(await page.$eval('.v2-nav [aria-current="page"]', (b) => b.textContent.trim()), 'Wardrobe');
+    assert.equal(await page.evaluate(() => location.hash), '#wardrobe');
+    await ctx.close();
+  });
+
+  await test('choosing a character saves it, updates the preview and keeps keyboard focus', async () => {
+    const { page, ctx } = await scriptedPage(browser, { messages: msgs });
+    await page.goto(url + '/#wardrobe');
+    await page.waitForSelector('.wd-pick');
+    const before = calls.length;
+    await page.focus('.wd-pick[data-a="🦊"]');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('.wd-pick.on').dataset.a === '🦊');
+    const post = calls.slice(before).find((c) => c.path === '/api/me/avatar');
+    assert.equal(JSON.parse(post.body).avatar, '🦊');
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.a), '🦊');
+    await ctx.close();
+  });
+
+  await test('a refused save puts the old character back', async () => {
+    refuse = true;
+    const { page, ctx } = await scriptedPage(browser, { messages: msgs });
+    await page.goto(url + '/#wardrobe');
+    await page.waitForSelector('.wd-pick');
+    await page.click('.wd-pick[data-a="🐉"]');
+    await page.waitForFunction(() => document.querySelector('.wd-pick.on') && document.querySelector('.wd-pick.on').dataset.a === '🧙');
+    refuse = false;
+    await ctx.close();
+  });
+
+  await test('narrow phones: no sideways scroll', async () => {
+    const { page, ctx } = await scriptedPage(browser, { messages: msgs, viewport: { width: 320, height: 568 } });
+    await page.goto(url + '/#wardrobe');
+    await page.waitForSelector('.wd-pick');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await ctx.close();
+  });
+
+  await browser.close(); server.close();
+  console.log(`\n${passed} passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+})();
