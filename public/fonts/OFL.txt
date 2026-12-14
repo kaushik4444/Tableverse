@@ -1,0 +1,4 @@
+Lilita One (Copyright 2011 The Lilita One Project Authors, https://github.com/librefonts/lilitaone) and
+Figtree (Copyright 2022 The Figtree Project Authors, https://github.com/erikdkennedy/figtree)
+are licensed under the SIL Open Font License, Version 1.1, available with an FAQ at https://openfontlicense.org
+The fonts are bundled unmodified (Latin subset, WOFF2).

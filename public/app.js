@@ -3611,6 +3611,16 @@
     </section>`;
   }
 
+  /** Decorative round table with four seated characters for the Home hero. Pure artwork: it carries no data and is hidden from assistive tech. */
+  function homeTableArt() {
+    const seat = (cls, skin, hat, hatCol, extra = '') => `<span class="ht-seat ${cls}"><svg viewBox="0 0 48 48" width="100%" height="100%" focusable="false"><circle cx="24" cy="28" r="14" fill="${skin}" stroke="#1f1a14" stroke-width="3"/>${hat}<circle cx="19" cy="28" r="1.8" fill="#1f1a14"/><circle cx="29" cy="28" r="1.8" fill="#1f1a14"/><path d="M20 34q4 3 8 0" fill="none" stroke="#1f1a14" stroke-width="2" stroke-linecap="round"/>${extra}</svg></span>`;
+    const beanie = (c) => `<path d="M10 24q0-14 14-14t14 14z" fill="${c}" stroke="#1f1a14" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="9" r="3" fill="#fbf6e8" stroke="#1f1a14" stroke-width="2.4"/>`;
+    const cap = (c) => `<path d="M10 25q1-13 14-13t14 13z" fill="${c}" stroke="#1f1a14" stroke-width="3" stroke-linejoin="round"/><path d="M30 25h14" stroke="#1f1a14" stroke-width="3" stroke-linecap="round"/>`;
+    const top = (c) => `<rect x="14" y="5" width="20" height="17" rx="2" fill="${c}" stroke="#1f1a14" stroke-width="3"/><rect x="8" y="21" width="32" height="5" rx="2.5" fill="${c}" stroke="#1f1a14" stroke-width="3"/>`;
+    const ears = (c) => `<path d="M11 22l1-13 9 8zM37 22l-1-13-9 8z" fill="${c}" stroke="#1f1a14" stroke-width="3" stroke-linejoin="round"/>`;
+    return `<div class="home-table" aria-hidden="true"><div class="ht-felt"><span class="ht-card c1"></span><span class="ht-card c2"></span><span class="ht-die"></span></div>${seat('s1', '#f6c9a0', beanie('#f2562f'))}${seat('s2', '#d9a273', top('#3b82f6'))}${seat('s3', '#f6c9a0', cap('#2fb5a0'))}${seat('s4', '#e8b88c', ears('#ff6fa0'))}</div>`;
+  }
+
   function renderHome() {
     loadWelcome();
     // A game only the owner may play is not shown to anybody else (the server still refuses it).
@@ -3622,7 +3632,7 @@
     ${topbarHTML()}
     <main class="page wide home">
       <section class="home-hero">
-        <div class="hero-dice" aria-hidden="true"><div class="hd d1" style="--r:-12deg"><i style="grid-area:1/1"></i><i style="grid-area:1/3"></i><i style="grid-area:2/2"></i><i style="grid-area:3/1"></i><i style="grid-area:3/3"></i></div><div class="hd d2" style="--r:10deg"><i style="grid-area:1/1"></i><i style="grid-area:2/2"></i><i style="grid-area:3/3"></i></div></div>
+        ${homeTableArt()}
         <div class="home-intro">
           ${name && !S.guest ? `<small class="eyebrow">${dayPart()}</small>` : ''}
           <h1>${name ? `Hi, ${esc(name)}` : 'Your friends. Your games. One table.'}</h1>

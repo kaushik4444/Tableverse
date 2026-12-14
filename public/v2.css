@@ -1,0 +1,114 @@
+/* Tableverse v2 "clubhouse" look, phase 1: the shell (top bar, tab bar) and the Home page.
+   Strangler migration: every rule is scoped to a page that has been moved over (Home: `main.home`), so other screens keep their
+   current look until they are migrated. Loaded last. The v2 look is a light, warm one; it does not follow the dark appearance. */
+@font-face { font-family: 'Lilita One'; src: url('/fonts/lilita-one.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Figtree'; src: url('/fonts/figtree.woff2') format('woff2'); font-weight: 300 900; font-display: swap; }
+
+html:has(main.home) { background: #efe4cc; }
+body:has(main.home) :is(.topbar, .bn, main.home) {
+  --v2-bg: #efe4cc; --v2-paper: #fbf6e8; --v2-ink: #1f1a14; --v2-sec: #5b5246; --v2-felt: #2b5a46;
+  --v2-org: #ff6a3d; --v2-yel: #ffc933; --v2-blue: #3b82f6; --v2-pink: #ff6fa0; --v2-teal: #2fb5a0; --v2-grey: #d9cdb0;
+  --v2-display: 'Lilita One', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --v2-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --v2-line: 3px solid var(--v2-ink);
+  --v2-lift: 0 4px 0 var(--v2-ink);
+  /* the existing components read these names, so they turn light without a rewrite */
+  --felt-1: #f6efdf; --felt-2: #efe4cc; --ink: #1f1a14; --muted: #5b5246; --gold: #b8401c; --gold-ink: #fffaf0;
+  --panel: #fbf6e8; --panel-line: #1f1a14; --radius: 18px; --serif: var(--v2-display); --sans: var(--v2-body);
+  --menu-bg: #fbf6e8; --menu-hover: rgba(31, 26, 20, .08); --menu-line: #1f1a14;
+  color-scheme: light; font-family: var(--v2-body); color: var(--v2-ink);
+}
+body:has(main.home) { background: #efe4cc; font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+
+/* ---- buttons: ink outline, hard offset shadow, press moves it down */
+body:has(main.home) :is(main.home, .topbar, .bn) .btn {
+  background: var(--v2-org); color: var(--v2-ink); border: var(--v2-line); box-shadow: var(--v2-lift); font-weight: 800;
+  transition: transform .12s, box-shadow .12s;
+}
+body:has(main.home) :is(main.home, .topbar, .bn) .btn:hover { filter: none; transform: translateY(-1px); box-shadow: 0 5px 0 var(--v2-ink); }
+body:has(main.home) :is(main.home, .topbar, .bn) .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--v2-ink); }
+body:has(main.home) :is(main.home, .topbar, .bn) .btn.ghost { background: var(--v2-paper); color: var(--v2-ink); border: var(--v2-line); }
+body:has(main.home) :is(main.home, .topbar, .bn) .btn.ghost:hover { background: #fff; }
+body:has(main.home) :is(main.home, .topbar, .bn) .btn:disabled { box-shadow: none; opacity: .45; }
+body:has(main.home) :is(main.home, .topbar, .bn) .btn:focus-visible, body:has(main.home) :is(main.home, .topbar, .bn) button:focus-visible, body:has(main.home) :is(main.home, .topbar, .bn) a:focus-visible,
+body:has(main.home) :is(main.home, .topbar, .bn) input:focus-visible { outline: 3px solid var(--v2-blue); outline-offset: 3px; }
+body:has(main.home) :is(main.home, .topbar, .bn) input[type=text] { background: #fff; color: var(--v2-ink); border: var(--v2-line); border-radius: 14px; }
+body:has(main.home) :is(main.home, .topbar, .bn) input[type=text]:focus { border-color: var(--v2-ink); box-shadow: none; }
+
+/* ---- top bar and tabs */
+body:has(main.home) .topbar { background: var(--v2-bg); backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 0; box-shadow: none; }
+body:has(main.home) .tb-brand { font-family: var(--v2-display); font-size: 26px; font-weight: 400; letter-spacing: .01em; color: var(--v2-ink); }
+body:has(main.home) .tb-mark ellipse { fill: var(--v2-felt); stroke: var(--v2-ink); stroke-opacity: 1; stroke-width: 12; }
+body:has(main.home) .tb-mark circle:nth-of-type(1) { fill: var(--v2-org); }
+body:has(main.home) .tb-mark circle:nth-of-type(2) { fill: var(--v2-blue); }
+body:has(main.home) .tb-mark circle:nth-of-type(3) { fill: var(--v2-teal); }
+body:has(main.home) .tb-mark circle:nth-of-type(4) { fill: var(--v2-yel); }
+body:has(main.home) .tb-mark circle { stroke: var(--v2-ink); stroke-width: 12; }
+body:has(main.home) .tb-tabs { background: var(--v2-paper); border: var(--v2-line); box-shadow: var(--v2-lift); padding: 4px; }
+body:has(main.home) .tb-tab { color: var(--v2-ink); font-family: var(--v2-body); font-weight: 800; }
+body:has(main.home) .tb-tab:hover { color: var(--v2-ink); }
+body:has(main.home) .tb-tab[aria-current="page"] { color: #fff; }
+body:has(main.home) .tb-pill { display: none; }
+body:has(main.home) .tb-tab[aria-current="page"] { background: var(--v2-ink); color: #fff; }
+body:has(main.home) .tb-avatar-btn { border: var(--v2-line); background: var(--v2-paper); box-shadow: var(--v2-lift); }
+body:has(main.home) .menu { background: var(--v2-paper); border: var(--v2-line); box-shadow: 0 6px 0 var(--v2-ink); color: var(--v2-ink); }
+@media (max-width: 759px) {
+  :root:not([data-theme="light"]) body:has(main.home) .bn, body:has(main.home) .bn {
+    background: var(--v2-paper); border: var(--v2-line); border-radius: 26px; box-shadow: 0 5px 0 var(--v2-ink);
+    width: min(calc(100% - 20px), 440px);
+  }
+  body:has(main.home) .bn .tb-tab { color: var(--v2-ink); font-size: 12px; font-weight: 800; }
+  body:has(main.home) .bn .tb-tab[aria-current="page"] { color: #fff; border-radius: 20px; }
+  body:has(main.home) .bn .tb-pill { border-radius: 20px; }
+}
+
+/* ---- Home: hero */
+body:has(main.home) .home-hero h1 { font-family: var(--v2-display); font-weight: 400; font-size: clamp(38px, 6.4vw, 68px); line-height: 1.02; letter-spacing: .005em; color: var(--v2-ink); }
+body:has(main.home) .home-intro p { font-size: 18px; color: var(--v2-sec); max-width: 34ch; }
+body:has(main.home) :is(main.home, .topbar, .bn) .eyebrow { color: var(--v2-sec); font-weight: 800; letter-spacing: .02em; }
+body:has(main.home) .join-form { background: var(--v2-paper); border: var(--v2-line); border-radius: 22px; box-shadow: var(--v2-lift); }
+body:has(main.home) .join-form .label { color: var(--v2-ink); font-weight: 800; letter-spacing: 0; text-transform: none; font-size: 15px; }
+body:has(main.home) .join-form input { letter-spacing: .24em; text-transform: uppercase; font-weight: 800; }
+body:has(main.home) :is(main.home, .topbar, .bn) .hint { color: var(--v2-sec); }
+
+/* the round table of seated characters (decorative) */
+.home-table { display: none; }
+@media (min-width: 760px) {
+  body:has(main.home) .home-hero { grid-template-columns: minmax(0, 1.1fr) minmax(300px, 1fr); }
+  body:has(main.home) .home-hero > .home-table { display: block; position: relative; grid-column: 2; grid-row: 1 / span 3; width: min(100%, 440px); aspect-ratio: 1; justify-self: center; align-self: center; }
+}
+.home-table .ht-felt {
+  position: absolute; inset: 15%; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #3a7059, var(--v2-felt, #2b5a46) 70%);
+  border: 3px solid #1f1a14; box-shadow: 0 6px 0 #1f1a14, inset 0 0 0 8px rgba(255, 255, 255, .06);
+}
+.home-table .ht-card, .home-table .ht-die { position: absolute; background: #fbf6e8; border: 3px solid #1f1a14; box-shadow: 0 3px 0 #1f1a14; }
+.home-table .ht-card { width: 15%; height: 22%; border-radius: 10px; top: 36%; }
+.home-table .c1 { left: 30%; transform: rotate(-14deg); }
+.home-table .c2 { left: 42%; transform: rotate(9deg); background: #ffc933; }
+.home-table .ht-die { width: 13%; aspect-ratio: 1; border-radius: 12px; left: 62%; top: 44%; transform: rotate(12deg); background: radial-gradient(circle, #1f1a14 0 12%, transparent 13%) center / 50% 50%, #fbf6e8; }
+.home-table .ht-seat { position: absolute; width: 22%; aspect-ratio: 1; }
+.home-table .s1 { left: 39%; top: 0; } .home-table .s2 { right: 0; top: 39%; } .home-table .s3 { left: 39%; bottom: 0; } .home-table .s4 { left: 0; top: 39%; }
+@media (prefers-reduced-motion: no-preference) {
+  .home-table .ht-seat { animation: ht-hop .5s cubic-bezier(.23, 1, .32, 1) backwards; }
+  .home-table .s2 { animation-delay: .06s; } .home-table .s3 { animation-delay: .12s; } .home-table .s4 { animation-delay: .18s; }
+}
+@keyframes ht-hop { from { opacity: 0; transform: translateY(14px) scale(.9); } }
+
+/* ---- Home: sections and game cards */
+body:has(main.home) h2.section { font-family: var(--v2-display); font-weight: 400; font-size: 28px; letter-spacing: .01em; text-transform: none; color: var(--v2-ink); }
+body:has(main.home) .game-card, body:has(main.home) .friends-strip, body:has(main.home) .public-tables, body:has(main.home) :is(main.home, .topbar, .bn) .panel {
+  background: var(--v2-paper); border: var(--v2-line); border-radius: 22px; box-shadow: var(--v2-lift);
+}
+body:has(main.home) .game-card::before, body:has(main.home) .game-card::after { display: none; }
+body:has(main.home) .game-card:hover, body:has(main.home) .game-card:focus-within { transform: translateY(-2px); border-color: var(--v2-ink); box-shadow: 0 6px 0 var(--v2-ink); }
+body:has(main.home) .game-card h3 { font-family: var(--v2-display); font-weight: 400; letter-spacing: .005em; color: var(--v2-ink); }
+body:has(main.home) .game-card p, body:has(main.home) .game-card small { color: var(--v2-sec); }
+body:has(main.home) .game-card .game-actions .btn.ghost { background: transparent; border-color: transparent; box-shadow: none; text-decoration: underline; }
+body:has(main.home) .home-foot, body:has(main.home) .home-foot a { color: var(--v2-sec); }
+body:has(main.home) main.home :is(input[type=search], #gameSearch) { background: #fff; color: var(--v2-ink); border: var(--v2-line); border-radius: 14px; }
+body:has(main.home) main.home #gameSearch::placeholder { color: var(--v2-sec); opacity: 1; }
+@media (max-width: 520px) { body:has(main.home) .tb-brand { font-size: 20px; } body:has(main.home) .tb-brand .tb-name { overflow: visible; text-overflow: clip; } body:has(main.home) .tb-avatar-btn .tb-level { display: none; } }
+/* same name as the base entrance, without the fade: text must keep its contrast while the cards arrive */
+@keyframes deal { from { transform: translateY(10px); } }
+@media (max-width: 759px) { body:has(main.home) .game-grid { gap: 10px; } }
+@media (max-width: 759px) { body:has(main.home) .game-card { padding: 11px 14px; } }
