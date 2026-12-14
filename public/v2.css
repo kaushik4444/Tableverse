@@ -263,3 +263,13 @@ html[data-palette] .fs-chip { background: var(--v-paper); color: var(--v-ink); }
   .v2-brand .bm-word { display: none; }
   body[data-surface="page"] { padding-bottom: 0; }
 }
+
+/* Avatar picker: characters, not emoji */
+.av-picks { gap: 10px; }
+.av-pick { width: 56px; height: 56px; padding: 0; overflow: hidden; border: 3px solid var(--v-ink); background: var(--v-paper-2); box-shadow: 2px 2px 0 var(--v-ink); transition: transform .12s ease, box-shadow .12s ease; }
+.av-pick svg { width: 100%; height: 100%; display: block; }
+.av-pick:hover { transform: translate(-1px,-1px); box-shadow: 3px 3px 0 var(--v-ink); background: var(--v-paper-2); }
+.av-pick:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--v-ink); }
+.av-pick.on { border-color: var(--v-ink); background: var(--v-pri); box-shadow: 3px 3px 0 var(--v-ink); transform: none; }
+.av-pick:focus-visible { outline: 3px solid var(--v-pri); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .av-pick { transition: none; } }

@@ -3168,6 +3168,11 @@
    * the table they are sitting at); guests only have it for this session, so it goes over the socket as before.
    * The old picture comes back if the server refuses, so the screen never shows something that was not saved.
    */
+  /** The character for an avatar id, falling back to the id itself if the character set is not loaded. */
+  function avatarFace(id) {
+    return window.TvAvatars ? window.TvAvatars.svg(id, '') : esc(id);
+  }
+
   async function changeAvatar(next) {
     if (!next || next === S.avatar) return;
     const previous = S.avatar;
@@ -3210,7 +3215,7 @@
   function openEditProfileDialog() {
     const body = () => {
       const name = S.named ? S.name : '';
-      const picks = S.avatars.map((a) => `<button type="button" class="av-pick ${a === S.avatar ? 'on' : ''}" data-modal-act="pickAvatar" data-a="${esc(a)}" aria-label="Avatar ${esc(a)}" aria-pressed="${a === S.avatar}">${esc(a)}</button>`).join('');
+      const picks = S.avatars.map((a) => `<button type="button" class="av-pick ${a === S.avatar ? 'on' : ''}" data-modal-act="pickAvatar" data-a="${esc(a)}" aria-label="Avatar ${esc(a)}" aria-pressed="${a === S.avatar}">${avatarFace(a)}</button>`).join('');
       return `<form id="nameForm" class="auth-form">
           <label class="label" for="profileName">Display name</label>
           <input id="profileName" type="text" minlength="2" maxlength="20" required autocomplete="nickname" value="${esc(name)}">
