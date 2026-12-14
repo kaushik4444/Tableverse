@@ -55,12 +55,13 @@ async function assertVisibleAndClickable(page, selector, label) {
         await page.click('[data-act="create"]', { timeout: 5000 });
         await page.waitForSelector('#loginForm', { timeout: 8000 });
         await assertVisibleAndClickable(page, '#auth-overlay .auth-legal a[href="/impressum.html"]', 'sign-in sheet link');
-        // WCAG AA for small text: the link must reach 4.5:1 against the darker stop of the sheet's dark gradient (#1d1c55)
+        // WCAG AA for small text: the link must reach 4.5:1 against the sheet's paper colour
         const css = await page.$eval('#auth-overlay .auth-legal a', (el) => getComputedStyle(el).color);
         const [r, g, b] = css.match(/\d+(\.\d+)?/g).map(Number);
         const lum = (c) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
         const L1 = 0.2126 * lum(r) + 0.7152 * lum(g) + 0.0722 * lum(b);
-        const L2 = 0.2126 * lum(0x1d) + 0.7152 * lum(0x1c) + 0.0722 * lum(0x55);
+        const [br, bg, bb] = (await page.$eval('#auth-overlay .sheet', (el) => getComputedStyle(el).backgroundColor)).match(/\d+(\.\d+)?/g).map(Number);
+        const L2 = 0.2126 * lum(br) + 0.7152 * lum(bg) + 0.0722 * lum(bb);
         const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
         assert.ok(ratio >= 4.5, `sign-in link contrast ${ratio.toFixed(2)}:1 (colour ${css}) must be at least 4.5:1`);
         await page.click('#auth-overlay .auth-legal a[href="/impressum.html"]', { timeout: 5000 });
@@ -102,13 +103,13 @@ async function assertVisibleAndClickable(page, selector, label) {
         const fixed = await page.evaluate(() => {
           return {
             legalFoot: !!document.querySelector('.legal-foot'),
-            legalInBar: !!document.querySelector('.tb-tabs .legal-foot, .tb-tabs a[href*="impressum"], .tb-tabs a[href^="/privacy"], .tb-tabs a[href^="/terms"]'),
+            legalInBar: !!document.querySelector('.v2-bar .legal-foot, .v2-bar a[href*="impressum"], .v2-bar a[href^="/privacy"], .v2-bar a[href^="/terms"]'),
             fixed: [...document.querySelectorAll('body *')].filter((el) => {
               const cs = getComputedStyle(el);
               const b = el.getBoundingClientRect();
               // only fixed elements that can take clicks matter; pointer-events:none ones (the 1px voice audio root) cannot obstruct.
               // The phone bottom tab bar is the one allowed fixed element: it is navigation, not a footer, and holds no legal links.
-              return cs.position === 'fixed' && cs.pointerEvents !== 'none' && cs.display !== 'none' && cs.visibility !== 'hidden' && b.width > 0 && b.height > 0 && !el.closest('.tb-tabs');
+              return cs.position === 'fixed' && cs.pointerEvents !== 'none' && cs.display !== 'none' && cs.visibility !== 'hidden' && b.width > 0 && b.height > 0 && !el.closest('.v2-bar');
             }).map((el) => el.id || el.className || el.tagName),
           };
         });

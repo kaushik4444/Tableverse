@@ -15,8 +15,8 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
   async function publicChat(links = {}) {
     const s = await scriptedPage(browser, { viewport: { width: 390, height: 844 }, messages: [welcome({ id: 'a', name: 'Ann', games: games.list(), ice: [], ...links }), { t: 'pchatlog', messages: [] }] });
     await s.page.goto(url + '/');
-    await s.page.waitForSelector('.topbar [data-act="chat"][data-tab="public"]', { timeout: 15000 });
-    await s.page.click('.topbar [data-act="chat"][data-tab="public"]');
+    await s.page.waitForSelector('.v2-top [data-act="chat"][data-tab="public"]', { timeout: 15000 });
+    await s.page.click('.v2-top [data-act="chat"][data-tab="public"]');
     return s;
   }
 

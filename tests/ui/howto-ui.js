@@ -87,22 +87,21 @@ const OWN = /made with our own cards/i;
     await ctx.close();
   });
 
-  await test('top bar: the tabs show on a wide screen with a pill under the hovered tab, and not on a phone', async () => {
+  await test('top bar: the tabs show on a wide screen with the current one marked, and a phone gets the bottom bar with a raised Play button', async () => {
     const wide = await scriptedPage(browser, { messages: [welcome({ id: 'me', name: 'Ann', games: games.list() })], viewport: { width: 1100, height: 800 } });
     await wide.page.goto(url + '/');
-    await wide.page.waitForSelector('.tb-tabs');
-    assert.equal(await wide.page.locator('.topbar .tb-tab').count(), 4);
-    assert.equal(await wide.page.getAttribute('.tb-tab[aria-current="page"]', 'data-act'), 'goHome');
-    await wide.page.hover('.topbar .tb-tab[data-act="openFriendsPage"]');
-    await wide.page.waitForTimeout(450);
-    const w = await wide.page.evaluate(() => parseFloat(document.querySelector('.tb-pill').style.width));
-    assert.ok(w > 20, `the pill has width (${w})`);
+    await wide.page.waitForSelector('.v2-nav');
+    assert.equal(await wide.page.locator('.v2-top .v2-nav button').count(), 4);
+    assert.equal(await wide.page.getAttribute('.v2-nav button[aria-current="page"]', 'data-act'), 'goHome');
+    assert.equal(await wide.page.evaluate(() => getComputedStyle(document.querySelector('.v2-bar')).display), 'none', 'no bottom bar on a wide screen');
     await wide.ctx.close();
     const phone = await scriptedPage(browser, { messages: [welcome({ id: 'me', name: 'Ann', games: games.list() })], viewport: { width: 390, height: 800 } });
     await phone.page.goto(url + '/');
-    await phone.page.waitForSelector('.topbar');
-    assert.equal(await phone.page.evaluate(() => getComputedStyle(document.querySelector('.topbar .tb-tabs')).display), 'none');
-    assert.equal(await phone.page.evaluate(() => getComputedStyle(document.querySelector('.bn')).position), 'fixed', 'the bottom tab bar shows on a phone');
+    await phone.page.waitForSelector('.v2-top');
+    assert.equal(await phone.page.evaluate(() => getComputedStyle(document.querySelector('.v2-top .v2-nav')).display), 'none');
+    assert.equal(await phone.page.evaluate(() => getComputedStyle(document.querySelector('.v2-bar')).position), 'fixed', 'the bottom tab bar shows on a phone');
+    assert.equal(await phone.page.locator('.v2-bar button').count(), 5, 'Home, Games, Play, Friends, Me');
+    assert.equal(await phone.page.locator('.v2-bar .play').count(), 1);
     assert.equal(await phone.page.locator('[data-act="openFriendsPage"]').count() >= 1, true, 'the account menu still has Friends');
     await phone.ctx.close();
   });

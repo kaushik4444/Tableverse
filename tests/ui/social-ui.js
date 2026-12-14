@@ -58,7 +58,7 @@ let incomingReq = []; let incomingInv = []; let outgoing = []; let friendList = 
     await page.waitForSelector('#modal-overlay .av-pick');
     const before = calls.length;
     await page.click('#modal-overlay .av-pick[data-a="🦊"]');
-    await page.waitForFunction(() => document.querySelector('.pp-head .avatar').textContent.trim() === '🦊');
+    await page.waitForFunction(() => document.querySelector('.pp-head .avatar').dataset.avatar === '🦊');
     const post = calls.slice(before).find((c) => c.path === '/api/me/avatar');
     assert.ok(post, 'the choice was sent to the API');
     assert.equal(JSON.parse(post.body).avatar, '🦊');

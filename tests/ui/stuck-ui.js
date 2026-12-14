@@ -145,29 +145,19 @@ const player = (username, displayName) => ({ ok: true, profile: { username, disp
     srv.server.close();
   });
 
-  await test('the tab highlight does not slide in from Home when a tab click repaints the page', async () => {
+  await test('the current tab is marked at once after a tab click repaints the page (no sliding highlight)', async () => {
     const { page, ctx } = await scriptedPage(browser, { messages: [welcome({ games: GAMES })], viewport: { width: 1280, height: 800 } });
     await page.goto(url + '/');
-    await page.waitForSelector('.topbar .tb-tabs .tb-tab[aria-current="page"]', { timeout: 8000 });
-    await page.evaluate(() => document.querySelector('.topbar .tb-tabs [data-act="openFriendsPage"]').click());
+    await page.waitForSelector('.v2-top .v2-nav button[aria-current="page"]', { timeout: 8000 });
+    await page.evaluate(() => document.querySelector('.v2-top .v2-nav [data-act="openFriendsPage"]').click());
     await page.waitForSelector('#friends-panel');
-    await page.waitForTimeout(600); // the pill has settled under Friends
-    // Friends -> Games repaints the whole page, which builds a new pill. Sample the animated (computed) position every frame.
-    const { samples, selectedX } = await page.evaluate(async () => {
-      const out = []; const t0 = performance.now();
-      const tick = () => { const p = document.querySelector('.topbar .tb-tabs .tb-pill'); if (p) out.push(getComputedStyle(p).transform); if (performance.now() - t0 < 700) requestAnimationFrame(tick); };
-      requestAnimationFrame(tick);
-      document.querySelector('.topbar .tb-tabs [data-act="goGames"]').click();
-      await new Promise((r) => setTimeout(r, 750));
-      const selected = document.querySelector('.topbar .tb-tabs .tb-tab[aria-current="page"]');
-      return { samples: out, selectedX: selected?.offsetLeft };
+    assert.equal(await page.getAttribute('.v2-nav button[aria-current="page"]', 'data-act'), 'openFriendsPage');
+    // Friends -> Games repaints the whole page: the selected tab is the right one in the very first frame after it
+    const first = await page.evaluate(() => {
+      document.querySelector('.v2-top .v2-nav [data-act="goGames"]').click();
+      return new Promise((r) => requestAnimationFrame(() => r([...document.querySelectorAll('.v2-nav button[aria-current="page"]')].map((b) => b.dataset.act))));
     });
-    // 'none' is the one frame before the pill is put in its place (width 0, so invisible); every other value must be the final one
-    const seen = [...new Set(samples.filter((s) => s !== 'none'))];
-    assert.ok(seen.length > 0, 'no positioned tab highlight was sampled after repaint');
-    assert.equal(seen.length, 1, 'the highlight slid to its tab after a repaint: ' + seen.join(' -> '));
-    assert.equal(typeof selectedX, 'number', 'no selected tab after repaint');
-    assert.equal(seen[0], `matrix(1, 0, 0, 1, ${selectedX}, 0)`, 'the highlight is not under the selected tab');
+    assert.deepEqual(first, ['goHome'], 'exactly one tab is marked right after the repaint');
     await ctx.close();
   });
 

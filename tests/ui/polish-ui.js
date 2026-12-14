@@ -41,7 +41,7 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     const { page, ctx } = await open();
     const before = await page.evaluate(() => { const c = document.querySelector('.game-card'); c.__mark = 1; return c.__mark; });
     assert.equal(before, 1);
-    await page.click('.bn [data-act="goGames"]').catch(() => page.evaluate(() => document.querySelector('[data-act="goGames"]').click()));
+    await page.click('.v2-bar [data-act="goGames"]').catch(() => page.evaluate(() => document.querySelector('[data-act="goGames"]').click()));
     await page.waitForTimeout(250);
     assert.equal(await page.evaluate(() => document.querySelector('.game-card').__mark), 1, 'the card was rebuilt although nothing changed');
     await ctx.close();
@@ -60,7 +60,7 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
 
   await test('a friends action keeps the scroll position on the friends page', async () => {
     const { page, ctx } = await open({ messages: [welcome({ games: GAMES })] });
-    await page.evaluate(() => document.querySelector('.bn [data-act="openFriendsPage"]').click());
+    await page.evaluate(() => document.querySelector('.v2-bar [data-act="openFriendsPage"]').click());
     await page.waitForSelector('#friends-panel');
     await page.evaluate(() => window.scrollTo(0, 500));
     await page.waitForTimeout(150);
@@ -73,7 +73,7 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
 
   await test('friends show a presence dot: online friends mint, the rest hollow', async () => {
     const { page, ctx } = await open();
-    await page.evaluate(() => document.querySelector('.bn [data-act="openFriendsPage"]').click());
+    await page.evaluate(() => document.querySelector('.v2-bar [data-act="openFriendsPage"]').click());
     await page.waitForSelector('#friends-panel');
     assert.equal(await page.locator('.presence.online').count(), 7, 'seven of the fourteen friends are online');
     assert.equal(await page.locator('.presence.off').count(), 7, 'the offline ones show a hollow dot');
@@ -125,41 +125,44 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     await ctx.close();
   });
 
-  await test('Appearance: light turns the chrome light, dark is the default, and the choice is kept', async () => {
+  await test('Colours: Box top is the default, the saved palette is applied before the page shows, and the choice is kept', async () => {
     const { page, ctx } = await open();
-    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), null, 'dark by default');
-    await page.evaluate(() => { localStorage.setItem('tv_theme', 'light'); });
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'boxtop', 'Box top by default');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(239, 229, 207)', 'the Box top ground');
+    await page.evaluate(() => { localStorage.setItem('tv_palette', 'baize'); });
     await page.reload(); await page.waitForSelector('.game-grid .game-card');
-    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'light', 'the saved choice is applied before the page shows');
-    const bg = await page.evaluate(() => getComputedStyle(document.querySelector('.game-card')).backgroundColor);
-    assert.notEqual(bg, 'rgb(12, 31, 23)', 'the cards still have the dark background');
-    await page.evaluate(() => { localStorage.removeItem('tv_theme'); });
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'baize', 'the saved choice is applied');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(45, 90, 71)', 'the Baize ground');
+    await page.evaluate(() => { localStorage.removeItem('tv_palette'); });
     await ctx.close();
   });
 
-  await test('Appearance lives in Settings: the choice applies at once and is kept, and the profile Account tab no longer has it', async () => {
+  await test('Colours live in Settings: all seven palettes are offered, the choice applies at once and is kept', async () => {
     const { page, ctx } = await open();
-    await page.click('.tb-avatar-btn');
+    await page.click('.v2-me');
     await page.click('[data-act="openSettings"]');
-    await page.waitForSelector('#modal-overlay [data-theme="light"]');
-    await page.click('#modal-overlay [data-theme="light"]');
-    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'light', 'applied at once');
-    assert.equal(await page.evaluate(() => localStorage.getItem('tv_theme')), 'light', 'kept on this device');
-    assert.equal(await page.$eval('#modal-overlay [data-theme="light"]', (b) => b.getAttribute('aria-pressed')), 'true', 'the chosen button is marked');
-    assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.theme), 'light', 'focus stays on the chosen button after the redraw');
-    await page.evaluate(() => { localStorage.removeItem('tv_theme'); });
+    await page.waitForSelector('#modal-overlay [data-theme="walnut"]');
+    assert.equal(await page.locator('#modal-overlay .palette-btn').count(), 7);
+    await page.click('#modal-overlay [data-theme="walnut"]');
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'walnut', 'applied at once');
+    assert.equal(await page.evaluate(() => localStorage.getItem('tv_palette')), 'walnut', 'kept on this device');
+    assert.equal(await page.$eval('#modal-overlay [data-theme="walnut"]', (b) => b.getAttribute('aria-pressed')), 'true', 'the chosen button is marked');
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), null, 'a dark palette uses the dark rules');
+    await page.click('#modal-overlay [data-theme="sage"]');
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'light', 'a light palette uses the light rules');
+    await page.evaluate(() => { localStorage.removeItem('tv_palette'); });
     await ctx.close();
   });
 
-  await test('Appearance: the password-reset and verify-email pages follow the saved light choice', async () => {
+  await test('Colours: the password-reset and verify-email pages follow the saved palette', async () => {
     const { server: s2, url: u2 } = await serve({});
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    await ctx.addInitScript(() => { try { localStorage.setItem('tv_theme', 'light'); } catch { /* storage refused */ } });
+    await ctx.addInitScript(() => { try { localStorage.setItem('tv_palette', 'baize'); } catch { /* storage refused */ } });
     const page = await ctx.newPage();
     for (const path of ['/reset-password.html', '/verify-email.html']) {
       await page.goto(u2 + path);
-      const bg = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
-      assert.notEqual(bg, 'rgb(7, 19, 14)', path + ' stayed dark');
+      assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'baize', path + ' ignored the palette');
+      assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(45, 90, 71)', path + ' has the wrong ground');
     }
     await ctx.close();
     s2.close();

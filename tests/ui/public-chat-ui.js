@@ -40,9 +40,9 @@ const tableMsg = (over = {}) => ({ mid: crypto.randomUUID(), id: 'p1', name: 'Bo
   await test('Home shows Public chat only: the panel opens on the Public tab, the Table tab is hidden, and the channel is joined', async () => {
     const { page, ctx } = await home();
     await page.goto(url + '/');
-    await page.waitForSelector('.topbar [data-act="chat"][data-tab="public"]');
+    await page.waitForSelector('.v2-top [data-act="chat"][data-tab="public"]');
     assert.equal(await page.locator('.home-chat-row').count(), 0, 'no button in the Home body');
-    await page.click('.topbar [data-act="chat"][data-tab="public"]');
+    await page.click('.v2-top [data-act="chat"][data-tab="public"]');
     await page.waitForSelector('#chat-list .msg');
     assert.equal(await page.locator('#chat-tab-public').getAttribute('aria-selected'), 'true');
     assert.equal(await page.locator('#chat-tab-table').isHidden(), true, 'no table chat from Home');
@@ -55,11 +55,11 @@ const tableMsg = (over = {}) => ({ mid: crypto.randomUUID(), id: 'p1', name: 'Bo
   await test('a player who never opened Public chat still gets its messages and the top-bar unread badge', async () => {
     const { page, ctx } = await home();
     await page.goto(url + '/');
-    await page.waitForSelector('.topbar [data-act="chat"][data-tab="public"]');
+    await page.waitForSelector('.v2-top [data-act="chat"][data-tab="public"]');
     await until(() => page.evaluate(() => window.__sent.some((m) => m.t === 'pjoin')), 'joined on welcome');
     await page.evaluate((m) => window.__push({ t: 'pchat', m }), pubMsg({ id: 'p9', name: 'Cleo', text: 'hello while away' }));
-    await until(() => page.locator('.topbar [data-act="chat"][data-tab="public"] .cb').isVisible(), 'public unread badge');
-    assert.equal(await page.locator('.topbar [data-act="chat"][data-tab="public"] .cb').innerText(), '1');
+    await until(() => page.locator('.v2-top [data-act="chat"][data-tab="public"] .cb').isVisible(), 'public unread badge');
+    assert.equal(await page.locator('.v2-top [data-act="chat"][data-tab="public"] .cb').innerText(), '1');
     await ctx.close();
   });
 
@@ -222,8 +222,8 @@ const tableMsg = (over = {}) => ({ mid: crypto.randomUUID(), id: 'p1', name: 'Bo
       messages: [welcome({ id: 'a', name: 'Ann', games: games.list(), ice: [], reactions: ['👍', '😂', '😮', '🔥', '👏', '😢'] }), { t: 'pchatlog', messages: [m] }],
     });
     await page.goto(url + '/');
-    await page.waitForSelector('.topbar [data-act="chat"][data-tab="public"]');
-    await page.click('.topbar [data-act="chat"][data-tab="public"]');
+    await page.waitForSelector('.v2-top [data-act="chat"][data-tab="public"]');
+    await page.click('.v2-top [data-act="chat"][data-tab="public"]');
     await page.waitForSelector('#chat-list .msg');
     await page.click('#chat-list [data-mod="react-open"][data-mid="pub-react-1"]');
     await page.click('#chat-list .rx-pick[data-e="👍"]');

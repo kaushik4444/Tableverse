@@ -18,7 +18,7 @@ const { chromium } = loadPlaywright();
   let failed = 0;
   try {
     await page.goto(url + '/');
-    await page.click('.topbar [data-act="chat"][data-tab="public"]');
+    await page.click('.v2-top [data-act="chat"][data-tab="public"]');
     const time = page.locator('#chat-list .msg-time').first();
     await time.waitFor({ timeout: 8000 });
     assert.equal(await time.getAttribute('datetime'), new Date(sentAt).toISOString(), 'the time carries the exact send instant');
