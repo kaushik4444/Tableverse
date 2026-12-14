@@ -64,6 +64,9 @@ assert.match(main, /isFeatureSupported\(WebViewFeature\.WEB_MESSAGE_LISTENER\)[\
 assert.match(main, /BRIDGE_OBJECT_NAME = "androidBridge"/);
 assert.match(main, /catch \(RuntimeException \| LinkageError ex\)/, 'a missing method at runtime must fail closed, not escape');
 assert.match(main, /about:blank/, 'fail closed by blanking the page when the bridge cannot be removed');
+// WebView debugging may only be enabled for debuggable (debug) builds, never unconditionally.
+assert.match(main, /FLAG_DEBUGGABLE\) != 0\) \{\s*WebView\.setWebContentsDebuggingEnabled\(true\);/, 'WebView debugging must be gated on FLAG_DEBUGGABLE');
+assert.equal((main.match(/setWebContentsDebuggingEnabled\(true\)/g) || []).length, 1, 'WebView debugging must be enabled in exactly one guarded place');
 // Startup order: Capacitor's Bridge constructor starts a navigation inside super.load(). The site must be
 // cancelled, the objects removed, and only then loaded again. A test on source order is a proxy; the device
 // checklist in ANDROID_BUILD.md verifies the behaviour.

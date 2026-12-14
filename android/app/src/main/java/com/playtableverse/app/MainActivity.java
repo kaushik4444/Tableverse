@@ -1,6 +1,7 @@
 package com.playtableverse.app;
 
 import android.app.AlertDialog;
+import android.content.pm.ApplicationInfo;
 import android.os.Bundle;
 import android.webkit.WebView;
 
@@ -47,6 +48,12 @@ public class MainActivity extends BridgeActivity {
             return;
         }
         webView.stopLoading();
+
+        // Debuggable builds only (Android Studio debug APKs): let Chrome DevTools inspect the WebView, so
+        // the bridge-isolation checks in docs/mobile/ANDROID_BUILD.md can run. Release builds keep it off.
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            WebView.setWebContentsDebuggingEnabled(true);
+        }
 
         if (!detachNativeBridge(webView)) {
             // The bridge could not be removed, so the site must not run with it attached.

@@ -178,3 +178,11 @@ Limits:
 - A WebMessageListener is not removed from the page. Its JavaScript object can still exist, but messages no longer reach native code. This must be checked on a device.
 - The site's iframes and redirects are not tested. Iframes of other origins don't receive the listener, because it is restricted to the allowed origin. Redirects and external links are not tested on a device.
 - The bridge removal does not stop a script that already runs on the site (XSS) from acting as the logged-in user.
+
+## Device results (debug APK, Android phone, 2026-12-14)
+
+Reported by the developer from a physical phone. Not run by CI.
+- **Verified on device:** install and launch; login; guest play; cookies after restarting the app; microphone prompt for voice chat; external links open in the system browser; Back on URL-changing screens (Profile, Friends) returns to the previous screen; reconnect after switching apps.
+- **Known limitation, accepted for the prototype:** Back on lobby and spectate screens closes the app. These screens don't change the URL, so there is no history entry to return to. A fix needs a website change (push history on room entry, handle `popstate`), which is out of scope for this PR.
+- **Pending:** the DevTools bridge-isolation checks in `ANDROID_BUILD.md` step 1 and 2 (WebView debugging is now enabled in debug builds only). Not yet run.
+- **Not verified:** the Gradle compile in Android Studio succeeded (`assembleDebug`), so `WebViewCompat.removeWebMessageListener` compiles against the resolved androidx.webkit. Runtime behaviour of the removal is still pending the DevTools checks above. Old WebViews are not tested.
