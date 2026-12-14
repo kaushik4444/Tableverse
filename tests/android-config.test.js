@@ -102,8 +102,18 @@ for (const file of capFiles) {
 }
 assert.ok(exposed.size >= 3, 'expected Capacitor to publish its JavaScript interfaces (source layout changed?)');
 assert.ok(listenerNames.has('androidBridge'), 'Capacitor renamed its message listener');
+// Resolve what MainActivity actually removes, so a name that only appears elsewhere in the file cannot satisfy the check.
+const constName = (main.match(/BRIDGE_OBJECT_NAME\s*=\s*"([^"]+)"/) || [])[1];
+assert.ok(constName, 'BRIDGE_OBJECT_NAME must be a string constant');
+const arrayBody = (main.match(/PAGE_VISIBLE_INTERFACES\s*=\s*\{([\s\S]*?)\}/) || [])[1];
+assert.ok(arrayBody, 'PAGE_VISIBLE_INTERFACES array not found');
+const removedInterfaces = new Set([...arrayBody.matchAll(/"([^"]+)"|\bBRIDGE_OBJECT_NAME\b/g)].map((m) => (m[1] !== undefined ? m[1] : constName)));
+assert.ok(/removeWebMessageListener\(\s*webView\s*,\s*BRIDGE_OBJECT_NAME\s*\)/.test(main), 'the message listener must be removed through BRIDGE_OBJECT_NAME');
+// Capacitor's exact listener set must equal what MainActivity removes. A new or renamed listener fails here.
+assert.deepEqual([...listenerNames], [constName], 'Capacitor added or renamed a message listener; remove it explicitly');
+// Every JavaScript interface Capacitor exposes, including the fallback androidBridge, must be in the removal array.
 for (const name of exposed) {
-  assert.match(main, new RegExp('"' + name + '"'), `MainActivity must remove Capacitor JavaScript interface ${name}`);
+  assert.ok(removedInterfaces.has(name), `PAGE_VISIBLE_INTERFACES must remove Capacitor JavaScript interface ${name}`);
 }
 assert.doesNotMatch(read('public/app.js') + read('public/voice.js'), /androidBridge|window\.Capacitor|Capacitor\.Plugins/, 'the website must not depend on the native bridge');
 const colors = read('android/app/src/main/res/values/colors.xml');
