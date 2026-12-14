@@ -630,5 +630,7 @@ li .standin { margin-left: 6px; vertical-align: middle; flex: 0 0 auto; font-siz
 .chat-pinned .community-card .community-link.btn { min-height: 44px; padding: 0 4px; font-size: 12px; }
 .chat-pinned[hidden] { display: none; }
 
-/* Public chat: the share button sits under the community card (or alone when no community link is set). */
+/* The share button uses the community link style, both in the link row and on its own when no link is set. */
 .share-app { display: flex; justify-content: center; padding: 6px 10px; }
+.share-app .community-link.btn { min-height: 44px; padding: 0 2px; background: none; border: 0; box-shadow: none; font: 600 13px/1 var(--sans); color: var(--ink); text-decoration: underline; text-decoration-color: rgba(255, 240, 205, .35); text-underline-offset: 3px; }
+.community-card .community-link.btn[data-act="shareApp"] { font-family: inherit; }
