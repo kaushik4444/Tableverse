@@ -182,3 +182,11 @@ html[data-palette] .v2h .join-form .btn[type="submit"], html[data-palette] .game
 html[data-palette] .social-row, html[data-palette] .friends-strip { padding: 14px 18px; min-height: 0; align-items: center; }
 html[data-palette] .social-row h2, html[data-palette] .social-row h3, html[data-palette] .friends-strip h2 { font: 400 22px/1 var(--v-display); margin: 0 0 4px; color: var(--v-ink); }
 html[data-palette] #gameSearch::placeholder, html[data-palette] .game-filter input::placeholder { color: #5e5444; opacity: 1; }
+
+/* Brand mark: the Four Seats symbol and the table|verse wordmark take their colours from the colourway. */
+html[data-palette] { --bm-ink: #1f1a14; --bm-seat: #1f4d3a; --bm-a: #1f1a14; --bm-b: #1f4d3a; }
+html[data-palette]:not([data-theme="light"]) { --bm-ink: #f4ecd8; --bm-seat: #3f8a68; --bm-a: #f4ecd8; --bm-b: #e2b04a; }
+.v2-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
+.v2-brand .bm-sym { width: 54px; height: 54px; flex: none; margin: -6px 0; }
+.v2-brand .bm-word { height: 34px; width: auto; flex: none; }
+@media (max-width: 400px) { .v2-brand .bm-word { display: none; } }
