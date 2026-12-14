@@ -2825,7 +2825,7 @@
         : P.game ? gameDetailHTML(P) : statsHTML(P.data.stats, true, true);
       inner = `<header class="pp-head">
           ${avatar({ name, avatar: me.avatar }, 'big')}
-          <div class="pp-id"><h1>${esc(name)}</h1><p>${me.username ? `@${esc(me.username)} · ` : ''}${esc(joinedText(me.joinedAt))}</p><p class="pp-conn">📶 Connection ${pingBadge(S.ping, { label: true, live: 'self' })}</p></div>
+          <div class="pp-id"><h1>${esc(name)}</h1><p>${me.username ? `@${esc(me.username)} · ` : ''}${esc(joinedText(me.joinedAt))}</p><p class="pp-conn">Connection ${pingBadge(S.ping, { label: true, live: 'self' })}</p></div>
           <button type="button" class="btn ghost small" data-act="editProfile">Edit profile</button>
         </header>
         <div class="tabs" role="tablist">${tabBtn('overview', 'Overview')}${tabBtn('history', `History${P.history && P.history.total ? ` <small>${P.history.total}</small>` : ''}`)}${tabBtn('account', 'Account')}</div>
@@ -2840,7 +2840,7 @@
     if (!f) return '';
     if (!f.online) return '<p class="pp-conn">Friend · offline</p>';
     const watch = f.playing && !S.guest ? `<button type="button" class="btn ghost small" data-act="spectateFriend" data-username="${esc(username)}">👁 Spectate their table</button>` : '';
-    return `<p class="pp-conn">Friend · ${f.playing ? '🎮 Playing ' + esc((gameMeta(f.playing) || {}).name || f.playing) : '🟢 Online'} · ${pingBadge(f.ping, { label: true })}</p>${watch}`;
+    return `<p class="pp-conn">Friend · ${f.playing ? 'Playing ' + esc((gameMeta(f.playing) || {}).name || f.playing) : '🟢 Online'} · ${pingBadge(f.ping, { label: true })}</p>${watch}`;
   }
 
   /** Block / unblock and report for another registered player's page. Signed-in viewers only; the server resolves the username. */
@@ -3904,7 +3904,7 @@
     const t = s.today;
     const streak = s.streak || { current: 0, best: 0 };
     const goal = t ? Number(t.goal) : 3;
-    const daily = !t ? '–' : t.done ? '🎯 Done today' : `${Number(t.games)} of ${goal} games today`;
+    const daily = !t ? '–' : t.done ? 'Done today' : `${Number(t.games)} of ${goal} games today`;
     return `<section class="goals-panel" aria-label="Goals and streak">
       <h3 class="stat-h">Goals and streak</h3>
       <div class="goal-row"><div><b>Daily goal</b><small>Finish ${goal} games in any 24 hours. Only finished games count.</small></div><span>${daily}</span></div>

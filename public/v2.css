@@ -190,3 +190,76 @@ html[data-palette]:not([data-theme="light"]) { --bm-ink: #f4ecd8; --bm-seat: #3f
 .v2-brand .bm-sym { width: 54px; height: 54px; flex: none; margin: -6px 0; }
 .v2-brand .bm-word { height: 34px; width: auto; flex: none; }
 @media (max-width: 400px) { .v2-brand .bm-word { display: none; } }
+
+/* ---------- Me / player profile (rebuilt) ---------- */
+html[data-palette] .profile-page { max-width: 1040px; display: grid; gap: 20px; padding-top: 12px; --ink: var(--v-on-ground); --muted: var(--v-soft); }
+html[data-palette] .profile-page .back-link { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: var(--v-line); border-radius: 999px; background: var(--v-paper); color: var(--v-ink); font: 800 15px var(--v-text); text-decoration: none; }
+html[data-palette] .pp-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 24px; padding: 24px; border: var(--v-line); border-radius: 28px; background: var(--v-paper); color: var(--v-ink); box-shadow: var(--v-shadow); --ink: var(--v-ink); --muted: var(--v-soft); }
+html[data-palette] .pp-head .avatar.big, html[data-palette] .pp-head .v2-av.big { width: 124px; height: 124px; border-width: 4px; background: #ffc933; box-shadow: 0 5px 0 var(--v-ink); }
+html[data-palette] .pp-head h1 { font: 400 clamp(36px, 5vw, 56px)/1 var(--v-display); color: var(--v-ink); margin: 0 0 6px; background: none; -webkit-text-fill-color: currentColor; }
+html[data-palette] .pp-head p { color: var(--v-soft); font-weight: 700; margin: 2px 0; }
+html[data-palette] .pp-head .btn { border: var(--v-line); border-radius: 999px; min-height: 48px; padding: 0 22px; background: var(--v-paper-2); color: var(--v-ink); font: 400 18px var(--v-display); box-shadow: var(--v-shadow-s); }
+html[data-palette] .profile-page .tabs { display: flex; gap: 10px; flex-wrap: wrap; border: 0; padding: 0; }
+html[data-palette] .profile-page .tabs .tab { min-height: 46px; padding: 0 20px; border: var(--v-line); border-radius: 999px; background: var(--v-paper); color: var(--v-ink); font: 800 15px var(--v-text); box-shadow: none; }
+html[data-palette] .profile-page .tabs .tab.on, html[data-palette] .profile-page .tabs .tab[aria-selected="true"] { background: var(--v-ink); color: var(--v-paper); }
+html[data-palette] .profile-page .tabs .tab::after { display: none; }
+html[data-palette] .tab-panel { display: grid; gap: 18px; color: var(--v-on-ground); }
+html[data-palette] .progress-card, html[data-palette] .stat-tile, html[data-palette] .stat-game, html[data-palette] .goals-card, html[data-palette] .setting-row, html[data-palette] .danger-zone, html[data-palette] .empty-state, html[data-palette] .hist-row {
+  background: var(--v-paper); color: var(--v-ink); border: var(--v-line); border-radius: 22px; box-shadow: var(--v-shadow); --ink: var(--v-ink); --muted: var(--v-soft); padding: 18px;
+}
+html[data-palette] .empty-state { border-style: solid; text-align: center; }
+html[data-palette] .pg-level .stat-v { font: 400 34px var(--v-display); color: var(--v-ink); }
+html[data-palette] .pg-level .stat-l { color: var(--v-soft); text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; }
+html[data-palette] .pg-bar { height: 16px; border: 2px solid var(--v-ink); border-radius: 999px; background: var(--v-paper-2); overflow: hidden; margin-top: 10px; }
+html[data-palette] .pg-bar > span { display: block; height: 100%; background: var(--v-pri); border-radius: 999px; }
+html[data-palette] .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+html[data-palette] .stat-tile .stat-v { font: 400 40px/1 var(--v-display); color: var(--v-ink); }
+html[data-palette] .stat-tile .stat-l { color: var(--v-soft); font-weight: 800; text-transform: none; letter-spacing: 0; font-size: 14px; }
+html[data-palette] .stat-tile.good .stat-v { color: #1f6a43; }
+html[data-palette] .stat-h { font: 400 26px var(--v-display); color: var(--v-on-ground); margin: 10px 0 0; }
+html[data-palette] .setting-row, html[data-palette] .danger-zone { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+html[data-palette] .setting-row small, html[data-palette] .danger-zone small, html[data-palette] .empty-state p { color: var(--v-soft); font-weight: 600; }
+html[data-palette] .danger-zone { border-color: #8f2a14; }
+html[data-palette] .profile-page .btn.danger { background: #8f2a14; color: #fff; border: var(--v-line); border-radius: 999px; }
+@media (max-width: 640px) {
+  html[data-palette] .pp-head { grid-template-columns: auto minmax(0, 1fr); padding: 18px; }
+  html[data-palette] .pp-head .btn { grid-column: 1 / -1; justify-self: stretch; }
+  html[data-palette] .pp-head .avatar.big, html[data-palette] .pp-head .v2-av.big { width: 88px; height: 88px; }
+}
+html[data-palette] .goals-panel { display: grid; gap: 14px; padding: 20px; background: var(--v-paper); color: var(--v-ink); border: var(--v-line); border-radius: 24px; box-shadow: var(--v-shadow); --ink: var(--v-ink); --muted: var(--v-soft); }
+html[data-palette] .goals-panel .stat-h { color: var(--v-ink); margin: 0; }
+html[data-palette] .goal-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 14px; border: 2px solid var(--v-ink); border-radius: 16px; background: var(--v-paper-2); }
+html[data-palette] .goal-row small { display: block; color: var(--v-soft); font-weight: 600; }
+html[data-palette] .goal-row > span { font: 400 20px var(--v-display); white-space: nowrap; }
+html[data-palette] .profile-page .empty, html[data-palette] .page .empty { background: var(--v-paper); color: var(--v-ink); border: 3px dashed var(--v-ink); border-radius: 24px; --ink: var(--v-ink); --muted: var(--v-soft); }
+html[data-palette] .profile-page .empty b { font: 400 26px var(--v-display); }
+@media (max-width: 560px) { html[data-palette] .goal-row { flex-direction: column; align-items: flex-start; } }
+
+/* ---------- Friends (rebuilt) ---------- */
+html[data-palette] .social-panel { display: grid; gap: 14px; margin: 0; --ink: var(--v-on-ground); --muted: var(--v-soft); }
+html[data-palette] .social-panel > .row { align-items: center; }
+html[data-palette] .social-panel h3 { font: 400 26px var(--v-display); color: var(--v-on-ground); margin: 14px 0 0; }
+html[data-palette] .social-panel h2.section { margin: 8px 0; font-size: 44px; }
+html[data-palette] .social-panel .hint { color: var(--v-on-ground); opacity: .85; text-align: left; font-weight: 700; }
+html[data-palette] .social-search { display: flex; gap: 12px; }
+html[data-palette] .social-search input { flex: 1; min-height: 56px; padding: 0 18px; border: var(--v-line); border-radius: 18px; background: var(--v-paper); color: var(--v-ink); font: 700 17px var(--v-text); }
+html[data-palette] .social-search input::placeholder { color: #5e5444; opacity: 1; }
+html[data-palette] .social-panel .btn, html[data-palette] .social-search .btn { min-height: 48px; padding: 0 22px; border: var(--v-line); border-radius: 999px; background: var(--v-pri); color: var(--v-on-pri); font: 400 18px var(--v-display); box-shadow: var(--v-shadow-s); }
+html[data-palette] .social-panel .btn.ghost { background: var(--v-paper); color: var(--v-ink); }
+html[data-palette] .social-list { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+html[data-palette] .social-list .social-row { display: flex; align-items: center; gap: 14px; padding: 12px 16px; min-height: 0; }
+html[data-palette] .social-avatar { position: relative; flex: none; width: 56px; height: 56px; border: var(--v-line); border-radius: 50%; background: #ffc933; display: grid; place-items: center; box-shadow: 0 3px 0 var(--v-ink); font-size: 0; }
+html[data-palette] .social-avatar svg { width: 100%; height: 100%; border-radius: 50%; display: block; }
+html[data-palette] .social-avatar .presence, html[data-palette] .social-avatar .dot { position: absolute; right: -3px; bottom: -3px; border: 3px solid var(--v-paper); }
+html[data-palette] .social-info { flex: 1; min-width: 0; display: grid; gap: 2px; }
+html[data-palette] .social-info b, html[data-palette] .friend-name { font: 400 22px/1.1 var(--v-display); color: var(--v-ink); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+html[data-palette] .social-info small { color: var(--v-soft); font-weight: 700; }
+html[data-palette] .fs-chip { background: var(--v-paper); color: var(--v-ink); }
+@media (max-width: 560px) { html[data-palette] .social-search { flex-direction: column; } html[data-palette] .social-list .social-row { flex-wrap: wrap; } html[data-palette] .social-list .social-row .btn { flex: 1; } }
+/* A phone on its side has no height to spare: the tabs move back into the top bar and the bottom bar goes. */
+@media (max-height: 480px) and (max-width: 900px) and (orientation: landscape) {
+  .v2-bar { display: none !important; }
+  .v2-nav { display: flex; } .v2-nav button { min-height: 44px; }
+  .v2-brand .bm-word { display: none; }
+  body[data-surface="page"] { padding-bottom: 0; }
+}
