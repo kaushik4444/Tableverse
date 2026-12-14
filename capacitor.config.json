@@ -1,0 +1,16 @@
+{
+  "appId": "com.playtableverse.app",
+  "appName": "Tableverse",
+  "webDir": "mobile/www",
+  "server": {
+    "url": "https://playtableverse.com",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#0c1f18"
+  }
+}

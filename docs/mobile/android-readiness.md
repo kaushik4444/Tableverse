@@ -1,0 +1,146 @@
+# Android readiness audit (Capacitor prototype)
+
+Status of the Android prototype introduced by the Capacitor setup. Read this with
+[ANDROID_BUILD.md](ANDROID_BUILD.md), which has the Windows build and test steps.
+
+## How to read the status column
+
+- **Tested here**: run in this environment (for example, the Node test suites and the config test).
+- **Source-checked**: confirmed by reading the code of Capacitor 7.6.11 or Tableverse. Not run on a device.
+- **Unverified**: an assumption. It needs a test on a real phone before it is relied on.
+
+## Architecture in this prototype
+
+The app is a Capacitor shell that loads `https://playtableverse.com` in a WebView
+(`server.url` in `capacitor.config.json`, option A). The website, server, authentication,
+cookies, CSRF, CORS, API and WebSocket code are unchanged. The Android project only adds a
+shell, permissions, back navigation and assets.
+
+## Audit
+
+Classifications: **Blocking** (must be fixed before a store release), **Needs improvement**
+(should be fixed before wider use), **Compatible** (works as designed, subject to the status
+shown), **Future enhancement** (not needed for the prototype).
+
+| Area | Classification | Status | Notes |
+| --- | --- | --- | --- |
+| Remote-hosted WebView (option A) | Blocking for a store release; accepted for the prototype | Source-checked | The app has no offline content and is effectively a website in a shell. Store review may reject a site-only wrapper (see "Store risk" below). See "Migration to a bundled frontend". |
+| WebView without DOCUMENT_START_SCRIPT | Blocking until verified | Source-checked, unverified on device | Capacitor fetches the site HTML natively on such WebViews and drops its Content-Security-Policy and Permissions-Policy headers. `MainActivity` refuses to load the site there and asks the user to update Android System WebView (fail closed). Test on an old WebView. |
+| Release signing (keystore) | Blocking for a store release | Not done | Only a debug APK is produced. No keystore or release signing config exists. |
+| Privacy notice URL | Blocking for store submission | Source-checked | `/privacy` is served only when the owner switches the notice on (`server.js`). Confirm it is live before submitting. |
+| Account deletion | Compatible | Source-checked | The "Delete account" dialog exists in `public/app.js` and the server route is in `lib/accountRoutes.js`. Confirm it works inside the WebView, and check the store's deletion-link requirement. |
+| Store listing, data-safety form, content rating | Blocking for store submission | Not done | Owner tasks. |
+| Target SDK, API level and Java | Compatible | Source-checked | `minSdk 23`, `targetSdk 35`, `compileSdk 35`, Java 21 (from Capacitor's Android library). Gradle must run on JDK 21 or later. Check the store's current target-API requirement on the day you submit. |
+| Edge-to-edge on Android 15+ (targetSdk 35) | Needs improvement | Unverified | The viewport already uses `viewport-fit=cover`, and some CSS uses `env(safe-area-inset-*)`. The top bar or bottom controls may sit under the status or navigation bar on some phones. Check on a device. |
+| Back button | Compatible (after fix) | Source-checked, unverified on device | Capacitor 7 has no default back handling here, and the App plugin is not installed, so Android's default would close the app. `MainActivity` now goes back in the WebView history first. Check that back does not leave a live table by accident. |
+| Keyboard and chat input | Needs improvement | Unverified | `windowSoftInputMode="adjustResize"` is set. Check that the chat box and game inputs stay visible. |
+| Orientation and tablets | Needs improvement | Unverified | Orientation is not locked, so phones and tablets rotate. The web layout is responsive, but it has not been checked in landscape on a device. |
+| Cookies (session and device) | Compatible | Unverified in WebView | Same-origin navigation should keep `ct_session` and `ct_device` as they are on the web. Check login, a relaunch, and log-out. |
+| WebSocket (`wss://playtableverse.com/ws`) | Compatible | Unverified in WebView | Same-origin, so the existing client code should connect. Check table play with two devices. |
+| Lifecycle (background, resume, network change) | Needs improvement | Unverified | No App plugin is installed, so the page gets no resume event. The existing client reconnect logic has to recover the socket. Check after 1 minute in the background and after toggling airplane mode. |
+| Microphone and voice chat | Compatible, with follow-ups | Source-checked, unverified on device | `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS` are declared. Capacitor's `BridgeWebChromeClient` requests them when a page asks for audio, then grants or denies the page's request. Voice (`public/voice.js`) shows a message when the microphone is denied. See "Microphone review" below. |
+| Cleartext traffic and mixed content | Compatible | Source-checked | `cleartext: false`, `allowMixedContent: false`, no `usesCleartextTraffic`. |
+| App backups and device transfer | Compatible (fixed) | Source-checked | `allowBackup="false"` for older Android, and `dataExtractionRules` on Android 12+ exclude all app data from cloud backup and device-to-device transfer. Both are needed: `allowBackup` alone does not cover device transfer. Confirm on Android 12+ before release. |
+| WebView debugging | Compatible | Source-checked | `webContentsDebuggingEnabled: false` in the config. Enable it only in a local, uncommitted change when you need `chrome://inspect`. |
+| Built-in native plugins (CapacitorHttp, CapacitorCookies, WebView) | Blocking for a store release | Source-checked | Callable from any script on the origin. `CapacitorHttp` native methods ignore `enabled: false`. See "Native bridge exposure". |
+| Text input in the WebView | Compatible | Source-checked | `captureInput` is `false`. Setting it to `true` replaces the WebView's input connection and breaks normal text entry (login, chat). |
+| File sharing (FileProvider) | Compatible | Source-checked | Only the app cache is shared. The site has no file inputs, so external storage is not exposed. |
+| External links | Compatible | Source-checked | Links to hosts outside the app origin open in the system browser (`Bridge.java`, `ACTION_VIEW`). Not tested on a device. |
+| Invite links (`https://playtableverse.com/...`) | Future enhancement | Not done | Without App Links, invite links open in the browser. This needs `assetlinks.json` on the production site and intent filters in the manifest. It is outside this prototype. |
+| Offline and no-network state | Needs improvement | Unverified | The app needs a network connection. Decide what the user sees when the site cannot load. |
+| Google sign-in | Not in scope | Not enabled | Google sign-in is not enabled anywhere in Tableverse. Nothing was implemented for it. |
+| Icons and splash | Compatible | Generated, not visually checked | Generated from `public/brand` by `scripts/mobile/generate-android-assets.py`. The adaptive icon background reads `@color/ic_launcher_background` (`#143F2E`). Check the icon and splash on a device. |
+| Push notifications | Future enhancement | Not done | Not needed for the prototype. |
+| iOS | Not in scope | Not done | Only Android was requested. |
+
+### Store risk
+
+Google Play has policies on minimum functionality and on apps that only wrap a website. This
+game is interactive and multiplayer, which helps, but a review could still reject a remote
+WebView app. Plan for this before any store submission.
+
+### Native bridge exposure
+
+With remote loading, Capacitor injects its JavaScript bridge into pages on `playtableverse.com`,
+and the bridge exposes the built-in native plugins to any script on that origin. This prototype
+adds **no custom plugins**. In Capacitor 7.6.11, `Bridge.registerAllPlugins()` registers these three
+for every page, and there is no configuration switch to remove them:
+
+- **CapacitorHttp**: `enabled: false` (the default) only stops the JavaScript layer from routing
+  `fetch` and XHR through native HTTP (`isEnabled()` is a `@JavascriptInterface`). **It does not
+  disable the native methods.** `request`, `get`, `post` and the other `@PluginMethod`s are still
+  callable from page script, and `http()` never checks the flag. So a script on the origin could
+  make native HTTP requests to any URL, without browser CORS or CSP applying, and read the
+  responses. **Blocking for a store release.** Not fixed in this PR. The options are a reviewed patch
+  that does not register the plugin, or a Bridge subclass, both native changes that need their own
+  review and tests.
+- **CapacitorCookies**: `getCookies`, `setCookie`, `deleteCookie`, `clearCookies`, `clearAllCookies`.
+  It reads cookies through Android's `CookieManager`. **Unverified:** whether it can return the
+  HttpOnly `ct_session` cookie. Test on a device. If it can, it belongs in the same native change.
+- **WebView**: `setServerAssetPath`, `setServerBasePath`, `getServerBasePath`, `persistServerBasePath`.
+  A page could persist a different local base path. This does not change the remote site that loads,
+  but it belongs in the same review.
+
+What limits this today: an attacker needs script execution on the site first. The site's CSP blocks
+injected inline scripts, and `MainActivity` refuses to load the site on WebViews where that CSP would
+be dropped (see "WebView requirement"). An XSS that bypasses the CSP would reach the native layer, so
+keep site script safety (CSP, escaping, no `unsafe-inline`) as a release requirement for the app.
+Do not widen `server.allowNavigation`.
+
+## Microphone review
+
+- **Permission flow.** Capacitor asks Android for `RECORD_AUDIO` (and `MODIFY_AUDIO_SETTINGS`) only when the page requests audio, then grants or denies that request. Denying the request makes `getUserMedia` fail with `NotAllowedError`, which `voice.js` handles.
+- **Permanently denied.** After "don't ask again", Android returns the denial without showing a prompt. The message `voice.js` shows says "Allow it in your browser". Inside the app the user needs to open the app's permission settings instead. This copy is shared web code, so it is a follow-up and is not changed in this PR.
+- **Origin.** Capacitor grants the request without checking its origin. This is safe today because the WebView only loads `playtableverse.com`, and external links open in the system browser. The site has no third-party iframes (checked). Any future third-party frame would receive the microphone grant, so adding one needs a review of this grant.
+- **Additional native handling.** None is added. Audio routing, Bluetooth and phone-call interruptions are handled by Android and the WebView. Whether voice survives them is unverified.
+
+## Migration to a bundled frontend
+
+Moving to a locally bundled frontend (the frontend files shipped inside the APK, with the API
+on the server) is not a one-line change. The current design assumes same-origin requests.
+Before this migration, the following are needed. None of them is in place today.
+
+1. **Cookies become cross-site.** A bundled app runs at `https://localhost` (Capacitor's
+   `androidScheme`), while the API is at `https://playtableverse.com`. Requests from the app
+   are then cross-site, and `SameSite=Lax` cookies would not be sent. `ct_session` would need
+   `SameSite=None; Secure`, and `ct_device`, which is currently `SameSite=Strict` and scoped to
+   `/api/auth`, would need the same review. Each change weakens a protection, so it needs a
+   security review.
+2. **CSRF.** The CSRF token flow has to accept the app origin, with no weakening of the check
+   for the website.
+3. **CORS.** The API needs an explicit allow-list for the app origin, with credentials, and no
+   wildcard origins.
+4. **WebSocket origin check.** The server must accept the app origin for `wss://` and still
+   reject other origins.
+5. **API base URL.** The client needs a configurable base URL, and the website must keep
+   working with a relative base.
+6. **Third-party cookie behaviour in the WebView.** To verify on device for the chosen WebView
+   version.
+7. **Security review and tests.** Auth, CSRF, CORS and WebSocket changes need tests on
+   several accounts, and an independent review.
+
+Until these are done and reviewed, option A stays in place.
+
+## Other review notes
+
+- **Back navigation.** `onBackPressed` is only called while predictive back is off, which is the default for `targetSdk` 35 unless `android:enableOnBackInvokedCallback` is set. Keep it off, or port the handler to `OnBackPressedDispatcher` before enabling it.
+- **External links.** Links to other hosts go to `ACTION_VIEW`. An `intent:` or custom-scheme URL from page content would also be handed to Android. The site is not known to use such links. Restricting schemes is a possible hardening step.
+- **Live reload.** `npx cap run android --live-reload` serves the app from a development server URL for that run only. It is not in the committed config, and `assembleDebug` does not use it. Never use it to build an APK for others.
+
+## Verified in this change
+
+- `capacitor.config.json` and the Android XML files parse, and the Capacitor sync succeeds.
+- `tests/android-config.test.js` checks the app ID, the HTTPS-only server URL, the manifest
+  permissions and backup setting, the back handler, the colour resources, the generated
+  assets, and the pinned Capacitor version.
+- `npm run build`, `npm run test:unit:core` and `npm run test:unit:table` pass, which covers
+  the desktop and server code that was not changed.
+- `MainActivity.java` has no syntax errors (javac reports only missing Android and Capacitor classes,
+  because the SDK is not present). Its types are not checked.
+
+## Not verified
+
+- The Gradle build and the APK. These need Android Studio and the Android SDK on the
+  developer's Windows machine. They could not be run in this environment.
+- Behaviour on a physical device or emulator: cookies, WebSocket, microphone, voice chat,
+  navigation, lifecycle, keyboard, edge-to-edge and orientation.
