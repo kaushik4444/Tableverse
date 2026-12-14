@@ -28,23 +28,36 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void load() {
-        // Refuse WebViews without DOCUMENT_START_SCRIPT: Capacitor's remote-loading fallback drops the
-        // site's Content-Security-Policy and Permissions-Policy headers. Fail closed.
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+        // Fail closed unless both features are present. DOCUMENT_START_SCRIPT: without it Capacitor's
+        // remote-loading fallback drops the site's CSP and Permissions-Policy headers. WEB_MESSAGE_LISTENER:
+        // without it Capacitor falls back to a JavascriptInterface, which is injected into every frame,
+        // including cross-origin iframes, and cannot be restricted to the site's origin.
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+                || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             showUpdateWebViewDialog();
             return;
         }
-        super.load();
 
+        // Capacitor's Bridge constructor calls webView.loadUrl(appUrl) inside super.load(). Cancel that
+        // navigation before any document commits, so no page script runs with the bridge attached.
+        super.load();
         WebView webView = getBridge() != null ? getBridge().getWebView() : null;
-        if (webView == null || !detachNativeBridge(webView)) {
-            // The bridge could not be removed, so the site must not run with it attached.
-            if (webView != null) {
-                webView.stopLoading();
-                webView.loadUrl("about:blank");
-            }
+        if (webView == null) {
             showUpdateWebViewDialog();
+            return;
         }
+        webView.stopLoading();
+
+        if (!detachNativeBridge(webView)) {
+            // The bridge could not be removed, so the site must not run with it attached.
+            webView.loadUrl("about:blank");
+            showUpdateWebViewDialog();
+            return;
+        }
+
+        // removeJavascriptInterface takes effect only for documents created after removal, so the site
+        // is loaded here, after removal, and never before it.
+        webView.loadUrl(getBridge().getAppUrl());
     }
 
     /**

@@ -134,3 +134,14 @@ again. Do not work around this by changing the code.
 - To inspect the page in Chrome DevTools (`chrome://inspect`), temporarily set
   `webContentsDebuggingEnabled` to `true` in `capacitor.config.json`, then run `npx cap sync android`.
   Do not commit that change.
+
+## Bridge isolation device checks (PR #608)
+
+These are not verified until run on a phone or emulator:
+1. Launch the app on Android 9+ (WebView with the listener feature). Open the site, then in Chrome remote DevTools (`chrome://inspect`) run `typeof window.CapacitorHttpAndroidInterface` and `typeof window.CapacitorCookiesAndroidInterface`. Both should print `"undefined"`.
+2. Run `window.androidBridge && window.androidBridge.postMessage('{"pluginId":"CapacitorHttp","methodName":"get","options":{"url":"https://example.com"}}')`. Nothing should reach native code, so no network request should appear in the logs.
+3. Log in, play a guest game, and check that cookies persist after the app is restarted.
+4. Start voice chat and grant the microphone permission.
+5. Open an external link. It should open the system browser.
+6. Press Back after navigating within the site. It should go back through the site history first.
+7. On an old WebView without the listener feature, the "Update required" dialog should appear and the site should not load.

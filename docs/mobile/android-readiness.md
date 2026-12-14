@@ -161,3 +161,20 @@ Until these are done and reviewed, option A stays in place.
   developer's Windows machine. They could not be run in this environment.
 - Behaviour on a physical device or emulator: cookies, WebSocket, microphone, voice chat,
   navigation, lifecycle, keyboard, edge-to-edge and orientation.
+
+## Startup order and bridge isolation (PR #608)
+
+Source-verified order in `MainActivity.load()`:
+1. Refuse to load unless both `DOCUMENT_START_SCRIPT` and `WEB_MESSAGE_LISTENER` are supported. Without the listener, Capacitor falls back to a JavascriptInterface, which is injected into every frame, including cross-origin iframes.
+2. `super.load()`. Capacitor's Bridge constructor calls `webView.loadUrl(appUrl)` here, so a navigation starts.
+3. `webView.stopLoading()` cancels that navigation before any document commits.
+4. Remove the message listener and the three JavaScript interfaces. The objects are removed from the WebView, but a document that already exists can keep them, which is why step 5 is needed.
+5. `webView.loadUrl(getBridge().getAppUrl())`. The site is loaded only after removal, so its document is created without the interfaces.
+6. If removal throws, load `about:blank` and show the update dialog.
+
+Limits:
+- The order is checked from source only (`tests/android-config.test.js`). Device behaviour is not verified.
+- `WebViewCompat.removeWebMessageListener` is not compiled here. The API was checked against the AndroidX reference page only, and it must compile against androidx.webkit 1.12.1 in Android Studio.
+- A WebMessageListener is not removed from the page. Its JavaScript object can still exist, but messages no longer reach native code. This must be checked on a device.
+- The site's iframes and redirects are not tested. Iframes of other origins don't receive the listener, because it is restricted to the allowed origin. Redirects and external links are not tested on a device.
+- The bridge removal does not stop a script that already runs on the site (XSS) from acting as the logged-in user.

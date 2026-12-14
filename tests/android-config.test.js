@@ -63,6 +63,21 @@ assert.match(main, /isFeatureSupported\(WebViewFeature\.WEB_MESSAGE_LISTENER\)[\
 assert.match(main, /BRIDGE_OBJECT_NAME = "androidBridge"/);
 assert.match(main, /catch \(RuntimeException \| LinkageError ex\)/, 'a missing method at runtime must fail closed, not escape');
 assert.match(main, /about:blank/, 'fail closed by blanking the page when the bridge cannot be removed');
+// Startup order: Capacitor's Bridge constructor starts a navigation inside super.load(). The site must be
+// cancelled, the objects removed, and only then loaded again. A test on source order is a proxy; the device
+// checklist in ANDROID_BUILD.md verifies the behaviour.
+const loadBody = (main.match(/protected void load\(\) \{([\s\S]*?)\n    \}\n/) || [])[1] || '';
+assert.ok(loadBody, 'load() body not found');
+const at = (re) => { const m = loadBody.search(re); assert.ok(m >= 0, 'load() is missing ' + re); return m; };
+const guardAt = at(/WebViewFeature\.WEB_MESSAGE_LISTENER\)\)/);
+const superAt = at(/super\.load\(\)/);
+const stopAt = at(/webView\.stopLoading\(\)/);
+const detachAt = at(/detachNativeBridge\(webView\)/);
+const siteAt = at(/webView\.loadUrl\(getBridge\(\)\.getAppUrl\(\)\)/);
+assert.ok(guardAt < superAt, 'both WebView features must be checked before Capacitor starts loading');
+assert.ok(superAt < stopAt && stopAt < detachAt, 'cancel the navigation, then remove the bridge');
+assert.ok(detachAt < siteAt, 'the site must be loaded only after the bridge is removed');
+assert.doesNotMatch(loadBody.slice(0, detachAt), /getAppUrl|loadUrl\(getBridge/, 'no site load may happen before removal');
 // Every JavaScript object Capacitor's Android sources publish to pages must be removed by MainActivity.
 // A Capacitor upgrade that adds one fails here instead of silently reopening the bridge.
 const capJavaDir = path.join(root, 'node_modules/@capacitor/android/capacitor/src/main/java');
