@@ -104,6 +104,14 @@ Mark each line with the result you saw. Anything you have not run stays unverifi
 - [ ] Top and bottom bars: content should not sit under the status bar or the navigation bar.
 - [ ] Links to other websites open in the system browser.
 - [ ] Icon and splash screen look right.
+- [ ] Security (needs remote DevTools, so enable `webContentsDebuggingEnabled` in a local, uncommitted
+      change first, then revert it). In the site's console, all of these must be `"undefined"`:
+      `typeof window.androidBridge`, `typeof window.CapacitorHttpAndroidInterface`,
+      `typeof window.CapacitorCookiesAndroidInterface`. Then `window.Capacitor?.Plugins?.CapacitorHttp?.get`
+      (if present) must fail with an error. Do not commit any of these checks.
+- [ ] Security, fail-closed: on a WebView without `DOCUMENT_START_SCRIPT` or `WEB_MESSAGE_LISTENER` (an
+      old Android System WebView, if you can get one), the app must show "Update required" and must not
+      show the site. Record which WebView version you used.
 
 Record the device model, Android version, the commit SHA and the test account type in the PR
 description.
@@ -126,3 +134,14 @@ again. Do not work around this by changing the code.
 - To inspect the page in Chrome DevTools (`chrome://inspect`), temporarily set
   `webContentsDebuggingEnabled` to `true` in `capacitor.config.json`, then run `npx cap sync android`.
   Do not commit that change.
+
+## Bridge isolation device checks (PR #608)
+
+These are not verified until run on a phone or emulator:
+1. Install the **debug** APK (WebView debugging is enabled only in debuggable builds; release builds keep it off). Launch the app on Android 9+ (WebView with the listener feature). Open the site, then in Chrome remote DevTools (`chrome://inspect`) run `typeof window.CapacitorHttpAndroidInterface` and `typeof window.CapacitorCookiesAndroidInterface`. Both should print `"undefined"`.
+2. Run `window.androidBridge && window.androidBridge.postMessage('{"pluginId":"CapacitorHttp","methodName":"get","options":{"url":"https://example.com"}}')`. Nothing should reach native code, so no network request should appear in the logs.
+3. Log in, play a guest game, and check that cookies persist after the app is restarted.
+4. Start voice chat and grant the microphone permission.
+5. Open an external link. It should open the system browser.
+6. Press Back after navigating within the site. It should go back through the site history first.
+7. On an old WebView without the listener feature, the "Update required" dialog should appear and the site should not load.

@@ -49,12 +49,73 @@ const gradle = read('android/app/build.gradle');
 assert.match(gradle, /applicationId "com\.playtableverse\.app"/);
 assert.match(read('android/variables.gradle'), /minSdkVersion = 23/);
 
-const main = read('android/app/src/main/java/com/playtableverse/app/MainActivity.java');
+// Windows checkouts use CRLF; normalise so the multi-line patterns below match on every platform.
+const main = read('android/app/src/main/java/com/playtableverse/app/MainActivity.java').replace(/\r\n/g, '\n');
 assert.match(main, /webView\.canGoBack\(\)/, 'back must go through the site history first');
 
 assert.match(main, /WebViewFeature\.DOCUMENT_START_SCRIPT/, 'MainActivity must refuse WebViews that would drop the site CSP headers');
 assert.match(main, /protected void load\(\)/, 'the WebView check must run before the site is loaded');
 assert.match(read('android/app/build.gradle'), /androidx\.webkit:webkit:/, 'app must declare androidx.webkit for WebViewFeature');
+// Native bridge: the page must not be able to reach Capacitor's native plugins.
+assert.match(main, /WebViewCompat\.removeWebMessageListener\(webView, BRIDGE_OBJECT_NAME\)/, 'remove the modern WebMessageListener');
+assert.match(main, /webView\.removeJavascriptInterface\(name\)/, 'remove the page-visible JavaScript interfaces');
+assert.match(main, /PAGE_VISIBLE_INTERFACES\s*=\s*\{[\s\S]*"CapacitorHttpAndroidInterface"[\s\S]*"CapacitorCookiesAndroidInterface"/, 'list the plugin interfaces');
+assert.match(main, /isFeatureSupported\(WebViewFeature\.WEB_MESSAGE_LISTENER\)[\s\S]*removeWebMessageListener/, 'removeWebMessageListener must be guarded by its @RequiresFeature');
+assert.match(main, /BRIDGE_OBJECT_NAME = "androidBridge"/);
+assert.match(main, /catch \(RuntimeException \| LinkageError ex\)/, 'a missing method at runtime must fail closed, not escape');
+assert.match(main, /about:blank/, 'fail closed by blanking the page when the bridge cannot be removed');
+// WebView debugging may only be enabled for debuggable (debug) builds, never unconditionally.
+assert.match(main, /FLAG_DEBUGGABLE\) != 0\) \{\s*WebView\.setWebContentsDebuggingEnabled\(true\);/, 'WebView debugging must be gated on FLAG_DEBUGGABLE');
+assert.equal((main.match(/setWebContentsDebuggingEnabled\(true\)/g) || []).length, 1, 'WebView debugging must be enabled in exactly one guarded place');
+// Startup order: Capacitor's Bridge constructor starts a navigation inside super.load(). The site must be
+// cancelled, the objects removed, and only then loaded again. A test on source order is a proxy; the device
+// checklist in ANDROID_BUILD.md verifies the behaviour.
+const loadBody = (main.match(/protected void load\(\) \{([\s\S]*?)\n    \}\n/) || [])[1] || '';
+assert.ok(loadBody, 'load() body not found');
+const at = (re) => { const m = loadBody.search(re); assert.ok(m >= 0, 'load() is missing ' + re); return m; };
+const guardAt = at(/WebViewFeature\.WEB_MESSAGE_LISTENER\)\)/);
+const superAt = at(/super\.load\(\)/);
+const stopAt = at(/webView\.stopLoading\(\)/);
+const detachAt = at(/detachNativeBridge\(webView\)/);
+const siteAt = at(/webView\.loadUrl\(getBridge\(\)\.getAppUrl\(\)\)/);
+assert.ok(guardAt < superAt, 'both WebView features must be checked before Capacitor starts loading');
+assert.ok(superAt < stopAt && stopAt < detachAt, 'cancel the navigation, then remove the bridge');
+assert.ok(detachAt < siteAt, 'the site must be loaded only after the bridge is removed');
+assert.doesNotMatch(loadBody.slice(0, detachAt), /getAppUrl|loadUrl\(getBridge/, 'no site load may happen before removal');
+// Every JavaScript object Capacitor's Android sources publish to pages must be removed by MainActivity.
+// A Capacitor upgrade that adds one fails here instead of silently reopening the bridge.
+const capJavaDir = path.join(root, 'node_modules/@capacitor/android/capacitor/src/main/java');
+const capFiles = [];
+(function walk(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walk(full);
+    else if (entry.name.endsWith('.java')) capFiles.push(full);
+  }
+})(capJavaDir);
+const exposed = new Set();
+const listenerNames = new Set();
+for (const file of capFiles) {
+  const src = fs.readFileSync(file, 'utf8');
+  for (const m of src.matchAll(/addJavascriptInterface\(\s*\w+\s*,\s*"([^"]+)"/g)) exposed.add(m[1]);
+  for (const m of src.matchAll(/addWebMessageListener\(\s*\w+\s*,\s*"([^"]+)"/g)) listenerNames.add(m[1]);
+}
+assert.ok(exposed.size >= 3, 'expected Capacitor to publish its JavaScript interfaces (source layout changed?)');
+assert.ok(listenerNames.has('androidBridge'), 'Capacitor renamed its message listener');
+// Resolve what MainActivity actually removes, so a name that only appears elsewhere in the file cannot satisfy the check.
+const constName = (main.match(/BRIDGE_OBJECT_NAME\s*=\s*"([^"]+)"/) || [])[1];
+assert.ok(constName, 'BRIDGE_OBJECT_NAME must be a string constant');
+const arrayBody = (main.match(/PAGE_VISIBLE_INTERFACES\s*=\s*\{([\s\S]*?)\}/) || [])[1];
+assert.ok(arrayBody, 'PAGE_VISIBLE_INTERFACES array not found');
+const removedInterfaces = new Set([...arrayBody.matchAll(/"([^"]+)"|\bBRIDGE_OBJECT_NAME\b/g)].map((m) => (m[1] !== undefined ? m[1] : constName)));
+assert.ok(/removeWebMessageListener\(\s*webView\s*,\s*BRIDGE_OBJECT_NAME\s*\)/.test(main), 'the message listener must be removed through BRIDGE_OBJECT_NAME');
+// Capacitor's exact listener set must equal what MainActivity removes. A new or renamed listener fails here.
+assert.deepEqual([...listenerNames], [constName], 'Capacitor added or renamed a message listener; remove it explicitly');
+// Every JavaScript interface Capacitor exposes, including the fallback androidBridge, must be in the removal array.
+for (const name of exposed) {
+  assert.ok(removedInterfaces.has(name), `PAGE_VISIBLE_INTERFACES must remove Capacitor JavaScript interface ${name}`);
+}
+assert.doesNotMatch(read('public/app.js') + read('public/voice.js'), /androidBridge|window\.Capacitor|Capacitor\.Plugins/, 'the website must not depend on the native bridge');
 const colors = read('android/app/src/main/res/values/colors.xml');
 for (const c of ['colorPrimary', 'colorPrimaryDark', 'colorAccent']) {
   assert.match(colors, new RegExp('name="' + c + '"'), `styles.xml needs @color/${c}`);
