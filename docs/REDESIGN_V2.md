@@ -75,3 +75,8 @@ be called out before it is made.
 - **"This week" leaderboard** needs a time-bounded query; check `lib/ratingBoard.js` before promising it.
 - **Light palettes and old dark rules.** The old CSS assumes a dark UI. Boxtop and Sage are light; the dark palettes stay
   available but the default must be Box top.
+
+
+## Status update (Phase 1)
+
+Phase 1 (foundation) is implemented and tested: tokens and seven colourways, new top bar and phone bottom bar, character avatars, Colours picker, felt tables and paper sheets in every colourway. Home, Games, Friends, Leaders, Wardrobe, Me and Sign in still show the legacy content inside the new shell; they are Phase 2. `tests/ui/game-audit.js` exceeds a 280 s timeout locally and has not been confirmed to pass.
