@@ -49,7 +49,8 @@ const gradle = read('android/app/build.gradle');
 assert.match(gradle, /applicationId "com\.playtableverse\.app"/);
 assert.match(read('android/variables.gradle'), /minSdkVersion = 23/);
 
-const main = read('android/app/src/main/java/com/playtableverse/app/MainActivity.java');
+// Windows checkouts use CRLF; normalise so the multi-line patterns below match on every platform.
+const main = read('android/app/src/main/java/com/playtableverse/app/MainActivity.java').replace(/\r\n/g, '\n');
 assert.match(main, /webView\.canGoBack\(\)/, 'back must go through the site history first');
 
 assert.match(main, /WebViewFeature\.DOCUMENT_START_SCRIPT/, 'MainActivity must refuse WebViews that would drop the site CSP headers');
