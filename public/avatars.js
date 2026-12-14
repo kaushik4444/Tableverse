@@ -6,17 +6,12 @@
   var HC = ['#2b1b12', '#7a3b12', '#e8b94a', '#1f1b2d', '#a0522d', '#d9d9d9'];
   var SH = ['#2bb5a4', '#d8482b', '#3a86ff', '#7b5cff', '#e2b04a', '#ff4d9d', '#43b97f', '#ff8a3d'];
   var INK = '#1f1b2d';
-  // the avatar ids the server offers, each with its own headgear and colour
-  var MAP = {
-    '🧙': ['wizard', '#5a3fb0'], '🧝': ['leaf', '#43b97f'], '🧛': ['slick', '#1f1b2d'], '🧞': ['turban', '#3a86ff'],
-    '🦊': ['ears', '#ff8a3d'], '🐺': ['ears', '#8d98a5'], '🦉': ['tuft', '#a0743f'], '🐉': ['horns', '#43b97f'],
-    '🦄': ['unicorn', '#ff8fd0'], '🐙': ['beanie', '#b04cc9'], '🐸': ['bulge', '#5fbf5f'], '🦁': ['mane', '#e2a21f'],
-    '🐼': ['ears', '#fbfbfb'], '🐯': ['ears', '#f0a02c'], '🦅': ['headband', '#d8482b'], '🐲': ['horns', '#d8482b'],
-    '🦸': ['mask', '#3a86ff'], '🦹': ['mask', '#7b5cff'], '🦇': ['ears', '#3b3550'], '⚡': ['bolt', '#ffc933'],
-    '🔨': ['hardhat', '#ffc933'], '🦾': ['visor', '#8d98a5'], '🤖': ['antenna', '#8d98a5'], '👽': ['antenna', '#7bd66f'],
-    '🎬': ['beret', '#1f1b2d'], '🍿': ['popcorn', '#d8482b'], '🏹': ['feather', '#43b97f'], '💎': ['gem', '#6fd3ff'],
-    '🧲': ['horseshoe', '#d8482b'], '🌟': ['star', '#ffc933'], '👑': ['crown', '#ffc933'], '🥷': ['ninja', '#1f1b2d']
-  };
+  // the avatar ids the server offers; each id is a different person: skin, hair, shirt, headgear, glasses and mouth are dealt from its position
+  var IDS = ['🧙','🧝','🧛','🧞','🦊','🐺','🦉','🐉','🦄','🐙','🐸','🦁','🐼','🐯','🦅','🐲','🦸','🦹','🦇','⚡','🔨','🦾','🤖','👽','🎬','🍿','🏹','💎','🧲','🌟','👑','🥷'];
+  var HATS = [['', ''], ['beanie', '#ff6b57'], ['cap', '#3a86ff'], ['top', '#1f1b2d'], ['crown', '#ffc933'], ['chef', '#ffffff'], ['ears', '#ff4d9d'], ['headband', '#ff4d9d'],
+    ['beret', '#d8482b'], ['', ''], ['cap', '#2bb5a4'], ['beanie', '#7b5cff'], ['hardhat', '#ffc933'], ['feather', '#2bb5a4'], ['', ''], ['beanie', '#e2b04a']];
+  var MAP = {};
+  IDS.forEach(function (id, i) { MAP[id] = i; });
   var PLAIN = [['cap', '#3a86ff'], ['beanie', '#ff6b57'], ['chef', '#ffffff'], ['top', '#1f1b2d'], ['headband', '#ff4d9d'], ['', ''], ['', ''], ['cap', '#2bb5a4']];
   function hash(s) { var h = 0; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
   function hat(kind, c) {
@@ -54,24 +49,28 @@
     }
   }
   function config(key, name) {
-    var m = MAP[key];
-    var h = hash(key || name || '?');
-    var plain = PLAIN[(h >>> 3) % PLAIN.length];
-    return { s: h % 6, h: (h >>> 5) % 6, sh: SH[(h >>> 7) % SH.length], hat: m ? m[0] : plain[0], hc: m ? m[1] : plain[1], glasses: !!((h >>> 9) % 3 === 0), open: !!((h >>> 11) % 2) };
+    var idx = MAP[key];
+    if (idx === undefined) idx = hash(key || name || '?') % 32;
+    var hh = HATS[(idx * 5 + 3) % HATS.length];
+    return { s: (idx * 5 + 1) % 6, h: (idx * 7 + 2) % 6, sh: SH[(idx * 3) % SH.length], hat: hh[0], hc: hh[1], glasses: idx % 3 === 1 || idx % 7 === 0, open: idx % 2 === 1, style: (idx * 3 + (idx >> 3)) % 3 };
   }
   function svg(key, name) {
     var c = config(key, name), s = SK[c.s], hair = HC[c.h], bareHair = !c.hat || c.hat === 'ears' || c.hat === 'horns' || c.hat === 'unicorn' || c.hat === 'bulge' || c.hat === 'bolt' || c.hat === 'gem' || c.hat === 'star' || c.hat === 'antenna' || c.hat === 'tuft' || c.hat === 'popcorn' || c.hat === 'feather' || c.hat === 'horseshoe' || c.hat === 'visor' || c.hat === 'mask';
-    var hairP = bareHair && c.hat !== 'mane' ? '<path d="M30 52c-2-24 12-34 30-34s32 10 30 34c-4-12-12-16-30-16s-26 4-30 16z" fill="' + hair + '" stroke="' + INK + '" stroke-width="4"/>' : '';
+    var O = 'stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"';
+    var shortH = '<path d="M30 52c-2-24 12-34 30-34s32 10 30 34c-4-12-12-16-30-16s-26 4-30 16z" fill="' + hair + '" ' + O + '/>';
+    var curlyH = '<g fill="' + hair + '" ' + O + '><circle cx="36" cy="44" r="12"/><circle cx="48" cy="32" r="13"/><circle cx="64" cy="30" r="13"/><circle cx="78" cy="38" r="13"/><circle cx="85" cy="52" r="10"/></g>';
+    var longBack = c.style === 1 ? '<path d="M27 66C23 34 40 20 60 20s37 14 33 46l3 30c-8 3-15-1-17-10V70H41v26c-2 9-9 13-17 10z" fill="' + hair + '" ' + O + '/>' : '';
+    var hairP = bareHair && c.hat !== 'mane' ? (c.style === 2 ? curlyH : shortH) : '';
     var mouth = c.open ? '<path d="M48 80q12 14 24 0z" fill="#7a1f2b" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/>' : '<path d="M50 82q10 7 20 0" fill="none" stroke="' + INK + '" stroke-width="3.5" stroke-linecap="round"/>';
     var gl = c.glasses ? '<g fill="rgba(255,255,255,.6)" stroke="' + INK + '" stroke-width="3.5"><circle cx="46" cy="66" r="10"/><circle cx="74" cy="66" r="10"/><path d="M56 66h8"/></g>' : '';
     var behind = c.hat === 'mane' ? hat('mane', c.hc) : '';
     var front = c.hat === 'mane' ? '' : hat(c.hat, c.hc);
-    return '<svg class="tvav" viewBox="0 -12 120 132" aria-hidden="true" focusable="false">' + behind +
+    return '<svg class="tvav" viewBox="0 -12 120 132" aria-hidden="true" focusable="false">' + behind + longBack +
       '<path d="M8 132c0-26 22-34 52-34s52 8 52 34z" fill="' + c.sh + '" stroke="' + INK + '" stroke-width="4"/>' +
       '<rect x="48" y="84" width="24" height="18" fill="' + s + '" stroke="' + INK + '" stroke-width="4"/>' +
       '<ellipse cx="60" cy="66" rx="30" ry="32" fill="' + s + '" stroke="' + INK + '" stroke-width="4"/>' + hairP +
       '<circle cx="49" cy="66" r="3.4" fill="' + INK + '"/><circle cx="71" cy="66" r="3.4" fill="' + INK + '"/>' +
       '<circle cx="42" cy="76" r="5" fill="#ff7b7b" opacity=".45"/><circle cx="78" cy="76" r="5" fill="#ff7b7b" opacity=".45"/>' + mouth + gl + front + '</svg>';
   }
-  window.TvAvatars = { svg: svg, ids: Object.keys(MAP) };
+  window.TvAvatars = { svg: svg, ids: IDS.slice() };
 })();
