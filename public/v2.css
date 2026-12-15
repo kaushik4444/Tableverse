@@ -409,3 +409,16 @@ html[data-palette] .game-card .game-extra a, html[data-palette] .game-card .game
 .wz-top .pk-blinds b { white-space: normal; }
 .wz-top .pk-hands { flex: 0 0 auto; }
 @media (max-width: 600px) { .wz-top .wz-round .label { display: none; } }
+
+/* Poker (Phase 4, first game): the controls and turn banner in the clubhouse style. Felt, cards and seats are unchanged. */
+html[data-palette] .pk .wz-status { border: 3px solid var(--v-ink); border-radius: 18px; background: #fff7e6; color: #1f1a14; box-shadow: 4px 4px 0 #000; font-family: var(--v-display); font-size: 20px; padding: 10px 16px; }
+html[data-palette] .pk .wz-status.mine { background: var(--v-pri); color: var(--v-on-pri); }
+html[data-palette] .pk .pk-actions { gap: 10px; }
+html[data-palette] .pk .pk-raise-box, html[data-palette] .pk .pk-sizes { border: 3px solid var(--v-ink); border-radius: 18px; background: #1f1a14; box-shadow: 4px 4px 0 #000; }
+html[data-palette] .pk .pk-btns .btn { min-height: 52px; border: 3px solid var(--v-ink); border-radius: 999px; font-family: var(--v-display); font-weight: 400; font-size: 20px; box-shadow: 0 5px 0 #000; transition: transform .12s ease, box-shadow .12s ease; }
+html[data-palette] .pk .pk-btns .btn:hover { transform: translateY(-1px); }
+html[data-palette] .pk .pk-btns .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #000; }
+html[data-palette] .pk .pk-fold-btn { background: #fff7e6; color: #1f1a14; }
+html[data-palette] .pk .pk-call, html[data-palette] .pk .pk-raise-btn { background: var(--v-pri); color: var(--v-on-pri); }
+html[data-palette] .pk .pk-btns .btn:focus-visible, html[data-palette] .pk .wz-top .btn:focus-visible { outline: 3px solid #fff7e6; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { html[data-palette] .pk .pk-btns .btn { transition: none; } }
