@@ -3530,7 +3530,7 @@
   let themeChoice = null; // the choice made in this visit, kept even if storage refuses to save it
   function themeMode() {
     if (themeChoice) return themeChoice;
-    try { const m = localStorage.getItem('tv_palette'); return PALETTES.some((p) => p[0] === m) ? m : 'boxtop'; } catch { return 'boxtop'; }
+    try { const m = localStorage.getItem('tv_palette'); return PALETTES.some((p) => p[0] === m) ? m : 'baize'; } catch { return 'baize'; }
   }
   /** Saves the palette on this device and applies it at once. */
   function chooseTheme(m) { if (!PALETTES.some((p) => p[0] === m)) return; themeChoice = m; try { localStorage.setItem('tv_palette', m); } catch { /* not kept after this visit, but applied now */ } applyTheme(); render(); }

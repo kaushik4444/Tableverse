@@ -125,14 +125,14 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     await ctx.close();
   });
 
-  await test('Colours: Box top is the default, the saved palette is applied before the page shows, and the choice is kept', async () => {
+  await test('Colours: Baize is the default, the saved palette is applied before the page shows, and the choice is kept', async () => {
     const { page, ctx } = await open();
-    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'boxtop', 'Box top by default');
-    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(239, 229, 207)', 'the Box top ground');
-    await page.evaluate(() => { localStorage.setItem('tv_palette', 'baize'); });
-    await page.reload(); await page.waitForSelector('.game-grid .game-card');
-    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'baize', 'the saved choice is applied');
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'baize', 'Baize by default');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(45, 90, 71)', 'the Baize ground');
+    await page.evaluate(() => { localStorage.setItem('tv_palette', 'boxtop'); });
+    await page.reload(); await page.waitForSelector('.game-grid .game-card');
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'boxtop', 'the saved choice is applied');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(239, 229, 207)', 'the Box top ground');
     await page.evaluate(() => { localStorage.removeItem('tv_palette'); });
     await ctx.close();
   });

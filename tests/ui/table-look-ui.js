@@ -25,6 +25,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
   await test('on a light palette the looks are locked with a pointer to the dark colours', async () => {
     if (!(await page.locator('.menu').count())) await page.click('.v2-me');
     await page.locator('[data-act="openSettings"]').click();
+    await page.locator('[aria-label="Colours"] button[data-theme="boxtop"]').click();
     const group = page.locator('[aria-label="Table look"]');
     assert.equal(await group.locator('button[data-skin="midnight"]').isEnabled(), false);
     assert.match(await page.locator('#modal-overlay').innerText(), /Choose Baize, Walnut/);

@@ -1,7 +1,7 @@
 # Tableverse 2.0 redesign: audit, migration plan and status
 
 Branch: `redesign/v2-clubhouse` (from `development`). One PR, not merged by the agent. Owner reviews and approves.
-Blueprint: the approved "Clubhouse Plus" designs (Box top default, Baize and five more palettes; Home, Games, Friends,
+Blueprint: the approved "Clubhouse Plus" designs (Baize default, Box top and five more palettes; Home, Games, Friends,
 Leaders, Wardrobe, Me, Sign in; desktop and mobile; Lilita One display and Figtree text; 3px ink outlines with hard offset
 shadows; cream sheets; original character avatars).
 
@@ -74,7 +74,7 @@ be called out before it is made.
   or ship Wardrobe as a character picker.
 - **"This week" leaderboard** needs a time-bounded query; check `lib/ratingBoard.js` before promising it.
 - **Light palettes and old dark rules.** The old CSS assumes a dark UI. Boxtop and Sage are light; the dark palettes stay
-  available but the default must be Box top.
+  available but the default must be Baize (changed from Box top on 15 Dec, per the user).
 
 
 ## Status update (Phase 1)
