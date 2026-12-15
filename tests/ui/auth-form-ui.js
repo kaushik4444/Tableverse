@@ -3,6 +3,18 @@
 // and no jump in height when the message appears. A refused login re-enables its button.
 const assert = require('node:assert/strict');
 const { serve, scriptedPage, loadPlaywright, sessionOk } = require('./harness');
+// Measure the sheet once its CSS transitions have settled. On a slow CI machine a height read taken mid-transition
+// looks like a layout change, so keep reading until two reads match (the equality check itself is unchanged).
+async function settledHeight(page) {
+  let last = -1;
+  for (let i = 0; i < 40; i++) {
+    const h = await page.$eval('#auth-overlay .sheet', (el) => el.getBoundingClientRect().height);
+    if (h === last) return h;
+    last = h;
+    await page.waitForTimeout(50);
+  }
+  return last;
+}
 const { chromium } = loadPlaywright();
 let failed = 0;
 const test = async (name, fn) => { try { await fn(); console.log('  ok  ' + name); } catch (e) { failed++; console.error('FAIL  ' + name + '\n' + (e.stack || e)); } };
@@ -28,7 +40,7 @@ const test = async (name, fn) => { try { await fn(); console.log('  ok  ' + name
     await page.fill('#registerPassword', 'TestPass123!');
     await page.check('#registerAdult');
     await page.evaluate(() => { document.getElementById('registerForm').dataset.marker = 'same-node'; });
-    const heightBefore = await page.$eval('#auth-overlay .sheet', (el) => el.getBoundingClientRect().height);
+    const heightBefore = await settledHeight(page);
     await page.click('#registerForm button[type="submit"]');
     await page.waitForSelector('#auth-overlay .auth-msg[role="alert"]', { timeout: 8000 });
     assert.match(await page.textContent('#auth-overlay .auth-msg'), /already taken/);
@@ -37,7 +49,7 @@ const test = async (name, fn) => { try { await fn(); console.log('  ok  ' + name
     assert.equal(await page.inputValue('#registerUsername'), 'aarav');
     assert.equal(await page.inputValue('#registerEmail'), 'someone@example.com');
     assert.equal(await page.inputValue('#registerPassword'), 'TestPass123!', 'the password is kept too');
-    const heightAfter = await page.$eval('#auth-overlay .sheet', (el) => el.getBoundingClientRect().height);
+    const heightAfter = await settledHeight(page);
     assert.equal(heightAfter, heightBefore, 'the sheet does not change height when the message appears');
     await ctx.close();
   });
