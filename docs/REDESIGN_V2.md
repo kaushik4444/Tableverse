@@ -80,3 +80,20 @@ be called out before it is made.
 ## Status update (Phase 1)
 
 Phase 1 (foundation) is implemented and tested: tokens and seven colourways, new top bar and phone bottom bar, character avatars, Colours picker, felt tables and paper sheets in every colourway. Home, Games, Friends, Leaders, Wardrobe, Me and Sign in still show the legacy content inside the new shell; they are Phase 2. `tests/ui/game-audit.js` exceeds a 280 s timeout locally and has not been confirmed to pass.
+
+## Status update (Phase 2 to 5, partial)
+
+Implemented and tested locally (branch `redesign/v2-clubhouse`, draft PR #609, not merged, not deployed):
+
+- **Avatars**: 32 server avatar ids map to 32 distinct people (`public/avatars.js`). Ids and `POST /api/me/avatar` are unchanged.
+- **Wardrobe** (`#wardrobe`): the real picker for those 32. No coins, hat shop or owned/locked states: the backend has none.
+- **Leaders** (`#leaders`): the real rating boards (`GET /api/ratings/board`), per game, all time or this UTC month. Opted-in players only.
+- **Sign-in / create account sheet**: restyled, markup, ids and actions unchanged.
+- **Home, Me, Friends**, brand mark (Four Seats), nav (six tabs on desktop, five-item bottom bar on phones with a raised Play button).
+- **Table lobby**: cream paper cards on the felt; markup and actions unchanged.
+- **Admin console**: palette ground and paper work area; behaviour unchanged.
+- Phone game cards are compact (art beside text) to stay inside the mobile-fit budget.
+
+Not done yet: per-game surrounds for the 22 games (they still use their own stylesheets on the dark felt), in-game table toolbar and chat/voice panels, a separate Games page, polish (sounds, animation pass, achievements), 320px pass on every screen.
+
+Checks: `npm run build` clean; `npm test` exit 0; full UI sweep last run before the lobby and admin changes with all files passing except `game-audit.js`, which does not finish within the local time limit and has NOT been confirmed either way.
