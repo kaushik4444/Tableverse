@@ -23,7 +23,10 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
   await test('the share button shows in Public chat with no community links set', async () => {
     const { page, ctx } = await publicChat({ communityLink: '', instagramLink: '' });
     await page.locator('[data-act="shareApp"]').waitFor();
-    assert.equal((await page.locator('[data-act="shareApp"]').textContent()).trim(), 'Share Tableverse with friends');
+    const btn = page.locator('[data-act="shareApp"]');
+    assert.match((await btn.textContent()).trim(), /Share Tableverse with friends$/);
+    // Styled like the WhatsApp Community and Instagram links, in the same row.
+    assert.ok(await btn.evaluate((el) => el.classList.contains('community-link')), 'share button must use the community link style');
     await ctx.close();
   });
 

@@ -656,15 +656,16 @@
   // The Instagram profile: the same rule as the server (lib/instagramLink.js). Only an https instagram.com profile is linked.
   const instagramHref = (u) => (typeof u === 'string' && /^https:\/\/(?:www\.)?instagram\.com\/[A-Za-z0-9._]{1,30}\/?$/.test(u) ? u : '');
   /** The pinned community card: the WhatsApp Community and Instagram links. One component for the home page and Public chat.
-   *  '' when neither link is set, so nothing is drawn. */
-  function communityCardHTML() {
+   *  withShare adds the "Share Tableverse with friends" button to the same link row (Public chat). The share button sends the
+   *  app's address, so a friend can open Tableverse and join the public chat. '' when there is nothing to draw. */
+  function communityCardHTML(withShare = false) {
     const wa = communityHref(S.communityLink);
     const ig = instagramHref(S.instagramLink);
-    if (!wa && !ig) return '';
-    return `<div class="community-card" role="region" aria-label="Community links"><span class="cc-title">Community</span><div class="cc-links">${wa ? `<a class="btn ghost small community-link" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">💬 WhatsApp Community ↗</a>` : ''}${ig ? `<a class="btn ghost small community-link" href="${esc(ig)}" target="_blank" rel="noopener noreferrer">📷 Instagram ↗</a>` : ''}</div></div>`;
+    const share = withShare ? '<button type="button" class="btn ghost small community-link" data-act="shareApp">🔗 Share Tableverse with friends</button>' : '';
+    // No community link: no card, only the share button on its own, in the same link style.
+    if (!wa && !ig) return share ? `<div class="share-app">${share}</div>` : '';
+    return `<div class="community-card" role="region" aria-label="Community links"><span class="cc-title">Community</span><div class="cc-links">${wa ? `<a class="btn ghost small community-link" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">💬 WhatsApp Community ↗</a>` : ''}${ig ? `<a class="btn ghost small community-link" href="${esc(ig)}" target="_blank" rel="noopener noreferrer">📷 Instagram ↗</a>` : ''}${share}</div></div>`;
   }
-  /** The share button in Public chat: sends the app's address, so a friend can open Tableverse and join the public chat. */
-  const shareAppHTML = () => '<div class="share-app"><button type="button" class="btn small" data-act="shareApp">Share Tableverse with friends</button></div>';
   const DEV_OFF_TEXT = 'In development and testing: currently disabled.';
   const guestLockedHere = (feature) => !!S.isGuest && Array.isArray(S.guestLocked) && S.guestLocked.includes(feature);
   /** Marks a control as locked for this guest (styled by [data-guest-lock]). Empty when the area is open. */
@@ -2226,7 +2227,7 @@
     const w = S.room && S.room.spectators && S.room.spectators.length ? `👁 ${S.room.spectators.map((x) => esc(x.name)).join(', ')} watching` : '';
     $chat.querySelector('.chat-watch').innerHTML = isPublicTab() ? esc(publicCountText()) : w;
     const pinned = $chat.querySelector('#chat-pinned');
-    const card = isPublicTab() ? `${communityCardHTML()}${shareAppHTML()}` : '';
+    const card = isPublicTab() ? communityCardHTML(true) : '';
     // rebuild only when the card changed: a fresh button would drop keyboard focus on every chat message
     if (card !== lastPinnedCard) { pinned.innerHTML = card; lastPinnedCard = card; }
     pinned.hidden = !card;
