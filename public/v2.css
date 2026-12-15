@@ -164,3 +164,10 @@ body:has(main.profile-page) main.profile-page :is(h1, h2, h3) { color: var(--v2-
 /* the v2 tab bar is a little taller (3px outline and lift), so the page keeps a matching clearance beneath it */
 @media (max-width: 759px) { body:has(.bn):has(main:is(.home, .profile-page, .lobby)) { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); } }
 @media (min-width: 760px) { body:has(main.profile-page) main.profile-page .pp-head { padding: 14px; } }
+
+/* ---- Table chrome shared by every game: the Ready bar and the end-of-game bar get the clubhouse buttons.
+   The boards themselves keep their own felt and card art; only the shared controls change. */
+:is(.ready-bar, .end-bar, .end-actions) .btn { border: 3px solid #1f1a14; box-shadow: 0 3px 0 #1f1a14; font-family: 'Figtree', system-ui, sans-serif; font-weight: 800; }
+:is(.ready-bar, .end-bar, .end-actions) .btn:not(.ghost) { background: #ffc933; color: #1f1a14; }
+:is(.ready-bar, .end-bar, .end-actions) .btn.ghost { background: #fbf6e8; color: #1f1a14; }
+:is(.ready-bar, .end-bar, .end-actions) .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #1f1a14; }
