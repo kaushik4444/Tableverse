@@ -403,3 +403,9 @@ html[data-palette] .lobby .seat.empty { display: flex; flex-direction: row; alig
 
 /* Game cards are paper on every palette, so the scorecard link uses the brick ink everywhere */
 html[data-palette] .game-card .game-extra a, html[data-palette] .game-card .game-extra .linklike { color: #8f2a14; }
+
+/* Poker header on phones: the blinds take the free width and wrap "10 / 20" onto two lines rather than run under Hands */
+.wz-top .pk-blinds { flex: 1 1 0; min-width: 0; font-size: 13px; line-height: 1.1; }
+.wz-top .pk-blinds b { white-space: normal; }
+.wz-top .pk-hands { flex: 0 0 auto; }
+@media (max-width: 600px) { .wz-top .wz-round .label { display: none; } }
