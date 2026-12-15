@@ -91,7 +91,7 @@ const OWN = /made with our own cards/i;
     const wide = await scriptedPage(browser, { messages: [welcome({ id: 'me', name: 'Ann', games: games.list() })], viewport: { width: 1100, height: 800 } });
     await wide.page.goto(url + '/');
     await wide.page.waitForSelector('.v2-nav');
-    assert.equal(await wide.page.locator('.v2-top .v2-nav button').count(), 4);
+    assert.equal(await wide.page.locator('.v2-top .v2-nav button').count(), 6);
     assert.equal(await wide.page.getAttribute('.v2-nav button[aria-current="page"]', 'data-act'), 'goHome');
     assert.equal(await wide.page.evaluate(() => getComputedStyle(document.querySelector('.v2-bar')).display), 'none', 'no bottom bar on a wide screen');
     await wide.ctx.close();

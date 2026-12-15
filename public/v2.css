@@ -350,3 +350,24 @@ html[data-palette] .fs-chip { background: var(--v-paper); color: var(--v-ink); }
 .auth-sheet .check-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; text-align: left; }
 .auth-sheet .check-row small { flex-basis: 100%; padding-left: 28px; text-align: left; }
 .auth-sheet .auth-links { gap: 8px; flex-wrap: wrap; }
+
+/* Phones: a game card is art + text side by side, so 24 games stay a short scroll */
+@media (max-width: 600px) {
+  html[data-palette] .game-card { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; row-gap: 0; align-items: start; padding: 14px; border-radius: 20px; }
+  html[data-palette] .game-card .game-art { width: 56px; height: 56px; border-radius: 16px; margin-top: 2px; }
+  html[data-palette] .game-card .game-art svg { width: 30px; height: 30px; }
+  html[data-palette] .game-card h3 { font-size: 22px; gap: 2px 8px; }
+  html[data-palette] .game-card p { font-size: 14px; margin: 2px 0 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  html[data-palette] .game-card .game-actions .btn { min-height: 44px; font-size: 16px; padding: 0 16px; }
+}
+@media (max-width: 600px) {
+  html[data-palette] .game-card { padding: 12px; }
+  html[data-palette] .game-card p { -webkit-line-clamp: 1; margin: 0 0 8px; }
+  html[data-palette] .game-card .game-actions { flex-wrap: nowrap; }
+  html[data-palette] .game-card .game-actions .btn { flex: 1 1 0; min-width: 0; padding: 0 10px; }
+}
+@media (max-width: 600px) {
+  html[data-palette] .game-card .game-body { padding: 0; gap: 4px; }
+  html[data-palette] .game-grid { gap: 10px; }
+  html[data-palette] .game-card .game-body p:not(.game-off):not(.game-extra) { flex: 0 0 auto; }
+}
