@@ -26,7 +26,7 @@ shown), **Future enhancement** (not needed for the prototype).
 | --- | --- | --- | --- |
 | Remote-hosted WebView (option A) | Blocking for a store release; accepted for the prototype | Source-checked | The app has no offline content and is effectively a website in a shell. Store review may reject a site-only wrapper (see "Store risk" below). See "Migration to a bundled frontend". |
 | WebView without DOCUMENT_START_SCRIPT | Blocking until verified | Source-checked, unverified on device | Capacitor fetches the site HTML natively on such WebViews and drops its Content-Security-Policy and Permissions-Policy headers. `MainActivity` refuses to load the site there and asks the user to update Android System WebView (fail closed). Test on an old WebView. |
-| Release signing (keystore) | Blocking for a store release | Not done | Only a debug APK is produced. No keystore or release signing config exists. |
+| Release signing (keystore) | Blocking for a store release | Done (2026-12-16, developer-reported) | A release keystore was generated and a signed release APK installed on a device. The keystore is not in the repository. This row was "Not done" in the original 2026-12-14 audit. |
 | Privacy notice URL | Blocking for store submission | Source-checked | `/privacy` is served only when the owner switches the notice on (`server.js`). Confirm it is live before submitting. |
 | Account deletion | Compatible | Source-checked | The "Delete account" dialog exists in `public/app.js` and the server route is in `lib/accountRoutes.js`. Confirm it works inside the WebView, and check the store's deletion-link requirement. |
 | Store listing, data-safety form, content rating | Blocking for store submission | Not done | Owner tasks. |
