@@ -329,3 +329,24 @@ html[data-palette] .fs-chip { background: var(--v-paper); color: var(--v-ink); }
 .ld-card .seg-btn { color: var(--v-ink); font-weight: 800; padding: 0 16px; }
 .ld-card .seg-btn[aria-pressed="true"] { background: var(--v-ink); color: var(--v-paper); }
 @media (prefers-reduced-motion: reduce) { .ld-chips .chip { transition: none; } }
+
+/* Sign in / create account sheet (markup, ids and actions unchanged) */
+.auth-sheet { max-width: 420px; width: calc(100% - 24px); }
+.auth-sheet h2 { font-family: var(--v-display); font-size: 30px; line-height: 1.05; margin: 0; color: var(--v-ink); }
+.auth-sheet .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 3px solid var(--v-ink); border-radius: 999px; padding: 3px; background: var(--v-paper-2); margin: 10px 0 14px; }
+.auth-sheet .auth-tabs .btn { min-height: 44px; border: 0; border-radius: 999px; background: none; color: var(--v-ink); font-weight: 800; box-shadow: none; }
+.auth-sheet .auth-tabs .btn:not(.ghost) { background: var(--v-ink); color: var(--v-paper); }
+.auth-sheet .auth-form { display: flex; flex-direction: column; gap: 10px; }
+.auth-sheet input[type="text"], .auth-sheet input[type="email"], .auth-sheet input[type="password"] { min-height: 48px; padding: 0 14px; border: 3px solid var(--v-ink); border-radius: 14px; background: #fff; color: #1d1a14; font: 600 16px var(--v-text); box-shadow: inset 0 2px 0 rgba(29, 26, 20, .08); }
+.auth-sheet input:focus-visible { outline: 3px solid var(--v-pri); outline-offset: 2px; }
+.auth-sheet .btn.big { min-height: 52px; border: 3px solid var(--v-ink); border-radius: 999px; background: var(--v-pri); color: var(--v-on-pri); font: 400 20px var(--v-display); box-shadow: var(--v-shadow); transition: transform .12s ease, box-shadow .12s ease; }
+.auth-sheet .btn.big:hover { transform: translateY(-1px); }
+.auth-sheet .btn.big:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--v-ink); }
+.auth-sheet .auth-guest { width: 100%; min-height: 48px; border: 3px solid var(--v-ink); border-radius: 999px; background: var(--v-paper); color: var(--v-ink); font-weight: 800; margin-bottom: 8px; }
+.auth-sheet .hint, .auth-sheet .check-row, .auth-sheet .auth-check { color: var(--v-ink); opacity: .85; }
+.auth-sheet .auth-msg { border: 3px solid var(--v-ink); border-radius: 12px; background: #fbe7a3; color: #1d1a14; padding: 8px 12px; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .auth-sheet .btn.big { transition: none; } }
+.auth-sheet > .row:first-child { flex-wrap: nowrap; align-items: center; gap: 12px; }
+.auth-sheet .check-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; text-align: left; }
+.auth-sheet .check-row small { flex-basis: 100%; padding-left: 28px; text-align: left; }
+.auth-sheet .auth-links { gap: 8px; flex-wrap: wrap; }
