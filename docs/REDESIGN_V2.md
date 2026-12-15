@@ -97,3 +97,10 @@ Implemented and tested locally (branch `redesign/v2-clubhouse`, draft PR #609, n
 Not done yet: per-game surrounds for the 22 games (they still use their own stylesheets on the dark felt), in-game table toolbar and chat/voice panels, a separate Games page, polish (sounds, animation pass, achievements), 320px pass on every screen.
 
 Checks: `npm run build` clean; `npm test` exit 0; full UI sweep last run before the lobby and admin changes with all files passing except `game-audit.js`, which does not finish within the local time limit and has NOT been confirmed either way.
+
+## Status update (latest)
+
+- Default colourway is **Baize** (owner decision, 15 Dec). Box top stays selectable.
+- Scorecard link uses brick ink on every palette (contrast fix on Baize).
+- Poker on phones: the blinds wrap instead of overlapping the Hands button; the bell test passes at 360px.
+- Not started: per-game surroundings for the 22 games (Phase 4), the in-game toolbar and chat/voice panels in the new style (Phase 3), the sweep re-run after the last changes, and the 74 warnings from `game-audit.js`.
