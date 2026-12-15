@@ -395,3 +395,8 @@ html[data-palette] .lobby .start-bar .btn.big { min-height: 60px; border: 3px so
 html[data-palette] .lobby .start-bar .btn.big:active { transform: translateY(3px); box-shadow: 0 2px 0 #000; }
 html[data-palette] .lobby .start-bar.wait .label { color: #fff7e6; }
 html[data-palette] .lobby .seat.empty { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; padding: 10px 12px; text-align: left; }
+
+/* Characters on game seats */
+.pseat .av .face.char { width: 100%; height: 100%; display: block; font-size: 0; filter: none; }
+.pseat .av .face.char svg { width: 100%; height: 100%; display: block; }
+.pseat .av:has(.face.char) { overflow: hidden; }
