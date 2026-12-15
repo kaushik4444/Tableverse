@@ -3736,6 +3736,19 @@
     else { chip.classList.add('gs-float'); $app.prepend(chip); }
   }
 
+  /** The lobby's round table: the players who are seated now, around a felt. Decorative (the seat list below is the real control), so assistive tech skips it. */
+  function lobbyTableArt(r) {
+    const N = Math.max(1, r.seats | 0); const R = 41;
+    const seats = [];
+    for (let i = 0; i < N; i++) {
+      const a = (-90 + (360 / N) * i) * (Math.PI / 180);
+      const left = 50 + R * Math.cos(a); const top = 50 + R * Math.sin(a);
+      const m = r.members[i];
+      seats.push(`<span class="lt-seat${m ? '' : ' empty'}" style="left:${left.toFixed(1)}%;top:${top.toFixed(1)}%">${m ? avatar(m) : '<span class="avatar ghost">?</span>'}</span>`);
+    }
+    return `<div class="lobby-table" aria-hidden="true"><div class="lt-felt"></div>${seats.join('')}</div>`;
+  }
+
   function renderLobby() {
     const r = S.room;
     const g = gameMeta(r.gameId) || { id: r.gameId, name: r.gameId, options: [], seats: { min: r.min, max: r.max }, icon: '🎴' };
@@ -3778,7 +3791,7 @@
     const seatStatus = `${n} of ${r.seats} seat${r.seats === 1 ? '' : 's'} filled${open > 0 ? `; empty seats become bots when the game starts` : ''}.`;
     const opts = (g.options || []).map((o) => optionHTML(o, r, isHost)).join('');
     paintApp(`
-    <main class="page">
+    <main class="page lobby">
       <div class="row" style="justify-content:space-between">
         <button class="btn ghost small" data-act="leave">← Leave</button>
         <h2>${gameMark(g)} ${esc(g.name)}</h2>
@@ -3786,6 +3799,7 @@
       </div>
       ${spectating ? `<section class="panel"><h3>👁 You are watching</h3><p class="hint" style="text-align:left;margin:6px 0 10px">The next game starts when the host presses Start. ${open > 0 ? 'There is an open seat if you want to play.' : 'Ask the host to free a seat if you want to play.'}</p>${open > 0 ? '<button class="btn" data-act="sit">Take a seat</button>' : ''}</section>` : ''}
       ${r.spectators && r.spectators.length ? `<details id="fold-spectators" class="spectator-list"><summary>👁 ${r.spectators.length} watching</summary>${isHost ? `<ul class="spectator-people">${r.spectators.map((x) => `<li><span class="nm">${esc(x.name)}</span><button class="btn ghost small" data-act="kickPlayer" data-id="${esc(x.id)}" data-name="${esc(x.name)}" aria-label="Remove ${esc(x.name)} from the table" title="Remove from table">✕</button></li>`).join('')}</ul>` : `<div class="spectator-names">${r.spectators.map((x) => esc(x.name)).join(', ')}</div>`}</details>` : ''}
+      ${lobbyTableArt(r)}
       <section class="panel code-card">
         <div class="label">Table code</div>
         <div class="code">${esc(r.code)}</div>

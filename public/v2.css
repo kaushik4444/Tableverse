@@ -1,11 +1,11 @@
 /* Tableverse v2 "clubhouse" look, phase 1: the shell (top bar, tab bar) and the Home page.
-   Strangler migration: every rule is scoped to a page that has been moved over (Home: `main:is(.home, .friends-page)`), so other screens keep their
+   Strangler migration: every rule is scoped to a page that has been moved over (Home: `main:is(.home, .friends-page, .lobby)`), so other screens keep their
    current look until they are migrated. Loaded last. The v2 look is a light, warm one; it does not follow the dark appearance. */
 @font-face { font-family: 'Lilita One'; src: url('/fonts/lilita-one.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'Figtree'; src: url('/fonts/figtree.woff2') format('woff2'); font-weight: 300 900; font-display: swap; }
 
-html:has(main:is(.home, .friends-page)) { background: #efe4cc; }
-body:has(main:is(.home, .friends-page)) :is(.topbar, .bn, main:is(.home, .friends-page)) {
+html:has(main:is(.home, .friends-page, .lobby)) { background: #efe4cc; }
+body:has(main:is(.home, .friends-page, .lobby)) :is(.topbar, .bn, main:is(.home, .friends-page, .lobby)) {
   --v2-bg: #efe4cc; --v2-paper: #fbf6e8; --v2-ink: #1f1a14; --v2-sec: #5b5246; --v2-felt: #2b5a46;
   --v2-org: #ff6a3d; --v2-yel: #ffc933; --v2-blue: #3b82f6; --v2-pink: #ff6fa0; --v2-teal: #2fb5a0; --v2-grey: #d9cdb0;
   --v2-display: 'Lilita One', 'Arial Rounded MT Bold', system-ui, sans-serif;
@@ -18,64 +18,64 @@ body:has(main:is(.home, .friends-page)) :is(.topbar, .bn, main:is(.home, .friend
   --menu-bg: #fbf6e8; --menu-hover: rgba(31, 26, 20, .08); --menu-line: #1f1a14;
   color-scheme: light; font-family: var(--v2-body); color: var(--v2-ink);
 }
-body:has(main:is(.home, .friends-page)) { background: #efe4cc; font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+body:has(main:is(.home, .friends-page, .lobby)) { background: #efe4cc; font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif; }
 
 /* ---- buttons: ink outline, hard offset shadow, press moves it down */
-body:has(main:is(.home, .friends-page)) :is(main:is(.home, .friends-page), .topbar, .bn) .btn {
+body:has(main:is(.home, .friends-page, .lobby)) :is(main:is(.home, .friends-page, .lobby), .topbar, .bn) .btn {
   background: var(--v2-org); color: var(--v2-ink); border: var(--v2-line); box-shadow: var(--v2-lift); font-weight: 800;
   transition: transform .12s, box-shadow .12s;
 }
-body:has(main:is(.home, .friends-page)) :is(main:is(.home, .friends-page), .topbar, .bn) .btn:hover { filter: none; transform: translateY(-1px); box-shadow: 0 5px 0 var(--v2-ink); }
-body:has(main:is(.home, .friends-page)) :is(main:is(.home, .friends-page), .topbar, .bn) .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--v2-ink); }
-body:has(main:is(.home, .friends-page)) :is(main:is(.home, .friends-page), .topbar, .bn) .btn.ghost { background: var(--v2-paper); color: var(--v2-ink); border: var(--v2-line); }
-body:has(main:is(.home, .friends-page)) :is(main:is(.home, .friends-page), .topbar, .bn) .btn.ghost:hover { background: #fff; }
-body:has(main:is(.home, .friends-page)) :is(main:is(.home, .friends-page), .topbar, .bn) .btn:disabled { box-shadow: none; opacity: .45; }
-body:has(main:is(.home, .friends-page)) :is(main:is(.home, .friends-page), .topbar, .bn) .btn:focus-visible, body:has(main:is(.home, .friends-page)) :is(main:is(.home, .friends-page), .topbar, .bn) button:focus-visible, body:has(main:is(.home, .friends-page)) :is(main:is(.home, .friends-page), .topbar, .bn) a:focus-visible,
-body:has(main:is(.home, .friends-page)) :is(main:is(.home, .friends-page), .topbar, .bn) input:focus-visible { outline: 3px solid var(--v2-blue); outline-offset: 3px; }
-body:has(main:is(.home, .friends-page)) :is(main:is(.home, .friends-page), .topbar, .bn) input[type=text] { background: #fff; color: var(--v2-ink); border: var(--v2-line); border-radius: 14px; }
-body:has(main:is(.home, .friends-page)) :is(main:is(.home, .friends-page), .topbar, .bn) input[type=text]:focus { border-color: var(--v2-ink); box-shadow: none; }
+body:has(main:is(.home, .friends-page, .lobby)) :is(main:is(.home, .friends-page, .lobby), .topbar, .bn) .btn:hover { filter: none; transform: translateY(-1px); box-shadow: 0 5px 0 var(--v2-ink); }
+body:has(main:is(.home, .friends-page, .lobby)) :is(main:is(.home, .friends-page, .lobby), .topbar, .bn) .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--v2-ink); }
+body:has(main:is(.home, .friends-page, .lobby)) :is(main:is(.home, .friends-page, .lobby), .topbar, .bn) .btn.ghost { background: var(--v2-paper); color: var(--v2-ink); border: var(--v2-line); }
+body:has(main:is(.home, .friends-page, .lobby)) :is(main:is(.home, .friends-page, .lobby), .topbar, .bn) .btn.ghost:hover { background: #fff; }
+body:has(main:is(.home, .friends-page, .lobby)) :is(main:is(.home, .friends-page, .lobby), .topbar, .bn) .btn:disabled { box-shadow: none; opacity: .45; }
+body:has(main:is(.home, .friends-page, .lobby)) :is(main:is(.home, .friends-page, .lobby), .topbar, .bn) .btn:focus-visible, body:has(main:is(.home, .friends-page, .lobby)) :is(main:is(.home, .friends-page, .lobby), .topbar, .bn) button:focus-visible, body:has(main:is(.home, .friends-page, .lobby)) :is(main:is(.home, .friends-page, .lobby), .topbar, .bn) a:focus-visible,
+body:has(main:is(.home, .friends-page, .lobby)) :is(main:is(.home, .friends-page, .lobby), .topbar, .bn) input:focus-visible { outline: 3px solid var(--v2-blue); outline-offset: 3px; }
+body:has(main:is(.home, .friends-page, .lobby)) :is(main:is(.home, .friends-page, .lobby), .topbar, .bn) input[type=text] { background: #fff; color: var(--v2-ink); border: var(--v2-line); border-radius: 14px; }
+body:has(main:is(.home, .friends-page, .lobby)) :is(main:is(.home, .friends-page, .lobby), .topbar, .bn) input[type=text]:focus { border-color: var(--v2-ink); box-shadow: none; }
 
 /* ---- top bar and tabs */
-body:has(main:is(.home, .friends-page)) .topbar { background: var(--v2-bg); backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 0; box-shadow: none; }
-body:has(main:is(.home, .friends-page)) .tb-brand { font-family: var(--v2-display); font-size: 26px; font-weight: 400; letter-spacing: .01em; color: var(--v2-ink); }
-body:has(main:is(.home, .friends-page)) .tb-mark ellipse { fill: var(--v2-felt); stroke: var(--v2-ink); stroke-opacity: 1; stroke-width: 12; }
-body:has(main:is(.home, .friends-page)) .tb-mark circle:nth-of-type(1) { fill: var(--v2-org); }
-body:has(main:is(.home, .friends-page)) .tb-mark circle:nth-of-type(2) { fill: var(--v2-blue); }
-body:has(main:is(.home, .friends-page)) .tb-mark circle:nth-of-type(3) { fill: var(--v2-teal); }
-body:has(main:is(.home, .friends-page)) .tb-mark circle:nth-of-type(4) { fill: var(--v2-yel); }
-body:has(main:is(.home, .friends-page)) .tb-mark circle { stroke: var(--v2-ink); stroke-width: 12; }
-body:has(main:is(.home, .friends-page)) .tb-tabs { background: var(--v2-paper); border: var(--v2-line); box-shadow: var(--v2-lift); padding: 4px; }
-body:has(main:is(.home, .friends-page)) .tb-tab { color: var(--v2-ink); font-family: var(--v2-body); font-weight: 800; }
-body:has(main:is(.home, .friends-page)) .tb-tab:hover { color: var(--v2-ink); }
-body:has(main:is(.home, .friends-page)) .tb-tab[aria-current="page"] { color: #fff; }
-body:has(main:is(.home, .friends-page)) .tb-pill { background: transparent; border: 0; box-shadow: none; }
-body:has(main:is(.home, .friends-page)) .tb-tab[aria-current="page"] { background: var(--v2-ink); color: #fff; }
-body:has(main:is(.home, .friends-page)) .tb-avatar-btn { border: var(--v2-line); background: var(--v2-paper); box-shadow: var(--v2-lift); }
-body:has(main:is(.home, .friends-page)) .menu { background: var(--v2-paper); border: var(--v2-line); box-shadow: 0 6px 0 var(--v2-ink); color: var(--v2-ink); }
+body:has(main:is(.home, .friends-page, .lobby)) .topbar { background: var(--v2-bg); backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 0; box-shadow: none; }
+body:has(main:is(.home, .friends-page, .lobby)) .tb-brand { font-family: var(--v2-display); font-size: 26px; font-weight: 400; letter-spacing: .01em; color: var(--v2-ink); }
+body:has(main:is(.home, .friends-page, .lobby)) .tb-mark ellipse { fill: var(--v2-felt); stroke: var(--v2-ink); stroke-opacity: 1; stroke-width: 12; }
+body:has(main:is(.home, .friends-page, .lobby)) .tb-mark circle:nth-of-type(1) { fill: var(--v2-org); }
+body:has(main:is(.home, .friends-page, .lobby)) .tb-mark circle:nth-of-type(2) { fill: var(--v2-blue); }
+body:has(main:is(.home, .friends-page, .lobby)) .tb-mark circle:nth-of-type(3) { fill: var(--v2-teal); }
+body:has(main:is(.home, .friends-page, .lobby)) .tb-mark circle:nth-of-type(4) { fill: var(--v2-yel); }
+body:has(main:is(.home, .friends-page, .lobby)) .tb-mark circle { stroke: var(--v2-ink); stroke-width: 12; }
+body:has(main:is(.home, .friends-page, .lobby)) .tb-tabs { background: var(--v2-paper); border: var(--v2-line); box-shadow: var(--v2-lift); padding: 4px; }
+body:has(main:is(.home, .friends-page, .lobby)) .tb-tab { color: var(--v2-ink); font-family: var(--v2-body); font-weight: 800; }
+body:has(main:is(.home, .friends-page, .lobby)) .tb-tab:hover { color: var(--v2-ink); }
+body:has(main:is(.home, .friends-page, .lobby)) .tb-tab[aria-current="page"] { color: #fff; }
+body:has(main:is(.home, .friends-page, .lobby)) .tb-pill { background: transparent; border: 0; box-shadow: none; }
+body:has(main:is(.home, .friends-page, .lobby)) .tb-tab[aria-current="page"] { background: var(--v2-ink); color: #fff; }
+body:has(main:is(.home, .friends-page, .lobby)) .tb-avatar-btn { border: var(--v2-line); background: var(--v2-paper); box-shadow: var(--v2-lift); }
+body:has(main:is(.home, .friends-page, .lobby)) .menu { background: var(--v2-paper); border: var(--v2-line); box-shadow: 0 6px 0 var(--v2-ink); color: var(--v2-ink); }
 @media (max-width: 759px) {
-  :root:not([data-theme="light"]) body:has(main:is(.home, .friends-page)) .bn, body:has(main:is(.home, .friends-page)) .bn {
+  :root:not([data-theme="light"]) body:has(main:is(.home, .friends-page, .lobby)) .bn, body:has(main:is(.home, .friends-page, .lobby)) .bn {
     background: var(--v2-paper); border: var(--v2-line); border-radius: 26px; box-shadow: 0 5px 0 var(--v2-ink);
     width: min(calc(100% - 20px), 440px);
   }
-  body:has(main:is(.home, .friends-page)) .bn .tb-tab { color: var(--v2-ink); font-size: 12px; font-weight: 800; }
-  body:has(main:is(.home, .friends-page)) .bn .tb-tab[aria-current="page"] { color: #fff; border-radius: 20px; }
-  body:has(main:is(.home, .friends-page)) .bn .tb-pill { border-radius: 20px; }
+  body:has(main:is(.home, .friends-page, .lobby)) .bn .tb-tab { color: var(--v2-ink); font-size: 12px; font-weight: 800; }
+  body:has(main:is(.home, .friends-page, .lobby)) .bn .tb-tab[aria-current="page"] { color: #fff; border-radius: 20px; }
+  body:has(main:is(.home, .friends-page, .lobby)) .bn .tb-pill { border-radius: 20px; }
 }
 
 /* ---- Home: hero */
-body:has(main:is(.home, .friends-page)) .home-hero h1 { font-family: var(--v2-display); font-weight: 400; font-size: clamp(38px, 6.4vw, 68px); line-height: 1.02; letter-spacing: .005em; color: var(--v2-ink); }
-body:has(main:is(.home, .friends-page)) .home-intro p { font-size: 18px; color: var(--v2-sec); max-width: 34ch; }
-body:has(main:is(.home, .friends-page)) :is(main:is(.home, .friends-page), .topbar, .bn) .eyebrow { color: var(--v2-sec); font-weight: 800; letter-spacing: .02em; }
-body:has(main:is(.home, .friends-page)) .join-form { background: var(--v2-paper); border: var(--v2-line); border-radius: 22px; box-shadow: var(--v2-lift); }
-body:has(main:is(.home, .friends-page)) .join-form .label { color: var(--v2-ink); font-weight: 800; letter-spacing: 0; text-transform: none; font-size: 15px; }
-body:has(main:is(.home, .friends-page)) .join-form input { letter-spacing: .24em; text-transform: uppercase; font-weight: 800; }
-body:has(main:is(.home, .friends-page)) :is(main:is(.home, .friends-page), .topbar, .bn) .hint { color: var(--v2-sec); }
+body:has(main:is(.home, .friends-page, .lobby)) .home-hero h1 { font-family: var(--v2-display); font-weight: 400; font-size: clamp(38px, 6.4vw, 68px); line-height: 1.02; letter-spacing: .005em; color: var(--v2-ink); }
+body:has(main:is(.home, .friends-page, .lobby)) .home-intro p { font-size: 18px; color: var(--v2-sec); max-width: 34ch; }
+body:has(main:is(.home, .friends-page, .lobby)) :is(main:is(.home, .friends-page, .lobby), .topbar, .bn) .eyebrow { color: var(--v2-sec); font-weight: 800; letter-spacing: .02em; }
+body:has(main:is(.home, .friends-page, .lobby)) .join-form { background: var(--v2-paper); border: var(--v2-line); border-radius: 22px; box-shadow: var(--v2-lift); }
+body:has(main:is(.home, .friends-page, .lobby)) .join-form .label { color: var(--v2-ink); font-weight: 800; letter-spacing: 0; text-transform: none; font-size: 15px; }
+body:has(main:is(.home, .friends-page, .lobby)) .join-form input { letter-spacing: .24em; text-transform: uppercase; font-weight: 800; }
+body:has(main:is(.home, .friends-page, .lobby)) :is(main:is(.home, .friends-page, .lobby), .topbar, .bn) .hint { color: var(--v2-sec); }
 
 /* the round table of seated characters (decorative) */
 .home-table { display: none; }
 @media (min-width: 760px) {
-  body:has(main:is(.home, .friends-page)) .home-hero { grid-template-columns: minmax(0, 1.1fr) minmax(300px, 1fr); }
-  body:has(main:is(.home, .friends-page)) .home-hero > .home-table { display: block; position: relative; grid-column: 2; grid-row: 1 / span 3; width: min(100%, 440px); aspect-ratio: 1; justify-self: center; align-self: center; }
+  body:has(main:is(.home, .friends-page, .lobby)) .home-hero { grid-template-columns: minmax(0, 1.1fr) minmax(300px, 1fr); }
+  body:has(main:is(.home, .friends-page, .lobby)) .home-hero > .home-table { display: block; position: relative; grid-column: 2; grid-row: 1 / span 3; width: min(100%, 440px); aspect-ratio: 1; justify-self: center; align-self: center; }
 }
 .home-table .ht-felt {
   position: absolute; inset: 15%; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #3a7059, var(--v2-felt, #2b5a46) 70%);
@@ -95,30 +95,64 @@ body:has(main:is(.home, .friends-page)) :is(main:is(.home, .friends-page), .topb
 @keyframes ht-hop { from { opacity: 0; transform: translateY(14px) scale(.9); } }
 
 /* ---- Home: sections and game cards */
-body:has(main:is(.home, .friends-page)) h2.section { font-family: var(--v2-display); font-weight: 400; font-size: 28px; letter-spacing: .01em; text-transform: none; color: var(--v2-ink); }
-body:has(main:is(.home, .friends-page)) .game-card, body:has(main:is(.home, .friends-page)) .friends-strip, body:has(main:is(.home, .friends-page)) .public-tables, body:has(main:is(.home, .friends-page)) :is(main:is(.home, .friends-page), .topbar, .bn) .panel {
+body:has(main:is(.home, .friends-page, .lobby)) h2.section { font-family: var(--v2-display); font-weight: 400; font-size: 28px; letter-spacing: .01em; text-transform: none; color: var(--v2-ink); }
+body:has(main:is(.home, .friends-page, .lobby)) .game-card, body:has(main:is(.home, .friends-page, .lobby)) .friends-strip, body:has(main:is(.home, .friends-page, .lobby)) .public-tables, body:has(main:is(.home, .friends-page, .lobby)) :is(main:is(.home, .friends-page, .lobby), .topbar, .bn) .panel {
   background: var(--v2-paper); border: var(--v2-line); border-radius: 22px; box-shadow: var(--v2-lift);
 }
-body:has(main:is(.home, .friends-page)) .game-card::before, body:has(main:is(.home, .friends-page)) .game-card::after { display: none; }
-body:has(main:is(.home, .friends-page)) .game-card:hover, body:has(main:is(.home, .friends-page)) .game-card:focus-within { transform: translateY(-2px); border-color: var(--v2-ink); box-shadow: 0 6px 0 var(--v2-ink); }
-body:has(main:is(.home, .friends-page)) .game-card h3 { font-family: var(--v2-display); font-weight: 400; letter-spacing: .005em; color: var(--v2-ink); }
-body:has(main:is(.home, .friends-page)) .game-card p, body:has(main:is(.home, .friends-page)) .game-card small { color: var(--v2-sec); }
-body:has(main:is(.home, .friends-page)) .game-card .game-actions .btn.ghost { background: transparent; border-color: transparent; box-shadow: none; text-decoration: underline; }
-body:has(main:is(.home, .friends-page)) .home-foot, body:has(main:is(.home, .friends-page)) .home-foot a { color: var(--v2-sec); }
-body:has(main:is(.home, .friends-page)) main:is(.home, .friends-page) :is(input[type=search], #gameSearch) { background: #fff; color: var(--v2-ink); border: var(--v2-line); border-radius: 14px; }
-body:has(main:is(.home, .friends-page)) main:is(.home, .friends-page) #gameSearch::placeholder { color: var(--v2-sec); opacity: 1; }
-@media (max-width: 520px) { body:has(main:is(.home, .friends-page)) .tb-brand { font-size: 20px; } body:has(main:is(.home, .friends-page)) .tb-brand .tb-name { overflow: visible; text-overflow: clip; } body:has(main:is(.home, .friends-page)) .tb-avatar-btn .tb-level { display: none; } }
+body:has(main:is(.home, .friends-page, .lobby)) .game-card::before, body:has(main:is(.home, .friends-page, .lobby)) .game-card::after { display: none; }
+body:has(main:is(.home, .friends-page, .lobby)) .game-card:hover, body:has(main:is(.home, .friends-page, .lobby)) .game-card:focus-within { transform: translateY(-2px); border-color: var(--v2-ink); box-shadow: 0 6px 0 var(--v2-ink); }
+body:has(main:is(.home, .friends-page, .lobby)) .game-card h3 { font-family: var(--v2-display); font-weight: 400; letter-spacing: .005em; color: var(--v2-ink); }
+body:has(main:is(.home, .friends-page, .lobby)) .game-card p, body:has(main:is(.home, .friends-page, .lobby)) .game-card small { color: var(--v2-sec); }
+body:has(main:is(.home, .friends-page, .lobby)) .game-card .game-actions .btn.ghost { background: transparent; border-color: transparent; box-shadow: none; text-decoration: underline; }
+body:has(main:is(.home, .friends-page, .lobby)) .home-foot, body:has(main:is(.home, .friends-page, .lobby)) .home-foot a { color: var(--v2-sec); }
+body:has(main:is(.home, .friends-page, .lobby)) main:is(.home, .friends-page, .lobby) :is(input[type=search], #gameSearch) { background: #fff; color: var(--v2-ink); border: var(--v2-line); border-radius: 14px; }
+body:has(main:is(.home, .friends-page, .lobby)) main:is(.home, .friends-page, .lobby) #gameSearch::placeholder { color: var(--v2-sec); opacity: 1; }
+@media (max-width: 520px) { body:has(main:is(.home, .friends-page, .lobby)) .tb-brand { font-size: 20px; } body:has(main:is(.home, .friends-page, .lobby)) .tb-brand .tb-name { overflow: visible; text-overflow: clip; } body:has(main:is(.home, .friends-page, .lobby)) .tb-avatar-btn .tb-level { display: none; } }
 /* same name as the base entrance, without the fade: text must keep its contrast while the cards arrive */
 @keyframes deal { from { transform: translateY(10px); } }
-@media (max-width: 759px) { body:has(main:is(.home, .friends-page)) .game-grid { gap: 10px; } }
-@media (max-width: 759px) { body:has(main:is(.home, .friends-page)) .game-card { padding: 8px 14px; } }
+@media (max-width: 759px) { body:has(main:is(.home, .friends-page, .lobby)) .game-grid { gap: 10px; } }
+@media (max-width: 759px) { body:has(main:is(.home, .friends-page, .lobby)) .game-card { padding: 8px 14px; } }
 
 /* ---- Friends page and shared form fields */
-body:has(main:is(.home, .friends-page)) main:is(.home, .friends-page) input:not([type=checkbox]):not([type=radio]) { background: #fff; color: var(--v2-ink); border: var(--v2-line); border-radius: 14px; }
-body:has(main:is(.home, .friends-page)) main:is(.home, .friends-page) input::placeholder { color: var(--v2-sec); opacity: 1; }
-body:has(main:is(.home, .friends-page)) .social-row { background: var(--v2-paper); border: var(--v2-line); border-radius: 18px; box-shadow: var(--v2-lift); }
-body:has(main:is(.home, .friends-page)) .social-row a, body:has(main:is(.home, .friends-page)) .social-info b { color: var(--v2-ink); }
-body:has(main:is(.home, .friends-page)) .ping.q-great { color: #1b6b3a; } body:has(main:is(.home, .friends-page)) .ping.q-good { color: #3d6b12; }
-body:has(main:is(.home, .friends-page)) .ping.q-fair { color: #8a5a00; } body:has(main:is(.home, .friends-page)) .ping.q-poor { color: #a8321f; }
-body:has(main:is(.home, .friends-page)) .friends-page :is(h1, h2, h3) { font-family: var(--v2-display); font-weight: 400; }
-body:has(main:is(.home, .friends-page)) .back-link { color: var(--v2-ink); font-weight: 800; }
+body:has(main:is(.home, .friends-page, .lobby)) main:is(.home, .friends-page, .lobby) input:not([type=checkbox]):not([type=radio]) { background: #fff; color: var(--v2-ink); border: var(--v2-line); border-radius: 14px; }
+body:has(main:is(.home, .friends-page, .lobby)) main:is(.home, .friends-page, .lobby) input::placeholder { color: var(--v2-sec); opacity: 1; }
+body:has(main:is(.home, .friends-page, .lobby)) .social-row { background: var(--v2-paper); border: var(--v2-line); border-radius: 18px; box-shadow: var(--v2-lift); }
+body:has(main:is(.home, .friends-page, .lobby)) .social-row a, body:has(main:is(.home, .friends-page, .lobby)) .social-info b { color: var(--v2-ink); }
+body:has(main:is(.home, .friends-page, .lobby)) .ping.q-great { color: #1b6b3a; } body:has(main:is(.home, .friends-page, .lobby)) .ping.q-good { color: #3d6b12; }
+body:has(main:is(.home, .friends-page, .lobby)) .ping.q-fair { color: #8a5a00; } body:has(main:is(.home, .friends-page, .lobby)) .ping.q-poor { color: #a8321f; }
+body:has(main:is(.home, .friends-page, .lobby)) .friends-page :is(h1, h2, h3) { font-family: var(--v2-display); font-weight: 400; }
+body:has(main:is(.home, .friends-page, .lobby)) .back-link { color: var(--v2-ink); font-weight: 800; }
+
+/* ---- Lobby */
+body:has(main.lobby) main.lobby h2 { font-family: var(--v2-display); font-weight: 400; }
+body:has(main.lobby) main.lobby .code { font-family: var(--v2-display); font-weight: 400; letter-spacing: .12em; color: var(--v2-ink); }
+body:has(main.lobby) main.lobby .label { color: var(--v2-sec); }
+body:has(main.lobby) main.lobby :is(.fold, .start-bar) { background: var(--v2-paper); border: var(--v2-line); border-radius: 22px; box-shadow: var(--v2-lift); color: var(--v2-ink); }
+body:has(main.lobby) main.lobby .seat { background: var(--v2-paper); border: var(--v2-line); border-radius: 18px; color: var(--v2-ink); }
+body:has(main.lobby) main.lobby .seat.empty { border-style: dashed; background: transparent; color: var(--v2-sec); }
+body:has(main.lobby) main.lobby .tag { color: var(--v2-ink); border: 2px solid var(--v2-ink); background: var(--v2-yel); }
+.lobby-table { position: relative; width: min(72vw, 280px); aspect-ratio: 1; margin: 6px auto 14px; }
+.lobby-table .lt-felt { position: absolute; inset: 16%; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #3a7059, #2b5a46 70%); border: 3px solid #1f1a14; box-shadow: 0 5px 0 #1f1a14, inset 0 0 0 7px rgba(255, 255, 255, .06); }
+.lobby-table .lt-seat { position: absolute; width: 22%; aspect-ratio: 1; transform: translate(-50%, -50%); display: grid; place-items: center; border-radius: 50%; background: #fbf6e8; border: 3px solid #1f1a14; box-shadow: 0 3px 0 #1f1a14; font-size: clamp(16px, 4.6vw, 24px); overflow: hidden; }
+.lobby-table .lt-seat.empty { background: transparent; border-style: dashed; box-shadow: none; color: #5b5246; }
+.lobby-table .lt-seat .avatar { width: 100%; height: 100%; display: grid; place-items: center; background: none; border: 0; box-shadow: none; font-size: inherit; }
+@media (prefers-reduced-motion: no-preference) { .lobby-table .lt-seat { animation: lt-in .4s cubic-bezier(.23, 1, .32, 1) backwards; } }
+@keyframes lt-in { from { opacity: 0; scale: .85; } }
+body:has(main.lobby) main.lobby .seat.empty { flex-direction: row; justify-content: flex-start; min-height: 0; padding: 8px 12px; }
+body:has(main.lobby) main.lobby select { background: #fff; color: var(--v2-ink); border: var(--v2-line); border-radius: 14px; }
+body:has(main.lobby) main.lobby :is(.vis-badge, .visibility-control .tag, .pill) { color: #1b6b3a; }
+.lobby-table { width: min(56vw, 240px); }
+body:has(main.lobby) main.lobby .visibility-status { color: #1b6b3a; background: #e3f3e6; border: 2px solid #1b6b3a; font-weight: 800; }
+body:has(main.lobby) main.lobby .visibility-status.private { color: #6b2a8a; background: #f1e6f7; border-color: #6b2a8a; }
+@media (max-width: 759px) {
+  .lobby-table { width: 140px; margin: 2px auto 6px; }
+  .lobby-table .lt-seat { border-width: 2px; box-shadow: 0 2px 0 #1f1a14; font-size: 13px; }
+  body:has(main.lobby) main.lobby .seat { padding: 6px 10px; }
+  body:has(main.lobby) main.lobby .seats { gap: 6px; }
+}
+@media (max-width: 759px) {
+  body:has(main.lobby) main.lobby .panel { padding: 12px 14px; }
+  body:has(main.lobby) main.lobby .code { font-size: 34px; }
+  body:has(main.lobby) main.lobby .seat.empty { padding: 4px 10px; }
+}
+@media (max-width: 759px) { .lobby-table { width: 112px; margin: 0 auto 4px; } .lobby-table .lt-seat { font-size: 11px; } body:has(main.lobby) main.lobby .seat { padding: 4px 10px; } }
