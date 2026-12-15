@@ -3850,7 +3850,7 @@
     const seatStatus = `${n} of ${r.seats} seat${r.seats === 1 ? '' : 's'} filled${open > 0 ? `; empty seats become bots when the game starts` : ''}.`;
     const opts = (g.options || []).map((o) => optionHTML(o, r, isHost)).join('');
     paintApp(`
-    <main class="page">
+    <main class="page lobby">
       <div class="row" style="justify-content:space-between">
         <button class="btn ghost small" data-act="leave">← Leave</button>
         <h2>${gameMark(g)} ${esc(g.name)}</h2>

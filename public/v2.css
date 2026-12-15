@@ -371,3 +371,27 @@ html[data-palette] .fs-chip { background: var(--v-paper); color: var(--v-ink); }
   html[data-palette] .game-grid { gap: 10px; }
   html[data-palette] .game-card .game-body p:not(.game-off):not(.game-extra) { flex: 0 0 auto; }
 }
+
+/* Table lobby: cream paper cards on the felt (markup, ids and actions unchanged) */
+html[data-palette] .lobby { --ink: var(--v-ink); --muted: var(--v-soft); --panel: var(--v-paper); --panel-line: var(--v-line); }
+html[data-palette] .lobby > .row:first-child h2 { font-family: var(--v-display); font-weight: 400; font-size: 30px; color: #fff7e6; display: flex; align-items: center; gap: 10px; }
+html[data-palette] .lobby > .row:first-child .btn.ghost { background: var(--v-paper); color: var(--v-ink); border: 3px solid var(--v-ink); box-shadow: 2px 2px 0 var(--v-ink); font-weight: 800; min-height: 44px; }
+html[data-palette] .lobby .panel { background: var(--v-paper); color: var(--v-ink); border: 3px solid var(--v-ink); border-radius: 22px; box-shadow: 5px 5px 0 #000; }
+html[data-palette] .lobby .panel h3 { font-family: var(--v-display); font-weight: 400; font-size: 24px; color: var(--v-ink); }
+html[data-palette] .lobby .panel .label, html[data-palette] .lobby .panel .hint { color: var(--v-ink); opacity: .8; }
+html[data-palette] .lobby .code-card .code { font-family: var(--v-display); font-size: clamp(44px, 12vw, 72px); letter-spacing: .12em; color: #a52f18; text-shadow: none; }
+html[data-palette] .lobby .panel .btn { min-height: 44px; border: 3px solid var(--v-ink); border-radius: 999px; font-weight: 800; box-shadow: 2px 2px 0 var(--v-ink); background: var(--v-pri); color: var(--v-on-pri); }
+html[data-palette] .lobby .panel .btn.ghost { background: var(--v-paper); color: var(--v-ink); }
+html[data-palette] .lobby .panel .btn:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--v-ink); }
+html[data-palette] .lobby .seats { gap: 10px; }
+html[data-palette] .lobby .seat { background: var(--v-paper-2); border: 3px solid var(--v-ink); border-radius: 18px; color: var(--v-ink); }
+html[data-palette] .lobby .seat .nm { font-weight: 800; color: var(--v-ink); }
+html[data-palette] .lobby .seat .avatar { width: 52px; height: 52px; }
+html[data-palette] .lobby .seat.empty { background: transparent; border-style: dashed; opacity: .85; }
+html[data-palette] .lobby .seat.empty .avatar.ghost { background: var(--v-paper); color: var(--v-ink); border: 3px dashed var(--v-ink); }
+html[data-palette] .lobby .tag.host { background: var(--v-pri); color: var(--v-on-pri); border: 2px solid var(--v-ink); }
+html[data-palette] .lobby .visibility-status { color: var(--v-ink); border: 2px solid var(--v-ink); background: var(--v-paper-2); }
+html[data-palette] .lobby .start-bar .btn.big { min-height: 60px; border: 3px solid var(--v-ink); border-radius: 999px; background: var(--v-pri); color: var(--v-on-pri); font: 400 24px var(--v-display); box-shadow: 0 5px 0 #000; }
+html[data-palette] .lobby .start-bar .btn.big:active { transform: translateY(3px); box-shadow: 0 2px 0 #000; }
+html[data-palette] .lobby .start-bar.wait .label { color: #fff7e6; }
+html[data-palette] .lobby .seat.empty { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; padding: 10px 12px; text-align: left; }
