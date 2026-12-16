@@ -26,7 +26,7 @@ shown), **Future enhancement** (not needed for the prototype).
 | --- | --- | --- | --- |
 | Remote-hosted WebView (option A) | Blocking for a store release; accepted for the prototype | Source-checked | The app has no offline content and is effectively a website in a shell. Store review may reject a site-only wrapper (see "Store risk" below). See "Migration to a bundled frontend". |
 | WebView without DOCUMENT_START_SCRIPT | Blocking until verified | Source-checked, unverified on device | Capacitor fetches the site HTML natively on such WebViews and drops its Content-Security-Policy and Permissions-Policy headers. `MainActivity` refuses to load the site there and asks the user to update Android System WebView (fail closed). Test on an old WebView. |
-| Release signing (keystore) | Blocking for a store release | Not done | Only a debug APK is produced. No keystore or release signing config exists. |
+| Release signing (keystore) | Blocking for a store release | Done (2026-12-16, developer-reported) | A release keystore was generated and a signed release APK installed on a device. The keystore is not in the repository. This row was "Not done" in the original 2026-12-14 audit. |
 | Privacy notice URL | Blocking for store submission | Source-checked | `/privacy` is served only when the owner switches the notice on (`server.js`). Confirm it is live before submitting. |
 | Account deletion | Compatible | Source-checked | The "Delete account" dialog exists in `public/app.js` and the server route is in `lib/accountRoutes.js`. Confirm it works inside the WebView, and check the store's deletion-link requirement. |
 | Store listing, data-safety form, content rating | Blocking for store submission | Not done | Owner tasks. |
@@ -187,3 +187,10 @@ Reported by the developer from a physical phone. Not run by CI.
 - **Verified on a debug APK with Chrome DevTools (2026-12-14):** `typeof window.CapacitorHttpAndroidInterface` and `typeof window.CapacitorCookiesAndroidInterface` are `"undefined"`; `typeof window.androidBridge` is `"undefined"`; `window.Capacitor` is an object (Capacitor's injected JavaScript API). A call to `window.Capacitor.Plugins.CapacitorHttp.get` logs `implementation unavailable for: CapacitorHttp`, its Promise stays pending, and no request to `example.com` appears in the Network log. The page cannot reach native HTTP.
 - **Not verified:** a release APK (WebView debugging is off there, so DevTools cannot run; the code path is the same apart from the debugging flag). Old WebViews without the listener feature. The pending Promise means a blocked plugin call gets no answer rather than a rejection, which is fail-closed but may need handling if the site ever relies on plugins.
 - **Gradle compile:** the Gradle compile in Android Studio succeeded (`assembleDebug`), so `WebViewCompat.removeWebMessageListener` compiles against the resolved androidx.webkit. Runtime behaviour of the removal is still pending the DevTools checks above. Old WebViews are not tested.
+
+## Release APK device results (2026-12-16)
+
+Reported by the developer on a Realme 15 Pro, using a release APK signed with the release keystore generated for this project. The keystore is not in the repository.
+- **Verified on the release APK:** functional checks (login, guest play, cookies after restart, microphone prompt, external links, Back on Profile/Friends); Back on lobby and spectate screens still closes the app (accepted limitation); reconnect after switching apps.
+- **Not verified on the release APK:** bridge isolation. The developer did not confirm the DevTools checks, and WebView debugging is off in release builds, so the debug-build result (see above) is the only evidence. Repeat the check with a method that works on a release build before treating isolation as verified there.
+- **Not verified:** Android version of the test device, old WebViews without the message-listener feature.

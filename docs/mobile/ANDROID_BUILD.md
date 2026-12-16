@@ -23,12 +23,12 @@ separate test server.
 
 ## 2. Get the code
 
-Open PowerShell and run:
+Open PowerShell and run. Use `main` once the release is merged; before that, check out `development`, which already contains the Android work and the bridge hardening:
 
 ```powershell
 git clone https://github.com/kaushik4444/Tableverse.git
 cd Tableverse
-git checkout feat/android-capacitor
+git checkout main
 npm ci
 npx cap sync android
 ```
