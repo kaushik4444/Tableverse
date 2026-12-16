@@ -2489,10 +2489,12 @@
   $watch.addEventListener('blur', (e) => { if (e.relatedTarget) watchHasFocus = false; });
   document.addEventListener('pointerdown', (e) => { if (!$watch.contains(e.target)) watchHasFocus = false; }, true);
   function placeWatchers() {
-    if ($watch.hidden) { $watch.remove(); return; }
+    if ($watch.hidden) { watchHasFocus = false; $watch.remove(); return; }
     if ($app && $watch.parentElement !== $app) {
       $app.prepend($watch);
-      if (watchHasFocus) $watch.focus({ preventScroll: true });
+      // restore focus only when nothing else has taken it (a game may have focused its own control in the meantime)
+      const free = !document.activeElement || document.activeElement === document.body;
+      if (watchHasFocus && free) $watch.focus({ preventScroll: true });
     }
   }
   // a game can redraw #app itself between app renders; put the pill back whenever that removes it

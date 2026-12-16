@@ -88,6 +88,7 @@ function watcherMessages(id) {
           await page.waitForTimeout(200);
           info.watcherActionsSent = await page.evaluate(() => (window.__sent || []).filter((m) => m.t === 'act').length);
         }
+        if (shotDir) await page.screenshot({ path: path.join(shotDir, id + '.png') });
         // a redraw of #app (a game drawing its own table) must bring the pill back, and keyboard focus with it
         info.pillSurvivesRedraw = await page.evaluate(async () => {
           document.getElementById('watchers').focus();
@@ -95,7 +96,6 @@ function watcherMessages(id) {
           await new Promise((r) => setTimeout(r, 0)); // the pill is put back by a MutationObserver, which runs after this script
           return document.getElementById('app').firstElementChild.id === 'watchers' && document.activeElement.id === 'watchers';
         });
-        if (shotDir) await page.screenshot({ path: path.join(shotDir, id + '.png') });
         report.push({ id, ...info });
       } finally { await ctx.close().catch(() => {}); }
     }
