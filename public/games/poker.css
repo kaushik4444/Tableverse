@@ -87,7 +87,7 @@
   .pk { --bw: 40px; --hw: 70px; }
   .pk-blinds small { display: none; }
   .pk .pt-center { width: 80%; }
-  .pk-pot { font-size: 13px; padding: 2px 10px 2px 6px; }
+  .pk-pot { font-size: 13px; padding: 2px 10px 2px 6px; transform: translateY(-30px); margin-bottom: -30px; }
   .pk-hole { right: -17px; }
   .pk-hole .pkc.mini { --w: 19px; }
   .pk-show .pkc.mini { --w: 26px; }
