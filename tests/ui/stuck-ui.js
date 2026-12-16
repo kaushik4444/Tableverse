@@ -157,7 +157,7 @@ const player = (username, displayName) => ({ ok: true, profile: { username, disp
       document.querySelector('.v2-top .v2-nav [data-act="goGames"]').click();
       return new Promise((r) => requestAnimationFrame(() => r([...document.querySelectorAll('.v2-nav button[aria-current="page"]')].map((b) => b.dataset.act))));
     });
-    assert.deepEqual(first, ['goHome'], 'exactly one tab is marked right after the repaint');
+    assert.deepEqual(first, ['goGames'], 'exactly one tab is marked right after the repaint');
     await ctx.close();
   });
 

@@ -490,3 +490,7 @@ html[data-palette] body[data-surface="table"] .chat .hint { color: var(--v-soft)
 html[data-palette] body[data-surface="table"] .chat .mb { background: var(--v-paper-2); }
 html[data-palette] body[data-surface="table"] .chat .msg.mine .mb { background: rgba(226, 176, 74, .35); }
 html[data-palette] body[data-surface="table"] .chat .rx { background: #fff; border-color: var(--v-line); }
+
+/* Games page: the grid at full width. */
+.games-page { max-width: 1100px; margin: 0 auto; padding: 8px 16px 96px; }
+.games-page .home-section { padding: 0; }

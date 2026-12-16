@@ -2538,6 +2538,7 @@
     if (h === 'friends') return { page: 'friends' };
     if (h === 'wardrobe') return { page: 'wardrobe' };
     if (h === 'leaders') return { page: 'leaders' };
+    if (h === 'games') return { page: 'games' };
     const m = /^u\/([a-z0-9_]{3,24})$/i.exec(h);
     if (m) return { page: 'player', username: m[1].toLowerCase() };
     return { page: 'home' };
@@ -2548,6 +2549,7 @@
     if (r.page === 'friends' && S.guest) { S.page = 'home'; openAuthSheet('register', 'Create a free account to use friends.'); return; }
     if (r.page === 'wardrobe') return void openPage('wardrobe', null, true);
     if (r.page === 'leaders') return void openPage('leaders', null, true);
+    if (r.page === 'games') return void openPage('games', null, true);
     if (r.page === 'profile') return void openPage('profile', null, true);
     if (r.page === 'friends') return void openPage('friends', null, true);
     if (r.page === 'player') return void openPage('player', r.username, true);
@@ -2621,6 +2623,17 @@
   }
 
   /** Wardrobe: the real picker for the characters the server allows (S.avatars). Saving goes through changeAvatar, as everywhere else. */
+  /** The Games page: every game with the player-count filter, full width (the same grid and filter as Home). */
+  function gamesPageHTML() {
+    return `<main class="page games-page" id="gamespage">
+      <header class="wd-head"><h1>Games</h1><p>Pick a game, then start a table or join one.</p></header>
+      <section class="home-section" id="games">
+        ${gameFilterHTML()}
+        <div id="gameGrid">${gameGridHTML()}</div>
+      </section>
+    </main>`;
+  }
+
   function wardrobeHTML() {
     const name = S.named && S.name ? S.name : 'Player';
     const cur = S.avatar && (S.avatars || []).includes(S.avatar) ? S.avatar : null;
@@ -2641,7 +2654,7 @@
   function openPage(page, arg, fromHash) {
     S.menuOpen = false; S.bellOpen = false;
     S.page = page;
-    if (!fromHash) { try { history.pushState(null, '', page === 'profile' ? '#profile' : page === 'friends' ? '#friends' : page === 'wardrobe' ? '#wardrobe' : page === 'leaders' ? '#leaders' : page === 'player' ? '#u/' + arg : location.pathname + location.search); } catch { /* ignore */ } }
+    if (!fromHash) { try { history.pushState(null, '', page === 'profile' ? '#profile' : page === 'friends' ? '#friends' : page === 'wardrobe' ? '#wardrobe' : page === 'leaders' ? '#leaders' : page === 'games' ? '#games' : page === 'player' ? '#u/' + arg : location.pathname + location.search); } catch { /* ignore */ } }
     window.scrollTo(0, 0);
     // a guest sees these pages locked (lockedPageHTML): nothing is fetched for them
     if (page === 'profile') { if (guestLockedHere('profiles')) render(); else loadProfile(); } else if (page === 'player') { if (guestLockedHere('profiles')) render(); else loadPlayer(arg); } else if (page === 'friends') { render(); if (!S.isGuest) loadSocial({ quiet: true }); } else if (page === 'leaders') { render(); loadLeaders(); } else render();
@@ -3042,13 +3055,13 @@
         ${item('logoutAll', '🔒', 'Log out everywhere', '', 'dim')}
       </div>` : '';
     const tab = (act, label, on) => `<button type="button" data-act="${act}"${on ? ' aria-current="page"' : ''}>${label}</button>`;
-    const tabs = `<div class="v2-nav" role="group" aria-label="Sections">${tab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe' && S.page !== 'leaders')}${tab('goGames', 'Games', false)}${tab('openFriendsPage', 'Friends', S.page === 'friends')}${tab('openLeadersPage', 'Leaders', S.page === 'leaders')}${tab('openWardrobePage', 'Wardrobe', S.page === 'wardrobe')}${tab('openProfilePage', 'Profile', S.page === 'profile')}</div>`;
+    const tabs = `<div class="v2-nav" role="group" aria-label="Sections">${tab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe' && S.page !== 'leaders' && S.page !== 'games')}${tab('goGames', 'Games', S.page === 'games')}${tab('openFriendsPage', 'Friends', S.page === 'friends')}${tab('openLeadersPage', 'Leaders', S.page === 'leaders')}${tab('openWardrobePage', 'Wardrobe', S.page === 'wardrobe')}${tab('openProfilePage', 'Profile', S.page === 'profile')}</div>`;
     const ICON = {
       goHome: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>', goGames: '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
       openFriendsPage: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14c2.6 0 4.5 1.8 4.5 4.5"/>', openProfilePage: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
     };
     const btab = (act, label, on) => `<button type="button" data-act="${act}"${on ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[act]}</svg><span>${label}</span></button>`;
-    const bottom = `<nav class="v2-bar" aria-label="Sections">${btab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe' && S.page !== 'leaders')}${btab('goGames', 'Games', false)}<button type="button" class="play" data-act="goGames" aria-label="Play: choose a game"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></i><span>Play</span></button>${btab('openFriendsPage', 'Friends', S.page === 'friends')}${btab('openProfilePage', 'Me', S.page === 'profile')}</nav>`;
+    const bottom = `<nav class="v2-bar" aria-label="Sections">${btab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe' && S.page !== 'leaders' && S.page !== 'games')}${btab('goGames', 'Games', S.page === 'games')}<button type="button" class="play" data-act="goGames" aria-label="Play: choose a game"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></i><span>Play</span></button>${btab('openFriendsPage', 'Friends', S.page === 'friends')}${btab('openProfilePage', 'Me', S.page === 'profile')}</nav>`;
     return `<nav class="v2-top" aria-label="Main">${brand}${tabs}<div class="v2-right">${CardTable.chat.publicButton()}${bellHTML()}<div class="menu-wrap"><button type="button" class="v2-pill v2-me" data-act="toggleMenu" aria-haspopup="menu" aria-expanded="${S.menuOpen}" aria-label="Account menu for ${esc(name)}${S.account ? `, level ${Number(S.account.level)}` : ''}">${av}${S.account ? `<span class="v2-lv" title="Your overall level">Lv ${Number(S.account.level)}</span>` : ''}${hasNewNews() ? '<span class="tb-dot" aria-hidden="true"></span>' : ''}<span class="tb-caret" aria-hidden="true">▾</span></button>${menu}</div></div></nav>${bottom}`;
   }
 
@@ -3644,6 +3657,7 @@
     else if (!S.room && S.page === 'friends' && !S.guest) paintApp(topbarHTML() + friendsPageHTML());
     else if (!S.room && S.page === 'wardrobe') paintApp(topbarHTML() + wardrobeHTML());
     else if (!S.room && S.page === 'leaders') paintApp(topbarHTML() + leadersHTML());
+    else if (!S.room && S.page === 'games') paintApp(topbarHTML() + gamesPageHTML());
     else if (!S.room) renderHome();
     else if (S.room.status === 'lobby') renderLobby();
     else renderGame();
@@ -4447,7 +4461,7 @@
     },
     scrollGames: () => document.getElementById('games')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
     goHome: (el, e) => { if (e) e.preventDefault(); openPage('home'); },
-    goGames: () => { if (S.page !== 'home') openPage('home'); requestAnimationFrame(() => { const el = document.getElementById('games'); if (el) el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }); },
+    goGames: () => { if (S.page !== 'games') openPage('games'); requestAnimationFrame(() => { const el = document.getElementById('games'); if (el) el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }); },
     reloadProfile: () => loadProfile(),
     ratingScope: (el) => {
       const P = S.profile; if (!P) return;

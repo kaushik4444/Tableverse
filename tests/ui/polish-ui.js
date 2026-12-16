@@ -37,13 +37,14 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     return r;
   };
 
-  await test('an unchanged home page is not repainted: the same game-card nodes survive a return to Games', async () => {
+  await test('Games opens its own page with every game card, the Games tab marked, and the Home tab unmarked', async () => {
     const { page, ctx } = await open();
-    const before = await page.evaluate(() => { const c = document.querySelector('.game-card'); c.__mark = 1; return c.__mark; });
-    assert.equal(before, 1);
-    await page.click('.v2-bar [data-act="goGames"]').catch(() => page.evaluate(() => document.querySelector('[data-act="goGames"]').click()));
-    await page.waitForTimeout(250);
-    assert.equal(await page.evaluate(() => document.querySelector('.game-card').__mark), 1, 'the card was rebuilt although nothing changed');
+    await page.locator('.v2-nav [data-act="goGames"]:visible, .v2-bar > [data-act="goGames"]:visible').first().click();
+    await page.waitForSelector('#gamespage .game-card', { timeout: 8000 });
+    assert.ok((await page.locator('#gamespage .game-card').count()) >= 1, 'the page lists the games');
+    assert.equal(await page.locator('[data-act="goGames"][aria-current="page"]').count() > 0, true);
+    assert.equal(await page.locator('.v2-nav [data-act="goHome"][aria-current="page"]').count(), 0);
+    assert.equal(await page.evaluate(() => location.hash), '#games');
     await ctx.close();
   });
 
