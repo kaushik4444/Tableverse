@@ -436,3 +436,10 @@ html[data-palette="slate"] { --v-tbl: #22292d; }
 html[data-palette="baize"], html[data-palette="walnut"], html[data-palette="gabardine"], html[data-palette="oxblood"], html[data-palette="slate"] {
   --skin-felt-1: color-mix(in srgb, var(--v-ground) 80%, #fff); --skin-felt-2: color-mix(in srgb, var(--v-ground) 62%, #000);
 }
+
+/* The lobby is a page, not a table: it uses the true colourway ground like Home. */
+html[data-palette="baize"] body[data-surface="table"]:has(main.page.lobby), html[data-palette="walnut"] body[data-surface="table"]:has(main.page.lobby),
+html[data-palette="gabardine"] body[data-surface="table"]:has(main.page.lobby), html[data-palette="oxblood"] body[data-surface="table"]:has(main.page.lobby),
+html[data-palette="slate"] body[data-surface="table"]:has(main.page.lobby) { background-color: var(--v-ground) !important; }
+.lobby .seat-actions .btn, .lobby .spectator-people .btn { min-width: 40px; }
+html[data-palette="baize"] .start-bar, html[data-palette="walnut"] .start-bar, html[data-palette="gabardine"] .start-bar, html[data-palette="oxblood"] .start-bar, html[data-palette="slate"] .start-bar { background: linear-gradient(to top, var(--v-ground) 60%, transparent); }
