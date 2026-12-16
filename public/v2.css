@@ -443,3 +443,18 @@ html[data-palette="gabardine"] body[data-surface="table"]:has(main.page.lobby), 
 html[data-palette="slate"] body[data-surface="table"]:has(main.page.lobby) { background-color: var(--v-ground) !important; }
 .lobby .seat-actions .btn, .lobby .spectator-people .btn { min-width: 40px; }
 html[data-palette="baize"] .start-bar, html[data-palette="walnut"] .start-bar, html[data-palette="gabardine"] .start-bar, html[data-palette="oxblood"] .start-bar, html[data-palette="slate"] .start-bar { background: linear-gradient(to top, var(--v-ground) 60%, transparent); }
+
+/* Table chrome: status strips, dice panel, player chips and bid bars are cream paper with ink, like every other sheet. */
+html[data-palette] body[data-surface="table"] :is(.wz-status, .tm-status, .ludo-dice-panel, .ludo-player, .wz-bids, .wz-trump) {
+  background: var(--v-paper); color: var(--v-ink); border: 2px solid var(--v-ink); box-shadow: 0 3px 0 var(--v-ink); backdrop-filter: none;
+}
+html[data-palette] body[data-surface="table"] :is(.wz-status, .tm-status, .ludo-dice-panel, .ludo-player, .wz-bids, .wz-trump) :is(small, .label, .muted, span) { color: var(--v-soft); }
+html[data-palette] body[data-surface="table"] :is(.wz-status.mine, .tm-status.mine, .ludo-dice-panel.mine, .ludo-player.you) { background: var(--v-pri); color: var(--v-on-pri); }
+html[data-palette] body[data-surface="table"] :is(.wz-status.mine, .tm-status.mine, .ludo-dice-panel.mine, .ludo-player.you) :is(small, .label, .muted, span) { color: var(--v-on-pri); }
+html[data-palette] body[data-surface="table"] .wz-bids b { color: #8f2a14; }
+html[data-palette] body[data-surface="table"] .wz-bids b.neg { color: #b3261e; }
+html[data-palette] body[data-surface="table"] .wz-trump .pill, html[data-palette] body[data-surface="table"] .wz-trump .pill * { color: #fff; }
+html[data-palette] body[data-surface="table"] .ludo-player .pips i { background: rgba(23, 35, 29, .22); }
+html[data-palette] body[data-surface="table"] .ludo-player.you .pips i { background: rgba(23, 35, 29, .3); }
+html[data-palette] body[data-surface="table"] .ludo-player .pips i.on { background: var(--c); }
+html[data-palette] body[data-surface="table"] .ludo-dice-panel.mine .btn, html[data-palette] body[data-surface="table"] .ready-box .btn { background: var(--v-ink); color: var(--v-paper); border: 2px solid var(--v-ink); box-shadow: none; }
