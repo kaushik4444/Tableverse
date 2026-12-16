@@ -512,3 +512,11 @@ html[data-palette] .pk .pk-sizes { background: transparent; border: 0; box-shado
   html[data-palette] .pk .pk-step { width: 36px; height: 34px; }
   html[data-palette] .pk .pk-slide input[type=range] { height: 28px; }
 }
+
+/* 320px pass: full-width search field, tabs that share the row. */
+@media (max-width: 560px) {
+  html[data-palette] .social-search { align-items: stretch; }
+  html[data-palette] .social-search input { flex: 0 0 auto; width: 100%; font-size: 16px; padding: 0 14px; }
+  html[data-palette] .profile-page .tabs { gap: 6px; }
+  html[data-palette] .profile-page .tabs .tab { flex: 1 1 auto; padding: 0 12px; justify-content: center; }
+}
