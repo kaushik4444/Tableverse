@@ -2662,6 +2662,11 @@
       root.removeProperty('--skin-felt-2');
       return;
     }
+    if (skin.id === 'classic') { // the default look follows the colourway's own felt (v2.css)
+      root.removeProperty('--skin-felt-1');
+      root.removeProperty('--skin-felt-2');
+      return;
+    }
     root.setProperty('--skin-felt-1', skin.felt1);
     root.setProperty('--skin-felt-2', skin.felt2);
   }

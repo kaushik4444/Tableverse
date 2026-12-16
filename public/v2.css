@@ -428,13 +428,13 @@ html[data-palette] .pk .pk-call, html[data-palette] .pk .pk-raise-btn { backgrou
 html[data-palette] .pk .pk-btns .btn:focus-visible, html[data-palette] .pk .wz-top .btn:focus-visible { outline: 3px solid #fff7e6; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { html[data-palette] .pk .pk-btns .btn { transition: none; } }
 /* Felt follows the colourway on the dark palettes (classic look). A Table look the player chose sets these inline and still wins. */
-html[data-palette="baize"] { --v-tbl: #1a3429; }
-html[data-palette="walnut"] { --v-tbl: #2b1c16; }
-html[data-palette="gabardine"] { --v-tbl: #151f35; }
-html[data-palette="oxblood"] { --v-tbl: #40161c; }
-html[data-palette="slate"] { --v-tbl: #22292d; }
+html[data-palette="baize"] { --v-tbl: #2d5a47; }
+html[data-palette="walnut"] { --v-tbl: #4a3126; }
+html[data-palette="gabardine"] { --v-tbl: #25365c; }
+html[data-palette="oxblood"] { --v-tbl: #6e2630; }
+html[data-palette="slate"] { --v-tbl: #3b464d; }
 html[data-palette="baize"], html[data-palette="walnut"], html[data-palette="gabardine"], html[data-palette="oxblood"], html[data-palette="slate"] {
-  --skin-felt-1: color-mix(in srgb, var(--v-ground) 80%, #fff); --skin-felt-2: color-mix(in srgb, var(--v-ground) 62%, #000);
+  --skin-felt-1: var(--v-felt); --skin-felt-2: color-mix(in srgb, var(--v-felt) 62%, #000);
 }
 
 /* The lobby is a page, not a table: it uses the true colourway ground like Home. */
@@ -458,3 +458,10 @@ html[data-palette] body[data-surface="table"] .ludo-player .pips i { background:
 html[data-palette] body[data-surface="table"] .ludo-player.you .pips i { background: rgba(23, 35, 29, .3); }
 html[data-palette] body[data-surface="table"] .ludo-player .pips i.on { background: var(--c); }
 html[data-palette] body[data-surface="table"] .ludo-dice-panel.mine .btn, html[data-palette] body[data-surface="table"] .ready-box .btn { background: var(--v-ink); color: var(--v-paper); border: 2px solid var(--v-ink); box-shadow: none; }
+/* Brighter legacy text variables so gold and muted text stay readable on the true colourway ground. */
+html[data-palette] body[data-surface="table"] { --muted: #e6eee8; --gold: #f2cb78; }
+html[data-palette] body[data-surface="table"] :is(.db-who, .fb-who, .mm-who, .sb-who, .pr-pn, .pr-nw, .gf-chip, .gf-plate, .plate) small { opacity: .95; }
+html[data-palette] body[data-surface="table"] .tm-stars { color: #fff4d6; }
+html[data-palette] body[data-surface="table"] .bg .bg-h { color: #fbe3a6; }
+html[data-palette] body[data-surface="table"] .hm-legend { color: rgba(255, 255, 255, .88); }
+html[data-palette] body[data-surface="table"] .sr-nolay { opacity: 1; color: #e6eee8; }
