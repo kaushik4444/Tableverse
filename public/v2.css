@@ -108,6 +108,11 @@ html[data-palette] body[data-surface="table"] {
 }
 html[data-palette] body[data-surface="table"], html[data-palette][data-theme] body[data-surface="table"] { background-color: #0b1f17 !important; }
 html[data-palette] body[data-surface="table"] .v2-top { background: #0b1f17; }
+/* On the dark colourways the table page uses the colourway's own ground (Baize is green felt), not a fixed near-black. */
+html[data-palette="baize"] body[data-surface="table"], html[data-palette="walnut"] body[data-surface="table"], html[data-palette="gabardine"] body[data-surface="table"],
+html[data-palette="oxblood"] body[data-surface="table"], html[data-palette="slate"] body[data-surface="table"] { background-color: var(--v-tbl) !important; }
+html[data-palette="baize"] body[data-surface="table"] .v2-top, html[data-palette="walnut"] body[data-surface="table"] .v2-top, html[data-palette="gabardine"] body[data-surface="table"] .v2-top,
+html[data-palette="oxblood"] body[data-surface="table"] .v2-top, html[data-palette="slate"] body[data-surface="table"] .v2-top { background: var(--v-tbl); }
 /* Brick-red text on the cream cards needs a deeper shade to read at 13px. */
 html[data-theme="light"] .game-card .game-extra a, html[data-theme="light"] .game-card .game-extra .linklike { color: #8f2a14; }
 
@@ -408,7 +413,7 @@ html[data-palette] .game-card .game-extra a, html[data-palette] .game-card .game
 .wz-top .pk-blinds { flex: 1 1 0; min-width: 0; font-size: 13px; line-height: 1.1; }
 .wz-top .pk-blinds b { white-space: normal; }
 .wz-top .pk-hands { flex: 0 0 auto; }
-@media (max-width: 600px) { .wz-top .wz-round .label { display: none; } }
+@media (max-width: 600px) { .pk .wz-top .wz-round .label { display: none; } }
 
 /* Poker (Phase 4, first game): the controls and turn banner in the clubhouse style. Felt, cards and seats are unchanged. */
 html[data-palette] .pk .wz-status { border: 3px solid var(--v-ink); border-radius: 18px; background: #fff7e6; color: #1f1a14; box-shadow: 4px 4px 0 #000; font-family: var(--v-display); font-size: 20px; padding: 10px 16px; }
@@ -422,3 +427,12 @@ html[data-palette] .pk .pk-fold-btn { background: #fff7e6; color: #1f1a14; }
 html[data-palette] .pk .pk-call, html[data-palette] .pk .pk-raise-btn { background: var(--v-pri); color: var(--v-on-pri); }
 html[data-palette] .pk .pk-btns .btn:focus-visible, html[data-palette] .pk .wz-top .btn:focus-visible { outline: 3px solid #fff7e6; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { html[data-palette] .pk .pk-btns .btn { transition: none; } }
+/* Felt follows the colourway on the dark palettes (classic look). A Table look the player chose sets these inline and still wins. */
+html[data-palette="baize"] { --v-tbl: #1a3429; }
+html[data-palette="walnut"] { --v-tbl: #2b1c16; }
+html[data-palette="gabardine"] { --v-tbl: #151f35; }
+html[data-palette="oxblood"] { --v-tbl: #40161c; }
+html[data-palette="slate"] { --v-tbl: #22292d; }
+html[data-palette="baize"], html[data-palette="walnut"], html[data-palette="gabardine"], html[data-palette="oxblood"], html[data-palette="slate"] {
+  --skin-felt-1: color-mix(in srgb, var(--v-ground) 80%, #fff); --skin-felt-2: color-mix(in srgb, var(--v-ground) 62%, #000);
+}
