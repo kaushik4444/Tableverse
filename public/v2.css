@@ -171,3 +171,43 @@ body:has(main.profile-page) main.profile-page :is(h1, h2, h3) { color: var(--v2-
 :is(.ready-bar, .end-bar, .end-actions) .btn:not(.ghost) { background: #ffc933; color: #1f1a14; }
 :is(.ready-bar, .end-bar, .end-actions) .btn.ghost { background: #fbf6e8; color: #1f1a14; }
 :is(.ready-bar, .end-bar, .end-actions) .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #1f1a14; }
+
+/* ===== Game boards, step 1: Wizard and Penalty Rows =====
+   Cream room around the table, clubhouse controls, a felt table with an ink outline. Card art and game logic are untouched. */
+html:has(.wz:is(.wiz, .prt)) { background: #efe4cc; }
+body:has(.wz:is(.wiz, .prt)) { background: #efe4cc; color: #1f1a14; font-family: 'Figtree', system-ui, sans-serif; }
+.wz:is(.wiz, .prt) { color: #1f1a14; }
+.wz:is(.wiz, .prt) .wz-round, .wz:is(.wiz, .prt) .wz-round b { font-family: 'Lilita One', 'Arial Rounded MT Bold', system-ui, sans-serif; font-weight: 400; letter-spacing: .01em; color: #1f1a14; font-size: 26px; }
+.wz:is(.wiz, .prt) .wz-round .label, .wz:is(.wiz, .prt) .label { color: #5b5246; }
+.wz:is(.wiz, .prt) .wz-top .btn { background: #fbf6e8; color: #1f1a14; border: 3px solid #1f1a14; box-shadow: 0 3px 0 #1f1a14; }
+.wz:is(.wiz, .prt) .wz-top .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #1f1a14; }
+.wz:is(.wiz, .prt) .wz-status, .wz:is(.wiz, .prt) .wz-bids { background: #fbf6e8; color: #1f1a14; border: 3px solid #1f1a14; border-radius: 16px; box-shadow: 0 3px 0 #1f1a14; }
+.wz:is(.wiz, .prt) .wz-status.mine { background: #ffc933; }
+.wz:is(.wiz, .prt) .wz-bids b, .wz:is(.wiz, .prt) .wz-bids span { color: #1f1a14; }
+.wz:is(.wiz, .prt) .gf-feed { background: #fbf6e8; color: #1f1a14; border: 3px solid #1f1a14; border-radius: 14px; }
+.wz:is(.wiz, .prt) .gf-feed * { color: inherit; }
+.wz:is(.wiz, .prt) .ct-timer { background: #fbf6e8; color: #1f1a14; border: 2px solid #1f1a14; }
+/* Wizard: oval table with an ink rim */
+.wz.wiz :is(.oval, .table-oval, .tbl-felt, .felt) { border-color: #1f1a14; }
+/* Penalty Rows: felt board instead of wood */
+.prt .pr-tabs button { background: #fbf6e8; color: #1f1a14; border: 3px solid #1f1a14; box-shadow: 0 3px 0 #1f1a14; font-weight: 800; }
+.prt .pr-tabs [aria-selected="true"] { background: #1f1a14; color: #fff; }
+.prt .pr-table { border: 3px solid #1f1a14; box-shadow: 0 5px 0 #1f1a14; background: radial-gradient(120% 100% at 40% 0%, #3a7059 0%, #2b5a46 65%, #244d3b 100%); }
+.prt .pr-strip { background: rgba(0, 0, 0, .22); }
+.prt .pr-hint { color: #e9f3ec; opacity: .9; }
+.prt .pr-played { color: #fbf6e8; }
+.prt .pr-row { background: #fbf6e8; border: 3px solid #1f1a14; color: #1f1a14; }
+.prt .pr-rowhead .label { color: #5b5246; }
+.prt .pr-chips li { background: #fbf6e8; color: #1f1a14; border: 2px solid #1f1a14; }
+.prt .pr-chips li.me { background: #ffc933; }
+.prt .pr-handlabel { color: #5b5246; }
+.wz.wiz .wz-trump { background: #fbf6e8 !important; border: 3px solid #1f1a14 !important; border-radius: 16px; box-shadow: 0 3px 0 #1f1a14 !important; color: #1f1a14; }
+.wz.wiz .wz-trump .label { color: #5b5246; }
+.wz.wiz .hand-in { background: transparent; }
+.wz:is(.wiz, .prt) .pt { color: #f4f1e8; }
+.wz.wiz .pt-corner { background: #fbf6e8; border: 3px solid #1f1a14; box-shadow: 0 3px 0 #1f1a14; color: #1f1a14; }
+.wz.wiz .pt-corner .cap, .wz.wiz .pt-corner .label { color: #5b5246; }
+.wz:is(.wiz, .prt) .plate, .wz:is(.wiz, .prt) .plate b { color: #f4eddc; }
+.wz:is(.wiz, .prt) .plate span { color: #e6dcc0; }
+.wz:is(.wiz, .prt) .plate { background: #1d3f31; border: 2px solid #1f1a14; }
+.wz:is(.wiz, .prt) .pseat.turn .plate { background: #4a3a0a; border-color: #ffc933; }
