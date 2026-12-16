@@ -498,3 +498,17 @@ html[data-palette] body[data-surface="table"] .chat .rx { background: #fff; bord
 /* Voice buttons: line icons that take the button's colour; green ring when live. */
 .vc-btn svg { display: block; margin: auto; }
 .btn.ghost.vc-btn.on, .btn.ghost.vc-btn.on:hover { border-color: #43c07a; background: rgba(67, 192, 122, .22); color: #fff; }
+
+/* Poker raise panel as a cream paper sheet (was dark glass). */
+html[data-palette] .pk .pk-raise { background: #fff7e6; color: #1f1a14; border: 3px solid var(--v-ink); border-radius: 18px; box-shadow: 4px 4px 0 #000; }
+html[data-palette] .pk .pk-size, html[data-palette] .pk .pk-step { background: #fff; color: #1f1a14; border: 2px solid var(--v-ink); }
+html[data-palette] .pk .pk-size.on { background: var(--v-pri); color: var(--v-on-pri); }
+html[data-palette] .pk .pk-slide input[type=range] { accent-color: var(--v-pri); }
+html[data-palette] .pk .pk-raise .muted, html[data-palette] .pk .pk-raise small { color: #5a4a3a; }
+html[data-palette] .pk .pk-sizes { background: transparent; border: 0; box-shadow: none; border-radius: 0; }
+@media (max-height: 700px) {
+  html[data-palette] .pk .pk-raise { padding: 6px; gap: 4px; border-width: 2px; box-shadow: 3px 3px 0 #000; }
+  html[data-palette] .pk .pk-size { min-height: 32px; }
+  html[data-palette] .pk .pk-step { width: 36px; height: 34px; }
+  html[data-palette] .pk .pk-slide input[type=range] { height: 28px; }
+}
