@@ -4,6 +4,8 @@
 //   - the table does not render (the home screen or an empty #app shows up instead);
 //   - the watching pill is missing, or it covers the board;
 //   - the page scrolls sideways;
+//   - the pill is lost, or loses keyboard focus, when the game redraws #app;
+//   - Poker's blinds run under its Hands button;
 //   - the game leaves an action enabled for a watcher;
 //   - a watcher's press on a game control sends a game action to the server.
 // SPEC_SHOT_DIR saves one screenshot per game.
@@ -62,7 +64,15 @@ function watcherMessages(id) {
           const enabledActions = [...new Set([...app.querySelectorAll('button, input[type=button]')]
             .filter((b) => b.offsetParent && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && !chrome.test(label(b)))
             .map(label).filter(Boolean))];
+          // Poker's blinds must not run under the Hands button (other games have no such element: false)
+          const blindsText = document.querySelector('.pk-blinds b');
+          const handsBtn = document.querySelector('.pk-hands');
+          const blindsOverlapsHands = !!(blindsText && handsBtn && blindsText.offsetParent && handsBtn.offsetParent && (() => {
+            const x = blindsText.getBoundingClientRect(), y = handsBtn.getBoundingClientRect();
+            return x.left < y.right && x.right > y.left && x.top < y.bottom && x.bottom > y.top;
+          })());
           return {
+            blindsOverlapsHands,
             onHome: !!document.querySelector('.join-row'),
             hasBoard: !!board,
             pillVisible: !!pr,
@@ -78,6 +88,13 @@ function watcherMessages(id) {
           await page.waitForTimeout(200);
           info.watcherActionsSent = await page.evaluate(() => (window.__sent || []).filter((m) => m.t === 'act').length);
         }
+        // a redraw of #app (a game drawing its own table) must bring the pill back, and keyboard focus with it
+        info.pillSurvivesRedraw = await page.evaluate(async () => {
+          document.getElementById('watchers').focus();
+          document.getElementById('app').innerHTML = '<p>redraw</p>';
+          await new Promise((r) => setTimeout(r, 0)); // the pill is put back by a MutationObserver, which runs after this script
+          return document.getElementById('app').firstElementChild.id === 'watchers' && document.activeElement.id === 'watchers';
+        });
         if (shotDir) await page.screenshot({ path: path.join(shotDir, id + '.png') });
         report.push({ id, ...info });
       } finally { await ctx.close().catch(() => {}); }
@@ -86,7 +103,7 @@ function watcherMessages(id) {
     await closeOpenContexts(); await browser.close(); srv.server.close();
   }
   for (const r of report) console.log(JSON.stringify(r));
-  const bad = report.filter((r) => r.onHome || !r.hasBoard || !r.pillVisible || r.overlap || r.overflow || r.enabledActions.length > 0
+  const bad = report.filter((r) => r.onHome || !r.hasBoard || !r.pillVisible || !r.pillSurvivesRedraw || r.blindsOverlapsHands || r.overlap || r.overflow || r.enabledActions.length > 0
     || (r.watcherActionsSent !== undefined && r.watcherActionsSent !== 0));
   assert.equal(bad.length, 0, 'watcher problems: ' + bad.map((b) => b.id + JSON.stringify(b)).join(' | '));
   console.log('spectator sweep ok:', report.length, 'games');

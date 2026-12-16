@@ -2482,9 +2482,18 @@
   }
   /** The watchers pill sits in the page flow above the table, not fixed over it. Every game and table screen redraws
    *  $app, which removes the pill, so it is put back after each redraw. Hidden: it is taken out of the page. */
+  // a redraw removes the pill (and browsers do not blur a removed element), so remember whether a keyboard user had it
+  let watchHasFocus = false;
+  $watch.addEventListener('focus', () => { watchHasFocus = true; });
+  // A redraw removes the focused pill and fires a blur with no new target; only a move to another control or a press elsewhere means the user left it.
+  $watch.addEventListener('blur', (e) => { if (e.relatedTarget) watchHasFocus = false; });
+  document.addEventListener('pointerdown', (e) => { if (!$watch.contains(e.target)) watchHasFocus = false; }, true);
   function placeWatchers() {
     if ($watch.hidden) { $watch.remove(); return; }
-    if ($app && $watch.parentElement !== $app) $app.prepend($watch);
+    if ($app && $watch.parentElement !== $app) {
+      $app.prepend($watch);
+      if (watchHasFocus) $watch.focus({ preventScroll: true });
+    }
   }
   // a game can redraw #app itself between app renders; put the pill back whenever that removes it
   if ($app) new MutationObserver(() => { if (!$watch.hidden && $watch.parentElement !== $app) placeWatchers(); }).observe($app, { childList: true });
