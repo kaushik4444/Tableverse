@@ -19,9 +19,6 @@
 .fb .fb-well.watch { width: min(170px, 42vw); padding: 3px; gap: 0; border-radius: 8px; }
 .fb .fb-well.watch .fb-cell { border-radius: 1px; box-shadow: none; }
 .fb.watching .fb-others { max-width: none; }
-.fb.watching .fb-watching { text-align: center; margin: 4px 0 0; font-weight: 600; color: var(--gold, #f2c14e); }
-/* While watching, the shared "You are watching" pill is replaced by the line above, so it does not sit on the board. */
-body:has(.fb.watching) .watchers { display: none; }
 .fb .fb-cell { display: block; min-width: 0; min-height: 0; border-radius: 2px; background: rgba(255, 255, 255, .04); }
 .fb .fb-cell.k-I { background: var(--fb-I); } .fb .fb-cell.k-O { background: var(--fb-O); } .fb .fb-cell.k-T { background: var(--fb-T); }
 .fb .fb-cell.k-S { background: var(--fb-S); } .fb .fb-cell.k-Z { background: var(--fb-Z); } .fb .fb-cell.k-J { background: var(--fb-J); }

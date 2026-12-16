@@ -165,10 +165,10 @@ function clockTable(setup = () => {}, { viewer = 'me', pieces = ['T', 'O', 'L', 
     const { page, ctx } = await open(table(undefined, { viewer: 'nobody' }));
     const wellWidth = await page.locator('.fb-well.watch').first().evaluate((el) => el.getBoundingClientRect().width);
     assert.ok(wellWidth >= 120, `watched well should be readable at phone width, got ${wellWidth}px`);
-    assert.equal(await page.locator('.fb-watching').count(), 1);
     assert.equal(await page.locator('.fb.watching').count(), 1);
-    // The shared pill is hidden while a Falling Blocks table is open, so it does not sit on the board.
-    assert.equal(await page.locator('.watchers').first().isVisible().catch(() => false), false);
+    // The watchers pill is in the page flow, not a fixed overlay, so it cannot cover the board.
+    const pill = page.locator('#app > .watchers');
+    if (await pill.count()) assert.notEqual(await pill.evaluate((el) => getComputedStyle(el).position), 'fixed');
     if (process.env.FB_SHOT) await page.screenshot({ path: process.env.FB_SHOT });
     await ctx.close();
   });

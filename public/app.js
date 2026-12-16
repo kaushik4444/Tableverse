@@ -2472,11 +2472,18 @@
     const sp = (S.room && S.room.spectators) || [];
     if (!S.room || !sp.length) {
       $watch.hidden = true;
-      return;
+    } else {
+      if (isSpectator()) $watch.textContent = `👁 You are watching · ${sp.length} spectator${sp.length === 1 ? '' : 's'}`;
+      else $watch.textContent = `👁 ${sp.length}`;
+      $watch.hidden = false;
     }
-    if (isSpectator()) $watch.textContent = `👁 You are watching · ${sp.length} spectator${sp.length === 1 ? '' : 's'}`;
-    else $watch.textContent = `👁 ${sp.length}`;
-    $watch.hidden = false;
+    placeWatchers();
+  }
+  /** The watchers pill sits in the page flow above the table, not fixed over it. Every game and table screen redraws
+   *  $app, which removes the pill, so it is put back after each redraw. Hidden: it is taken out of the page. */
+  function placeWatchers() {
+    if ($watch.hidden) { $watch.remove(); return; }
+    if ($app) $app.prepend($watch);
   }
 
   let lastTickSec = -1;
@@ -3478,6 +3485,7 @@
     const hadCards = !!$app.querySelector('.game-card');
     const now = performance.now();
     $app.innerHTML = html;
+    placeWatchers();
     if (!hadCards && $app.querySelector('.game-card')) cardsShownAt = now;
     // the entrance animation of the game cards runs when they first appear, not on every redraw once they have settled
     $app.classList.toggle('no-anim', hadCards && now - cardsShownAt >= 600);
@@ -4105,6 +4113,7 @@
       rerender: render,
       toast,
     });
+    placeWatchers();
     placeReady();
     markStandIns($app);
     watchStandIns();

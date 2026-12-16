@@ -132,7 +132,7 @@
     ui.root = root; ui.ctx = ctx; ui.v = v; ui.gated = Boolean(ctx && ctx.gate); react(v);
     const ghost = v.me >= 0 && mine(v) ? ghostOf(v) : new Set();
     const others = v.players.map((_, i) => i).filter((i) => i !== v.me);
-    // Watching: every well is drawn at a readable size, and the page marks itself so the shared "You are watching" pill is hidden.
+    // Watching: every well is drawn at a readable size (the watchers pill sits above the table; see placeWatchers in app.js).
     const watching = v.me < 0;
     root.innerHTML = `<div class="wz fb${watching ? ' watching' : ''}" data-game="fallingblocks">
       <div class="wz-top"><div class="wz-round"><b>Falling Blocks</b><span class="label"> · ${v.players.length} players · ${v.W}×${v.H} wells</span></div>
@@ -144,7 +144,6 @@
       </div>
       ${v.me >= 0 && v.current ? nextHTML(v) : ''}
       ${v.me >= 0 && v.current ? controlsHTML(v) : ''}
-      ${watching ? '<p class="fb-watching" role="status">👁 You are watching this table</p>' : ''}
       <div class="wz-status ${v.myTurn ? 'mine' : ''}"><span>${guidance(v)}</span></div>
       ${overlayHTML(v)}</div>`;
     if (focused) root.querySelector(`${focused}:enabled`)?.focus({ preventScroll: true });
