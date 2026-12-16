@@ -103,4 +103,10 @@ Checks: `npm run build` clean; `npm test` exit 0; full UI sweep last run before 
 - Default colourway is **Baize** (owner decision, 15 Dec). Box top stays selectable.
 - Scorecard link uses brick ink on every palette (contrast fix on Baize).
 - Poker on phones: the blinds wrap instead of overlapping the Hands button; the bell test passes at 360px.
-- Not started: per-game surroundings for the 22 games (Phase 4), the in-game toolbar and chat/voice panels in the new style (Phase 3), the sweep re-run after the last changes, and the 74 warnings from `game-audit.js`.
+- Tables use the true colourway ground and felt (Baize `#2d5a47`), not a darker shade. Legacy muted/gold text variables are brighter on the table surface so the a11y scan passes on it. The default Classic Table look follows the colourway's felt; other chosen looks (Midnight, Ember, Gold) still set their own colours.
+- Lobby is a page and uses the plain colourway ground like Home.
+- Table chrome is cream paper with ink: status strips, dice/ready panels, player chips, bid bars, seat plates (dots, falling blocks, memory, sea battle), the toolbar menu and the chat drawer.
+- New **Games page** (`#games`): the same grid and player-count filter at full width. The Games tab and the raised Play button open it; Home keeps its compact Games section.
+- Verified: all UI tests in `tests/ui` pass except two long ones that exceed the sweep's per-test limit: `game-audit.js` passes alone (exit 0, 75 warnings, all 320x568 scroll notes), `wizard-layout.js` is run alone (see PR notes). `npm test` and `npm run build` pass.
+- Checked by eye (screenshots): Home, Games, Lobby, Poker, Ludo, Wizard, and a contact sheet of every game on desktop and phone. Resource Isles keeps its own sea-coloured board surround on purpose.
+- Not done: voice panel restyle beyond the toolbar menu, sounds, an animation pass, achievements, 320px review of every screen, and the 75 game-audit warnings (scroll at 320x568).
