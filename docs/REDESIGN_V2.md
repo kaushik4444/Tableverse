@@ -107,6 +107,6 @@ Checks: `npm run build` clean; `npm test` exit 0; full UI sweep last run before 
 - Lobby is a page and uses the plain colourway ground like Home.
 - Table chrome is cream paper with ink: status strips, dice/ready panels, player chips, bid bars, seat plates (dots, falling blocks, memory, sea battle), the toolbar menu and the chat drawer.
 - New **Games page** (`#games`): the same grid and player-count filter at full width. The Games tab and the raised Play button open it; Home keeps its compact Games section.
-- Verified: all UI tests in `tests/ui` pass except two long ones that exceed the sweep's per-test limit: `game-audit.js` passes alone (exit 0, 75 warnings, all 320x568 scroll notes), `wizard-layout.js` is run alone (see PR notes). `npm test` and `npm run build` pass.
+- Verified: all UI tests in `tests/ui` pass except two long ones that exceed the sweep's per-test limit: `game-audit.js` passes alone (exit 0, 75 warnings, all 320x568 scroll notes), `wizard-layout.js` passes alone (1008 game, seat and viewport cases, about 15 minutes). It caught a 2px overlap from the table chrome border, fixed by drawing the outline as an inset ring. `npm test` and `npm run build` pass.
 - Checked by eye (screenshots): Home, Games, Lobby, Poker, Ludo, Wizard, and a contact sheet of every game on desktop and phone. Resource Isles keeps its own sea-coloured board surround on purpose.
 - Not done: voice panel restyle beyond the toolbar menu, sounds, an animation pass, achievements, 320px review of every screen, and the 75 game-audit warnings (scroll at 320x568).
