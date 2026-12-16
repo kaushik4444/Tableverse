@@ -494,3 +494,7 @@ html[data-palette] body[data-surface="table"] .chat .rx { background: #fff; bord
 /* Games page: the grid at full width. */
 .games-page { max-width: 1100px; margin: 0 auto; padding: 8px 16px 96px; }
 .games-page .home-section { padding: 0; }
+
+/* Voice buttons: line icons that take the button's colour; green ring when live. */
+.vc-btn svg { display: block; margin: auto; }
+.btn.ghost.vc-btn.on, .btn.ghost.vc-btn.on:hover { border-color: #43c07a; background: rgba(67, 192, 122, .22); color: #fff; }
