@@ -465,3 +465,28 @@ html[data-palette] body[data-surface="table"] .tm-stars { color: #fff4d6; }
 html[data-palette] body[data-surface="table"] .bg .bg-h { color: #fbe3a6; }
 html[data-palette] body[data-surface="table"] .hm-legend { color: rgba(255, 255, 255, .88); }
 html[data-palette] body[data-surface="table"] .sr-nolay { opacity: 1; color: #e6eee8; }
+
+/* Player and score plates in the board games: cream paper with ink; the player whose turn it is turns gold. */
+html[data-palette] body[data-surface="table"] :is(.db-seat, .fb-seat, .mm-seat, .sb-seat, .lg-seat) {
+  background: var(--v-paper); color: var(--v-ink); border: 2px solid var(--v-ink); box-shadow: 0 2px 0 var(--v-ink);
+}
+html[data-palette] body[data-surface="table"] :is(.db-seat, .fb-seat, .mm-seat, .sb-seat, .lg-seat) :is(small, span, .sub) { color: var(--v-soft); }
+html[data-palette] body[data-surface="table"] :is(.db-seat, .fb-seat, .mm-seat, .sb-seat, .lg-seat).turn { background: var(--v-pri); color: var(--v-on-pri); }
+html[data-palette] body[data-surface="table"] :is(.db-seat, .fb-seat, .mm-seat, .sb-seat, .lg-seat).turn :is(small, span, .sub) { color: var(--v-on-pri); }
+
+/* Table toolbar menu and chat drawer: cream paper sheets with ink text, like every other sheet. */
+html[data-palette] body[data-surface="table"] .tb-pop { border: 2px solid var(--v-ink); box-shadow: 0 4px 0 var(--v-ink); }
+html[data-palette] body[data-surface="table"] .tb-pop .btn { color: var(--v-ink); background: transparent; }
+html[data-palette] body[data-surface="table"] .tb-pop .btn:hover, html[data-palette] body[data-surface="table"] .tb-pop .btn:focus-visible { background: var(--v-paper-2); }
+html[data-palette] body[data-surface="table"] .chat { background: var(--v-paper); color: var(--v-ink); border: 2px solid var(--v-ink); box-shadow: 0 4px 0 var(--v-ink); }
+html[data-palette] body[data-surface="table"] .chat :is(.chat-head, .chat-input, form) { border-color: var(--v-line); }
+html[data-palette] body[data-surface="table"] .chat :is(.chat-tab, .chat-x, .chat-close, small, .muted, .chat-typing) { color: var(--v-soft); }
+html[data-palette] body[data-surface="table"] .chat .chat-tab[aria-selected="true"] { color: var(--v-ink); background: var(--v-paper-2); }
+html[data-palette] body[data-surface="table"] .chat input, html[data-palette] body[data-surface="table"] .chat textarea { background: #fff; color: var(--v-ink); border: 2px solid var(--v-ink); }
+html[data-palette] body[data-surface="table"] .chat input::placeholder { color: var(--v-soft); }
+html[data-palette] body[data-surface="table"] .chat { --muted: var(--v-soft); --text: var(--v-ink); --ink: var(--v-ink); }
+html[data-palette] body[data-surface="table"] .chat :is(.hint, .msg, .mb p, .rx) { color: var(--v-ink); }
+html[data-palette] body[data-surface="table"] .chat .hint { color: var(--v-soft); }
+html[data-palette] body[data-surface="table"] .chat .mb { background: var(--v-paper-2); }
+html[data-palette] body[data-surface="table"] .chat .msg.mine .mb { background: rgba(226, 176, 74, .35); }
+html[data-palette] body[data-surface="table"] .chat .rx { background: #fff; border-color: var(--v-line); }
