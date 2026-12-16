@@ -2108,6 +2108,7 @@
   $watch.id = 'watchers';
   $watch.type = 'button';
   $watch.className = 'watchers';
+  $watch.setAttribute('data-keep-open', ''); // app chrome: the Ready gate must not swallow its clicks
   $watch.hidden = true;
   document.body.appendChild($watch);
 
@@ -2483,8 +2484,10 @@
    *  $app, which removes the pill, so it is put back after each redraw. Hidden: it is taken out of the page. */
   function placeWatchers() {
     if ($watch.hidden) { $watch.remove(); return; }
-    if ($app) $app.prepend($watch);
+    if ($app && $watch.parentElement !== $app) $app.prepend($watch);
   }
+  // a game can redraw #app itself between app renders; put the pill back whenever that removes it
+  if ($app) new MutationObserver(() => { if (!$watch.hidden && $watch.parentElement !== $app) placeWatchers(); }).observe($app, { childList: true });
 
   let lastTickSec = -1;
   let timebarDl = null, timebarTotal = 0; // the deadline being drawn, and its length as first seen (used when the server does not say)
