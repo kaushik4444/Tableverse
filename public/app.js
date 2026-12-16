@@ -4102,7 +4102,8 @@
       isHost: S.room.hostId === S.id,
       activityLog: () => { if (!S.room || S.room.gameId !== 'gofish') openActivityLog(); },
       // a seat that has not pressed Ready sends no game action (the same seats the gate-locked page guard blocks)
-      act: (action) => { const g = gateInfo(); if (!(g && g.seated && !g.youReady)) send({ t: 'act', action }); },
+      // a watcher can see the board but cannot play it: no action is sent (the server would refuse it anyway)
+      act: (action) => { if (isSpectator()) { toast('You are watching this table'); return; } const g = gateInfo(); if (!(g && g.seated && !g.youReady)) send({ t: 'act', action }); },
       ready: () => send({ t: 'ready' }), // this seat is ready for the next round (or the first)
       // a game that redraws its own table (Sudoku does, between app renders) calls this, so the Ready bar and the board lock come back with it
       refreshReady: () => placeReady(),
