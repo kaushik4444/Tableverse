@@ -161,6 +161,18 @@ function clockTable(setup = () => {}, { viewer = 'me', pieces = ['T', 'O', 'L', 
     await ctx.close();
   });
 
+  await test('a watcher sees readable wells, the watching line, and no overlapping pill', async () => {
+    const { page, ctx } = await open(table(undefined, { viewer: 'nobody' }));
+    const wellWidth = await page.locator('.fb-well.watch').first().evaluate((el) => el.getBoundingClientRect().width);
+    assert.ok(wellWidth >= 120, `watched well should be readable at phone width, got ${wellWidth}px`);
+    assert.equal(await page.locator('.fb-watching').count(), 1);
+    assert.equal(await page.locator('.fb.watching').count(), 1);
+    // The shared pill is hidden while a Falling Blocks table is open, so it does not sit on the board.
+    assert.equal(await page.locator('.watchers').first().isVisible().catch(() => false), false);
+    if (process.env.FB_SHOT) await page.screenshot({ path: process.env.FB_SHOT });
+    await ctx.close();
+  });
+
   await test('the ✕ in the table toolbar opens the leave prompt (it used to be ignored)', async () => {
     const { page, ctx } = await open(table());
     await page.locator('[data-act="leave"]').click();
