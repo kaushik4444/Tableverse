@@ -59,8 +59,8 @@
 @media (max-width: 520px) and (max-height: 700px) {
   .pk .pt { --pt-min: 220px; }
   .pk .pk-hand { margin-top: 8px; }
-  .pk .pk-btns .btn { min-height: 44px; }
-  .pk .wz-status { min-height: 34px; padding-block: 5px; }
+  html[data-palette] .pk .pk-btns .btn { min-height: 44px; }
+  html[data-palette] .pk .wz-status { min-height: 34px; padding-block: 5px; }
   .pk .pk-hand .pkc { --w: 44px; }
 }
 
