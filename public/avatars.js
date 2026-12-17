@@ -34,15 +34,15 @@
       case 'beret': return '<ellipse cx="62" cy="34" rx="36" ry="12" fill="' + c + '" ' + O + '/><circle cx="82" cy="24" r="3.5" fill="' + c + '" ' + O + '/>';
       case 'hardhat': return '<path d="M30 44c0-18 12-26 30-26s30 8 30 26z" fill="' + c + '" ' + O + '/><rect x="24" y="41" width="72" height="8" rx="4" fill="' + c + '" ' + O + '/><rect x="54" y="20" width="12" height="8" fill="' + c + '" ' + O + '/>';
       case 'turban': return '<path d="M32 46c-4-22 12-34 28-34s32 12 28 34z" fill="' + c + '" ' + O + '/><circle cx="60" cy="30" r="5" fill="#ffc933" ' + O + '/>';
-      // shop-only headgear (lib/shop.js). Its id and name come from the shop, so the art here stays as the shop item defines it.
-      case 'horns': return '<path d="M36 44c-10-4-14-18-8-28 4 10 10 14 18 14zM84 44c10-4 14-18 8-28-4 10-10 14-18 14z" fill="' + c + '" ' + O + '/>';
+      // shop-only headgear (lib/shop.js). Id 'horns' is kept so owned hats still match; the shop shows it as a flower crown.
+      case 'horns': return '<path d="M34 40c-6-4-10-10-8-16 5 2 8 6 9 10z" fill="#fff" stroke="' + INK + '" stroke-width="2.5"/><circle cx="40" cy="30" r="6" fill="' + c + '" ' + O + '/><circle cx="52" cy="26" r="6" fill="#ffc933" ' + O + '/><circle cx="64" cy="24" r="6" fill="#ff4d9d" ' + O + '/><circle cx="76" cy="26" r="6" fill="' + c + '" ' + O + '/><circle cx="88" cy="30" r="6" fill="#ffc933" ' + O + '/><path d="M30 40q30 10 60 0" fill="none" stroke="#43b97f" stroke-width="5" stroke-linecap="round"/>';
       case 'star': return '<path d="M60 4l7 15 16 2-12 11 3 16-14-8-14 8 3-16L37 21l16-2z" fill="' + c + '" ' + O + '/>';
       case 'leaf': return '<path d="M30 44c10-24 34-30 60-24-4 20-24 34-60 24z" fill="' + c + '" ' + O + '/>';
       default: return '';
     }
   }
   // the shop hats (ids and prices live in lib/shop.js; tests/coins.test.js keeps the two lists identical): a worn one replaces the person's own headgear
-  var SHOP = { beanie: '#ff6b57', cap: '#3a86ff', headband: '#ff4d9d', chef: '#ffffff', beret: '#d8482b', hardhat: '#ffc933', leaf: '#43b97f', top: '#1f1b2d', wizard: '#7b5cff', horns: '#d8482b', star: '#ffc933', crown: '#ffc933' };
+  var SHOP = { beanie: '#ff6b57', cap: '#3a86ff', headband: '#ff4d9d', chef: '#ffffff', beret: '#d8482b', hardhat: '#ffc933', leaf: '#43b97f', top: '#1f1b2d', wizard: '#7b5cff', horns: '#ff4d9d', star: '#ffc933', crown: '#ffc933' };
   // hair: 0 short, 1 long bob, 2 curly, 3 bun, 4 cropped, 5 side fringe
   function hairBack(style, c) {
     if (style === 1) return '<path d="M30 64c-4-26 10-38 30-38s34 12 30 38v26c-6 6-12 6-16 2H46c-4 4-10 4-16-2z" fill="' + c + '" ' + O + '/>';
