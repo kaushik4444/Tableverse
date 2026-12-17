@@ -8,7 +8,7 @@ window.TVHomeUI = function TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial
 
   function socialHTML() {
     if (S.guest) return '';
-    const friends = S.friends.map((f) => `<li class="social-row"><span class="social-avatar">${esc(f.avatar || '🧙')}${presence(f)}</span><span class="social-info"><button type="button" class="friend-name" data-act="openProfile" data-username="${esc(f.username)}">${esc(f.display_name || f.username)}</button><small>@${esc(f.username)} · ${f.online ? (f.playing ? '🎮 Playing ' + esc((gameMeta(f.playing) || {}).name || f.playing) : '🟢 Online') + ' · ' + pingBadge(f.ping) : 'Last seen ' + (f.last_seen ? new Date(f.last_seen).toLocaleString() : 'unknown')}</small></span><button class="btn ghost small" data-act="removeFriend" data-id="${esc(f.id)}">Remove</button></li>`).join('');
+    const friends = S.friends.map((f) => `<li class="social-row"><span class="social-avatar">${avFace(f.avatar)}${presence(f)}</span><span class="social-info"><button type="button" class="friend-name" data-act="openProfile" data-username="${esc(f.username)}">${esc(f.display_name || f.username)}</button><small>@${esc(f.username)} · ${f.online ? (f.playing ? 'Playing ' + esc((gameMeta(f.playing) || {}).name || f.playing) : '🟢 Online') + ' · ' + pingBadge(f.ping) : 'Last seen ' + (f.last_seen ? new Date(f.last_seen).toLocaleString() : 'unknown')}</small></span><button class="btn ghost small" data-act="removeFriend" data-id="${esc(f.id)}">Remove</button></li>`).join('');
     const friendNames = new Set(S.friends.map((friend) => friend.username));
     const requestNames = new Set([...S.friendRequests.incoming, ...S.friendRequests.outgoing].map((request) => request.username));
     const invitationNames = new Set(S.invitations.incoming.map((invitation) => invitation.username));
@@ -48,7 +48,7 @@ window.TVHomeUI = function TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial
     if (S.guest) return '';
     const online = S.friends.filter((f) => f.online);
     const pend = pendingSocial();
-    const chips = online.slice(0, 6).map((f) => `<button type="button" class="fs-chip" data-act="openProfile" data-username="${esc(f.username)}" title="@${esc(f.username)} · ${presenceText(f)}"><span class="social-avatar">${esc(f.avatar || '🧙')}${presence(f)}</span>${esc(f.display_name || f.username)}</button>`).join('');
+    const chips = online.slice(0, 6).map((f) => `<button type="button" class="fs-chip" data-act="openProfile" data-username="${esc(f.username)}" title="@${esc(f.username)} · ${presenceText(f)}"><span class="social-avatar">${avFace(f.avatar)}${presence(f)}</span>${esc(f.display_name || f.username)}</button>`).join('');
     const summary = S.friends.length
       ? (online.length ? `<span class="seat-dots friends-dots" aria-hidden="true">${online.slice(0, 6).map((f) => `<i class="${f.playing ? 'playing' : 'on'}"></i>`).join('')}<i class="you"></i></span>${online.length} of ${S.friends.length} friends online` : `${S.friends.length} friend${S.friends.length === 1 ? '' : 's'}, none online`)
       : 'Add friends to play private tables.';
@@ -57,6 +57,9 @@ window.TVHomeUI = function TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial
       ${chips ? `<div class="fs-chips">${chips}</div>` : ''}
     </section>`;
   }
+
+  /** A character face for a friends row; falls back to the emoji if the avatar script is missing. */
+  function avFace(key) { return window.TvAvatars ? window.TvAvatars.svg(key || '🧙', '') : esc(key || '🧙'); }
 
   function friendsPageHTML() {
     return `<main class="page profile-page friends-page"><a class="back-link" href="/" data-act="goHome">← Back to games</a>${socialHTML()}</main>`;

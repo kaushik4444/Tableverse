@@ -26,8 +26,8 @@ function cardMsg(status, mid) {
   async function publicChatWith(messages) {
     const s = await scriptedPage(browser, { messages: [welcome({ id: 'a', name: 'Ann', games: games.list(), ice: [] }), { t: 'pchatlog', messages }] });
     await s.page.goto(url + '/');
-    await s.page.waitForSelector('.topbar [data-act="chat"][data-tab="public"]', { timeout: 15000 });
-    await s.page.click('.topbar [data-act="chat"][data-tab="public"]');
+    await s.page.waitForSelector('.v2-top [data-act="chat"][data-tab="public"]', { timeout: 15000 });
+    await s.page.click('.v2-top [data-act="chat"][data-tab="public"]');
     return s;
   }
 

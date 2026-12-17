@@ -41,6 +41,8 @@
     ready: false,
     draftCode: '',
     avatar: store.get('ct_avatar') || '',
+    hat: null, // the shop hat worn (an id from the shop), from the server's welcome
+    shop: { data: null, loading: false, error: '', busy: '' }, // coins and hats (Wardrobe); data comes from GET /api/me/shop
     avatars: [],
     emotes: [],
     reactions: [], // the emoji that can be put under a table chat message (sent by the server in welcome)
@@ -475,8 +477,8 @@
     if (!S.voiceEnabled || !st.supported || S.isGuest || !(r && r.voiceTable === true) || (S.room && isSpectator())) return ownerSwitch;
     const talking = st.joined && !st.muted;
     const hearing = st.joined && !st.deafened;
-    return ownerSwitch + `<button type="button" class="btn ghost small vc-btn vc-mic ${talking ? 'on' : 'muted'}" data-act="voiceMic" aria-pressed="${talking}" aria-label="${talking ? 'Mute your microphone' : st.joined ? 'Unmute your microphone' : 'Join voice chat and talk'}" title="${talking ? 'Microphone on: tap to mute' : st.joined ? 'Microphone muted: tap to talk' : 'Talk to the table'}">🎙️</button>`
-      + `<button type="button" class="btn ghost small vc-btn vc-spk ${hearing ? 'on' : 'muted'}" data-act="voiceSpeaker" aria-pressed="${hearing}" aria-label="${hearing ? 'Silence the other players' : st.joined ? 'Hear the other players' : 'Join voice chat and listen'}" title="${hearing ? 'Hearing everyone: tap to silence' : st.joined ? 'Silenced: tap to hear' : 'Listen to the table'}">${hearing ? '🔊' : '🔈'}</button>`;
+    return ownerSwitch + `<button type="button" class="btn ghost small vc-btn vc-mic ${talking ? 'on' : 'muted'}" data-act="voiceMic" aria-pressed="${talking}" aria-label="${talking ? 'Mute your microphone' : st.joined ? 'Unmute your microphone' : 'Join voice chat and talk'}" title="${talking ? 'Microphone on: tap to mute' : st.joined ? 'Microphone muted: tap to talk' : 'Talk to the table'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>`
+      + `<button type="button" class="btn ghost small vc-btn vc-spk ${hearing ? 'on' : 'muted'}" data-act="voiceSpeaker" aria-pressed="${hearing}" aria-label="${hearing ? 'Silence the other players' : st.joined ? 'Hear the other players' : 'Join voice chat and listen'}" title="${hearing ? 'Hearing everyone: tap to silence' : st.joined ? 'Silenced: tap to hear' : 'Listen to the table'}">${hearing ? `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11"/></svg>` : `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/></svg>`}</button>`;
   }
   /** Update the voice buttons, the little mic next to people in voice, and the ring around whoever is talking, in place. */
   function refreshVoiceUI() {
@@ -488,7 +490,7 @@
     if (mic && spk && html) {
       const tmp = document.createElement('div'); tmp.innerHTML = html;
       mic.className = tmp.querySelector('.vc-mic').className; mic.setAttribute('aria-pressed', tmp.querySelector('.vc-mic').getAttribute('aria-pressed')); mic.setAttribute('aria-label', tmp.querySelector('.vc-mic').getAttribute('aria-label')); mic.title = tmp.querySelector('.vc-mic').title;
-      spk.className = tmp.querySelector('.vc-spk').className; spk.setAttribute('aria-pressed', tmp.querySelector('.vc-spk').getAttribute('aria-pressed')); spk.setAttribute('aria-label', tmp.querySelector('.vc-spk').getAttribute('aria-label')); spk.title = tmp.querySelector('.vc-spk').title; spk.textContent = tmp.querySelector('.vc-spk').textContent;
+      spk.className = tmp.querySelector('.vc-spk').className; spk.setAttribute('aria-pressed', tmp.querySelector('.vc-spk').getAttribute('aria-pressed')); spk.setAttribute('aria-label', tmp.querySelector('.vc-spk').getAttribute('aria-label')); spk.title = tmp.querySelector('.vc-spk').title; spk.innerHTML = tmp.querySelector('.vc-spk').innerHTML;
     }
     const byId = new Map(st.list.map((v) => [v.id, v]));
     root.querySelectorAll('[data-vid], .pseat[data-pid]').forEach((el) => {
@@ -591,6 +593,7 @@
     S.email = '';
     S.isGuest = false; S.role = null;
     S.id = null;
+    S.hat = null; S.shop = { data: null, loading: false, error: '', busy: '' }; // the next account must not see this one's coins or hat
     store.set('ct_csrf', ''); // older versions kept it in localStorage
     S.ping = null; S.page = 'home'; S.profile = null; S.account = null; S.levelUp = null; S.country = undefined; sessionGen += 1; levelRequest += 1; S.latestProgress = null; S.latestProgressUser = null; S.latestProgressRequest = 0; closeModal(); S.player = null; S.recentTables = []; // nothing of the old account stays on screen
     if (location.hash === '#profile') { try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ } }
@@ -1554,6 +1557,7 @@
         scheduleIceRefresh();
         if (!S.name) S.name = m.name;
         if (!S.avatar) S.avatar = m.avatar;
+        S.hat = typeof m.hat === 'string' ? m.hat : null;
         S.ready = true;
         render();
         loadRecent();
@@ -1833,7 +1837,7 @@
     else if (document.getElementById('modal-overlay')) closeModal();
     else if (S.toolsOpen) { setTools(false); document.querySelector('.tb-more-btn')?.focus(); }
     else if (S.bellOpen) { S.bellOpen = false; render(); document.querySelector('.tb-bell')?.focus(); }
-    else if (S.menuOpen) { closeMenu(); document.querySelector('.tb-avatar-btn')?.focus(); }
+    else if (S.menuOpen) { closeMenu(); document.querySelector('.v2-me')?.focus(); }
   });
   // a click anywhere outside the open account menu closes it
   document.addEventListener('click', (e) => {
@@ -1900,7 +1904,16 @@
   };
   const initial = (name) => esc([...name][0] || '?').toUpperCase();
   /** A round avatar for anything with a name and an optional emoji; `cls` adds a size/placement class ('big', 'tb-av'). */
-  const avatar = (m, cls = '') => `<span class="avatar${cls ? ' ' + cls : ''}" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span>`;
+  /** The shop hat a player wears: their own comes from our state (so it shows at once), others' from what the server sent with them. */
+  function hatFor(id, sent) {
+    if (id && id === S.id) return S.hat || undefined;
+    if (sent) return sent;
+    const r = S.room;
+    const m = r && ((r.members || []).find((x) => x.id === id) || (r.spectators || []).find((x) => x.id === id));
+    return (m && m.hat) || undefined;
+  }
+  window.TvHatFor = (id) => hatFor(id);
+  const avatar = (m, cls = '') => window.TvAvatars ? `<span class="avatar v2-av${cls ? ' ' + cls : ''}" data-avatar="${esc(m.avatar || '')}">${window.TvAvatars.svg(m.avatar, m.name, hatFor(m.id, m.hat))}</span>` : `<span class="avatar${cls ? ' ' + cls : ''}" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span>`;
 
   let prevView = null;
   let prevRoom = null; // the room as it was before the last state message
@@ -2162,7 +2175,7 @@
     // when it was sent, in the viewer's own time zone; the full date is in the tooltip
     const when = Number.isFinite(m.ts) ? new Date(m.ts) : null;
     const time = when ? `<time class="msg-time" datetime="${when.toISOString()}" title="${esc(when.toLocaleString())}">${esc(when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</time>` : '';
-    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}"><span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${time}${q}<p>${esc(m.text)}</p>${tableCardHTML(m.card)}${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}${reportBtn}</span>${menu}</div></div>`;
+    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}">${window.TvAvatars ? `<span class="mav v2-av" data-avatar="${esc(m.avatar || '')}">${window.TvAvatars.svg(m.avatar, m.name, hatFor(m.id, m.hat))}</span>` : `<span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span>`}<div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${time}${q}<p>${esc(m.text)}</p>${tableCardHTML(m.card)}${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}${reportBtn}</span>${menu}</div></div>`;
   }
   const REPORT_REASONS = [['harassment', 'Harassment'], ['hate', 'Hate'], ['threats', 'Threats'], ['sexual', 'Sexual content'], ['spam', 'Spam'], ['other', 'Other']];
   function reportMenuHTML(mid) {
@@ -2564,6 +2577,9 @@
     const h = decodeURIComponent(location.hash.slice(1));
     if (h === 'profile') return { page: 'profile' };
     if (h === 'friends') return { page: 'friends' };
+    if (h === 'wardrobe') return { page: 'wardrobe' };
+    if (h === 'leaders') return { page: 'leaders' };
+    if (h === 'games') return { page: 'games' };
     const m = /^u\/([a-z0-9_]{3,24})$/i.exec(h);
     if (m) return { page: 'player', username: m[1].toLowerCase() };
     return { page: 'home' };
@@ -2572,6 +2588,9 @@
     const r = routeFromHash();
     if (r.page === 'profile' && S.guest) { S.page = 'home'; openAuthSheet('register', GUEST_LOCK_TEXT.profiles); return; }
     if (r.page === 'friends' && S.guest) { S.page = 'home'; openAuthSheet('register', 'Create a free account to use friends.'); return; }
+    if (r.page === 'wardrobe') return void openPage('wardrobe', null, true);
+    if (r.page === 'leaders') return void openPage('leaders', null, true);
+    if (r.page === 'games') return void openPage('games', null, true);
     if (r.page === 'profile') return void openPage('profile', null, true);
     if (r.page === 'friends') return void openPage('friends', null, true);
     if (r.page === 'player') return void openPage('player', r.username, true);
@@ -2600,13 +2619,162 @@
       </div>
     </div>`;
   }
+  /**
+   * Leaders: the real skill-rating boards (GET /api/ratings/board), one game at a time, all time or this UTC month.
+   * Only players who switched the boards on appear, with at least 5 rated games. Public; the server says when ratings are off.
+   */
+  function leaderGames() { return (S.games || []).filter((g) => !(g.access === 'owner' && S.role !== 'owner')); }
+  function loadLeaders() {
+    const L = S.leaders = S.leaders || { game: '', scope: 'lifetime', gen: 0 };
+    const games = leaderGames();
+    if (!L.game || !games.some((g) => g.id === L.game)) L.game = games[0] ? games[0].id : '';
+    if (!L.game) { render(); return; }
+    const gen = L.gen = (L.gen || 0) + 1, game = L.game, scope = L.scope, session = sessionGen;
+    L.data = null;
+    render();
+    const current = () => session === sessionGen && S.leaders === L && L.gen === gen;
+    getJson(`/api/ratings/board?game=${encodeURIComponent(game)}&scope=${scope}`, { quiet: true })
+      .then((b) => { if (current()) { L.data = b; render(); } })
+      .catch((err) => { if (current()) { L.data = { failed: true, paused: !!(err && err.code === 'feature_paused') }; render(); } });
+  }
+  function leadersHTML() {
+    const L = S.leaders || { game: '', scope: 'lifetime' };
+    const games = leaderGames();
+    const cur = games.find((g) => g.id === L.game) || games[0];
+    const month = L.scope === 'month', week = L.scope === 'week';
+    const chips = games.map((g) => `<button type="button" class="chip" data-act="leadersGame" data-g="${esc(g.id)}" aria-pressed="${!!cur && g.id === cur.id}">${esc(g.name)}</button>`).join('');
+    const seg = (scope, label) => `<button type="button" class="seg-btn" data-act="leadersScope" data-scope="${scope}" aria-pressed="${L.scope === scope}">${label}</button>`;
+    const d = L.data;
+    let body;
+    if (!cur) body = '<p class="hint">Games are loading.</p>';
+    else if (!d) body = '<p class="hint" role="status">Loading ratings…</p>';
+    else if (d.failed) body = `<p class="hint" role="status">${d.paused ? 'Ratings are paused right now.' : 'Could not load the ratings. Try again in a moment.'}</p>`;
+    else if (d.enabled === false) body = '<p class="hint" role="status">Ratings are paused right now.</p>';
+    else if (!(d.board || []).length) body = `<p class="hint" role="status">Nobody has ${week ? 3 : 5} rated ${esc(cur.name)} games ${week ? 'this week' : month ? 'this month' : 'yet'}. Be the first: play, then switch the boards on in your profile.</p>`;
+    else body = `<ol class="ld-list">${d.board.map((r, i) => `<li class="${S.username && r.username === S.username ? 'me' : ''}"><span class="ld-rank r${i + 1}">${i + 1}</span><a class="ld-name" href="#u/${encodeURIComponent(r.username)}">${esc(r.displayName)}</a><span class="ld-games">${Number(r.ratedGames)} games</span><b class="ld-rating">${week ? (r.gain > 0 ? '+' : '') + Number(r.gain) : Number(r.rating)}</b></li>`).join('')}</ol>`;
+    const mine = d && !d.failed && d.me && !week ? `<p class="ld-me">Your rating: <b>${Number(d.me.rating)}</b> from ${Number(d.me.ratedGames)} rated games${month ? ' this month' : ''}.</p>` : '';
+    return `<main class="page leaders" id="leaders">
+      <header class="wd-head"><h1>Leaders</h1><p>Skill ratings by game. Everyone starts at 1000; beating stronger players raises yours. Only players who switched the boards on are listed.</p></header>
+      <div class="ld-chips" role="group" aria-label="Game">${chips}</div>
+      <section class="ld-card" aria-label="${cur ? esc(cur.name) + ' ratings' : 'Ratings'}">
+        <div class="ld-top"><h2>${cur ? esc(cur.name) : ''}</h2><div class="seg" role="group" aria-label="Rating period">${seg('lifetime', 'All time')}${seg('month', 'This month')}${seg('week', 'This week')}</div></div>
+        ${mine}${body}
+      </section>
+    </main>`;
+  }
+
+  /** Wardrobe: the real picker for the characters the server allows (S.avatars). Saving goes through changeAvatar, as everywhere else. */
+  /** The Games page: every game with the player-count filter, full width (the same grid and filter as Home). */
+  function gamesPageHTML() {
+    return `<main class="page games-page" id="gamespage">
+      <header class="wd-head"><h1>Games</h1><p>Pick a game, then start a table or join one.</p></header>
+      <section class="home-section" id="games">
+        ${gameFilterHTML()}
+        <div id="gameGrid">${gameGridHTML()}</div>
+      </section>
+    </main>`;
+  }
+
+  /** Redraw only the shop section (not the whole page), so a character button the person has focused is not replaced under them. */
+  function paintShop(focusSel) {
+    if (S.page !== 'wardrobe') return;
+    const el = document.querySelector('.wd-shop');
+    if (!el) return render();
+    el.outerHTML = shopHTML();
+    if (focusSel) { const f = document.querySelector(focusSel); if (f) f.focus({ preventScroll: true }); }
+  }
+
+  /** Coins and hats for a registered account. A guest sees a short note instead and nothing is fetched. */
+  async function loadShop() {
+    const shop = S.shop, gen = sessionGen;
+    const current = () => gen === sessionGen && S.shop === shop;
+    if (S.isGuest || shop.loading) return;
+    shop.loading = true; shop.error = '';
+    try {
+      const d = await getJson('/api/me/shop');
+      if (!current()) return;
+      if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.');
+      shop.data = d; S.hat = d.equipped || null;
+    } catch (err) { if (!current()) return; shop.error = (err && err.message) || 'Could not load the shop.'; }
+    if (!current()) return;
+    shop.loading = false;
+    paintShop();
+  }
+
+  /** One shop request (buy, wear, take off). The server decides; the screen shows what it says and never what we hoped for. */
+  async function shopCall(path, body, busyKey, okMsg) {
+    const shop = S.shop, gen = sessionGen;
+    const current = () => gen === sessionGen && S.shop === shop;
+    if (shop.busy) return;
+    shop.busy = busyKey; shop.error = ''; paintShop();
+    let focusSel = '.wd-shop';
+    try {
+      const out = await postJson(path, body);
+      if (!current()) return;
+      let d = out;
+      if (!d || !Array.isArray(d.hats)) {
+        d = await getJson('/api/me/shop');
+        if (!current()) return;
+        if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.');
+      }
+      shop.data = d; S.hat = d.equipped || null;
+      if (okMsg) toast(okMsg);
+      if (busyKey === 'buy' && CardTable.sound) CardTable.sound.play('coin');
+      focusSel = busyKey === 'wear' ? `.wd-hat.on [data-act="shopWear"]` : `[data-act="shopWear"][data-hat="${body.hat}"]`;
+    } catch (err) { if (!current()) return; shop.error = (err && err.message) || 'That did not work.'; focusSel = `[data-act="${busyKey === 'buy' ? 'shopBuy' : 'shopWear'}"][data-hat="${body.hat || ''}"]`; }
+    if (!current()) return;
+    shop.busy = '';
+    if (busyKey === 'wear') { // your own picture elsewhere on the page (stage, header) changes with the hat, so the whole page is drawn
+      render();
+      const f = document.querySelector(focusSel); if (f) f.focus({ preventScroll: true });
+    } else paintShop(focusSel);
+  }
+
+  function shopHTML() {
+    if (S.isGuest) return '<section class="wd-shop" aria-label="Hat shop"><h2>Hat shop</h2><p class="hint">Create a free account to earn coins for the games you finish and spend them on hats.</p></section>';
+    const sh = S.shop, d = sh.data;
+    if (!d) return `<section class="wd-shop" aria-label="Hat shop"><h2>Hat shop</h2>${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : '<p class="hint">Loading the shop…</p>'}</section>`;
+    const cur = S.avatar && (S.avatars || []).includes(S.avatar) ? S.avatar : (S.avatars || [])[0];
+    const cards = d.hats.map((h) => {
+      const worn = d.equipped === h.id, can = d.coins >= h.price;
+      const btn = h.owned
+        ? (worn ? `<button type="button" class="btn ghost small" data-act="shopWear" data-hat="" ${sh.busy ? 'disabled' : ''}>Take off</button>` : `<button type="button" class="btn small" data-act="shopWear" data-hat="${esc(h.id)}" ${sh.busy ? 'disabled' : ''}>Wear</button>`)
+        : `<button type="button" class="btn small ${can ? '' : 'ghost'}" data-act="shopBuy" data-hat="${esc(h.id)}" ${sh.busy || !can ? 'disabled' : ''} aria-label="Buy ${esc(h.name)} for ${h.price} coins">Buy</button>`;
+      return `<li class="wd-hat ${worn ? 'on' : ''}"><div class="wd-hatface">${avatarFace(cur, h.id)}</div><b>${esc(h.name)}</b><span class="wd-price">${h.owned ? (worn ? 'Wearing' : 'Owned') : `<i class="wd-coin" aria-hidden="true"></i>${h.price}`}</span>${btn}</li>`;
+    }).join('');
+    return `<section class="wd-shop" aria-label="Hat shop">
+      <div class="wd-shop-head"><h2>Hat shop</h2><span class="wd-coins" role="status" aria-label="${d.coins} coins"><i class="wd-coin" aria-hidden="true"></i><b>${d.coins}</b> coins</span></div>
+      <p class="hint">Earn 10 coins for every game you finish with other people and 10 more for a win, up to ${d.dailyCap} a day (${d.earnedToday} so far today). Games against bots alone do not count.</p>
+      ${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : ''}
+      <ul class="wd-hats">${cards}</ul>
+    </section>`;
+  }
+
+  function wardrobeHTML() {
+    const name = S.named && S.name ? S.name : 'Player';
+    const cur = S.avatar && (S.avatars || []).includes(S.avatar) ? S.avatar : null;
+    const grid = (S.avatars || []).map((a) => `<button type="button" class="wd-pick ${a === S.avatar ? 'on' : ''}" data-act="avatar" data-a="${esc(a)}" aria-label="Character ${esc(a)}" aria-pressed="${a === S.avatar}">${avatarFace(a)}</button>`).join('');
+    return `<main class="page wardrobe" id="wardrobe">
+      <header class="wd-head"><h1>Wardrobe</h1><p>Pick your character. Everyone at your table sees it next to your name.</p></header>
+      <div class="wd-layout">
+        <section class="wd-now" aria-label="Your character">
+          <div class="wd-stage">${cur ? avatarFace(cur, S.hat || undefined) : '<span class="wd-none">Pick one</span>'}</div>
+          <div class="wd-tag">${esc(name)}</div>
+          ${S.guest ? '<p class="hint">Guests keep a character for this visit only. Create a free account to keep it.</p>' : '<p class="hint">Saved to your account when you pick.</p>'}
+        </section>
+        <section class="wd-all" aria-label="All characters"><div class="wd-grid">${grid}</div></section>
+      </div>
+      ${shopHTML()}
+    </main>`;
+  }
+
   function openPage(page, arg, fromHash) {
     S.menuOpen = false; S.bellOpen = false;
     S.page = page;
-    if (!fromHash) { try { history.pushState(null, '', page === 'profile' ? '#profile' : page === 'friends' ? '#friends' : page === 'player' ? '#u/' + arg : location.pathname + location.search); } catch { /* ignore */ } }
+    if (!fromHash) { try { history.pushState(null, '', page === 'profile' ? '#profile' : page === 'friends' ? '#friends' : page === 'wardrobe' ? '#wardrobe' : page === 'leaders' ? '#leaders' : page === 'games' ? '#games' : page === 'player' ? '#u/' + arg : location.pathname + location.search); } catch { /* ignore */ } }
     window.scrollTo(0, 0);
     // a guest sees these pages locked (lockedPageHTML): nothing is fetched for them
-    if (page === 'profile') { if (guestLockedHere('profiles')) render(); else loadProfile(); } else if (page === 'player') { if (guestLockedHere('profiles')) render(); else loadPlayer(arg); } else if (page === 'friends') { render(); if (!S.isGuest) loadSocial({ quiet: true }); } else render();
+    if (page === 'profile') { if (guestLockedHere('profiles')) render(); else loadProfile(); } else if (page === 'player') { if (guestLockedHere('profiles')) render(); else loadPlayer(arg); } else if (page === 'friends') { render(); if (!S.isGuest) loadSocial({ quiet: true }); } else if (page === 'leaders') { render(); loadLeaders(); } else if (page === 'wardrobe') { render(); loadShop(); } else render();
   }
 
   /** The table look the player chose on this device, if it is unlocked at their level (table-skins.js). */
@@ -2620,6 +2788,11 @@
     // Own variables, not --felt-*: the light appearance sets --felt-* itself, and an inline value there would override it.
     // The light appearance keeps its own colours, so the look is only set while the dark appearance is on.
     if (document.documentElement.getAttribute('data-theme') === 'light') {
+      root.removeProperty('--skin-felt-1');
+      root.removeProperty('--skin-felt-2');
+      return;
+    }
+    if (skin.id === 'classic') { // the default look follows the colourway's own felt (v2.css)
       root.removeProperty('--skin-felt-1');
       root.removeProperty('--skin-felt-2');
       return;
@@ -2833,6 +3006,23 @@
     return `${head}${rows}`;
   }
 
+  /** Badges on your own profile. The server works them out from your record (lib/achievements.js); this only draws them. */
+  const BADGE_ICON = {
+    Playing: '<path d="M5 20V9l7-5 7 5v11"/><path d="M9 20v-6h6v6"/>',
+    Winning: '<path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/><path d="M12 14v4M8 20h8"/>',
+    Exploring: '<circle cx="12" cy="12" r="8"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+    Levels: '<path d="M12 20V5M6 11l6-6 6 6"/>',
+  };
+  function badgesHTML(list) {
+    if (!Array.isArray(list) || !list.length) return '';
+    const got = list.filter((a) => a.earned).length;
+    const items = list.map((a) => {
+      const pct = Math.round((a.have / a.need) * 100);
+      return `<li class="pp-badge ${a.earned ? 'on' : ''}"><span class="pp-badge-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${BADGE_ICON[a.group] || BADGE_ICON.Playing}</svg></span><b>${esc(a.name)}</b><span class="pp-badge-text">${esc(a.text)}</span>${a.earned ? '<span class="pp-badge-state">Earned</span>' : `<span class="pp-badge-state">${a.have} of ${a.need}</span><span class="pp-badge-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>`}</li>`;
+    }).join('');
+    return `<section class="pp-badges" aria-label="Badges"><div class="pp-badges-head"><h2>Badges</h2><span>${got} of ${list.length} earned</span></div><ul class="pp-badge-list">${items}</ul></section>`;
+  }
+
   function renderProfilePage() {
     const P = S.profile || { loading: true };
     let inner;
@@ -2850,10 +3040,10 @@
             <div class="setting-row"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Public profile</b><small>Anyone with the link can see your username, display name, avatar, join date and win totals.</small></div><button type="button" class="btn ghost small" data-act="copyProfileLink">Copy link</button></div>
             <div class="danger-zone"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Delete account</b><small>Permanently removes your account and sign-in. This cannot be undone.</small></div><button type="button" class="btn danger small" data-act="openDeleteAccount">Delete account…</button></div>
           </div>`
-        : P.game ? gameDetailHTML(P) : statsHTML(P.data.stats, true, true);
+        : P.game ? gameDetailHTML(P) : statsHTML(P.data.stats, true, true) + badgesHTML(P.data.achievements);
       inner = `<header class="pp-head">
-          ${avatar({ name, avatar: me.avatar }, 'big')}
-          <div class="pp-id"><h1>${esc(name)}</h1><p>${me.username ? `@${esc(me.username)} · ` : ''}${esc(joinedText(me.joinedAt))}</p><p class="pp-conn">📶 Connection ${pingBadge(S.ping, { label: true, live: 'self' })}</p></div>
+          ${avatar({ name, avatar: me.avatar, hat: S.hat || undefined }, 'big')}
+          <div class="pp-id"><h1>${esc(name)}</h1><p>${me.username ? `@${esc(me.username)} · ` : ''}${esc(joinedText(me.joinedAt))}</p><p class="pp-conn">Connection ${pingBadge(S.ping, { label: true, live: 'self' })}</p></div>
           <button type="button" class="btn ghost small" data-act="editProfile">Edit profile</button>
         </header>
         <div class="tabs" role="tablist">${tabBtn('overview', 'Overview')}${tabBtn('history', `History${P.history && P.history.total ? ` <small>${P.history.total}</small>` : ''}`)}${tabBtn('account', 'Account')}</div>
@@ -2868,7 +3058,7 @@
     if (!f) return '';
     if (!f.online) return '<p class="pp-conn">Friend · offline</p>';
     const watch = f.playing && !S.guest ? `<button type="button" class="btn ghost small" data-act="spectateFriend" data-username="${esc(username)}">👁 Spectate their table</button>` : '';
-    return `<p class="pp-conn">Friend · ${f.playing ? '🎮 Playing ' + esc((gameMeta(f.playing) || {}).name || f.playing) : '🟢 Online'} · ${pingBadge(f.ping, { label: true })}</p>${watch}`;
+    return `<p class="pp-conn">Friend · ${f.playing ? 'Playing ' + esc((gameMeta(f.playing) || {}).name || f.playing) : '🟢 Online'} · ${pingBadge(f.ping, { label: true })}</p>${watch}`;
   }
 
   /** Block / unblock and report for another registered player's page. Signed-in viewers only; the server resolves the username. */
@@ -2890,7 +3080,7 @@
     else if (P.error) inner = errorBlock(P.error);
     else {
       const d = P.data;
-      inner = `<header class="pp-head">${avatar({ name: d.displayName, avatar: d.avatar }, 'big')}<div class="pp-id"><h1>${esc(d.displayName)}</h1><p>@${esc(d.username)} · ${esc(joinedText(d.joinedAt))}</p>${d.blockedByMe ? '<p class="pp-blocked"><b>Blocked</b></p>' : friendLine(d.username)}</div></header>
+      inner = `<header class="pp-head">${avatar({ name: d.displayName, avatar: d.avatar, hat: d.hat || undefined }, 'big')}<div class="pp-id"><h1>${esc(d.displayName)}</h1><p>@${esc(d.username)} · ${esc(joinedText(d.joinedAt))}</p>${d.blockedByMe ? '<p class="pp-blocked"><b>Blocked</b></p>' : friendLine(d.username)}</div></header>
         ${progressHTML(d.progress, false)}
         <div class="stat-grid"><div class="stat-tile"><span class="stat-v">${d.played}</span><span class="stat-l">Games played</span></div><div class="stat-tile good"><span class="stat-v">${d.wins}</span><span class="stat-l">Wins</span></div><div class="stat-tile"><span class="stat-v">${d.winRate === null ? '–' : d.winRate + '%'}</span><span class="stat-l">Win rate</span></div></div>
         ${!S.guest && S.username && S.username.toLowerCase() !== String(d.username).toLowerCase() ? playerActionsHTML(P, d) : ''}`;
@@ -2919,7 +3109,7 @@
         S.signedOutIntentionally = true;
         clearClientSession();
         for (const k of ['ct_name', 'ct_username', 'ct_avatar']) store.remove(k);
-        S.name = ''; S.username = ''; S.named = false; S.avatar = ''; S.profile = null; S.recentTables = [];
+        S.name = ''; S.username = ''; S.named = false; S.avatar = ''; S.hat = null; S.shop = { data: null, loading: false, error: '', busy: '' }; S.profile = null; S.recentTables = [];
         S.ready = false; S.room = null; S.view = null; S.page = 'home';
         try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ }
         loadSnapshot();
@@ -2972,21 +3162,23 @@
   const hasNewNews = () => S.wnSeen !== WHATS_NEW_VERSION;
 
   function topbarHTML() {
-    const brand = '<a class="tb-brand" href="/" aria-label="Tableverse home"><svg class="tb-mark" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><ellipse cx="128" cy="126" rx="84" ry="58" fill="#153228" stroke="#86efac" stroke-opacity=".65" stroke-width="5"/><circle cx="128" cy="32" r="21" fill="#86efac"/><circle cx="24" cy="126" r="21" fill="#86efac"/><circle cx="232" cy="126" r="21" fill="#86efac"/><circle cx="128" cy="216" r="27" fill="#fbbf24"/></svg><span class="tb-name">Tableverse</span></a>';
+    const brand = '<a class="v2-brand" href="/" aria-label="Tableverse home"><svg class="bm-sym" viewBox="0 0 132 132" aria-hidden="true" focusable="false"><g transform="translate(6 6)"><rect x="-17" y="-8" width="34" height="16" rx="8" transform="translate(60 60) rotate(0) translate(0 -46)" fill="var(--bm-seat)" stroke="var(--bm-ink)" stroke-width="5"/><rect x="-17" y="-8" width="34" height="16" rx="8" transform="translate(60 60) rotate(90) translate(0 -46)" fill="var(--bm-seat)" stroke="var(--bm-ink)" stroke-width="5"/><rect x="-17" y="-8" width="34" height="16" rx="8" transform="translate(60 60) rotate(180) translate(0 -46)" fill="var(--bm-seat)" stroke="var(--bm-ink)" stroke-width="5"/><rect x="-17" y="-8" width="34" height="16" rx="8" transform="translate(60 60) rotate(270) translate(0 -46)" fill="var(--bm-seat)" stroke="var(--bm-ink)" stroke-width="5"/><circle cx="60" cy="60" r="27" fill="#e2b04a" stroke="var(--bm-ink)" stroke-width="5"/><g transform="rotate(-14 60 60)"><rect x="48" y="43" width="24" height="34" rx="5" fill="#f4ecd8" stroke="#1f1a14" stroke-width="4.5"/><circle cx="60" cy="60" r="4.6" fill="var(--bm-seat)"/></g></g></svg><svg class="bm-word" viewBox="0 0 459 108" aria-hidden="true" focusable="false"><g transform="translate(0 76)"><path d="M27.5 -0.6000000000000001Q27.5 0.6000000000000001 19.1 0.6000000000000001Q9.1 0.2 9.1 -0.7000000000000001V-36.1H4.0Q2.0 -36.1 2.0 -43.0Q2.0 -44.800000000000004 2.35 -47.400000000000006Q2.7 -50.0 3.8000000000000003 -50.0H9.1V-58.800000000000004Q9.1 -60.800000000000004 17.55 -60.800000000000004Q26.0 -60.800000000000004 26.0 -59.2V-52.800000000000004L26.1 -50.0H34.6Q36.300000000000004 -50.0 36.300000000000004 -43.0Q36.300000000000004 -36.0 34.6 -36.0H27.5Z M48.60000000000001 -36.300000000000004Q45.800000000000004 -41.300000000000004 45.800000000000004 -44.45Q45.800000000000004 -47.6 47.50000000000001 -48.5Q53.2 -51.0 63.150000000000006 -51.0Q73.10000000000001 -51.0 77.20000000000002 -46.35Q81.30000000000001 -41.7 81.30000000000001 -32.6V-16.8H84.70000000000002Q86.4 -16.8 87.35000000000001 -14.8Q88.30000000000001 -12.8 88.30000000000001 -9.3Q88.30000000000001 -5.800000000000001 86.55000000000001 -2.4000000000000004Q84.80000000000001 1.0 81.80000000000001 1.0Q76.4 1.0 73.10000000000001 -1.9000000000000001Q71.60000000000001 -3.1 70.80000000000001 -4.800000000000001Q66.2 1.0 56.5 1.0Q49.2 1.0 44.2 -4.2Q39.2 -9.4 39.2 -16.5Q39.2 -32.800000000000004 58.7 -32.800000000000004H64.2V-33.800000000000004Q64.2 -36.4 63.35000000000001 -37.15Q62.50000000000001 -37.9 59.400000000000006 -37.9Q55.60000000000001 -37.9 48.60000000000001 -36.300000000000004ZM56.60000000000001 -17.900000000000002Q56.60000000000001 -15.700000000000001 57.80000000000001 -14.55Q59.00000000000001 -13.4 60.85000000000001 -13.4Q62.7 -13.4 64.2 -14.9V-22.6H61.400000000000006Q56.60000000000001 -22.6 56.60000000000001 -17.900000000000002Z M95.5 -69.7Q95.5 -70.9 104.15 -70.9Q112.8 -70.9 112.8 -69.60000000000001V-50.2Q117.1 -51.0 118.9 -51.0Q139.9 -51.0 139.9 -26.900000000000002Q139.9 -13.5 133.45 -6.25Q127.0 1.0 115.15 1.0Q103.3 1.0 95.5 -4.3ZM116.1 -35.4Q114.4 -35.4 112.8 -34.300000000000004V-15.200000000000001Q114.2 -14.600000000000001 115.75 -14.600000000000001Q117.3 -14.600000000000001 118.9 -15.8Q121.7 -17.8 121.7 -25.1Q121.7 -35.4 116.1 -35.4Z M166.2 -0.8Q166.2 0.1 156.0 0.1Q148.0 0.0 148.0 -0.7000000000000001V-68.8Q148.0 -70.3 157.7 -70.3Q166.2 -70.0 166.2 -69.3Z M214.0 -2.7Q207.7 1.0 197.79999999999998 1.0Q187.89999999999998 1.0 181.09999999999997 -5.75Q174.29999999999998 -12.5 174.29999999999998 -24.45Q174.29999999999998 -36.4 180.84999999999997 -43.7Q187.39999999999998 -51.0 197.39999999999998 -51.0Q207.39999999999998 -51.0 212.84999999999997 -45.900000000000006Q218.29999999999998 -40.800000000000004 218.29999999999998 -33.5Q218.29999999999998 -17.3 199.7 -17.3H192.79999999999998Q192.79999999999998 -14.3 194.45 -13.15Q196.1 -12.0 199.29999999999998 -12.0Q206.29999999999998 -12.0 212.6 -15.200000000000001Q212.7 -15.3 213.5 -13.8Q215.89999999999998 -9.5 215.89999999999998 -6.55Q215.89999999999998 -3.6 214.0 -2.7ZM201.5 -31.6Q201.5 -35.800000000000004 197.39999999999998 -35.800000000000004Q195.5 -35.800000000000004 194.14999999999998 -34.650000000000006Q192.79999999999998 -33.5 192.79999999999998 -31.3V-28.200000000000003H198.2Q201.5 -28.200000000000003 201.5 -31.6Z" fill="var(--bm-a)"/><path d="M221.89999999999998 -49.7Q221.6 -50.5 231.25 -50.5Q240.89999999999998 -50.5 240.89999999999998 -50.0L248.1 -16.0L253.5 -49.5Q253.79999999999998 -50.400000000000006 263.4 -50.400000000000006Q273.09999999999997 -50.400000000000006 272.79999999999995 -49.6L258.7 -0.7000000000000001Q258.0 0.30000000000000004 246.8 0.30000000000000004Q235.6 0.30000000000000004 234.79999999999998 -1.2000000000000002Z M316.7 -2.7Q310.4 1.0 300.5 1.0Q290.59999999999997 1.0 283.79999999999995 -5.75Q277.0 -12.5 277.0 -24.45Q277.0 -36.4 283.54999999999995 -43.7Q290.09999999999997 -51.0 300.09999999999997 -51.0Q310.09999999999997 -51.0 315.54999999999995 -45.900000000000006Q321.0 -40.800000000000004 321.0 -33.5Q321.0 -17.3 302.4 -17.3H295.5Q295.5 -14.3 297.15 -13.15Q298.79999999999995 -12.0 302.0 -12.0Q309.0 -12.0 315.29999999999995 -15.200000000000001Q315.4 -15.3 316.2 -13.8Q318.59999999999997 -9.5 318.59999999999997 -6.55Q318.59999999999997 -3.6 316.7 -2.7ZM304.2 -31.6Q304.2 -35.800000000000004 300.09999999999997 -35.800000000000004Q298.2 -35.800000000000004 296.85 -34.650000000000006Q295.5 -33.5 295.5 -31.3V-28.200000000000003H300.9Q304.2 -28.200000000000003 304.2 -31.6Z M350.4 -0.1Q350.4 0.6000000000000001 341.3 0.6000000000000001Q332.2 0.4 332.2 -0.2V-33.4H329.5Q327.9 -33.4 326.95 -35.35Q326.0 -37.300000000000004 326.0 -40.2Q326.0 -51.0 332.4 -51.0Q336.9 -51.0 339.9 -48.25Q342.9 -45.5 342.9 -42.0Q345.0 -46.1 348.55 -48.55Q352.1 -51.0 355.8 -51.0Q361.6 -51.0 362.8 -48.0Q363.1 -47.2 363.1 -45.650000000000006Q363.1 -44.1 362.15 -40.1Q361.2 -36.1 360.2 -34.3Q359.2 -32.5 359.0 -32.5Q358.8 -32.5 357.15 -33.25Q355.5 -34.0 354.2 -34.0Q350.4 -34.0 350.4 -28.0Z M371.20000000000005 -18.0Q379.3 -13.100000000000001 384.0 -13.100000000000001Q387.0 -13.100000000000001 387.0 -15.200000000000001Q387.0 -16.7 381.8 -19.1Q369.3 -24.200000000000003 369.3 -35.800000000000004Q369.3 -43.2 374.70000000000005 -47.1Q380.1 -51.0 387.65000000000003 -51.0Q395.20000000000005 -51.0 400.45000000000005 -49.400000000000006Q405.70000000000005 -47.800000000000004 405.70000000000005 -45.2Q405.70000000000005 -43.0 403.55000000000007 -39.400000000000006Q401.40000000000003 -35.800000000000004 400.6 -35.5Q396.3 -37.9 391.3 -37.9Q388.6 -37.9 388.6 -36.0Q388.6 -34.800000000000004 389.65000000000003 -33.95Q390.70000000000005 -33.1 393.5 -31.85Q396.3 -30.6 398.15 -29.6Q400.0 -28.6 402.3 -26.8Q407.1 -23.0 407.1 -16.900000000000002Q407.1 -8.9 401.8 -3.95Q396.5 1.0 385.8 1.0Q378.70000000000005 1.0 372.90000000000003 -1.4000000000000001Q367.1 -3.8000000000000003 367.1 -8.0Q367.1 -10.8 368.45000000000005 -13.9Q369.8 -17.0 371.20000000000005 -18.0Z M452.90000000000003 -2.7Q446.6 1.0 436.70000000000005 1.0Q426.8 1.0 420.0 -5.75Q413.20000000000005 -12.5 413.20000000000005 -24.45Q413.20000000000005 -36.4 419.75 -43.7Q426.3 -51.0 436.3 -51.0Q446.3 -51.0 451.75 -45.900000000000006Q457.20000000000005 -40.800000000000004 457.20000000000005 -33.5Q457.20000000000005 -17.3 438.6 -17.3H431.70000000000005Q431.70000000000005 -14.3 433.35 -13.15Q435.0 -12.0 438.20000000000005 -12.0Q445.20000000000005 -12.0 451.5 -15.200000000000001Q451.6 -15.3 452.40000000000003 -13.8Q454.8 -9.5 454.8 -6.55Q454.8 -3.6 452.90000000000003 -2.7ZM440.40000000000003 -31.6Q440.40000000000003 -35.800000000000004 436.3 -35.800000000000004Q434.40000000000003 -35.800000000000004 433.05000000000007 -34.650000000000006Q431.70000000000005 -33.5 431.70000000000005 -31.3V-28.200000000000003H437.1Q440.40000000000003 -28.200000000000003 440.40000000000003 -31.6Z" fill="var(--bm-b)"/></g></svg></a>';
     if (S.guest && S.signingIn) {
       const who = S.named && S.name ? S.name : 'Player';
-      return `<nav class="topbar" aria-label="Main">${brand}<div class="tb-right"><span class="tb-avatar-btn tb-signing" role="status" aria-live="polite" aria-atomic="true"><span class="sr-only">Signing in as ${esc(who)}</span>${avatar({ name: who, avatar: S.avatar }, 'tb-av')}<span class="spinner" aria-hidden="true"></span></span></div></nav>`;
+      return `<nav class="v2-top" aria-label="Main">${brand}<div class="v2-right"><span class="v2-pill v2-me tb-signing" role="status" aria-live="polite" aria-atomic="true"><span class="sr-only">Signing in as ${esc(who)}</span>${avatar({ name: who, avatar: S.avatar })}<span class="spinner" aria-hidden="true"></span></span></div></nav>`;
     }
     if (S.guest) {
-      return `<nav class="topbar" aria-label="Main">${brand}<div class="tb-right"><button type="button" class="btn ghost small" data-act="openFeedback">Feedback</button><button type="button" class="btn ghost small" data-act="showLogin">Log in</button><button type="button" class="btn small" data-act="showRegister">Sign up</button></div></nav>`;
+      return `<nav class="v2-top" aria-label="Main">${brand}<div class="v2-right"><button type="button" class="v2-btn alt small" data-act="openFeedback">Feedback</button><button type="button" class="v2-btn alt small" data-act="showLogin">Log in</button><button type="button" class="v2-btn small" data-act="showRegister">Sign up</button></div></nav>`;
     }
     const name = S.named ? S.name : 'Player';
-    const av = avatar({ name, avatar: S.avatar }, 'tb-av');
+    const av = avatar({ id: S.id, name, avatar: S.avatar });
     const item = (act, icon, label, extra = '', cls = '') => `<button type="button" role="menuitem" class="menu-item ${cls}" data-act="${act}"><span class="mi-ico" aria-hidden="true">${icon}</span><span class="mi-label">${label}</span>${extra}</button>`;
     const menu = S.menuOpen ? `<div class="menu" role="menu" aria-label="Account">
         <div class="menu-head">${av}<div class="menu-who"><b>${esc(name)}</b>${S.username ? `<small>@${esc(S.username)}</small>` : ''}${S.today ? `<small class="goal">${S.today.done ? '🎯 Daily goal done' : `🎯 Today: ${Number(S.today.games)} of ${Number(S.today.goal)} games`}</small>` : ''}</div></div>
         ${item('openProfilePage', '👤', 'Profile and history')}
         ${item('openFriendsPage', '👥', 'Friends')}
+        ${item('openLeadersPage', '🏆', 'Leaders')}
+        ${item('openWardrobePage', '🧢', 'Wardrobe')}
         ${item('openSettings', '⚙️', 'Settings')}
         ${item('openWhatsNew', '🎉', 'What’s new', hasNewNews() ? '<span class="mi-new">New</span>' : '')}
         ${item('openVersionHistory', '📜', 'Version history')}
@@ -2996,15 +3188,15 @@
         ${item('logout', '🚪', 'Log out')}
         ${item('logoutAll', '🔒', 'Log out everywhere', '', 'dim')}
       </div>` : '';
-    const tab = (act, label, on) => `<button type="button" class="tb-tab" data-act="${act}"${on ? ' aria-current="page"' : ''}>${label}</button>`;
-    const tabs = `<div class="tb-tabs" role="group" aria-label="Sections"><span class="tb-pill" aria-hidden="true"></span>${tab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile')}${tab('goGames', 'Games', false)}${tab('openFriendsPage', 'Friends', S.page === 'friends')}${tab('openProfilePage', 'Profile', S.page === 'profile')}</div>`;
+    const tab = (act, label, on) => `<button type="button" data-act="${act}"${on ? ' aria-current="page"' : ''}>${label}</button>`;
+    const tabs = `<div class="v2-nav" role="group" aria-label="Sections">${tab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe' && S.page !== 'leaders' && S.page !== 'games')}${tab('goGames', 'Games', S.page === 'games')}${tab('openFriendsPage', 'Friends', S.page === 'friends')}${tab('openLeadersPage', 'Leaders', S.page === 'leaders')}${tab('openWardrobePage', 'Wardrobe', S.page === 'wardrobe')}${tab('openProfilePage', 'Profile', S.page === 'profile')}</div>`;
     const ICON = {
       goHome: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>', goGames: '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
       openFriendsPage: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14c2.6 0 4.5 1.8 4.5 4.5"/>', openProfilePage: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
     };
-    const btab = (act, label, on) => `<button type="button" class="tb-tab bn-tab" data-act="${act}"${on ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[act]}</svg><span>${label}</span></button>`;
-    const bottom = `<nav class="tb-tabs bn" aria-label="Sections"><span class="tb-pill" aria-hidden="true"></span>${btab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile')}${btab('goGames', 'Games', false)}${btab('openFriendsPage', 'Friends', S.page === 'friends')}${btab('openProfilePage', 'Profile', S.page === 'profile')}</nav>`;
-    return `<nav class="topbar" aria-label="Main">${brand}${tabs}<div class="tb-right">${CardTable.chat.publicButton()}${bellHTML()}<div class="menu-wrap"><button type="button" class="tb-avatar-btn" data-act="toggleMenu" aria-haspopup="menu" aria-expanded="${S.menuOpen}" aria-label="Account menu for ${esc(name)}${S.account ? `, level ${Number(S.account.level)}` : ''}">${av}${S.account ? `<span class="tb-level" title="Your overall level">Lv ${Number(S.account.level)}</span>` : ''}${hasNewNews() ? '<span class="tb-dot" aria-hidden="true"></span>' : ''}<span class="tb-caret" aria-hidden="true">▾</span></button>${menu}</div></div></nav>${bottom}`;
+    const btab = (act, label, on) => `<button type="button" data-act="${act}"${on ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[act]}</svg><span>${label}</span></button>`;
+    const bottom = `<nav class="v2-bar" aria-label="Sections">${btab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe' && S.page !== 'leaders' && S.page !== 'games')}${btab('goGames', 'Games', S.page === 'games')}<button type="button" class="play" data-act="goGames" aria-label="Play: choose a game"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></i><span>Play</span></button>${btab('openFriendsPage', 'Friends', S.page === 'friends')}${btab('openProfilePage', 'Me', S.page === 'profile')}</nav>`;
+    return `<nav class="v2-top" aria-label="Main">${brand}${tabs}<div class="v2-right">${CardTable.chat.publicButton()}${bellHTML()}<div class="menu-wrap"><button type="button" class="v2-pill v2-me" data-act="toggleMenu" aria-haspopup="menu" aria-expanded="${S.menuOpen}" aria-label="Account menu for ${esc(name)}${S.account ? `, level ${Number(S.account.level)}` : ''}">${av}${S.account ? `<span class="v2-lv" title="Your overall level">Lv ${Number(S.account.level)}</span>` : ''}${hasNewNews() ? '<span class="tb-dot" aria-hidden="true"></span>' : ''}<span class="tb-caret" aria-hidden="true">▾</span></button>${menu}</div></div></nav>${bottom}`;
   }
 
   /**
@@ -3196,6 +3388,11 @@
    * the table they are sitting at); guests only have it for this session, so it goes over the socket as before.
    * The old picture comes back if the server refuses, so the screen never shows something that was not saved.
    */
+  /** The character for an avatar id, falling back to the id itself if the character set is not loaded. */
+  function avatarFace(id, hat) {
+    return window.TvAvatars ? window.TvAvatars.svg(id, '', hat) : esc(id);
+  }
+
   async function changeAvatar(next) {
     if (!next || next === S.avatar) return;
     const previous = S.avatar;
@@ -3238,7 +3435,7 @@
   function openEditProfileDialog() {
     const body = () => {
       const name = S.named ? S.name : '';
-      const picks = S.avatars.map((a) => `<button type="button" class="av-pick ${a === S.avatar ? 'on' : ''}" data-modal-act="pickAvatar" data-a="${esc(a)}" aria-label="Avatar ${esc(a)}" aria-pressed="${a === S.avatar}">${esc(a)}</button>`).join('');
+      const picks = S.avatars.map((a) => `<button type="button" class="av-pick ${a === S.avatar ? 'on' : ''}" data-modal-act="pickAvatar" data-a="${esc(a)}" aria-label="Avatar ${esc(a)}" aria-pressed="${a === S.avatar}">${avatarFace(a)}</button>`).join('');
       return `<form id="nameForm" class="auth-form">
           <label class="label" for="profileName">Display name</label>
           <input id="profileName" type="text" minlength="2" maxlength="20" required autocomplete="nickname" value="${esc(name)}">
@@ -3322,7 +3519,7 @@
 
   /** Settings: the choices a player makes for this device, and the list of recent tables. Account security and deletion stay on the profile's Account tab. */
   function openSettingsDialog() {
-    const appearance = () => `<div class="setting-row"><div><b>Appearance</b><small>Dark, light, or whatever your device uses. Saved on this device.</small></div><span class="row" style="gap:6px" role="group" aria-label="Appearance">${[['dark', 'Dark'], ['light', 'Light'], ['system', 'System']].map(([m, l]) => `<button type="button" class="btn ${themeMode() === m ? '' : 'ghost'} small" aria-pressed="${themeMode() === m}" data-modal-act="setTheme" data-theme="${m}">${l}</button>`).join('')}</span></div>`;
+    const appearance = () => `<div class="setting-row colours-row"><div><b>Colours</b><small>Pick the colours of Tableverse. Saved on this device.</small></div><span class="palette-grid" role="group" aria-label="Colours">${PALETTES.map(([id, label, bg, pri]) => `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}"><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>`).join('')}</span></div>`;
     const tableLook = () => {
       const skins = window.TvSkins;
       if (!skins) return '';
@@ -3335,7 +3532,7 @@
         const label = open ? k.name : `${k.name} (level ${k.level})`;
         return `<button type="button" class="btn ${chosen === k.id ? '' : 'ghost'} small" aria-pressed="${chosen === k.id}" data-modal-act="setSkin" data-skin="${esc(k.id)}"${open ? '' : ' disabled'}>${esc(label)}</button>`;
       }).join('');
-      return `<div class="setting-row"><div><b>Table look</b><small>Colours of the table background. Looks unlock as your overall level goes up. Saved on this device.${light ? ' <b>Light mode:</b> looks are for dark mode. Choose Dark under Appearance to pick one.' : ''}</small></div><span class="row" style="gap:6px;flex-wrap:wrap" role="group" aria-label="Table look">${buttons}</span></div>`;
+      return `<div class="setting-row"><div><b>Table look</b><small>Colours of the table background. Looks unlock as your overall level goes up. Saved on this device.${light ? ' <b>Light mode:</b> looks are for the dark colours. Choose Baize, Walnut, Gabardine, Oxblood or Slate under Colours to pick one.' : ''}</small></div><span class="row" style="gap:6px;flex-wrap:wrap" role="group" aria-label="Table look">${buttons}</span></div>`;
     };
     const body = () => `${appearance()}${tableLook()}
       <div class="setting-row"><div><b>Sound effects</b><small>Card sounds, turn alerts, taps and fanfares. Saved on this device.</small></div><button type="button" class="btn ${CardTable.sound.isMuted() ? 'ghost' : ''} small" data-modal-act="toggleSound" aria-pressed="${!CardTable.sound.isMuted()}">${CardTable.sound.isMuted() ? 'Off' : 'On'}</button></div>
@@ -3362,7 +3559,7 @@
       settingsRedraw = redraw;
       modalActions.setSkin = (el) => {
         // a look is saved only in dark mode; a stale button (the theme changed while Settings was open) is refused here too
-        if (document.documentElement.getAttribute('data-theme') === 'light') { toast('Table looks are for dark mode. Choose Dark under Appearance first.'); redraw(el); return; }
+        if (document.documentElement.getAttribute('data-theme') === 'light') { toast('Table looks are for the dark colours. Choose Baize, Walnut, Gabardine, Oxblood or Slate under Colours first.'); redraw(el); return; }
         try { store.set('tv_skin', el.dataset.skin); } catch { /* storage unavailable: the look applies for this visit only */ }
         applyTableLook();
         redraw(el);
@@ -3471,7 +3668,7 @@
         items[next].focus();
       });
       // both entry points remove the trigger on open, so focus goes back to the account button when it closes
-      modalOnClose = () => { const b = document.querySelector('.tb-avatar-btn'); if (b) b.focus(); };
+      modalOnClose = () => { const b = document.querySelector('.v2-me'); if (b) b.focus(); };
     });
   }
 
@@ -3480,24 +3677,26 @@
   const VALUE_FIELDS = ['friendSearch', 'tableInviteFriend']; // the others are driven by state (S.name, S.draftCode): only focus and cursor come back
   /** The last HTML written to the app root. A redraw with the same markup does nothing: no DOM churn, no replayed animations. */
   let lastAppHtml = null;
-  /** Appearance: 'dark' (the default), 'light', or 'system'. Kept on this device; the page's first script applies it before paint. */
+  /** Colours: one of the Clubhouse palettes. Kept on this device; the page's first script applies it before paint (index.html). */
+  const PALETTES = [['boxtop', 'Box top', '#efe5cf', '#b83a20', true], ['baize', 'Baize', '#2d5a47', '#e2b04a', false], ['walnut', 'Walnut', '#4a3126', '#e9a93d', false], ['gabardine', 'Gabardine', '#25365c', '#f0c05a', false], ['oxblood', 'Oxblood', '#6e2630', '#f0c987', false], ['sage', 'Sage', '#a8bba0', '#b83a20', true], ['slate', 'Slate', '#3b464d', '#e8b64a', false]];
   let themeChoice = null; // the choice made in this visit, kept even if storage refuses to save it
   function themeMode() {
     if (themeChoice) return themeChoice;
-    try { const m = localStorage.getItem('tv_theme'); return m === 'light' || m === 'system' ? m : 'dark'; } catch { return 'dark'; }
+    try { const m = localStorage.getItem('tv_palette'); return PALETTES.some((p) => p[0] === m) ? m : 'baize'; } catch { return 'baize'; }
   }
-  /** Saves the Appearance choice on this device and applies it at once. */
-  function chooseTheme(m) { themeChoice = m; try { localStorage.setItem('tv_theme', m); } catch { /* not kept after this visit, but applied now */ } applyTheme(); render(); }
+  /** Saves the palette on this device and applies it at once. */
+  function chooseTheme(m) { if (!PALETTES.some((p) => p[0] === m)) return; themeChoice = m; try { localStorage.setItem('tv_palette', m); } catch { /* not kept after this visit, but applied now */ } applyTheme(); render(); }
   function applyTheme() {
     const m = themeMode();
-    const light = m === 'light' || (m === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
-    if (light) document.documentElement.setAttribute('data-theme', 'light'); else document.documentElement.removeAttribute('data-theme');
-    applyTableLook(); // the look applies to the dark appearance only, so it follows the switch
-    // an open Settings dialog shows the look buttons for the current appearance, so it is redrawn when the appearance changes
+    const pal = PALETTES.find((p) => p[0] === m) || PALETTES[0];
+    const root = document.documentElement;
+    root.setAttribute('data-palette', pal[0]);
+    // the two light palettes use the light rules already in the style sheets; the others use the dark ones
+    if (pal[4] && !(S.room)) root.setAttribute('data-theme', 'light'); else root.removeAttribute('data-theme'); // a table is dark felt in every colourway
+    const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', pal[2]);
+    applyTableLook();
     if (settingsRedraw && document.querySelector('#modal-overlay [aria-label="Settings"]')) settingsRedraw(document.activeElement);
   }
-  // System mode follows the device appearance while the page stays open
-  if (window.matchMedia) matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (themeMode() === 'system') applyTheme(); });
   let cardsShownAt = 0; // when the game cards last appeared (their entrance takes about half a second)
   function paintApp(html) {
     if (html === lastAppHtml) return;
@@ -3582,6 +3781,7 @@
       if (el && el.value !== undefined) saved[id] = { value: el.value, start: el.selectionStart, end: el.selectionEnd };
     }
     if (!S.room || S.room.status !== 'finished') S.endFlow = null;
+    if (document.body.dataset.surface !== (S.room ? 'table' : 'page')) { document.body.dataset.surface = S.room ? 'table' : 'page'; applyTheme(); } // a table is felt in every colourway (v2.css)
     if (!S.ready && !S.guest && !S.room) {
       paintApp('<div class="page"><div class="brand"><svg class="brand-seat" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><ellipse cx="128" cy="126" rx="84" ry="58" fill="#153228" stroke="#86efac" stroke-opacity=".65" stroke-width="5"/><circle cx="128" cy="32" r="21" fill="#86efac"/><circle cx="24" cy="126" r="21" fill="#86efac"/><circle cx="232" cy="126" r="21" fill="#86efac"/><circle class="seat-halo" cx="128" cy="216" r="27" fill="#fbbf24" fill-opacity=".25"/><circle cx="128" cy="216" r="27" fill="#fbbf24"/></svg><h1>Tableverse</h1><p>Connecting…</p></div></div>');
     } else if (!S.room && S.page === 'profile' && guestLockedHere('profiles')) paintApp(topbarHTML() + lockedPageHTML('profiles', 'See player profiles and stats.'));
@@ -3590,6 +3790,9 @@
     else if (!S.room && S.page === 'profile' && !S.guest) renderProfilePage();
     else if (!S.room && S.page === 'player') renderPlayerPage();
     else if (!S.room && S.page === 'friends' && !S.guest) paintApp(topbarHTML() + friendsPageHTML());
+    else if (!S.room && S.page === 'wardrobe') paintApp(topbarHTML() + wardrobeHTML());
+    else if (!S.room && S.page === 'leaders') paintApp(topbarHTML() + leadersHTML());
+    else if (!S.room && S.page === 'games') paintApp(topbarHTML() + gamesPageHTML());
     else if (!S.room) renderHome();
     else if (S.room.status === 'lobby') renderLobby();
     else renderGame();
@@ -3640,6 +3843,11 @@
     </section>`;
   }
 
+  /** The round-table picture on Home: a felt table with a deck and chips, and characters in the seats. Decorative only. */
+  function homeTableArt() {
+    const seats = ['🧙', '🦊', '🐉', '🧝', '🦉', '🐼'].map((k, i) => `<span class="v2-seat s${i}">${window.TvAvatars ? window.TvAvatars.svg(k, '') : ''}</span>`).join('');
+    return `<div class="v2-tbl" aria-hidden="true"><div class="v2-felt"><svg class="v2-deck" viewBox="0 0 120 100"><g stroke="#1f1a14" stroke-width="4" stroke-linejoin="round" fill="#fffdf7"><rect x="10" y="22" width="52" height="68" rx="9" transform="rotate(-14 36 56)"/><rect x="58" y="20" width="52" height="68" rx="9" transform="rotate(12 84 54)"/><rect x="34" y="12" width="52" height="68" rx="9"/></g><path d="M60 58c-13-9-15-16-10-21 4-3 9-1 10 3 1-4 6-6 10-3 5 5 3 12-10 21z" fill="#b83a20" stroke="#1f1a14" stroke-width="3.5"/></svg><i class="v2-chip1"></i><i class="v2-chip2"></i><i class="v2-chip3"></i></div>${seats}</div>`;
+  }
   function renderHome() {
     loadWelcome();
     // A game only the owner may play is not shown to anybody else (the server still refuses it).
@@ -3650,14 +3858,14 @@
     paintApp(`
     ${topbarHTML()}
     <main class="page wide home">
-      <section class="home-hero">
-        <div class="hero-dice" aria-hidden="true"><div class="hd d1" style="--r:-12deg"><i style="grid-area:1/1"></i><i style="grid-area:1/3"></i><i style="grid-area:2/2"></i><i style="grid-area:3/1"></i><i style="grid-area:3/3"></i></div><div class="hd d2" style="--r:10deg"><i style="grid-area:1/1"></i><i style="grid-area:2/2"></i><i style="grid-area:3/3"></i></div></div>
+      <section class="home-hero v2h">
         <div class="home-intro">
           ${name && !S.guest ? `<small class="eyebrow">${dayPart()}</small>` : ''}
           <h1>${name ? `Hi, ${esc(name)}` : 'Your friends. Your games. One table.'}</h1>
           <p>${name ? 'Pick a game to host a table, or join one with a code.' : 'Play card and board games with friends in your browser. Bots can fill any empty seat.'}</p>
           ${S.guest ? `<div class="row" style="gap:8px"><button type="button" class="btn" data-act="showRegister">Create account</button><button type="button" class="btn ghost" data-act="showLogin">Log in</button>${S.guestPlay ? '<button type="button" class="btn ghost" data-act="playAsGuest">Play as a guest</button>' : ''}</div>` : ''}
         </div>
+        ${homeTableArt()}
         ${guestNudge('home')}
         <form class="join-form" id="joinForm" aria-label="Join a table">
           <label class="label" for="code">Have a table code?</label>
@@ -3796,7 +4004,7 @@
     const seatStatus = `${n} of ${r.seats} seat${r.seats === 1 ? '' : 's'} filled${open > 0 ? `; empty seats become bots when the game starts` : ''}.`;
     const opts = (g.options || []).map((o) => optionHTML(o, r, isHost)).join('');
     paintApp(`
-    <main class="page">
+    <main class="page lobby">
       <div class="row" style="justify-content:space-between">
         <button class="btn ghost small" data-act="leave">← Leave</button>
         <h2>${gameMark(g)} ${esc(g.name)}</h2>
@@ -3925,7 +4133,7 @@
     const t = s.today;
     const streak = s.streak || { current: 0, best: 0 };
     const goal = t ? Number(t.goal) : 3;
-    const daily = !t ? '–' : t.done ? '🎯 Done today' : `${Number(t.games)} of ${goal} games today`;
+    const daily = !t ? '–' : t.done ? 'Done today' : `${Number(t.games)} of ${goal} games today`;
     return `<section class="goals-panel" aria-label="Goals and streak">
       <h3 class="stat-h">Goals and streak</h3>
       <div class="goal-row"><div><b>Daily goal</b><small>Finish ${goal} games in any 24 hours. Only finished games count.</small></div><span>${daily}</span></div>
@@ -4034,7 +4242,7 @@
     if (!$app.classList.contains('gate-locked')) return;
     const t = e.target;
     if (!(t instanceof Element)) return;
-    if (t.closest('.ready-box, .topbar, .chat, [data-chat], [data-keep-open], .bell-panel')) return; // the bell's friend requests are app chrome, not game moves
+    if (t.closest('.ready-box, .v2-top, .v2-bar, .chat, [data-chat], [data-keep-open], .bell-panel')) return; // the bell's friend requests are app chrome, not game moves
     const act = t.closest('[data-act]');
     if (e.type === 'keydown' && e.key === 'Tab') {
       e.stopPropagation(); // keep native focus navigation, including Shift+Tab
@@ -4382,10 +4590,17 @@
     endLeave: () => requestLeave(),
     playerCard: (el) => openPlayerCard(el.dataset.pid),
     spectateFriend: (el) => send({ t: 'spectateFriend', username: el.dataset.username }),
-    avatar: (el) => { S.avatarOpen = false; changeAvatar(el.dataset.a); },
+    avatar: async (el) => {
+      S.avatarOpen = false;
+      const fromWardrobe = el.classList && el.classList.contains('wd-pick');
+      await changeAvatar(el.dataset.a);
+      if (fromWardrobe) { const on = document.querySelector('.wd-pick.on'); if (on) on.focus({ preventScroll: true }); } // the redraw must not drop keyboard focus
+    },
+    shopBuy: (el) => shopCall('/api/me/shop/buy', { hat: el.dataset.hat }, 'buy', 'Hat bought. Wear it from the shop.'),
+    shopWear: (el) => { const hat = el.dataset.hat || null; return shopCall('/api/me/shop/equip', { hat }, 'wear', hat ? 'Your hat is on.' : 'Hat taken off.'); },
     scrollGames: () => document.getElementById('games')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
     goHome: (el, e) => { if (e) e.preventDefault(); openPage('home'); },
-    goGames: () => { if (S.page !== 'home') openPage('home'); requestAnimationFrame(() => { const el = document.getElementById('games'); if (el) el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }); },
+    goGames: () => { if (S.page !== 'games') openPage('games'); requestAnimationFrame(() => { const el = document.getElementById('games'); if (el) el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }); },
     reloadProfile: () => loadProfile(),
     ratingScope: (el) => {
       const P = S.profile; if (!P) return;
@@ -4484,6 +4699,10 @@
       S.levelUp = null;
       render();
     },
+    openLeadersPage: () => { S.menuOpen = false; S.bellOpen = false; openPage('leaders'); },
+    leadersGame: (el) => { S.leaders.game = el.dataset.g; loadLeaders(); },
+    leadersScope: (el) => { S.leaders.scope = ['month', 'week'].includes(el.dataset.scope) ? el.dataset.scope : 'lifetime'; loadLeaders(); },
+    openWardrobePage: () => { S.menuOpen = false; S.bellOpen = false; openPage('wardrobe'); },
     openFriendsPage: () => { S.menuOpen = false; S.bellOpen = false; openPage('friends'); },
     openSettings: () => { S.menuOpen = false; render(); openSettingsDialog(); },
     openWhatsNew: () => { S.menuOpen = false; openWhatsNewDialog(); },

@@ -20,6 +20,12 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
       await page.goto(url + '/');
       await page.waitForSelector('.wz', { timeout: 8000 });
       await page.waitForTimeout(500);
+      const clipping = await page.locator('.pseat .av .face.char').first().evaluate((face) => ({
+        face: getComputedStyle(face).overflow,
+        avatar: getComputedStyle(face.parentElement).overflow,
+      }));
+      assert.equal(clipping.face, 'hidden', 'the character is clipped to its disc');
+      assert.equal(clipping.avatar, 'visible', 'game overlays are not clipped with the character');
       const sizes = () => page.evaluate(() => [...document.querySelectorAll('.pt-seat')].map((s) => Math.round(s.getBoundingClientRect().height)));
       const before = await sizes();
       await page.evaluate((m) => window.__push(m), b[1]);

@@ -54,6 +54,7 @@ const PLAN = [
   { table: 'auth_rate_limits', stores: 'Hashed per-address / per-email rate-limit counters', references: [] },
   { table: 'guest_game_trials', stores: 'Guest game trials: a hash of the guest device cookie, the game and how many plays that device has used (no account, no name)', references: [] },
   { table: 'player_ratings', stores: 'Current skill ratings per player, per game and per scope (lifetime or a UTC month)', references: ['players'] },
+  { table: 'coin_ledger', stores: 'Coins earned from finished games and spent on hats: per account, a reason (game or buy), the match or hat id, the amount and the time', references: ['players'] },
   { table: 'players', stores: 'Accounts: registered players and legacy anonymous players (username, display name, avatar, timestamps)', references: [] },
 ];
 const PRESERVE = [
@@ -102,6 +103,7 @@ const EXPECTED_FKS = [
   { child: 'rating_events', parent: 'matches', onDelete: 'CASCADE' },
   { child: 'rating_events', parent: 'players', onDelete: 'CASCADE' },
   { child: 'player_ratings', parent: 'players', onDelete: 'CASCADE' },
+  { child: 'coin_ledger', parent: 'players', onDelete: 'CASCADE' },
 ];
 const ON_DELETE = { a: 'NO ACTION', r: 'RESTRICT', c: 'CASCADE', n: 'SET NULL', d: 'SET DEFAULT' };
 const MIGRATION_LOCK_KEY = 727274; // the advisory lock db/migrate.js holds while migrating

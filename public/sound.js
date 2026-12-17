@@ -137,6 +137,8 @@
     notify: () => { tone(987.77, 0, 0.09, { type: 'sine', vol: 0.12 }); tone(1318.5, 0.09, 0.18, { type: 'sine', vol: 0.1 }); },
     // a soft tap on one of the app's own buttons
     tap: () => { swish(0, 0.03, { vol: 0.07, f0: 4200, f1: 2200, q: 1.1 }); tone(1500, 0, 0.02, { type: 'triangle', vol: 0.03 }); },
+    // a hat bought: two bright coins, the second higher
+    coin: () => { tone(1318.5, 0, 0.07, { type: 'triangle', vol: 0.12 }); tone(1975.5, 0.07, 0.16, { type: 'triangle', vol: 0.12 }); },
     // a check in chess: two short, high taps
     check: () => { tone(830.61, 0, 0.09, { type: 'triangle', vol: 0.14 }); tone(830.61, 0.12, 0.09, { type: 'triangle', vol: 0.14 }); },
     // dice thrown: a quick rattle of clicks, then the die lands
@@ -186,6 +188,9 @@
     mismatch: () => { tone(196, 0, 0.14, { type: 'square', vol: 0.06, slide: 0.9 }); tone(174.6, 0.16, 0.16, { type: 'square', vol: 0.05, slide: 0.9 }); },
   };
 
+  const SVG = (inner) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+  const ICON_ON = SVG('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>');
+  const ICON_OFF = SVG('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9.5l4 5M21 9.5l-4 5"/>');
   window.CardTable = window.CardTable || {};
   window.CardTable.sound = {
     play(name, arg) { if (muted || !SOUNDS[name]) return; try { SOUNDS[name](arg); } catch { /* ignore */ } },
@@ -202,7 +207,7 @@
       try { localStorage.setItem('ct_volume', String(volume)); } catch { /* ignore */ }
       if (master && ctx) master.gain.setValueAtTime(volume / 100, ctx.currentTime);
     },
-    button: () => `<button class="btn ghost small sound-btn" data-act="sound" aria-label="${muted ? 'Turn sound on' : 'Turn sound off'}">${muted ? '🔇' : '🔊'}</button>`,
+    button: () => `<button class="btn ghost small sound-btn" data-act="sound" aria-label="${muted ? 'Turn sound on' : 'Turn sound off'}">${muted ? ICON_OFF : ICON_ON}</button>`,
   };
 
   // browsers only allow audio after a user gesture

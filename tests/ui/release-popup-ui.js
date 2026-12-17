@@ -16,7 +16,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
     const { server, url } = await serve({ 'GET /api/auth/session': () => session, 'GET /api/me/profile': () => profile });
     const { page, ctx } = await scriptedPage(browser, { viewport: { width: 390, height: 844 }, messages: [] });
     await page.goto(url + '/');
-    await page.waitForSelector('.tb-avatar-btn, .home, #app', { timeout: 10000 }).catch(() => {});
+    await page.waitForSelector('.v2-me, .home, #app', { timeout: 10000 }).catch(() => {});
     await page.waitForTimeout(600);
     const release = await page.evaluate(() => (window.TV_RELEASES && window.TV_RELEASES[0]) || null);
     return { page, ctx, server, url, release };
