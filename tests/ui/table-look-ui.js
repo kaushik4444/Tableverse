@@ -15,16 +15,24 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
   const browser = await chromium.launch();
   const { page, ctx } = await scriptedPage(browser, { messages: [welcome({ games: [] })] });
   await page.goto(url + '/');
-  await page.waitForSelector('.tb-avatar-btn', { timeout: 10000 });
+  await page.waitForSelector('.v2-me', { timeout: 10000 });
 
   await test('the account menu shows today\'s goal', async () => {
-    await page.click('.tb-avatar-btn');
+    await page.click('.v2-me');
     assert.match(await page.locator('.menu .goal').first().innerText(), /Today: 1 of 3 games/);
   });
 
-  await test('at level 4 the midnight and ember looks are shown as open or locked accordingly', async () => {
-    if (!(await page.locator('.menu').count())) await page.click('.tb-avatar-btn');
+  await test('on a light palette the looks are locked with a pointer to the dark colours', async () => {
+    if (!(await page.locator('.menu').count())) await page.click('.v2-me');
     await page.locator('[data-act="openSettings"]').click();
+    await page.locator('[aria-label="Colours"] button[data-theme="boxtop"]').click();
+    const group = page.locator('[aria-label="Table look"]');
+    assert.equal(await group.locator('button[data-skin="midnight"]').isEnabled(), false);
+    assert.match(await page.locator('#modal-overlay').innerText(), /Choose Baize, Walnut/);
+    await page.locator('[aria-label="Colours"] button[data-theme="baize"]').click();
+  });
+
+  await test('at level 4 the midnight and ember looks are shown as open or locked accordingly', async () => {
     const group = page.locator('[aria-label="Table look"]');
     assert.equal(await group.locator('button[data-skin="classic"]').isEnabled(), true);
     assert.equal(await group.locator('button[data-skin="midnight"]').isEnabled(), true, 'level 3 is open at level 4');
@@ -38,19 +46,19 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
     assert.equal(felt.toLowerCase(), '#1b2b4a');
   });
 
-  await test('the look shows on the page background, and the light appearance keeps its own colours', async () => {
+  await test('the look sets the table colours on a dark palette; a light palette keeps its own colours; the page keeps the palette ground', async () => {
     await page.locator('[aria-label="Table look"] button[data-skin="midnight"]').click();
-    // the page background is painted with the look, not only the variable: html uses the look's dark colour
-    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(8, 13, 28)');
-    await page.locator('[aria-label="Appearance"] button[data-theme="light"]').click();
-    assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--skin-felt-1').trim()), '', 'the look is not applied in the light appearance');
-    assert.notEqual(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(8, 13, 28)');
-    await page.locator('[aria-label="Appearance"] button[data-theme="dark"]').click();
+    await page.locator('[aria-label="Colours"] button[data-theme="baize"]').click();
+    assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--skin-felt-1').trim().toLowerCase()), '#1b2b4a', 'the look applies on a dark palette');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(45, 90, 71)', 'the page ground is the palette, not the look');
+    await page.locator('[aria-label="Colours"] button[data-theme="boxtop"]').click();
+    assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--skin-felt-1').trim()), '', 'the look is not applied on a light palette');
+    await page.locator('[aria-label="Colours"] button[data-theme="baize"]').click();
   });
 
   await test('the table felt takes the chosen look', async () => {
     const t = await scriptedPage(browser, { viewport: { width: 390, height: 844 }, messages: tableMessages('wizard', [{ name: 'Aarav' }, { name: 'Bo' }, { name: 'Cy' }]) });
-    await t.page.addInitScript(() => { try { localStorage.setItem('tv_skin', 'midnight'); } catch (e) {} });
+    await t.page.addInitScript(() => { try { localStorage.setItem('tv_skin', 'midnight'); localStorage.setItem('tv_palette', 'baize'); } catch (e) {} });
     await t.page.goto(url + '/');
     await t.page.waitForSelector('.pt-felt', { timeout: 10000 });
     // the look waits for the account level (profile), so wait for it to be applied before reading the felt

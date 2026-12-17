@@ -259,6 +259,7 @@ const DAY = 24 * 60 * 60 * 1000;
         private_table_invitations: ['c'],
         player_ratings: ['c'],
         rating_events: ['c'],
+        coin_ledger: ['c'],
       }, 'c = CASCADE, n = SET NULL; a new reference must be classified here and in docs/DATA_CLEANUP.md');
     });
 

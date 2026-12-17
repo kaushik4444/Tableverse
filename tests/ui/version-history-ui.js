@@ -11,8 +11,8 @@ const { chromium } = loadPlaywright();
   try {
     const { page, ctx } = await scriptedPage(browser, { viewport: { width: 390, height: 844 }, messages: [welcome({ id: 'me', name: 'Aarav', games: games.list() }), { t: 'state', room: null, view: null }] });
     await page.goto(url + '/');
-    await page.waitForSelector('.tb-avatar-btn', { timeout: 8000 });
-    await page.click('.tb-avatar-btn');
+    await page.waitForSelector('.v2-me', { timeout: 8000 });
+    await page.click('.v2-me');
     await page.click('[data-act="openVersionHistory"]', { timeout: 5000 });
     await page.waitForSelector('#modal-overlay [role="dialog"]', { timeout: 5000 });
     assert.ok(await page.$('#modal-overlay .wn-release h3.wn-date'), 'each date is shown in its heading');
@@ -31,7 +31,7 @@ const { chromium } = loadPlaywright();
     assert.ok(await inDialog(), 'Shift+Tab stays inside the dialog');
     await page.click('#modal-overlay [data-modal-close]');
     await page.waitForSelector('#modal-overlay', { state: 'detached', timeout: 5000 });
-    assert.ok(await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('tb-avatar-btn')), 'focus returns to the account button');
+    assert.ok(await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('v2-me')), 'focus returns to the account button');
     console.log('  ok  Version history focus: Close, Tab trap, return focus');
     await ctx.close();
   } catch (e) { console.error('FAIL\n' + e.stack); process.exitCode = 1; }

@@ -577,9 +577,10 @@ function start(opts = {}) {
       broadcastGames();
     },
     // the display name and/or avatar was changed over HTTP (profile page): same effect as the lobby's own change
-    onProfileChanged: ({ playerId, displayName, avatar }) => {
+    onProfileChanged: ({ playerId, displayName, avatar, hat }) => {
       const p = players.get(playerId);
       if (!p) return;
+      if (hat !== undefined) p.hat = hat || null; // the worn shop hat; shown through hatOf() wherever the player is listed
       if (displayName) p.name = displayName;
       if (avatar && AVATARS.includes(avatar)) p.avatar = avatar;
       const room = rooms.get(p.room);
@@ -938,6 +939,7 @@ function start(opts = {}) {
   };
   /** The public @handle of a registered human at the table (null for bots, guests and anonymous players). */
   const usernameOf = (m) => (m.bot ? null : (players.get(m.id) || {}).username || null);
+  const hatOf = (m) => (m.bot ? undefined : (players.get(m.id) || {}).hat || undefined); // the worn shop hat (undefined: none, so the field is left out)
   /** Smoothed round-trip time in ms of a connected human (null for bots and people who are offline or not measured yet). */
   const pingOf = (m) => { if (m.bot) return null; const q = players.get(m.id); return q && q.connected && Number.isFinite(q.pingMs) ? q.pingMs : null; };
   const humans = (room) => room.members.filter((m) => !m.bot);
@@ -961,8 +963,8 @@ function start(opts = {}) {
       min: def.seats.min,
       max: def.seats.max,
       seatLabels: def.seatLabel ? Array.from({ length: room.seats }, (_, i) => def.seatLabel(i, room.seats)) : null,
-      members: room.members.map((m) => ({ id: m.id, name: m.name, bot: m.bot, avatar: m.avatar, connected: isConnected(m), ping: pingOf(m), username: usernameOf(m), standIn: isStandIn(room, m) })),
-      spectators: room.spectators.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, connected: isConnected(s), ping: pingOf(s), username: usernameOf(s) })),
+      members: room.members.map((m) => ({ id: m.id, name: m.name, bot: m.bot, avatar: m.avatar, hat: hatOf(m), connected: isConnected(m), ping: pingOf(m), username: usernameOf(m), standIn: isStandIn(room, m) })),
+      spectators: room.spectators.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, hat: hatOf(s), connected: isConnected(s), ping: pingOf(s), username: usernameOf(s) })),
       outcome: room.status === 'finished' && room.outcome ? { id: room.outcome.at, winners: room.outcome.winners, sinceMs: Date.now() - room.outcome.at, playMs: room.outcome.playMs || 0, xp: room.outcome.xp || null, endedEarly: room.outcome.endedEarly === true } : null,
       votes: room.status === 'finished' && room.votes ? [...room.votes] : [], // people who want to play again
       deadline: room.status === 'playing' ? room.deadline : null, // epoch ms when the awaited human(s) get auto-played
@@ -1172,7 +1174,7 @@ function start(opts = {}) {
     const list = [];
     for (const o of candidates) {
       if (o.id === q.id || pBlocked(q, o)) continue;
-      list.push({ id: o.id, name: o.name, avatar: o.avatar, free: !o.room });
+      list.push({ id: o.id, name: o.name, avatar: o.avatar, ...(o.hat ? { hat: o.hat } : {}), free: !o.room });
       if (list.length >= 100) break;
     }
     // the count is everyone connected right now (guests and members of the list alike), not only the people in the chat list
@@ -1901,7 +1903,7 @@ function start(opts = {}) {
         }
       }
       // mid identifies the message for reports; the server keeps the text, so a report cannot carry different content
-      pushChat(room, { mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, text, spec: isSpec(room, p.id), ...(reply ? { reply } : {}) });
+      pushChat(room, { mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, ...(p.hat ? { hat: p.hat } : {}), text, spec: isSpec(room, p.id), ...(reply ? { reply } : {}) });
     },
 
     // A reaction on a table chat message or a public chat message (one tap adds it, the next takes it back). Same block rule as
@@ -2000,7 +2002,7 @@ function start(opts = {}) {
         const author = orig && players.get(orig.id);
         if (orig && !blocksPlayer(p, orig.id) && !(author && blocksPlayer(author, p.id))) reply = publicChatLib.quoteOf(orig);
       }
-      const m = pchat.add({ mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, text, ...(roleOf(p) === 'guest' ? { guest: true } : {}), ...(reply ? { reply } : {}) });
+      const m = pchat.add({ mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, ...(p.hat ? { hat: p.hat } : {}), text, ...(roleOf(p) === 'guest' ? { guest: true } : {}), ...(reply ? { reply } : {}) });
       pSendMessage(m);
     },
     ptyping(p) {
@@ -2715,6 +2717,7 @@ function start(opts = {}) {
           p.token = presentedToken;
           p.name = dbPlayer.display_name;
           p.avatar = dbPlayer.avatar;
+          p.hat = dbPlayer.hat || null;
           p.username = dbPlayer.username || null;
           p.createdAt = dbPlayer.created_at;
           p.isAnonymous = Boolean(dbPlayer.is_anonymous);
@@ -2728,6 +2731,7 @@ function start(opts = {}) {
             token: presentedToken,
             name: dbPlayer.display_name,
             avatar: dbPlayer.avatar,
+            hat: dbPlayer.hat || null,
             username: dbPlayer.username || null,
             createdAt: dbPlayer.created_at,
             isAnonymous: Boolean(dbPlayer.is_anonymous),
@@ -2805,7 +2809,7 @@ function start(opts = {}) {
     // already been handled by its close handler (or by the newer socket), so this hello stops here: no welcome, no
     // cancelled drop timer, no seat, no room change.
     const stillOwner = () => ws.readyState === 1 && !ws.revoked && p.ws === ws;
-    send(ws, { t: 'welcome', id: p.id, token: includeDebugTokens ? p.token : undefined, name: p.name, avatar: p.avatar, avatars: AVATARS, emotes: EMOTES, reactions: chatReactions.REACTIONS, role: roleOf(p), guestLocked: roleOf(p) === 'guest' ? guestFeatures.FEATURES.map((f) => f.key).filter((k) => !guestFeatures.allowed(k)) : [], games: gameListFor(games.list(), p), tables: publicTables(p.id), rejoin: rejoinFor(p), announcement, communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags, ...iceMsg(p.id) });
+    send(ws, { t: 'welcome', id: p.id, token: includeDebugTokens ? p.token : undefined, name: p.name, avatar: p.avatar, ...(p.hat ? { hat: p.hat } : {}), avatars: AVATARS, emotes: EMOTES, reactions: chatReactions.REACTIONS, role: roleOf(p), guestLocked: roleOf(p) === 'guest' ? guestFeatures.FEATURES.map((f) => f.key).filter((k) => !guestFeatures.allowed(k)) : [], games: gameListFor(games.list(), p), tables: publicTables(p.id), rejoin: rejoinFor(p), announcement, communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags, ...iceMsg(p.id) });
     markActive(p, ws);
     clearTimeout(p.dropTimer);
     const room = rooms.get(p.room);
