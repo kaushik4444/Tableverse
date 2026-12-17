@@ -48,14 +48,18 @@
       default: return '';
     }
   }
+  // the shop hats (ids and prices live in lib/shop.js; tests/coins.test.js keeps the two lists identical): a worn one replaces the character's own headgear
+  var SHOP = { beanie: '#ff6b57', cap: '#3a86ff', headband: '#ff4d9d', chef: '#ffffff', beret: '#d8482b', hardhat: '#ffc933', leaf: '#43b97f', top: '#1f1b2d', wizard: '#7b5cff', horns: '#d8482b', star: '#ffc933', crown: '#ffc933' };
   function config(key, name) {
     var idx = MAP[key];
     if (idx === undefined) idx = hash(key || name || '?') % 32;
     var hh = HATS[(idx * 5 + 3) % HATS.length];
     return { s: (idx * 5 + 1) % 6, h: (idx * 7 + 2) % 6, sh: SH[(idx * 3) % SH.length], hat: hh[0], hc: hh[1], glasses: idx % 3 === 1 || idx % 7 === 0, open: idx % 2 === 1, style: (idx * 3 + (idx >> 3)) % 3 };
   }
-  function svg(key, name) {
-    var c = config(key, name), s = SK[c.s], hair = HC[c.h], bareHair = !c.hat || c.hat === 'ears' || c.hat === 'horns' || c.hat === 'unicorn' || c.hat === 'bulge' || c.hat === 'bolt' || c.hat === 'gem' || c.hat === 'star' || c.hat === 'antenna' || c.hat === 'tuft' || c.hat === 'popcorn' || c.hat === 'feather' || c.hat === 'horseshoe' || c.hat === 'visor' || c.hat === 'mask';
+  function svg(key, name, shopHat) {
+    var c = config(key, name);
+    if (shopHat && Object.prototype.hasOwnProperty.call(SHOP, shopHat)) { c.hat = shopHat; c.hc = SHOP[shopHat]; }
+    var s = SK[c.s], hair = HC[c.h], bareHair = !c.hat || c.hat === 'ears' || c.hat === 'horns' || c.hat === 'unicorn' || c.hat === 'bulge' || c.hat === 'bolt' || c.hat === 'gem' || c.hat === 'star' || c.hat === 'antenna' || c.hat === 'tuft' || c.hat === 'popcorn' || c.hat === 'feather' || c.hat === 'horseshoe' || c.hat === 'visor' || c.hat === 'mask';
     var O = 'stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"';
     var shortH = '<path d="M30 52c-2-24 12-34 30-34s32 10 30 34c-4-12-12-16-30-16s-26 4-30 16z" fill="' + hair + '" ' + O + '/>';
     var curlyH = '<g fill="' + hair + '" ' + O + '><circle cx="36" cy="44" r="12"/><circle cx="48" cy="32" r="13"/><circle cx="64" cy="30" r="13"/><circle cx="78" cy="38" r="13"/><circle cx="85" cy="52" r="10"/></g>';
@@ -72,5 +76,5 @@
       '<circle cx="49" cy="66" r="3.4" fill="' + INK + '"/><circle cx="71" cy="66" r="3.4" fill="' + INK + '"/>' +
       '<circle cx="42" cy="76" r="5" fill="#ff7b7b" opacity=".45"/><circle cx="78" cy="76" r="5" fill="#ff7b7b" opacity=".45"/>' + mouth + gl + front + '</svg>';
   }
-  window.TvAvatars = { svg: svg, ids: IDS.slice() };
+  window.TvAvatars = { svg: svg, ids: IDS.slice(), shopHats: Object.keys(SHOP) };
 })();
