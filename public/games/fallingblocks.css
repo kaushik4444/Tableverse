@@ -16,6 +16,9 @@
 .fb .fb-well { display: grid; grid-template-columns: repeat(var(--w), 1fr); grid-template-rows: repeat(var(--h), 1fr); aspect-ratio: var(--w) / var(--h); background: rgba(0, 0, 0, .28); border-radius: 8px; padding: 3px; gap: 1px; box-sizing: border-box; border: 2px solid color-mix(in srgb, var(--c) 45%, transparent); }
 .fb .fb-well.mini { width: 46px; padding: 2px; gap: 0; border-radius: 6px; }
 .fb .fb-well.mini .fb-cell { border-radius: 0; box-shadow: none; }
+.fb .fb-well.watch { width: min(170px, 42vw); padding: 3px; gap: 0; border-radius: 8px; }
+.fb .fb-well.watch .fb-cell { border-radius: 1px; box-shadow: none; }
+.fb.watching .fb-others { max-width: none; }
 .fb .fb-cell { display: block; min-width: 0; min-height: 0; border-radius: 2px; background: rgba(255, 255, 255, .04); }
 .fb .fb-cell.k-I { background: var(--fb-I); } .fb .fb-cell.k-O { background: var(--fb-O); } .fb .fb-cell.k-T { background: var(--fb-T); }
 .fb .fb-cell.k-S { background: var(--fb-S); } .fb .fb-cell.k-Z { background: var(--fb-Z); } .fb .fb-cell.k-J { background: var(--fb-J); }

@@ -658,15 +658,16 @@
   // The Instagram profile: the same rule as the server (lib/instagramLink.js). Only an https instagram.com profile is linked.
   const instagramHref = (u) => (typeof u === 'string' && /^https:\/\/(?:www\.)?instagram\.com\/[A-Za-z0-9._]{1,30}\/?$/.test(u) ? u : '');
   /** The pinned community card: the WhatsApp Community and Instagram links. One component for the home page and Public chat.
-   *  '' when neither link is set, so nothing is drawn. */
-  function communityCardHTML() {
+   *  withShare adds the "Share Tableverse with friends" button to the same link row (Public chat). The share button sends the
+   *  app's address, so a friend can open Tableverse and join the public chat. '' when there is nothing to draw. */
+  function communityCardHTML(withShare = false) {
     const wa = communityHref(S.communityLink);
     const ig = instagramHref(S.instagramLink);
-    if (!wa && !ig) return '';
-    return `<div class="community-card" role="region" aria-label="Community links"><span class="cc-title">Community</span><div class="cc-links">${wa ? `<a class="btn ghost small community-link" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">💬 WhatsApp Community ↗</a>` : ''}${ig ? `<a class="btn ghost small community-link" href="${esc(ig)}" target="_blank" rel="noopener noreferrer">📷 Instagram ↗</a>` : ''}</div></div>`;
+    const share = withShare ? '<button type="button" class="btn ghost small community-link" data-act="shareApp">🔗 Share Tableverse with friends</button>' : '';
+    // No community link: no card, only the share button on its own, in the same link style.
+    if (!wa && !ig) return share ? `<div class="share-app">${share}</div>` : '';
+    return `<div class="community-card" role="region" aria-label="Community links"><span class="cc-title">Community</span><div class="cc-links">${wa ? `<a class="btn ghost small community-link" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">💬 WhatsApp Community ↗</a>` : ''}${ig ? `<a class="btn ghost small community-link" href="${esc(ig)}" target="_blank" rel="noopener noreferrer">📷 Instagram ↗</a>` : ''}${share}</div></div>`;
   }
-  /** The share button in Public chat: sends the app's address, so a friend can open Tableverse and join the public chat. */
-  const shareAppHTML = () => '<div class="share-app"><button type="button" class="btn small" data-act="shareApp">Share Tableverse with friends</button></div>';
   const DEV_OFF_TEXT = 'In development and testing: currently disabled.';
   const guestLockedHere = (feature) => !!S.isGuest && Array.isArray(S.guestLocked) && S.guestLocked.includes(feature);
   /** Marks a control as locked for this guest (styled by [data-guest-lock]). Empty when the area is open. */
@@ -2119,6 +2120,7 @@
   $watch.id = 'watchers';
   $watch.type = 'button';
   $watch.className = 'watchers';
+  $watch.setAttribute('data-keep-open', ''); // app chrome: the Ready gate must not swallow its clicks
   $watch.hidden = true;
   document.body.appendChild($watch);
 
@@ -2238,7 +2240,7 @@
     const w = S.room && S.room.spectators && S.room.spectators.length ? `👁 ${S.room.spectators.map((x) => esc(x.name)).join(', ')} watching` : '';
     $chat.querySelector('.chat-watch').innerHTML = isPublicTab() ? esc(publicCountText()) : w;
     const pinned = $chat.querySelector('#chat-pinned');
-    const card = isPublicTab() ? `${communityCardHTML()}${shareAppHTML()}` : '';
+    const card = isPublicTab() ? communityCardHTML(true) : '';
     // rebuild only when the card changed: a fresh button would drop keyboard focus on every chat message
     if (card !== lastPinnedCard) { pinned.innerHTML = card; lastPinnedCard = card; }
     pinned.hidden = !card;
@@ -2483,12 +2485,36 @@
     const sp = (S.room && S.room.spectators) || [];
     if (!S.room || !sp.length) {
       $watch.hidden = true;
-      return;
+    } else {
+      if (isSpectator()) $watch.textContent = `👁 You are watching · ${sp.length} spectator${sp.length === 1 ? '' : 's'}`;
+      else $watch.textContent = `👁 ${sp.length}`;
+      $watch.hidden = false;
     }
-    if (isSpectator()) $watch.textContent = `👁 You are watching · ${sp.length} spectator${sp.length === 1 ? '' : 's'}`;
-    else $watch.textContent = `👁 ${sp.length}`;
-    $watch.hidden = false;
+    placeWatchers();
   }
+  /** The watchers pill sits in the page flow above the table, not fixed over it. Every game and table screen redraws
+   *  $app, which removes the pill, so it is put back after each redraw. Hidden: it is taken out of the page. */
+  // a redraw removes the pill (and browsers do not blur a removed element), so remember whether a keyboard user had it
+  let watchHasFocus = false;
+  // the pill is app chrome inside #app: its keys must not reach a game's own handlers (Escape still does, for app shortcuts)
+  const keepKeysOut = (e) => { if (e.key !== 'Escape') e.stopPropagation(); };
+  $watch.addEventListener('keydown', keepKeysOut);
+  $watch.addEventListener('keyup', keepKeysOut);
+  $watch.addEventListener('focus', () => { watchHasFocus = true; });
+  // A redraw removes the focused pill and fires a blur with no new target; only a move to another control or a press elsewhere means the user left it.
+  $watch.addEventListener('blur', (e) => { if (e.relatedTarget) watchHasFocus = false; });
+  document.addEventListener('pointerdown', (e) => { if (!$watch.contains(e.target)) watchHasFocus = false; }, true);
+  function placeWatchers() {
+    if ($watch.hidden) { watchHasFocus = false; $watch.remove(); return; }
+    if ($app && $watch.parentElement !== $app) {
+      $app.prepend($watch);
+      // restore focus only when nothing else has taken it (a game may have focused its own control in the meantime)
+      const free = !document.activeElement || document.activeElement === document.body;
+      if (watchHasFocus && free) $watch.focus({ preventScroll: true });
+    }
+  }
+  // a game can redraw #app itself between app renders; put the pill back whenever that removes it
+  if ($app) new MutationObserver(() => { if (!$watch.hidden && $watch.parentElement !== $app) placeWatchers(); }).observe($app, { childList: true });
 
   let lastTickSec = -1;
   let timebarDl = null, timebarTotal = 0; // the deadline being drawn, and its length as first seen (used when the server does not say)
@@ -3661,6 +3687,7 @@
     const hadCards = !!$app.querySelector('.game-card');
     const now = performance.now();
     $app.innerHTML = html;
+    placeWatchers();
     if (!hadCards && $app.querySelector('.game-card')) cardsShownAt = now;
     // the entrance animation of the game cards runs when they first appear, not on every redraw once they have settled
     $app.classList.toggle('no-anim', hadCards && now - cardsShownAt >= 600);
@@ -4286,7 +4313,8 @@
       isHost: S.room.hostId === S.id,
       activityLog: () => { if (!S.room || S.room.gameId !== 'gofish') openActivityLog(); },
       // a seat that has not pressed Ready sends no game action (the same seats the gate-locked page guard blocks)
-      act: (action) => { const g = gateInfo(); if (!(g && g.seated && !g.youReady)) send({ t: 'act', action }); },
+      // a watcher can see the board but cannot play it: no action is sent (the server would refuse it anyway)
+      act: (action) => { if (isSpectator()) { toast('You are watching this table'); return; } const g = gateInfo(); if (!(g && g.seated && !g.youReady)) send({ t: 'act', action }); },
       ready: () => send({ t: 'ready' }), // this seat is ready for the next round (or the first)
       // a game that redraws its own table (Sudoku does, between app renders) calls this, so the Ready bar and the board lock come back with it
       refreshReady: () => placeReady(),
@@ -4297,6 +4325,7 @@
       rerender: render,
       toast,
     });
+    placeWatchers();
     placeReady();
     markStandIns($app);
     watchStandIns();
