@@ -2975,9 +2975,9 @@
     const got = list.filter((a) => a.earned).length;
     const items = list.map((a) => {
       const pct = Math.round((a.have / a.need) * 100);
-      return `<li class="badge ${a.earned ? 'on' : ''}"><span class="badge-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${BADGE_ICON[a.group] || BADGE_ICON.Playing}</svg></span><b>${esc(a.name)}</b><span class="badge-text">${esc(a.text)}</span>${a.earned ? '<span class="badge-state">Earned</span>' : `<span class="badge-state">${a.have} of ${a.need}</span><span class="badge-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>`}</li>`;
+      return `<li class="pp-badge ${a.earned ? 'on' : ''}"><span class="pp-badge-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${BADGE_ICON[a.group] || BADGE_ICON.Playing}</svg></span><b>${esc(a.name)}</b><span class="pp-badge-text">${esc(a.text)}</span>${a.earned ? '<span class="pp-badge-state">Earned</span>' : `<span class="pp-badge-state">${a.have} of ${a.need}</span><span class="pp-badge-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>`}</li>`;
     }).join('');
-    return `<section class="pp-badges" aria-label="Badges"><div class="pp-badges-head"><h2>Badges</h2><span>${got} of ${list.length} earned</span></div><ul class="badges">${items}</ul></section>`;
+    return `<section class="pp-badges" aria-label="Badges"><div class="pp-badges-head"><h2>Badges</h2><span>${got} of ${list.length} earned</span></div><ul class="pp-badge-list">${items}</ul></section>`;
   }
 
   function renderProfilePage() {
