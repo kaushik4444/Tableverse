@@ -2108,6 +2108,7 @@
   $watch.id = 'watchers';
   $watch.type = 'button';
   $watch.className = 'watchers';
+  $watch.setAttribute('data-keep-open', ''); // app chrome: the Ready gate must not swallow its clicks
   $watch.hidden = true;
   document.body.appendChild($watch);
 
@@ -2472,12 +2473,32 @@
     const sp = (S.room && S.room.spectators) || [];
     if (!S.room || !sp.length) {
       $watch.hidden = true;
-      return;
+    } else {
+      if (isSpectator()) $watch.textContent = `👁 You are watching · ${sp.length} spectator${sp.length === 1 ? '' : 's'}`;
+      else $watch.textContent = `👁 ${sp.length}`;
+      $watch.hidden = false;
     }
-    if (isSpectator()) $watch.textContent = `👁 You are watching · ${sp.length} spectator${sp.length === 1 ? '' : 's'}`;
-    else $watch.textContent = `👁 ${sp.length}`;
-    $watch.hidden = false;
+    placeWatchers();
   }
+  /** The watchers pill sits in the page flow above the table, not fixed over it. Every game and table screen redraws
+   *  $app, which removes the pill, so it is put back after each redraw. Hidden: it is taken out of the page. */
+  // a redraw removes the pill (and browsers do not blur a removed element), so remember whether a keyboard user had it
+  let watchHasFocus = false;
+  $watch.addEventListener('focus', () => { watchHasFocus = true; });
+  // A redraw removes the focused pill and fires a blur with no new target; only a move to another control or a press elsewhere means the user left it.
+  $watch.addEventListener('blur', (e) => { if (e.relatedTarget) watchHasFocus = false; });
+  document.addEventListener('pointerdown', (e) => { if (!$watch.contains(e.target)) watchHasFocus = false; }, true);
+  function placeWatchers() {
+    if ($watch.hidden) { watchHasFocus = false; $watch.remove(); return; }
+    if ($app && $watch.parentElement !== $app) {
+      $app.prepend($watch);
+      // restore focus only when nothing else has taken it (a game may have focused its own control in the meantime)
+      const free = !document.activeElement || document.activeElement === document.body;
+      if (watchHasFocus && free) $watch.focus({ preventScroll: true });
+    }
+  }
+  // a game can redraw #app itself between app renders; put the pill back whenever that removes it
+  if ($app) new MutationObserver(() => { if (!$watch.hidden && $watch.parentElement !== $app) placeWatchers(); }).observe($app, { childList: true });
 
   let lastTickSec = -1;
   let timebarDl = null, timebarTotal = 0; // the deadline being drawn, and its length as first seen (used when the server does not say)
@@ -3478,6 +3499,7 @@
     const hadCards = !!$app.querySelector('.game-card');
     const now = performance.now();
     $app.innerHTML = html;
+    placeWatchers();
     if (!hadCards && $app.querySelector('.game-card')) cardsShownAt = now;
     // the entrance animation of the game cards runs when they first appear, not on every redraw once they have settled
     $app.classList.toggle('no-anim', hadCards && now - cardsShownAt >= 600);
@@ -4094,7 +4116,8 @@
       isHost: S.room.hostId === S.id,
       activityLog: () => { if (!S.room || S.room.gameId !== 'gofish') openActivityLog(); },
       // a seat that has not pressed Ready sends no game action (the same seats the gate-locked page guard blocks)
-      act: (action) => { const g = gateInfo(); if (!(g && g.seated && !g.youReady)) send({ t: 'act', action }); },
+      // a watcher can see the board but cannot play it: no action is sent (the server would refuse it anyway)
+      act: (action) => { if (isSpectator()) { toast('You are watching this table'); return; } const g = gateInfo(); if (!(g && g.seated && !g.youReady)) send({ t: 'act', action }); },
       ready: () => send({ t: 'ready' }), // this seat is ready for the next round (or the first)
       // a game that redraws its own table (Sudoku does, between app renders) calls this, so the Ready bar and the board lock come back with it
       refreshReady: () => placeReady(),
@@ -4105,6 +4128,7 @@
       rerender: render,
       toast,
     });
+    placeWatchers();
     placeReady();
     markStandIns($app);
     watchStandIns();

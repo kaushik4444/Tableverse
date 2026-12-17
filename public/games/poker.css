@@ -44,6 +44,13 @@
 .pk-blinds { flex: 1; text-align: center; font-size: 14px; line-height: 1.15; min-width: 0; }
 .pk-blinds b { font-variant-numeric: tabular-nums; }
 .pk-blinds small { display: block; color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Phones: Poker's top row is one line, and the blinds need about 60px of it. The round label takes only the room its text needs, Hands is a little narrower, and the blinds figure is a little smaller, so the blinds sit beside Hands instead of running under it. Poker's top row only: the screen must still fit 360x640. */
+@media (max-width: 520px) {
+  .wz-top:has(> .pk-blinds) > .wz-round { flex: 0 1 auto; }
+  .wz-top:has(> .pk-blinds) > .pk-hands { padding-inline: 8px; }
+  .wz-top:has(> .pk-blinds) > .pk-blinds { flex: 1 1 0; min-width: 54px; font-size: 12px; text-align: center; overflow: visible; }
+  .wz-top:has(> .pk-blinds) > .pk-blinds b { white-space: nowrap; }
+}
 
 .pk-hand { display: grid; justify-items: center; gap: 6px; margin-top: 16px; }
 .pk-cards { display: flex; gap: 10px; }
