@@ -593,7 +593,7 @@
     S.email = '';
     S.isGuest = false; S.role = null;
     S.id = null;
-    S.hat = null; S.shop = { data: null, loading: false, error: '', busy: '' };
+    S.hat = null; S.shop = { data: null, loading: false, error: '', busy: '' }; // the next account must not see this one's coins or hat
     store.set('ct_csrf', ''); // older versions kept it in localStorage
     S.ping = null; S.page = 'home'; S.profile = null; S.account = null; S.levelUp = null; S.country = undefined; sessionGen += 1; levelRequest += 1; S.latestProgress = null; S.latestProgressUser = null; S.latestProgressRequest = 0; closeModal(); S.player = null; S.recentTables = []; // nothing of the old account stays on screen
     if (location.hash === '#profile') { try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ } }
@@ -2175,7 +2175,7 @@
     // when it was sent, in the viewer's own time zone; the full date is in the tooltip
     const when = Number.isFinite(m.ts) ? new Date(m.ts) : null;
     const time = when ? `<time class="msg-time" datetime="${when.toISOString()}" title="${esc(when.toLocaleString())}">${esc(when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</time>` : '';
-    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}"><span class="mav" style="background:${avatarColor(m.name)}">${window.TvAvatars ? window.TvAvatars.svg(m.avatar, m.name, hatFor(m.id, m.hat)) : (m.avatar ? esc(m.avatar) : initial(m.name))}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${time}${q}<p>${esc(m.text)}</p>${tableCardHTML(m.card)}${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}${reportBtn}</span>${menu}</div></div>`;
+    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}">${window.TvAvatars ? `<span class="mav v2-av" data-avatar="${esc(m.avatar || '')}">${window.TvAvatars.svg(m.avatar, m.name, hatFor(m.id, m.hat))}</span>` : `<span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span>`}<div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${time}${q}<p>${esc(m.text)}</p>${tableCardHTML(m.card)}${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}${reportBtn}</span>${menu}</div></div>`;
   }
   const REPORT_REASONS = [['harassment', 'Harassment'], ['hate', 'Hate'], ['threats', 'Threats'], ['sexual', 'Sexual content'], ['spam', 'Spam'], ['other', 'Other']];
   function reportMenuHTML(mid) {
@@ -3078,7 +3078,7 @@
     else if (P.error) inner = errorBlock(P.error);
     else {
       const d = P.data;
-      inner = `<header class="pp-head">${avatar({ name: d.displayName, avatar: d.avatar, hat: d.hat }, 'big')}<div class="pp-id"><h1>${esc(d.displayName)}</h1><p>@${esc(d.username)} · ${esc(joinedText(d.joinedAt))}</p>${d.blockedByMe ? '<p class="pp-blocked"><b>Blocked</b></p>' : friendLine(d.username)}</div></header>
+      inner = `<header class="pp-head">${avatar({ name: d.displayName, avatar: d.avatar, hat: d.hat || undefined }, 'big')}<div class="pp-id"><h1>${esc(d.displayName)}</h1><p>@${esc(d.username)} · ${esc(joinedText(d.joinedAt))}</p>${d.blockedByMe ? '<p class="pp-blocked"><b>Blocked</b></p>' : friendLine(d.username)}</div></header>
         ${progressHTML(d.progress, false)}
         <div class="stat-grid"><div class="stat-tile"><span class="stat-v">${d.played}</span><span class="stat-l">Games played</span></div><div class="stat-tile good"><span class="stat-v">${d.wins}</span><span class="stat-l">Wins</span></div><div class="stat-tile"><span class="stat-v">${d.winRate === null ? '–' : d.winRate + '%'}</span><span class="stat-l">Win rate</span></div></div>
         ${!S.guest && S.username && S.username.toLowerCase() !== String(d.username).toLowerCase() ? playerActionsHTML(P, d) : ''}`;

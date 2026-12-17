@@ -13,6 +13,16 @@ const DAY_START = "date_trunc('day', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC
 /** One player's lock for the length of a transaction, so two writes (a purchase and a game award) cannot both read the old balance. */
 const lock = (client, playerId) => client.query('SELECT pg_advisory_xact_lock(hashtextextended($1::text, 7))', [playerId]);
 
+/**
+ * Lock order is always: the player's row first, then this advisory lock. Saving a match already holds the row FOR SHARE (db/matches.js)
+ * before it reaches awardForMatch, so purchases and hat changes take the row (FOR UPDATE) before the advisory lock too; the opposite
+ * order could deadlock a game finish against a hat change.
+ */
+const lockForWrite = async (client, playerId) => {
+  await client.query('SELECT 1 FROM players WHERE id = $1 FOR UPDATE', [playerId]);
+  await lock(client, playerId);
+};
+
 async function readState(q, playerId) {
   // one after the other: inside a transaction these share a single connection
   const bal = await q('SELECT COALESCE(SUM(delta), 0)::int AS coins FROM coin_ledger WHERE player_id = $1', [playerId]);
@@ -36,7 +46,7 @@ async function buyHat(playerId, hatId) {
   const hat = typeof hatId === 'string' ? HAT_BY_ID.get(hatId) : null;
   if (!hat) throw new AuthError('That hat is not in the shop.', 400);
   await db.withTransaction(async (client) => {
-    await lock(client, playerId);
+    await lockForWrite(client, playerId);
     const s = await readState((sql, p) => client.query(sql, p), playerId);
     if (s.guest) throw new AuthError('Create a free account to earn coins and use the shop.', 403);
     if (s.owned.includes(hat.id)) throw new AuthError('You already own this hat.', 409);
@@ -52,8 +62,7 @@ async function equipHat(playerId, hatId) {
   const id = hatId === null || hatId === '' || hatId === undefined ? null : hatId;
   if (id !== null && !(typeof id === 'string' && HAT_BY_ID.has(id))) throw new AuthError('That hat is not in the shop.', 400);
   await db.withTransaction(async (client) => {
-    await client.query('SELECT id FROM players WHERE id = $1 FOR NO KEY UPDATE', [playerId]);
-    await lock(client, playerId);
+    await lockForWrite(client, playerId);
     const s = await readState((sql, p) => client.query(sql, p), playerId);
     if (s.guest) throw new AuthError('Create a free account to earn coins and use the shop.', 403);
     if (id !== null && !s.owned.includes(id)) throw new AuthError('Buy this hat first.', 403);
@@ -69,7 +78,9 @@ async function equipHat(playerId, hatId) {
  */
 async function awardForMatch(client, { matchId, completed, tableHumans, participants, log = console }) {
   const awarded = {};
-  for (const p of participants) {
+  // a fixed order (by account id) so two matches finishing together with the same players cannot lock each other in a circle
+  const ordered = participants.filter((p) => p.accountId).sort((a, b) => (a.accountId < b.accountId ? -1 : a.accountId > b.accountId ? 1 : 0));
+  for (const p of ordered) {
     if (!p.accountId) continue;
     const base = coinsForGame({ completed, tableHumans, participant: p });
     if (!base) continue;

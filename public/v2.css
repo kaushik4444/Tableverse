@@ -122,7 +122,7 @@ html[data-palette] .sheet, html[data-palette]:not([data-theme="light"]) .sheet {
   --ink: var(--v-ink); --muted: var(--v-soft); --gold: var(--v-pri); --panel: color-mix(in srgb, var(--v-ink) 6%, transparent); --panel-line: color-mix(in srgb, var(--v-ink) 28%, transparent);
 }
 html[data-palette] .sheet h2, html[data-palette] .sheet h3 { font-family: var(--v-display); font-weight: 400; color: var(--v-ink); }
-html[data-palette] .sheet a { color: #8f2a14; }
+html[data-palette] .sheet a { color: #8f2a14; } /* brick ink on cream paper (about 7:1) on every palette; the palette accent is too light there */
 
 /* ---------- Home (rebuilt) ---------- */
 html[data-palette] .home-hero.v2h { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); grid-template-areas: "intro art" "nudge art" "join art"; gap: 18px 40px; align-items: center; padding: 28px 0 8px; }
@@ -402,8 +402,8 @@ html[data-palette] .lobby .seat.empty { display: flex; flex-direction: row; alig
 /* Characters on game seats */
 .pseat .av .face.char { width: 100%; height: 100%; display: block; font-size: 0; filter: none; overflow: hidden; border-radius: 50%; }
 .pseat .av .face.char svg { width: 100%; height: 100%; display: block; }
-.mav { overflow: hidden; }
-.mav svg { display: block; width: 100%; height: 100%; }
+.mav.v2-av { width: 28px; height: 28px; background: #ffc933; }
+.mav.v2-av svg { display: block; width: 100%; height: 100%; }
 
 /* Game cards are paper on every palette, so the scorecard link uses the brick ink everywhere */
 html[data-palette] .game-card .game-extra a, html[data-palette] .game-card .game-extra .linklike { color: #8f2a14; }
