@@ -2600,23 +2600,23 @@
     const L = S.leaders || { game: '', scope: 'lifetime' };
     const games = leaderGames();
     const cur = games.find((g) => g.id === L.game) || games[0];
-    const month = L.scope === 'month';
+    const month = L.scope === 'month', week = L.scope === 'week';
     const chips = games.map((g) => `<button type="button" class="chip" data-act="leadersGame" data-g="${esc(g.id)}" aria-pressed="${!!cur && g.id === cur.id}">${esc(g.name)}</button>`).join('');
-    const seg = (scope, label) => `<button type="button" class="seg-btn" data-act="leadersScope" data-scope="${scope}" aria-pressed="${month === (scope === 'month')}">${label}</button>`;
+    const seg = (scope, label) => `<button type="button" class="seg-btn" data-act="leadersScope" data-scope="${scope}" aria-pressed="${L.scope === scope}">${label}</button>`;
     const d = L.data;
     let body;
     if (!cur) body = '<p class="hint">Games are loading.</p>';
     else if (!d) body = '<p class="hint" role="status">Loading ratings…</p>';
     else if (d.failed) body = `<p class="hint" role="status">${d.paused ? 'Ratings are paused right now.' : 'Could not load the ratings. Try again in a moment.'}</p>`;
     else if (d.enabled === false) body = '<p class="hint" role="status">Ratings are paused right now.</p>';
-    else if (!(d.board || []).length) body = `<p class="hint" role="status">Nobody has 5 rated ${esc(cur.name)} games ${month ? 'this month' : 'yet'}. Be the first: play, then switch the boards on in your profile.</p>`;
-    else body = `<ol class="ld-list">${d.board.map((r, i) => `<li class="${S.username && r.username === S.username ? 'me' : ''}"><span class="ld-rank r${i + 1}">${i + 1}</span><a class="ld-name" href="#u/${encodeURIComponent(r.username)}">${esc(r.displayName)}</a><span class="ld-games">${Number(r.ratedGames)} games</span><b class="ld-rating">${Number(r.rating)}</b></li>`).join('')}</ol>`;
-    const mine = d && !d.failed && d.me ? `<p class="ld-me">Your rating: <b>${Number(d.me.rating)}</b> from ${Number(d.me.ratedGames)} rated games${month ? ' this month' : ''}.</p>` : '';
+    else if (!(d.board || []).length) body = `<p class="hint" role="status">Nobody has ${week ? 3 : 5} rated ${esc(cur.name)} games ${week ? 'this week' : month ? 'this month' : 'yet'}. Be the first: play, then switch the boards on in your profile.</p>`;
+    else body = `<ol class="ld-list">${d.board.map((r, i) => `<li class="${S.username && r.username === S.username ? 'me' : ''}"><span class="ld-rank r${i + 1}">${i + 1}</span><a class="ld-name" href="#u/${encodeURIComponent(r.username)}">${esc(r.displayName)}</a><span class="ld-games">${Number(r.ratedGames)} games</span><b class="ld-rating">${week ? (r.gain > 0 ? '+' : '') + Number(r.gain) : Number(r.rating)}</b></li>`).join('')}</ol>`;
+    const mine = d && !d.failed && d.me && !week ? `<p class="ld-me">Your rating: <b>${Number(d.me.rating)}</b> from ${Number(d.me.ratedGames)} rated games${month ? ' this month' : ''}.</p>` : '';
     return `<main class="page leaders" id="leaders">
       <header class="wd-head"><h1>Leaders</h1><p>Skill ratings by game. Everyone starts at 1000; beating stronger players raises yours. Only players who switched the boards on are listed.</p></header>
       <div class="ld-chips" role="group" aria-label="Game">${chips}</div>
       <section class="ld-card" aria-label="${cur ? esc(cur.name) + ' ratings' : 'Ratings'}">
-        <div class="ld-top"><h2>${cur ? esc(cur.name) : ''}</h2><div class="seg" role="group" aria-label="Rating period">${seg('lifetime', 'All time')}${seg('month', 'This month')}</div></div>
+        <div class="ld-top"><h2>${cur ? esc(cur.name) : ''}</h2><div class="seg" role="group" aria-label="Rating period">${seg('lifetime', 'All time')}${seg('month', 'This month')}${seg('week', 'This week')}</div></div>
         ${mine}${body}
       </section>
     </main>`;
@@ -3944,7 +3944,7 @@
     return `<section class="progress-card" aria-label="Skill ratings for ${esc(meta.name)}">
       <h3 class="stat-h">Skill ratings</h3>
       <p class="hint" style="text-align:left">Everyone starts at 1000. Beating stronger players raises your rating, losing to weaker ones lowers it. You get a rating after your first rated game. A player appears on the boards after 5 rated games.</p>
-      <div class="seg" role="group" aria-label="Rating period">${seg('lifetime', 'All time')}${seg('month', 'This month')}</div>
+      <div class="seg" role="group" aria-label="Rating period">${seg('lifetime', 'All time')}${seg('month', 'This month')}${seg('week', 'This week')}</div>
       ${mine}
       ${rows}
       <div class="board-foot">${switchBtn}<small>Your results stay on your profile either way.</small></div>
@@ -4562,7 +4562,7 @@
     },
     openLeadersPage: () => { S.menuOpen = false; S.bellOpen = false; openPage('leaders'); },
     leadersGame: (el) => { S.leaders.game = el.dataset.g; loadLeaders(); },
-    leadersScope: (el) => { S.leaders.scope = el.dataset.scope === 'month' ? 'month' : 'lifetime'; loadLeaders(); },
+    leadersScope: (el) => { S.leaders.scope = ['month', 'week'].includes(el.dataset.scope) ? el.dataset.scope : 'lifetime'; loadLeaders(); },
     openWardrobePage: () => { S.menuOpen = false; S.bellOpen = false; openPage('wardrobe'); },
     openFriendsPage: () => { S.menuOpen = false; S.bellOpen = false; openPage('friends'); },
     openSettings: () => { S.menuOpen = false; render(); openSettingsDialog(); },

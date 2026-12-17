@@ -520,3 +520,4 @@ html[data-palette] .pk .pk-sizes { background: transparent; border: 0; box-shado
   html[data-palette] .profile-page .tabs { gap: 6px; }
   html[data-palette] .profile-page .tabs .tab { flex: 1 1 auto; padding: 0 12px; justify-content: center; }
 }
+@media (max-width: 420px) { .ld-card .ld-top { flex-wrap: wrap; gap: 10px; } .ld-card .seg-btn { padding: 0 11px; font-size: 14px; } }
