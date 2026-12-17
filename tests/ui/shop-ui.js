@@ -51,8 +51,10 @@ function mkState() {
     });
     await run('wearing a hat puts it on the character and Take off removes it', async () => {
       const plain = await page.locator('.wd-stage svg').innerHTML();
-      await page.click('[data-act="shopWear"][data-hat="cap"]');
+      await page.focus('[data-act="shopWear"][data-hat="cap"]');
+      await page.keyboard.press('Enter');
       await page.waitForSelector('[data-act="shopWear"][data-hat=""]', { timeout: 5000 });
+      assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.act + ':' + document.activeElement.dataset.hat), 'shopWear:', 'keyboard focus stays on the Take off button');
       assert.notEqual(await page.locator('.wd-stage svg').innerHTML(), plain, 'the stage character changed');
       assert.match(await page.locator('.wd-hat:has-text("Blue cap") .wd-price').textContent(), /Wearing/);
       await page.click('[data-act="shopWear"][data-hat=""]');

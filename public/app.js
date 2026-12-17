@@ -2646,30 +2646,45 @@
     </main>`;
   }
 
+  /** Redraw only the shop section (not the whole page), so a character button the person has focused is not replaced under them. */
+  function paintShop(focusSel) {
+    if (S.page !== 'wardrobe') return;
+    const el = document.querySelector('.wd-shop');
+    if (!el) return render();
+    el.outerHTML = shopHTML();
+    if (focusSel) { const f = document.querySelector(focusSel); if (f) f.focus({ preventScroll: true }); }
+  }
+
   /** Coins and hats for a registered account. A guest sees a short note instead and nothing is fetched. */
   async function loadShop() {
     if (S.isGuest || S.shop.loading) return;
     S.shop.loading = true; S.shop.error = '';
     try {
       const d = await getJson('/api/me/shop');
+      if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.');
       S.shop.data = d; S.hat = d.equipped || null;
     } catch (err) { S.shop.error = (err && err.message) || 'Could not load the shop.'; }
     S.shop.loading = false;
-    if (S.page === 'wardrobe') render();
+    paintShop();
   }
 
   /** One shop request (buy, wear, take off). The server decides; the screen shows what it says and never what we hoped for. */
   async function shopCall(path, body, busyKey, okMsg) {
     if (S.shop.busy) return;
-    S.shop.busy = busyKey; S.shop.error = ''; render();
+    S.shop.busy = busyKey; S.shop.error = ''; paintShop();
+    let focusSel = '.wd-shop';
     try {
       const out = await postJson(path, body);
-      if (out && Array.isArray(out.hats)) { S.shop.data = out; S.hat = out.equipped || null; } else { await (async () => { const d = await getJson('/api/me/shop'); S.shop.data = d; S.hat = d.equipped || null; })(); }
+      if (out && Array.isArray(out.hats)) { S.shop.data = out; S.hat = out.equipped || null; } else { const d = await getJson('/api/me/shop'); if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.'); S.shop.data = d; S.hat = d.equipped || null; }
       if (okMsg) toast(okMsg);
       if (busyKey === 'buy' && CardTable.sound) CardTable.sound.play('coin');
-    } catch (err) { S.shop.error = (err && err.message) || 'That did not work.'; }
+      focusSel = busyKey === 'wear' ? `.wd-hat.on [data-act="shopWear"]` : `[data-act="shopWear"][data-hat="${body.hat}"]`;
+    } catch (err) { S.shop.error = (err && err.message) || 'That did not work.'; focusSel = `[data-act="${busyKey === 'buy' ? 'shopBuy' : 'shopWear'}"][data-hat="${body.hat || ''}"]`; }
     S.shop.busy = '';
-    render();
+    if (busyKey === 'wear') { // your own picture elsewhere on the page (stage, header) changes with the hat, so the whole page is drawn
+      render();
+      const f = document.querySelector(focusSel); if (f) f.focus({ preventScroll: true });
+    } else paintShop(focusSel);
   }
 
   function shopHTML() {
