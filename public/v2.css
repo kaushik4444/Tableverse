@@ -567,3 +567,9 @@ html[data-palette] .pk .pk-sizes { background: transparent; border: 0; box-shado
 .wd-hat .btn:not([disabled]):active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--v-ink); }
 @media (hover: hover) and (pointer: fine) { .wd-hat:hover { transform: translateY(-2px); box-shadow: 0 4px 0 var(--v-ink); } }
 @media (prefers-reduced-motion: reduce) { .wd-hat, .wd-hat .btn { transition: none; } .wd-hat:hover { transform: none; } }
+
+/* Short phones: these two must come after the palette rules above (same selectors, same specificity), or the smaller sizes never apply. */
+@media (max-width: 520px) and (max-height: 700px) {
+  html[data-palette] .pk .pk-btns .btn { min-height: 44px; }
+  html[data-palette] .pk .wz-status { min-height: 34px; padding-block: 5px; }
+}
