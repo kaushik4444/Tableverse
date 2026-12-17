@@ -2947,6 +2947,23 @@
     return `${head}${rows}`;
   }
 
+  /** Badges on your own profile. The server works them out from your record (lib/achievements.js); this only draws them. */
+  const BADGE_ICON = {
+    Playing: '<path d="M5 20V9l7-5 7 5v11"/><path d="M9 20v-6h6v6"/>',
+    Winning: '<path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/><path d="M12 14v4M8 20h8"/>',
+    Exploring: '<circle cx="12" cy="12" r="8"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+    Levels: '<path d="M12 20V5M6 11l6-6 6 6"/>',
+  };
+  function badgesHTML(list) {
+    if (!Array.isArray(list) || !list.length) return '';
+    const got = list.filter((a) => a.earned).length;
+    const items = list.map((a) => {
+      const pct = Math.round((a.have / a.need) * 100);
+      return `<li class="badge ${a.earned ? 'on' : ''}"><span class="badge-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${BADGE_ICON[a.group] || BADGE_ICON.Playing}</svg></span><b>${esc(a.name)}</b><span class="badge-text">${esc(a.text)}</span>${a.earned ? '<span class="badge-state">Earned</span>' : `<span class="badge-state">${a.have} of ${a.need}</span><span class="badge-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>`}</li>`;
+    }).join('');
+    return `<section class="pp-badges" aria-label="Badges"><div class="pp-badges-head"><h2>Badges</h2><span>${got} of ${list.length} earned</span></div><ul class="badges">${items}</ul></section>`;
+  }
+
   function renderProfilePage() {
     const P = S.profile || { loading: true };
     let inner;
@@ -2964,9 +2981,9 @@
             <div class="setting-row"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Public profile</b><small>Anyone with the link can see your username, display name, avatar, join date and win totals.</small></div><button type="button" class="btn ghost small" data-act="copyProfileLink">Copy link</button></div>
             <div class="danger-zone"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Delete account</b><small>Permanently removes your account and sign-in. This cannot be undone.</small></div><button type="button" class="btn danger small" data-act="openDeleteAccount">Delete account…</button></div>
           </div>`
-        : P.game ? gameDetailHTML(P) : statsHTML(P.data.stats, true, true);
+        : P.game ? gameDetailHTML(P) : statsHTML(P.data.stats, true, true) + badgesHTML(P.data.achievements);
       inner = `<header class="pp-head">
-          ${avatar({ name, avatar: me.avatar }, 'big')}
+          ${avatar({ name, avatar: me.avatar, hat: S.hat || undefined }, 'big')}
           <div class="pp-id"><h1>${esc(name)}</h1><p>${me.username ? `@${esc(me.username)} · ` : ''}${esc(joinedText(me.joinedAt))}</p><p class="pp-conn">Connection ${pingBadge(S.ping, { label: true, live: 'self' })}</p></div>
           <button type="button" class="btn ghost small" data-act="editProfile">Edit profile</button>
         </header>
