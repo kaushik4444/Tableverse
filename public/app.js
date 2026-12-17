@@ -2666,6 +2666,7 @@
       const out = await postJson(path, body);
       if (out && Array.isArray(out.hats)) { S.shop.data = out; S.hat = out.equipped || null; } else { await (async () => { const d = await getJson('/api/me/shop'); S.shop.data = d; S.hat = d.equipped || null; })(); }
       if (okMsg) toast(okMsg);
+      if (busyKey === 'buy' && CardTable.sound) CardTable.sound.play('coin');
     } catch (err) { S.shop.error = (err && err.message) || 'That did not work.'; }
     S.shop.busy = '';
     render();

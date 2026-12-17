@@ -561,3 +561,10 @@ html[data-palette] .pk .pk-sizes { background: transparent; border: 0; box-shado
 .badge-bar { width: 80%; height: 6px; border-radius: 99px; background: #e9e0cf; border: 1px solid var(--v-ink); overflow: hidden; }
 .badge-bar i { display: block; height: 100%; background: var(--v-pri); }
 @media (max-width: 420px) { .badges { grid-template-columns: repeat(2, 1fr); } .pp-badges { padding: 14px 12px; } }
+
+/* Motion kept to what answers a touch: press and hover on the shop, nothing that plays on its own (the page redraws often, so a keyframe would replay) */
+.wd-hat { transition: transform .16s cubic-bezier(0.23, 1, 0.32, 1), box-shadow .16s cubic-bezier(0.23, 1, 0.32, 1); }
+.wd-hat .btn { transition: transform .12s cubic-bezier(0.23, 1, 0.32, 1), box-shadow .12s cubic-bezier(0.23, 1, 0.32, 1); }
+.wd-hat .btn:not([disabled]):active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--v-ink); }
+@media (hover: hover) and (pointer: fine) { .wd-hat:hover { transform: translateY(-2px); box-shadow: 0 4px 0 var(--v-ink); } }
+@media (prefers-reduced-motion: reduce) { .wd-hat, .wd-hat .btn { transition: none; } .wd-hat:hover { transform: none; } }
