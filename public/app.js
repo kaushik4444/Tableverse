@@ -593,6 +593,7 @@
     S.email = '';
     S.isGuest = false; S.role = null;
     S.id = null;
+    S.hat = null; S.shop = { data: null, loading: false, error: '', busy: '' };
     store.set('ct_csrf', ''); // older versions kept it in localStorage
     S.ping = null; S.page = 'home'; S.profile = null; S.account = null; S.levelUp = null; S.country = undefined; sessionGen += 1; levelRequest += 1; S.latestProgress = null; S.latestProgressUser = null; S.latestProgressRequest = 0; closeModal(); S.player = null; S.recentTables = []; // nothing of the old account stays on screen
     if (location.hash === '#profile') { try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ } }
@@ -2174,7 +2175,7 @@
     // when it was sent, in the viewer's own time zone; the full date is in the tooltip
     const when = Number.isFinite(m.ts) ? new Date(m.ts) : null;
     const time = when ? `<time class="msg-time" datetime="${when.toISOString()}" title="${esc(when.toLocaleString())}">${esc(when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</time>` : '';
-    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}"><span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${time}${q}<p>${esc(m.text)}</p>${tableCardHTML(m.card)}${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}${reportBtn}</span>${menu}</div></div>`;
+    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}"><span class="mav" style="background:${avatarColor(m.name)}">${window.TvAvatars ? window.TvAvatars.svg(m.avatar, m.name, hatFor(m.id, m.hat)) : (m.avatar ? esc(m.avatar) : initial(m.name))}</span><div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${time}${q}<p>${esc(m.text)}</p>${tableCardHTML(m.card)}${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}${reportBtn}</span>${menu}</div></div>`;
   }
   const REPORT_REASONS = [['harassment', 'Harassment'], ['hate', 'Hate'], ['threats', 'Threats'], ['sexual', 'Sexual content'], ['spam', 'Spam'], ['other', 'Other']];
   function reportMenuHTML(mid) {
@@ -2683,30 +2684,44 @@
 
   /** Coins and hats for a registered account. A guest sees a short note instead and nothing is fetched. */
   async function loadShop() {
-    if (S.isGuest || S.shop.loading) return;
-    S.shop.loading = true; S.shop.error = '';
+    const shop = S.shop, gen = sessionGen;
+    const current = () => gen === sessionGen && S.shop === shop;
+    if (S.isGuest || shop.loading) return;
+    shop.loading = true; shop.error = '';
     try {
       const d = await getJson('/api/me/shop');
+      if (!current()) return;
       if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.');
-      S.shop.data = d; S.hat = d.equipped || null;
-    } catch (err) { S.shop.error = (err && err.message) || 'Could not load the shop.'; }
-    S.shop.loading = false;
+      shop.data = d; S.hat = d.equipped || null;
+    } catch (err) { if (!current()) return; shop.error = (err && err.message) || 'Could not load the shop.'; }
+    if (!current()) return;
+    shop.loading = false;
     paintShop();
   }
 
   /** One shop request (buy, wear, take off). The server decides; the screen shows what it says and never what we hoped for. */
   async function shopCall(path, body, busyKey, okMsg) {
-    if (S.shop.busy) return;
-    S.shop.busy = busyKey; S.shop.error = ''; paintShop();
+    const shop = S.shop, gen = sessionGen;
+    const current = () => gen === sessionGen && S.shop === shop;
+    if (shop.busy) return;
+    shop.busy = busyKey; shop.error = ''; paintShop();
     let focusSel = '.wd-shop';
     try {
       const out = await postJson(path, body);
-      if (out && Array.isArray(out.hats)) { S.shop.data = out; S.hat = out.equipped || null; } else { const d = await getJson('/api/me/shop'); if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.'); S.shop.data = d; S.hat = d.equipped || null; }
+      if (!current()) return;
+      let d = out;
+      if (!d || !Array.isArray(d.hats)) {
+        d = await getJson('/api/me/shop');
+        if (!current()) return;
+        if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.');
+      }
+      shop.data = d; S.hat = d.equipped || null;
       if (okMsg) toast(okMsg);
       if (busyKey === 'buy' && CardTable.sound) CardTable.sound.play('coin');
       focusSel = busyKey === 'wear' ? `.wd-hat.on [data-act="shopWear"]` : `[data-act="shopWear"][data-hat="${body.hat}"]`;
-    } catch (err) { S.shop.error = (err && err.message) || 'That did not work.'; focusSel = `[data-act="${busyKey === 'buy' ? 'shopBuy' : 'shopWear'}"][data-hat="${body.hat || ''}"]`; }
-    S.shop.busy = '';
+    } catch (err) { if (!current()) return; shop.error = (err && err.message) || 'That did not work.'; focusSel = `[data-act="${busyKey === 'buy' ? 'shopBuy' : 'shopWear'}"][data-hat="${body.hat || ''}"]`; }
+    if (!current()) return;
+    shop.busy = '';
     if (busyKey === 'wear') { // your own picture elsewhere on the page (stage, header) changes with the hat, so the whole page is drawn
       render();
       const f = document.querySelector(focusSel); if (f) f.focus({ preventScroll: true });
@@ -2736,7 +2751,7 @@
   function wardrobeHTML() {
     const name = S.named && S.name ? S.name : 'Player';
     const cur = S.avatar && (S.avatars || []).includes(S.avatar) ? S.avatar : null;
-    const grid = (S.avatars || []).map((a) => `<button type="button" class="wd-pick ${a === S.avatar ? 'on' : ''}" data-act="avatar" data-a="${esc(a)}" aria-label="Choose this character" aria-pressed="${a === S.avatar}">${avatarFace(a)}</button>`).join('');
+    const grid = (S.avatars || []).map((a) => `<button type="button" class="wd-pick ${a === S.avatar ? 'on' : ''}" data-act="avatar" data-a="${esc(a)}" aria-label="Character ${esc(a)}" aria-pressed="${a === S.avatar}">${avatarFace(a)}</button>`).join('');
     return `<main class="page wardrobe" id="wardrobe">
       <header class="wd-head"><h1>Wardrobe</h1><p>Pick your character. Everyone at your table sees it next to your name.</p></header>
       <div class="wd-layout">
@@ -3063,7 +3078,7 @@
     else if (P.error) inner = errorBlock(P.error);
     else {
       const d = P.data;
-      inner = `<header class="pp-head">${avatar({ name: d.displayName, avatar: d.avatar }, 'big')}<div class="pp-id"><h1>${esc(d.displayName)}</h1><p>@${esc(d.username)} · ${esc(joinedText(d.joinedAt))}</p>${d.blockedByMe ? '<p class="pp-blocked"><b>Blocked</b></p>' : friendLine(d.username)}</div></header>
+      inner = `<header class="pp-head">${avatar({ name: d.displayName, avatar: d.avatar, hat: d.hat }, 'big')}<div class="pp-id"><h1>${esc(d.displayName)}</h1><p>@${esc(d.username)} · ${esc(joinedText(d.joinedAt))}</p>${d.blockedByMe ? '<p class="pp-blocked"><b>Blocked</b></p>' : friendLine(d.username)}</div></header>
         ${progressHTML(d.progress, false)}
         <div class="stat-grid"><div class="stat-tile"><span class="stat-v">${d.played}</span><span class="stat-l">Games played</span></div><div class="stat-tile good"><span class="stat-v">${d.wins}</span><span class="stat-l">Wins</span></div><div class="stat-tile"><span class="stat-v">${d.winRate === null ? '–' : d.winRate + '%'}</span><span class="stat-l">Win rate</span></div></div>
         ${!S.guest && S.username && S.username.toLowerCase() !== String(d.username).toLowerCase() ? playerActionsHTML(P, d) : ''}`;
@@ -3154,7 +3169,7 @@
       return `<nav class="v2-top" aria-label="Main">${brand}<div class="v2-right"><button type="button" class="v2-btn alt small" data-act="openFeedback">Feedback</button><button type="button" class="v2-btn alt small" data-act="showLogin">Log in</button><button type="button" class="v2-btn small" data-act="showRegister">Sign up</button></div></nav>`;
     }
     const name = S.named ? S.name : 'Player';
-    const av = avatar({ name, avatar: S.avatar });
+    const av = avatar({ id: S.id, name, avatar: S.avatar });
     const item = (act, icon, label, extra = '', cls = '') => `<button type="button" role="menuitem" class="menu-item ${cls}" data-act="${act}"><span class="mi-ico" aria-hidden="true">${icon}</span><span class="mi-label">${label}</span>${extra}</button>`;
     const menu = S.menuOpen ? `<div class="menu" role="menu" aria-label="Account">
         <div class="menu-head">${av}<div class="menu-who"><b>${esc(name)}</b>${S.username ? `<small>@${esc(S.username)}</small>` : ''}${S.today ? `<small class="goal">${S.today.done ? '🎯 Daily goal done' : `🎯 Today: ${Number(S.today.games)} of ${Number(S.today.goal)} games`}</small>` : ''}</div></div>
@@ -4062,7 +4077,7 @@
     return `<section class="progress-card" aria-label="Skill ratings for ${esc(meta.name)}">
       <h3 class="stat-h">Skill ratings</h3>
       <p class="hint" style="text-align:left">Everyone starts at 1000. Beating stronger players raises your rating, losing to weaker ones lowers it. You get a rating after your first rated game. A player appears on the boards after 5 rated games.</p>
-      <div class="seg" role="group" aria-label="Rating period">${seg('lifetime', 'All time')}${seg('month', 'This month')}${seg('week', 'This week')}</div>
+      <div class="seg" role="group" aria-label="Rating period">${seg('lifetime', 'All time')}${seg('month', 'This month')}</div>
       ${mine}
       ${rows}
       <div class="board-foot">${switchBtn}<small>Your results stay on your profile either way.</small></div>

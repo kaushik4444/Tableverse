@@ -32,7 +32,7 @@ let incomingReq = []; let incomingInv = []; let outgoing = []; let friendList = 
     'GET /api/me/profile': () => profile,
     'GET /api/me/history?page=1': () => ({ ok: true, items: [], total: 0, page: 1, pages: 1, pageSize: 10 }),
     'GET /api/players/zedd': () => ({ ok: true, profile: { username: 'zedd', displayName: 'Zed', avatar: '🧙', joinedAt: '2026-02-02T00:00:00Z', played: 0, wins: 0, winRate: null } }),
-    'GET /api/players/bob': () => ({ ok: true, profile: { username: 'bob', displayName: 'Bo', avatar: '🦊', joinedAt: '2026-02-02T00:00:00Z', played: 4, wins: 2, winRate: 50 } }),
+    'GET /api/players/bob': () => ({ ok: true, profile: { username: 'bob', displayName: 'Bo', avatar: '🦊', hat: 'crown', joinedAt: '2026-02-02T00:00:00Z', played: 4, wins: 2, winRate: 50 } }),
   });
   const browser = await chromium.launch();
   const msgs = [welcome({ games: [{ id: 'wizard', name: 'Wizard', icon: '🧙', accent: '#8a5cf6', seats: { min: 3, max: 6 }, options: [], rules: [] }] })];
@@ -102,6 +102,7 @@ let incomingReq = []; let incomingInv = []; let outgoing = []; let friendList = 
     const { page, ctx } = await scriptedPage(browser, { messages: msgs });
     await page.goto(url + '/#u/bob');
     await page.waitForFunction(() => /Friend · 🟢 Online · 38 ms · Excellent/.test((document.querySelector('.pp-conn') || {}).textContent || ''));
+    assert.equal(await page.locator('.pp-head .tvav').evaluate((el) => el.outerHTML), await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = window.TvAvatars.svg('🦊', 'Bo', 'crown'); return d.firstElementChild.outerHTML; }));
     await page.goto(url + '/#u/cy-not-a-friend');
     await ctx.close();
     const second = await scriptedPage(browser, { messages: msgs });

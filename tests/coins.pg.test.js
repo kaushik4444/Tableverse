@@ -82,6 +82,25 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
       await assert.rejects(() => wallet.equipHat(b, 'crown'), (e) => e.status === 403);
       await assert.rejects(() => wallet.equipHat(b, 'x'.repeat(40)), (e) => e.status === 400);
     });
+    await test('equipping waits for the match player lock before taking the wallet lock', async () => {
+      const b = await mk('lockorder');
+      await x.query('BEGIN');
+      let equip;
+      try {
+        await x.query('SELECT id FROM players WHERE id = $1 FOR SHARE', [b]);
+        equip = wallet.equipHat(b, null);
+        const deadline = Date.now() + 5000;
+        while (!(await q("SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid() AND wait_event_type = 'Lock'")).length) {
+          if (Date.now() > deadline) throw new Error('equip did not wait for the player lock');
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        const locked = await q('SELECT pg_try_advisory_xact_lock(hashtextextended($1::text, 7)) AS acquired', [b]);
+        assert.equal(locked[0].acquired, true, 'the waiting equip must not hold the wallet lock');
+      } finally {
+        await x.query('ROLLBACK');
+        if (equip) await equip;
+      }
+    });
     await test('a ledger row cannot have the wrong sign or reason', async () => {
       await assert.rejects(() => q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'game', 'bad', -5)", [ann]));
       await assert.rejects(() => q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'gift', 'bad', 5)", [ann]));

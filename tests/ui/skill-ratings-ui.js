@@ -45,6 +45,8 @@ const api = (state) => ({
       assert.deepEqual(await page.locator('.board-list .bl-val').allTextContents(), ['1085', '1031']);
       assert.equal(await page.locator('.board-list li.me').count(), 1, 'your own row is marked');
       assert.equal(await page.getAttribute('[data-act="ratingScope"][data-scope="lifetime"]', 'aria-pressed'), 'true', 'all time is the default');
+      assert.equal(await page.locator('[data-act="ratingScope"][aria-pressed="true"]').count(), 1);
+      assert.equal(await page.locator('[data-act="ratingScope"][data-scope="week"]').count(), 0);
       assert.doesNotMatch(await page.textContent('.profile-page'), /Game XP/, 'the game page shows no Game XP');
 
       await page.click('[data-act="ratingScope"][data-scope="month"]');

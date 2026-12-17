@@ -64,6 +64,15 @@ async function assertVisibleAndClickable(page, selector, label) {
         const L2 = 0.2126 * lum(br) + 0.7152 * lum(bg) + 0.0722 * lum(bb);
         const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
         assert.ok(ratio >= 4.5, `sign-in link contrast ${ratio.toFixed(2)}:1 (colour ${css}) must be at least 4.5:1`);
+        for (const palette of ['baize', 'walnut', 'gabardine', 'oxblood', 'sage', 'slate', 'boxtop']) {
+          const colors = await page.evaluate((p) => {
+            document.documentElement.dataset.palette = p;
+            return ['#auth-overlay .auth-legal a', '#auth-overlay .sheet'].map((sel, i) => getComputedStyle(document.querySelector(sel))[i ? 'backgroundColor' : 'color'].match(/\d+(\.\d+)?/g).map(Number));
+          }, palette);
+          const luminance = (c) => 0.2126 * lum(c[0]) + 0.7152 * lum(c[1]) + 0.0722 * lum(c[2]);
+          const [a, b] = colors.map(luminance);
+          assert.ok((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 4.5, `${palette} sign-in link contrast`);
+        }
         await page.click('#auth-overlay .auth-legal a[href="/impressum.html"]', { timeout: 5000 });
         await page.waitForURL('**/impressum.html', { timeout: 8000 });
         assert.equal(await page.textContent('h1'), 'Impressum');

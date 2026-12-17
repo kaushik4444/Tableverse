@@ -24,6 +24,9 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
     await page.click('.v2-nav [data-act="openWardrobePage"]');
     await page.waitForSelector('#wardrobe .wd-pick');
     assert.equal(await page.$$eval('.wd-pick', (b) => b.length), 32);
+    const labels = await page.locator('.wd-pick').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label')));
+    assert.equal(new Set(labels).size, 32, 'each character has a distinct accessible name');
+    assert.deepEqual(labels, IDS.map((id) => `Character ${id}`), 'labels remain tied to character IDs');
     assert.equal(await page.$eval('.wd-pick.on', (b) => b.dataset.a), '🧙');
     assert.equal(await page.$eval('.v2-nav [aria-current="page"]', (b) => b.textContent.trim()), 'Wardrobe');
     assert.equal(await page.evaluate(() => location.hash), '#wardrobe');

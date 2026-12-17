@@ -18,6 +18,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
     const { page, ctx } = await scriptedPage(browser, { viewport: { width: 1280, height: 800 }, messages: [welcome({ games: games.list() })] });
     await page.goto(url + '/');
     await page.waitForSelector('.game-card', { timeout: 10000 });
+    assert.deepEqual(await page.locator('.v2-seat').evaluateAll((seats) => seats.map((seat) => getComputedStyle(seat).animationName)), Array(6).fill('none'));
     // the cards deal in with a short stagger (refresh.css); measure once that motion has finished, or a card still moving reads a few px off
     await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
     // the Create table button of each card (the Rules button is also in the row, so it is picked by its label)

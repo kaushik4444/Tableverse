@@ -117,12 +117,12 @@ html[data-palette="oxblood"] body[data-surface="table"] .v2-top, html[data-palet
 html[data-theme="light"] .game-card .game-extra a, html[data-theme="light"] .game-card .game-extra .linklike { color: #8f2a14; }
 
 /* Sheets and dialogs are cream paper in every colourway, with the ink outline and hard shadow of the Clubhouse. */
-html[data-palette] .sheet {
+html[data-palette] .sheet, html[data-palette]:not([data-theme="light"]) .sheet {
   background: var(--v-paper); color: var(--v-ink); border: var(--v-line); border-radius: 24px; box-shadow: var(--v-shadow);
   --ink: var(--v-ink); --muted: var(--v-soft); --gold: var(--v-pri); --panel: color-mix(in srgb, var(--v-ink) 6%, transparent); --panel-line: color-mix(in srgb, var(--v-ink) 28%, transparent);
 }
 html[data-palette] .sheet h2, html[data-palette] .sheet h3 { font-family: var(--v-display); font-weight: 400; color: var(--v-ink); }
-html[data-palette] .sheet a { color: var(--v-pri); }
+html[data-palette] .sheet a { color: #8f2a14; }
 
 /* ---------- Home (rebuilt) ---------- */
 html[data-palette] .home-hero.v2h { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); grid-template-areas: "intro art" "nudge art" "join art"; gap: 18px 40px; align-items: center; padding: 28px 0 8px; }
@@ -153,8 +153,6 @@ html[data-palette] .home-hero.v2h { display: grid; grid-template-columns: minmax
   .v2-tbl { max-width: 340px; margin: 8px auto 20px; }
   .v2h .home-intro h1 { font-size: 46px; }
 }
-@media (prefers-reduced-motion: no-preference) { .v2-seat { animation: v2-sit .5s cubic-bezier(.23, 1, .32, 1) backwards; } .v2-seat.s1 { animation-delay: .06s; } .v2-seat.s2 { animation-delay: .12s; } .v2-seat.s3 { animation-delay: .18s; } .v2-seat.s4 { animation-delay: .24s; } .v2-seat.s5 { animation-delay: .3s; } }
-@keyframes v2-sit { from { opacity: 0; transform: translate(-50%, -30%) scale(.9); } }
 
 /* section headings, friends strip, open tables */
 html[data-palette] h2.section { font: 400 32px/1 var(--v-display); letter-spacing: .01em; color: var(--v-on-ground); display: flex; align-items: center; gap: 12px; margin: 34px 0 14px; }
@@ -402,9 +400,10 @@ html[data-palette] .lobby .start-bar.wait .label { color: #fff7e6; }
 html[data-palette] .lobby .seat.empty { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; padding: 10px 12px; text-align: left; }
 
 /* Characters on game seats */
-.pseat .av .face.char { width: 100%; height: 100%; display: block; font-size: 0; filter: none; }
+.pseat .av .face.char { width: 100%; height: 100%; display: block; font-size: 0; filter: none; overflow: hidden; border-radius: 50%; }
 .pseat .av .face.char svg { width: 100%; height: 100%; display: block; }
-.pseat .av:has(.face.char) { overflow: hidden; }
+.mav { overflow: hidden; }
+.mav svg { display: block; width: 100%; height: 100%; }
 
 /* Game cards are paper on every palette, so the scorecard link uses the brick ink everywhere */
 html[data-palette] .game-card .game-extra a, html[data-palette] .game-card .game-extra .linklike { color: #8f2a14; }

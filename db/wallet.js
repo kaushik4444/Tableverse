@@ -52,6 +52,7 @@ async function equipHat(playerId, hatId) {
   const id = hatId === null || hatId === '' || hatId === undefined ? null : hatId;
   if (id !== null && !(typeof id === 'string' && HAT_BY_ID.has(id))) throw new AuthError('That hat is not in the shop.', 400);
   await db.withTransaction(async (client) => {
+    await client.query('SELECT id FROM players WHERE id = $1 FOR NO KEY UPDATE', [playerId]);
     await lock(client, playerId);
     const s = await readState((sql, p) => client.query(sql, p), playerId);
     if (s.guest) throw new AuthError('Create a free account to earn coins and use the shop.', 403);

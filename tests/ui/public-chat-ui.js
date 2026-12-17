@@ -32,8 +32,8 @@ const tableMsg = (over = {}) => ({ mid: crypto.randomUUID(), id: 'p1', name: 'Bo
     const members = [{ id: 'a', name: 'Ann' }, { id: 'p1', name: 'Bo' }].map((m) => ({ ...m, bot: false, avatar: '🧙', connected: true, ping: null, username: null }));
     const room = { code: 'ABCDEF', gameId: 'wizard', hostId: 'a', status: 'lobby', options: {}, visibility: 'public', seats: 4, min: 3, max: 6, seatLabels: null, deadline: null, now: Date.now(), spectators: [], members };
     const msgs = [welcome({ id: 'a', name: 'Ann', games: games.list(), ice: [] }), { t: 'state', room, view: null }];
-    msgs.push({ t: 'pchatlog', messages: [pubMsg()] });
-    msgs.push({ t: 'chat', m: tableMsg() });
+    msgs.push({ t: 'pchatlog', messages: [pubMsg({ hat: 'crown' })] });
+    msgs.push({ t: 'chat', m: tableMsg({ hat: 'cap' }) });
     return scriptedPage(browser, { viewport, messages: msgs });
   }
 
@@ -72,9 +72,11 @@ const tableMsg = (over = {}) => ({ mid: crypto.randomUUID(), id: 'p1', name: 'Bo
     assert.equal(await page.locator('#chat-tab-table').isVisible(), true);
     assert.equal(await page.locator('#chat-tab-table').getAttribute('aria-selected'), 'true', 'the table opens on its own chat');
     assert.match(await page.locator('#chat-list').innerText(), /table only/);
+    assert.equal(await page.locator('#chat-list .mav svg').first().evaluate((el) => el.outerHTML), await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = window.TvAvatars.svg('🧙', 'Bo', 'cap'); return d.firstElementChild.outerHTML; }));
     assert.doesNotMatch(await page.locator('#chat-list').innerText(), /community hello/);
     await page.click('#chat-tab-public');
     await until(() => page.evaluate(() => /community hello/.test(document.querySelector('#chat-list').innerText)), 'public history shown');
+    assert.equal(await page.locator('#chat-list .mav svg').first().evaluate((el) => el.outerHTML), await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = window.TvAvatars.svg('🦊', 'Cleo', 'crown'); return d.firstElementChild.outerHTML; }));
     assert.doesNotMatch(await page.locator('#chat-list').innerText(), /table only/);
     await ctx.close();
   });

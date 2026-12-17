@@ -56,6 +56,7 @@ function mkState() {
       await page.waitForSelector('[data-act="shopWear"][data-hat=""]', { timeout: 5000 });
       assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.act + ':' + document.activeElement.dataset.hat), 'shopWear:', 'keyboard focus stays on the Take off button');
       assert.notEqual(await page.locator('.wd-stage svg').innerHTML(), plain, 'the stage character changed');
+      assert.equal(await page.locator('.v2-me .tvav').first().evaluate((el) => el.outerHTML), await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = window.TvAvatars.svg('🧙', 'Aarav', 'cap'); return d.firstElementChild.outerHTML; }), 'the account avatar wears the hat');
       assert.match(await page.locator('.wd-hat:has-text("Blue cap") .wd-price').textContent(), /Wearing/);
       await page.click('[data-act="shopWear"][data-hat=""]');
       await page.waitForFunction(() => !document.querySelector('[data-act="shopWear"][data-hat=""]'), null, { timeout: 5000 });
@@ -74,6 +75,59 @@ function mkState() {
       assert.equal(small, 0);
     });
     await ctx.close();
+
+    for (const phase of ['load', 'buy', 'wear', 'followup', 'error']) {
+      await run(`a delayed ${phase} response cannot cross a logout and new sign-in`, async () => {
+        let release, started;
+        const held = new Promise((resolve) => { release = resolve; });
+        const requested = new Promise((resolve) => { started = resolve; });
+        let getCount = 0;
+        const old = mkState(); old.equipped = 'cap';
+        const next = mkState(); next.coins = 77; next.owned = []; next.equipped = null;
+        let signedIn = true;
+        const s = await serve({
+          'GET /api/auth/session': () => signedIn ? sessionOk({ welcome: false }) : { ok: true, authenticated: false },
+          'POST /api/auth/logout': () => { signedIn = false; return { ok: true }; },
+          'POST /api/auth/login': () => { signedIn = true; return { ok: true, requiresVerification: false, player: { id: 'next', display_name: 'Next', username: 'next', avatar: '🧙', email_verified: true } }; },
+          'GET /api/me/shop': async () => {
+            getCount++;
+            if ((phase === 'load' && getCount === 1) || (phase === 'followup' && getCount === 2)) { started(); await held; return old.view(); }
+            return getCount === 1 ? old.view() : next.view();
+          },
+          'POST /api/me/shop/buy': async () => { started(); await held; return phase === 'error' ? { __status: 409, body: { ok: false, error: 'Old account error' } } : old.view(); },
+          'POST /api/me/shop/equip': async () => { if (phase === 'wear') { started(); await held; } return { ok: true, hat: 'cap' }; },
+        });
+        const p = await scriptedPage(browser, { viewport: { width: 1280, height: 800 }, messages: [welcome({ id: 'me', name: 'Aarav', games: games.list(), avatar: '🧙', avatars: AV })] });
+        try {
+          await p.page.goto(s.url + '/#wardrobe');
+          await p.page.waitForSelector('.wd-pick');
+          if (phase !== 'load') {
+            await p.page.waitForSelector('.wd-hats');
+            await p.page.click(phase === 'wear' || phase === 'followup' ? '[data-act="shopWear"][data-hat=""]' : '[data-act="shopBuy"][data-hat="beanie"]');
+          }
+          await Promise.race([requested, new Promise((_, reject) => setTimeout(() => reject(new Error(`no delayed ${phase} request; GETs: ${getCount}`)), 8000))]);
+          await p.page.evaluate(() => { document.querySelector('[data-act="toggleMenu"]').click(); document.querySelector('[data-act="logout"]').click(); });
+          await p.page.waitForSelector('[data-act="showLogin"]');
+          await p.page.click('[data-act="showLogin"]');
+          await p.page.fill('#loginEmail', 'next@example.test');
+          await p.page.fill('#loginPassword', 'password');
+          await p.page.click('#loginForm [type="submit"]');
+          await p.page.waitForFunction(() => window.__sent.filter((m) => m.t === 'hello').length >= 2);
+          await p.page.waitForTimeout(50);
+          await p.page.evaluate((w) => window.__push(w), welcome({ id: 'next', name: 'Next', games: games.list(), avatar: '🧙', avatars: AV }));
+          await p.page.waitForSelector('[data-act="openWardrobePage"]');
+          await p.page.locator('.v2-nav [data-act="openWardrobePage"]').click();
+          await p.page.waitForFunction(() => document.querySelector('.wd-coins b')?.textContent === '77');
+          const before = getCount;
+          release();
+          await p.page.waitForTimeout(200);
+          assert.equal(await p.page.locator('.wd-coins b').textContent(), '77');
+          assert.equal(await p.page.locator('.wd-hat.on').count(), 0);
+          assert.equal(await p.page.locator('.wd-shop .hint.err').count(), 0);
+          if (phase === 'wear') assert.equal(getCount, before, 'stale equip does not start a follow-up GET');
+        } finally { release(); await p.ctx.close(); s.server.close(); }
+      });
+    }
 
     const g = await scriptedPage(browser, { viewport: { width: 390, height: 800 }, messages: [welcome({ id: 'g', name: 'Guest', games: games.list(), role: 'guest', avatar: '🧙', avatars: AV })] });
     const before = srv.calls.filter((c) => c.path.startsWith('/api/me/shop')).length;
