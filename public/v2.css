@@ -521,3 +521,26 @@ html[data-palette] .pk .pk-sizes { background: transparent; border: 0; box-shado
   html[data-palette] .profile-page .tabs .tab { flex: 1 1 auto; padding: 0 12px; justify-content: center; }
 }
 @media (max-width: 420px) { .ld-card .ld-top { flex-wrap: wrap; gap: 10px; } .ld-card .seg-btn { padding: 0 11px; font-size: 14px; } }
+
+/* Wardrobe: hat shop */
+.wd-shop { margin-top: 28px; background: var(--v-paper); color: var(--v-ink); border: 3px solid var(--v-ink); border-radius: 22px; box-shadow: 5px 5px 0 var(--v-ink); padding: 18px 18px 20px; }
+.wd-shop h2 { font-family: var(--v-display); font-size: 26px; margin: 0; font-weight: 400; }
+.wd-shop .hint { color: #5a4a3a; margin: 8px 0 14px; font-size: 14px; line-height: 1.45; }
+.wd-shop .hint.err { color: #9a1c12; font-weight: 600; }
+.wd-shop-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.wd-coins { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 2px solid var(--v-ink); border-radius: 999px; padding: 4px 14px 4px 8px; font-size: 15px; }
+.wd-coins b { font-family: var(--v-display); font-weight: 400; font-size: 20px; }
+.wd-coin { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: #ffc933; border: 2px solid var(--v-ink); box-shadow: inset -2px -2px 0 rgba(0, 0, 0, .18); vertical-align: -3px; margin-right: 2px; }
+.wd-hats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; }
+.wd-hat { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; background: #fff; border: 2px solid var(--v-ink); border-radius: 16px; padding: 10px 8px 12px; }
+.wd-hat.on { background: #fff3c4; box-shadow: 0 0 0 3px var(--v-pri); }
+.wd-hat b { font-size: 14px; font-weight: 700; }
+.wd-hatface { width: 72px; height: 72px; }
+.wd-hatface svg { width: 100%; height: 100%; display: block; }
+.wd-price { font-size: 14px; color: #3d3226; min-height: 20px; }
+.wd-hat .btn { min-width: 84px; min-height: 40px; }
+.wd-hat .btn[disabled] { opacity: .55; }
+@media (max-width: 420px) { .wd-hats { grid-template-columns: repeat(2, 1fr); } .wd-shop { padding: 14px 12px 16px; } }
+.wd-shop, .wd-shop .hint { text-align: left; }
+.wd-hat .btn.ghost { background: transparent; color: var(--v-ink); border: 2px solid var(--v-ink); box-shadow: none; }
+.wd-hat .btn.ghost[disabled] { opacity: .6; }

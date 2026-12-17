@@ -41,6 +41,8 @@
     ready: false,
     draftCode: '',
     avatar: store.get('ct_avatar') || '',
+    hat: null, // the shop hat worn (an id from the shop), from the server's welcome
+    shop: { data: null, loading: false, error: '', busy: '' }, // coins and hats (Wardrobe); data comes from GET /api/me/shop
     avatars: [],
     emotes: [],
     reactions: [], // the emoji that can be put under a table chat message (sent by the server in welcome)
@@ -1553,6 +1555,7 @@
         scheduleIceRefresh();
         if (!S.name) S.name = m.name;
         if (!S.avatar) S.avatar = m.avatar;
+        S.hat = typeof m.hat === 'string' ? m.hat : null;
         S.ready = true;
         render();
         loadRecent();
@@ -1899,7 +1902,16 @@
   };
   const initial = (name) => esc([...name][0] || '?').toUpperCase();
   /** A round avatar for anything with a name and an optional emoji; `cls` adds a size/placement class ('big', 'tb-av'). */
-  const avatar = (m, cls = '') => window.TvAvatars ? `<span class="avatar v2-av${cls ? ' ' + cls : ''}" data-avatar="${esc(m.avatar || '')}">${window.TvAvatars.svg(m.avatar, m.name)}</span>` : `<span class="avatar${cls ? ' ' + cls : ''}" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span>`;
+  /** The shop hat a player wears: their own comes from our state (so it shows at once), others' from what the server sent with them. */
+  function hatFor(id, sent) {
+    if (id && id === S.id) return S.hat || undefined;
+    if (sent) return sent;
+    const r = S.room;
+    const m = r && ((r.members || []).find((x) => x.id === id) || (r.spectators || []).find((x) => x.id === id));
+    return (m && m.hat) || undefined;
+  }
+  window.TvHatFor = (id) => hatFor(id);
+  const avatar = (m, cls = '') => window.TvAvatars ? `<span class="avatar v2-av${cls ? ' ' + cls : ''}" data-avatar="${esc(m.avatar || '')}">${window.TvAvatars.svg(m.avatar, m.name, hatFor(m.id, m.hat))}</span>` : `<span class="avatar${cls ? ' ' + cls : ''}" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span>`;
 
   let prevView = null;
   let prevRoom = null; // the room as it was before the last state message
@@ -2634,6 +2646,51 @@
     </main>`;
   }
 
+  /** Coins and hats for a registered account. A guest sees a short note instead and nothing is fetched. */
+  async function loadShop() {
+    if (S.isGuest || S.shop.loading) return;
+    S.shop.loading = true; S.shop.error = '';
+    try {
+      const d = await getJson('/api/me/shop');
+      S.shop.data = d; S.hat = d.equipped || null;
+    } catch (err) { S.shop.error = (err && err.message) || 'Could not load the shop.'; }
+    S.shop.loading = false;
+    if (S.page === 'wardrobe') render();
+  }
+
+  /** One shop request (buy, wear, take off). The server decides; the screen shows what it says and never what we hoped for. */
+  async function shopCall(path, body, busyKey, okMsg) {
+    if (S.shop.busy) return;
+    S.shop.busy = busyKey; S.shop.error = ''; render();
+    try {
+      const out = await postJson(path, body);
+      if (out && Array.isArray(out.hats)) { S.shop.data = out; S.hat = out.equipped || null; } else { await (async () => { const d = await getJson('/api/me/shop'); S.shop.data = d; S.hat = d.equipped || null; })(); }
+      if (okMsg) toast(okMsg);
+    } catch (err) { S.shop.error = (err && err.message) || 'That did not work.'; }
+    S.shop.busy = '';
+    render();
+  }
+
+  function shopHTML() {
+    if (S.isGuest) return '<section class="wd-shop" aria-label="Hat shop"><h2>Hat shop</h2><p class="hint">Create a free account to earn coins for the games you finish and spend them on hats.</p></section>';
+    const sh = S.shop, d = sh.data;
+    if (!d) return `<section class="wd-shop" aria-label="Hat shop"><h2>Hat shop</h2>${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : '<p class="hint">Loading the shop…</p>'}</section>`;
+    const cur = S.avatar && (S.avatars || []).includes(S.avatar) ? S.avatar : (S.avatars || [])[0];
+    const cards = d.hats.map((h) => {
+      const worn = d.equipped === h.id, can = d.coins >= h.price;
+      const btn = h.owned
+        ? (worn ? `<button type="button" class="btn ghost small" data-act="shopWear" data-hat="" ${sh.busy ? 'disabled' : ''}>Take off</button>` : `<button type="button" class="btn small" data-act="shopWear" data-hat="${esc(h.id)}" ${sh.busy ? 'disabled' : ''}>Wear</button>`)
+        : `<button type="button" class="btn small ${can ? '' : 'ghost'}" data-act="shopBuy" data-hat="${esc(h.id)}" ${sh.busy || !can ? 'disabled' : ''} aria-label="Buy ${esc(h.name)} for ${h.price} coins">Buy</button>`;
+      return `<li class="wd-hat ${worn ? 'on' : ''}"><div class="wd-hatface">${avatarFace(cur, h.id)}</div><b>${esc(h.name)}</b><span class="wd-price">${h.owned ? (worn ? 'Wearing' : 'Owned') : `<i class="wd-coin" aria-hidden="true"></i>${h.price}`}</span>${btn}</li>`;
+    }).join('');
+    return `<section class="wd-shop" aria-label="Hat shop">
+      <div class="wd-shop-head"><h2>Hat shop</h2><span class="wd-coins" role="status" aria-label="${d.coins} coins"><i class="wd-coin" aria-hidden="true"></i><b>${d.coins}</b> coins</span></div>
+      <p class="hint">Earn 10 coins for every game you finish with other people and 10 more for a win, up to ${d.dailyCap} a day (${d.earnedToday} so far today). Games against bots alone do not count.</p>
+      ${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : ''}
+      <ul class="wd-hats">${cards}</ul>
+    </section>`;
+  }
+
   function wardrobeHTML() {
     const name = S.named && S.name ? S.name : 'Player';
     const cur = S.avatar && (S.avatars || []).includes(S.avatar) ? S.avatar : null;
@@ -2642,12 +2699,13 @@
       <header class="wd-head"><h1>Wardrobe</h1><p>Pick your character. Everyone at your table sees it next to your name.</p></header>
       <div class="wd-layout">
         <section class="wd-now" aria-label="Your character">
-          <div class="wd-stage">${cur ? avatarFace(cur) : '<span class="wd-none">Pick one</span>'}</div>
+          <div class="wd-stage">${cur ? avatarFace(cur, S.hat || undefined) : '<span class="wd-none">Pick one</span>'}</div>
           <div class="wd-tag">${esc(name)}</div>
           ${S.guest ? '<p class="hint">Guests keep a character for this visit only. Create a free account to keep it.</p>' : '<p class="hint">Saved to your account when you pick.</p>'}
         </section>
         <section class="wd-all" aria-label="All characters"><div class="wd-grid">${grid}</div></section>
       </div>
+      ${shopHTML()}
     </main>`;
   }
 
@@ -2657,7 +2715,7 @@
     if (!fromHash) { try { history.pushState(null, '', page === 'profile' ? '#profile' : page === 'friends' ? '#friends' : page === 'wardrobe' ? '#wardrobe' : page === 'leaders' ? '#leaders' : page === 'games' ? '#games' : page === 'player' ? '#u/' + arg : location.pathname + location.search); } catch { /* ignore */ } }
     window.scrollTo(0, 0);
     // a guest sees these pages locked (lockedPageHTML): nothing is fetched for them
-    if (page === 'profile') { if (guestLockedHere('profiles')) render(); else loadProfile(); } else if (page === 'player') { if (guestLockedHere('profiles')) render(); else loadPlayer(arg); } else if (page === 'friends') { render(); if (!S.isGuest) loadSocial({ quiet: true }); } else if (page === 'leaders') { render(); loadLeaders(); } else render();
+    if (page === 'profile') { if (guestLockedHere('profiles')) render(); else loadProfile(); } else if (page === 'player') { if (guestLockedHere('profiles')) render(); else loadPlayer(arg); } else if (page === 'friends') { render(); if (!S.isGuest) loadSocial({ quiet: true }); } else if (page === 'leaders') { render(); loadLeaders(); } else if (page === 'wardrobe') { render(); loadShop(); } else render();
   }
 
   /** The table look the player chose on this device, if it is unlocked at their level (table-skins.js). */
@@ -2975,7 +3033,7 @@
         S.signedOutIntentionally = true;
         clearClientSession();
         for (const k of ['ct_name', 'ct_username', 'ct_avatar']) store.remove(k);
-        S.name = ''; S.username = ''; S.named = false; S.avatar = ''; S.profile = null; S.recentTables = [];
+        S.name = ''; S.username = ''; S.named = false; S.avatar = ''; S.hat = null; S.shop = { data: null, loading: false, error: '', busy: '' }; S.profile = null; S.recentTables = [];
         S.ready = false; S.room = null; S.view = null; S.page = 'home';
         try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ }
         loadSnapshot();
@@ -3255,8 +3313,8 @@
    * The old picture comes back if the server refuses, so the screen never shows something that was not saved.
    */
   /** The character for an avatar id, falling back to the id itself if the character set is not loaded. */
-  function avatarFace(id) {
-    return window.TvAvatars ? window.TvAvatars.svg(id, '') : esc(id);
+  function avatarFace(id, hat) {
+    return window.TvAvatars ? window.TvAvatars.svg(id, '', hat) : esc(id);
   }
 
   async function changeAvatar(next) {
@@ -4459,6 +4517,8 @@
       await changeAvatar(el.dataset.a);
       if (fromWardrobe) { const on = document.querySelector('.wd-pick.on'); if (on) on.focus({ preventScroll: true }); } // the redraw must not drop keyboard focus
     },
+    shopBuy: (el) => shopCall('/api/me/shop/buy', { hat: el.dataset.hat }, 'buy', 'Hat bought. Wear it from the shop.'),
+    shopWear: (el) => { const hat = el.dataset.hat || null; return shopCall('/api/me/shop/equip', { hat }, 'wear', hat ? 'Your hat is on.' : 'Hat taken off.'); },
     scrollGames: () => document.getElementById('games')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
     goHome: (el, e) => { if (e) e.preventDefault(); openPage('home'); },
     goGames: () => { if (S.page !== 'games') openPage('games'); requestAnimationFrame(() => { const el = document.getElementById('games'); if (el) el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }); },
