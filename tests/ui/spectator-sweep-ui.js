@@ -43,6 +43,7 @@ function watcherMessages(id) {
   const shotDir = process.env.SPEC_SHOT_DIR || '';
   if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   const report = [];
+  const guardRows = [];
   try {
     for (const { id } of games.list()) {
       const messages = watcherMessages(id);
@@ -89,6 +90,18 @@ function watcherMessages(id) {
           info.watcherActionsSent = await page.evaluate(() => (window.__sent || []).filter((m) => m.t === 'act').length);
         }
         if (shotDir) await page.screenshot({ path: path.join(shotDir, id + '.png') });
+        // keys pressed on the pill must not reach a game's handlers on #app; Escape still does
+        info.pillKeysIsolated = await page.evaluate(async () => {
+          const seen = [];
+          const app = document.getElementById('app');
+          const listener = (e) => seen.push(e.key);
+          app.addEventListener('keydown', listener);
+          document.getElementById('watchers').focus();
+          document.getElementById('watchers').dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true }));
+          document.getElementById('watchers').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          app.removeEventListener('keydown', listener);
+          return seen.length === 1 && seen[0] === 'Escape';
+        });
         // a redraw of #app (a game drawing its own table) must bring the pill back, and keyboard focus with it
         info.pillSurvivesRedraw = await page.evaluate(async () => {
           document.getElementById('watchers').focus();
@@ -99,12 +112,37 @@ function watcherMessages(id) {
         report.push({ id, ...info });
       } finally { await ctx.close().catch(() => {}); }
     }
+  // Regression for the shared action guard. Colour Clash hides its draw pile from spectators (canDraw false), so the game
+  // never calls ctx.act for them. Forcing canDraw true makes the real click reach the guard. A seated player with the same
+  // forced control must still send the action, so the guard cannot be what blocks it by accident.
+  {
+    const forced = (seatedAs) => {
+      const msgs = watcherMessages('colorclash');
+      if (seatedAs) { msgs[0].id = 'me'; msgs[0].name = 'Aarav'; msgs[1].room.spectators = []; msgs[1].view = games.get('colorclash').create(PLAYERS.map((p, i) => ({ id: i === 0 ? 'me' : 'p' + i, name: p.name, avatar: '🧙' })), {}, (() => { let a = 3; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()).view('me'); }
+      msgs[1].view.canDraw = true;
+      return msgs;
+    };
+    for (const seatedAs of [false, true]) {
+      const { page, ctx } = await scriptedPage(browser, { messages: forced(seatedAs), viewport: { width: 390, height: 844 } });
+      try {
+        await page.goto(srv.url + '/');
+        await page.waitForFunction(() => !!document.querySelector('[data-cc="draw"]'), null, { timeout: 8000 });
+        await page.evaluate(() => document.querySelector('[data-cc="draw"]').click());
+        await page.waitForTimeout(200);
+        const sent = await page.evaluate(() => (window.__sent || []).filter((m) => m.t === 'act').length);
+        const notice = await page.evaluate(() => /watching this table/i.test(document.body.innerText));
+        const row = { guardCase: seatedAs ? 'seated control' : 'spectator control', actsSent: sent, notice };
+        guardRows.push({ id: 'guard:' + row.guardCase, ...row, ok: seatedAs ? sent === 1 : (sent === 0 && notice) });
+      } finally { await ctx.close().catch(() => {}); }
+    }
+  }
   } finally {
     await closeOpenContexts(); await browser.close(); srv.server.close();
   }
-  for (const r of report) console.log(JSON.stringify(r));
-  const bad = report.filter((r) => r.onHome || !r.hasBoard || !r.pillVisible || !r.pillSurvivesRedraw || r.blindsOverlapsHands || r.overlap || r.overflow || r.enabledActions.length > 0
+  for (const r of [...report, ...guardRows]) console.log(JSON.stringify(r));
+  const badGuards = guardRows.filter((g) => !g.ok);
+  const bad = report.filter((r) => r.onHome || !r.hasBoard || !r.pillVisible || !r.pillKeysIsolated || !r.pillSurvivesRedraw || r.blindsOverlapsHands || r.overlap || r.overflow || r.enabledActions.length > 0
     || (r.watcherActionsSent !== undefined && r.watcherActionsSent !== 0));
-  assert.equal(bad.length, 0, 'watcher problems: ' + bad.map((b) => b.id + JSON.stringify(b)).join(' | '));
+  assert.equal(bad.length + badGuards.length, 0, 'watcher problems: ' + [...bad, ...badGuards].map((b) => b.id + JSON.stringify(b)).join(' | '));
   console.log('spectator sweep ok:', report.length, 'games');
 })().catch((e) => { console.error(e); process.exit(1); });

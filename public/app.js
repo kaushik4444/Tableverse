@@ -2484,6 +2484,10 @@
    *  $app, which removes the pill, so it is put back after each redraw. Hidden: it is taken out of the page. */
   // a redraw removes the pill (and browsers do not blur a removed element), so remember whether a keyboard user had it
   let watchHasFocus = false;
+  // the pill is app chrome inside #app: its keys must not reach a game's own handlers (Escape still does, for app shortcuts)
+  const keepKeysOut = (e) => { if (e.key !== 'Escape') e.stopPropagation(); };
+  $watch.addEventListener('keydown', keepKeysOut);
+  $watch.addEventListener('keyup', keepKeysOut);
   $watch.addEventListener('focus', () => { watchHasFocus = true; });
   // A redraw removes the focused pill and fires a blur with no new target; only a move to another control or a press elsewhere means the user left it.
   $watch.addEventListener('blur', (e) => { if (e.relatedTarget) watchHasFocus = false; });
