@@ -2489,6 +2489,8 @@
   $watch.addEventListener('keydown', keepKeysOut);
   $watch.addEventListener('keyup', keepKeysOut);
   $watch.addEventListener('focus', () => { watchHasFocus = true; });
+  // another control taking focus (a game's own dialog, for example) ends the pill's claim on it
+  document.addEventListener('focusin', (e) => { if (e.target !== $watch) watchHasFocus = false; }, true);
   // A redraw removes the focused pill and fires a blur with no new target; only a move to another control or a press elsewhere means the user left it.
   $watch.addEventListener('blur', (e) => { if (e.relatedTarget) watchHasFocus = false; });
   document.addEventListener('pointerdown', (e) => { if (!$watch.contains(e.target)) watchHasFocus = false; }, true);
