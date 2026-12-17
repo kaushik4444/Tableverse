@@ -139,7 +139,7 @@ async function check(browser, url, label, messages, viewport = { width: 390, hei
   try {
     await page.goto(url + '/');
     await page.waitForSelector('#app *', { timeout: 8000 });
-    await page.waitForTimeout(350);
+    await page.waitForTimeout(900);
     const bad = await page.evaluate(scan);
     assert.deepEqual([...new Set(bad)], [], `${label}: accessibility problems`);
     // keyboard: every Tab stop (up to 40) is on-screen and shows a visible focus ring; the walk reaches more than one control

@@ -65,7 +65,7 @@ async function check(name, fn) {
       const boot = async (messages) => {
         const { page, ctx } = await scriptedPage(browser, { viewport: { width, height }, messages });
         await page.goto(srv.url + '/', { waitUntil: 'load' });
-        await page.waitForSelector('.topbar', { timeout: 5000 });
+        await page.waitForSelector('.v2-top', { timeout: 5000 });
         return { page, ctx };
       };
       const rules = (r) => {

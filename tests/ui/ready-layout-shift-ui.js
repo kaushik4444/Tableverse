@@ -19,7 +19,7 @@ const measure = (page) => page.evaluate(() => {
   // a box is identified by where it sits in the tree, not by its classes (a class changes when the gate opens)
   const pathOf = (el) => { const parts = []; for (let n = el; n && n !== root; n = n.parentElement) parts.unshift(n.tagName.toLowerCase() + ':' + Array.prototype.indexOf.call(n.parentElement.children, n)); return parts.join('>'); };
   root.querySelectorAll('*').forEach((el) => {
-    if (el.closest('.ready-box, .overlay, .toast, .bell-panel, .chat, [data-chat], .topbar, .tb-tabs, .modal, dialog')) return;
+    if (el.closest('.ready-box, .overlay, .toast, .bell-panel, .chat, [data-chat], .v2-top, .tb-tabs, .modal, dialog')) return;
     if (el.closest('[hidden]') || el.hidden) return;
     const r = el.getBoundingClientRect();
     if (r.width === 0 && r.height === 0) return;

@@ -141,3 +141,20 @@ button.ad-btn, .ad-btn {
 .ad-pill { background: rgba(255, 255, 255, .04); }
 /* the name block of a player row reads from the left, not spread across the row */
 @media (max-width: 640px) { .ad-t.stack td[data-l="Player"] { display: block; } .ad-t.stack td[data-l="Player"]::before { content: none; } }
+
+/* Clubhouse look (Phase 5): the colourway ground, a cream paper work area. Only colours and shapes; layout, ids and behaviour are unchanged. */
+html[data-palette] { color-scheme: light; }
+html[data-palette] body { background: var(--v-ground) !important; color: var(--v-on-ground); font-family: var(--v-text); }
+html[data-palette] .ad-top, html[data-palette] .ad-tabs { border-bottom: 0; }
+html[data-palette] .ad-brand, html[data-palette] .ad-who { color: var(--v-on-ground); }
+html[data-palette] .ad-brand span { color: var(--v-on-ground); opacity: .75; }
+html[data-palette] .ad-tabs button { border: 3px solid var(--v-ink); background: var(--v-paper); color: var(--v-ink); font-weight: 800; box-shadow: 2px 2px 0 var(--v-ink); }
+html[data-palette] .ad-tabs button[aria-selected="true"] { background: var(--v-ink); color: var(--v-paper); }
+html[data-palette] .ad-tabs .ad-sep { background: var(--v-on-ground); opacity: .35; }
+html[data-palette] .ad-main { --text: var(--v-ink); --muted: #5a5244; --surface: rgba(29, 26, 20, .05); --line: rgba(29, 26, 20, .22); --chart: #2d6a4f; --accent: #a52f18; --accent-ink: #fff7e6; --ok: #1f7a4d; --bad: #b3261e; --warn: #8a5a00; color-scheme: light; background: var(--v-paper); color: var(--v-ink); border: 3px solid var(--v-ink); border-radius: 22px; box-shadow: 5px 5px 0 var(--v-ink); padding: 20px 18px; margin: 16px auto 40px; }
+html[data-palette] .ad-main h1, html[data-palette] .ad-main h2, html[data-palette] .ad-main h3 { font-family: var(--v-display); font-weight: 400; letter-spacing: 0; color: var(--v-ink); }
+html[data-palette] .ad-main h2 { font-size: 26px; }
+html[data-palette] .ad-card b { font-family: var(--v-display); font-weight: 400; letter-spacing: 0; }
+html[data-palette] .ad-card { border: 3px solid var(--v-ink); border-radius: 16px; background: var(--v-paper-2); }
+html[data-palette] .ad-main .ad-btn, html[data-palette] .ad-main button.ad-btn { border: 3px solid var(--v-ink); background: var(--v-paper); color: var(--v-ink); font-weight: 800; box-shadow: 2px 2px 0 var(--v-ink); }
+html[data-palette] .ad-main input, html[data-palette] .ad-main select, html[data-palette] .ad-main textarea { background: #fff; color: #1d1a14; border: 2px solid var(--v-ink); border-radius: 10px; }

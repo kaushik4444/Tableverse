@@ -81,8 +81,8 @@ async function assertSheetFits(page, sheetSel, label) {
           const { page, ctx } = await scriptedPage(browser, { viewport, messages: [welcome({ games: games.list() })] });
           try {
             await page.goto(guest.url + '/');
-            await page.waitForSelector('.topbar', { timeout: 8000 });
-            await page.addStyleTag({ content: '.topbar, .topbar * { letter-spacing: .08em !important; }' });
+            await page.waitForSelector('.v2-top', { timeout: 8000 });
+            await page.addStyleTag({ content: '.v2-top, .v2-top * { letter-spacing: .08em !important; }' });
             if (!(await tap(page, finder))) return SKIP;
             await page.waitForSelector(sheet, { timeout: 4000 });
             await page.waitForTimeout(150);

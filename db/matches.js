@@ -122,6 +122,7 @@ async function recordMatch({ matchKey, roomCode, gameId, seats, options, started
     if (!matchRes.rows.length) return { matchId: null, duplicate: true }; // this game was already recorded
     const matchId = matchRes.rows[0].id;
 
+    const paid = []; // who the coin award looks at (see db/wallet.js)
     for (const p of participants) {
       // The player is looked up, not trusted. FOR SHARE keeps a concurrent account deletion waiting until this match is
       // committed (the deletion then anonymises this row too); if the account is already gone the seat is stored
@@ -158,7 +159,11 @@ async function recordMatch({ matchKey, roomCode, gameId, seats, options, started
           !p.isBot && (typeof p.isGuest === 'boolean' ? p.isGuest : guestFallback),
         ]
       );
+      paid.push({ accountId, isBot: Boolean(p.isBot), isGuest: !p.isBot && (typeof p.isGuest === 'boolean' ? p.isGuest : guestFallback), leftEarly: Boolean(p.leftEarly), forfeit: Boolean(p.forfeit), isWinner: Boolean(p.isWinner), isDraw: Boolean(p.isDraw) });
     }
+
+    // Coins for finishing (and winning) a game with other people: same transaction, one award per saved match, never fails the match.
+    await require('./wallet').awardForMatch(client, { matchId, completed, tableHumans, participants: paid });
 
     return { matchId };
   });

@@ -1,0 +1,116 @@
+'use strict';
+require('./helpers/env');
+// Coins and hats on a REAL PostgreSQL: one award per saved match, bots/guests/leavers earn nothing, the daily cap, purchases (balance,
+// already owned, concurrent double buy), wearing only owned hats, and removal with the account.
+const assert = require('node:assert/strict');
+const testdb = require('./helpers/testdb');
+
+let passed = 0;
+async function test(name, fn) { try { await fn(); passed++; console.log('  ok  ' + name); } catch (e) { console.error('FAIL  ' + name + '\n' + e.stack); process.exitCode = 1; } }
+
+(async () => {
+  const t = await testdb.create();
+  process.env.DATABASE_URL = t.url;
+  let x = null;
+  try {
+    await require('../db/migrate').migrate();
+    x = await t.client();
+    const q = async (sql, params) => (await x.query(sql, params)).rows;
+    const matches = require('../db/matches');
+    const wallet = require('../db/wallet');
+    const mk = async (u, anon = false) => (await q('INSERT INTO players (username, display_name, is_anonymous) VALUES ($1,$2,$3) RETURNING id', [anon ? null : u, u, anon]))[0].id;
+    const [ann, bob, gus] = [await mk('ann'), await mk('bob'), await mk('gus', true)];
+    const coins = async (id) => (await wallet.shopState(id)).coins;
+    const play = (parts, extra = {}) => matches.recordMatch({ matchKey: require('node:crypto').randomUUID(), roomCode: 'ROOM', gameId: 'chess', seats: parts.length, options: {}, completed: true, tableHumans: 2, participants: parts, ...extra });
+    const P = (id, seat, over = {}) => ({ playerId: id, name: 'x', seat, score: 0, isWinner: false, isBot: false, leftEarly: false, isGuest: false, ...over });
+
+    await test('a finished game with two people pays 10, the winner 20', async () => {
+      await play([P(ann, 0, { isWinner: true }), P(bob, 1)]);
+      assert.equal(await coins(ann), 20);
+      assert.equal(await coins(bob), 10);
+    });
+    await test('a game is paid once: the same match key again pays nothing more', async () => {
+      const key = require('node:crypto').randomUUID();
+      await matches.recordMatch({ matchKey: key, roomCode: 'R', gameId: 'chess', seats: 2, options: {}, completed: true, tableHumans: 2, participants: [P(ann, 0), P(bob, 1, { isWinner: true })] });
+      const a = await coins(ann); const b = await coins(bob);
+      await matches.recordMatch({ matchKey: key, roomCode: 'R', gameId: 'chess', seats: 2, options: {}, completed: true, tableHumans: 2, participants: [P(ann, 0), P(bob, 1, { isWinner: true })] });
+      assert.equal(await coins(ann), a); assert.equal(await coins(bob), b);
+    });
+    await test('bots-only tables, leavers, guests and unfinished games earn nothing', async () => {
+      const before = [await coins(ann), await coins(bob)];
+      await play([P(ann, 0, { isWinner: true }), P(null, 1, { isBot: true })], { tableHumans: 1 });
+      await play([P(ann, 0), P(bob, 1, { leftEarly: true, isWinner: true })]);
+      await play([P(ann, 0), P(bob, 1)], { completed: false });
+      assert.deepEqual([await coins(ann), await coins(bob)].map((c, i) => c - before[i]), [10, 0], 'only the one who stayed earns, and only from the game that finished with two people (+10)');
+      await assert.rejects(() => wallet.shopState(gus), /free account/);
+    });
+    await test('the daily cap bounds what games pay in one UTC day', async () => {
+      const c = (await q('INSERT INTO players (username, display_name, is_anonymous) VALUES ($1,$1,FALSE) RETURNING id', ['cap']))[0].id;
+      await q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'game', 'seed', 95)", [c]);
+      await play([P(c, 0, { isWinner: true }), P(bob, 1)]);
+      assert.equal(await coins(c), 100, 'the win was worth 20 but only 5 fit under the cap');
+      await play([P(c, 0, { isWinner: true }), P(bob, 1)]);
+      assert.equal(await coins(c), 100, 'nothing more today');
+      const s = await wallet.shopState(c); assert.equal(s.earnedToday, 100);
+    });
+    await test('buying: not enough coins, then enough, then already owned', async () => {
+      const b = (await q('INSERT INTO players (username, display_name, is_anonymous) VALUES ($1,$1,FALSE) RETURNING id', ['buyer']))[0].id;
+      await assert.rejects(() => wallet.buyHat(b, 'beanie'), (e) => e.status === 402 && /more coins/.test(e.message));
+      await q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'game', 'gift', 100)", [b]);
+      const s = await wallet.buyHat(b, 'beanie');
+      assert.equal(s.coins, 40); assert.equal(s.hats.find((h) => h.id === 'beanie').owned, true);
+      await assert.rejects(() => wallet.buyHat(b, 'beanie'), (e) => e.status === 409);
+      await assert.rejects(() => wallet.buyHat(b, 'nope'), (e) => e.status === 400);
+      await assert.rejects(() => wallet.buyHat(b, { $ne: 1 }), (e) => e.status === 400);
+    });
+    await test('two purchases at the same moment cannot spend the same coins twice', async () => {
+      const b = (await q('INSERT INTO players (username, display_name, is_anonymous) VALUES ($1,$1,FALSE) RETURNING id', ['racer']))[0].id;
+      await q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'game', 'gift', 100)", [b]);
+      const r = await Promise.allSettled([wallet.buyHat(b, 'chef'), wallet.buyHat(b, 'beret'), wallet.buyHat(b, 'chef')]);
+      assert.equal(r.filter((x) => x.status === 'fulfilled').length, 1, 'only one of three fits in 100 coins (all cost 100)');
+      assert.equal(await coins(b), 0);
+    });
+    await test('wearing: only an owned hat, and none to take it off', async () => {
+      const b = (await q('INSERT INTO players (username, display_name, is_anonymous) VALUES ($1,$1,FALSE) RETURNING id', ['wearer']))[0].id;
+      await q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'game', 'gift', 100)", [b]);
+      await assert.rejects(() => wallet.equipHat(b, 'cap'), (e) => e.status === 403);
+      await wallet.buyHat(b, 'cap');
+      assert.deepEqual(await wallet.equipHat(b, 'cap'), { hat: 'cap' });
+      assert.equal((await q('SELECT hat FROM players WHERE id = $1', [b]))[0].hat, 'cap');
+      assert.equal((await wallet.shopState(b)).equipped, 'cap');
+      assert.deepEqual(await wallet.equipHat(b, null), { hat: null });
+      await assert.rejects(() => wallet.equipHat(b, 'crown'), (e) => e.status === 403);
+      await assert.rejects(() => wallet.equipHat(b, 'x'.repeat(40)), (e) => e.status === 400);
+    });
+    await test('equipping waits for the match player lock before taking the wallet lock', async () => {
+      const b = await mk('lockorder');
+      await x.query('BEGIN');
+      let equip;
+      try {
+        await x.query('SELECT id FROM players WHERE id = $1 FOR SHARE', [b]);
+        equip = wallet.equipHat(b, null);
+        const deadline = Date.now() + 5000;
+        while (!(await q("SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid() AND wait_event_type = 'Lock'")).length) {
+          if (Date.now() > deadline) throw new Error('equip did not wait for the player lock');
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        const locked = await q('SELECT pg_try_advisory_xact_lock(hashtextextended($1::text, 7)) AS acquired', [b]);
+        assert.equal(locked[0].acquired, true, 'the waiting equip must not hold the wallet lock');
+      } finally {
+        await x.query('ROLLBACK');
+        if (equip) await equip;
+      }
+    });
+    await test('a ledger row cannot have the wrong sign or reason', async () => {
+      await assert.rejects(() => q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'game', 'bad', -5)", [ann]));
+      await assert.rejects(() => q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'gift', 'bad', 5)", [ann]));
+    });
+    await test('deleting the account removes its coins', async () => {
+      assert.ok((await q('SELECT 1 FROM coin_ledger WHERE player_id = $1', [ann])).length > 0);
+      await q('DELETE FROM players WHERE id = $1', [ann]);
+      assert.equal((await q('SELECT 1 FROM coin_ledger WHERE player_id = $1', [ann])).length, 0);
+    });
+    console.log(passed + ' coin tests passed');
+  } catch (e) { console.error('FAIL\n' + e.stack); process.exitCode = 1; }
+  finally { try { if (x) await x.end(); } catch { /* ignore */ } await t.drop(); }
+})();
