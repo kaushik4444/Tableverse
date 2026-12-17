@@ -50,6 +50,18 @@
   .wz-top:has(> .pk-blinds) > .pk-hands { padding-inline: 8px; }
   .wz-top:has(> .pk-blinds) > .pk-blinds { flex: 1 1 0; min-width: 54px; font-size: 12px; text-align: center; overflow: visible; }
   .wz-top:has(> .pk-blinds) > .pk-blinds b { white-space: nowrap; }
+  /* With voice buttons on the table, the toolbar (about 294px) cannot share the row with the round, Hands and blinds on a 360px screen, so it moves to its own full-width row below them. Without voice the single row above is kept. */
+  .wz-top:has(> .pk-blinds):has(.vc-btn) { flex-wrap: wrap; }
+  .wz-top:has(> .pk-blinds) > .row:has(.vc-btn) { flex: 1 0 100%; width: 100%; }
+}
+
+/* Short phones (360x640 and similar): the felt, hand and buttons give up a little height so the seated player's hand and main buttons stay on the screen with voice on. This does not make room for the watchers' pill, which still pushes Poker's buttons below a 640px screen. Poker only. */
+@media (max-width: 520px) and (max-height: 700px) {
+  .pk .pt { --pt-min: 220px; }
+  .pk .pk-hand { margin-top: 8px; }
+  .pk-btns .btn { min-height: 44px; }
+  .pk .wz-status { min-height: 34px; padding-block: 5px; }
+  .pk .pk-hand .pkc { --w: 44px; }
 }
 
 .pk-hand { display: grid; justify-items: center; gap: 6px; margin-top: 16px; }
