@@ -631,3 +631,16 @@ html[data-palette] .public-tables-panel .public-table .btn.ghost { background: v
   html[data-palette] .home .v2-tbl { width: 50%; margin: 4px auto -10px; }
   html[data-palette] .home .join-form { margin-top: 6px; }
 }
+
+/* Home on phones: compact game cards (icon beside the text, one-line tagline, buttons still 44px tall). */
+@media (max-width: 520px) {
+  html[data-palette] .home .game-grid { gap: 8px; }
+  html[data-palette] .home .game-card { display: grid; grid-template-columns: 44px 1fr; gap: 4px 12px; padding: 12px 14px; }
+  html[data-palette] .home .game-card .game-art { width: 44px; height: 44px; grid-row: span 3; }
+  html[data-palette] .home .game-card .game-body { display: contents; }
+  html[data-palette] .home .game-card h3 { font-size: 20px; margin: 0; }
+  html[data-palette] .home .game-card p { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; margin: 0; font-size: 14px; }
+  html[data-palette] .home .game-card .game-extra { display: none; }
+  html[data-palette] .home .game-card .game-actions { grid-column: 2; gap: 8px; }
+  html[data-palette] .home .game-card .game-actions .btn { flex: 1 1 0; min-height: 44px; font-size: 16px; }
+}
