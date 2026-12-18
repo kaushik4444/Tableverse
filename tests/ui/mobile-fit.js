@@ -27,6 +27,27 @@ function build(gameId, n, untilMine = false) {
 }
 
 let failed = 0;
+let passed = 0;
+/** Poker's top row on a phone, seated with voice on: the round, Hands and blinds, and the voice toolbar, all inside the screen width. */
+async function topRowVoiceCheck(browser, url) {
+  const { page, ctx } = await scriptedPage(browser, { viewport: { width: 360, height: 640 }, messages: build('poker', 4) });
+  try {
+    await page.goto(url + '/');
+    await page.waitForSelector('.pk-blinds', { timeout: 8000 });
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(() => {
+      const top = document.querySelector('.wz-top');
+      const kids = [...top.querySelectorAll(':scope > *')];
+      return { voice: document.querySelectorAll('.wz-top .vc-btn').length, right: Math.max(...kids.map((k) => Math.round(k.getBoundingClientRect().right))), vw: innerWidth, blindsW: Math.round(document.querySelector('.pk-blinds').getBoundingClientRect().width) };
+    });
+    assert.ok(r.voice > 0, 'the seated player sees the voice buttons (test is meaningful)');
+    assert.ok(r.right <= r.vw, `poker top row ends at ${r.right}px on a ${r.vw}px screen`);
+    assert.ok(r.blindsW >= 54, `poker blinds keep at least 54px (${r.blindsW}px)`);
+    console.log('  ok  poker top row with voice fits 360px (blinds ' + r.blindsW + 'px)'); passed++;
+  } catch (e) { failed++; console.error('FAIL  poker top row with voice\n' + (e.stack || e)); }
+  await ctx.close();
+}
+
 async function myTurnCheck(browser, url) {
   for (const [gameId, n] of [['wizard', 4], ['twentynine', 4], ['poker', 4]]) {
     const { page, ctx } = await scriptedPage(browser, { viewport: { width: 360, height: 640 }, messages: build(gameId, n, true) });
@@ -40,7 +61,7 @@ async function myTurnCheck(browser, url) {
       });
       assert.ok(r.n > 0, `${gameId}: it is the human's turn, so there are actions`);
       assert.deepEqual(r.low, [], `${gameId}: your cards and actions stay on a 360x640 screen on your turn`);
-      console.log('  ok  ' + gameId + ' your-turn actions fit 360x640 (' + r.n + ' controls)');
+      console.log('  ok  ' + gameId + ' your-turn actions fit 360x640 (' + r.n + ' controls)'); passed++;
     } catch (e) { failed++; console.error('FAIL  ' + gameId + ' my turn\n' + (e.stack || e)); }
     await ctx.close();
   }
@@ -59,7 +80,7 @@ async function homeCheck(browser, url) {
     assert.equal(r.soonOpen, false, 'the roadmap starts folded');
     assert.equal(r.soonCards, parseInt(r.soonCount, 10), 'the roadmap lists every planned game');
     assert.equal(r.emptyBlock, false, 'no empty open-tables block');
-    console.log('  ok  home is compact: ' + r.h + 'px, roadmap folded, no empty blocks');
+    console.log('  ok  home is compact: ' + r.h + 'px, roadmap folded, no empty blocks'); passed++;
   } catch (e) { failed++; console.error('FAIL  home\n' + (e.stack || e)); }
   await ctx.close();
 }
@@ -76,7 +97,7 @@ async function lobbyCheck(browser, url) {
     assert.equal(r.folds, 1, 'the game options are folded (no profile editor in the lobby)');
     assert.equal(r.open, 0, 'folds start closed');
     assert.ok(r.start, 'host can start');
-    console.log('  ok  lobby is compact: ' + r.h + 'px, options folded');
+    console.log('  ok  lobby is compact: ' + r.h + 'px, options folded'); passed++;
   } catch (e) { failed++; console.error('FAIL  lobby\n' + (e.stack || e)); }
   await ctx.close();
 }
@@ -109,14 +130,15 @@ async function lobbyCheck(browser, url) {
       assert.equal(await page.isVisible('.tb-pop'), true, `${gameId}: the more menu opens`);
       await page.keyboard.press('Escape');
       assert.equal(await page.isVisible('.tb-pop'), false, `${gameId}: Escape closes the more menu`);
-      console.log('  ok  ' + gameId + ' fits 360x640 with the shared toolbar');
+      console.log('  ok  ' + gameId + ' fits 360x640 with the shared toolbar'); passed++;
     } catch (e) { failed++; console.error('FAIL  ' + gameId + '\n' + (e.stack || e)); }
     await ctx.close();
   }
+  await topRowVoiceCheck(browser, url);
   await myTurnCheck(browser, url);
   await homeCheck(browser, url);
   await lobbyCheck(browser, url);
   await browser.close(); server.close();
-  console.log(`\nmobile fit: ${CASES.length + 5 - failed} passed, ${failed} failed`);
+  console.log(`\nmobile fit: ${passed} passed, ${failed} failed`);
   if (failed) process.exit(1);
 })();

@@ -86,7 +86,7 @@ const test = async (name, fn) => { try { await fn(); console.log('  ok  ' + name
     });
     const { page, ctx } = await scriptedPage(browser, { messages: [welcome()] });
     await page.goto(retryServer.url + '/');
-    await page.locator('nav.topbar button[data-act="showLogin"]').click();
+    await page.locator('nav.v2-top button[data-act="showLogin"]').click();
     await page.waitForSelector('#loginForm', { timeout: 8000 });
     await page.fill('#loginEmail', 'someone@example.com');
     await page.fill('#loginPassword', 'TestPass123!');
@@ -108,7 +108,7 @@ const test = async (name, fn) => { try { await fn(); console.log('  ok  ' + name
     });
     const { page, ctx } = await scriptedPage(browser, { messages: [{ t: 'authRequired', message: 'Log in to play.' }] });
     await page.goto(timeoutServer.url + '/');
-    await page.locator('nav.topbar button[data-act="showLogin"]').click();
+    await page.locator('nav.v2-top button[data-act="showLogin"]').click();
     await page.waitForSelector('#loginForm', { timeout: 8000 });
     await page.fill('#loginEmail', 'someone@example.com');
     await page.fill('#loginPassword', 'TestPass123!');

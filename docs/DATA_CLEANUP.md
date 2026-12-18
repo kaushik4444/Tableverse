@@ -42,6 +42,7 @@ this code version.
 | 23 | `player_recent_tables` | Recently visited table codes per account (migration 005) | **Empty** | `players` (CASCADE) |
 | – | `guest_upgrades` | Pending guest-to-account requests (migration 031): chosen username and e-mail, password hash, hash of the one-time link, expiry | **Empty** | `players` (CASCADE) |
 | 24 | `auth_rate_limits` | Hashed per-address / per-email rate-limit counters | **Empty** | none |
+| 24b | `coin_ledger` | Coins earned from finished games and spent on hats, per account (migration 047) | **Empty** | `players` (CASCADE) |
 | 24a | `player_ratings` | Current skill ratings per player, per game and per scope (migration 035) | **Empty** | `players` (CASCADE) |
 | 25 | `players` | Accounts: registered players and **legacy anonymous players** | **Empty** (last) | referenced by the tables above |
 | – | `schema_migrations` | Which migration files were applied | **PRESERVE, never touched** | none, not in the plan |
@@ -240,3 +241,6 @@ Consequence: nothing was deleted and no production data was changed. Any later `
 
 
 **Migration 035 (skill ratings, Stage 20.x scoring) adds two tables**, `rating_events` and `player_ratings`, emptied in the plan above (rows `17a` and `24a`). Both reference `players` with `ON DELETE CASCADE`, so an account deletion removes its ratings. `rating_events` also references `matches` (CASCADE) and is deleted before it. The migration adds two nullable or defaulted columns to `matches` (`rated`, `unrated_reason`); neither holds personal data.
+
+
+**Migration 047 (coins and hats) adds one table, `coin_ledger`, and one nullable column, `players.hat`.** The ledger references `players` with `ON DELETE CASCADE`, so an account deletion removes the account's coins and purchases; it holds no name or other personal data (account id, reason, match or hat id, amount, time). It is emptied by the cleanup plan before `players`. `players.hat` is the worn hat id (or NULL) and goes with the account row.

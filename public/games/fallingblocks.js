@@ -62,7 +62,7 @@
   }
 
   /** One well. Filled cells take their block's colour, garbage is grey, a falling block is marked live, and the landing preview is outlined. */
-  function wellHTML(v, i, { mine: isMine = false, ghost = new Set() } = {}) {
+  function wellHTML(v, i, { mine: isMine = false, ghost = new Set(), watch = false } = {}) {
     const cells = [];
     const board = v.boards[i];
     const live = liveOf(v, i);
@@ -75,7 +75,7 @@
     const top = board.findIndex(Boolean);
     const stack = top < 0 ? 0 : v.H - Math.floor(top / v.W); // rows the stack reaches from the bottom
     const label = isMine ? 'Your well' : `${esc(v.players[i].name)}'s well`;
-    return `<div class="fb-well ${isMine ? 'mine' : 'mini'} s${i}" style="--w:${v.W};--h:${v.H}" role="img" aria-label="${label}, stack ${stack} of ${v.H} rows high, ${v.players[i].lines} rows cleared${v.players[i].out ? ', out' : ''}">${cells.join('')}</div>`;
+    return `<div class="fb-well ${isMine ? 'mine' : watch ? 'watch' : 'mini'} s${i}" style="--w:${v.W};--h:${v.H}" role="img" aria-label="${label}, stack ${stack} of ${v.H} rows high, ${v.players[i].lines} rows cleared${v.players[i].out ? ', out' : ''}">${cells.join('')}</div>`;
   }
 
   function controlsHTML(v) {
@@ -132,13 +132,15 @@
     ui.root = root; ui.ctx = ctx; ui.v = v; ui.gated = Boolean(ctx && ctx.gate); react(v);
     const ghost = v.me >= 0 && mine(v) ? ghostOf(v) : new Set();
     const others = v.players.map((_, i) => i).filter((i) => i !== v.me);
-    root.innerHTML = `<div class="wz fb" data-game="fallingblocks">
+    // Watching: every well is drawn at a readable size (the watchers pill sits above the table; see placeWatchers in app.js).
+    const watching = v.me < 0;
+    root.innerHTML = `<div class="wz fb${watching ? ' watching' : ''}" data-game="fallingblocks">
       <div class="wz-top"><div class="wz-round"><b>Falling Blocks</b><span class="label"> · ${v.players.length} players · ${v.W}×${v.H} wells</span></div>
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-fb-act="rules">Rules</button>', 'fb')}</div>
       ${seatsHTML(v)}
       <div class="fb-stage">
         ${v.me >= 0 ? `<div class="fb-mine">${wellHTML(v, v.me, { mine: true, ghost })}</div>` : ''}
-        <div class="fb-others">${others.map((i) => wellHTML(v, i)).join('')}</div>
+        <div class="fb-others">${others.map((i) => wellHTML(v, i, { watch: watching })).join('')}</div>
       </div>
       ${v.me >= 0 && v.current ? nextHTML(v) : ''}
       ${v.me >= 0 && v.current ? controlsHTML(v) : ''}

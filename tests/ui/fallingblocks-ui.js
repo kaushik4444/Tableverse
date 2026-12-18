@@ -13,14 +13,14 @@ const names = ['Aarav', 'Bo', 'Charlotte'];
 const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === 'act'));
 
 /** A real game with three people (the first is you; the last is a bot), and the messages a browser would receive. */
-function table(setup = () => {}, { viewer = 'me', pieces = ['T', 'O', 'L', 'S'] } = {}) {
+function table(setup = () => {}, { viewer = 'me', pieces = ['T', 'O', 'L', 'S'], asWatcher = false } = {}) {
   const players = names.map((n, i) => ({ id: i === 0 ? 'me' : 'p' + i, name: n, bot: i === 2 }));
   const g = E.createGame(players, { pace: 'slow' }, () => 0.5, () => 0);
   g.pieces = pieces.slice();
   setup(g);
-  const room = { code: 'ABCDEF', gameId: 'fallingblocks', hostId: 'me', status: 'playing', options: { pace: 'slow' }, visibility: 'public', seats: players.length, min: 2, max: 8, seatLabels: null, deadline: null, now: Date.now(), spectators: [],
+  const room = { code: 'ABCDEF', gameId: 'fallingblocks', hostId: 'me', status: 'playing', options: { pace: 'slow' }, visibility: 'public', seats: players.length, min: 2, max: 8, seatLabels: null, deadline: null, now: Date.now(), spectators: asWatcher ? [{ id: 'nobody', name: 'Watcher' }] : [],
     members: players.map((p) => ({ id: p.id, name: p.name, bot: !!p.bot, avatar: '🧙', connected: true, ping: null, username: null })) };
-  return [welcome({ id: 'me', name: 'Aarav', games: games.list() }), { t: 'state', room, view: E.viewFor(g, viewer) }];
+  return [welcome({ id: asWatcher ? 'nobody' : 'me', name: asWatcher ? 'Watcher' : 'Aarav', games: games.list() }), { t: 'state', room, view: E.viewFor(g, viewer) }];
 }
 
 /** A table on a clock the test moves on: the server's engine falls the blocks, and the page is shown what the server says.
@@ -158,6 +158,20 @@ function clockTable(setup = () => {}, { viewer = 'me', pieces = ['T', 'O', 'L', 
     assert.equal(await page.locator('.fb-controls, [data-fb="drop"], [data-fb="rotate"]').count(), 0);
     assert.equal(await page.locator('.fb-mine').count(), 0);
     assert.match(await page.locator('.wz-status').innerText(), /Watching/);
+    await ctx.close();
+  });
+
+  await test('a watcher sees readable wells, the watching line, and no overlapping pill', async () => {
+    const { page, ctx } = await open(table(undefined, { viewer: 'nobody', asWatcher: true }));
+    const wellWidth = await page.locator('.fb-well.watch').first().evaluate((el) => el.getBoundingClientRect().width);
+    assert.ok(wellWidth >= 120, `watched well should be readable at phone width, got ${wellWidth}px`);
+    assert.equal(await page.locator('.fb.watching').count(), 1);
+    // The watchers pill is in the page flow, not a fixed overlay, so it cannot cover the board.
+    const pill = page.locator('#app > .watchers');
+    await pill.waitFor({ state: 'visible', timeout: 3000 });
+    assert.match(await pill.innerText(), /You are watching/);
+    assert.notEqual(await pill.evaluate((el) => getComputedStyle(el).position), 'fixed');
+    if (process.env.FB_SHOT) await page.screenshot({ path: process.env.FB_SHOT });
     await ctx.close();
   });
 

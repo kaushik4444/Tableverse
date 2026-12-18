@@ -24,7 +24,7 @@ const SAMPLES = [
   try {
     const { page, ctx } = await scriptedPage(browser, { viewport: { width: 390, height: 844 }, messages: [welcome({ id: 'me', name: 'Aarav', games: [] })] });
     try {
-      await page.addInitScript(() => { try { localStorage.setItem('tv_theme', 'light'); } catch {} });
+      await page.addInitScript(() => { try { localStorage.setItem('tv_theme', 'light'); localStorage.setItem('tv_palette', 'boxtop'); } catch {} });
       await page.goto(srv.url + '/verify-email.html');
       await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'light');
       for (const [name, html] of SAMPLES) {

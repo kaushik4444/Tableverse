@@ -116,3 +116,6 @@ These are kept until the account is deleted or someone deletes them by hand. No 
 - Decide retention periods for chat reports and broadcast history, and for any legacy guest rows (check the count first, runbook M-7 in `docs/STAGE_20_6_BETA_READINESS.md`). No code changes are made by this document.
 - Decide whether a self-service data export is needed for the beta, or whether a manual request process is acceptable.
 - Confirm the provider list against the live configuration before publishing it.
+
+
+**Coins and hats (migration 047).** `coin_ledger` rows (coins earned from finished games, coins spent on hats) are removed with the account (`ON DELETE CASCADE`); the worn hat is a column on the account row. No retention period applies: the balance is derived from these rows only.

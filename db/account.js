@@ -41,12 +41,12 @@ async function markReleaseSeen(playerId, version) {
 async function getOwnProfile(playerId) {
   need();
   const r = await db.query(
-    `SELECT p.id, p.username, p.display_name, p.avatar, p.country, p.created_at, p.leaderboard_opt_in, i.email, i.email_verified_at, i.has_password
+    `SELECT p.id, p.username, p.display_name, p.avatar, p.hat, p.country, p.created_at, p.leaderboard_opt_in, i.email, i.email_verified_at, i.has_password
      FROM players p LEFT JOIN LATERAL (SELECT email, email_verified_at, (provider = 'email' AND password_hash IS NOT NULL) AS has_password FROM auth_identities WHERE player_id = p.id ORDER BY created_at ASC LIMIT 1) i ON TRUE
      WHERE p.id = $1 LIMIT 1`, [playerId]); // the account's one identity, whichever provider (email or Google)
   const row = r.rows[0];
   if (!row) throw new AuthError('Account not found.', 404);
-  return { id: row.id, username: row.username, displayName: row.display_name, avatar: row.avatar, joinedAt: iso(row.created_at), country: row.country || null, email: row.email || null, hasPassword: row.has_password === true, emailVerified: Boolean(row.email_verified_at), leaderboardOptIn: Boolean(row.leaderboard_opt_in) };
+  return { id: row.id, username: row.username, displayName: row.display_name, avatar: row.avatar, hat: row.hat || null, joinedAt: iso(row.created_at), country: row.country || null, email: row.email || null, hasPassword: row.has_password === true, emailVerified: Boolean(row.email_verified_at), leaderboardOptIn: Boolean(row.leaderboard_opt_in) };
 }
 
 /** Turns the weekly boards on or off for this account. Off by default. Returns the stored value. */
@@ -143,7 +143,7 @@ async function getPublicProfile(username, { viewerId = null } = {}) {
   need();
   const u = String(username || '').trim().toLowerCase();
   if (!/^[a-z0-9_]{3,24}$/.test(u)) return null;
-  const r = await db.query('SELECT id, username, display_name, avatar, created_at FROM players WHERE username = $1 AND is_anonymous = FALSE LIMIT 1', [u]);
+  const r = await db.query('SELECT id, username, display_name, avatar, hat, created_at FROM players WHERE username = $1 AND is_anonymous = FALSE LIMIT 1', [u]);
   const row = r.rows[0];
   if (!row) return null;
   let blockedByMe = false;
@@ -154,7 +154,7 @@ async function getPublicProfile(username, { viewerId = null } = {}) {
   const [s, pr] = await Promise.all([getPlayerProfile(row.id, { memberSince: row.created_at }), getProgress(row.id)]);
   // Public progress is the level and each game's games played only: no minutes, leave counts, points or match list.
   const progress = { level: pr.account.level, games: Object.fromEntries(Object.entries(pr.games).map(([id, g]) => [id, { played: g.played }])) };
-  return { progress, username: row.username, displayName: row.display_name, avatar: row.avatar, joinedAt: iso(row.created_at), played: s.played, wins: s.wins, winRate: s.winRate, blockedByMe };
+  return { progress, username: row.username, displayName: row.display_name, avatar: row.avatar, hat: row.hat || null, joinedAt: iso(row.created_at), played: s.played, wins: s.wins, winRate: s.winRate, blockedByMe };
 }
 
 // ---------------------------------------------------------------------------------------------- recent tables

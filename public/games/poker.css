@@ -44,6 +44,24 @@
 .pk-blinds { flex: 1; text-align: center; font-size: 14px; line-height: 1.15; min-width: 0; }
 .pk-blinds b { font-variant-numeric: tabular-nums; }
 .pk-blinds small { display: block; color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Phones: Poker's top row is one line, and the blinds need about 60px of it. The round label takes only the room its text needs, Hands is a little narrower, and the blinds figure is a little smaller, so the blinds sit beside Hands instead of running under it. Poker's top row only: the screen must still fit 360x640. */
+@media (max-width: 520px) {
+  .wz-top:has(> .pk-blinds) > .wz-round { flex: 0 1 auto; }
+  .wz-top:has(> .pk-blinds) > .pk-hands { padding-inline: 8px; }
+  .wz-top:has(> .pk-blinds) > .pk-blinds { flex: 1 1 0; min-width: 54px; font-size: 12px; text-align: center; overflow: visible; }
+  .wz-top:has(> .pk-blinds) > .pk-blinds b { white-space: nowrap; }
+  /* With voice buttons on the table, the toolbar (about 294px) cannot share the row with the round, Hands and blinds on a 360px screen, so it moves to its own full-width row below them. Without voice the single row above is kept. */
+  .wz-top:has(> .pk-blinds):has(.vc-btn) { flex-wrap: wrap; }
+  .wz-top:has(> .pk-blinds) > .row:has(.vc-btn) { flex: 1 0 100%; width: 100%; }
+}
+
+/* Short phones (360x640 and similar): the felt, hand and buttons give up a little height so the seated player's hand and main buttons stay on the screen with voice on. This does not make room for the watchers' pill, which still pushes Poker's buttons below a 640px screen. Poker only. */
+@media (max-width: 520px) and (max-height: 700px) {
+  /* 7- and 8-seat tables keep the 300px minimum from table.css, so their neighbouring seats do not overlap */
+  .pk .pt:not([data-n="7"]):not([data-n="8"]) { --pt-min: 220px; }
+  .pk .pk-hand { margin-top: 8px; }
+  .pk .pk-hand .pkc { --w: 44px; }
+}
 
 .pk-hand { display: grid; justify-items: center; gap: 6px; margin-top: 16px; }
 .pk-cards { display: flex; gap: 10px; }
@@ -87,7 +105,7 @@
   .pk { --bw: 40px; --hw: 70px; }
   .pk-blinds small { display: none; }
   .pk .pt-center { width: 80%; }
-  .pk-pot { font-size: 13px; padding: 2px 10px 2px 6px; }
+  .pk-pot { font-size: 13px; padding: 2px 10px 2px 6px; transform: translateY(-30px); margin-bottom: -30px; }
   .pk-hole { right: -17px; }
   .pk-hole .pkc.mini { --w: 19px; }
   .pk-show .pkc.mini { --w: 26px; }

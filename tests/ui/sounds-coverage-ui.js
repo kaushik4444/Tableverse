@@ -58,7 +58,7 @@ const { chromium } = loadPlaywright();
 
   await check('the volume slider in Settings sets the volume and keeps it on this device', async () => {
     const { page, ctx } = await open([welcome({ id: 'me', name: 'Aarav', games: [] })]);
-    await page.click('.tb-avatar-btn');
+    await page.click('.v2-me');
     await page.click('[data-act="openSettings"]');
     await page.waitForSelector('#modal-overlay [data-volume]');
     await page.evaluate(() => { const i = document.querySelector('#modal-overlay [data-volume]'); i.value = '40'; i.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -115,7 +115,7 @@ const { chromium } = loadPlaywright();
     incoming = [];
     const { page, ctx } = await open([welcome({ id: 'me', name: 'Aarav', games: [] })]);
     incoming = [{ id: 'r1', username: 'bo', display_name: 'Bo', avatar: '🦊' }];
-    await page.click('.tb-avatar-btn');
+    await page.click('.v2-me');
     await page.locator('.menu-item[data-act="openFriendsPage"]').click({ force: true });
     await page.waitForTimeout(700);
     const got = (await heard(page)).filter((n) => n === 'notify').length;

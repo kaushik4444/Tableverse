@@ -40,7 +40,7 @@ async function guestVisit(browser, url) {
 
   await test('after logging out, the server\'s no-session reply does not open the login dialog', async () => {
     const { page, ctx } = await guestVisit(browser, url);
-    await page.click('.tb-avatar-btn');
+    await page.click('.v2-me');
     await page.click('[data-act="logout"]');
     await page.waitForTimeout(400);
     await page.evaluate(() => window.__push({ t: 'authRequired', reason: 'visitor', message: 'Please log in to play.' }));

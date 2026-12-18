@@ -12,7 +12,7 @@
 const db = require('./pool');
 const { replay, report, seedForWindow, seedDayTotals, pairHistory, REASON } = require('../lib/ratingReplay');
 const { createLogger } = require('../lib/log');
-const { rankRows, MIN_RATED_GAMES, BOARD_LIMIT } = require('../lib/ratingBoard');
+const { rankRows, rankWeek, MIN_RATED_GAMES, MIN_WEEK_GAMES, BOARD_LIMIT } = require('../lib/ratingBoard');
 
 const CHUNK = 500;
 const LOCK_KEY = 727275; // distinct from the migration lock (727274)
@@ -259,6 +259,24 @@ async function ratingBoard({ gameId, scope, limit = BOARD_LIMIT }) {
 }
 
 /**
+ * The "this week" board for one game: rating gained over the last 7 days, summed from the lifetime rating ledger, for people who
+ * opted in to the boards. Read only; the ratings themselves are not touched.
+ */
+async function ratingWeekBoard({ gameId, limit = BOARD_LIMIT }) {
+  const { rows } = await db.query(
+    `SELECT p.username, p.display_name, SUM(e.delta) AS gain, COUNT(*)::int AS games
+       FROM rating_events e
+       JOIN matches m ON m.id = e.match_id
+       JOIN players p ON p.id = e.player_id AND p.leaderboard_opt_in
+      WHERE e.game_id = $1 AND e.scope = 'lifetime' AND m.finished_at >= NOW() - INTERVAL '7 days'
+      GROUP BY p.id, p.username, p.display_name
+      HAVING COUNT(*) >= $2`,
+    [String(gameId).slice(0, 40), MIN_WEEK_GAMES],
+  );
+  return rankWeek(rows.map((r) => ({ username: r.username, displayName: r.display_name, gain: r.gain, games: r.games })), { limit });
+}
+
+/**
  * The current ('lifetime') ratings of these players for one game, read only: { playerId: { rating, ratedGames } }. A player
  * with no rating row for the game is simply absent.
  */
@@ -371,4 +389,4 @@ async function ratingsForMatch({ matchKey, gameId, playerIds }) {
   return out;
 }
 
-module.exports = { ratingsNow, computeRatings, rebuildRatings, rebuildRatingsIncremental, liveEnabled, scheduleLiveRebuild, ratingsSettled, ratingsForMatch, ratingBoard, ratingOwn, loadMatches, forfeitRecordedSince, LOCK_KEY };
+module.exports = { ratingsNow, computeRatings, rebuildRatings, rebuildRatingsIncremental, liveEnabled, scheduleLiveRebuild, ratingsSettled, ratingsForMatch, ratingBoard, ratingWeekBoard, ratingOwn, loadMatches, forfeitRecordedSince, LOCK_KEY };
