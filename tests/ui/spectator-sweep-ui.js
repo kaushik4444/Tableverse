@@ -109,6 +109,17 @@ function watcherMessages(id) {
           await new Promise((r) => setTimeout(r, 0)); // the pill is put back by a MutationObserver, which runs after this script
           return document.getElementById('app').firstElementChild.id === 'watchers' && document.activeElement.id === 'watchers';
         });
+        // a game takes focus during its own redraw (say, a result title): the pill must not take that focus back on the next redraw
+        info.focusHandoffKept = await page.evaluate(async () => {
+          document.getElementById('watchers').focus();
+          const app = document.getElementById('app');
+          app.innerHTML = '<h1 id="own" tabindex="-1">Result</h1>';
+          document.getElementById('own').focus();
+          await new Promise((r) => setTimeout(r, 0));
+          app.innerHTML = '<p>next</p>';
+          await new Promise((r) => setTimeout(r, 0));
+          return document.activeElement.id !== 'watchers';
+        });
         report.push({ id, ...info });
       } finally { await ctx.close().catch(() => {}); }
     }
@@ -141,7 +152,7 @@ function watcherMessages(id) {
   }
   for (const r of [...report, ...guardRows]) console.log(JSON.stringify(r));
   const badGuards = guardRows.filter((g) => !g.ok);
-  const bad = report.filter((r) => r.onHome || !r.hasBoard || !r.pillVisible || !r.pillKeysIsolated || !r.pillSurvivesRedraw || r.blindsOverlapsHands || r.overlap || r.overflow || r.enabledActions.length > 0
+  const bad = report.filter((r) => r.onHome || !r.hasBoard || !r.pillVisible || !r.pillKeysIsolated || !r.pillSurvivesRedraw || !r.focusHandoffKept || r.blindsOverlapsHands || r.overlap || r.overflow || r.enabledActions.length > 0
     || (r.watcherActionsSent !== undefined && r.watcherActionsSent !== 0));
   assert.equal(bad.length + badGuards.length, 0, 'watcher problems: ' + [...bad, ...badGuards].map((b) => b.id + JSON.stringify(b)).join(' | '));
   console.log('spectator sweep ok:', report.length, 'games');
