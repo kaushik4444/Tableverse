@@ -623,3 +623,11 @@ html[data-palette] .public-tables-panel .public-table .btn.ghost { background: v
   html[data-palette] .lobby .code-card .code { font-size: clamp(30px, 9vw, 42px); }
   html[data-palette] .lobby .start-bar .btn.big { font-size: 18px; min-height: 52px; }
 }
+
+/* Home on phones: a shorter top so the join box and the first lines fit above the fold. Game cards and the rest are unchanged, below it. */
+@media (max-width: 520px) {
+  html[data-palette] .home .home-hero { padding-top: 4px; }
+  html[data-palette] .home .home-intro p { display: none; }
+  html[data-palette] .home .v2-tbl { width: 50%; margin: 4px auto -10px; }
+  html[data-palette] .home .join-form { margin-top: 6px; }
+}
