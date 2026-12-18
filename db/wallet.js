@@ -5,7 +5,8 @@
  */
 const db = require('./pool');
 const { AuthError } = require('./auth');
-const { HATS, HAT_BY_ID, DAILY_CAP, coinsForGame } = require('../lib/shop');
+const { HATS, COLOURS, FELTS, BACKS, KINDS, ITEM_BY_ID, DAILY_CAP, FIRST_WIN_BONUS, COINS_PER_GAME, COINS_PER_WIN, coinsForGame } = require('../lib/shop');
+const { DEFS: BADGES } = require('../lib/achievements');
 
 const need = () => { if (!db.hasDatabase()) throw new AuthError('The shop needs the database to be configured.', 503); };
 const DAY_START = "date_trunc('day', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'";
@@ -27,49 +28,72 @@ async function readState(q, playerId) {
   // one after the other: inside a transaction these share a single connection
   const bal = await q('SELECT COALESCE(SUM(delta), 0)::int AS coins FROM coin_ledger WHERE player_id = $1', [playerId]);
   const owned = await q("SELECT ref FROM coin_ledger WHERE player_id = $1 AND reason = 'buy'", [playerId]);
-  const me = await q('SELECT hat, is_anonymous FROM players WHERE id = $1', [playerId]);
-  const today = await q(`SELECT COALESCE(SUM(delta), 0)::int AS n FROM coin_ledger WHERE player_id = $1 AND reason = 'game' AND created_at >= ${DAY_START}`, [playerId]);
+  const me = await q('SELECT hat, colour, felt, card_back, is_anonymous FROM players WHERE id = $1', [playerId]);
+  const today = await q(`SELECT COALESCE(SUM(delta), 0)::int AS n FROM coin_ledger WHERE player_id = $1 AND reason IN ('game', 'bonus') AND created_at >= ${DAY_START}`, [playerId]);
   if (!me.rows.length) throw new AuthError('Account not found.', 404);
-  return { coins: bal.rows[0].coins, owned: owned.rows.map((r) => r.ref), equipped: me.rows[0].hat || null, guest: Boolean(me.rows[0].is_anonymous), earnedToday: today.rows[0].n };
+  return { coins: bal.rows[0].coins, owned: owned.rows.map((r) => r.ref), equipped: me.rows[0].hat || null, wear: { colour: me.rows[0].colour || null, felt: me.rows[0].felt || null, back: me.rows[0].card_back || null }, guest: Boolean(me.rows[0].is_anonymous), earnedToday: today.rows[0].n };
 }
 
-/** What the shop shows: the balance, the catalogue with what is owned, the worn hat, and today's earning against the cap. */
-async function shopState(playerId) {
-  need();
-  const s = await readState((sql, p) => db.query(sql, p), playerId);
-  if (s.guest) throw new AuthError('Create a free account to earn coins and use the shop.', 403);
-  return { coins: s.coins, equipped: s.equipped, earnedToday: s.earnedToday, dailyCap: DAILY_CAP, hats: HATS.map((h) => ({ ...h, owned: s.owned.includes(h.id) })) };
+/** Pays the coins for every badge the player has earned and not yet been paid for. `earnedIds` come from the server's own badge calculation. One payout per badge (the ledger key). */
+async function claimBadgeCoins(playerId, earnedIds) {
+  const due = BADGES.filter((d) => d.coins > 0 && Array.isArray(earnedIds) && earnedIds.includes(d.id));
+  if (!due.length) return;
+  await db.query("INSERT INTO coin_ledger (player_id, reason, ref, delta) SELECT $1, 'badge', t.ref, t.delta FROM unnest($2::text[], $3::int[]) AS t(ref, delta) ON CONFLICT DO NOTHING", [playerId, due.map((d) => d.id), due.map((d) => d.coins)]);
 }
 
-async function buyHat(playerId, hatId) {
+const listOf = (items, owned) => items.map((i) => ({ ...i, owned: owned.includes(i.id) }));
+
+/** What the shop shows: the balance, each catalogue with what is owned, what is worn, and today's earning against the cap. */
+async function shopState(playerId, { earnedBadges } = {}) {
   need();
-  const hat = typeof hatId === 'string' ? HAT_BY_ID.get(hatId) : null;
-  if (!hat) throw new AuthError('That hat is not in the shop.', 400);
+  const first = await readState((sql, p) => db.query(sql, p), playerId);
+  if (first.guest) throw new AuthError('Create a free account to earn coins and use the shop.', 403);
+  let s = first;
+  if (Array.isArray(earnedBadges) && earnedBadges.length) {
+    try { await claimBadgeCoins(playerId, earnedBadges); s = await readState((sql, p) => db.query(sql, p), playerId); } catch { /* the shop still opens; the next visit pays them */ }
+  }
+  return {
+    coins: s.coins, equipped: s.equipped, wear: s.wear, earnedToday: s.earnedToday, dailyCap: DAILY_CAP,
+    hats: listOf(HATS, s.owned), colours: listOf(COLOURS, s.owned), felts: listOf(FELTS, s.owned), backs: listOf(BACKS, s.owned),
+    rules: { game: COINS_PER_GAME, win: COINS_PER_WIN, firstWinBonus: FIRST_WIN_BONUS },
+  };
+}
+
+/** Buy any shop item by its id (a hat id, or colour-/felt-/back- ids). One purchase per item; the balance is re-checked under the player's lock. */
+async function buyItem(playerId, itemId) {
+  need();
+  const item = typeof itemId === 'string' ? ITEM_BY_ID.get(itemId) : null;
+  if (!item) throw new AuthError('That item is not in the shop.', 400);
   await db.withTransaction(async (client) => {
     await lockForWrite(client, playerId);
     const s = await readState((sql, p) => client.query(sql, p), playerId);
     if (s.guest) throw new AuthError('Create a free account to earn coins and use the shop.', 403);
-    if (s.owned.includes(hat.id)) throw new AuthError('You already own this hat.', 409);
-    if (s.coins < hat.price) throw new AuthError(`You need ${hat.price - s.coins} more coins for this hat.`, 402);
-    await client.query("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'buy', $2, $3)", [playerId, hat.id, -hat.price]);
+    if (s.owned.includes(item.id)) throw new AuthError('You already own this.', 409);
+    if (s.coins < item.price) throw new AuthError(`You need ${item.price - s.coins} more coins for this.`, 402);
+    await client.query("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'buy', $2, $3)", [playerId, item.id, -item.price]);
   });
   return shopState(playerId);
 }
+const buyHat = buyItem; // the first release's name
 
-/** Wear an owned hat, or null to take it off. Someone else's hat, or one not bought, is refused. */
-async function equipHat(playerId, hatId) {
+/** Wear an owned item of a kind (hat, colour, felt, back), or null to go back to the default. Anything not bought is refused. */
+async function equipItem(playerId, kind, itemId) {
   need();
-  const id = hatId === null || hatId === '' || hatId === undefined ? null : hatId;
-  if (id !== null && !(typeof id === 'string' && HAT_BY_ID.has(id))) throw new AuthError('That hat is not in the shop.', 400);
+  const k = typeof kind === 'string' && Object.prototype.hasOwnProperty.call(KINDS, kind) ? KINDS[kind] : null;
+  if (!k) throw new AuthError('That is not something you can wear.', 400);
+  const id = itemId === null || itemId === '' || itemId === undefined ? null : itemId;
+  const item = id === null ? null : (typeof id === 'string' ? ITEM_BY_ID.get(id) : undefined);
+  if (id !== null && (!item || item.kind !== kind)) throw new AuthError('That item is not in the shop.', 400);
   await db.withTransaction(async (client) => {
     await lockForWrite(client, playerId);
     const s = await readState((sql, p) => client.query(sql, p), playerId);
     if (s.guest) throw new AuthError('Create a free account to earn coins and use the shop.', 403);
-    if (id !== null && !s.owned.includes(id)) throw new AuthError('Buy this hat first.', 403);
-    await client.query('UPDATE players SET hat = $2 WHERE id = $1', [playerId, id]);
+    if (id !== null && !s.owned.includes(id)) throw new AuthError('Buy this first.', 403);
+    await client.query(`UPDATE players SET ${k.column} = $2 WHERE id = $1`, [playerId, id]); // the column name comes from the fixed KINDS table, never from the request
   });
-  return { hat: id };
+  return { kind, id };
 }
+async function equipHat(playerId, hatId) { const out = await equipItem(playerId, 'hat', hatId); return { hat: out.id }; }
 
 /**
  * Pay out the coins a finished game earned, inside the transaction that saves the match (so one match pays once: the saved match is
@@ -87,11 +111,18 @@ async function awardForMatch(client, { matchId, completed, tableHumans, particip
     try {
       await client.query('SAVEPOINT coins');
       await lock(client, p.accountId);
-      const t = await client.query(`SELECT COALESCE(SUM(delta), 0)::int AS n FROM coin_ledger WHERE player_id = $1 AND reason = 'game' AND created_at >= ${DAY_START}`, [p.accountId]);
-      const grant = Math.min(base, Math.max(0, DAILY_CAP - t.rows[0].n));
+      const t = await client.query(`SELECT COALESCE(SUM(delta), 0)::int AS n FROM coin_ledger WHERE player_id = $1 AND reason IN ('game', 'bonus') AND created_at >= ${DAY_START}`, [p.accountId]);
+      let room = Math.max(0, DAILY_CAP - t.rows[0].n);
+      const grant = Math.min(base, room);
       if (grant > 0) {
-        await client.query("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'game', $2, $3) ON CONFLICT DO NOTHING", [p.accountId, String(matchId), grant]);
-        awarded[p.accountId] = grant;
+        const r = await client.query("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'game', $2, $3) ON CONFLICT DO NOTHING", [p.accountId, String(matchId), grant]);
+        if (r.rowCount) { awarded[p.accountId] = grant; room -= grant; }
+      }
+      // the first win of the UTC day pays a bonus; it comes out of the same daily cap, so the cap is never raised
+      if (base >= COINS_PER_GAME + COINS_PER_WIN && room > 0 && awarded[p.accountId]) {
+        const bonus = Math.min(FIRST_WIN_BONUS, room);
+        const r = await client.query(`INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'bonus', to_char(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD'), $2) ON CONFLICT DO NOTHING`, [p.accountId, bonus]);
+        if (r.rowCount) awarded[p.accountId] += bonus;
       }
       await client.query('RELEASE SAVEPOINT coins');
     } catch (e) {
@@ -102,4 +133,4 @@ async function awardForMatch(client, { matchId, completed, tableHumans, particip
   return awarded;
 }
 
-module.exports = { shopState, buyHat, equipHat, awardForMatch };
+module.exports = { shopState, buyItem, buyHat, equipItem, equipHat, claimBadgeCoins, awardForMatch };

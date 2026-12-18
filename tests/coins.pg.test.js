@@ -24,9 +24,9 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
     const play = (parts, extra = {}) => matches.recordMatch({ matchKey: require('node:crypto').randomUUID(), roomCode: 'ROOM', gameId: 'chess', seats: parts.length, options: {}, completed: true, tableHumans: 2, participants: parts, ...extra });
     const P = (id, seat, over = {}) => ({ playerId: id, name: 'x', seat, score: 0, isWinner: false, isBot: false, leftEarly: false, isGuest: false, ...over });
 
-    await test('a finished game with two people pays 10, the winner 20', async () => {
+    await test('a finished game with two people pays 10, the winner 20 plus the first-win bonus of the day', async () => {
       await play([P(ann, 0, { isWinner: true }), P(bob, 1)]);
-      assert.equal(await coins(ann), 20);
+      assert.equal(await coins(ann), 30);
       assert.equal(await coins(bob), 10);
     });
     await test('a game is paid once: the same match key again pays nothing more', async () => {
@@ -101,9 +101,45 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
         if (equip) await equip;
       }
     });
+    await test('the first-win bonus is paid once a day, counts toward the cap, and badges pay once', async () => {
+      const d = await mk('bonus');
+      await play([P(d, 0, { isWinner: true }), P(bob, 1)]);
+      assert.equal(await coins(d), 30, 'first win of the day: 10 + 10 + 10');
+      await play([P(d, 0, { isWinner: true }), P(bob, 1)]);
+      assert.equal(await coins(d), 50, 'the second win the same day: no second bonus');
+      assert.equal((await wallet.shopState(d)).earnedToday, 50);
+      const e = await mk('bonuscap');
+      await q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'game', 'seed', 85)", [e]);
+      await play([P(e, 0, { isWinner: true }), P(bob, 1)]);
+      assert.equal(await coins(e), 100, 'game 15 fits, the bonus is cut to 0: the cap holds');
+      const f = await mk('badger');
+      let s = await wallet.shopState(f, { earnedBadges: ['first-game', 'first-win', 'not-a-badge'] });
+      assert.equal(s.coins, 20, 'two real badges pay 10 each; an unknown id pays nothing');
+      s = await wallet.shopState(f, { earnedBadges: ['first-game', 'first-win'] });
+      assert.equal(s.coins, 20, 'the second visit pays nothing more');
+      assert.equal(s.earnedToday, 0, 'badge coins are outside the daily game cap');
+    });
+    await test('colours, felt and card backs: buy, wear the right kind only, and back to the default', async () => {
+      const g = await mk('stylist');
+      await q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'badge', 'seed', 500)", [g]);
+      await assert.rejects(() => wallet.equipItem(g, 'colour', 'colour-walnut'), (e) => e.status === 403, 'not owned yet');
+      let s = await wallet.buyItem(g, 'colour-walnut');
+      assert.equal(s.coins, 350); assert.equal(s.colours.find((c) => c.id === 'colour-walnut').owned, true);
+      await assert.rejects(() => wallet.equipItem(g, 'felt', 'colour-walnut'), (e) => e.status === 400, 'a colour is not a felt');
+      await assert.rejects(() => wallet.equipItem(g, 'ceiling', null), (e) => e.status === 400);
+      await wallet.equipItem(g, 'colour', 'colour-walnut');
+      await wallet.buyItem(g, 'felt-teal'); await wallet.buyItem(g, 'back-stripes');
+      await wallet.equipItem(g, 'felt', 'felt-teal'); await wallet.equipItem(g, 'back', 'back-stripes');
+      s = await wallet.shopState(g);
+      assert.deepEqual(s.wear, { colour: 'colour-walnut', felt: 'felt-teal', back: 'back-stripes' });
+      await wallet.equipItem(g, 'colour', null);
+      assert.equal((await wallet.shopState(g)).wear.colour, null);
+    });
     await test('a ledger row cannot have the wrong sign or reason', async () => {
       await assert.rejects(() => q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'game', 'bad', -5)", [ann]));
       await assert.rejects(() => q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'gift', 'bad', 5)", [ann]));
+      await assert.rejects(() => q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'badge', 'bad', -5)", [ann]));
+      await assert.rejects(() => q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'bonus', 'bad', -5)", [ann]));
     });
     await test('deleting the account removes its coins', async () => {
       assert.ok((await q('SELECT 1 FROM coin_ledger WHERE player_id = $1', [ann])).length > 0);
