@@ -78,7 +78,7 @@ html[data-palette] .v2-nav :focus-visible { outline-color: var(--v-ink); }
   .v2-bar .play svg { fill: currentColor; stroke: none; }
   body[data-surface="page"] { padding-bottom: 84px; }
 }
-@media (max-width: 400px) { .v2-name { display: none; } .tb-caret { display: none; } .v2-top { flex-wrap: wrap; row-gap: 8px; } .v2-right { width: 100%; flex-wrap: wrap; justify-content: flex-end; } }
+@media (max-width: 400px) { .v2-name { display: none; } .tb-caret { display: none; } .v2-top-guest { flex-wrap: wrap; row-gap: 8px; } .v2-top-guest .v2-right { width: 100%; flex-wrap: wrap; justify-content: flex-end; } }
 @media (prefers-reduced-motion: reduce) { .v2-btn { transition: none; } }
 
 /* ---- menu, bell, chat button, palette picker (restyled app chrome) ---- */
