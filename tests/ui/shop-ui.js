@@ -4,13 +4,13 @@
 const assert = require('node:assert/strict');
 const { serve, scriptedPage, loadPlaywright, welcome, sessionOk } = require('./harness');
 const games = require('../../games');
-const { HATS } = require('../../lib/shop');
+const { HATS, COLOURS, BACKS } = require('../../lib/shop');
 const { chromium } = loadPlaywright();
 
 const AV = ['🧙', '🧝', '🦊'];
 function mkState() {
   const st = { coins: 150, equipped: null, owned: ['cap'], earnedToday: 30 };
-  st.view = () => ({ ok: true, coins: st.coins, equipped: st.equipped, earnedToday: st.earnedToday, dailyCap: 100, hats: HATS.map((h) => ({ ...h, owned: st.owned.includes(h.id) })) });
+  st.view = () => ({ ok: true, coins: st.coins, equipped: st.equipped, earnedToday: st.earnedToday, dailyCap: 100, wear: { colour: null, back: st.back || null }, hats: HATS.map((h) => ({ ...h, owned: st.owned.includes(h.id) })), colours: COLOURS.map((c) => ({ ...c, owned: st.owned.includes(c.id) })), backs: BACKS.map((b) => ({ ...b, owned: st.owned.includes(b.id) })) });
   return st;
 }
 
@@ -20,12 +20,12 @@ function mkState() {
     'GET /api/auth/session': () => sessionOk({ welcome: false }),
     'GET /api/me/shop': () => st.view(),
     'POST /api/me/shop/buy': ({ body }) => {
-      const { hat } = JSON.parse(body); const h = HATS.find((x) => x.id === hat);
+      const { item: hat } = JSON.parse(body); const h = HATS.find((x) => x.id === hat);
       if (!h || st.owned.includes(hat)) return { __status: 409, body: { ok: false, error: 'You already own this hat.' } };
       if (st.coins < h.price) return { __status: 402, body: { ok: false, error: `You need ${h.price - st.coins} more coins for this hat.` } };
       st.coins -= h.price; st.owned.push(hat); return st.view();
     },
-    'POST /api/me/shop/equip': ({ body }) => { const { hat } = JSON.parse(body); if (hat && !st.owned.includes(hat)) return { __status: 403, body: { ok: false, error: 'Buy this hat first.' } }; st.equipped = hat; return { ok: true, hat }; },
+    'POST /api/me/shop/equip': ({ body }) => { const { id: hat } = JSON.parse(body); if (hat && !st.owned.includes(hat)) return { __status: 403, body: { ok: false, error: 'Buy this hat first.' } }; st.equipped = hat; return { ok: true, hat }; },
   });
   const browser = await chromium.launch();
   let failed = 0;
@@ -35,37 +35,45 @@ function mkState() {
     await page.goto(srv.url + '/#wardrobe');
     await page.waitForSelector('.wd-hats li', { timeout: 8000 });
     const coins = () => page.locator('.wd-coins b').textContent();
-    const card = (id) => page.locator(`.wd-hat:has([data-hat="${id}"])`);
+    const card = (id) => page.locator(`.wd-hat:has([data-item="${id}"])`);
 
     await run('shows the balance, every hat, and the earning rule', async () => {
       assert.equal(await coins(), '150');
-      assert.equal(await page.locator('.wd-hats li').count(), HATS.length);
+      assert.equal(await page.locator(".wd-hats").first().locator("li").count(), HATS.length);
       assert.match(await page.locator('.wd-shop .hint').first().textContent(), /10 coins.*finish.*10 more.*100 a day \(30 so far today\)/);
     });
+    await run('colours and card backs are sold in their own sections, with a preview each', async () => {
+      assert.equal(await page.locator('.wd-hats').count(), 3);
+      assert.equal(await page.locator('.wd-hats').nth(1).locator('li').count(), COLOURS.length);
+      assert.equal(await page.locator('.wd-hats').nth(2).locator('li').count(), BACKS.length);
+      assert.equal(await page.locator('.wd-hats').nth(1).locator('.wd-sw').count(), COLOURS.length);
+      assert.equal(await page.locator('.wd-hats').nth(2).locator('.wd-back').count(), BACKS.length);
+      assert.match(await page.locator('.wd-shop .hint').first().textContent(), /first win each day/);
+    });
     await run('a hat that costs more than the balance cannot be bought; an affordable one can', async () => {
-      assert.equal(await page.locator('[data-act="shopBuy"][data-hat="crown"]').isDisabled(), true);
-      await page.click('[data-act="shopBuy"][data-hat="beanie"]');
+      assert.equal(await page.locator('[data-act="shopBuy"][data-item="crown"]').isDisabled(), true);
+      await page.click('[data-act="shopBuy"][data-item="beanie"]');
       await page.waitForFunction(() => document.querySelector('.wd-coins b')?.textContent === '90', null, { timeout: 5000 });
       assert.match(await card('beanie').locator('.wd-price').textContent(), /Owned/);
       assert.ok(page.url().includes('wardrobe'));
     });
     await run('wearing a hat puts it on the character and Take off removes it', async () => {
       const plain = await page.locator('.wd-stage svg').innerHTML();
-      await page.focus('[data-act="shopWear"][data-hat="cap"]');
+      await page.focus('[data-act="shopWear"][data-item="cap"]');
       await page.keyboard.press('Enter');
-      await page.waitForSelector('[data-act="shopWear"][data-hat=""]', { timeout: 5000 });
-      assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.act + ':' + document.activeElement.dataset.hat), 'shopWear:', 'keyboard focus stays on the Take off button');
+      await page.waitForSelector('[data-act="shopWear"][data-item=""]', { timeout: 5000 });
+      assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.act + ':' + document.activeElement.dataset.item), 'shopWear:', 'keyboard focus stays on the Take off button');
       assert.notEqual(await page.locator('.wd-stage svg').innerHTML(), plain, 'the stage character changed');
       assert.equal(await page.locator('.v2-me .tvav').first().evaluate((el) => el.outerHTML), await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = window.TvAvatars.svg('🧙', 'Aarav', 'cap'); return d.firstElementChild.outerHTML; }), 'the account avatar wears the hat');
       assert.match(await page.locator('.wd-hat:has-text("Blue cap") .wd-price').textContent(), /Wearing/);
-      await page.click('[data-act="shopWear"][data-hat=""]');
-      await page.waitForFunction(() => !document.querySelector('[data-act="shopWear"][data-hat=""]'), null, { timeout: 5000 });
+      await page.click('[data-act="shopWear"][data-item=""]');
+      await page.waitForFunction(() => !document.querySelector('[data-act="shopWear"][data-item=""]'), null, { timeout: 5000 });
       assert.equal(await page.locator('.wd-stage svg').innerHTML(), plain, 'back to the plain character');
     });
     await run("the server's refusal is shown, and the balance does not change", async () => {
       st.coins = 10; // changed on the server behind the page's back
-      await page.evaluate(() => { document.querySelector('[data-act="shopBuy"][data-hat="chef"]').disabled = false; }); // the page still thinks it can afford it
-      await page.click('[data-act="shopBuy"][data-hat="chef"]');
+      await page.evaluate(() => { document.querySelector('[data-act="shopBuy"][data-item="chef"]').disabled = false; }); // the page still thinks it can afford it
+      await page.click('[data-act="shopBuy"][data-item="chef"]');
       await page.waitForSelector('.wd-shop .hint.err', { timeout: 5000 });
       assert.match(await page.locator('.wd-shop .hint.err').textContent(), /more coins/);
     });
@@ -103,7 +111,7 @@ function mkState() {
           await p.page.waitForSelector('.wd-pick');
           if (phase !== 'load') {
             await p.page.waitForSelector('.wd-hats');
-            await p.page.click(phase === 'wear' || phase === 'followup' ? '[data-act="shopWear"][data-hat=""]' : '[data-act="shopBuy"][data-hat="beanie"]');
+            await p.page.click(phase === 'wear' || phase === 'followup' ? '[data-act="shopWear"][data-item=""]' : '[data-act="shopBuy"][data-item="beanie"]');
           }
           await Promise.race([requested, new Promise((_, reject) => setTimeout(() => reject(new Error(`no delayed ${phase} request; GETs: ${getCount}`)), 8000))]);
           await p.page.evaluate(() => { document.querySelector('[data-act="toggleMenu"]').click(); document.querySelector('[data-act="logout"]').click(); });

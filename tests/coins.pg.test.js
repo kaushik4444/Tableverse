@@ -119,19 +119,19 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
       assert.equal(s.coins, 20, 'the second visit pays nothing more');
       assert.equal(s.earnedToday, 0, 'badge coins are outside the daily game cap');
     });
-    await test('colours, felt and card backs: buy, wear the right kind only, and back to the default', async () => {
+    await test('colours and card backs: buy, wear the right kind only, and back to the default', async () => {
       const g = await mk('stylist');
       await q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'badge', 'seed', 500)", [g]);
       await assert.rejects(() => wallet.equipItem(g, 'colour', 'colour-walnut'), (e) => e.status === 403, 'not owned yet');
       let s = await wallet.buyItem(g, 'colour-walnut');
       assert.equal(s.coins, 350); assert.equal(s.colours.find((c) => c.id === 'colour-walnut').owned, true);
-      await assert.rejects(() => wallet.equipItem(g, 'felt', 'colour-walnut'), (e) => e.status === 400, 'a colour is not a felt');
+      await assert.rejects(() => wallet.equipItem(g, 'back', 'colour-walnut'), (e) => e.status === 400, 'a colour is not a card back');
       await assert.rejects(() => wallet.equipItem(g, 'ceiling', null), (e) => e.status === 400);
       await wallet.equipItem(g, 'colour', 'colour-walnut');
-      await wallet.buyItem(g, 'felt-teal'); await wallet.buyItem(g, 'back-stripes');
-      await wallet.equipItem(g, 'felt', 'felt-teal'); await wallet.equipItem(g, 'back', 'back-stripes');
+      await wallet.buyItem(g, 'back-stripes');
+      await wallet.equipItem(g, 'back', 'back-stripes');
       s = await wallet.shopState(g);
-      assert.deepEqual(s.wear, { colour: 'colour-walnut', felt: 'felt-teal', back: 'back-stripes' });
+      assert.deepEqual(s.wear, { colour: 'colour-walnut', back: 'back-stripes' });
       await wallet.equipItem(g, 'colour', null);
       assert.equal((await wallet.shopState(g)).wear.colour, null);
     });

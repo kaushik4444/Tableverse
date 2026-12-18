@@ -5,7 +5,7 @@
  */
 const db = require('./pool');
 const { AuthError } = require('./auth');
-const { HATS, COLOURS, FELTS, BACKS, KINDS, ITEM_BY_ID, DAILY_CAP, FIRST_WIN_BONUS, COINS_PER_GAME, COINS_PER_WIN, coinsForGame } = require('../lib/shop');
+const { HATS, COLOURS, BACKS, KINDS, ITEM_BY_ID, DAILY_CAP, FIRST_WIN_BONUS, COINS_PER_GAME, COINS_PER_WIN, coinsForGame } = require('../lib/shop');
 const { DEFS: BADGES } = require('../lib/achievements');
 
 const need = () => { if (!db.hasDatabase()) throw new AuthError('The shop needs the database to be configured.', 503); };
@@ -28,10 +28,10 @@ async function readState(q, playerId) {
   // one after the other: inside a transaction these share a single connection
   const bal = await q('SELECT COALESCE(SUM(delta), 0)::int AS coins FROM coin_ledger WHERE player_id = $1', [playerId]);
   const owned = await q("SELECT ref FROM coin_ledger WHERE player_id = $1 AND reason = 'buy'", [playerId]);
-  const me = await q('SELECT hat, colour, felt, card_back, is_anonymous FROM players WHERE id = $1', [playerId]);
+  const me = await q('SELECT hat, colour, card_back, is_anonymous FROM players WHERE id = $1', [playerId]);
   const today = await q(`SELECT COALESCE(SUM(delta), 0)::int AS n FROM coin_ledger WHERE player_id = $1 AND reason IN ('game', 'bonus') AND created_at >= ${DAY_START}`, [playerId]);
   if (!me.rows.length) throw new AuthError('Account not found.', 404);
-  return { coins: bal.rows[0].coins, owned: owned.rows.map((r) => r.ref), equipped: me.rows[0].hat || null, wear: { colour: me.rows[0].colour || null, felt: me.rows[0].felt || null, back: me.rows[0].card_back || null }, guest: Boolean(me.rows[0].is_anonymous), earnedToday: today.rows[0].n };
+  return { coins: bal.rows[0].coins, owned: owned.rows.map((r) => r.ref), equipped: me.rows[0].hat || null, wear: { colour: me.rows[0].colour || null, back: me.rows[0].card_back || null }, guest: Boolean(me.rows[0].is_anonymous), earnedToday: today.rows[0].n };
 }
 
 /** Pays the coins for every badge the player has earned and not yet been paid for. `earnedIds` come from the server's own badge calculation. One payout per badge (the ledger key). */
@@ -54,7 +54,7 @@ async function shopState(playerId, { earnedBadges } = {}) {
   }
   return {
     coins: s.coins, equipped: s.equipped, wear: s.wear, earnedToday: s.earnedToday, dailyCap: DAILY_CAP,
-    hats: listOf(HATS, s.owned), colours: listOf(COLOURS, s.owned), felts: listOf(FELTS, s.owned), backs: listOf(BACKS, s.owned),
+    hats: listOf(HATS, s.owned), colours: listOf(COLOURS, s.owned), backs: listOf(BACKS, s.owned),
     rules: { game: COINS_PER_GAME, win: COINS_PER_WIN, firstWinBonus: FIRST_WIN_BONUS },
   };
 }
@@ -76,7 +76,7 @@ async function buyItem(playerId, itemId) {
 }
 const buyHat = buyItem; // the first release's name
 
-/** Wear an owned item of a kind (hat, colour, felt, back), or null to go back to the default. Anything not bought is refused. */
+/** Wear an owned item of a kind (hat, colour, back), or null to go back to the default. Anything not bought is refused. */
 async function equipItem(playerId, kind, itemId) {
   need();
   const k = typeof kind === 'string' && Object.prototype.hasOwnProperty.call(KINDS, kind) ? KINDS[kind] : null;
