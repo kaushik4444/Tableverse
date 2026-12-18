@@ -57,13 +57,14 @@ html[data-palette="baize"] :focus-visible, html[data-palette="walnut"] :focus-vi
 .v2-nav button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--v-ink); font: 800 15px var(--v-text); cursor: pointer; }
 .v2-nav button[aria-current="page"] { background: var(--v-ink); color: var(--v-paper); }
 .v2-nav button:not([aria-current]):hover { background: var(--v-paper-2); }
+html[data-palette] .v2-nav :focus-visible { outline-color: var(--v-ink); }
 .v2-right { display: flex; align-items: center; gap: 8px; }
 .v2-me { padding-left: 4px; }
 .v2-me .v2-av { width: 34px; height: 34px; border-width: 2.5px; }
 .v2-lv { font-size: 13px; }
 .v2-bar { display: none; }
-@media (max-width: 820px) {
-  .v2-top { padding: 10px 16px; }
+@media (max-width: 1024px) {
+  .v2-top { padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px; }
   .v2-nav { display: none; }
   .v2-brand { font-size: 24px; }
   .v2-brand svg { width: 32px; height: 32px; }
@@ -77,7 +78,7 @@ html[data-palette="baize"] :focus-visible, html[data-palette="walnut"] :focus-vi
   .v2-bar .play svg { fill: currentColor; stroke: none; }
   body[data-surface="page"] { padding-bottom: 84px; }
 }
-@media (max-width: 400px) { .v2-name { display: none; } .tb-caret { display: none; } }
+@media (max-width: 400px) { .v2-name { display: none; } .tb-caret { display: none; } .v2-top { flex-wrap: wrap; row-gap: 8px; } .v2-right { width: 100%; flex-wrap: wrap; justify-content: flex-end; } }
 @media (prefers-reduced-motion: reduce) { .v2-btn { transition: none; } }
 
 /* ---- menu, bell, chat button, palette picker (restyled app chrome) ---- */
