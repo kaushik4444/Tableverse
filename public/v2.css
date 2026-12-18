@@ -623,3 +623,18 @@ html[data-palette] .public-tables-panel .public-table .btn.ghost { background: v
   html[data-palette] .lobby .code-card .code { font-size: clamp(30px, 9vw, 42px); }
   html[data-palette] .lobby .start-bar .btn.big { font-size: 18px; min-height: 52px; }
 }
+
+/* Home fits one screen: the coming-soon roadmap is off the home page (it stays on its own page), and on phones the table art and the footer are hidden. */
+html[data-palette] .home .coming-roadmap { display: none; }
+@media (max-width: 520px) { html[data-palette] .home .v2-tbl, html[data-palette] .home .home-foot { display: none; } }
+/* Home on phones: tighter spacing so the page fits a short Safari screen. */
+@media (max-width: 520px) {
+  html[data-palette] .home .home-hero { padding-top: 6px; padding-bottom: 0; margin-bottom: 0; }
+  html[data-palette] .home .home-intro small.eyebrow { margin-bottom: 6px; }
+  html[data-palette] .home .home-intro p { display: none; }
+  html[data-palette] .home .friends-strip { margin-top: 8px; }
+}
+@media (max-width: 520px) {
+  html[data-palette] .home .friends-strip .fs-head { min-height: 0; padding: 0; margin: 0 0 4px; }
+  html[data-palette] .home .friends-strip .fs-title { min-height: 44px; padding-block: 0; }
+}

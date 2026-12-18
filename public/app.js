@@ -3891,11 +3891,6 @@
       ${communityCardHTML() ? `<div class="home-community">${communityCardHTML()}</div>` : ''}
       <div class="home-split">
         ${publicTablesHTML()}
-        <section class="home-section" id="games">
-          <h2 class="section">Games</h2>
-          ${gameFilterHTML()}
-          <div id="gameGrid">${gameGridHTML()}</div>
-        </section>
       </div>
       ${comingSoonHTML()}
       ${recentTablesHTML()}
