@@ -2512,6 +2512,8 @@
       // restore focus only when nothing else has taken it (a game may have focused its own control in the meantime)
       const free = !document.activeElement || document.activeElement === document.body;
       if (watchHasFocus && free) $watch.focus({ preventScroll: true });
+      // a game took focus during the redraw: the user has moved on, so the pill must not steal it on the next redraw
+      else if (!free) watchHasFocus = false;
     }
   }
   // a game can redraw #app itself between app renders; put the pill back whenever that removes it
