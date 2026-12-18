@@ -644,3 +644,15 @@ html[data-palette] .public-tables-panel .public-table .btn.ghost { background: v
   html[data-palette] .home .game-card .game-actions { grid-column: 2; gap: 8px; }
   html[data-palette] .home .game-card .game-actions .btn { flex: 1 1 0; min-height: 44px; font-size: 16px; }
 }
+
+/* Home on phones: table art and friends side by side in the hero. Desktop keeps its own order. */
+.home-row { display: contents; }
+.fs-phone { display: none; }
+@media (max-width: 520px) {
+  html[data-palette] .home-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: stretch; margin-top: 4px; }
+  html[data-palette] .home-row .v2-tbl { grid-area: auto; width: 100%; margin: 0; }
+  html[data-palette] .fs-phone { display: block; min-width: 0; }
+  html[data-palette] .fs-phone .friends-strip { display: block; min-width: 0; margin: 0; padding: 12px; height: 100%; box-sizing: border-box; }
+  html[data-palette] .fs-phone .fs-head { flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+  html[data-palette] .fs-desk { display: none; }
+}
