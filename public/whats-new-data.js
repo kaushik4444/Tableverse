@@ -10,6 +10,29 @@
 (function () {
   window.TV_RELEASES = [
   {
+    date: '2026-12-18',
+    items: [
+      {
+        level: 'minor',
+        ico: '👥',
+        title: 'Invite a friend fits on one line',
+        text: 'At a table lobby, the friend list to invite from is a normal one-line dropdown again, the same height as the other fields.'
+      },
+      {
+        level: 'minor',
+        ico: '💬',
+        title: 'Public chat matches the new look on home',
+        text: 'Public chat opened from the home page uses the same cream panel and dark text as the rest of the app.'
+      },
+      {
+        level: 'major',
+        ico: '🃏',
+        title: 'Open tables on your phone',
+        text: 'On a phone, each open table is one full-width row, with Join or Spectate on the same line as the game name.'
+      },
+    ],
+  },
+  {
     date: '2026-12-09',
     items: [
       {

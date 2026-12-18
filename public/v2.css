@@ -602,5 +602,3 @@ html[data-palette] .public-tables-panel .public-table .btn.ghost { background: v
 :root[data-palette] .chat .mb { background: var(--v-paper-2); }
 :root[data-palette] .chat .msg.mine .mb { background: rgba(226, 176, 74, .35); }
 :root[data-palette] .chat .rx { background: #fff; border-color: var(--v-line); }
-/* TEST (not committed): phone scale reduced to 88% so more of each screen fits. */
-@media (max-width: 520px) { html[data-palette] body { zoom: 0.88; } }

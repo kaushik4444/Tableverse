@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased (on `development`, not yet on `main`)
+- Phone layout (`public/v2.css`): the table lobby's invite dropdown is one 56px line; the public chat drawer on home uses the cream sheet with ink text; open tables on screens 720px wide or less are one full-width row per table; the open-tables heading and ghost Join / Spectate button are readable on the cream panel. What's new entry dated 2026-12-18.
 - Game-over rating card: a Best column shows each player's highest all-time rating in that game (`ratingsForMatch` returns `bestRating` from `rating_events`; no migration). Covered by `tests/rating-best.test.js` and the layout test `tests/ui/game-end-xp-ui.js`.
 - Metered TURN on the Free 20 GB plan: with `METERED_API_KEY` set, the app reads logins only from the supported `GET /api/v1/turn/credentials?apiKey=` endpoint. It no longer sends the secret key to `POST /api/v1/turn/credential` first (the Free plan refuses it), so there is one request per refresh and no fallback warning on every refresh. `METERED_SECRET_KEY` is used only when no API key is set (paid plans). Tests in `tests/metered-turn.test.js` cover success, invalid key (401), HTTP 403 quota, timeout, malformed answers and key leakage.
 - Release 2026-12-04 (player-facing items are under `2026-12-04` in What's new):
