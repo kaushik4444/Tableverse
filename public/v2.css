@@ -574,3 +574,31 @@ html[data-palette] .pk .pk-sizes { background: transparent; border: 0; box-shado
   html[data-palette] .pk .pk-btns .btn { min-height: 44px; }
   html[data-palette] .pk .wz-status { min-height: 34px; padding-block: 5px; }
 }
+
+/* ---- phone fixes from device review ---- */
+/* Invite a friend (table lobby): a one-line dropdown the height of the other controls. style.css's appearance:none select grew to list height. */
+html[data-palette] .social-search select { flex: 1 1 100%; height: 56px; min-height: 56px; font: 700 17px var(--v-text); color: var(--v-ink); background-color: var(--v-paper); border: var(--v-line); border-radius: 18px; padding-inline: 18px 44px; }
+/* Public chat drawer, wherever it opens (home as well as a table): cream paper with ink text, like the other sheets. */
+:root[data-palette] .chat { background: var(--v-paper); color: var(--v-ink); border: 2px solid var(--v-ink); box-shadow: 0 4px 0 var(--v-ink); }
+/* Open tables on phones: one full-width row per table, instead of a narrow card in a side-scrolling strip. */
+@media (max-width: 720px) {
+  html[data-palette] .public-tables-panel .public-tables { grid-auto-flow: row; grid-template-rows: none; grid-auto-columns: auto; overflow: visible; scroll-snap-type: none; padding-bottom: 0; }
+  html[data-palette] .public-tables-panel .public-table { flex-wrap: nowrap; width: 100%; box-sizing: border-box; scroll-snap-align: none; }
+  html[data-palette] .public-tables-panel .public-table-info span { white-space: normal; }
+  html[data-palette] .public-tables-panel .public-table .btn { min-height: 44px; margin-left: auto; }
+}
+/* Open tables panel: the heading and the Join / Spectate buttons read on the cream panel (the heading was ink-on-cream missing, the ghost button had no edge). */
+html[data-palette] .public-tables-panel h2 { color: var(--v-ink); }
+html[data-palette] .public-tables-panel .public-table .btn.ghost { background: var(--v-paper); color: var(--v-ink); border: var(--v-line); box-shadow: 0 3px 0 var(--v-ink); }
+/* Public chat drawer on every surface (home too): the same cream sheet and ink text as the table drawer above. */
+:root[data-palette] .chat :is(.chat-head, .chat-input, form) { border-color: var(--v-line); }
+:root[data-palette] .chat :is(.chat-tab, .chat-x, .chat-close, small, .muted, .chat-typing) { color: var(--v-soft); }
+:root[data-palette] .chat .chat-tab[aria-selected="true"] { color: var(--v-ink); background: var(--v-paper-2); }
+:root[data-palette] .chat input, :root[data-palette] .chat textarea { background: #fff; color: var(--v-ink); border: 2px solid var(--v-ink); }
+:root[data-palette] .chat input::placeholder { color: var(--v-soft); }
+:root[data-palette] .chat { --muted: var(--v-soft); --text: var(--v-ink); --ink: var(--v-ink); }
+:root[data-palette] .chat :is(.hint, .msg, .mb p, .rx) { color: var(--v-ink); }
+:root[data-palette] .chat .hint { color: var(--v-soft); }
+:root[data-palette] .chat .mb { background: var(--v-paper-2); }
+:root[data-palette] .chat .msg.mine .mb { background: rgba(226, 176, 74, .35); }
+:root[data-palette] .chat .rx { background: #fff; border-color: var(--v-line); }
