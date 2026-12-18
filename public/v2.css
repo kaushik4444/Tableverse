@@ -603,23 +603,23 @@ html[data-palette] .public-tables-panel .public-table .btn.ghost { background: v
 :root[data-palette] .chat .msg.mine .mb { background: rgba(226, 176, 74, .35); }
 :root[data-palette] .chat .rx { background: #fff; border-color: var(--v-line); }
 
-/* Phone scale for home, the lobby and the profile: type and spacing about 15% smaller. Games and the table are unchanged.
+/* Phone scale for home, the lobby and the profile: about 25% smaller than the desktop-sized base. Games and the table are unchanged.
    Buttons keep their 44px+ tap height. */
 @media (max-width: 520px) {
-  .v2h .home-intro h1 { font-size: 38px; }
-  .v2h .join-form .label { font-size: 17px; }
-  .v2h .join-form input { font-size: 20px; }
-  .v2h .join-form .btn { font-size: 16px; min-height: 44px; }
-  html[data-palette] h2.section { font-size: 26px; margin: 22px 0 10px; }
-  html[data-palette] .social-row h2, html[data-palette] .social-row h3, html[data-palette] .friends-strip h2 { font-size: 18px; }
-  html[data-palette] .social-info b, html[data-palette] .friend-name { font-size: 18px; }
-  html[data-palette] .social-panel h3 { font-size: 21px; }
-  html[data-palette] .pp-head h1 { font-size: 40px; }
-  html[data-palette] .pp-head .btn { font-size: 16px; min-height: 44px; }
-  html[data-palette] .stat-tile .stat-v { font-size: 32px; }
-  html[data-palette] .stat-h { font-size: 21px; }
-  html[data-palette] .goal-row > span { font-size: 17px; }
-  html[data-palette] .profile-page .empty b { font-size: 21px; }
-  html[data-palette] .lobby .code-card .code { font-size: clamp(36px, 10vw, 56px); }
-  html[data-palette] .lobby .start-bar .btn.big { font-size: 20px; min-height: 52px; }
+  .v2h .home-intro h1 { font-size: 33px; }
+  .v2h .join-form .label { font-size: 15px; }
+  .v2h .join-form input { font-size: 18px; }
+  .v2h .join-form .btn { font-size: 14px; min-height: 44px; }
+  html[data-palette] h2.section { font-size: 24px; margin: 20px 0 9px; }
+  html[data-palette] .social-row h2, html[data-palette] .social-row h3, html[data-palette] .friends-strip h2 { font-size: 17px; }
+  html[data-palette] .social-info b, html[data-palette] .friend-name { font-size: 17px; }
+  html[data-palette] .social-panel h3 { font-size: 20px; }
+  html[data-palette] .pp-head h1 { font-size: 27px; }
+  html[data-palette] .pp-head .btn { font-size: 14px; min-height: 44px; }
+  html[data-palette] .stat-tile .stat-v { font-size: 30px; }
+  html[data-palette] .stat-h { font-size: 20px; }
+  html[data-palette] .goal-row > span { font-size: 15px; }
+  html[data-palette] .profile-page .empty b { font-size: 20px; }
+  html[data-palette] .lobby .code-card .code { font-size: clamp(30px, 9vw, 42px); }
+  html[data-palette] .lobby .start-bar .btn.big { font-size: 18px; min-height: 52px; }
 }
