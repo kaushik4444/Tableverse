@@ -472,6 +472,10 @@ button.card { cursor: pointer; }
 .watchers[hidden] { display: none; }
 /* Inside the page (see placeWatchers in app.js), the pill is a centred line above the table instead of a fixed overlay. */
 #app > .watchers { position: relative; top: auto; left: auto; max-width: 100%; margin: calc(env(safe-area-inset-top) + 6px) auto 8px; display: block; }
+/* With the pill in the page, game screens fill only the height left below it: their own 100vh/100dvh would push the seated player's
+   buttons below the phone's screen. Only applies while the pill is shown. */
+#app:has(> .watchers:not([hidden])) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+#app:has(> .watchers:not([hidden])) > :not(.watchers) { flex: 1 1 auto; min-height: 0; height: auto; }
 /* Phones: the round label gets its own line and the six controls share the line under it evenly, so nothing wraps unevenly or runs off the side. */
 @media (max-width: 520px) {
   /* Wizard shows its trump card in the table corner on phones, so its header copy is hidden. 29 has no corner: on phones its
