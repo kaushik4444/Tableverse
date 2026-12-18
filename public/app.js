@@ -1879,7 +1879,7 @@
       clearClientSession();
       await loadSnapshot(); // the home page must open for visitors without a session
       S.routed = true;
-      if (routeFromHash().page === 'player') applyRoute();
+      if (['player', 'games', 'leaders'].includes(routeFromHash().page)) applyRoute(); // public pages open on a fresh visit too
       if (hashCode()) {
         const code = hashCode();
         openAuthSheet('login', `Log in to join table ${code}.`);
@@ -2601,6 +2601,7 @@
   }
   /** A page that was locked for a guest loads its data once the person is registered (nothing was fetched while locked). */
   function loadLockedPageData() {
+    if (!S.room && S.page === 'wardrobe' && !S.isGuest) loadShop(); // a guest who registered while Wardrobe was open
     if (S.room || !S.guestLockedView) return; // only a page that was actually shown locked
     // still locked for this guest: nothing is fetched. An owner who unlocked the page (e.g. after a reconnect) gets its data.
     if (S.page === 'friends' ? guestLockedHere('friends') : guestLockedHere('profiles')) return;
@@ -2626,18 +2627,25 @@
    * Only players who switched the boards on appear, with at least 5 rated games. Public; the server says when ratings are off.
    */
   function leaderGames() { return (S.games || []).filter((g) => !(g.access === 'owner' && S.role !== 'owner')); }
-  function loadLeaders() {
+  /** The chips are redrawn whole: put focus back on the chip the person used, unless they have already moved on. */
+  function paintLeaders(focusSel) {
+    render();
+    if (focusSel && (!document.activeElement || document.activeElement === document.body)) {
+      const f = document.querySelector(focusSel); if (f) f.focus({ preventScroll: true });
+    }
+  }
+  function loadLeaders(focusSel) {
     const L = S.leaders = S.leaders || { game: '', scope: 'lifetime', gen: 0 };
     const games = leaderGames();
     if (!L.game || !games.some((g) => g.id === L.game)) L.game = games[0] ? games[0].id : '';
     if (!L.game) { render(); return; }
     const gen = L.gen = (L.gen || 0) + 1, game = L.game, scope = L.scope, session = sessionGen;
     L.data = null;
-    render();
+    paintLeaders(focusSel);
     const current = () => session === sessionGen && S.leaders === L && L.gen === gen;
     getJson(`/api/ratings/board?game=${encodeURIComponent(game)}&scope=${scope}`, { quiet: true })
-      .then((b) => { if (current()) { L.data = b; render(); } })
-      .catch((err) => { if (current()) { L.data = { failed: true, paused: !!(err && err.code === 'feature_paused') }; render(); } });
+      .then((b) => { if (current()) { L.data = b; paintLeaders(focusSel); } })
+      .catch((err) => { if (current()) { L.data = { failed: true, paused: !!(err && err.code === 'feature_paused') }; paintLeaders(focusSel); } });
   }
   function leadersHTML() {
     const L = S.leaders || { game: '', scope: 'lifetime' };
@@ -3170,7 +3178,7 @@
       return `<nav class="v2-top" aria-label="Main">${brand}<div class="v2-right"><span class="v2-pill v2-me tb-signing" role="status" aria-live="polite" aria-atomic="true"><span class="sr-only">Signing in as ${esc(who)}</span>${avatar({ name: who, avatar: S.avatar })}<span class="spinner" aria-hidden="true"></span></span></div></nav>`;
     }
     if (S.guest) {
-      return `<nav class="v2-top" aria-label="Main">${brand}<div class="v2-right"><button type="button" class="v2-btn alt small" data-act="openFeedback">Feedback</button><button type="button" class="v2-btn alt small" data-act="showLogin">Log in</button><button type="button" class="v2-btn small" data-act="showRegister">Sign up</button></div></nav>`;
+      return `<nav class="v2-top v2-top-guest" aria-label="Main">${brand}<div class="v2-right"><button type="button" class="v2-btn alt small" data-act="openFeedback">Feedback</button><button type="button" class="v2-btn alt small" data-act="showLogin">Log in</button><button type="button" class="v2-btn small" data-act="showRegister">Sign up</button></div></nav>`;
     }
     const name = S.named ? S.name : 'Player';
     const av = avatar({ id: S.id, name, avatar: S.avatar });
@@ -4702,8 +4710,8 @@
       render();
     },
     openLeadersPage: () => { S.menuOpen = false; S.bellOpen = false; openPage('leaders'); },
-    leadersGame: (el) => { S.leaders.game = el.dataset.g; loadLeaders(); },
-    leadersScope: (el) => { S.leaders.scope = ['month', 'week'].includes(el.dataset.scope) ? el.dataset.scope : 'lifetime'; loadLeaders(); },
+    leadersGame: (el) => { S.leaders.game = el.dataset.g; loadLeaders(`[data-act="leadersGame"][data-g="${CSS.escape(el.dataset.g)}"]`); },
+    leadersScope: (el) => { S.leaders.scope = ['month', 'week'].includes(el.dataset.scope) ? el.dataset.scope : 'lifetime'; loadLeaders(`[data-act="leadersScope"][data-scope="${S.leaders.scope}"]`); },
     openWardrobePage: () => { S.menuOpen = false; S.bellOpen = false; openPage('wardrobe'); },
     openFriendsPage: () => { S.menuOpen = false; S.bellOpen = false; openPage('friends'); },
     openSettings: () => { S.menuOpen = false; render(); openSettingsDialog(); },
