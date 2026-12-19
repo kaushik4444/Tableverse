@@ -594,6 +594,7 @@
     S.isGuest = false; S.role = null;
     S.id = null;
     S.hat = null; S.shop = { data: null, loading: false, error: '', busy: '' }; // the next account must not see this one's coins or hat
+    document.documentElement.removeAttribute('data-back'); // nor its card back on the tables
     store.set('ct_csrf', ''); // older versions kept it in localStorage
     S.ping = null; S.page = 'home'; S.profile = null; S.account = null; S.levelUp = null; S.country = undefined; sessionGen += 1; levelRequest += 1; S.latestProgress = null; S.latestProgressUser = null; S.latestProgressRequest = 0; closeModal(); S.player = null; S.recentTables = []; // nothing of the old account stays on screen
     if (location.hash === '#profile') { try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ } }
@@ -1525,7 +1526,7 @@
         S.id = m.id;
         S.role = m.role || 'user'; // owner | admin | user | guest: decides which games are open (see gameOpenFor)
         S.isGuest = S.role === 'guest'; // the server's role decides guest reminders and the upgrade path, not an earlier sign-in
-        if (!S.isGuest && !(S.shop && S.shop.data)) setTimeout(() => { loadShop(); }, 0); // the colourway and card back this account wears (and any coins its badges earned)
+        if (!S.isGuest && !(S.shop && S.shop.data)) setTimeout(() => { loadShop({ quiet: true }); }, 0); // the colourway and card back this account wears (and any coins its badges earned)
         S.guestLocked = Array.isArray(m.guestLocked) ? m.guestLocked : []; // areas the owner has locked for guests
         S.communityLink = typeof m.communityLink === 'string' ? m.communityLink : ''; // the WhatsApp Community link; '' hides it
         S.instagramLink = typeof m.instagramLink === 'string' ? m.instagramLink : ''; // the Instagram link; '' hides it
@@ -2701,7 +2702,7 @@
     const gen = sessionGen, shop = S.shop, before = shop.data.coins;
     setTimeout(async () => {
       try {
-        const d = await getJson('/api/me/shop');
+        const d = await getJson('/api/me/shop', { quiet: true });
         if (gen !== sessionGen || S.shop !== shop || !d || !Array.isArray(d.hats)) return;
         shop.data = d;
         if (d.coins > before) toast(`+${d.coins - before} coins. You have ${d.coins}.`);
@@ -2710,13 +2711,13 @@
   }
 
   /** Coins and hats for a registered account. A guest sees a short note instead and nothing is fetched. */
-  async function loadShop() {
+  async function loadShop(opts = {}) {
     const shop = S.shop, gen = sessionGen;
     const current = () => gen === sessionGen && S.shop === shop;
     if (S.isGuest || shop.loading) return;
     shop.loading = true; shop.error = '';
     try {
-      const d = await getJson('/api/me/shop');
+      const d = await getJson('/api/me/shop', opts);
       if (!current()) return;
       if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.');
       shop.data = d; S.hat = d.equipped || null; applyWear(d);
@@ -2724,6 +2725,8 @@
     if (!current()) return;
     shop.loading = false;
     paintShop();
+    // Settings may have opened before ownership arrived: its colour buttons were drawn as locked
+    if (settingsRedraw && document.querySelector('#modal-overlay [aria-label="Settings"]')) settingsRedraw(document.activeElement);
   }
 
   /** One shop request (buy, wear, take off). The server decides; the screen shows what it says and never what we hoped for. */
@@ -2743,10 +2746,12 @@
         if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.');
       }
       shop.data = d; S.hat = d.equipped || null; applyWear(d);
+      // taking off a bought colour goes back to the free default, which is what the server now says is worn
+      if (busyKey === 'wear' && body.kind === 'colour' && !body.id) chooseTheme('baize');
       if (okMsg) toast(okMsg);
       if (busyKey === 'buy' && CardTable.sound) CardTable.sound.play('coin');
-      focusSel = busyKey === 'wear' ? `.wd-hat.on [data-act="shopWear"]` : `[data-act="shopWear"][data-item="${body.item}"]`;
-    } catch (err) { if (!current()) return; shop.error = (err && err.message) || 'That did not work.'; focusSel = `[data-act="${busyKey === 'buy' ? 'shopBuy' : 'shopWear'}"][data-item="${body.item || body.id || ''}"]`; }
+      focusSel = busyKey === 'wear' ? `li.wd-hat[data-kind="${body.kind}"].on [data-act="shopWear"]` : `[data-act="shopWear"][data-item="${body.item}"]`;
+    } catch (err) { if (!current()) return; shop.error = (err && err.message) || 'That did not work.'; focusSel = busyKey === 'buy' ? `[data-act="shopBuy"][data-item="${body.item || ''}"]` : `[data-act="shopWear"][data-kind="${body.kind || ''}"][data-item="${body.id || ''}"]`; }
     if (!current()) return;
     shop.busy = '';
     if (busyKey === 'wear') { // your own picture elsewhere on the page (stage, header) changes with the hat, so the whole page is drawn
@@ -2781,7 +2786,7 @@
       const btn = it.owned
         ? (worn ? `<button type="button" class="btn ghost small" data-act="shopWear" data-kind="${kind}" data-item="" ${sh.busy ? 'disabled' : ''}>Take off</button>` : `<button type="button" class="btn small" data-act="shopWear" data-kind="${kind}" data-item="${esc(it.id)}" ${sh.busy ? 'disabled' : ''}>Wear</button>`)
         : `<button type="button" class="btn small ${can ? '' : 'ghost'}" data-act="shopBuy" data-item="${esc(it.id)}" ${sh.busy || !can ? 'disabled' : ''} aria-label="Buy ${esc(it.name)} for ${it.price} coins">Buy</button>`;
-      return `<li class="wd-hat ${worn ? 'on' : ''}"><div class="wd-hatface">${preview}</div><b>${esc(it.name)}</b><span class="wd-price">${it.owned ? (worn ? 'Wearing' : 'Owned') : `<i class="wd-coin" aria-hidden="true"></i>${it.price}`}</span>${btn}</li>`;
+      return `<li class="wd-hat ${worn ? 'on' : ''}" data-kind="${kind}"><div class="wd-hatface">${preview}</div><b>${esc(it.name)}</b><span class="wd-price">${it.owned ? (worn ? 'Wearing' : 'Owned') : `<i class="wd-coin" aria-hidden="true"></i>${it.price}`}</span>${btn}</li>`;
     };
     const hats = d.hats.map((h) => card('hat', h, avatarFace(cur, h.id))).join('');
     const colours = (d.colours || []).map((c) => { const p = PALETTES.find((x) => 'colour-' + x[0] === c.id); return p ? card('colour', c, `<span class="wd-sw" style="--a:${p[2]};--b:${p[3]}" aria-hidden="true"></span>`) : ''; }).join('');
@@ -3607,7 +3612,7 @@
         if (!colourOpen(id)) return;
         chooseTheme(id);
         // a signed-in account remembers the choice: a bought colour is worn, a free one takes the bought colour off (the server checks ownership)
-        if (!S.isGuest) postJson('/api/me/shop/equip', { kind: 'colour', id: FREE_COLOURS.includes(id) ? null : 'colour-' + id }).then(() => { if (S.shop.data && S.shop.data.wear) S.shop.data.wear.colour = FREE_COLOURS.includes(id) ? null : 'colour-' + id; }).catch(() => { /* kept on this device anyway */ });
+        if (!S.isGuest) { const gen = sessionGen, shop = S.shop; postJson('/api/me/shop/equip', { kind: 'colour', id: FREE_COLOURS.includes(id) ? null : 'colour-' + id }).then(() => { if (gen === sessionGen && S.shop === shop && shop.data && shop.data.wear) shop.data.wear.colour = FREE_COLOURS.includes(id) ? null : 'colour-' + id; }).catch(() => { /* kept on this device anyway */ }); }
         redraw(el);
       };
       settingsRedraw = redraw;

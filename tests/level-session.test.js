@@ -16,6 +16,7 @@ function client() {
     welcomeAsked: 0, welcomeAccepted: 0, // welcome-back ordering counters, also app scope
     store: { get: (key) => values.get(key) ?? null, set: (key, value) => values.set(key, value) },
     location: { hash: '' },
+    document: { documentElement: { removeAttribute: () => {} } }, // clearClientSession drops the previous account's card back
     getJson: async () => ({ stats: { progress: { account: { level: 3, into: 10, need: 140 } } } }),
     hashCode: () => '', policyRequiresVerification: () => false,
     CardTable: { sound: { play: () => {} } }, // sound.js loads before app.js in the page; the level-up dialog plays the fanfare
