@@ -69,7 +69,8 @@
       1: fringe,
       2: '<g fill="' + hair + '" ' + O + '><circle cx="36" cy="46" r="12"/><circle cx="46" cy="33" r="13"/><circle cx="62" cy="29" r="14"/><circle cx="78" cy="35" r="13"/><circle cx="86" cy="50" r="11"/></g>',
       3: fringe,
-      4: fringe + '<circle cx="60" cy="16" r="10" fill="' + hair + '" ' + O + '/>',
+      // the bun sits above the head; a worn hat that covers the top would let it poke through, so only a headband or no hat keeps it
+      4: fringe + (c.hat && c.hat !== 'headband' ? '' : '<circle cx="60" cy="16" r="10" fill="' + hair + '" ' + O + '/>'),
       5: '<path d="M31 54c-1-20 11-30 29-30s30 10 29 30c-6-9-14-13-29-13S37 45 31 54z" fill="' + hair + '" ' + O + '/>'
     }[c.style];
     var back = c.style === 1 ? '<path d="M27 68C23 34 40 19 60 19s37 15 33 49l3 30c-8 3-15-1-17-10V70H41v18c-2 9-9 13-17 10z" fill="' + hair + '" ' + O + '/>'
