@@ -1525,6 +1525,7 @@
         S.id = m.id;
         S.role = m.role || 'user'; // owner | admin | user | guest: decides which games are open (see gameOpenFor)
         S.isGuest = S.role === 'guest'; // the server's role decides guest reminders and the upgrade path, not an earlier sign-in
+        if (!S.isGuest && !(S.shop && S.shop.data)) setTimeout(() => { loadShop(); }, 0); // the colourway and card back this account wears (and any coins its badges earned)
         S.guestLocked = Array.isArray(m.guestLocked) ? m.guestLocked : []; // areas the owner has locked for guests
         S.communityLink = typeof m.communityLink === 'string' ? m.communityLink : ''; // the WhatsApp Community link; '' hides it
         S.instagramLink = typeof m.instagramLink === 'string' ? m.instagramLink : ''; // the Instagram link; '' hides it
@@ -1879,7 +1880,7 @@
       clearClientSession();
       await loadSnapshot(); // the home page must open for visitors without a session
       S.routed = true;
-      if (routeFromHash().page === 'player') applyRoute();
+      if (['player', 'games', 'leaders'].includes(routeFromHash().page)) applyRoute(); // public pages open on a fresh visit too
       if (hashCode()) {
         const code = hashCode();
         openAuthSheet('login', `Log in to join table ${code}.`);
@@ -2502,6 +2503,8 @@
   $watch.addEventListener('keydown', keepKeysOut);
   $watch.addEventListener('keyup', keepKeysOut);
   $watch.addEventListener('focus', () => { watchHasFocus = true; });
+  // another control taking focus (a game's own dialog, for example) ends the pill's claim on it
+  document.addEventListener('focusin', (e) => { if (e.target !== $watch) watchHasFocus = false; }, true);
   // A redraw removes the focused pill and fires a blur with no new target; only a move to another control or a press elsewhere means the user left it.
   $watch.addEventListener('blur', (e) => { if (e.relatedTarget) watchHasFocus = false; });
   document.addEventListener('pointerdown', (e) => { if (!$watch.contains(e.target)) watchHasFocus = false; }, true);
@@ -2512,6 +2515,8 @@
       // restore focus only when nothing else has taken it (a game may have focused its own control in the meantime)
       const free = !document.activeElement || document.activeElement === document.body;
       if (watchHasFocus && free) $watch.focus({ preventScroll: true });
+      // a game took focus during the redraw: the user has moved on, so the pill must not steal it on the next redraw
+      else if (!free) watchHasFocus = false;
     }
   }
   // a game can redraw #app itself between app renders; put the pill back whenever that removes it
@@ -2597,6 +2602,7 @@
   }
   /** A page that was locked for a guest loads its data once the person is registered (nothing was fetched while locked). */
   function loadLockedPageData() {
+    if (!S.room && S.page === 'wardrobe' && !S.isGuest) loadShop(); // a guest who registered while Wardrobe was open
     if (S.room || !S.guestLockedView) return; // only a page that was actually shown locked
     // still locked for this guest: nothing is fetched. An owner who unlocked the page (e.g. after a reconnect) gets its data.
     if (S.page === 'friends' ? guestLockedHere('friends') : guestLockedHere('profiles')) return;
@@ -2622,18 +2628,25 @@
    * Only players who switched the boards on appear, with at least 5 rated games. Public; the server says when ratings are off.
    */
   function leaderGames() { return (S.games || []).filter((g) => !(g.access === 'owner' && S.role !== 'owner')); }
-  function loadLeaders() {
+  /** The chips are redrawn whole: put focus back on the chip the person used, unless they have already moved on. */
+  function paintLeaders(focusSel) {
+    render();
+    if (focusSel && (!document.activeElement || document.activeElement === document.body)) {
+      const f = document.querySelector(focusSel); if (f) f.focus({ preventScroll: true });
+    }
+  }
+  function loadLeaders(focusSel) {
     const L = S.leaders = S.leaders || { game: '', scope: 'lifetime', gen: 0 };
     const games = leaderGames();
     if (!L.game || !games.some((g) => g.id === L.game)) L.game = games[0] ? games[0].id : '';
     if (!L.game) { render(); return; }
     const gen = L.gen = (L.gen || 0) + 1, game = L.game, scope = L.scope, session = sessionGen;
     L.data = null;
-    render();
+    paintLeaders(focusSel);
     const current = () => session === sessionGen && S.leaders === L && L.gen === gen;
     getJson(`/api/ratings/board?game=${encodeURIComponent(game)}&scope=${scope}`, { quiet: true })
-      .then((b) => { if (current()) { L.data = b; render(); } })
-      .catch((err) => { if (current()) { L.data = { failed: true, paused: !!(err && err.code === 'feature_paused') }; render(); } });
+      .then((b) => { if (current()) { L.data = b; paintLeaders(focusSel); } })
+      .catch((err) => { if (current()) { L.data = { failed: true, paused: !!(err && err.code === 'feature_paused') }; paintLeaders(focusSel); } });
   }
   function leadersHTML() {
     const L = S.leaders || { game: '', scope: 'lifetime' };
@@ -2682,6 +2695,20 @@
     if (focusSel) { const f = document.querySelector(focusSel); if (f) f.focus({ preventScroll: true }); }
   }
 
+  /** After a game ends the result is saved in the background and pays coins; a few seconds later, say what this game added to the wallet. */
+  function announceCoins() {
+    if (S.isGuest || !(S.shop && S.shop.data)) return; // a guest earns nothing, and without a balance on screen there is nothing to compare with
+    const gen = sessionGen, shop = S.shop, before = shop.data.coins;
+    setTimeout(async () => {
+      try {
+        const d = await getJson('/api/me/shop');
+        if (gen !== sessionGen || S.shop !== shop || !d || !Array.isArray(d.hats)) return;
+        shop.data = d;
+        if (d.coins > before) toast(`+${d.coins - before} coins. You have ${d.coins}.`);
+      } catch { /* the wallet is in the Wardrobe whenever it is wanted */ }
+    }, 3500);
+  }
+
   /** Coins and hats for a registered account. A guest sees a short note instead and nothing is fetched. */
   async function loadShop() {
     const shop = S.shop, gen = sessionGen;
@@ -2692,7 +2719,7 @@
       const d = await getJson('/api/me/shop');
       if (!current()) return;
       if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.');
-      shop.data = d; S.hat = d.equipped || null;
+      shop.data = d; S.hat = d.equipped || null; applyWear(d);
     } catch (err) { if (!current()) return; shop.error = (err && err.message) || 'Could not load the shop.'; }
     if (!current()) return;
     shop.loading = false;
@@ -2715,11 +2742,11 @@
         if (!current()) return;
         if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.');
       }
-      shop.data = d; S.hat = d.equipped || null;
+      shop.data = d; S.hat = d.equipped || null; applyWear(d);
       if (okMsg) toast(okMsg);
       if (busyKey === 'buy' && CardTable.sound) CardTable.sound.play('coin');
-      focusSel = busyKey === 'wear' ? `.wd-hat.on [data-act="shopWear"]` : `[data-act="shopWear"][data-hat="${body.hat}"]`;
-    } catch (err) { if (!current()) return; shop.error = (err && err.message) || 'That did not work.'; focusSel = `[data-act="${busyKey === 'buy' ? 'shopBuy' : 'shopWear'}"][data-hat="${body.hat || ''}"]`; }
+      focusSel = busyKey === 'wear' ? `.wd-hat.on [data-act="shopWear"]` : `[data-act="shopWear"][data-item="${body.item}"]`;
+    } catch (err) { if (!current()) return; shop.error = (err && err.message) || 'That did not work.'; focusSel = `[data-act="${busyKey === 'buy' ? 'shopBuy' : 'shopWear'}"][data-item="${body.item || body.id || ''}"]`; }
     if (!current()) return;
     shop.busy = '';
     if (busyKey === 'wear') { // your own picture elsewhere on the page (stage, header) changes with the hat, so the whole page is drawn
@@ -2728,23 +2755,45 @@
     } else paintShop(focusSel);
   }
 
+  /** Applies what the account wears that shows on this device: its colourway (when it wears a bought one) and its card back. */
+  function applyWear(d) {
+    const w = (d && d.wear) || {};
+    const root = document.documentElement;
+    if (w.back && /^back-[a-z]+$/.test(w.back)) root.setAttribute('data-back', w.back.slice(5)); else root.removeAttribute('data-back');
+    if (w.colour && /^colour-[a-z]+$/.test(w.colour)) { const id = w.colour.slice(7); if (PALETTES.some((p) => p[0] === id) && themeMode() !== id) chooseTheme(id); }
+  }
+  const FREE_COLOURS = ['boxtop', 'baize'];
+  /** Whether a colourway can be chosen: the two free ones for everyone, the rest only once bought on the account. */
+  function colourOpen(id) {
+    if (FREE_COLOURS.includes(id)) return true;
+    const d = S.shop && S.shop.data;
+    return Boolean(d && Array.isArray(d.colours) && d.colours.some((c) => c.id === 'colour-' + id && c.owned));
+  }
+
   function shopHTML() {
-    if (S.isGuest) return '<section class="wd-shop" aria-label="Hat shop"><h2>Hat shop</h2><p class="hint">Create a free account to earn coins for the games you finish and spend them on hats.</p></section>';
+    if (S.isGuest) return '<section class="wd-shop" aria-label="Shop"><h2>Shop</h2><p class="hint">Create a free account to earn coins for the games you finish and spend them on hats, colours and card backs.</p></section>';
     const sh = S.shop, d = sh.data;
-    if (!d) return `<section class="wd-shop" aria-label="Hat shop"><h2>Hat shop</h2>${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : '<p class="hint">Loading the shop…</p>'}</section>`;
+    if (!d) return `<section class="wd-shop" aria-label="Shop"><h2>Shop</h2>${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : '<p class="hint">Loading the shop…</p>'}</section>`;
     const cur = S.avatar && (S.avatars || []).includes(S.avatar) ? S.avatar : (S.avatars || [])[0];
-    const cards = d.hats.map((h) => {
-      const worn = d.equipped === h.id, can = d.coins >= h.price;
-      const btn = h.owned
-        ? (worn ? `<button type="button" class="btn ghost small" data-act="shopWear" data-hat="" ${sh.busy ? 'disabled' : ''}>Take off</button>` : `<button type="button" class="btn small" data-act="shopWear" data-hat="${esc(h.id)}" ${sh.busy ? 'disabled' : ''}>Wear</button>`)
-        : `<button type="button" class="btn small ${can ? '' : 'ghost'}" data-act="shopBuy" data-hat="${esc(h.id)}" ${sh.busy || !can ? 'disabled' : ''} aria-label="Buy ${esc(h.name)} for ${h.price} coins">Buy</button>`;
-      return `<li class="wd-hat ${worn ? 'on' : ''}"><div class="wd-hatface">${avatarFace(cur, h.id)}</div><b>${esc(h.name)}</b><span class="wd-price">${h.owned ? (worn ? 'Wearing' : 'Owned') : `<i class="wd-coin" aria-hidden="true"></i>${h.price}`}</span>${btn}</li>`;
-    }).join('');
-    return `<section class="wd-shop" aria-label="Hat shop">
-      <div class="wd-shop-head"><h2>Hat shop</h2><span class="wd-coins" role="status" aria-label="${d.coins} coins"><i class="wd-coin" aria-hidden="true"></i><b>${d.coins}</b> coins</span></div>
-      <p class="hint">Earn 10 coins for every game you finish with other people and 10 more for a win, up to ${d.dailyCap} a day (${d.earnedToday} so far today). Games against bots alone do not count.</p>
+    const wornOf = { hat: d.equipped || null, colour: (d.wear || {}).colour || null, back: (d.wear || {}).back || null };
+    const card = (kind, it, preview) => {
+      const worn = wornOf[kind] === it.id, can = d.coins >= it.price;
+      const btn = it.owned
+        ? (worn ? `<button type="button" class="btn ghost small" data-act="shopWear" data-kind="${kind}" data-item="" ${sh.busy ? 'disabled' : ''}>Take off</button>` : `<button type="button" class="btn small" data-act="shopWear" data-kind="${kind}" data-item="${esc(it.id)}" ${sh.busy ? 'disabled' : ''}>Wear</button>`)
+        : `<button type="button" class="btn small ${can ? '' : 'ghost'}" data-act="shopBuy" data-item="${esc(it.id)}" ${sh.busy || !can ? 'disabled' : ''} aria-label="Buy ${esc(it.name)} for ${it.price} coins">Buy</button>`;
+      return `<li class="wd-hat ${worn ? 'on' : ''}"><div class="wd-hatface">${preview}</div><b>${esc(it.name)}</b><span class="wd-price">${it.owned ? (worn ? 'Wearing' : 'Owned') : `<i class="wd-coin" aria-hidden="true"></i>${it.price}`}</span>${btn}</li>`;
+    };
+    const hats = d.hats.map((h) => card('hat', h, avatarFace(cur, h.id))).join('');
+    const colours = (d.colours || []).map((c) => { const p = PALETTES.find((x) => 'colour-' + x[0] === c.id); return p ? card('colour', c, `<span class="wd-sw" style="--a:${p[2]};--b:${p[3]}" aria-hidden="true"></span>`) : ''; }).join('');
+    const backs = (d.backs || []).map((b) => card('back', b, `<span class="wd-back" data-back="${esc(b.id.slice(5))}" aria-hidden="true"></span>`)).join('');
+    const r = d.rules || { game: 10, win: 10, firstWinBonus: 10 };
+    return `<section class="wd-shop" aria-label="Shop">
+      <div class="wd-shop-head"><h2>Shop</h2><span class="wd-coins" role="status" aria-label="${d.coins} coins"><i class="wd-coin" aria-hidden="true"></i><b>${d.coins}</b> coins</span></div>
+      <p class="hint">Earn ${r.game} coins for every game you finish with other people and ${r.win} more for a win, plus ${r.firstWinBonus} for your first win each day, up to ${d.dailyCap} a day (${d.earnedToday} so far today). Each badge you earn pays coins once. Games against bots alone do not count.</p>
       ${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : ''}
-      <ul class="wd-hats">${cards}</ul>
+      <h3 class="wd-sub">Hats</h3><ul class="wd-hats">${hats}</ul>
+      <h3 class="wd-sub">Colours</h3><p class="hint">Box top and Baize are free. Wearing one of these changes the colours of Tableverse on every device you sign in on.</p><ul class="wd-hats">${colours}</ul>
+      <h3 class="wd-sub">Card backs</h3><p class="hint">Shown on your own screen at card tables.</p><ul class="wd-hats">${backs}</ul>
     </section>`;
   }
 
@@ -3166,7 +3215,7 @@
       return `<nav class="v2-top" aria-label="Main">${brand}<div class="v2-right"><span class="v2-pill v2-me tb-signing" role="status" aria-live="polite" aria-atomic="true"><span class="sr-only">Signing in as ${esc(who)}</span>${avatar({ name: who, avatar: S.avatar })}<span class="spinner" aria-hidden="true"></span></span></div></nav>`;
     }
     if (S.guest) {
-      return `<nav class="v2-top" aria-label="Main">${brand}<div class="v2-right"><button type="button" class="v2-btn alt small" data-act="openFeedback">Feedback</button><button type="button" class="v2-btn alt small" data-act="showLogin">Log in</button><button type="button" class="v2-btn small" data-act="showRegister">Sign up</button></div></nav>`;
+      return `<nav class="v2-top v2-top-guest" aria-label="Main">${brand}<div class="v2-right"><button type="button" class="v2-btn alt small" data-act="openFeedback">Feedback</button><button type="button" class="v2-btn alt small" data-act="showLogin">Log in</button><button type="button" class="v2-btn small" data-act="showRegister">Sign up</button></div></nav>`;
     }
     const name = S.named ? S.name : 'Player';
     const av = avatar({ id: S.id, name, avatar: S.avatar });
@@ -3517,7 +3566,7 @@
 
   /** Settings: the choices a player makes for this device, and the list of recent tables. Account security and deletion stay on the profile's Account tab. */
   function openSettingsDialog() {
-    const appearance = () => `<div class="setting-row colours-row"><div><b>Colours</b><small>Pick the colours of Tableverse. Saved on this device.</small></div><span class="palette-grid" role="group" aria-label="Colours">${PALETTES.map(([id, label, bg, pri]) => `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}"><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>`).join('')}</span></div>`;
+    const appearance = () => `<div class="setting-row colours-row"><div><b>Colours</b><small>Pick the colours of Tableverse. Baize and Box top are free; the others are bought with coins in the Wardrobe shop.</small></div><span class="palette-grid" role="group" aria-label="Colours">${PALETTES.map(([id, label, bg, pri]) => `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}" ${colourOpen(id) ? '' : `disabled aria-label="${label}, locked. Buy it in the Wardrobe shop."`}><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>`).join('')}</span></div>`;
     const tableLook = () => {
       const skins = window.TvSkins;
       if (!skins) return '';
@@ -3553,7 +3602,14 @@
         if (again) again.focus();
         else { const close = o.querySelector('[data-modal-close]'); if (close) close.focus(); } // e.g. Clear disables itself once the list is empty
       };
-      modalActions.setTheme = (el) => { chooseTheme(el.dataset.theme); redraw(el); };
+      modalActions.setTheme = (el) => {
+        const id = el.dataset.theme;
+        if (!colourOpen(id)) return;
+        chooseTheme(id);
+        // a signed-in account remembers the choice: a bought colour is worn, a free one takes the bought colour off (the server checks ownership)
+        if (!S.isGuest) postJson('/api/me/shop/equip', { kind: 'colour', id: FREE_COLOURS.includes(id) ? null : 'colour-' + id }).then(() => { if (S.shop.data && S.shop.data.wear) S.shop.data.wear.colour = FREE_COLOURS.includes(id) ? null : 'colour-' + id; }).catch(() => { /* kept on this device anyway */ });
+        redraw(el);
+      };
       settingsRedraw = redraw;
       modalActions.setSkin = (el) => {
         // a look is saved only in dark mode; a stale button (the theme changed while Settings was open) is refused here too
@@ -3846,7 +3902,12 @@
     const seats = ['🧙', '🦊', '🐉', '🧝', '🦉', '🐼'].map((k, i) => `<span class="v2-seat s${i}">${window.TvAvatars ? window.TvAvatars.svg(k, '') : ''}</span>`).join('');
     return `<div class="v2-tbl" aria-hidden="true"><div class="v2-felt"><svg class="v2-deck" viewBox="0 0 120 100"><g stroke="#1f1a14" stroke-width="4" stroke-linejoin="round" fill="#fffdf7"><rect x="10" y="22" width="52" height="68" rx="9" transform="rotate(-14 36 56)"/><rect x="58" y="20" width="52" height="68" rx="9" transform="rotate(12 84 54)"/><rect x="34" y="12" width="52" height="68" rx="9"/></g><path d="M60 58c-13-9-15-16-10-21 4-3 9-1 10 3 1-4 6-6 10-3 5 5 3 12-10 21z" fill="#b83a20" stroke="#1f1a14" stroke-width="3.5"/></svg><i class="v2-chip1"></i><i class="v2-chip2"></i><i class="v2-chip3"></i></div>${seats}</div>`;
   }
+  // Re-render when the screen crosses the phone breakpoint (same width as the CSS), so the friends card moves beside the table art.
+  if (typeof matchMedia === 'function') matchMedia('(max-width: 520px)').addEventListener?.('change', () => { if (S.page === 'home' || !S.page) render(); });
+
+  /** Phones show the friends card beside the table art; wider screens keep it below the welcome card. */
   function renderHome() {
+    const phoneRow = typeof matchMedia === 'function' && matchMedia('(max-width: 520px)').matches;
     loadWelcome();
     // A game only the owner may play is not shown to anybody else (the server still refuses it).
     const tiles = null; // the cards are drawn by gameGridHTML() below
@@ -3863,7 +3924,7 @@
           <p>${name ? 'Pick a game to host a table, or join one with a code.' : 'Play card and board games with friends in your browser. Bots can fill any empty seat.'}</p>
           ${S.guest ? `<div class="row" style="gap:8px"><button type="button" class="btn" data-act="showRegister">Create account</button><button type="button" class="btn ghost" data-act="showLogin">Log in</button>${S.guestPlay ? '<button type="button" class="btn ghost" data-act="playAsGuest">Play as a guest</button>' : ''}</div>` : ''}
         </div>
-        ${homeTableArt()}
+        ${S.guest || !phoneRow ? homeTableArt() : `<div class="home-row">${homeTableArt()}${friendsStripHTML()}</div>`}
         ${guestNudge('home')}
         <form class="join-form" id="joinForm" aria-label="Join a table">
           <label class="label" for="code">Have a table code?</label>
@@ -3875,7 +3936,7 @@
       ${bannersHTML()}
       ${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}
       ${welcomeHTML()}
-      ${friendsStripHTML()}
+      ${phoneRow ? '' : friendsStripHTML()}
       ${communityCardHTML() ? `<div class="home-community">${communityCardHTML()}</div>` : ''}
       <div class="home-split">
         ${publicTablesHTML()}
@@ -4429,6 +4490,7 @@
       // (a retry may still be writing). Leaving the table does not cancel these.
       f.levelDone = true;
       scheduleLevelRefresh();
+      announceCoins();
     }
     const t = Date.now() - f.start;
     const stage = resultVisible ? 'result' : t < END_BOARD_MS ? 'board' : 'winner';
@@ -4594,8 +4656,8 @@
       await changeAvatar(el.dataset.a);
       if (fromWardrobe) { const on = document.querySelector('.wd-pick.on'); if (on) on.focus({ preventScroll: true }); } // the redraw must not drop keyboard focus
     },
-    shopBuy: (el) => shopCall('/api/me/shop/buy', { hat: el.dataset.hat }, 'buy', 'Hat bought. Wear it from the shop.'),
-    shopWear: (el) => { const hat = el.dataset.hat || null; return shopCall('/api/me/shop/equip', { hat }, 'wear', hat ? 'Your hat is on.' : 'Hat taken off.'); },
+    shopBuy: (el) => shopCall('/api/me/shop/buy', { item: el.dataset.item }, 'buy', 'Bought. Wear it from the shop.'),
+    shopWear: (el) => { const id = el.dataset.item || null, kind = el.dataset.kind || 'hat'; return shopCall('/api/me/shop/equip', { kind, id }, 'wear', id ? 'Now wearing it.' : 'Taken off.'); },
     scrollGames: () => document.getElementById('games')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
     goHome: (el, e) => { if (e) e.preventDefault(); openPage('home'); },
     goGames: () => { if (S.page !== 'games') openPage('games'); requestAnimationFrame(() => { const el = document.getElementById('games'); if (el) el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }); },
@@ -4698,8 +4760,8 @@
       render();
     },
     openLeadersPage: () => { S.menuOpen = false; S.bellOpen = false; openPage('leaders'); },
-    leadersGame: (el) => { S.leaders.game = el.dataset.g; loadLeaders(); },
-    leadersScope: (el) => { S.leaders.scope = ['month', 'week'].includes(el.dataset.scope) ? el.dataset.scope : 'lifetime'; loadLeaders(); },
+    leadersGame: (el) => { S.leaders.game = el.dataset.g; loadLeaders(`[data-act="leadersGame"][data-g="${CSS.escape(el.dataset.g)}"]`); },
+    leadersScope: (el) => { S.leaders.scope = ['month', 'week'].includes(el.dataset.scope) ? el.dataset.scope : 'lifetime'; loadLeaders(`[data-act="leadersScope"][data-scope="${S.leaders.scope}"]`); },
     openWardrobePage: () => { S.menuOpen = false; S.bellOpen = false; openPage('wardrobe'); },
     openFriendsPage: () => { S.menuOpen = false; S.bellOpen = false; openPage('friends'); },
     openSettings: () => { S.menuOpen = false; render(); openSettingsDialog(); },

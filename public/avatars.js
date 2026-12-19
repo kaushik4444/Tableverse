@@ -23,7 +23,8 @@
       case 'chef': return '<path d="M34 44V26c-10-2-12-18 2-20 4-8 18-8 22-2 6-6 20-4 22 4 12 2 12 16 0 18v18z" fill="#fff" ' + o + '/>';
       case 'wizard': return '<path d="M24 48L58 -8l34 56z" fill="' + c + '" ' + o + '/><rect x="20" y="42" width="80" height="10" rx="5" fill="' + c + '" ' + o + '/><circle cx="58" cy="26" r="4" fill="#ffc933"/>';
       case 'ears': return '<path d="M30 46l-4-28 22 14zM90 46l4-28-22 14z" fill="' + c + '" ' + o + '/><rect x="30" y="42" width="60" height="8" rx="4" fill="' + c + '" ' + o + '/>';
-      case 'horns': return '<path d="M36 44c-10-4-14-18-8-28 4 10 10 14 18 14zM84 44c10-4 14-18 8-28-4 10-10 14-18 14z" fill="' + c + '" ' + o + '/>';
+      // shop-only headgear (lib/shop.js). Id 'horns' is kept so owned hats still match; the shop shows it as a flower crown.
+      case 'horns': return '<path d="M34 40c-6-4-10-10-8-16 5 2 8 6 9 10z" fill="#fff" stroke="' + INK + '" stroke-width="2.5"/><circle cx="40" cy="30" r="6" fill="' + c + '" ' + o + '/><circle cx="52" cy="26" r="6" fill="#ffc933" ' + o + '/><circle cx="64" cy="24" r="6" fill="#ff4d9d" ' + o + '/><circle cx="76" cy="26" r="6" fill="' + c + '" ' + o + '/><circle cx="88" cy="30" r="6" fill="#ffc933" ' + o + '/><path d="M30 40q30 10 60 0" fill="none" stroke="#43b97f" stroke-width="5" stroke-linecap="round"/>';
       case 'unicorn': return '<path d="M52 36L60 -4l8 40z" fill="' + c + '" ' + o + '/><path d="M32 46l-2-14 14 8zM88 46l2-14-14 8z" fill="#fff" ' + o + '/>';
       case 'mane': return '<path d="M26 70c-6-28 6-52 34-52s40 24 34 52c-6-10-10-24-34-24S32 60 26 70z" fill="' + c + '" ' + o + '/>';
       case 'headband': return '<rect x="30" y="38" width="60" height="9" rx="4" fill="' + c + '" ' + o + '/><path d="M90 40l12 -6-2 14z" fill="' + c + '" ' + o + '/>';
@@ -48,7 +49,7 @@
     }
   }
   // the shop hats (ids and prices live in lib/shop.js; tests/coins.test.js keeps the two lists identical): a worn one replaces the character's own headgear
-  var SHOP = { beanie: '#ff6b57', cap: '#3a86ff', headband: '#ff4d9d', chef: '#ffffff', beret: '#d8482b', hardhat: '#ffc933', leaf: '#43b97f', top: '#1f1b2d', wizard: '#7b5cff', horns: '#d8482b', star: '#ffc933', crown: '#ffc933' };
+  var SHOP = { beanie: '#ff6b57', cap: '#3a86ff', headband: '#ff4d9d', chef: '#ffffff', beret: '#d8482b', hardhat: '#ffc933', leaf: '#43b97f', top: '#1f1b2d', wizard: '#7b5cff', horns: '#ff4d9d', star: '#ffc933', crown: '#ffc933' };
   function config(key, name) {
     var idx = MAP[key];
     if (idx === undefined) idx = hash(key || name || '?') % 32;
