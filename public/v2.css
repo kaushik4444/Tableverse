@@ -124,6 +124,10 @@ html[data-palette] .sheet, html[data-palette]:not([data-theme="light"]) .sheet {
 }
 html[data-palette] .sheet h2, html[data-palette] .sheet h3 { font-family: var(--v-display); font-weight: 400; color: var(--v-ink); }
 html[data-palette] .sheet a { color: #8f2a14; } /* brick ink on cream paper (about 7:1) on every palette; the palette accent is too light there */
+/* Text on cream paper (How-to sheets, menus, the Leaders card) takes the palette's ink colours. The dark palettes set light text for the green ground, which is unreadable on cream. Applies to every game's How-to, because they share the sheet. */
+html[data-palette] .sheet, html[data-palette] .menu, html[data-palette] .ld-card { --muted: var(--v-soft); }
+html[data-palette] .sheet .rule, html[data-palette] .ht-sheet .rule { color: var(--v-ink); }
+html[data-palette] .ht-dots i { background: color-mix(in srgb, var(--v-ink) 25%, transparent); }
 
 /* ---------- Home (rebuilt) ---------- */
 html[data-palette] .home-hero.v2h { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); grid-template-areas: "intro art" "nudge art" "join art"; gap: 18px 40px; align-items: center; padding: 28px 0 8px; }
