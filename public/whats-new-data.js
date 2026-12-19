@@ -13,6 +13,61 @@
     date: '2026-12-18',
     items: [
       {
+        level: 'major',
+        ico: '🎨',
+        title: 'Seven colour themes',
+        text: 'Pick Box top, Baize, Walnut, Gabardine, Oxblood, Sage or Slate under Settings > Colours. Your choice is saved on this device and applies across the app, including the How to play cards.'
+      },
+      {
+        level: 'major',
+        ico: '🧍',
+        title: 'Wardrobe: 32 characters',
+        text: 'Choose your character from 32 new people. It shows next to your name at your table, in the lobby and in chat.'
+      },
+      {
+        level: 'major',
+        ico: '🎩',
+        title: 'Coins and a hat shop',
+        text: 'Finish a game with at least two people to earn 10 coins, and 10 more for a win, up to 100 a day. Spend coins in the Wardrobe on hats from 60 to 400 coins. Worn hats show on your seat and your profile.'
+      },
+      {
+        level: 'major',
+        ico: '🏠',
+        title: 'A new Clubhouse look',
+        text: 'Home, Games, Friends, Leaders, Wardrobe and your profile share one look: cream paper panels, a bottom bar with a raised Play button, and a top bar with your character.'
+      },
+      {
+        level: 'minor',
+        ico: '🏅',
+        title: 'Badges on your profile',
+        text: 'Thirteen badges are earned from your games. Only you see them on your own profile.'
+      },
+      {
+        level: 'minor',
+        ico: '📈',
+        title: 'Leaders: This week',
+        text: 'Switch the leaders to This week to see who gained the most rating in the last 7 days.'
+      },
+      {
+        level: 'minor',
+        ico: '🌸',
+        title: 'Flower crown hat',
+        text: 'The Little horns hat is now the Flower crown, redrawn. Hats you already own still match.'
+      },
+      {
+        level: 'minor',
+        ico: '📖',
+        title: 'How to play cards follow your colours',
+        text: 'The How to play cards for every game take your colour theme, and their text stays readable on every colour.'
+      },
+      {
+        level: 'minor',
+        ico: '🎙️',
+        title: 'Voice buttons with line icons',
+        text: 'The microphone and speaker buttons at a table are simple line icons, and the Poker top bar wraps so they fit on a phone.',
+        voice: true
+      },
+      {
         level: 'minor',
         ico: '👥',
         title: 'Invite a friend fits on one line',
