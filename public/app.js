@@ -2788,7 +2788,7 @@
     const gen = sessionGen;
     colourRev++; colourEquipPending++;
     const run = colourEquip.then(() => (gen === sessionGen ? postJson('/api/me/shop/equip', { kind: 'colour', id: want }) : Promise.reject(new Error('The account changed.'))));
-    colourEquip = run.catch(() => {}).finally(() => { colourSettled++; if (gen === sessionGen) colourEquipPending = Math.max(0, colourEquipPending - 1); });
+    colourEquip = run.catch(() => {}).finally(() => { if (gen !== sessionGen) return; colourSettled++; colourEquipPending = Math.max(0, colourEquipPending - 1); }); // a save of a previous account changes nothing here
     return run;
   }
   /** Applies what the account wears. The colour is applied only when the read is newer than the last pick and no pick is still being saved. */
