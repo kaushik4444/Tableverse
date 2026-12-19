@@ -136,7 +136,7 @@ html[data-palette] .home-hero.v2h { display: grid; grid-template-columns: minmax
 .v2h .join-form .label { color: var(--v-ink); font: 400 20px var(--v-display); letter-spacing: .01em; text-transform: none; }
 .v2h .join-form .hint { color: var(--v-soft); }
 .v2h .join-form input { background: #fff; color: var(--v-ink); border: var(--v-line); border-radius: 14px; font: 400 24px var(--v-display); letter-spacing: .3em; text-align: center; min-height: 52px; }
-.v2h .join-form input::placeholder { color: #8a7d68; opacity: 1; }
+.v2h .join-form input::placeholder { color: #766a55; opacity: 1; }
 .v2h .join-form .btn { background: var(--v-pri); color: var(--v-on-pri); border: var(--v-line); border-radius: 999px; font: 400 19px var(--v-display); min-height: 52px; padding: 0 24px; box-shadow: var(--v-shadow-s); }
 .v2h .join-form .btn:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--v-ink); }
 .v2h .guest-nudge, .v2h .nudge { grid-area: nudge; }
