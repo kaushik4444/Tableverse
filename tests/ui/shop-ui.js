@@ -160,6 +160,29 @@ function mkState() {
       assert.equal(srv.calls.filter((c) => c.path.startsWith('/api/me/shop')).length, before);
     });
     await g.ctx.close();
+    await run('Settings opened before the shop loads unlocks the owned colours when the shop arrives', async () => {
+      let release, started;
+      const held = new Promise((resolve) => { release = resolve; });
+      const requested = new Promise((resolve) => { started = resolve; });
+      let first = true;
+      const st2 = mkState();
+      const s = await serve({
+        'GET /api/auth/session': () => sessionOk({ welcome: false }),
+        'GET /api/me/shop': async () => { if (first) { first = false; started(); await held; } return st2.view(); },
+      });
+      const p = await scriptedPage(browser, { viewport: { width: 1280, height: 800 }, messages: [welcome({ id: 'me', name: 'Aarav', games: games.list(), avatar: '🧙', avatars: AV })] });
+      try {
+        await p.page.goto(s.url + '/');
+        await Promise.race([requested, new Promise((_, reject) => setTimeout(() => reject(new Error('the shop was not requested')), 8000))]);
+        await p.page.evaluate(() => { document.querySelector('[data-act="toggleMenu"]').click(); document.querySelector('[data-act="openSettings"]').click(); });
+        await p.page.waitForSelector('#modal-overlay [aria-label="Colours"]', { timeout: 5000 });
+        const paid = COLOURS.find((c) => !['colour-boxtop', 'colour-baize'].includes(c.id)).id.slice(7);
+        assert.ok(await p.page.locator(`#modal-overlay [data-modal-act="setTheme"][data-theme="${paid}"]`).isDisabled(), 'locked while the shop has not arrived');
+        release();
+        await p.page.waitForFunction((id) => { const b = document.querySelector(`#modal-overlay [data-modal-act="setTheme"][data-theme="${id}"]`); return b && !b.disabled; }, paid, { timeout: 5000 });
+        assert.equal(await p.page.locator(`#modal-overlay [data-modal-act="setTheme"][data-theme="${paid}"]`).isDisabled(), false, 'owned colour unlocked once the shop arrives');
+      } finally { release(); await p.ctx.close(); s.server.close(); }
+    });
   } finally { await browser.close(); srv.server.close(); }
   process.exit(failed ? 1 : 0);
 })();
