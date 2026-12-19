@@ -3858,7 +3858,12 @@
     const seats = ['🧙', '🦊', '🐉', '🧝', '🦉', '🐼'].map((k, i) => `<span class="v2-seat s${i}">${window.TvAvatars ? window.TvAvatars.svg(k, '') : ''}</span>`).join('');
     return `<div class="v2-tbl" aria-hidden="true"><div class="v2-felt"><svg class="v2-deck" viewBox="0 0 120 100"><g stroke="#1f1a14" stroke-width="4" stroke-linejoin="round" fill="#fffdf7"><rect x="10" y="22" width="52" height="68" rx="9" transform="rotate(-14 36 56)"/><rect x="58" y="20" width="52" height="68" rx="9" transform="rotate(12 84 54)"/><rect x="34" y="12" width="52" height="68" rx="9"/></g><path d="M60 58c-13-9-15-16-10-21 4-3 9-1 10 3 1-4 6-6 10-3 5 5 3 12-10 21z" fill="#b83a20" stroke="#1f1a14" stroke-width="3.5"/></svg><i class="v2-chip1"></i><i class="v2-chip2"></i><i class="v2-chip3"></i></div>${seats}</div>`;
   }
+  /** Phones (same width as the CSS breakpoint) show the friends card beside the table art; wider screens keep it below the welcome card. */
+  const PHONE_HOME = matchMedia('(max-width: 520px)');
+  PHONE_HOME.addEventListener?.('change', () => { if (S.page === 'home' || !S.page) render(); });
+
   function renderHome() {
+    const phoneRow = PHONE_HOME.matches;
     loadWelcome();
     // A game only the owner may play is not shown to anybody else (the server still refuses it).
     const tiles = null; // the cards are drawn by gameGridHTML() below
@@ -3875,7 +3880,7 @@
           <p>${name ? 'Pick a game to host a table, or join one with a code.' : 'Play card and board games with friends in your browser. Bots can fill any empty seat.'}</p>
           ${S.guest ? `<div class="row" style="gap:8px"><button type="button" class="btn" data-act="showRegister">Create account</button><button type="button" class="btn ghost" data-act="showLogin">Log in</button>${S.guestPlay ? '<button type="button" class="btn ghost" data-act="playAsGuest">Play as a guest</button>' : ''}</div>` : ''}
         </div>
-        ${S.guest ? homeTableArt() : `<div class="home-row">${homeTableArt()}<div class="fs-phone">${friendsStripHTML()}</div></div>`}
+        ${S.guest || !phoneRow ? homeTableArt() : `<div class="home-row">${homeTableArt()}${friendsStripHTML()}</div>`}
         ${guestNudge('home')}
         <form class="join-form" id="joinForm" aria-label="Join a table">
           <label class="label" for="code">Have a table code?</label>
@@ -3887,7 +3892,7 @@
       ${bannersHTML()}
       ${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}
       ${welcomeHTML()}
-      <div class="fs-desk">${friendsStripHTML()}</div>
+      ${phoneRow ? '' : friendsStripHTML()}
       ${communityCardHTML() ? `<div class="home-community">${communityCardHTML()}</div>` : ''}
       <div class="home-split">
         ${publicTablesHTML()}
