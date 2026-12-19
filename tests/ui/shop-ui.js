@@ -82,6 +82,19 @@ function mkState() {
       assert.equal(await page.evaluate(() => localStorage.getItem('tv_palette')), 'baize', 'the choice on this device is the default too');
       assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.item), paid.id, 'focus goes to the Wear button of the colour just taken off');
     });
+    await run('a bought colour taken off on another device is not kept here when the shop reloads', async () => {
+      const paid = COLOURS.find((c) => !['colour-boxtop', 'colour-baize'].includes(c.id));
+      await page.click(`[data-act="shopWear"][data-kind="colour"][data-item="${paid.id}"]`);
+      await page.waitForSelector(`[data-act="shopWear"][data-kind="colour"][data-item=""]`, { timeout: 5000 });
+      assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), paid.id.slice(7), 'the bought colour is worn');
+      st.colour = null; // taken off on another device
+      await page.evaluate(() => { location.hash = '#home'; });
+      await page.waitForFunction(() => document.documentElement.getAttribute('data-palette') === 'baize' || !document.querySelector('.wd-hats'), null, { timeout: 5000 });
+      await page.evaluate(() => { location.hash = '#wardrobe'; });
+      await page.waitForSelector('.wd-hats li', { timeout: 8000 });
+      await page.waitForFunction(() => document.documentElement.getAttribute('data-palette') === 'baize', null, { timeout: 5000 });
+      assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'baize', 'the free default is shown, not the colour the account no longer wears');
+    });
     await run("the server's refusal is shown, and the balance does not change", async () => {
       st.coins = 10; // changed on the server behind the page's back
       await page.evaluate(() => { document.querySelector('[data-act="shopBuy"][data-item="chef"]').disabled = false; }); // the page still thinks it can afford it

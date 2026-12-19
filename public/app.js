@@ -19,6 +19,8 @@
 
   let sessionGen = 0; // bumped when the signed-in account changes, so an answer for the previous account is dropped
   let settingsRedraw = null; // redraws the open Settings dialog (set by openSettingsDialog)
+  let colourEquip = Promise.resolve(); // colour choices are sent one after another, so the last choice is the one the server keeps
+  let colourEquipPending = 0; // how many colour choices are still waiting to be saved
   // how long a seat change may hold the seat controls while waiting for the server's state (a fallback; an error or the new order ends it sooner)
   const SEAT_CHANGE_FALLBACK_MS = 10000;
   const S = {
@@ -2705,6 +2707,7 @@
         const d = await getJson('/api/me/shop', { quiet: true });
         if (gen !== sessionGen || S.shop !== shop || !d || !Array.isArray(d.hats)) return;
         shop.data = d;
+        paintShop(); // the Wardrobe, if it is open, shows the new balance and what can be bought
         if (d.coins > before) toast(`+${d.coins - before} coins. You have ${d.coins}.`);
       } catch { /* the wallet is in the Wardrobe whenever it is wanted */ }
     }, 3500);
@@ -2770,6 +2773,7 @@
     const root = document.documentElement;
     if (w.back && /^back-[a-z]+$/.test(w.back)) root.setAttribute('data-back', w.back.slice(5)); else root.removeAttribute('data-back');
     if (w.colour && /^colour-[a-z]+$/.test(w.colour)) { const id = w.colour.slice(7); if (PALETTES.some((p) => p[0] === id) && themeMode() !== id) chooseTheme(id); }
+    else if (!colourEquipPending && !FREE_COLOURS.includes(themeMode())) chooseTheme('baize'); // a bought colour this account no longer wears (taken off elsewhere, or another account) is not kept here; a free choice stays
   }
   const FREE_COLOURS = ['boxtop', 'baize'];
   /** Whether a colourway can be chosen: the two free ones for everyone, the rest only once bought on the account. */
@@ -3616,7 +3620,7 @@
         if (!colourOpen(id)) return;
         chooseTheme(id);
         // a signed-in account remembers the choice: a bought colour is worn, a free one takes the bought colour off (the server checks ownership)
-        if (!S.isGuest) { const gen = sessionGen, shop = S.shop; postJson('/api/me/shop/equip', { kind: 'colour', id: FREE_COLOURS.includes(id) ? null : 'colour-' + id }).then(() => { if (gen === sessionGen && S.shop === shop && shop.data && shop.data.wear) shop.data.wear.colour = FREE_COLOURS.includes(id) ? null : 'colour-' + id; }).catch(() => { /* kept on this device anyway */ }); }
+        if (!S.isGuest) { const gen = sessionGen, shop = S.shop, want = FREE_COLOURS.includes(id) ? null : 'colour-' + id; colourEquipPending++; colourEquip = colourEquip.then(() => postJson('/api/me/shop/equip', { kind: 'colour', id: want })).then(() => { if (gen === sessionGen && S.shop === shop && shop.data && shop.data.wear) shop.data.wear.colour = want; }).catch(() => { /* kept on this device anyway */ }).finally(() => { colourEquipPending--; }); }
         redraw(el);
       };
       settingsRedraw = redraw;
