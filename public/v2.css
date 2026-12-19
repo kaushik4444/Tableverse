@@ -136,7 +136,7 @@ html[data-palette] .home-hero.v2h { display: grid; grid-template-columns: minmax
 .v2h .join-form .label { color: var(--v-ink); font: 400 20px var(--v-display); letter-spacing: .01em; text-transform: none; }
 .v2h .join-form .hint { color: var(--v-soft); }
 .v2h .join-form input { background: #fff; color: var(--v-ink); border: var(--v-line); border-radius: 14px; font: 400 24px var(--v-display); letter-spacing: .3em; text-align: center; min-height: 52px; }
-.v2h .join-form input::placeholder { color: #8a7d68; opacity: 1; }
+.v2h .join-form input::placeholder { color: #766a55; opacity: 1; }
 .v2h .join-form .btn { background: var(--v-pri); color: var(--v-on-pri); border: var(--v-line); border-radius: 999px; font: 400 19px var(--v-display); min-height: 52px; padding: 0 24px; box-shadow: var(--v-shadow-s); }
 .v2h .join-form .btn:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--v-ink); }
 .v2h .guest-nudge, .v2h .nudge { grid-area: nudge; }
@@ -613,3 +613,53 @@ html[data-palette] .public-tables-panel .public-table .btn.ghost { background: v
 :root[data-back="night"], .wd-back[data-back="night"] { --tv-back: radial-gradient(circle at 28% 30%, #fff 0 1px, transparent 2px), radial-gradient(circle at 72% 62%, #fff 0 1px, transparent 2px), radial-gradient(circle at 50% 18%, #ffe9a8 0 1.5px, transparent 2.5px), linear-gradient(160deg, #16204a, #0a0f26); }
 :root[data-back] .card.back, :root[data-back] .t29 .card.back, .wd-back[data-back] { background: var(--tv-back); }
 :root[data-back] .card.back .pip { opacity: 0; }
+
+/* Phone scale for home, the lobby and the profile: about 25% smaller than the desktop-sized base. Games and the table are unchanged.
+   Buttons keep their 44px+ tap height. */
+@media (max-width: 520px) {
+  .v2h .home-intro h1 { font-size: 33px; }
+  .v2h .join-form .label { font-size: 15px; }
+  .v2h .join-form input { font-size: 18px; }
+  .v2h .join-form .btn { font-size: 14px; min-height: 44px; }
+  html[data-palette] h2.section { font-size: 24px; margin: 20px 0 9px; }
+  html[data-palette] .social-row h2, html[data-palette] .social-row h3, html[data-palette] .friends-strip h2 { font-size: 17px; }
+  html[data-palette] .social-info b, html[data-palette] .friend-name { font-size: 17px; }
+  html[data-palette] .social-panel h3 { font-size: 20px; }
+  html[data-palette] .pp-head h1 { font-size: 27px; }
+  html[data-palette] .pp-head .btn { font-size: 14px; min-height: 44px; }
+  html[data-palette] .stat-tile .stat-v { font-size: 30px; }
+  html[data-palette] .stat-h { font-size: 20px; }
+  html[data-palette] .goal-row > span { font-size: 15px; }
+  html[data-palette] .profile-page .empty b { font-size: 20px; }
+  html[data-palette] .lobby .code-card .code { font-size: clamp(30px, 9vw, 42px); }
+  html[data-palette] .lobby .start-bar .btn.big { font-size: 18px; min-height: 52px; }
+}
+
+/* Home on phones: a shorter top so the join box and the first lines fit above the fold. Game cards and the rest are unchanged, below it. */
+@media (max-width: 520px) {
+  html[data-palette] .home .home-hero { padding-top: 4px; }
+  html[data-palette] .home .home-intro p { display: none; }
+  html[data-palette] .home .v2-tbl { width: 50%; margin: 4px auto -10px; }
+  html[data-palette] .home .join-form { margin-top: 6px; }
+}
+
+/* Home on phones: compact game cards (icon beside the text, one-line tagline, buttons still 44px tall). */
+@media (max-width: 520px) {
+  html[data-palette] .home .game-grid { gap: 8px; }
+  html[data-palette] .home .game-card { display: grid; grid-template-columns: 44px 1fr; gap: 4px 12px; padding: 12px 14px; }
+  html[data-palette] .home .game-card .game-art { width: 44px; height: 44px; grid-row: span 3; }
+  html[data-palette] .home .game-card .game-body { display: contents; }
+  html[data-palette] .home .game-card h3 { font-size: 20px; margin: 0; }
+  html[data-palette] .home .game-card p { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; margin: 0; font-size: 14px; }
+  html[data-palette] .home .game-card .game-extra { display: none; }
+  html[data-palette] .home .game-card .game-actions { grid-column: 2; gap: 8px; }
+  html[data-palette] .home .game-card .game-actions .btn { flex: 1 1 0; min-height: 44px; font-size: 16px; }
+}
+
+/* Home on phones: table art and friends side by side in the hero (renderHome picks this layout at the same width). */
+@media (max-width: 520px) {
+  html[data-palette] .home-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: stretch; margin-top: 4px; }
+  html[data-palette] .home-row .v2-tbl { grid-area: auto; width: 100%; margin: 0; }
+  html[data-palette] .home-row .friends-strip { display: block; min-width: 0; margin: 0; padding: 12px; height: 100%; box-sizing: border-box; }
+  html[data-palette] .home-row .fs-head { flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+}
