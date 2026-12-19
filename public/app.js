@@ -19,6 +19,12 @@
 
   let sessionGen = 0; // bumped when the signed-in account changes, so an answer for the previous account is dropped
   let settingsRedraw = null; // redraws the open Settings dialog (set by openSettingsDialog)
+  let colourEquip = Promise.resolve(); // colour saves go one after another, so the last pick is the one the server keeps
+  let colourEquipPending = 0; // colour picks still waiting to be saved
+  let colourRev = 0; // bumped on every colour pick, so a shop read that started before a pick cannot put the old colour back
+  let colourSettled = 0; // bumped when a colour save finishes, so a read sent before the save cannot put the old colour back either
+  /** A mark of the colour saves at this moment; a read whose mark is unchanged when it arrives is newer than every save. */
+  function colourMark() { return colourRev + ':' + colourSettled; }
   // how long a seat change may hold the seat controls while waiting for the server's state (a fallback; an error or the new order ends it sooner)
   const SEAT_CHANGE_FALLBACK_MS = 10000;
   const S = {
@@ -586,6 +592,7 @@
     S.welcomeBack = null; S.welcomeFor = null; S.welcomeLoaded = undefined; // another account must not see this one's card
     // requests of the previous session must not hold the loading veil into the next sign-in
     reqVeilOwned = false; reqPending.clear(); clearTimeout(reqVeilTimer); reqVeilTimer = null;
+    colourEquip = Promise.resolve(); colourEquipPending = 0; // queued colour picks of the previous account are not sent
     S.banners = [];
     S.token = '';
     S.csrf = '';
@@ -2687,6 +2694,12 @@
     </main>`;
   }
 
+  /** The selector of a shop control, so the same control can be focused again after the shop is redrawn. */
+  function shopFocusSel(el) {
+    if (!el || !el.closest || !el.closest('.wd-shop') || !el.dataset || !el.dataset.act) return '.wd-shop';
+    const attr = (k) => (el.dataset[k] !== undefined ? `[data-${k}="${el.dataset[k]}"]` : '');
+    return `[data-act="${el.dataset.act}"]${attr('item')}${attr('kind')}`;
+  }
   /** Redraw only the shop section (not the whole page), so a character button the person has focused is not replaced under them. */
   function paintShop(focusSel) {
     if (S.page !== 'wardrobe') return;
@@ -2705,6 +2718,7 @@
         const d = await getJson('/api/me/shop', { quiet: true });
         if (gen !== sessionGen || S.shop !== shop || !d || !Array.isArray(d.hats)) return;
         shop.data = d;
+        paintShop(shopFocusSel(document.activeElement)); // the Wardrobe, if it is open, shows the new balance and what can be bought; the control in use keeps focus
         if (d.coins > before) toast(`+${d.coins - before} coins. You have ${d.coins}.`);
       } catch { /* the wallet is in the Wardrobe whenever it is wanted */ }
     }, 3500);
@@ -2717,10 +2731,11 @@
     if (S.isGuest || shop.loading) return;
     shop.loading = true; shop.error = '';
     try {
+      const mark = colourMark();
       const d = await getJson('/api/me/shop', opts);
       if (!current()) return;
       if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.');
-      shop.data = d; S.hat = d.equipped || null; applyWear(d);
+      shop.data = d; S.hat = d.equipped || null; applyWear(d, mark === colourMark());
     } catch (err) { if (!current()) return; shop.error = (err && err.message) || 'Could not load the shop.'; }
     if (!current()) return;
     shop.loading = false;
@@ -2739,7 +2754,10 @@
     shop.busy = busyKey; shop.error = ''; paintShop();
     let focusSel = '.wd-shop';
     try {
-      const out = await postJson(path, body);
+      const colourSave = busyKey === 'wear' && body.kind === 'colour' ? saveColour(body.id || null) : null;
+      const rev = colourRev; // after the pick above: this action's revision, which a later colour pick moves past
+      const mark = colourMark(); // a save finishing or a pick made while this request is out makes its colour stale
+      const out = colourSave ? await colourSave : await postJson(path, body);
       if (!current()) return;
       let d = out;
       if (!d || !Array.isArray(d.hats)) {
@@ -2747,9 +2765,9 @@
         if (!current()) return;
         if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.');
       }
-      shop.data = d; S.hat = d.equipped || null; applyWear(d);
-      // taking off a bought colour goes back to the free default, which is what the server now says is worn
-      if (busyKey === 'wear' && body.kind === 'colour' && !body.id) chooseTheme('baize');
+      shop.data = d; S.hat = d.equipped || null; applyWear(d, mark === colourMark());
+      // the colour this action chose is worn here; taking one off goes back to the free default
+      if (busyKey === 'wear' && body.kind === 'colour' && rev === colourRev) chooseTheme(body.id ? body.id.slice(7) : 'baize'); // not if a newer pick was made meanwhile
       if (okMsg) toast(okMsg);
       if (busyKey === 'buy' && CardTable.sound) CardTable.sound.play('coin');
       if (busyKey !== 'wear') focusSel = `[data-act="shopWear"][data-item="${body.item}"]`;
@@ -2765,11 +2783,22 @@
   }
 
   /** Applies what the account wears that shows on this device: its colourway (when it wears a bought one) and its card back. */
-  function applyWear(d) {
+  /** Saves one colour choice (the wire id, or null for the free default) after the choices before it, for the account it was made on. */
+  function saveColour(want) {
+    const gen = sessionGen;
+    colourRev++; colourEquipPending++;
+    const run = colourEquip.then(() => (gen === sessionGen ? postJson('/api/me/shop/equip', { kind: 'colour', id: want }) : Promise.reject(new Error('The account changed.'))));
+    colourEquip = run.catch(() => {}).finally(() => { if (gen !== sessionGen) return; colourSettled++; colourEquipPending = Math.max(0, colourEquipPending - 1); }); // a save of a previous account changes nothing here
+    return run;
+  }
+  /** Applies what the account wears. The colour is applied only when the read is newer than the last pick and no pick is still being saved. */
+  function applyWear(d, colourFresh = true) {
     const w = (d && d.wear) || {};
     const root = document.documentElement;
     if (w.back && /^back-[a-z]+$/.test(w.back)) root.setAttribute('data-back', w.back.slice(5)); else root.removeAttribute('data-back');
+    if (!colourFresh || colourEquipPending > 0) return; // a pick made or still saving is not overwritten by a read that predates it
     if (w.colour && /^colour-[a-z]+$/.test(w.colour)) { const id = w.colour.slice(7); if (PALETTES.some((p) => p[0] === id) && themeMode() !== id) chooseTheme(id); }
+    else if (!FREE_COLOURS.includes(themeMode())) chooseTheme('baize'); // a bought colour this account no longer wears (taken off elsewhere, or another account) is not kept here; a free choice stays
   }
   const FREE_COLOURS = ['boxtop', 'baize'];
   /** Whether a colourway can be chosen: the two free ones for everyone, the rest only once bought on the account. */
@@ -3616,7 +3645,7 @@
         if (!colourOpen(id)) return;
         chooseTheme(id);
         // a signed-in account remembers the choice: a bought colour is worn, a free one takes the bought colour off (the server checks ownership)
-        if (!S.isGuest) { const gen = sessionGen, shop = S.shop; postJson('/api/me/shop/equip', { kind: 'colour', id: FREE_COLOURS.includes(id) ? null : 'colour-' + id }).then(() => { if (gen === sessionGen && S.shop === shop && shop.data && shop.data.wear) shop.data.wear.colour = FREE_COLOURS.includes(id) ? null : 'colour-' + id; }).catch(() => { /* kept on this device anyway */ }); }
+        if (!S.isGuest) { const gen = sessionGen, shop = S.shop, want = FREE_COLOURS.includes(id) ? null : 'colour-' + id; saveColour(want).then(() => { if (gen === sessionGen && S.shop === shop && shop.data && shop.data.wear) shop.data.wear.colour = want; }).catch(() => { /* kept on this device anyway */ }); }
         redraw(el);
       };
       settingsRedraw = redraw;
