@@ -2734,6 +2734,8 @@
     const shop = S.shop, gen = sessionGen;
     const current = () => gen === sessionGen && S.shop === shop;
     if (shop.busy) return;
+    // what this kind wore before the request: after a take-off its Wear button is where focus goes
+    const wasWorn = body.kind === 'hat' ? (shop.data && shop.data.equipped) : (shop.data && shop.data.wear && shop.data.wear[body.kind]);
     shop.busy = busyKey; shop.error = ''; paintShop();
     let focusSel = '.wd-shop';
     try {
@@ -2750,7 +2752,9 @@
       if (busyKey === 'wear' && body.kind === 'colour' && !body.id) chooseTheme('baize');
       if (okMsg) toast(okMsg);
       if (busyKey === 'buy' && CardTable.sound) CardTable.sound.play('coin');
-      focusSel = busyKey === 'wear' ? `li.wd-hat[data-kind="${body.kind}"].on [data-act="shopWear"]` : `[data-act="shopWear"][data-item="${body.item}"]`;
+      if (busyKey !== 'wear') focusSel = `[data-act="shopWear"][data-item="${body.item}"]`;
+      else if (body.id) focusSel = `li.wd-hat[data-kind="${body.kind}"].on [data-act="shopWear"]`;
+      else focusSel = wasWorn ? `li.wd-hat[data-kind="${body.kind}"] [data-act="shopWear"][data-item="${wasWorn}"]` : `li.wd-hat[data-kind="${body.kind}"] [data-act="shopWear"]`;
     } catch (err) { if (!current()) return; shop.error = (err && err.message) || 'That did not work.'; focusSel = busyKey === 'buy' ? `[data-act="shopBuy"][data-item="${body.item || ''}"]` : `[data-act="shopWear"][data-kind="${body.kind || ''}"][data-item="${body.id || ''}"]`; }
     if (!current()) return;
     shop.busy = '';
