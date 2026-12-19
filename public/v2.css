@@ -607,6 +607,17 @@ html[data-palette] .public-tables-panel .public-table .btn.ghost { background: v
 :root[data-palette] .chat .msg.mine .mb { background: rgba(226, 176, 74, .35); }
 :root[data-palette] .chat .rx { background: #fff; border-color: var(--v-line); }
 
+/* ---- Shop: colour and card-back previews, and the card backs themselves (worn from the Wardrobe shop; seen on the owner's own screen) */
+.wd-sub { margin: 18px 0 8px; font-family: var(--v-display, inherit); font-size: 18px; }
+.wd-sw { display: block; width: 56px; height: 56px; border-radius: 50%; border: 3px solid #1f1a14; background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); margin: 8px auto; }
+.wd-back { display: block; width: 46px; height: 64px; border-radius: 6px; border: 3px solid #fbf6e8; outline: 2px solid #1f1a14; margin: 4px auto; background: repeating-linear-gradient(45deg, #3a2a7a 0 6px, #4b3a96 6px 12px); }
+:root[data-back="stripes"], .wd-back[data-back="stripes"] { --tv-back: repeating-linear-gradient(90deg, #b83a20 0 7px, #f3e6c4 7px 10px); }
+:root[data-back="diamonds"], .wd-back[data-back="diamonds"] { --tv-back: linear-gradient(135deg, #1f4d7a 25%, transparent 25%) -6px 0 / 12px 12px, linear-gradient(225deg, #1f4d7a 25%, transparent 25%) -6px 0 / 12px 12px, linear-gradient(315deg, #1f4d7a 25%, transparent 25%) 0 0 / 12px 12px, linear-gradient(45deg, #1f4d7a 25%, #e9efe7 25%) 0 0 / 12px 12px; }
+:root[data-back="sunburst"], .wd-back[data-back="sunburst"] { --tv-back: repeating-conic-gradient(#ffc933 0 10deg, #e8962a 10deg 20deg); }
+:root[data-back="night"], .wd-back[data-back="night"] { --tv-back: radial-gradient(circle at 28% 30%, #fff 0 1px, transparent 2px), radial-gradient(circle at 72% 62%, #fff 0 1px, transparent 2px), radial-gradient(circle at 50% 18%, #ffe9a8 0 1.5px, transparent 2.5px), linear-gradient(160deg, #16204a, #0a0f26); }
+:root[data-back] .card.back, :root[data-back] .t29 .card.back, .wd-back[data-back] { background: var(--tv-back); }
+:root[data-back] .card.back .pip { opacity: 0; }
+
 /* Phone scale for home, the lobby and the profile: about 25% smaller than the desktop-sized base. Games and the table are unchanged.
    Buttons keep their 44px+ tap height. */
 @media (max-width: 520px) {
