@@ -70,10 +70,9 @@ function contrastScript() {
         const el = document.querySelector('.ld-card .hint');
         return el ? h.ratio(getComputedStyle(el).color, h.bgOf(el)) : null;
       }, { src: contrastScript.toString() });
-      if (hint !== null) {
-        assert.ok(hint >= MIN, `${pal}: Leaders note ${hint.toFixed(2)}:1 is below ${MIN}:1`);
-        passed++; console.log(`  ok  ${pal}: Leaders note ${hint.toFixed(1)}:1`);
-      }
+      assert.ok(hint !== null, `${pal}: Leaders note is missing, so its contrast cannot be checked`);
+      assert.ok(hint >= MIN, `${pal}: Leaders note ${hint.toFixed(2)}:1 is below ${MIN}:1`);
+      passed++; console.log(`  ok  ${pal}: Leaders note ${hint.toFixed(1)}:1`);
     } catch (e) { failed++; console.error(`FAIL  ${pal}\n` + (e.stack || e)); }
     await ctx.close();
   }
