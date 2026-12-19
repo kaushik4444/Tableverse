@@ -22,6 +22,9 @@
   let colourEquip = Promise.resolve(); // colour saves go one after another, so the last pick is the one the server keeps
   let colourEquipPending = 0; // colour picks still waiting to be saved
   let colourRev = 0; // bumped on every colour pick, so a shop read that started before a pick cannot put the old colour back
+  let colourSettled = 0; // bumped when a colour save finishes, so a read sent before the save cannot put the old colour back either
+  /** A mark of the colour saves at this moment; a read whose mark is unchanged when it arrives is newer than every save. */
+  function colourMark() { return colourRev + ':' + colourSettled; }
   // how long a seat change may hold the seat controls while waiting for the server's state (a fallback; an error or the new order ends it sooner)
   const SEAT_CHANGE_FALLBACK_MS = 10000;
   const S = {
@@ -2728,11 +2731,11 @@
     if (S.isGuest || shop.loading) return;
     shop.loading = true; shop.error = '';
     try {
-      const rev = colourRev;
+      const mark = colourMark();
       const d = await getJson('/api/me/shop', opts);
       if (!current()) return;
       if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.');
-      shop.data = d; S.hat = d.equipped || null; applyWear(d, rev === colourRev);
+      shop.data = d; S.hat = d.equipped || null; applyWear(d, mark === colourMark());
     } catch (err) { if (!current()) return; shop.error = (err && err.message) || 'Could not load the shop.'; }
     if (!current()) return;
     shop.loading = false;
@@ -2753,6 +2756,7 @@
     try {
       const colourSave = busyKey === 'wear' && body.kind === 'colour' ? saveColour(body.id || null) : null;
       const rev = colourRev; // after the pick above: this action's revision, which a later colour pick moves past
+      const mark = colourMark(); // a save finishing or a pick made while this request is out makes its colour stale
       const out = colourSave ? await colourSave : await postJson(path, body);
       if (!current()) return;
       let d = out;
@@ -2761,7 +2765,7 @@
         if (!current()) return;
         if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.');
       }
-      shop.data = d; S.hat = d.equipped || null; applyWear(d, rev === colourRev);
+      shop.data = d; S.hat = d.equipped || null; applyWear(d, mark === colourMark());
       // the colour this action chose is worn here; taking one off goes back to the free default
       if (busyKey === 'wear' && body.kind === 'colour' && rev === colourRev) chooseTheme(body.id ? body.id.slice(7) : 'baize'); // not if a newer pick was made meanwhile
       if (okMsg) toast(okMsg);
@@ -2784,7 +2788,7 @@
     const gen = sessionGen;
     colourRev++; colourEquipPending++;
     const run = colourEquip.then(() => (gen === sessionGen ? postJson('/api/me/shop/equip', { kind: 'colour', id: want }) : Promise.reject(new Error('The account changed.'))));
-    colourEquip = run.catch(() => {}).finally(() => { if (gen === sessionGen) colourEquipPending = Math.max(0, colourEquipPending - 1); });
+    colourEquip = run.catch(() => {}).finally(() => { colourSettled++; if (gen === sessionGen) colourEquipPending = Math.max(0, colourEquipPending - 1); });
     return run;
   }
   /** Applies what the account wears. The colour is applied only when the read is newer than the last pick and no pick is still being saved. */
