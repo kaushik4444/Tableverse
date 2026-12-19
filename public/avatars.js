@@ -8,11 +8,10 @@
   var INK = '#1f1b2d';
   // the avatar ids the server offers; each id is a different person: skin, hair, shirt, headgear, glasses and mouth are dealt from its position
   var IDS = ['🧙','🧝','🧛','🧞','🦊','🐺','🦉','🐉','🦄','🐙','🐸','🦁','🐼','🐯','🦅','🐲','🦸','🦹','🦇','⚡','🔨','🦾','🤖','👽','🎬','🍿','🏹','💎','🧲','🌟','👑','🥷'];
-  var HATS = [['', ''], ['beanie', '#ff6b57'], ['cap', '#3a86ff'], ['top', '#1f1b2d'], ['crown', '#ffc933'], ['chef', '#ffffff'], ['ears', '#ff4d9d'], ['headband', '#ff4d9d'],
-    ['beret', '#d8482b'], ['', ''], ['cap', '#2bb5a4'], ['beanie', '#7b5cff'], ['hardhat', '#ffc933'], ['feather', '#2bb5a4'], ['', ''], ['beanie', '#e2b04a']];
+  var HATS = [['', ''], ['beanie', '#ff6b57'], ['', ''], ['cap', '#3a86ff'], ['', ''], ['beret', '#d8482b'], ['', ''], ['headband', '#ff4d9d'],
+    ['', ''], ['cap', '#2bb5a4'], ['', ''], ['beanie', '#7b5cff'], ['', ''], ['beanie', '#e2b04a'], ['', ''], ['headband', '#3a86ff']];
   var MAP = {};
   IDS.forEach(function (id, i) { MAP[id] = i; });
-  var PLAIN = [['cap', '#3a86ff'], ['beanie', '#ff6b57'], ['chef', '#ffffff'], ['top', '#1f1b2d'], ['headband', '#ff4d9d'], ['', ''], ['', ''], ['cap', '#2bb5a4']];
   function hash(s) { var h = 0; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
   function hat(kind, c) {
     var o = 'stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"';
@@ -54,27 +53,42 @@
     var idx = MAP[key];
     if (idx === undefined) idx = hash(key || name || '?') % 32;
     var hh = HATS[(idx * 5 + 3) % HATS.length];
-    return { s: (idx * 5 + 1) % 6, h: (idx * 7 + 2) % 6, sh: SH[(idx * 3) % SH.length], hat: hh[0], hc: hh[1], glasses: idx % 3 === 1 || idx % 7 === 0, open: idx % 2 === 1, style: (idx * 3 + (idx >> 3)) % 3 };
+    var style = (idx * 3 + (idx >> 3)) % 6;
+    return { s: (idx * 5 + 1) % 6, h: (idx * 7 + 2) % 6, sh: SH[(idx * 3) % SH.length], hat: hh[0], hc: hh[1], glasses: idx % 3 === 1 || idx % 7 === 0,
+      open: idx % 3 === 0, style: style, beard: style !== 1 && style !== 3 && (idx % 5 === 2 || idx % 8 === 5), brows: idx % 4 };
   }
   function svg(key, name, shopHat) {
     var c = config(key, name);
     if (shopHat && Object.prototype.hasOwnProperty.call(SHOP, shopHat)) { c.hat = shopHat; c.hc = SHOP[shopHat]; }
-    var s = SK[c.s], hair = HC[c.h], bareHair = !c.hat || c.hat === 'ears' || c.hat === 'horns' || c.hat === 'unicorn' || c.hat === 'bulge' || c.hat === 'bolt' || c.hat === 'gem' || c.hat === 'star' || c.hat === 'antenna' || c.hat === 'tuft' || c.hat === 'popcorn' || c.hat === 'feather' || c.hat === 'horseshoe' || c.hat === 'visor' || c.hat === 'mask';
+    var s = SK[c.s], hair = HC[c.h], brow = c.h === 5 ? '#8a8a8a' : hair;
     var O = 'stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"';
-    var shortH = '<path d="M30 52c-2-24 12-34 30-34s32 10 30 34c-4-12-12-16-30-16s-26 4-30 16z" fill="' + hair + '" ' + O + '/>';
-    var curlyH = '<g fill="' + hair + '" ' + O + '><circle cx="36" cy="44" r="12"/><circle cx="48" cy="32" r="13"/><circle cx="64" cy="30" r="13"/><circle cx="78" cy="38" r="13"/><circle cx="85" cy="52" r="10"/></g>';
-    var longBack = c.style === 1 ? '<path d="M27 66C23 34 40 20 60 20s37 14 33 46l3 30c-8 3-15-1-17-10V70H41v26c-2 9-9 13-17 10z" fill="' + hair + '" ' + O + '/>' : '';
-    var hairP = bareHair && c.hat !== 'mane' ? (c.style === 2 ? curlyH : shortH) : '';
-    var mouth = c.open ? '<path d="M48 80q12 14 24 0z" fill="#7a1f2b" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/>' : '<path d="M50 82q10 7 20 0" fill="none" stroke="' + INK + '" stroke-width="3.5" stroke-linecap="round"/>';
-    var gl = c.glasses ? '<g fill="rgba(255,255,255,.6)" stroke="' + INK + '" stroke-width="3.5"><circle cx="46" cy="66" r="10"/><circle cx="74" cy="66" r="10"/><path d="M56 66h8"/></g>' : '';
-    var behind = c.hat === 'mane' ? hat('mane', c.hc) : '';
-    var front = c.hat === 'mane' ? '' : hat(c.hat, c.hc);
-    return '<svg class="tvav" viewBox="0 -12 120 132" aria-hidden="true" focusable="false">' + behind + longBack +
+    var fringe = '<path d="M30 56c-3-26 10-39 30-39s33 11 30 39c-3-9-6-14-12-18-10 5-26 6-38 1-6 4-8 10-10 17z" fill="' + hair + '" ' + O + '/>';
+    var front = {
+      0: fringe,
+      1: fringe,
+      2: '<g fill="' + hair + '" ' + O + '><circle cx="36" cy="46" r="12"/><circle cx="46" cy="33" r="13"/><circle cx="62" cy="29" r="14"/><circle cx="78" cy="35" r="13"/><circle cx="86" cy="50" r="11"/></g>',
+      3: fringe,
+      4: fringe + '<circle cx="60" cy="16" r="10" fill="' + hair + '" ' + O + '/>',
+      5: '<path d="M31 54c-1-20 11-30 29-30s30 10 29 30c-6-9-14-13-29-13S37 45 31 54z" fill="' + hair + '" ' + O + '/>'
+    }[c.style];
+    var back = c.style === 1 ? '<path d="M27 68C23 34 40 19 60 19s37 15 33 49l3 30c-8 3-15-1-17-10V70H41v18c-2 9-9 13-17 10z" fill="' + hair + '" ' + O + '/>'
+      : c.style === 3 ? '<path d="M28 74C24 36 40 19 60 19s36 17 32 55c0 8-4 12-9 13V68H37v19c-5-1-9-5-9-13z" fill="' + hair + '" ' + O + '/>' : '';
+    var teeth = c.open ? '<path d="M49 80q11 14 22 0z" fill="#7a1f2b" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/><path d="M51 81.2h18q-2 3.6-9 3.8t-9-3.8z" fill="#fff"/>'
+      : '<path d="M51 82q9 6 18 0" fill="none" stroke="#6b2d28" stroke-width="3.4" stroke-linecap="round"/>';
+    var beard = c.beard ? '<path d="M32 72c0 22 12 31 28 31s28-9 28-31c-3 9-10 12-14 12-6-4-22-4-28 0-4 0-11-3-14-12z" fill="' + hair + '" ' + O + '/><path d="M49 79q11-5 22 0q-5 4-11 2q-6 2-11-2z" fill="' + hair + '"/>' : '';
+    var gl = c.glasses ? '<g fill="rgba(255,255,255,.35)" stroke="' + INK + '" stroke-width="3.2"><circle cx="48" cy="65" r="10.5"/><circle cx="72" cy="65" r="10.5"/><path d="M58.5 64h3"/></g>' : '';
+    var eye = function (x) { return '<ellipse cx="' + x + '" cy="65" rx="5.2" ry="5.8" fill="#fff" stroke="' + INK + '" stroke-width="2.4"/><circle cx="' + x + '" cy="65.5" r="3.3" fill="#3b2418"/><circle cx="' + (x + 1.3) + '" cy="64" r="1.1" fill="#fff"/>'; };
+    var tilt = c.brows === 1 ? 1.5 : c.brows === 2 ? -0.5 : 0; // soft, relaxed brows; none slanted down towards the nose
+    var brows = '<path d="M40 ' + (55.5 - tilt) + 'q8-4.5 15 -' + (0.5 + tilt) + '" fill="none" stroke="' + brow + '" stroke-width="3.6" stroke-linecap="round"/><path d="M65 ' + (55 - tilt) + 'q8-4.5 15 ' + (0.5 + tilt) + '" fill="none" stroke="' + brow + '" stroke-width="3.6" stroke-linecap="round"/>';
+    var ears = '<ellipse cx="30" cy="68" rx="5.5" ry="7.5" fill="' + s + '" stroke="' + INK + '" stroke-width="3.5"/><ellipse cx="90" cy="68" rx="5.5" ry="7.5" fill="' + s + '" stroke="' + INK + '" stroke-width="3.5"/>';
+    var head = c.hat === 'mane' ? '' : hat(c.hat, c.hc);
+    return '<svg class="tvav" viewBox="0 -12 120 132" aria-hidden="true" focusable="false">' + back +
       '<path d="M8 132c0-26 22-34 52-34s52 8 52 34z" fill="' + c.sh + '" stroke="' + INK + '" stroke-width="4"/>' +
-      '<rect x="48" y="84" width="24" height="18" fill="' + s + '" stroke="' + INK + '" stroke-width="4"/>' +
-      '<ellipse cx="60" cy="66" rx="30" ry="32" fill="' + s + '" stroke="' + INK + '" stroke-width="4"/>' + hairP +
-      '<circle cx="49" cy="66" r="3.4" fill="' + INK + '"/><circle cx="71" cy="66" r="3.4" fill="' + INK + '"/>' +
-      '<circle cx="42" cy="76" r="5" fill="#ff7b7b" opacity=".45"/><circle cx="78" cy="76" r="5" fill="#ff7b7b" opacity=".45"/>' + mouth + gl + front + '</svg>';
+      '<rect x="48" y="84" width="24" height="18" fill="' + s + '" stroke="' + INK + '" stroke-width="4"/>' + ears +
+      '<ellipse cx="60" cy="66" rx="30" ry="32" fill="' + s + '" stroke="' + INK + '" stroke-width="4"/>' + front +
+      brows + eye(48) + eye(72) +
+      '<path d="M60 67q-3.5 8-.5 10.5q2.5 1.5 5.5-.5" fill="none" stroke="' + INK + '" stroke-opacity=".45" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<circle cx="40" cy="77" r="5" fill="#ff8a7a" opacity=".28"/><circle cx="80" cy="77" r="5" fill="#ff8a7a" opacity=".28"/>' + beard + teeth + gl + head + '</svg>';
   }
   window.TvAvatars = { svg: svg, ids: IDS.slice(), shopHats: Object.keys(SHOP) };
 })();
