@@ -138,21 +138,45 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     await ctx.close();
   });
 
-  await test('Colours live in Settings: all seven palettes are offered, the choice applies at once and is kept', async () => {
+  await test('Colours live in Settings: all seven are shown, the two free ones apply at once and stay, the bought ones are locked until owned', async () => {
     const { page, ctx } = await open();
     await page.click('.v2-me');
     await page.click('[data-act="openSettings"]');
     await page.waitForSelector('#modal-overlay [data-theme="walnut"]');
     assert.equal(await page.locator('#modal-overlay .palette-btn').count(), 7);
-    await page.click('#modal-overlay [data-theme="walnut"]');
-    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'walnut', 'applied at once');
-    assert.equal(await page.evaluate(() => localStorage.getItem('tv_palette')), 'walnut', 'kept on this device');
-    assert.equal(await page.$eval('#modal-overlay [data-theme="walnut"]', (b) => b.getAttribute('aria-pressed')), 'true', 'the chosen button is marked');
-    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), null, 'a dark palette uses the dark rules');
-    await page.click('#modal-overlay [data-theme="sage"]');
+    assert.equal(await page.locator('#modal-overlay [data-theme="walnut"]').isDisabled(), true, 'a colour that is not owned is locked');
+    assert.equal(await page.locator('#modal-overlay [data-theme="sage"]').isDisabled(), true);
+    assert.equal(await page.locator('#modal-overlay [data-theme="baize"]').isDisabled(), false, 'the free ones are open');
+    await page.click('#modal-overlay [data-theme="boxtop"]');
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'boxtop', 'applied at once');
+    assert.equal(await page.evaluate(() => localStorage.getItem('tv_palette')), 'boxtop', 'kept on this device');
+    assert.equal(await page.$eval('#modal-overlay [data-theme="boxtop"]', (b) => b.getAttribute('aria-pressed')), 'true', 'the chosen button is marked');
     assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'light', 'a light palette uses the light rules');
+    await page.click('#modal-overlay [data-theme="baize"]');
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), null, 'a dark palette uses the dark rules');
     await page.evaluate(() => { localStorage.removeItem('tv_palette'); });
     await ctx.close();
+  });
+
+  await test('Colours: a colour the account owns can be chosen, and the choice is sent to the server', async () => {
+    const { HATS, COLOURS, BACKS } = require('../../lib/shop');
+    const calls = [];
+    const view = { ok: true, coins: 50, equipped: null, wear: { colour: null, back: null }, earnedToday: 0, dailyCap: 100, hats: HATS.map((h) => ({ ...h, owned: false })), colours: COLOURS.map((c) => ({ ...c, owned: c.id === 'colour-walnut' })), backs: BACKS.map((b) => ({ ...b, owned: false })) };
+    const s2 = await serve({ 'GET /api/auth/session': () => sessionOk(), 'GET /api/me/shop': () => view, 'POST /api/me/shop/equip': ({ body }) => { calls.push(JSON.parse(body)); return { ok: true }; } });
+    const r = await scriptedPage(browser, { messages: [welcome({ games: GAMES })], viewport: { width: 390, height: 844 } });
+    await r.page.goto(s2.url + '/');
+    await r.page.waitForSelector('.game-grid .game-card');
+    await r.page.waitForTimeout(500);
+    await r.page.click('.v2-me');
+    await r.page.click('[data-act="openSettings"]');
+    await r.page.waitForSelector('#modal-overlay [data-theme="walnut"]');
+    assert.equal(await r.page.locator('#modal-overlay [data-theme="walnut"]').isDisabled(), false, 'owned: open');
+    assert.equal(await r.page.locator('#modal-overlay [data-theme="oxblood"]').isDisabled(), true, 'not owned: locked');
+    await r.page.click('#modal-overlay [data-theme="walnut"]');
+    assert.equal(await r.page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'walnut');
+    await r.page.waitForTimeout(300);
+    assert.deepEqual(calls, [{ kind: 'colour', id: 'colour-walnut' }]);
+    await r.ctx.close(); s2.server.close();
   });
 
   await test('Colours: the password-reset and verify-email pages follow the saved palette', async () => {

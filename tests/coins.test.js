@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('assert');
-const { coinsForGame, HATS, HAT_BY_ID, COINS_PER_GAME, COINS_PER_WIN, DAILY_CAP } = require('../lib/shop');
+const { COLOURS, BACKS, KINDS, ITEM_BY_ID, FIRST_WIN_BONUS, coinsForGame, HATS, HAT_BY_ID, COINS_PER_GAME, COINS_PER_WIN, DAILY_CAP } = require('../lib/shop');
 
 const me = { isBot: false, isGuest: false, leftEarly: false, forfeit: false, isWinner: false, isDraw: false };
 const g = (over = {}, extra = {}) => coinsForGame({ completed: true, tableHumans: 2, participant: { ...me, ...over }, ...extra });
@@ -25,4 +25,15 @@ assert.deepStrictEqual(win.TvAvatars.shopHats.slice().sort(), HATS.map((h) => h.
 for (const h of HATS) assert.ok(/<svg/.test(win.TvAvatars.svg('🧙', 'x', h.id)), h.id + ' renders');
 assert.ok(!/NaN|undefined/.test(win.TvAvatars.svg('🧙', 'x', 'crown')));
 assert.strictEqual(win.TvAvatars.svg('🧙', 'x', 'nope'), win.TvAvatars.svg('🧙', 'x'), 'an unknown hat id draws the plain character');
+
+// colourways, felt and card backs: unique prefixed ids, real prices, and every colour id names a palette the app has
+const ids = [...HATS, ...COLOURS, ...BACKS].map((i) => i.id);
+assert.strictEqual(new Set(ids).size, ids.length, 'item ids are unique across every kind');
+for (const [kind, list, prefix] of [['colour', COLOURS, 'colour-'], ['back', BACKS, 'back-']]) for (const i of list) { assert.ok(i.id.startsWith(prefix) && i.id.length <= 24 && i.name && Number.isInteger(i.price) && i.price > 0, i.id); assert.strictEqual(ITEM_BY_ID.get(i.id).kind, kind); }
+assert.ok(ids.every((id) => id.length <= 24), 'ids fit the players columns');
+assert.ok(FIRST_WIN_BONUS > 0 && FIRST_WIN_BONUS < DAILY_CAP);
+const app = fs.readFileSync(__dirname + '/../public/app.js', 'utf8');
+for (const c of COLOURS) assert.ok(app.includes("['" + c.id.slice(7) + "',"), c.id + ' names a palette in public/app.js');
+const { DEFS } = require('../lib/achievements');
+assert.ok(DEFS.every((d) => Number.isInteger(d.coins) && d.coins > 0 && d.coins <= 100), 'every badge pays a sane number of coins');
 console.log('coins: ok');

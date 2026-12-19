@@ -19,6 +19,12 @@
 
   let sessionGen = 0; // bumped when the signed-in account changes, so an answer for the previous account is dropped
   let settingsRedraw = null; // redraws the open Settings dialog (set by openSettingsDialog)
+  let colourEquip = Promise.resolve(); // colour saves go one after another, so the last pick is the one the server keeps
+  let colourEquipPending = 0; // colour picks still waiting to be saved
+  let colourRev = 0; // bumped on every colour pick, so a shop read that started before a pick cannot put the old colour back
+  let colourSettled = 0; // bumped when a colour save finishes, so a read sent before the save cannot put the old colour back either
+  /** A mark of the colour saves at this moment; a read whose mark is unchanged when it arrives is newer than every save. */
+  function colourMark() { return colourRev + ':' + colourSettled; }
   // how long a seat change may hold the seat controls while waiting for the server's state (a fallback; an error or the new order ends it sooner)
   const SEAT_CHANGE_FALLBACK_MS = 10000;
   const S = {
@@ -586,6 +592,7 @@
     S.welcomeBack = null; S.welcomeFor = null; S.welcomeLoaded = undefined; // another account must not see this one's card
     // requests of the previous session must not hold the loading veil into the next sign-in
     reqVeilOwned = false; reqPending.clear(); clearTimeout(reqVeilTimer); reqVeilTimer = null;
+    colourEquip = Promise.resolve(); colourEquipPending = 0; // queued colour picks of the previous account are not sent
     S.banners = [];
     S.token = '';
     S.csrf = '';
@@ -594,6 +601,7 @@
     S.isGuest = false; S.role = null;
     S.id = null;
     S.hat = null; S.shop = { data: null, loading: false, error: '', busy: '' }; // the next account must not see this one's coins or hat
+    document.documentElement.removeAttribute('data-back'); // nor its card back on the tables
     store.set('ct_csrf', ''); // older versions kept it in localStorage
     S.ping = null; S.page = 'home'; S.profile = null; S.account = null; S.levelUp = null; S.country = undefined; sessionGen += 1; levelRequest += 1; S.latestProgress = null; S.latestProgressUser = null; S.latestProgressRequest = 0; closeModal(); S.player = null; S.recentTables = []; // nothing of the old account stays on screen
     if (location.hash === '#profile') { try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ } }
@@ -1525,6 +1533,7 @@
         S.id = m.id;
         S.role = m.role || 'user'; // owner | admin | user | guest: decides which games are open (see gameOpenFor)
         S.isGuest = S.role === 'guest'; // the server's role decides guest reminders and the upgrade path, not an earlier sign-in
+        if (!S.isGuest && !(S.shop && S.shop.data)) setTimeout(() => { loadShop({ quiet: true }); }, 0); // the colourway and card back this account wears (and any coins its badges earned)
         S.guestLocked = Array.isArray(m.guestLocked) ? m.guestLocked : []; // areas the owner has locked for guests
         S.communityLink = typeof m.communityLink === 'string' ? m.communityLink : ''; // the WhatsApp Community link; '' hides it
         S.instagramLink = typeof m.instagramLink === 'string' ? m.instagramLink : ''; // the Instagram link; '' hides it
@@ -2685,6 +2694,12 @@
     </main>`;
   }
 
+  /** The selector of a shop control, so the same control can be focused again after the shop is redrawn. */
+  function shopFocusSel(el) {
+    if (!el || !el.closest || !el.closest('.wd-shop') || !el.dataset || !el.dataset.act) return '.wd-shop';
+    const attr = (k) => (el.dataset[k] !== undefined ? `[data-${k}="${el.dataset[k]}"]` : '');
+    return `[data-act="${el.dataset.act}"]${attr('item')}${attr('kind')}`;
+  }
   /** Redraw only the shop section (not the whole page), so a character button the person has focused is not replaced under them. */
   function paintShop(focusSel) {
     if (S.page !== 'wardrobe') return;
@@ -2694,21 +2709,39 @@
     if (focusSel) { const f = document.querySelector(focusSel); if (f) f.focus({ preventScroll: true }); }
   }
 
+  /** After a game ends the result is saved in the background and pays coins; a few seconds later, say what this game added to the wallet. */
+  function announceCoins() {
+    if (S.isGuest || !(S.shop && S.shop.data)) return; // a guest earns nothing, and without a balance on screen there is nothing to compare with
+    const gen = sessionGen, shop = S.shop, before = shop.data.coins;
+    setTimeout(async () => {
+      try {
+        const d = await getJson('/api/me/shop', { quiet: true });
+        if (gen !== sessionGen || S.shop !== shop || !d || !Array.isArray(d.hats)) return;
+        shop.data = d;
+        paintShop(shopFocusSel(document.activeElement)); // the Wardrobe, if it is open, shows the new balance and what can be bought; the control in use keeps focus
+        if (d.coins > before) toast(`+${d.coins - before} coins. You have ${d.coins}.`);
+      } catch { /* the wallet is in the Wardrobe whenever it is wanted */ }
+    }, 3500);
+  }
+
   /** Coins and hats for a registered account. A guest sees a short note instead and nothing is fetched. */
-  async function loadShop() {
+  async function loadShop(opts = {}) {
     const shop = S.shop, gen = sessionGen;
     const current = () => gen === sessionGen && S.shop === shop;
     if (S.isGuest || shop.loading) return;
     shop.loading = true; shop.error = '';
     try {
-      const d = await getJson('/api/me/shop');
+      const mark = colourMark();
+      const d = await getJson('/api/me/shop', opts);
       if (!current()) return;
       if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.');
-      shop.data = d; S.hat = d.equipped || null;
+      shop.data = d; S.hat = d.equipped || null; applyWear(d, mark === colourMark());
     } catch (err) { if (!current()) return; shop.error = (err && err.message) || 'Could not load the shop.'; }
     if (!current()) return;
     shop.loading = false;
     paintShop();
+    // Settings may have opened before ownership arrived: its colour buttons were drawn as locked
+    if (settingsRedraw && document.querySelector('#modal-overlay [aria-label="Settings"]')) settingsRedraw(document.activeElement);
   }
 
   /** One shop request (buy, wear, take off). The server decides; the screen shows what it says and never what we hoped for. */
@@ -2716,10 +2749,15 @@
     const shop = S.shop, gen = sessionGen;
     const current = () => gen === sessionGen && S.shop === shop;
     if (shop.busy) return;
+    // what this kind wore before the request: after a take-off its Wear button is where focus goes
+    const wasWorn = body.kind === 'hat' ? (shop.data && shop.data.equipped) : (shop.data && shop.data.wear && shop.data.wear[body.kind]);
     shop.busy = busyKey; shop.error = ''; paintShop();
     let focusSel = '.wd-shop';
     try {
-      const out = await postJson(path, body);
+      const colourSave = busyKey === 'wear' && body.kind === 'colour' ? saveColour(body.id || null) : null;
+      const rev = colourRev; // after the pick above: this action's revision, which a later colour pick moves past
+      const mark = colourMark(); // a save finishing or a pick made while this request is out makes its colour stale
+      const out = colourSave ? await colourSave : await postJson(path, body);
       if (!current()) return;
       let d = out;
       if (!d || !Array.isArray(d.hats)) {
@@ -2727,11 +2765,15 @@
         if (!current()) return;
         if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.');
       }
-      shop.data = d; S.hat = d.equipped || null;
+      shop.data = d; S.hat = d.equipped || null; applyWear(d, mark === colourMark());
+      // the colour this action chose is worn here; taking one off goes back to the free default
+      if (busyKey === 'wear' && body.kind === 'colour' && rev === colourRev) chooseTheme(body.id ? body.id.slice(7) : 'baize'); // not if a newer pick was made meanwhile
       if (okMsg) toast(okMsg);
       if (busyKey === 'buy' && CardTable.sound) CardTable.sound.play('coin');
-      focusSel = busyKey === 'wear' ? `.wd-hat.on [data-act="shopWear"]` : `[data-act="shopWear"][data-hat="${body.hat}"]`;
-    } catch (err) { if (!current()) return; shop.error = (err && err.message) || 'That did not work.'; focusSel = `[data-act="${busyKey === 'buy' ? 'shopBuy' : 'shopWear'}"][data-hat="${body.hat || ''}"]`; }
+      if (busyKey !== 'wear') focusSel = `[data-act="shopWear"][data-item="${body.item}"]`;
+      else if (body.id) focusSel = `li.wd-hat[data-kind="${body.kind}"].on [data-act="shopWear"]`;
+      else focusSel = wasWorn ? `li.wd-hat[data-kind="${body.kind}"] [data-act="shopWear"][data-item="${wasWorn}"]` : `li.wd-hat[data-kind="${body.kind}"] [data-act="shopWear"]`;
+    } catch (err) { if (!current()) return; shop.error = (err && err.message) || 'That did not work.'; focusSel = busyKey === 'buy' ? `[data-act="shopBuy"][data-item="${body.item || ''}"]` : `[data-act="shopWear"][data-kind="${body.kind || ''}"][data-item="${body.id || ''}"]`; }
     if (!current()) return;
     shop.busy = '';
     if (busyKey === 'wear') { // your own picture elsewhere on the page (stage, header) changes with the hat, so the whole page is drawn
@@ -2740,23 +2782,56 @@
     } else paintShop(focusSel);
   }
 
+  /** Applies what the account wears that shows on this device: its colourway (when it wears a bought one) and its card back. */
+  /** Saves one colour choice (the wire id, or null for the free default) after the choices before it, for the account it was made on. */
+  function saveColour(want) {
+    const gen = sessionGen;
+    colourRev++; colourEquipPending++;
+    const run = colourEquip.then(() => (gen === sessionGen ? postJson('/api/me/shop/equip', { kind: 'colour', id: want }) : Promise.reject(new Error('The account changed.'))));
+    colourEquip = run.catch(() => {}).finally(() => { if (gen !== sessionGen) return; colourSettled++; colourEquipPending = Math.max(0, colourEquipPending - 1); }); // a save of a previous account changes nothing here
+    return run;
+  }
+  /** Applies what the account wears. The colour is applied only when the read is newer than the last pick and no pick is still being saved. */
+  function applyWear(d, colourFresh = true) {
+    const w = (d && d.wear) || {};
+    const root = document.documentElement;
+    if (w.back && /^back-[a-z]+$/.test(w.back)) root.setAttribute('data-back', w.back.slice(5)); else root.removeAttribute('data-back');
+    if (!colourFresh || colourEquipPending > 0) return; // a pick made or still saving is not overwritten by a read that predates it
+    if (w.colour && /^colour-[a-z]+$/.test(w.colour)) { const id = w.colour.slice(7); if (PALETTES.some((p) => p[0] === id) && themeMode() !== id) chooseTheme(id); }
+    else if (!FREE_COLOURS.includes(themeMode())) chooseTheme('baize'); // a bought colour this account no longer wears (taken off elsewhere, or another account) is not kept here; a free choice stays
+  }
+  const FREE_COLOURS = ['boxtop', 'baize'];
+  /** Whether a colourway can be chosen: the two free ones for everyone, the rest only once bought on the account. */
+  function colourOpen(id) {
+    if (FREE_COLOURS.includes(id)) return true;
+    const d = S.shop && S.shop.data;
+    return Boolean(d && Array.isArray(d.colours) && d.colours.some((c) => c.id === 'colour-' + id && c.owned));
+  }
+
   function shopHTML() {
-    if (S.isGuest) return '<section class="wd-shop" aria-label="Hat shop"><h2>Hat shop</h2><p class="hint">Create a free account to earn coins for the games you finish and spend them on hats.</p></section>';
+    if (S.isGuest) return '<section class="wd-shop" aria-label="Shop"><h2>Shop</h2><p class="hint">Create a free account to earn coins for the games you finish and spend them on hats, colours and card backs.</p></section>';
     const sh = S.shop, d = sh.data;
-    if (!d) return `<section class="wd-shop" aria-label="Hat shop"><h2>Hat shop</h2>${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : '<p class="hint">Loading the shop…</p>'}</section>`;
+    if (!d) return `<section class="wd-shop" aria-label="Shop"><h2>Shop</h2>${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : '<p class="hint">Loading the shop…</p>'}</section>`;
     const cur = S.avatar && (S.avatars || []).includes(S.avatar) ? S.avatar : (S.avatars || [])[0];
-    const cards = d.hats.map((h) => {
-      const worn = d.equipped === h.id, can = d.coins >= h.price;
-      const btn = h.owned
-        ? (worn ? `<button type="button" class="btn ghost small" data-act="shopWear" data-hat="" ${sh.busy ? 'disabled' : ''}>Take off</button>` : `<button type="button" class="btn small" data-act="shopWear" data-hat="${esc(h.id)}" ${sh.busy ? 'disabled' : ''}>Wear</button>`)
-        : `<button type="button" class="btn small ${can ? '' : 'ghost'}" data-act="shopBuy" data-hat="${esc(h.id)}" ${sh.busy || !can ? 'disabled' : ''} aria-label="Buy ${esc(h.name)} for ${h.price} coins">Buy</button>`;
-      return `<li class="wd-hat ${worn ? 'on' : ''}"><div class="wd-hatface">${avatarFace(cur, h.id)}</div><b>${esc(h.name)}</b><span class="wd-price">${h.owned ? (worn ? 'Wearing' : 'Owned') : `<i class="wd-coin" aria-hidden="true"></i>${h.price}`}</span>${btn}</li>`;
-    }).join('');
-    return `<section class="wd-shop" aria-label="Hat shop">
-      <div class="wd-shop-head"><h2>Hat shop</h2><span class="wd-coins" role="status" aria-label="${d.coins} coins"><i class="wd-coin" aria-hidden="true"></i><b>${d.coins}</b> coins</span></div>
-      <p class="hint">Earn 10 coins for every game you finish with other people and 10 more for a win, up to ${d.dailyCap} a day (${d.earnedToday} so far today). Games against bots alone do not count.</p>
+    const wornOf = { hat: d.equipped || null, colour: (d.wear || {}).colour || null, back: (d.wear || {}).back || null };
+    const card = (kind, it, preview) => {
+      const worn = wornOf[kind] === it.id, can = d.coins >= it.price;
+      const btn = it.owned
+        ? (worn ? `<button type="button" class="btn ghost small" data-act="shopWear" data-kind="${kind}" data-item="" ${sh.busy ? 'disabled' : ''}>Take off</button>` : `<button type="button" class="btn small" data-act="shopWear" data-kind="${kind}" data-item="${esc(it.id)}" ${sh.busy ? 'disabled' : ''}>Wear</button>`)
+        : `<button type="button" class="btn small ${can ? '' : 'ghost'}" data-act="shopBuy" data-item="${esc(it.id)}" ${sh.busy || !can ? 'disabled' : ''} aria-label="Buy ${esc(it.name)} for ${it.price} coins">Buy</button>`;
+      return `<li class="wd-hat ${worn ? 'on' : ''}" data-kind="${kind}"><div class="wd-hatface">${preview}</div><b>${esc(it.name)}</b><span class="wd-price">${it.owned ? (worn ? 'Wearing' : 'Owned') : `<i class="wd-coin" aria-hidden="true"></i>${it.price}`}</span>${btn}</li>`;
+    };
+    const hats = d.hats.map((h) => card('hat', h, avatarFace(cur, h.id))).join('');
+    const colours = (d.colours || []).map((c) => { const p = PALETTES.find((x) => 'colour-' + x[0] === c.id); return p ? card('colour', c, `<span class="wd-sw" style="--a:${p[2]};--b:${p[3]}" aria-hidden="true"></span>`) : ''; }).join('');
+    const backs = (d.backs || []).map((b) => card('back', b, `<span class="wd-back" data-back="${esc(b.id.slice(5))}" aria-hidden="true"></span>`)).join('');
+    const r = d.rules || { game: 10, win: 10, firstWinBonus: 10 };
+    return `<section class="wd-shop" aria-label="Shop">
+      <div class="wd-shop-head"><h2>Shop</h2><span class="wd-coins" role="status" aria-label="${d.coins} coins"><i class="wd-coin" aria-hidden="true"></i><b>${d.coins}</b> coins</span></div>
+      <p class="hint">Earn ${r.game} coins for every game you finish with other people and ${r.win} more for a win, plus ${r.firstWinBonus} for your first win each day, up to ${d.dailyCap} a day (${d.earnedToday} so far today). Each badge you earn pays coins once. Games against bots alone do not count.</p>
       ${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : ''}
-      <ul class="wd-hats">${cards}</ul>
+      <h3 class="wd-sub">Hats</h3><ul class="wd-hats">${hats}</ul>
+      <h3 class="wd-sub">Colours</h3><p class="hint">Box top and Baize are free. Wearing one of these changes the colours of Tableverse on every device you sign in on.</p><ul class="wd-hats">${colours}</ul>
+      <h3 class="wd-sub">Card backs</h3><p class="hint">Shown on your own screen at card tables.</p><ul class="wd-hats">${backs}</ul>
     </section>`;
   }
 
@@ -3529,7 +3604,7 @@
 
   /** Settings: the choices a player makes for this device, and the list of recent tables. Account security and deletion stay on the profile's Account tab. */
   function openSettingsDialog() {
-    const appearance = () => `<div class="setting-row colours-row"><div><b>Colours</b><small>Pick the colours of Tableverse. Saved on this device.</small></div><span class="palette-grid" role="group" aria-label="Colours">${PALETTES.map(([id, label, bg, pri]) => `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}"><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>`).join('')}</span></div>`;
+    const appearance = () => `<div class="setting-row colours-row"><div><b>Colours</b><small>Pick the colours of Tableverse. Baize and Box top are free; the others are bought with coins in the Wardrobe shop.</small></div><span class="palette-grid" role="group" aria-label="Colours">${PALETTES.map(([id, label, bg, pri]) => `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}" ${colourOpen(id) ? '' : `disabled aria-label="${label}, locked. Buy it in the Wardrobe shop."`}><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>`).join('')}</span></div>`;
     const tableLook = () => {
       const skins = window.TvSkins;
       if (!skins) return '';
@@ -3565,7 +3640,14 @@
         if (again) again.focus();
         else { const close = o.querySelector('[data-modal-close]'); if (close) close.focus(); } // e.g. Clear disables itself once the list is empty
       };
-      modalActions.setTheme = (el) => { chooseTheme(el.dataset.theme); redraw(el); };
+      modalActions.setTheme = (el) => {
+        const id = el.dataset.theme;
+        if (!colourOpen(id)) return;
+        chooseTheme(id);
+        // a signed-in account remembers the choice: a bought colour is worn, a free one takes the bought colour off (the server checks ownership)
+        if (!S.isGuest) { const gen = sessionGen, shop = S.shop, want = FREE_COLOURS.includes(id) ? null : 'colour-' + id; saveColour(want).then(() => { if (gen === sessionGen && S.shop === shop && shop.data && shop.data.wear) shop.data.wear.colour = want; }).catch(() => { /* kept on this device anyway */ }); }
+        redraw(el);
+      };
       settingsRedraw = redraw;
       modalActions.setSkin = (el) => {
         // a look is saved only in dark mode; a stale button (the theme changed while Settings was open) is refused here too
@@ -3858,7 +3940,12 @@
     const seats = ['🧙', '🦊', '🐉', '🧝', '🦉', '🐼'].map((k, i) => `<span class="v2-seat s${i}">${window.TvAvatars ? window.TvAvatars.svg(k, '') : ''}</span>`).join('');
     return `<div class="v2-tbl" aria-hidden="true"><div class="v2-felt"><svg class="v2-deck" viewBox="0 0 120 100"><g stroke="#1f1a14" stroke-width="4" stroke-linejoin="round" fill="#fffdf7"><rect x="10" y="22" width="52" height="68" rx="9" transform="rotate(-14 36 56)"/><rect x="58" y="20" width="52" height="68" rx="9" transform="rotate(12 84 54)"/><rect x="34" y="12" width="52" height="68" rx="9"/></g><path d="M60 58c-13-9-15-16-10-21 4-3 9-1 10 3 1-4 6-6 10-3 5 5 3 12-10 21z" fill="#b83a20" stroke="#1f1a14" stroke-width="3.5"/></svg><i class="v2-chip1"></i><i class="v2-chip2"></i><i class="v2-chip3"></i></div>${seats}</div>`;
   }
+  // Re-render when the screen crosses the phone breakpoint (same width as the CSS), so the friends card moves beside the table art.
+  if (typeof matchMedia === 'function') matchMedia('(max-width: 520px)').addEventListener?.('change', () => { if (S.page === 'home' || !S.page) render(); });
+
+  /** Phones show the friends card beside the table art; wider screens keep it below the welcome card. */
   function renderHome() {
+    const phoneRow = typeof matchMedia === 'function' && matchMedia('(max-width: 520px)').matches;
     loadWelcome();
     // A game only the owner may play is not shown to anybody else (the server still refuses it).
     const tiles = null; // the cards are drawn by gameGridHTML() below
@@ -3875,7 +3962,7 @@
           <p>${name ? 'Pick a game to host a table, or join one with a code.' : 'Play card and board games with friends in your browser. Bots can fill any empty seat.'}</p>
           ${S.guest ? `<div class="row" style="gap:8px"><button type="button" class="btn" data-act="showRegister">Create account</button><button type="button" class="btn ghost" data-act="showLogin">Log in</button>${S.guestPlay ? '<button type="button" class="btn ghost" data-act="playAsGuest">Play as a guest</button>' : ''}</div>` : ''}
         </div>
-        ${homeTableArt()}
+        ${S.guest || !phoneRow ? homeTableArt() : `<div class="home-row">${homeTableArt()}${friendsStripHTML()}</div>`}
         ${guestNudge('home')}
         <form class="join-form" id="joinForm" aria-label="Join a table">
           <label class="label" for="code">Have a table code?</label>
@@ -3887,7 +3974,7 @@
       ${bannersHTML()}
       ${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}
       ${welcomeHTML()}
-      ${friendsStripHTML()}
+      ${phoneRow ? '' : friendsStripHTML()}
       ${communityCardHTML() ? `<div class="home-community">${communityCardHTML()}</div>` : ''}
       <div class="home-split">
         ${publicTablesHTML()}
@@ -4441,6 +4528,7 @@
       // (a retry may still be writing). Leaving the table does not cancel these.
       f.levelDone = true;
       scheduleLevelRefresh();
+      announceCoins();
     }
     const t = Date.now() - f.start;
     const stage = resultVisible ? 'result' : t < END_BOARD_MS ? 'board' : 'winner';
@@ -4606,8 +4694,8 @@
       await changeAvatar(el.dataset.a);
       if (fromWardrobe) { const on = document.querySelector('.wd-pick.on'); if (on) on.focus({ preventScroll: true }); } // the redraw must not drop keyboard focus
     },
-    shopBuy: (el) => shopCall('/api/me/shop/buy', { hat: el.dataset.hat }, 'buy', 'Hat bought. Wear it from the shop.'),
-    shopWear: (el) => { const hat = el.dataset.hat || null; return shopCall('/api/me/shop/equip', { hat }, 'wear', hat ? 'Your hat is on.' : 'Hat taken off.'); },
+    shopBuy: (el) => shopCall('/api/me/shop/buy', { item: el.dataset.item }, 'buy', 'Bought. Wear it from the shop.'),
+    shopWear: (el) => { const id = el.dataset.item || null, kind = el.dataset.kind || 'hat'; return shopCall('/api/me/shop/equip', { kind, id }, 'wear', id ? 'Now wearing it.' : 'Taken off.'); },
     scrollGames: () => document.getElementById('games')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
     goHome: (el, e) => { if (e) e.preventDefault(); openPage('home'); },
     goGames: () => { if (S.page !== 'games') openPage('games'); requestAnimationFrame(() => { const el = document.getElementById('games'); if (el) el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }); },
