@@ -618,7 +618,7 @@ html[data-palette] .public-tables-panel .public-table .btn.ghost { background: v
 :root[data-back] .card.back, :root[data-back] .t29 .card.back, .wd-back[data-back] { background: var(--tv-back); }
 :root[data-back] .card.back .pip { opacity: 0; }
 :root[data-back] .pkc.back, :root[data-back] .pr-card.back, :root[data-back] .sr .sr-back, :root[data-back] .cc-game .card.cc-back, :root[data-back] .gf-backs i, :root[data-back] .cc-backs i, :root[data-back] .tm-backs i { background: var(--tv-back); }
-:root[data-back] .sr .sr-back { color: transparent; }
+:root[data-back] .sr .sr-back { color: transparent; font-size: 0; }
 :root[data-back] .sr .sr-back > * { display: none; }
 
 /* Phone scale for home, the lobby and the profile: about 25% smaller than the desktop-sized base. Games and the table are unchanged.
