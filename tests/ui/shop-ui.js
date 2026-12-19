@@ -9,8 +9,8 @@ const { chromium } = loadPlaywright();
 
 const AV = ['🧙', '🧝', '🦊'];
 function mkState() {
-  const st = { coins: 150, equipped: null, owned: ['cap'], earnedToday: 30 };
-  st.view = () => ({ ok: true, coins: st.coins, equipped: st.equipped, earnedToday: st.earnedToday, dailyCap: 100, wear: { colour: null, back: st.back || null }, hats: HATS.map((h) => ({ ...h, owned: st.owned.includes(h.id) })), colours: COLOURS.map((c) => ({ ...c, owned: st.owned.includes(c.id) })), backs: BACKS.map((b) => ({ ...b, owned: st.owned.includes(b.id) })) });
+  const st = { coins: 150, equipped: null, owned: ['cap', COLOURS.find((c) => !['colour-boxtop', 'colour-baize'].includes(c.id)).id], earnedToday: 30, colour: null };
+  st.view = () => ({ ok: true, coins: st.coins, equipped: st.equipped, earnedToday: st.earnedToday, dailyCap: 100, wear: { colour: st.colour || null, back: st.back || null }, hats: HATS.map((h) => ({ ...h, owned: st.owned.includes(h.id) })), colours: COLOURS.map((c) => ({ ...c, owned: st.owned.includes(c.id) })), backs: BACKS.map((b) => ({ ...b, owned: st.owned.includes(b.id) })) });
   return st;
 }
 
@@ -25,7 +25,7 @@ function mkState() {
       if (st.coins < h.price) return { __status: 402, body: { ok: false, error: `You need ${h.price - st.coins} more coins for this hat.` } };
       st.coins -= h.price; st.owned.push(hat); return st.view();
     },
-    'POST /api/me/shop/equip': ({ body }) => { const { id: hat } = JSON.parse(body); if (hat && !st.owned.includes(hat)) return { __status: 403, body: { ok: false, error: 'Buy this hat first.' } }; st.equipped = hat; return { ok: true, hat }; },
+    'POST /api/me/shop/equip': ({ body }) => { const { kind, id: hat } = JSON.parse(body); if (kind === 'colour') { if (hat && !st.owned.includes(hat)) return { __status: 403, body: { ok: false, error: 'Buy this colour first.' } }; st.colour = hat; return { ok: true }; } if (hat && !st.owned.includes(hat)) return { __status: 403, body: { ok: false, error: 'Buy this hat first.' } }; st.equipped = hat; return { ok: true, hat }; },
   });
   const browser = await chromium.launch();
   let failed = 0;
@@ -69,6 +69,18 @@ function mkState() {
       await page.click('[data-act="shopWear"][data-item=""]');
       await page.waitForFunction(() => !document.querySelector('[data-act="shopWear"][data-item=""]'), null, { timeout: 5000 });
       assert.equal(await page.locator('.wd-stage svg').innerHTML(), plain, 'back to the plain character');
+    });
+
+    await run('taking off a bought colour goes back to the free default palette and focuses its Wear button', async () => {
+      const paid = COLOURS.find((c) => !['colour-boxtop', 'colour-baize'].includes(c.id));
+      await page.click(`[data-act="shopWear"][data-kind="colour"][data-item="${paid.id}"]`);
+      await page.waitForSelector(`[data-act="shopWear"][data-kind="colour"][data-item=""]`, { timeout: 5000 });
+      assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), paid.id.slice(7), 'the bought colour is worn');
+      await page.click(`[data-act="shopWear"][data-kind="colour"][data-item=""]`);
+      await page.waitForFunction(() => !document.querySelector('[data-act="shopWear"][data-kind="colour"][data-item=""]'), null, { timeout: 5000 });
+      assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'baize', 'taking it off restores the free default');
+      assert.equal(await page.evaluate(() => localStorage.getItem('tv_palette')), 'baize', 'the choice on this device is the default too');
+      assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.item), paid.id, 'focus goes to the Wear button of the colour just taken off');
     });
     await run("the server's refusal is shown, and the balance does not change", async () => {
       st.coins = 10; // changed on the server behind the page's back
