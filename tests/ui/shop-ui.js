@@ -9,8 +9,8 @@ const { chromium } = loadPlaywright();
 
 const AV = ['🧙', '🧝', '🦊'];
 function mkState() {
-  const st = { coins: 150, equipped: null, owned: ['cap'], earnedToday: 30 };
-  st.view = () => ({ ok: true, coins: st.coins, equipped: st.equipped, earnedToday: st.earnedToday, dailyCap: 100, wear: { colour: null, back: st.back || null }, hats: HATS.map((h) => ({ ...h, owned: st.owned.includes(h.id) })), colours: COLOURS.map((c) => ({ ...c, owned: st.owned.includes(c.id) })), backs: BACKS.map((b) => ({ ...b, owned: st.owned.includes(b.id) })) });
+  const st = { coins: 150, equipped: null, owned: ['cap', COLOURS.find((c) => !['colour-boxtop', 'colour-baize'].includes(c.id)).id], earnedToday: 30, colour: null };
+  st.view = () => ({ ok: true, coins: st.coins, equipped: st.equipped, earnedToday: st.earnedToday, dailyCap: 100, wear: { colour: st.colour || null, back: st.back || null }, hats: HATS.map((h) => ({ ...h, owned: st.owned.includes(h.id) })), colours: COLOURS.map((c) => ({ ...c, owned: st.owned.includes(c.id) })), backs: BACKS.map((b) => ({ ...b, owned: st.owned.includes(b.id) })) });
   return st;
 }
 
@@ -25,7 +25,7 @@ function mkState() {
       if (st.coins < h.price) return { __status: 402, body: { ok: false, error: `You need ${h.price - st.coins} more coins for this hat.` } };
       st.coins -= h.price; st.owned.push(hat); return st.view();
     },
-    'POST /api/me/shop/equip': ({ body }) => { const { id: hat } = JSON.parse(body); if (hat && !st.owned.includes(hat)) return { __status: 403, body: { ok: false, error: 'Buy this hat first.' } }; st.equipped = hat; return { ok: true, hat }; },
+    'POST /api/me/shop/equip': ({ body }) => { const { kind, id: hat } = JSON.parse(body); if (kind === 'colour') { if (hat && !st.owned.includes(hat)) return { __status: 403, body: { ok: false, error: 'Buy this colour first.' } }; st.colour = hat; return { ok: true }; } if (hat && !st.owned.includes(hat)) return { __status: 403, body: { ok: false, error: 'Buy this hat first.' } }; st.equipped = hat; return { ok: true, hat }; },
   });
   const browser = await chromium.launch();
   let failed = 0;
@@ -69,6 +69,18 @@ function mkState() {
       await page.click('[data-act="shopWear"][data-item=""]');
       await page.waitForFunction(() => !document.querySelector('[data-act="shopWear"][data-item=""]'), null, { timeout: 5000 });
       assert.equal(await page.locator('.wd-stage svg').innerHTML(), plain, 'back to the plain character');
+    });
+
+    await run('taking off a bought colour goes back to the free default palette and focuses its Wear button', async () => {
+      const paid = COLOURS.find((c) => !['colour-boxtop', 'colour-baize'].includes(c.id));
+      await page.click(`[data-act="shopWear"][data-kind="colour"][data-item="${paid.id}"]`);
+      await page.waitForSelector(`[data-act="shopWear"][data-kind="colour"][data-item=""]`, { timeout: 5000 });
+      assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), paid.id.slice(7), 'the bought colour is worn');
+      await page.click(`[data-act="shopWear"][data-kind="colour"][data-item=""]`);
+      await page.waitForFunction(() => !document.querySelector('[data-act="shopWear"][data-kind="colour"][data-item=""]'), null, { timeout: 5000 });
+      assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'baize', 'taking it off restores the free default');
+      assert.equal(await page.evaluate(() => localStorage.getItem('tv_palette')), 'baize', 'the choice on this device is the default too');
+      assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.item), paid.id, 'focus goes to the Wear button of the colour just taken off');
     });
     await run("the server's refusal is shown, and the balance does not change", async () => {
       st.coins = 10; // changed on the server behind the page's back
@@ -148,6 +160,29 @@ function mkState() {
       assert.equal(srv.calls.filter((c) => c.path.startsWith('/api/me/shop')).length, before);
     });
     await g.ctx.close();
+    await run('Settings opened before the shop loads unlocks the owned colours when the shop arrives', async () => {
+      let release, started;
+      const held = new Promise((resolve) => { release = resolve; });
+      const requested = new Promise((resolve) => { started = resolve; });
+      let first = true;
+      const st2 = mkState();
+      const s = await serve({
+        'GET /api/auth/session': () => sessionOk({ welcome: false }),
+        'GET /api/me/shop': async () => { if (first) { first = false; started(); await held; } return st2.view(); },
+      });
+      const p = await scriptedPage(browser, { viewport: { width: 1280, height: 800 }, messages: [welcome({ id: 'me', name: 'Aarav', games: games.list(), avatar: '🧙', avatars: AV })] });
+      try {
+        await p.page.goto(s.url + '/');
+        await Promise.race([requested, new Promise((_, reject) => setTimeout(() => reject(new Error('the shop was not requested')), 8000))]);
+        await p.page.evaluate(() => { document.querySelector('[data-act="toggleMenu"]').click(); document.querySelector('[data-act="openSettings"]').click(); });
+        await p.page.waitForSelector('#modal-overlay [aria-label="Colours"]', { timeout: 5000 });
+        const paid = COLOURS.find((c) => !['colour-boxtop', 'colour-baize'].includes(c.id)).id.slice(7);
+        assert.ok(await p.page.locator(`#modal-overlay [data-modal-act="setTheme"][data-theme="${paid}"]`).isDisabled(), 'locked while the shop has not arrived');
+        release();
+        await p.page.waitForFunction((id) => { const b = document.querySelector(`#modal-overlay [data-modal-act="setTheme"][data-theme="${id}"]`); return b && !b.disabled; }, paid, { timeout: 5000 });
+        assert.equal(await p.page.locator(`#modal-overlay [data-modal-act="setTheme"][data-theme="${paid}"]`).isDisabled(), false, 'owned colour unlocked once the shop arrives');
+      } finally { release(); await p.ctx.close(); s.server.close(); }
+    });
   } finally { await browser.close(); srv.server.close(); }
   process.exit(failed ? 1 : 0);
 })();

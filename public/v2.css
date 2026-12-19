@@ -655,14 +655,17 @@ html[data-palette] .public-tables-panel .public-table .btn.ghost { background: v
   html[data-palette] .home .game-card .game-body { display: contents; }
   html[data-palette] .home .game-card h3 { font-size: 20px; margin: 0; }
   html[data-palette] .home .game-card p { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; margin: 0; font-size: 14px; }
-  html[data-palette] .home .game-card .game-extra { display: none; }
+  html[data-palette] .home .game-card .game-extra { display: block; grid-column: 2; margin: 0; font-size: 14px; }
+  html[data-palette] .home .game-card .game-extra a, html[data-palette] .home .game-card .game-extra button { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; }
   html[data-palette] .home .game-card .game-actions { grid-column: 2; gap: 8px; }
   html[data-palette] .home .game-card .game-actions .btn { flex: 1 1 0; min-height: 44px; font-size: 16px; }
 }
 
 /* Home on phones: table art and friends side by side in the hero (renderHome picks this layout at the same width). */
 @media (max-width: 520px) {
-  html[data-palette] .home-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: stretch; margin-top: 4px; }
+  html[data-palette] .home-row { grid-area: art; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: stretch; margin-top: 4px; }
+  html[data-palette] .home-row .fs-chip { min-height: 44px; max-width: 100%; min-width: 0; padding: 0 10px; font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
+  html[data-palette] .home-row .fs-chip .social-avatar { width: 32px; height: 32px; }
   html[data-palette] .home-row .v2-tbl { grid-area: auto; width: 100%; margin: 0; }
   html[data-palette] .home-row .friends-strip { display: block; min-width: 0; margin: 0; padding: 12px; height: 100%; box-sizing: border-box; }
   html[data-palette] .home-row .fs-head { flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
