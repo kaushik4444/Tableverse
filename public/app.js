@@ -1525,7 +1525,7 @@
         S.id = m.id;
         S.role = m.role || 'user'; // owner | admin | user | guest: decides which games are open (see gameOpenFor)
         S.isGuest = S.role === 'guest'; // the server's role decides guest reminders and the upgrade path, not an earlier sign-in
-        if (!S.isGuest && !S.shop.data) setTimeout(() => { loadShop(); }, 0); // the colourway and card back this account wears (and any coins its badges earned)
+        if (!S.isGuest && !(S.shop && S.shop.data)) setTimeout(() => { loadShop(); }, 0); // the colourway and card back this account wears (and any coins its badges earned)
         S.guestLocked = Array.isArray(m.guestLocked) ? m.guestLocked : []; // areas the owner has locked for guests
         S.communityLink = typeof m.communityLink === 'string' ? m.communityLink : ''; // the WhatsApp Community link; '' hides it
         S.instagramLink = typeof m.instagramLink === 'string' ? m.instagramLink : ''; // the Instagram link; '' hides it
@@ -2697,7 +2697,7 @@
 
   /** After a game ends the result is saved in the background and pays coins; a few seconds later, say what this game added to the wallet. */
   function announceCoins() {
-    if (S.isGuest || !S.shop.data) return; // a guest earns nothing, and without a balance on screen there is nothing to compare with
+    if (S.isGuest || !(S.shop && S.shop.data)) return; // a guest earns nothing, and without a balance on screen there is nothing to compare with
     const gen = sessionGen, shop = S.shop, before = shop.data.coins;
     setTimeout(async () => {
       try {

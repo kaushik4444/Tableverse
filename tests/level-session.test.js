@@ -11,6 +11,7 @@ function client() {
     S: { guest: true, username: 'alice', pending: [], routed: true },
     sessionGen: 0, httpBusy: false, reqVeilOwned: false, // the loading veil's ownership flag, read by onMessage
     reqPending: new Set(), reqVeilTimer: null, clearTimeout: () => {}, // cleared by clearClientSession with the veil flag
+    setTimeout: () => 0, // welcome defers the shop load with a timer; this test does not look at the shop, so the timer never runs here
     levelRequest: 0, // the newest refresh counter lives at app scope (`let levelRequest` next to refreshLevel), so the sandbox needs its own
     welcomeAsked: 0, welcomeAccepted: 0, // welcome-back ordering counters, also app scope
     store: { get: (key) => values.get(key) ?? null, set: (key, value) => values.set(key, value) },
