@@ -588,6 +588,7 @@
     S.welcomeBack = null; S.welcomeFor = null; S.welcomeLoaded = undefined; // another account must not see this one's card
     // requests of the previous session must not hold the loading veil into the next sign-in
     reqVeilOwned = false; reqPending.clear(); clearTimeout(reqVeilTimer); reqVeilTimer = null;
+    colourEquip = Promise.resolve(); colourEquipPending = 0; // queued colour picks of the previous account are not sent
     S.banners = [];
     S.token = '';
     S.csrf = '';
@@ -2689,6 +2690,12 @@
     </main>`;
   }
 
+  /** The selector of a shop control, so the same control can be focused again after the shop is redrawn. */
+  function shopFocusSel(el) {
+    if (!el || !el.closest || !el.closest('.wd-shop') || !el.dataset || !el.dataset.act) return '.wd-shop';
+    const attr = (k) => (el.dataset[k] !== undefined ? `[data-${k}="${el.dataset[k]}"]` : '');
+    return `[data-act="${el.dataset.act}"]${attr('item')}${attr('kind')}`;
+  }
   /** Redraw only the shop section (not the whole page), so a character button the person has focused is not replaced under them. */
   function paintShop(focusSel) {
     if (S.page !== 'wardrobe') return;
@@ -2707,7 +2714,7 @@
         const d = await getJson('/api/me/shop', { quiet: true });
         if (gen !== sessionGen || S.shop !== shop || !d || !Array.isArray(d.hats)) return;
         shop.data = d;
-        paintShop(); // the Wardrobe, if it is open, shows the new balance and what can be bought
+        paintShop(shopFocusSel(document.activeElement)); // the Wardrobe, if it is open, shows the new balance and what can be bought; the control in use keeps focus
         if (d.coins > before) toast(`+${d.coins - before} coins. You have ${d.coins}.`);
       } catch { /* the wallet is in the Wardrobe whenever it is wanted */ }
     }, 3500);
@@ -2772,8 +2779,9 @@
     const w = (d && d.wear) || {};
     const root = document.documentElement;
     if (w.back && /^back-[a-z]+$/.test(w.back)) root.setAttribute('data-back', w.back.slice(5)); else root.removeAttribute('data-back');
+    if (colourEquipPending > 0) return; // a colour the person has just picked is saved first; a read that arrives meanwhile must not put the old colour back
     if (w.colour && /^colour-[a-z]+$/.test(w.colour)) { const id = w.colour.slice(7); if (PALETTES.some((p) => p[0] === id) && themeMode() !== id) chooseTheme(id); }
-    else if (!colourEquipPending && !FREE_COLOURS.includes(themeMode())) chooseTheme('baize'); // a bought colour this account no longer wears (taken off elsewhere, or another account) is not kept here; a free choice stays
+    else if (!FREE_COLOURS.includes(themeMode())) chooseTheme('baize'); // a bought colour this account no longer wears (taken off elsewhere, or another account) is not kept here; a free choice stays
   }
   const FREE_COLOURS = ['boxtop', 'baize'];
   /** Whether a colourway can be chosen: the two free ones for everyone, the rest only once bought on the account. */
@@ -3620,7 +3628,7 @@
         if (!colourOpen(id)) return;
         chooseTheme(id);
         // a signed-in account remembers the choice: a bought colour is worn, a free one takes the bought colour off (the server checks ownership)
-        if (!S.isGuest) { const gen = sessionGen, shop = S.shop, want = FREE_COLOURS.includes(id) ? null : 'colour-' + id; colourEquipPending++; colourEquip = colourEquip.then(() => postJson('/api/me/shop/equip', { kind: 'colour', id: want })).then(() => { if (gen === sessionGen && S.shop === shop && shop.data && shop.data.wear) shop.data.wear.colour = want; }).catch(() => { /* kept on this device anyway */ }).finally(() => { colourEquipPending--; }); }
+        if (!S.isGuest) { const gen = sessionGen, shop = S.shop, want = FREE_COLOURS.includes(id) ? null : 'colour-' + id; colourEquipPending++; colourEquip = colourEquip.then(() => (gen === sessionGen ? postJson('/api/me/shop/equip', { kind: 'colour', id: want }) : null)).then(() => { if (gen === sessionGen && S.shop === shop && shop.data && shop.data.wear) shop.data.wear.colour = want; }).catch(() => { /* kept on this device anyway */ }).finally(() => { colourEquipPending = Math.max(0, colourEquipPending - 1); }); }
         redraw(el);
       };
       settingsRedraw = redraw;
