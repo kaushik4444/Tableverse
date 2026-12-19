@@ -59,13 +59,13 @@ function mkState() {
     });
     await run('wearing a hat puts it on the character and Take off removes it', async () => {
       const plain = await page.locator('.wd-stage svg').innerHTML();
-      await page.focus('[data-act="shopWear"][data-item="cap"]');
+      await page.focus('[data-act="shopWear"][data-item="beanie"]');
       await page.keyboard.press('Enter');
       await page.waitForSelector('[data-act="shopWear"][data-item=""]', { timeout: 5000 });
       assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.act + ':' + document.activeElement.dataset.item), 'shopWear:', 'keyboard focus stays on the Take off button');
       assert.notEqual(await page.locator('.wd-stage svg').innerHTML(), plain, 'the stage character changed');
-      assert.equal(await page.locator('.v2-me .tvav').first().evaluate((el) => el.outerHTML), await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = window.TvAvatars.svg('🧙', 'Aarav', 'cap'); return d.firstElementChild.outerHTML; }), 'the account avatar wears the hat');
-      assert.match(await page.locator('.wd-hat:has-text("Blue cap") .wd-price').textContent(), /Wearing/);
+      assert.equal(await page.locator('.v2-me .tvav').first().evaluate((el) => el.outerHTML), await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = window.TvAvatars.svg('🧙', 'Aarav', 'beanie'); return d.firstElementChild.outerHTML; }), 'the account avatar wears the hat');
+      assert.match(await page.locator('.wd-hat:has-text("Red beanie") .wd-price').textContent(), /Wearing/);
       await page.click('[data-act="shopWear"][data-item=""]');
       await page.waitForFunction(() => !document.querySelector('[data-act="shopWear"][data-item=""]'), null, { timeout: 5000 });
       assert.equal(await page.locator('.wd-stage svg').innerHTML(), plain, 'back to the plain character');
