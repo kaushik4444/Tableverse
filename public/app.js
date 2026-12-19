@@ -2751,8 +2751,9 @@
     shop.busy = busyKey; shop.error = ''; paintShop();
     let focusSel = '.wd-shop';
     try {
-      const rev = colourRev;
-      const out = busyKey === 'wear' && body.kind === 'colour' ? await saveColour(body.id || null) : await postJson(path, body);
+      const colourSave = busyKey === 'wear' && body.kind === 'colour' ? saveColour(body.id || null) : null;
+      const rev = colourRev; // after the pick above: this action's revision, which a later colour pick moves past
+      const out = colourSave ? await colourSave : await postJson(path, body);
       if (!current()) return;
       let d = out;
       if (!d || !Array.isArray(d.hats)) {
@@ -2762,7 +2763,7 @@
       }
       shop.data = d; S.hat = d.equipped || null; applyWear(d, rev === colourRev);
       // the colour this action chose is worn here; taking one off goes back to the free default
-      if (busyKey === 'wear' && body.kind === 'colour') chooseTheme(body.id ? body.id.slice(7) : 'baize');
+      if (busyKey === 'wear' && body.kind === 'colour' && rev === colourRev) chooseTheme(body.id ? body.id.slice(7) : 'baize'); // not if a newer pick was made meanwhile
       if (okMsg) toast(okMsg);
       if (busyKey === 'buy' && CardTable.sound) CardTable.sound.play('coin');
       if (busyKey !== 'wear') focusSel = `[data-act="shopWear"][data-item="${body.item}"]`;
