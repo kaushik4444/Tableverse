@@ -52,5 +52,21 @@
   /** The nonce must match the CSRF cookie, which can be replaced; refetch before mounting after a sign-out. */
   function reset() { config = null; }
 
-  window.TvGoogle = { available, mount, reset };
+  /** True inside the Android app. Its WebView user agent carries the app marker (capacitor.config.json, android.appendUserAgent). */
+  function isApp() { return /\bTableverseApp\b/.test(navigator.userAgent || ''); }
+
+  /** The server offers the browser flow when its client secret and public origin are configured. */
+  async function browserAvailable() { const c = await fetchConfig(); return c.enabled === true && c.browserFlow === true; }
+
+  /** Opens Google in the system browser (the app) or in this browser (the website). `mode` is 'login' or 'link'. Google's own
+   *  page does the sign-in; the server receives the result, never this page. */
+  async function startBrowser({ mode = 'login', remember = false } = {}) {
+    const q = new URLSearchParams({ mode, client: isApp() ? 'app' : 'web', remember: remember ? '1' : '0' });
+    const r = await fetch('/api/auth/google/start?' + q, { credentials: 'same-origin', headers: { accept: 'application/json' } });
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok || !out.url) throw new Error(out.error || 'Google sign-in is not available right now.');
+    location.href = out.url;
+  }
+
+  window.TvGoogle = { available, mount, reset, isApp, browserAvailable, startBrowser };
 })();
