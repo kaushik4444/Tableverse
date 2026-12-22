@@ -77,7 +77,7 @@ const guardAt = at(/WebViewFeature\.WEB_MESSAGE_LISTENER\)\)/);
 const superAt = at(/super\.load\(\)/);
 const stopAt = at(/webView\.stopLoading\(\)/);
 const detachAt = at(/detachNativeBridge\(webView\)/);
-const siteAt = at(/webView\.loadUrl\(getBridge\(\)\.getAppUrl\(\)\)/);
+const siteAt = at(/webView\.loadUrl\(ticket != null \? ticketUrl\(ticket\) : getBridge\(\)\.getAppUrl\(\)\)/);
 assert.ok(guardAt < superAt, 'both WebView features must be checked before Capacitor starts loading');
 assert.ok(superAt < stopAt && stopAt < detachAt, 'cancel the navigation, then remove the bridge');
 assert.ok(detachAt < siteAt, 'the site must be loaded only after the bridge is removed');
@@ -128,6 +128,14 @@ for (const f of ['mipmap-mdpi/ic_launcher.png', 'mipmap-xxxhdpi/ic_launcher_fore
 const pkg = JSON.parse(read('package.json'));
 assert.equal(pkg.dependencies['@capacitor/core'], pkg.dependencies['@capacitor/android'], 'Capacitor packages must share one version');
 assert.match(pkg.dependencies['@capacitor/core'], /^\d+\.\d+\.\d+$/, 'Capacitor must be pinned to an exact version');
-assert.ok(!/google/i.test(read('capacitor.config.json')), 'Google sign-in is not enabled for the Android prototype');
+// Google sign-in: the app opens Google in the system browser and returns through a tableverse://auth ticket link.
+assert.equal(config.android.appendUserAgent, 'TableverseApp', 'the website detects the app by this user-agent marker');
+assert.doesNotMatch(read('capacitor.config.json'), /client_secret|GOOGLE_CLIENT_SECRET|GOCSPX/i, 'no OAuth secrets in the Capacitor config');
+assert.match(manifest, /android:scheme="tableverse"\s+android:host="auth"/, 'the manifest must route tableverse://auth to MainActivity');
+assert.match(manifest, /android\.intent\.action\.VIEW/);
+assert.match(manifest, /android\.intent\.category\.BROWSABLE/);
+assert.match(main, /TICKET = Pattern\.compile\("\^\[A-Za-z0-9_-\]\{20,128\}\$"\)/, 'tickets must be validated before they reach the WebView');
+assert.match(main, /\/api\/auth\/google\/ticket/, 'the WebView redeems tickets on the site origin only');
+assert.match(main, /public void onNewIntent\(Intent intent\)/);
 
 console.log('android config test: ok');

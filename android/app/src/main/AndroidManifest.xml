@@ -24,6 +24,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Google sign-in returns here from the system browser: tableverse://auth?t=<one-time ticket>.
+                 A custom scheme any app can claim; the server's ticket is single-use and short-lived. See docs/GOOGLE_SIGNIN.md. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="tableverse" android:host="auth" />
+            </intent-filter>
+
         </activity>
 
         <provider

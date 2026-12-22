@@ -32,5 +32,8 @@ services:
       # Optional: turns on "Sign in with Google" when set (a public web client ID, not a secret). See docs/GOOGLE_SIGNIN.md.
       # - key: GOOGLE_CLIENT_ID
       #   sync: false
+      # Required with GOOGLE_CLIENT_ID for the browser sign-in flow (website and Android app). A SECRET: set it in the Render dashboard, never in this file.
+      # - key: GOOGLE_CLIENT_SECRET
+      #   sync: false
       # Optional: where the match-result spool lives (put it on a persistent disk if you have one)
       # - key: MATCH_SPOOL_DIR
