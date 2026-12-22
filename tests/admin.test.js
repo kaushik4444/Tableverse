@@ -439,6 +439,17 @@ const ADMIN_POSTS = [
       assert.equal(r.json.items[0].severity, 'high');
       assert.ok(!JSON.stringify(r.json).match(/email|token|password|ip|address/i), 'no address, token or secret in the answer');
     });
+    await test('resolving a report: staff only, the kind and id are passed on, and a bad kind is refused with its status', async () => {
+      const id = '00000000-0000-4000-8000-000000000001';
+      assert.equal((await user.b.post('/api/admin/reports/resolve', { kind: 'chat', id })).status, 403, 'an ordinary account cannot resolve');
+      const ok = await admin.b.post('/api/admin/reports/resolve', { kind: 'chat', id });
+      assert.equal(ok.status, 200);
+      assert.equal(ok.json.status, 'resolved');
+      assert.equal(s.store.resolveCalls.at(-1).kind, 'chat');
+      assert.equal(s.store.resolveCalls.at(-1).id, id);
+      const bad = await admin.b.post('/api/admin/reports/resolve', { kind: 'feedback', id });
+      assert.equal(bad.status, 400, 'an unknown kind is refused');
+    });
     await test('signup funnel: staff only; the days are passed on; the CSV is a download of plain numbers and marks the export', async () => {
       assert.equal((await user.b.get('/api/admin/funnel')).status, 403);
       const j = await admin.b.get('/api/admin/funnel?days=7');
