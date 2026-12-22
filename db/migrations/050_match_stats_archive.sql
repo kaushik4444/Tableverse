@@ -20,11 +20,20 @@ CREATE TABLE IF NOT EXISTS player_match_archive (
   played_wins     INTEGER NOT NULL DEFAULT 0 CHECK (played_wins >= 0),
   played_losses   INTEGER NOT NULL DEFAULT 0 CHECK (played_losses >= 0),
   played_draws    INTEGER NOT NULL DEFAULT 0 CHECK (played_draws >= 0),
+  played_unscored INTEGER NOT NULL DEFAULT 0 CHECK (played_unscored >= 0),
   ranked          INTEGER NOT NULL DEFAULT 0 CHECK (ranked >= 0),
-  wall_seconds    NUMERIC(14, 0) NOT NULL DEFAULT 0 CHECK (wall_seconds >= 0),
+  wall_seconds    NUMERIC(18, 6) NOT NULL DEFAULT 0 CHECK (wall_seconds >= 0),
   played_seconds  BIGINT NOT NULL DEFAULT 0 CHECK (played_seconds >= 0),
   time_xp         BIGINT NOT NULL DEFAULT 0 CHECK (time_xp >= 0),
   first_game_at   TIMESTAMPTZ,
   last_game_at    TIMESTAMPTZ,
   PRIMARY KEY (player_id, game_id, keyed)
+);
+
+-- A durable marker that finished matches have been purged (db/retention.js). The rating tables can no longer be rebuilt
+-- from the stored matches, because the purged matches are gone: db/ratings.js refuses a full rebuild while this marker exists,
+-- so the stored ratings are never replaced by a replay of a shorter history. No personal data.
+CREATE TABLE IF NOT EXISTS retention_marks (
+  name VARCHAR(32) PRIMARY KEY,
+  at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
