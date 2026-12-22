@@ -48,7 +48,7 @@ shown), **Future enhancement** (not needed for the prototype).
 | External links | Compatible | Source-checked | Links to hosts outside the app origin open in the system browser (`Bridge.java`, `ACTION_VIEW`). Not tested on a device. |
 | Invite links (`https://playtableverse.com/...`) | Future enhancement | Not done | Without App Links, invite links open in the browser. This needs `assetlinks.json` on the production site and intent filters in the manifest. It is outside this prototype. |
 | Offline and no-network state | Needs improvement | Unverified | The app needs a network connection. Decide what the user sees when the site cannot load. |
-| Google sign-in | Not in scope | Not enabled | Google sign-in is not enabled anywhere in Tableverse. Nothing was implemented for it. |
+| Google sign-in | Implemented, not verified | Off until configured | The app opens Google in the system browser (Google blocks OAuth in WebViews) and returns through `tableverse://auth?t=…`. Needs the Google client secret, a published privacy notice, and a device test on a release build. The custom scheme can be claimed by other apps; App Links would be stronger but needs the owner's signing fingerprint. See [GOOGLE_SIGNIN.md](../GOOGLE_SIGNIN.md). |
 | Icons and splash | Compatible | Generated, not visually checked | Generated from `public/brand` by `scripts/mobile/generate-android-assets.py`. The adaptive icon background reads `@color/ic_launcher_background` (`#143F2E`). Check the icon and splash on a device. |
 | Push notifications | Future enhancement | Not done | Not needed for the prototype. |
 | iOS | Not in scope | Not done | Only Android was requested. |
