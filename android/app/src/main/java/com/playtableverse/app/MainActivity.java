@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo;
 import android.os.Bundle;
 import android.webkit.WebView;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
@@ -29,6 +30,8 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void load() {
+        registerBackHandling();
+
         // Fail closed unless both features are present. DOCUMENT_START_SCRIPT: without it Capacitor's
         // remote-loading fallback drops the site's CSP and Permissions-Policy headers. WEB_MESSAGE_LISTENER:
         // without it Capacitor falls back to a JavascriptInterface, which is injected into every frame,
@@ -101,16 +104,25 @@ public class MainActivity extends BridgeActivity {
     }
 
     /**
-     * Without the Capacitor App plugin, Android's default back action closes the app.
-     * Go back through the site's own history first, and only leave the app when there is none.
+     * Without the Capacitor App plugin, Android's default back action closes the app, so back goes
+     * through the site's own history first. For apps targeting Android 16 (API 36) the predictive back
+     * system animations are on by default and onBackPressed() is no longer called, so the handling is
+     * an OnBackPressedCallback (which also works on older Android versions).
      */
-    @Override
-    public void onBackPressed() {
-        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-            return;
-        }
-        super.onBackPressed();
+    private void registerBackHandling() {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+                if (webView != null && webView.canGoBack()) {
+                    webView.goBack();
+                    return;
+                }
+                // No site history left: run the normal back action (it leaves the app) with this callback off.
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+                setEnabled(true);
+            }
+        });
     }
 }

@@ -48,10 +48,15 @@ for (const section of ['cloud-backup', 'device-transfer']) {
 const gradle = read('android/app/build.gradle');
 assert.match(gradle, /applicationId "com\.playtableverse\.app"/);
 assert.match(read('android/variables.gradle'), /minSdkVersion = 23/);
+// Google Play requires targetSdk 36 for new apps and updates from 31 August 2026 (extension to 1 November 2026).
+assert.match(read('android/variables.gradle'), /targetSdkVersion = 36/, 'targetSdk must be 36 for Google Play');
 
 // Windows checkouts use CRLF; normalise so the multi-line patterns below match on every platform.
 const main = read('android/app/src/main/java/com/playtableverse/app/MainActivity.java').replace(/\r\n/g, '\n');
 assert.match(main, /webView\.canGoBack\(\)/, 'back must go through the site history first');
+// On targetSdk 36 onBackPressed() is no longer called, so back must be an OnBackPressedCallback.
+assert.match(main, /new OnBackPressedCallback\(true\)/, 'back must use OnBackPressedCallback for predictive back');
+assert.doesNotMatch(main, /public void onBackPressed\(\)/, 'onBackPressed is not called on Android 16 targets');
 
 assert.match(main, /WebViewFeature\.DOCUMENT_START_SCRIPT/, 'MainActivity must refuse WebViews that would drop the site CSP headers');
 assert.match(main, /protected void load\(\)/, 'the WebView check must run before the site is loaded');
