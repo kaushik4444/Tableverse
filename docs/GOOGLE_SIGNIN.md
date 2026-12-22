@@ -33,7 +33,7 @@ Without the secret the website still shows the Google button (GIS, no secret nee
 Google blocks OAuth inside embedded WebViews, so the app never loads `accounts.google.com`. Its Google button calls the server, which returns Google's authorization URL, and the page navigates to it. Capacitor opens that navigation in the system browser.
 
 1. `GET /api/auth/google/start?mode=login|link&client=web|app&remember=0|1` returns the authorization URL. It carries a random `state` and a `nonce`. Both are held in a server-side flow store with a 10-minute lifetime, and the store is single-use. Link mode requires an existing session.
-2. Google redirects to `GET /api/auth/google/callback?code&state`. The server takes the flow by `state` (one use only), exchanges the code at Google's token endpoint **with the client secret**, verifies the ID token with the stored nonce, and creates a **one-time ticket** (2-minute lifetime).
+2. For the **website**, `start` also sets a 10-minute `ct_gflow` cookie, and the flow keeps a hash of it. Google redirects to `GET /api/auth/google/callback?code&state`. The server takes the flow by `state` (one use only). If the browser does not present the matching `ct_gflow` cookie, the sign-in is refused, so a link started in another browser cannot sign this one in (login CSRF). The server then exchanges the code at Google's token endpoint **with the client secret**, verifies the ID token with the stored nonce, and creates a **one-time ticket** (2-minute lifetime).
 3. The server sends the browser to the ticket's return target:
    - **Website:** `/api/auth/google/ticket?t=…`, a 302 in the same browser.
    - **Android app:** a small HTML page that opens `tableverse://auth?t=…`, which Android routes to the app.
@@ -45,6 +45,7 @@ Google blocks OAuth inside embedded WebViews, so the app never loads `accounts.g
    - **Errors:** redirect to `/?google=error&m=…` with a plain message.
 
 ### Android: the custom scheme and its risk
+The website's browser flow is bound to the browser that started it (see step 2). The app's flow **cannot** be bound this way: it starts in the app's WebView and returns through the system browser, which has its own cookies. So an attacker who gets a victim to open a crafted callback link in the system browser can sign the victim's **app** in as the attacker's account (login CSRF). The state is single-use and short-lived, so the attacker needs a fresh code and state at the moment of the attack. Treat this as an open risk for the app until a binding that works across the WebView and the browser is found, or until verified App Links are set up.
 The return uses the custom scheme `tableverse://`. **Any app on the device can register the same scheme**, so Android may show a chooser, or another app could receive the link. What protects the sign-in:
 - A ticket is only ever created by the server after a valid Google exchange, and is bound to the browser's `state`. A stolen or forged ticket cannot be created without the server.
 - The ticket is single-use and lasts 2 minutes. Redeeming it twice fails.
