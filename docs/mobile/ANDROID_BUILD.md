@@ -18,7 +18,8 @@ separate test server.
    Deployment > Build Tools > Gradle > Gradle JDK**. If the bundled JDK is older than 21, install
    a JDK 21 (for example Temurin 21 or Microsoft OpenJDK 21) and select it there.
 4. In Android Studio, open **Settings > Languages & Frameworks > Android SDK > SDK Platforms**
-   and tick **Android 15.0 (API 35)**. In **SDK Tools**, tick **Android SDK Build-Tools** and
+   and tick **Android 16.0 (API 36)**. The project compiles and targets API 36 and needs the
+   Android Gradle Plugin 8.11.1 and Gradle 8.13, which the Gradle wrapper downloads by itself. In **SDK Tools**, tick **Android SDK Build-Tools** and
    **Android SDK Platform-Tools**. Click **Apply** and accept the licences.
 
 ## 2. Get the code
@@ -48,6 +49,8 @@ configuration into the Android project. Run it again after any change to
 3. **Build > Build Bundle(s) / APK(s) > Build APK(s)**.
 4. The APK is at `android\app\build\outputs\apk\debug\app-debug.apk`.
 
+Release App Bundle (for Google Play): see section 3a.
+
 **Option B: command line** (from the repository root, after step 2):
 
 Gradle uses `JAVA_HOME` here, so point it at a JDK 21 install first. Check the JDK Gradle will actually run (not whichever `java` is first on PATH):
@@ -60,12 +63,29 @@ cd android
 .\gradlew.bat assembleDebug
 ```
 
+## 3a. Build the release App Bundle (AAB)
+
+Google Play takes an Android App Bundle (`.aab`), not an APK. The release build type is
+configured in `android/app/build.gradle` and has no signing configuration in Git, so it must be signed
+where the keystore is kept.
+
+- **Recommended: Android Studio.** **Build > Generate Signed App Bundle / APK > Android App Bundle**,
+  then choose **Release** and your keystore in the wizard. Android Studio stores the keystore path and
+  passwords in your local, uncommitted settings. Never type them into a tracked file.
+- **Command line, unsigned:** `.\gradlew.bat bundleRelease` (from `android`) produces
+  `app\build\outputs\bundle\release\app-release.aab`. Without a signing configuration, it is
+  unsigned and Google Play will not accept it. Use it only to check that the release task builds.
+
+Before every upload, increase `versionCode` in `android/app/build.gradle`. It is `1` in the repository,
+and Google Play rejects an upload whose version code it has already seen. Do not commit the keystore or
+its passwords. The readiness checks are in [android-readiness.md](android-readiness.md).
+
 `$env:JAVA_HOME` only lasts for the current PowerShell window. The example path is only an example:
 use the folder that actually exists on your PC.
 
 If the build fails with "SDK location not found", create `android\local.properties` with one
 line, `sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk`. The file is ignored by git.
-If it fails with "Failed to find target with hash string 'android-35'", install the API 35 SDK
+If it fails with "Failed to find target with hash string 'android-36'", install the API 36 SDK
 platform from step 1.
 
 ## 4. Install on a phone
@@ -101,7 +121,11 @@ Mark each line with the result you saw. Anything you have not run stays unverifi
 - [ ] Voice chat: join a voice table. Android should ask for the microphone permission the first
       time. Check that audio goes both ways between two devices (Metered TURN).
 - [ ] Rotate the phone to landscape and back. Nothing should be cut off.
-- [ ] Top and bottom bars: content should not sit under the status bar or the navigation bar.
+- [ ] Top and bottom bars: content should not sit under the status bar or the navigation bar. The app
+      targets API 36, so on Android 16 the system draws it edge to edge and it cannot opt out. Check the
+      top and bottom controls on Android 16.
+- [ ] Back on Android 16 (targetSdk 36 uses predictive back): back still goes through the site history,
+      and on the first page it leaves the app. Use an Android 16 device, not only an older one.
 - [ ] Links to other websites open in the system browser.
 - [ ] Icon and splash screen look right.
 - [ ] Security (needs remote DevTools, so enable `webContentsDebuggingEnabled` in a local, uncommitted
@@ -130,6 +154,9 @@ again. Do not work around this by changing the code.
   [android-readiness.md](android-readiness.md).
 - Google sign-in is off until the owner configures it. Its return is a verified App Link (`https://playtableverse.com/api/auth/google/app-return`), so it needs `ANDROID_APP_SHA256` set on the server. To test it, follow the Android steps in [GOOGLE_SIGNIN.md](../GOOGLE_SIGNIN.md#manual-checks-before-turning-it-on) on a release build.
 - If Gradle reports an unsupported class file version or a Java 21 error, the Gradle JDK is too old: fix it as in step 1.
+- The build targets API 36 with Android Gradle Plugin 8.11.1 and Gradle 8.13. The wrapper pins the official SHA-256 of
+  `gradle-8.13-all.zip` (`distributionSha256Sum`). This build was not run in the environment that
+  prepared it, because the Google and Gradle download hosts were unreachable there.
 - Do not use `npx cap run android --live-reload` (or any dev server URL) to build an APK for testing or sharing. The committed config loads the production site only.
 - To inspect the page in Chrome DevTools (`chrome://inspect`), temporarily set
   `webContentsDebuggingEnabled` to `true` in `capacitor.config.json`, then run `npx cap sync android`.
@@ -145,3 +172,19 @@ These are not verified until run on a phone or emulator:
 5. Open an external link. It should open the system browser.
 6. Press Back after navigating within the site. It should go back through the site history first.
 7. On an old WebView without the listener feature, the "Update required" dialog should appear and the site should not load.
+
+## 6. Release AAB for Google Play (API 36)
+
+The release bundle is built as described in section 3a. Use it only after the debug APK passes the
+section 5 checks, and run the Android 16 checks in [android-readiness.md](android-readiness.md) on a
+phone running Android 16 (predictive back, edge-to-edge) before uploading.
+
+Before the first upload, check in the Play Console that no bundle has ever been uploaded for
+`com.playtableverse.app` on any track. If one has, raise `versionCode` in `android/app/build.gradle`
+above the highest code already used. Play rejects a version code it has seen before.
+
+Then upload the AAB to the internal testing track first. Store listing, content rating, data-safety
+form, privacy policy URL and the account-deletion link are completed in the Play Console and are not
+covered by the code.
+
+Do not commit the AAB, the keystore, passwords, or `local.properties`.
