@@ -153,7 +153,6 @@ Until these are done and reviewed, option A stays in place.
 
 ## Other review notes
 
-- **Back navigation.** On `targetSdk` 36 and Android 16 devices, predictive back is on by default and `onBackPressed` is not called. `MainActivity` now handles back with an `OnBackPressedCallback` on the dispatcher, which works on every version. It goes back through the site history first, then the system default runs. Verify on an Android 16 device.
 - **External links.** Links to other hosts go to `ACTION_VIEW`. An `intent:` or custom-scheme URL from page content would also be handed to Android. The site is not known to use such links. Restricting schemes is a possible hardening step.
 - **Live reload.** `npx cap run android --live-reload` serves the app from a development server URL for that run only. It is not in the committed config, and `assembleDebug` does not use it. Never use it to build an APK for others.
 
