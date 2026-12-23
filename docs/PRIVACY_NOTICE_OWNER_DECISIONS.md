@@ -138,3 +138,49 @@ Rollback: unset `LEGAL_PRIVACY_PUBLISHED` (the privacy page returns 404 and Goog
 - Publication date (section 5, item 7).
 
 <!-- /coderabbit-ai-generated:v1 -->
+## 10. Launch readiness for Germany and the EU: what the owner must supply or verify
+
+Added on branch `legal/launch-readiness`. It does not publish anything. Three switches stay off until every item below is done: `LEGAL_PRIVACY_PUBLISHED`, `LEGAL_TERMS_PUBLISHED`, `LEGAL_IMPRESSUM_PUBLISHED`.
+
+**What the code now enforces**
+
+- The Impressum is not rendered while the draft banner (`Entwurf…`) is in `public/impressum.html`. Removing that banner is the owner's approval step, so the page cannot go live by flipping the switch alone.
+- The Impressum also stays off without `IMPRESSUM_NAME`, `IMPRESSUM_ADDRESS` and a contact address. The page never shows a partly filled controller block.
+- The privacy notice and the Terms keep `[OWNER]` and `[LEGAL]` markers. Each marker blocks publication.
+- The retention periods in the notice for matches, reports and chat summaries follow PR #637. The `[LEGAL]` retention marker in `lib/legal/privacy.md` must be removed only after #637 is merged and deployed.
+
+**Owner: legal details (only you can supply these)**
+
+1. Impressum: the full legal name, the postal address, and the contact e-mail (`PUBLIC_CONTACT_EMAIL`). The code does not infer any of them.
+2. Impressum: any further information your situation requires under § 5 DDG (for example legal form, register entry, VAT ID, or responsible person). Confirm what applies to you. None of it has been added.
+3. Terms: confirm each `[OWNER]` item (minimum age, one account per person, review of reports, suspension, the warranty section, notice period, and the "last updated" date).
+4. Confirm whether the Terms and privacy notice are to be published in German as well as English. Both are currently in English. The Impressum is in German.
+
+**Owner: data protection facts to verify**
+
+5. Production `DATABASE_URL` uses verified TLS (`sslmode=require` or `verify-full`). Confirm it on Render.
+6. Render region: `render.yaml` sets none. Confirm the real region (the notice currently says Oregon, United States).
+7. Neon location (the notice says Singapore). Confirm it in the Neon console.
+8. Metered: confirm the relay regions that process voice traffic (the notice says Canada as the primary system).
+9. Provider data processing agreements and transfer mechanisms for Render, Neon, GitHub, Resend, Metered and Google. Record which mechanism applies to each. The notice marks each one until you do.
+10. `GUEST_SESSION_TTL_HOURS` in production. The notice says 3 days by default and 1 to 7 days configurable.
+11. Manual database backups: how long you keep them and where. The notice has a marker for this.
+12. Hosting logs (7 days) and Neon point-in-time history (6 hours): verify both in the provider consoles.
+13. Whether any owner broadcast e-mail will be sent. The feature exists in code (`db/broadcast.js`). The notice says none will be sent in the beta. Confirm that is true before publication.
+14. Whether `analytics_batches` (purged after 3 days) should be named in the notice.
+
+**Owner or lawyer: legal decisions**
+
+15. Legal basis for each `[LEGAL]` purpose: keeping you signed in on a device, age confirmation, feedback, audit log, and records required by law. Approve or change each one.
+16. Balancing test for legitimate interests (security, moderation, diagnostics, usage statistics).
+17. Whether the match records kept after account deletion count as anonymous, and whether backups can re-link them.
+18. Whether the device login needs consent under TDDDG § 25.
+19. The age approach (self-declaration of 18+) for each country you serve.
+20. Complaint wording and the supervisory authority to name. The notice currently names none.
+21. Breach notification within 72 hours: confirm the runbook meets Art. 33.
+
+**Before publication**
+
+22. Remove the Impressum draft banner after review.
+23. Remove every `[OWNER]` and `[LEGAL]` marker, set the publication date, and merge PR #637 (then remove the retention marker).
+24. Only then set the switches on Render, one at a time, as described in Stage D above. Keep them off until this list is complete.
