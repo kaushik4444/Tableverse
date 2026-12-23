@@ -18,22 +18,23 @@ Tableverse is a free, beta multiplayer card and board game service, run by {{IMP
 - Your confirmation that you are 18 or over, and when you gave it.
 
 **If you sign in with Google:**
-- Your Google account identifier and the e-mail address Google reports as verified. We store these to recognise your account.
-- Your display name. If you do not choose one, we use the name from your Google account; you can change it in the app.
+- Your Google account identifier, which we store to recognise your account.
+- If you create your Tableverse account with Google: the e-mail address Google reports as verified. If you link Google to an account you already have, we store only the Google account identifier, not the e-mail address.
+- Your display name. We suggest the name from your Google account when you sign up; you choose the display name, and you can change it in the app.
 - We do not store your Google password, the sign-in token Google gives us, or your Google profile picture.
 - Your username and avatar are chosen in Tableverse, as for any account.
 - Your confirmation that you are 18 or over, and when you gave it.
 
 **For all signed-in accounts:**
 - Your country, only if you choose one on your profile. We never guess it from your address. It is visible to you and to staff in the admin console, and it is counted in aggregate figures. It is not shown on your public profile.
-- Your match results: the games you finished, your seat, your score and your position. You can see your full history. Your public profile shows your username, display name, avatar, join date, win totals, your level, and your XP and games played in each game.
+- Your match results: the games you finished, your seat, your score and your position. You can see the games you finished, for as long as they are kept (see "How long we keep data" below). Your public profile shows your username, display name, avatar, join date, win totals, your level, and your XP and games played in each game.
 - Your level and your game XP. These are calculated from your finished games. They are shown on your profile, on your public profile, and on your player card when you sit at a table. When a game you played finishes, your lifetime XP in that game is also shown to the other people at that table. Time played and leave counts are not shown publicly.
 - The weekly board, if you turn it on. It is off by default. When it is on, your display name and your game XP in that game are shown to all players for the last 7 days.
 - Your friends, friend requests, blocks, and tables you have recently visited.
 - Chat messages you send at a table. Chat is kept in memory while a table is open and is not stored as a history, except when a message is reported (see below).
 - A few settings kept in your browser, such as which one-time notices you have already seen. They stay on your device and are not sent to us for tracking.
 
-**Guests:** where the owner has turned guest play on, you can play without creating an account. A guest visit keeps a temporary record: a display name, an avatar, a login session kept in your browser, and the seats and scores of the games you play. A guest has no e-mail address and no password until it asks for an account link. A pending link stores the e-mail address, the chosen username and a hash of the password (never the password itself), and that data is removed when the link expires (the day after it expires) or is used. The record lasts as long as the guest session (3 days unless the owner sets otherwise, [OWNER: confirm the session length]) and is removed by the next housekeeping run (every six hours) after the session has ended and the record is more than one day old. A pending account link keeps the record until that link expires. Finished games keep the name shown at the table, but are no longer linked to any account. If you create an account from a guest visit, the same record becomes your account and your games stay with it. Browsing the public pages does not create a record.
+**Guests:** where the owner has turned guest play on, you can play without creating an account. A guest visit keeps a temporary record: a display name, an avatar, a login session kept in your browser, and the seats and scores of the games you play. A guest has no e-mail address and no password until it asks for an account link. A pending link stores the e-mail address, the chosen username and a hash of the password (never the password itself), and that data is removed when the link expires (the day after it expires) or is used. The record lasts as long as the guest session (3 days by default; the operator can set it between 1 and 7 days) [OWNER: confirm the GUEST_SESSION_TTL_HOURS value in production] and is removed by the next housekeeping run (every six hours) after the session has ended and the record is more than one day old. A pending account link keeps the record until that link expires. Finished games keep the name shown at the table, but are no longer linked to any account. If you create an account from a guest visit, the same record becomes your account and your games stay with it. Browsing the public pages does not create a record.
 
 **Technical and security data:**
 - Your network address, which we record when you make requests, so that we can limit repeated attempts (rate limiting). These records are deleted after one day.
@@ -43,7 +44,7 @@ Tableverse is a free, beta multiplayer card and board game service, run by {{IMP
 
 **Reports and feedback you send:**
 - A chat report includes the reported message (up to 200 characters), the reason and, optionally, a short note. Reports you file are removed when your account is deleted. Reports made against your account are kept, with the link to your account cleared, and the name at the time of the report stays on them: deleting your account does not remove that name from those reports.
-- Reports are kept until they are dealt with, and then for 12 months. [OWNER: this 12-month period is not yet enforced. The code has no resolved state for reports and no deletion job for them. Do not publish this sentence until a deletion job exists or the wording is changed.]
+- Reports are kept until they are resolved. A resolved report is deleted 12 months after it was resolved. Reports that are still open are kept until they are resolved.
 - Feedback you send through the in-app form is kept for 180 days, with your account link. The form asks you not to include personal details. When your account is deleted, the link is removed but the text is kept until the 180 days end.
 
 **Voice chat** is switched off in the beta. While it is off, no voice connection details are handed out and voice messages are refused. When voice is switched on, audio is set up directly between players where possible, and relayed through Metered's TURN servers when a direct connection is not possible. Tableverse does not record or store voice audio.
@@ -69,7 +70,7 @@ We use the following providers. Some of them are located outside the European Ec
 
 - **Render** (United States, Oregon): hosts the application and its logs. Data is processed in the United States. [OWNER: confirm the transfer mechanism in Render's data processing terms, for example the EU-US Data Privacy Framework or standard contractual clauses. Not verified.]
 - **Neon** (AWS Asia Pacific, Singapore): hosts the PostgreSQL database that holds account and game data. The primary database is in Singapore, which is outside the EEA. Singapore does not have an EU adequacy decision, so the transfer relies on the contractual safeguards in Neon's terms. [OWNER: confirm Neon's data processing terms and the standard contractual clauses it uses. Not verified.]
-- **GitHub** (global, including the United States): holds the source code and runs a scheduled maintenance workflow that has read access to the database (see `docs/ACCOUNT_DELETION_AND_RETENTION.md`). [OWNER: confirm GitHub's data processing terms. Not verified.]
+- **GitHub** (global, including the United States): holds the source code and runs a scheduled maintenance workflow that has read access to the database. [OWNER: confirm GitHub's data processing terms. Not verified.]
 - **Resend** (United States): delivers verification and password-reset e-mail. [OWNER: confirm Resend's data processing terms and transfer mechanism. Not verified.]
 - **Google** (global infrastructure): provides Google sign-in, and Google confirmation for account deletion. Google receives the request needed for that step and returns your Google account details to us. Google's own privacy policy applies to Google's handling of your data. [OWNER: confirm Google's data processing terms and transfer mechanism. Not verified.]
 - **Metered** (primary systems in Canada): relays voice traffic when a direct connection cannot be made. Relay processing can occur in regions that serve traffic, including outside the EEA. Used only when voice is switched on. [OWNER: confirm Metered's data processing terms and transfer mechanism before voice is switched on. Not verified.]
@@ -79,7 +80,7 @@ Copies of your data may also exist in other locations, for example in provider l
 
 Providers may have limited technical access to their systems for support, maintenance, security or legal compliance. That access is governed by their contractual safeguards. It is not routine access to player data.
 
-We do not sell your data. The game pages do not load advertising or analytics scripts. The page loads Google's sign-in script only when you sign in with Google or confirm an account deletion with Google. If you choose to share a table link through the share button, the text is opened in WhatsApp and is sent only where you send it.
+We do not sell your data. The game pages do not load advertising or analytics scripts. The page loads Google's sign-in script only when you sign in with Google or confirm an account deletion with Google. If you choose to share a table link through the share button, the text is either opened in WhatsApp or handed to the share sheet of your device, and is sent only where you send it.
 
 ## Who can access your data inside Tableverse
 
@@ -91,9 +92,11 @@ The audit log becomes eligible for purge after 365 days (see "How long we keep d
 
 ## Promotional e-mail
 
-We do not send promotional e-mail during the beta. The e-mails we send are account e-mails: the verification e-mail, sent to the address you give when you register (and when you ask for it again), and the password-reset e-mail, sent only to a verified address. These are not marketing and carry no unsubscribe link. No owner broadcast e-mails are sent during the beta.
+We do not send promotional e-mail during the beta. The e-mails we send are account e-mails: the verification e-mail, sent to the address you give when you register (and when you ask for it again), and the password-reset e-mail, sent only to a verified address. These are not marketing and carry no unsubscribe link. No owner broadcast e-mails are sent during the beta. [LEGAL: the software contains an owner broadcast e-mail feature. Confirm that none will be sent during the beta. If any will be, this section must first describe the audience, the purpose, the legal basis and the way to opt out.]
 
 ## How long we keep data
+
+[LEGAL: the match, report and summary periods below come from PR #637 (GDPR retention). Publish this notice only after #637 is merged and deployed; then remove this marker.]
 
 The scheduled retention periods below are purge-eligibility thresholds. Housekeeping removes eligible records after they cross the threshold; it runs at startup and every six hours. Delays or failed runs can extend retention until a later successful run; failures are retried at the next run.
 - **Your account**: until you delete it. Accounts that never verified their e-mail address and are more than 30 days old may be removed by a manual cleanup run by the operator; this is not a scheduled job. See "Your choices and rights" below.
@@ -106,13 +109,13 @@ The scheduled retention periods below are purge-eligibility thresholds. Housekee
 - **Feedback**: eligible for purge after 180 days.
 - **Staff audit log**: eligible for purge after 365 days.
 - **Operational logs held by our hosting provider**: kept for up to 7 days.
-- **Finished match results**: we intend to keep them for 24 months after the match, and then delete them. [OWNER: this period is not yet enforced. The code has no match-history deletion job. Do not publish this sentence until a job exists, or state that finished matches are kept indefinitely, with the link to your account removed when you delete it.]
-- **Chat reports**: 12 months after they are resolved (see the reports section above). [OWNER: not yet enforced. See the reports section above.]
+- **Finished match results**: kept for 24 months after the match, and then deleted. Before a match is deleted, a summary of your totals is kept: the number of games, wins, losses and draws, the time played, your XP and level, how often you left early or forfeited, the date of your first and last game in each game type, your best result in each game, your longest run of wins and the run you were on, the days you played, and how many of your games started in each half hour of the day (UTC), so your hour-of-day figures stay the same. The summary has no match identifiers, room codes, opponents or per-match scores. It is deleted with your account. Your match history and recent results show only games from the last 24 months, and the page says so.
+- **Chat reports and player reports**: deleted 12 months after they are resolved, as described in the reports section above.
 - **Owner broadcast e-mail**: none is sent during the beta, so no broadcast history is expected. If broadcasts are used later, this notice will be updated and a retention period set before they are sent.
 - **Database backups**: Neon keeps point-in-time restore history for 6 hours, so data you delete can remain in that history for up to 6 hours. Copies that the owner makes by hand are kept for [OWNER: state how long manual database backup files are kept]. If a database is restored from a backup, data deleted after that backup was taken can reappear.
 - **Records needed for a serious ongoing incident or a legal claim**: we keep the relevant records only for as long as they are needed for that matter, and then delete them.
 
-**Match results after account deletion.** When you delete your account, your finished matches stay, so that other players' results and histories remain correct. Your seat is shown as "Deleted player" and the link to your account is removed. The match records still contain the game, the scores, the positions and the times. [LEGAL: confirm whether these records count as anonymous under the GDPR, and whether they can be linked back to you through backups or other records. This has not been assessed.]
+**Match results after account deletion.** When you delete your account, your finished matches stay, so that other players' results and histories remain correct. Your seat is shown as "Deleted player" and the link to your account is removed. The match records still contain the game, the scores, the positions and the times. The summary described above is deleted with your account. [LEGAL: confirm whether these records count as anonymous under the GDPR, and whether they can be linked back to you through backups or other records. This has not been assessed.]
 
 ## Your choices and rights
 
@@ -128,7 +131,7 @@ Tableverse is for adults aged 18 and over during the beta. Registration, and Goo
 
 ## Security
 
-Passwords are stored as one-way hashes. Sign-in sessions are stored as hashes and expire. The database connection uses verified TLS in production. Access to production data is limited as described in "Who can access your data inside Tableverse". No system is perfectly secure. If we learn of a breach affecting your data, we will notify the relevant supervisory authority and, where the GDPR requires, you.
+Passwords are stored as one-way hashes. Sign-in sessions are stored as hashes and expire. In production the database connection must use verified TLS. [OWNER: confirm that the production DATABASE_URL sets sslmode=require or sslmode=verify-full.] Access to production data is limited as described in "Who can access your data inside Tableverse". No system is perfectly secure. If we learn of a breach affecting your data, we will notify the relevant supervisory authority and, where the GDPR requires, you.
 
 ## Changes to this notice
 

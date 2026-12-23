@@ -355,6 +355,28 @@ Production cleanup stays disabled. There are two scripts with **different** guar
 
 Owner-recorded: the production dry run reported zero eligible accounts. The live values (the variable, the reviewer, the role of each secret) are not verifiable from the repository and stay manual checks.
 
+## Retention job (reports and finished matches)
+
+What it does, and the rules it follows: docs/ACCOUNT_DELETION_AND_RETENTION.md, "Retention job".
+
+- **Schedule:** once at server start, then every 6 hours with the other housekeeping. No environment switch exists. To run it sooner, restart the service (it runs at start); a restart is a deployment action, so follow the deploy steps above.
+- **Logs:** `[retention] removed N finished matches (M archived player totals), X chat reports and Y player reports` when something was removed. Nothing is logged when nothing was due. A failure is logged as `[retention] run failed, retried next time`, with the error message. Look for it in the log dashboard (see "Logs" above).
+- **Check what is due (read-only, production database, read-only role or console):**
+  ```sql
+  SELECT COUNT(*) FROM matches WHERE finished_at < NOW() - INTERVAL '24 months';
+  SELECT COUNT(*) FROM chat_reports WHERE status = 'resolved' AND resolved_at < NOW() - INTERVAL '12 months';
+  SELECT COUNT(*) FROM player_reports WHERE status = 'resolved' AND resolved_at < NOW() - INTERVAL '12 months';
+  SELECT COUNT(*) FROM chat_reports WHERE status = 'open';   -- kept until resolved
+  SELECT name, at FROM retention_marks;                       -- 'matches_purged' once a purge has run
+  SELECT COUNT(*) FROM player_match_archive;                  -- players with archived totals (migration 050)
+  SELECT COUNT(*) FROM player_start_slot;                     -- archived day and half-hour start counts (migration 051)
+  SELECT COUNT(*) FROM player_streak_archive;                 -- archived win-streak states (migration 051)
+  ```
+  After a run, the first query should return a number close to zero (a run does up to 50 batches of 200 matches, so a large backlog takes more than one run).
+- **Ratings after a purge:** a full ratings rebuild is refused once `matches_purged` exists (`RatingsRefused` in the log). This is intended: a replay would start from a shorter history and change the leaderboard. The stored ratings stay. New matches are still rated one by one. If a rating rebuild is needed after a purge, do not run `scripts/ratings-replay.js` in production; raise it with the owner first.
+- **Backups:** the purge is permanent in the live database. Neon point-in-time restore keeps 6 hours of history (owner-recorded). A restore to a time before a purge brings the purged matches back, together with their archive rows and the `retention_marks` row, so the data is consistent. The job then purges them again on its next run, when they are due. A restore to a time before the first purge clears the mark, and a full rating rebuild is allowed again. Copies the owner keeps by hand are kept as stated in the privacy notice.
+- **Stopping a bad run:** there is no switch. If a run is harmful, stop the service, and fix or revert the code in a reviewed change (do not change the migration history in production). Anything already purged can only come back from a backup.
+
 ## Repository safety
 `main` is protected by a ruleset ("Protect-Main", GitHub > Settings > Rules > Rulesets) that requires a pull request and passing status checks before merge. **Status: enabled**, all five CI jobs required: `Build and test (Node 20)`, `Build and test (Node 22)`, `Browser layout and interaction checks`, `Production dependency audit`, `Build production Docker image`.
 

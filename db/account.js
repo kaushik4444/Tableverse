@@ -12,6 +12,7 @@ const { AuthError } = dbAuth;
 const RECENT_LIMIT = 6;
 const HISTORY_PAGE_SIZE = 10;
 const { DELETED_NAME } = require('./matches');
+const { MATCH_MONTHS } = require('./retention');
 const { UNSCORED_SQL } = require('../lib/unscoredRuns');
 
 /** The same rules the lobby uses for a name: printable, no angle brackets, 2-20 characters. */
@@ -41,12 +42,12 @@ async function markReleaseSeen(playerId, version) {
 async function getOwnProfile(playerId) {
   need();
   const r = await db.query(
-    `SELECT p.id, p.username, p.display_name, p.avatar, p.hat, p.country, p.created_at, p.leaderboard_opt_in, i.email, i.email_verified_at, i.has_password
+    `SELECT p.id, p.username, p.display_name, p.avatar, p.hat, p.country, p.created_at, p.leaderboard_opt_in, i.email, i.email_verified_at, i.has_password, EXISTS (SELECT 1 FROM auth_identities g WHERE g.player_id = p.id AND g.provider = 'google') AS has_google
      FROM players p LEFT JOIN LATERAL (SELECT email, email_verified_at, (provider = 'email' AND password_hash IS NOT NULL) AS has_password FROM auth_identities WHERE player_id = p.id ORDER BY created_at ASC LIMIT 1) i ON TRUE
      WHERE p.id = $1 LIMIT 1`, [playerId]); // the account's one identity, whichever provider (email or Google)
   const row = r.rows[0];
   if (!row) throw new AuthError('Account not found.', 404);
-  return { id: row.id, username: row.username, displayName: row.display_name, avatar: row.avatar, hat: row.hat || null, joinedAt: iso(row.created_at), country: row.country || null, email: row.email || null, hasPassword: row.has_password === true, emailVerified: Boolean(row.email_verified_at), leaderboardOptIn: Boolean(row.leaderboard_opt_in) };
+  return { id: row.id, username: row.username, displayName: row.display_name, avatar: row.avatar, hat: row.hat || null, joinedAt: iso(row.created_at), country: row.country || null, email: row.email || null, hasPassword: row.has_password === true, hasGoogle: row.has_google === true, emailVerified: Boolean(row.email_verified_at), leaderboardOptIn: Boolean(row.leaderboard_opt_in) };
 }
 
 /** Turns the weekly boards on or off for this account. Off by default. Returns the stored value. */
@@ -104,6 +105,9 @@ async function getHistory(playerId, { page = 1, pageSize = HISTORY_PAGE_SIZE, ga
      WHERE mp.player_id = $1 AND mp.is_bot = FALSE AND m.match_key IS NOT NULL${gameSql}`, [playerId, ...gameArgs])).rows[0].n;
   const pages = Math.ceil(total / size);
   const pg = Math.min(Math.max(1, Math.floor(Number(page)) || 1), Math.max(1, pages));
+  // The list only holds games from the last MATCH_MONTHS: older finished games are purged (db/retention.js). The flag says
+  // whether any were, so the page can say so rather than let a short list look complete.
+  const trimmed = (await db.query('SELECT EXISTS (SELECT 1 FROM player_match_archive WHERE player_id = $1) AS t', [playerId])).rows[0].t;
   const r = await db.query(
     `SELECT * FROM (
        SELECT DISTINCT ON (m.id) m.id, m.game_id, m.finished_at, m.seats, mp.score, mp.is_winner, mp.is_draw, mp.left_early, mp.forfeit,
@@ -114,7 +118,7 @@ async function getHistory(playerId, { page = 1, pageSize = HISTORY_PAGE_SIZE, ga
        ORDER BY m.id, mp.seat
      ) h ORDER BY finished_at DESC, id LIMIT $${gameId ? 3 : 2} OFFSET $${gameId ? 4 : 3}`, [playerId, ...gameArgs, size, (pg - 1) * size]);
   return {
-    page: pg, pageSize: size, total, pages,
+    page: pg, pageSize: size, total, pages, retention: { months: MATCH_MONTHS, trimmed },
     items: r.rows.map((x) => ({
       gameId: x.game_id, finishedAt: iso(x.finished_at), seats: x.seats, humans: x.humans, score: x.score,
       // 'forfeit': left with others still playing, a loss in the statistics. 'left': left with no penalty (bots only, or an

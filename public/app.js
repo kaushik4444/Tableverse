@@ -802,11 +802,26 @@
   async function mountGoogle() {
     const slot = document.getElementById('googleSlot');
     if (!slot || !window.TvGoogle) return;
-    if (!(await window.TvGoogle.available())) return;
     const btn = document.getElementById('googleBtn');
     if (!btn || !btn.isConnected) return;
+    // Google refuses sign-in inside an embedded WebView, so in the app the button opens Google in the system browser instead.
+    if (window.TvGoogle.isApp()) {
+      if (!(await window.TvGoogle.browserAvailable())) return;
+      btn.innerHTML = '<button type="button" class="btn big" id="googleBrowserBtn">Continue with Google</button>';
+      btn.querySelector('#googleBrowserBtn').addEventListener('click', () => beginBrowserGoogle('login'));
+      slot.hidden = false;
+      return;
+    }
+    if (!(await window.TvGoogle.available())) return;
     slot.hidden = false;
     window.TvGoogle.mount(btn, onGoogleCredential, () => { slot.hidden = true; });
+  }
+
+  /** Google in the system browser: 'login' from the sign-in sheet, 'link' from the account tab. */
+  async function beginBrowserGoogle(mode) {
+    const remember = !!(document.getElementById('googleRemember') || {}).checked;
+    try { await window.TvGoogle.startBrowser({ mode, remember }); }
+    catch (err) { toast(err.message || 'Google sign-in is not available right now.'); }
   }
 
   let googleBusy = false;
@@ -824,7 +839,7 @@
   }
 
   // A new person: Google proved the address, they still choose a username and confirm they are an adult.
-  function openGoogleSignupSheet(credential, info, msg = '') {
+  function openGoogleSignupSheet(credential, info, msg = '') { // credential: Google's token on the website; null for a browser sign-up (the server holds the claims)
     closeOverlay();
     S.auth = 'google';
     const overlay = document.createElement('div');
@@ -852,7 +867,10 @@
       const adultConfirmed = overlay.querySelector('#googleAdult').checked;
       const remember = overlay.querySelector('#googleKeep').checked;
       try {
-        const out = await withBusy('Creating your account…', () => postJson('/api/auth/google/complete', { credential, username, displayName, avatar: S.avatar || undefined, adultConfirmed, rememberDevice: remember }));
+        const body = { username, displayName, avatar: S.avatar || undefined, adultConfirmed, rememberDevice: remember };
+        const out = await withBusy('Creating your account…', () => (credential
+          ? postJson('/api/auth/google/complete', { credential, ...body })
+          : postJson('/api/auth/google/signup', body)));
         finishSignIn(out);
       } catch (err) { openGoogleSignupSheet(credential, { ...info, remember }, err.message || 'Could not create the account.'); }
     });
@@ -1855,6 +1873,24 @@
     if (S.menuOpen && !e.target.closest('.menu-wrap')) closeMenu();
   });
 
+  // Back from Google's browser sign-in or link (see /api/auth/google/ticket): says what happened, and opens the username step for a new person.
+  function handleGoogleReturn() {
+    const q = new URLSearchParams(location.search);
+    const g = q.get('google');
+    if (!g) return;
+    try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ }
+    if (g === 'signedin') { location.replace('/'); return; }
+    if (g === 'linked') { loadSnapshot(); toast(q.get('already') ? 'That Google account is already linked to this account.' : 'Google account linked. You can sign in with it too.'); return; }
+    if (g === 'error') { loadSnapshot(); toast(q.get('m') || 'Sign in with Google failed. Please try again.'); return; }
+    if (g === 'signup') {
+      fetch('/api/auth/google/pending', { credentials: 'same-origin' })
+        .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
+        .then(({ ok, j }) => { if (ok) openGoogleSignupSheet(null, j); else toast((j && j.error) || 'This sign-in has expired. Please sign in with Google again.'); })
+        .catch(() => toast('Could not finish signing in with Google. Please try again.'));
+    }
+  }
+  handleGoogleReturn();
+
   const verifyToken = new URLSearchParams(location.search).get('token');
   if (location.pathname.endsWith('/verify-email.html') && verifyToken) {
     withBusy('Verifying your email…', () => postJson('/api/auth/verify-email', { token: verifyToken }))
@@ -2830,7 +2866,7 @@
       <p class="hint">Earn ${r.game} coins for every game you finish with other people and ${r.win} more for a win, plus ${r.firstWinBonus} for your first win each day, up to ${d.dailyCap} a day (${d.earnedToday} so far today). Each badge you earn pays coins once. Games against bots alone do not count.</p>
       ${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : ''}
       <h3 class="wd-sub">Hats</h3><ul class="wd-hats">${hats}</ul>
-      <h3 class="wd-sub">Colours</h3><p class="hint">Box top and Baize are free. Wearing one of these changes the colours of Tableverse on every device you sign in on.</p><ul class="wd-hats">${colours}</ul>
+      <h3 class="wd-sub">Table themes</h3><p class="hint">Cream box and Green baize are free. Wearing one of these changes the colours of Tableverse on every device you sign in on.</p><ul class="wd-hats">${colours}</ul>
       <h3 class="wd-sub">Card backs</h3><p class="hint">Shown on your own screen at card tables.</p><ul class="wd-hats">${backs}</ul>
     </section>`;
   }
@@ -2840,7 +2876,7 @@
     const cur = S.avatar && (S.avatars || []).includes(S.avatar) ? S.avatar : null;
     const grid = (S.avatars || []).map((a) => `<button type="button" class="wd-pick ${a === S.avatar ? 'on' : ''}" data-act="avatar" data-a="${esc(a)}" aria-label="Character ${esc(a)}" aria-pressed="${a === S.avatar}">${avatarFace(a)}</button>`).join('');
     return `<main class="page wardrobe" id="wardrobe">
-      <header class="wd-head"><h1>Wardrobe</h1><p>Pick your character. Everyone at your table sees it next to your name.</p></header>
+      <header class="wd-head"><h1>Shop</h1><p>Spend your coins on hats, colours and card backs. Your character shows next to your name at every table.</p></header>
       <div class="wd-layout">
         <section class="wd-now" aria-label="Your character">
           <div class="wd-stage">${cur ? avatarFace(cur, S.hat || undefined) : '<span class="wd-none">Pick one</span>'}</div>
@@ -2862,34 +2898,10 @@
     if (page === 'profile') { if (guestLockedHere('profiles')) render(); else loadProfile(); } else if (page === 'player') { if (guestLockedHere('profiles')) render(); else loadPlayer(arg); } else if (page === 'friends') { render(); if (!S.isGuest) loadSocial({ quiet: true }); } else if (page === 'leaders') { render(); loadLeaders(); } else if (page === 'wardrobe') { render(); loadShop(); } else render();
   }
 
-  /** The table look the player chose on this device, if it is unlocked at their level (table-skins.js). */
-  function applyTableLook() {
-    const skins = window.TvSkins;
-    if (!skins) return;
-    let saved = null;
-    try { saved = store.get('tv_skin'); } catch { /* storage unavailable: the classic look */ }
-    const skin = skins.effective(saved, S.account ? S.account.level : 1);
-    const root = document.documentElement.style;
-    // Own variables, not --felt-*: the light appearance sets --felt-* itself, and an inline value there would override it.
-    // The light appearance keeps its own colours, so the look is only set while the dark appearance is on.
-    if (document.documentElement.getAttribute('data-theme') === 'light') {
-      root.removeProperty('--skin-felt-1');
-      root.removeProperty('--skin-felt-2');
-      return;
-    }
-    if (skin.id === 'classic') { // the default look follows the colourway's own felt (v2.css)
-      root.removeProperty('--skin-felt-1');
-      root.removeProperty('--skin-felt-2');
-      return;
-    }
-    root.setProperty('--skin-felt-1', skin.felt1);
-    root.setProperty('--skin-felt-2', skin.felt2);
-  }
   /** Overall level (time played) shown beside the avatar. Null when the progress is missing. */
   function setAccount(progress) {
     const a = progress && progress.account;
     S.account = a ? { level: a.level, into: a.into, need: a.need } : null;
-    applyTableLook();
   }
   /**
    * The last level this device showed for this account, kept per device (a convenience, not a record). The first time a
@@ -2914,11 +2926,7 @@
     S.levelUp = null;
     const left = S.account ? Math.max(0, Number(S.account.need) - Number(S.account.into)) : null;
     if (CardTable.sound) CardTable.sound.play('fanfare'); // when the dialog shows, not while a table holds it back
-    // what this level opened: the table looks whose level falls between the old and the new level (table-skins.js)
-    const skins = typeof window !== 'undefined' ? window.TvSkins : null; // absent where the page script runs without a browser (tests)
-    const opened = skins ? skins.SKINS.filter((k) => k.level > n.from && k.level <= n.to) : [];
-    const unlocks = opened.length ? `<p>New table look${opened.length > 1 ? 's' : ''} unlocked: <b>${opened.map((k) => esc(k.name)).join(', ')}</b>. Choose ${opened.length > 1 ? 'one' : 'it'} in Settings.</p>` : '';
-    openModal('Level up', `<p>Congratulations on reaching level ${Number(n.to)}!</p>${unlocks}${left !== null ? `<p class="hint">Next level in ${left} min of play.</p>` : ''}<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">${opened.length ? '<button class="btn ghost" type="button" data-modal-act="openSettingsFromLevel">Open Settings</button>' : ''}<button class="btn" type="button" data-modal-close="1">OK</button></div>`);
+    openModal('Level up', `<p>Congratulations on reaching level ${Number(n.to)}!</p>${left !== null ? `<p class="hint">Next level in ${left} min of play.</p>` : ''}<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn" type="button" data-modal-close="1">OK</button></div>`);
   }
   /** Refreshes the overall level. Silent on failure: the badge just stays as it was. Redraws when progress or its notice changes. */
   let levelRequest = 0; // shared ordering for both profile loaders
@@ -3072,13 +3080,14 @@
   };
 
   function historyHTML(h) {
-    if (!h || !h.total) return emptyState('🕘', 'No games yet', 'Finished games show up here with the game, the date and how it went.');
+    const windowNote = h && h.retention && h.retention.trimmed ? ` Only games from the last ${h.retention.months} months are listed. Older games are removed, but your totals still include them.` : '';
+    if (!h || !h.total) return emptyState('🕘', h && h.retention && h.retention.trimmed ? `No games in the last ${h.retention.months} months` : 'No games yet', h && h.retention && h.retention.trimmed ? 'Older games are removed, but your totals still include them. Finished games show up here with the game, the date and how it went.' : 'Finished games show up here with the game, the date and how it went.');
     const rows = h.items.map((g) => {
       const meta = statsGame(g.gameId);
       return `<li class="hist-row"><span class="hist-ico" aria-hidden="true">${gameMark(meta)}</span><span class="hist-main"><b>${esc(meta.name)}</b><small>${esc(fmtDate(g.finishedAt))} · ${g.humans} player${g.humans === 1 ? '' : 's'}${g.seats > g.humans ? ` + ${g.seats - g.humans} bot${g.seats - g.humans === 1 ? '' : 's'}` : ''}</small></span><span class="result ${g.result}">${RESULT_LABEL[g.result]}</span></li>`;
     }).join('');
     const pager = h.pages > 1 ? `<nav class="pager" aria-label="History pages"><button type="button" class="btn ghost small" data-act="historyPage" data-page="${h.page - 1}" ${h.page <= 1 ? 'disabled' : ''}>← Newer</button><span>Page ${h.page} of ${h.pages}</span><button type="button" class="btn ghost small" data-act="historyPage" data-page="${h.page + 1}" ${h.page >= h.pages ? 'disabled' : ''}>Older →</button></nav>` : '';
-    return `<ul class="hist-list">${rows}</ul>${pager}<p class="hint" style="text-align:left">Leaving while others were still playing counts as a loss. Leaving against bots only, or in a game that was abandoned, is listed but not counted.</p>`;
+    return `<ul class="hist-list">${rows}</ul>${pager}<p class="hint" style="text-align:left">Leaving while others were still playing counts as a loss. Leaving against bots only, or in a game that was abandoned, is listed but not counted.${windowNote}</p>`;
   }
 
   /** Accounts this person has blocked, with a button to unblock each. Names are shown only here, to the blocker. */
@@ -3122,6 +3131,7 @@
         : tab === 'account' ? `<div class="account-list">
             ${blockedHTML()}
             <div class="setting-row"><div><b>Email</b><small>${esc(me.email || 'No email on this account')}${me.email ? (me.emailVerified ? ' · verified' : ' · not verified') : ''}. Only you can see this.</small></div></div>
+            <div class="setting-row"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Google</b><small>${me.hasGoogle ? 'Linked. You can also sign in with Google.' : 'Not linked. Link it to sign in with Google too.'}</small></div>${me.hasGoogle ? '' : '<button type="button" class="btn ghost small" data-act="linkGoogle">Link Google</button>'}</div>
             <div class="setting-row"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Public profile</b><small>Anyone with the link can see your username, display name, avatar, join date and win totals.</small></div><button type="button" class="btn ghost small" data-act="copyProfileLink">Copy link</button></div>
             <div class="danger-zone"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Delete account</b><small>Permanently removes your account and sign-in. This cannot be undone.</small></div><button type="button" class="btn danger small" data-act="openDeleteAccount">Delete account…</button></div>
           </div>`
@@ -3263,7 +3273,7 @@
         ${item('openProfilePage', '👤', 'Profile and history')}
         ${item('openFriendsPage', '👥', 'Friends')}
         ${item('openLeadersPage', '🏆', 'Leaders')}
-        ${item('openWardrobePage', '🧢', 'Wardrobe')}
+        ${item('openWardrobePage', '🛍️', 'Shop')}
         ${item('openSettings', '⚙️', 'Settings')}
         ${item('openWhatsNew', '🎉', 'What’s new', hasNewNews() ? '<span class="mi-new">New</span>' : '')}
         ${item('openVersionHistory', '📜', 'Version history')}
@@ -3274,7 +3284,7 @@
         ${item('logoutAll', '🔒', 'Log out everywhere', '', 'dim')}
       </div>` : '';
     const tab = (act, label, on) => `<button type="button" data-act="${act}"${on ? ' aria-current="page"' : ''}>${label}</button>`;
-    const tabs = `<div class="v2-nav" role="group" aria-label="Sections">${tab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe' && S.page !== 'leaders' && S.page !== 'games')}${tab('goGames', 'Games', S.page === 'games')}${tab('openFriendsPage', 'Friends', S.page === 'friends')}${tab('openLeadersPage', 'Leaders', S.page === 'leaders')}${tab('openWardrobePage', 'Wardrobe', S.page === 'wardrobe')}${tab('openProfilePage', 'Profile', S.page === 'profile')}</div>`;
+    const tabs = `<div class="v2-nav" role="group" aria-label="Sections">${tab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe' && S.page !== 'leaders' && S.page !== 'games')}${tab('goGames', 'Games', S.page === 'games')}${tab('openFriendsPage', 'Friends', S.page === 'friends')}${tab('openLeadersPage', 'Leaders', S.page === 'leaders')}${tab('openWardrobePage', 'Shop', S.page === 'wardrobe')}${tab('openProfilePage', 'Profile', S.page === 'profile')}</div>`;
     const ICON = {
       goHome: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>', goGames: '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
       openFriendsPage: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14c2.6 0 4.5 1.8 4.5 4.5"/>', openProfilePage: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
@@ -3370,7 +3380,6 @@
   const modalActions = {
     versionHistory: () => openVersionHistoryDialog(),
     welcomeStart: () => closeModal(),
-    openSettingsFromLevel: () => { closeModal(); openSettingsDialog(); }, // level-up notice: the new look is changed in Settings
     cardAdd: () => { const p = S.card && S.card.last; if (p && p.username) cardAction('/api/me/friend-requests', { username: p.username }, 'Friend request sent.', 'Sending request…'); },
     cardCancel: () => { const r = relationTo(S.card && S.card.last); if (r.request) cardAction('/api/me/friend-requests/cancel', { requestId: r.request.id }, undefined, 'Cancelling…'); },
     cardAccept: () => { const r = relationTo(S.card && S.card.last); if (r.request) cardAction('/api/me/friend-requests/accept', { requestId: r.request.id }, 'Friend request accepted.', 'Accepting…'); },
@@ -3604,22 +3613,8 @@
 
   /** Settings: the choices a player makes for this device, and the list of recent tables. Account security and deletion stay on the profile's Account tab. */
   function openSettingsDialog() {
-    const appearance = () => `<div class="setting-row colours-row"><div><b>Colours</b><small>Pick the colours of Tableverse. Baize and Box top are free; the others are bought with coins in the Wardrobe shop.</small></div><span class="palette-grid" role="group" aria-label="Colours">${PALETTES.map(([id, label, bg, pri]) => `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}" ${colourOpen(id) ? '' : `disabled aria-label="${label}, locked. Buy it in the Wardrobe shop."`}><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>`).join('')}</span></div>`;
-    const tableLook = () => {
-      const skins = window.TvSkins;
-      if (!skins) return '';
-      const level = S.account ? S.account.level : 1;
-      const chosen = skins.effective(store.get('tv_skin'), level).id;
-      // table looks are for dark mode: in light mode the choices are shown but cannot be picked
-      const light = document.documentElement.getAttribute('data-theme') === 'light';
-      const buttons = skins.SKINS.map((k) => {
-        const open = skins.unlocked(k, level) && !light;
-        const label = open ? k.name : `${k.name} (level ${k.level})`;
-        return `<button type="button" class="btn ${chosen === k.id ? '' : 'ghost'} small" aria-pressed="${chosen === k.id}" data-modal-act="setSkin" data-skin="${esc(k.id)}"${open ? '' : ' disabled'}>${esc(label)}</button>`;
-      }).join('');
-      return `<div class="setting-row"><div><b>Table look</b><small>Colours of the table background. Looks unlock as your overall level goes up. Saved on this device.${light ? ' <b>Light mode:</b> looks are for the dark colours. Choose Baize, Walnut, Gabardine, Oxblood or Slate under Colours to pick one.' : ''}</small></div><span class="row" style="gap:6px;flex-wrap:wrap" role="group" aria-label="Table look">${buttons}</span></div>`;
-    };
-    const body = () => `${appearance()}${tableLook()}
+    const appearance = () => `<div class="setting-row colours-row"><div><b>Table theme</b><small>Pick the table theme for the whole app. Cream box and Green baize are free; the others unlock in the Shop with coins.</small></div><span class="palette-grid" role="group" aria-label="Table themes">${PALETTES.map(([id, label, bg, pri]) => `${colourOpen(id) ? `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}"><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>` : `<button type="button" class="palette-btn locked" data-modal-act="openShop" data-theme="${id}" aria-label="${label}, locked. Unlock it in the Shop."><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}<small class="palette-lock">Unlock in the Shop</small></button>`}`).join('')}</span></div>`;
+    const body = () => `${appearance()}
       <div class="setting-row"><div><b>Sound effects</b><small>Card sounds, turn alerts, taps and fanfares. Saved on this device.</small></div><button type="button" class="btn ${CardTable.sound.isMuted() ? 'ghost' : ''} small" data-modal-act="toggleSound" aria-pressed="${!CardTable.sound.isMuted()}">${CardTable.sound.isMuted() ? 'Off' : 'On'}</button></div>
       <div class="setting-row"><div><b>Volume</b><small>How loud the sound effects are. Saved on this device.</small></div><input type="range" min="0" max="100" step="5" value="${CardTable.sound.volume()}" data-volume aria-label="Sound effects volume" style="width:150px"></div>
       <div class="setting-row"><div><b>Recent tables</b><small>${S.recentTables.length ? `${S.recentTables.length} still open, that you sat at or watched.` : 'Tables you sit at or watch show here while they stay open. A table closes when everyone leaves.'} Clearing removes them from this list; a table you sit at again is added back.</small></div><button type="button" class="btn ghost small" data-modal-act="clearRecent" ${S.recentTables.length ? '' : 'disabled'}>Clear</button></div>`;
@@ -3649,14 +3644,8 @@
         redraw(el);
       };
       settingsRedraw = redraw;
-      modalActions.setSkin = (el) => {
-        // a look is saved only in dark mode; a stale button (the theme changed while Settings was open) is refused here too
-        if (document.documentElement.getAttribute('data-theme') === 'light') { toast('Table looks are for the dark colours. Choose Baize, Walnut, Gabardine, Oxblood or Slate under Colours first.'); redraw(el); return; }
-        try { store.set('tv_skin', el.dataset.skin); } catch { /* storage unavailable: the look applies for this visit only */ }
-        applyTableLook();
-        redraw(el);
-      };
       modalActions.toggleSound = (el) => { CardTable.sound.toggle(); redraw(el); };
+      modalActions.openShop = () => { closeModal(); S.menuOpen = false; openPage('wardrobe'); };
       modalActions.clearRecent = async (el) => {
         try {
           await withBusy('Clearing…', () => postJson('/api/me/recent/clear', {}));
@@ -3770,7 +3759,7 @@
   /** The last HTML written to the app root. A redraw with the same markup does nothing: no DOM churn, no replayed animations. */
   let lastAppHtml = null;
   /** Colours: one of the Clubhouse palettes. Kept on this device; the page's first script applies it before paint (index.html). */
-  const PALETTES = [['boxtop', 'Box top', '#efe5cf', '#b83a20', true], ['baize', 'Baize', '#2d5a47', '#e2b04a', false], ['walnut', 'Walnut', '#4a3126', '#e9a93d', false], ['gabardine', 'Gabardine', '#25365c', '#f0c05a', false], ['oxblood', 'Oxblood', '#6e2630', '#f0c987', false], ['sage', 'Sage', '#a8bba0', '#b83a20', true], ['slate', 'Slate', '#3b464d', '#e8b64a', false]];
+  const PALETTES = [['boxtop', 'Cream box', '#efe5cf', '#b83a20', true], ['baize', 'Green baize', '#2d5a47', '#e2b04a', false], ['walnut', 'Walnut wood', '#4a3126', '#e9a93d', false], ['gabardine', 'Navy gabardine', '#25365c', '#f0c05a', false], ['oxblood', 'Oxblood red', '#6e2630', '#f0c987', false], ['sage', 'Sage mist', '#a8bba0', '#b83a20', true], ['slate', 'Slate grey', '#3b464d', '#e8b64a', false]];
   let themeChoice = null; // the choice made in this visit, kept even if storage refuses to save it
   function themeMode() {
     if (themeChoice) return themeChoice;
@@ -3786,7 +3775,6 @@
     // the two light palettes use the light rules already in the style sheets; the others use the dark ones
     if (pal[4] && !(S.room)) root.setAttribute('data-theme', 'light'); else root.removeAttribute('data-theme'); // a table is dark felt in every colourway
     const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', pal[2]);
-    applyTableLook();
     if (settingsRedraw && document.querySelector('#modal-overlay [aria-label="Settings"]')) settingsRedraw(document.activeElement);
   }
   let cardsShownAt = 0; // when the game cards last appeared (their entrance takes about half a second)
@@ -4262,7 +4250,7 @@
       </div>
       <h3 class="stat-h">By game</h3>
       <div class="stat-games">${games}</div>
-      <h3 class="stat-h">Last ${s.recent.length} game${s.recent.length === 1 ? '' : 's'} <small>(newest first)</small></h3>
+      <h3 class="stat-h">Last ${s.recent.length} game${s.recent.length === 1 ? '' : 's'} <small>(newest first${s.history && s.history.trimmed ? `, from the last ${s.history.keptMonths} months` : ''})</small></h3>
       <div class="stat-recent">${recent}</div>
       <p class="hint" style="text-align:left;margin-top:12px">Ties share the win. Leaving while others are still playing counts as a loss.</p>`;
   }
@@ -4479,30 +4467,32 @@
     const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(Math.round(n));
     const num = (n) => (Number.isFinite(n) ? String(Math.round(n)) : '–');
     const note = mine && !mine.saved ? '<p class="xp-note">Guest games are not kept. Sign in to keep your ratings.</p>' : '';
+    const waiting = state === 'loading' || state === 'pending';
+    const none = waiting ? '…' : '–';
     const body = people.map((x) => {
       const me = Boolean(mine) && x.id === S.id;
       const name = me ? 'You' : esc(x.name || 'Player');
       const guest = x.saved ? '' : '<small class="xp-tag">guest</small>';
       const left = x.penalised ? '<small class="xp-tag">left early</small>' : '';
       const q = ratings && x.saved ? ratings[x.id] : null;
-      const waiting = state === 'loading' || state === 'pending';
-      const none = waiting ? '…' : '–';
-      let thisMatch = none;
+      // All time shows this match's change in brackets, e.g. 1520 (+10); This month shows its own change the same way
+      let allTime = none;
       let month = none;
-      let life = none;
       let best = none;
       if (q) {
-        thisMatch = q.rated && q.matchDelta !== null ? signed(q.matchDelta) : (waiting && q.reason === null ? none : 'unrated');
+        const pendingMatch = !q.rated && q.reason === null && waiting; // this match's change is still on its way
+        const match = q.rated && q.matchDelta !== null ? ` (${signed(q.matchDelta)})` : pendingMatch ? ' (…)' : '';
+        const unrated = !q.rated && !pendingMatch ? ' <small class="xp-tag">unrated</small>' : '';
+        allTime = `${num(q.lifetimeRating)}${match}${unrated}`;
         month = q.monthRating !== null ? `${num(q.monthRating)}${q.monthDelta !== null ? ` (${signed(q.monthDelta)})` : ''}` : '–';
-        life = num(q.lifetimeRating);
         best = q.bestRating !== null && q.bestRating !== undefined ? num(q.bestRating) : '–';
       }
-      return `<div class="xp-tr${me ? ' me' : ''}" role="row"><span class="xp-name" role="cell">${name} ${guest}${left}</span><span class="xp-c" role="cell" data-label="This match">${thisMatch}</span><span class="xp-c" role="cell" data-label="This month">${month}</span><span class="xp-c" role="cell" data-label="All time">${life}</span><span class="xp-c" role="cell" data-label="Best">${best}</span></div>`;
+      return `<tr${me ? ' class="me"' : ''}><th scope="row">${name} ${guest}${left}</th><td>${allTime}</td><td>${month}</td><td>${best}</td></tr>`;
     }).join('');
     const status = { loading: 'Loading ratings…', pending: 'Updating ratings…', unavailable: 'Ratings are not available right now.' }[state] || '';
     // role=status stays outside any busy region, so the loading and updating text is announced
     const statusLine = status ? `<p class="xp-status" role="status">${status}</p>` : '';
-    const table = `<div class="xp-table xp-table-rating" role="table" aria-label="${game} ratings for each player"><div class="xp-tr xp-th" role="row"><span role="columnheader">Player</span><span class="xp-c" role="columnheader">This match</span><span class="xp-c" role="columnheader">This month</span><span class="xp-c" role="columnheader">All time</span><span class="xp-c" role="columnheader">Best</span></div>${body}</div>`;
+    const table = `<div class="xp-table xp-table-rating"><table class="xp-grid" aria-label="${game} ratings for each player"><thead><tr><th scope="col">Player</th><th scope="col">All time</th><th scope="col">This month</th><th scope="col">Best</th></tr></thead><tbody>${body}</tbody></table></div>`;
     return `<section class="end-xp" aria-label="${game} ratings for this game">${note}${statusLine}${table}</section>`;
   }
 
@@ -4706,6 +4696,7 @@
       // the redraw replaces the period button, so give keyboard focus back to the same period
       document.querySelector(`[data-act="ratingScope"][data-scope="${P.ratingScope}"]`)?.focus({ preventScroll: true });
     },
+    linkGoogle: () => { beginBrowserGoogle('link'); },
     profileTab: (el) => { if (S.profile) { S.profile.tab = el.dataset.tab; S.profile.game = null; if (el.dataset.tab === 'account') send({ t: 'blocks' }); render(); } },
     // another player's page: the server finds the account from the username, so no id is needed here
     playerBlock: () => {

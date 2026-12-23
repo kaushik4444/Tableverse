@@ -67,14 +67,14 @@ function finishedTable(gameId, n) {
               // on screen, and inside the sheet's visible box when the action lives in the sheet (clipping counts)
               leaveVisible: bt ? (bt.height > 0 && bt.top >= -1 && bt.bottom <= innerHeight + 1 && (() => { const sh = btn.closest('.sheet, .ludo-end'); if (!sh) return true; const q = sh.getBoundingClientRect(); return bt.top >= q.top - 1 && bt.bottom <= q.bottom + 1; })()) : false,
               sideways: document.documentElement.scrollWidth > innerWidth + 1,
-              names: [...document.querySelectorAll('.xp-name')].length,
+              names: [...document.querySelectorAll('.end-xp .xp-grid tbody th')].length,
               // Two amounts side by side, labelled, and never a combined total (there is no total element or heading)
-              // one table: no progress cards, and the headers are this match, this month and all time
+              // one table: no progress cards, and the headers are player, all time, this month and best
               cards: document.querySelectorAll('.end-xp .xp-card').length,
               progressShown: /Player Progress/.test(document.querySelector('.end-xp')?.textContent || ''),
-              headers: [...document.querySelectorAll('.end-xp .xp-th [role=columnheader]')].map((h) => h.textContent.trim()),
+              headers: [...document.querySelectorAll('.end-xp .xp-grid thead th')].map((h) => h.textContent.trim()),
               noTotal: !document.querySelector('.end-xp .xp-total, .end-xp .xp-bar') && !/XP this game/.test(document.querySelector('.end-xp')?.textContent || ''),
-              nameWide: [...document.querySelectorAll('.xp-name')].every((n) => { const b = n.getBoundingClientRect(); return b.width > 0 && b.height < 30; }), // a name is a line of text, not a 22px circle
+              nameWide: [...document.querySelectorAll('.end-xp .xp-grid tbody th')].every((n) => { const b = n.getBoundingClientRect(); return b.width > 0 && b.height < 60; }), // a name is a line of text (or two), not a 22px circle
             };
           });
           assert.ok(scrolled.inSheet, 'the XP card is inside the result sheet');
@@ -86,9 +86,9 @@ function finishedTable(gameId, n) {
           assert.ok(r.names >= 1, 'the XP rows render');
           assert.equal(r.cards, 0, 'no progress cards on the game-over screen');
           assert.equal(r.progressShown, false, 'Player Progress is not shown on the game-over screen');
-          assert.equal(r.headers.length, 5, 'table has Player, this match, this month, all-time and best columns: ' + r.headers.join(' | '));
-          assert.ok(/All time/.test(r.headers[3]), 'the all-time rating column: ' + r.headers.join(' | '));
-          assert.ok(/Best/.test(r.headers[4]), 'the last column is the best rating ever: ' + r.headers.join(' | '));
+          assert.equal(r.headers.length, 4, 'table has Player, all-time, this month and best columns: ' + r.headers.join(' | '));
+          assert.ok(/All time/.test(r.headers[1]), 'the all-time rating column: ' + r.headers.join(' | '));
+          assert.ok(/Best/.test(r.headers[3]), 'the last column is the best rating ever: ' + r.headers.join(' | '));
           assert.equal(r.noTotal, true, 'there is no combined total on the game-over card');
           assert.ok(r.nameWide, 'the XP names keep their width');
           passed++; console.log('  ok  ' + name);

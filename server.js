@@ -340,6 +340,7 @@ function start(opts = {}) {
   const emailSender = opts.emailSender || makeAuthEmailSender({ env, logger: opts.log || console });
   // Stage 20.5: privacy-light analytics (buffered, never blocks) and the admin store. Both need PostgreSQL; without it they are off.
   const dbAdmin = dbPool.hasDatabase() ? require('./db/admin') : null;
+  const dbRetention = dbPool.hasDatabase() ? require('./db/retention') : null;
   // The switches re-read the rows from here when a worker only serves HTTP (lib/siteSwitches.js refreshIfStale).
   if (dbAdmin && dbAdmin.listSiteSwitches) siteSwitches.setLoader(() => dbAdmin.listSiteSwitches());
   // Stage 20.7: owner e-mail broadcasts. The worker sends queued mail in small batches; one instance sends (the provider's
@@ -520,6 +521,7 @@ function start(opts = {}) {
   const authRoutes = createAuthRoutes({
     env,
     googleVerifier: opts.googleVerifier || null, // tests only: a verifier with a local key instead of Google's
+    googleExchanger: opts.googleExchanger || null, // tests only: Google's token endpoint replaced by a stub
     googleAllowed: privacyLive, // Google sign-in is offered only while the privacy notice is live
     onEvent: (metric, dim, playerId) => { analytics.track(metric, dim || ''); if (playerId) analytics.active(playerId); },
     extraRoutes: (ctx) => createAdminRoutes({
@@ -3247,11 +3249,18 @@ function start(opts = {}) {
       // old rate-limit rows, expired sessions and used tokens: once now, then every 6 hours (best effort)
       const purge = () => dbAuth.purgeExpired().catch((e) => (opts.log || console).error('[auth] housekeeping failed: ' + e.message));
       const purgeAdmin = () => dbAdmin.purge().catch((e) => (opts.log || console).error('[admin] retention housekeeping failed: ' + e.message));
+      // Retention periods (docs/ACCOUNT_DELETION_AND_RETENTION.md): resolved reports after 12 months, finished matches after 24.
+      // Counts only are logged. A failed run is logged and retried by the next one (the work is in batches, each all or nothing).
+      const purgeRetention = () => dbRetention && dbRetention.runRetention().then(
+        (r) => { if (r.matches || r.reports.chat || r.reports.player) (opts.log || console).log(`[retention] removed ${r.matches} finished matches (${r.archivedRows} archived player totals), ${r.reports.chat} chat reports and ${r.reports.player} player reports`); },
+        (e) => (opts.log || console).error('[retention] run failed, retried next time: ' + e.message),
+      );
       dbAdmin.bootstrapOwner(env).then((r) => { if (r.claimed) (opts.log || console).log('[admin] owner account set from server configuration'); }, (e) => (opts.log || console).error('[admin] owner bootstrap failed: ' + e.message));
       analytics.start();
       purge();
       purgeAdmin();
-      purgeTimer = setInterval(() => { purge(); purgeAdmin(); }, 6 * 60 * 60 * 1000);
+      purgeRetention();
+      purgeTimer = setInterval(() => { purge(); purgeAdmin(); purgeRetention(); }, 6 * 60 * 60 * 1000);
       purgeTimer.unref();
       // queued owner broadcasts: checked once a minute, sent in batches (a restart resumes the one that was half sent)
       if (broadcastWorker) {

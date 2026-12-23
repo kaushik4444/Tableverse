@@ -24,6 +24,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Google sign-in returns here from the system browser: https://playtableverse.com/api/auth/google/app-return?t=<one-time ticket>.
+                 A verified App Link (android:autoVerify): only this app can open it, once /.well-known/assetlinks.json lists the release
+                 signing certificate. The host must equal the site's PUBLIC_APP_URL host. See docs/GOOGLE_SIGNIN.md. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="playtableverse.com" android:path="/api/auth/google/app-return" />
+            </intent-filter>
+
         </activity>
 
         <provider

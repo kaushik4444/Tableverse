@@ -92,6 +92,8 @@ html[data-palette] .v2-nav :focus-visible { outline-color: var(--v-ink); }
 .palette-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 360px; }
 .palette-btn { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 10px; border: var(--v-line); border-radius: 14px; background: #fff; color: var(--v-ink); font: 800 14px var(--v-text); cursor: pointer; text-align: left; }
 .palette-btn[aria-pressed="true"] { background: var(--v-ink); color: var(--v-paper); }
+.palette-btn.locked { background: #ece7da; color: #6b6558; border-style: dashed; flex-wrap: wrap; min-height: 58px; padding-block: 6px; }
+.palette-btn .palette-lock { flex-basis: 100%; font: 700 11px var(--v-text); color: #6b6558; white-space: normal; line-height: 1.2; }
 .palette-sw { width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid var(--v-ink); flex: none; background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
 .colours-row { flex-wrap: wrap; align-items: flex-start; }
 
@@ -104,7 +106,7 @@ html[data-palette="baize"], html[data-palette="walnut"], html[data-palette="gaba
 /* Tables are felt in every colourway: the game screens keep their dark-felt look until each one is rebuilt (phase 4). */
 html[data-palette] body[data-surface="table"] {
   --ink: #f4ecd8; --muted: #c9d6cc; --gold: #e2b04a; --gold-ink: #17231d; --panel: rgba(255, 255, 255, .06); --panel-line: rgba(255, 255, 255, .16);
-  --first: #86efac; --felt-1: #1b5640; --felt-2: #0b1f17; --menu-bg: var(--v-paper); --menu-hover: var(--v-paper-2); --menu-line: var(--v-ink);
+  --first: #86efac; --felt-1: #1b5640; --felt-2: #0b1f17; --menu-bg: #0b1f17; --menu-hover: var(--v-paper-2); --menu-line: var(--v-ink);
   color: #f4ecd8;
 }
 html[data-palette] body[data-surface="table"], html[data-palette][data-theme] body[data-surface="table"] { background-color: #0b1f17 !important; }
