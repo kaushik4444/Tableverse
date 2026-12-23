@@ -37,9 +37,9 @@ The published wording is `lib/legal/privacy.md`. Each statement in it was checke
 | Daily totals 400 days; analytics write batches 3 days | `RETENTION.dailyDays = 400`; batches purged at 3 days | Matches. |
 | Feedback 180 days; admin audit log 365 days | `RETENTION.feedbackDays = 180`, `RETENTION.auditDays = 365` | Matches. |
 | Feedback link removed on account deletion, text kept | `ON DELETE SET NULL` (`docs/ACCOUNT_DELETION_AND_RETENTION.md`) | Matches. |
-| Chat reports: 12 months after resolution | No resolved state in `chat_reports`; no purge in `db/admin.js` or `db/auth.js` | **Mismatch. Not enforced.** Marked in the notice. |
-| Match history: 24 months after the match | Matches are kept indefinitely by design (`db/matches.js`, `db/account.js` comment); no deletion job | **Mismatch. Not enforced.** Marked in the notice. |
-| Player reports (not in the owner's list) | No purge | **Gap.** The notice says reports are kept "until dealt with, and then for 12 months" as a single rule, marked for the same deletion job. Owner to confirm the period for player reports too. |
+| Chat reports: 12 months after resolution | `status` and `resolved_at` on `chat_reports` (migration 049); `db/retention.js` deletes resolved reports 12 months after resolution | Matches. Enforced by the 6-hourly job (`server.js`). |
+| Match history: 24 months after the match | `db/retention.js` purges finished matches 24 months after they finished, after archiving each player's totals (migration 050) | Matches. Enforced by the 6-hourly job. The detailed history of a purged match is gone; totals, level and XP are kept. |
+| Player reports (not in the owner's list) | Same status and purge as chat reports (migration 049, `db/retention.js`) | Implemented with the same 12-month period. **Owner-confirmed 2026-12-23: 12 months after resolution for player reports.** |
 | Hosting logs up to 7 days | Not in the repository. `render.yaml` does not state a retention period. Owner-confirmed 2026-11-17 (Render Hobby) | **Owner-confirmed, not verifiable in the repo.** Notice updated. |
 | Account data until deletion | Account deletion removes account, sessions, devices, friends, blocks, recent tables (`db/account.js`) | Matches. Unverified accounts older than 30 days are removed only by manual cleanup (`db/unverifiedCleanup.js`), not by a schedule. |
 | Deleted accounts appear as "Deleted player" in finished matches | `db/matches.js` `DELETED_NAME = 'Deleted player'`; `db/account.js` `removePlayerTx` anonymises the seat and clears `player_id` | Matches. The notice adds that the match records (game, scores, positions, times) remain and that anonymity is not assessed. |
@@ -70,14 +70,14 @@ The published wording is `lib/legal/privacy.md`. Each statement in it was checke
 
 ## 4. Unresolved items (engineering)
 
-1. Build or confirm a deletion job for **chat reports** (12 months after resolution). This needs a "resolved" state on reports first; none exists today.
-2. Build a deletion job for **player reports** and set their period (owner to confirm).
-3. Build a deletion job for **finished match records** (24 months). Note the trade-off: match records are kept so other players' results stay correct, so the deletion must keep those results consistent.
+1. **Done in this change**: resolved **chat reports** are deleted 12 months after resolution (`db/retention.js`). Open reports are kept.
+2. **Done, owner-confirmed 2026-12-23**: resolved **player reports** are deleted 12 months after resolution, the same period as chat reports.
+3. **Done in this change**: finished matches are purged 24 months after they finished. Each player's totals are archived first, so other players' results, levels and XP stay the same. A full ratings replay is refused after the first purge, so the stored ratings are never recalculated from the shorter history (`db/ratings.js`). Open question for the owner: the purged matches cannot be rebuilt, so any future rating change must work from the stored ratings.
 4. Decide whether **rate-limit records** stay at 1 day (the code, and what the notice states) or move to the owner's earlier 30-day proposal, which needs a code change.
 5. Broadcast history (`email_broadcasts`): no broadcasts are sent in the beta, so no period is needed now. Before any broadcast is sent, set a period and update the notice.
 6. Record the **Neon** plan and the 6-hour point-in-time window in `docs/OPERATIONS_RUNBOOK.md` (owner-confirmed; not yet written there).
 7. **Guest rows (M-7) are not verified.** The read-only count was not run from this environment: it needs the production database, which this session does not use. See section 5, item 4.
-8. **Chat reports, player reports and finished matches have no deletion job.** The owner's 12-month and 24-month periods are not enforced, so the notice keeps them marked. Two ways to resolve: build the jobs (a separate PR: a "resolved" state for reports, a purge for reports, and a match-history job that keeps other players' results correct), or the owner accepts indefinite retention for the beta and the notice says so. Do not publish the periods until one of these is done.
+8. **Done in this change**: the 12-month (reports) and 24-month (finished matches) periods are enforced by the 6-hourly job in `server.js`, with the match totals archived first (`db/retention.js`, migrations 049 and 050). The notice states them without an owner marker. Remaining owner decision: confirm the periods for player reports (item 2) and the match periods, which the owner gave for this change.
 
 ## 5. Owner actions (manual, outside the repository)
 
@@ -86,7 +86,6 @@ The published wording is `lib/legal/privacy.md`. Each statement in it was checke
 3. **Guest count (M-7)**: run the read-only query against production, using the owner's read-only access, and record the result in `docs/STAGE_20_6_BETA_READINESS.md`: `SELECT count(*) FROM players WHERE is_anonymous;`. If the count is above zero, decide a rule before publication. Do not modify or delete any rows.
 4. **Retrieve test for data requests**: confirm you can retrieve each category of data by read-only query before promising a copy: profile, sign-in e-mail (`auth_identities`), matches, friends, blocks, reports, feedback.
 5. **Legal-basis entries** marked `[LEGAL]` (device login, age confirmation, feedback, audit log, records required by law). Approve, or change, each one.
-6. **Retention decision** for chat reports, player reports and finished matches (section 4, item 8).
 7. **Publication (when everything above is done)**: open a reviewed PR that removes the last markers and sets the publication date to the day of publication. Then, in the Render dashboard, set `PUBLIC_CONTACT_EMAIL=playtableverse@gmail.com`, and set the publication switch. The switch in the code is `LEGAL_PRIVACY_PUBLISHED=true`. The name `PRIVACY_NOTICE_LIVE` in the release plan is not read by the code. Google sign-in follows the switch (`googleAllowed`), so the Google client ID is set after the notice is live. See section 8 for the exact order.
 
 ## 6. Questions that need a lawyer or the owner's verification
@@ -128,12 +127,17 @@ The publication switch and Google sign-in are not in this PR. The code's names a
 
 Rollback: unset `LEGAL_PRIVACY_PUBLISHED` (the privacy page returns 404 and Google sign-in is turned off), and unset `GOOGLE_CLIENT_ID` to turn Google off. Neither needs a deploy.
 
+## 6. Retention decisions confirmed 2026-12-23 (PR #637)
+
+- Resolved chat reports and resolved player reports: deleted 12 months after resolution. Open reports are kept.
+- Finished match details: deleted 24 months after the match finished. Before deletion, each player's lifetime aggregates (totals, level, XP, streak best, active days, hour-of-day counts and per-game best) are kept in the archive tables (`player_match_archive`, `player_start_slot`, `player_streak_archive`).
+- Not yet verified, and not claimed as GDPR compliance: whether the archived summary counts as personal data, whether match anonymity is sufficient, and how backups that predate a purge are handled. These remain open for legal review.
+
 ## 9. Publication blockers (as of this PR)
 
 - Provider DPA and transfer mechanism: Render, Neon, GitHub, Resend, Metered, Google (section 5, item 1).
 - Manual backup retention (section 5, item 2).
 - Guest count M-7 (section 5, item 3).
-- Chat reports, player reports and finished matches: no deletion job; periods unenforced (section 4, item 8).
 - `[LEGAL]` legal-basis and related entries (section 5, item 5, and section 6).
 - Publication date (section 5, item 7).
 

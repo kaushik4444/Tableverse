@@ -12,7 +12,7 @@ const pct = (wins, played) => (played ? Math.round((wins / played) * 1000) / 10 
  * "Best" is only reported where a game defines a number that is comparable between games; raw scores are not
  * (poker stacks depend on the starting chips, a 29 team always ends on the target, Mind is co-operative).
  */
-function computeProfile(rows, { memberSince = null, recentCount = 10, metrics = () => null, streak: streakIn = null, recent: recentIn = null, lastPlayed: lastIn = null } = {}) {
+function computeProfile(rows, { memberSince = null, recentCount = 10, metrics = () => null, streak: streakIn = null, recent: recentIn = null, lastPlayed: lastIn = null, archivedBest = null } = {}) {
   // A row may stand for several identical results (`n`, default 1): the Postgres store sends SQL aggregates, not every game.
   const weight = (r) => (Number.isInteger(r.n) && r.n > 0 ? r.n : 1);
   const played = rows.reduce((a, r) => a + weight(r), 0);
@@ -30,10 +30,12 @@ function computeProfile(rows, { memberSince = null, recentCount = 10, metrics = 
     if (r.unscored) g.unscored = (g.unscored || 0) + weight(r);
     else if (r.isWinner) g.wins += weight(r);
     if (!r.unscored && r.isDraw) g.draws += weight(r);
-    const v = meta && typeof meta.bestOf === 'function' ? meta.bestOf(r) : null;
+    // an archived row (db/retention.js) has no score to rate: its best comes from archivedBest, computed when it was archived
+    const v = !r.archived && meta && typeof meta.bestOf === 'function' ? meta.bestOf(r) : null;
     if (Number.isFinite(v) && (g.best === null || v > g.best)) g.best = v;
     byGame.set(r.gameId, g);
   }
+  if (archivedBest) for (const [gameId, v] of archivedBest) { const g = byGame.get(gameId); if (g && Number.isFinite(v) && (g.best === null || v > g.best)) g.best = v; }
   const perGame = [...byGame.values()]
     .map(({ formatBest, unscored: u, ...g }) => ({ ...g, bestText: g.best === null ? null : formatBest ? formatBest(g.best) : String(g.best), losses: g.played - g.wins - g.draws - (u || 0), winRate: pct(g.wins, g.played - (u || 0)) }))
     .sort((a, b) => b.played - a.played || b.wins - a.wins || a.gameId.localeCompare(b.gameId));
