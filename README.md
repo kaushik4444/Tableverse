@@ -91,8 +91,7 @@ The player-facing items are in the in-app **What's new** under `2026-12-01`. In 
 - **Friend requests say who accepted**: the requester's notice names the person who accepted.
 - **Sixteen more profile pictures** (superheroes, a villain, a robot, popcorn and more).
 - **Mic and speaker start off** on every join or reload (red). Tap to turn on (green); they are not remembered across reloads or reconnects.
-- **Table looks are for dark mode**: in light mode they show but cannot be picked. The level-up notice for a new look links to Settings.
-- **Look across the page**: in dark mode, menus, the bottom bar, dialogs, table chat and the Ready bar follow the table look.
+- **Table themes** (Settings > Table theme) recolour the whole app: menus, the bottom bar, dialogs, table chat and the Ready bar follow the chosen theme. Cream box and Green baize are free; the others are bought in the Shop with coins.
 - **Table chat reactions show who reacted**, with "+N more" for long lists. Public chat reactions still show counts only.
 - **Fix**: a visitor without an account is no longer shown a login dialog after a reconnect.
 - **Public chat on phones**: the panel is 62% of the screen, and the community links are a slim line.
@@ -109,7 +108,7 @@ The player-facing items are in the in-app **What's new** under `2026-11-30`. In 
 - **Share to Public chat** for public tables (Join or Watch card). Private tables cannot be shared.
 - **Community links** on the home page and at the top of Public chat: WhatsApp Community and Instagram, set by the owner or admins.
 - **Game search and player-count filters** on the home page.
-- **Smaller changes**: emoji reactions and confetti for the winner, the daily goal (three finished games in 24 hours) and table looks (classic, midnight blue, ember red, gold rush, unlocked at levels 1, 3, 5 and 8), a rejoin window that counts only time away, shared game links that show the game, and a soft sound for refused moves.
+- **Smaller changes**: emoji reactions and confetti for the winner, the daily goal (three finished games in 24 hours) and a shop with table themes and hats bought with coins, a rejoin window that counts only time away, shared game links that show the game, and a soft sound for refused moves.
 - **Database**: two additive migrations, `043_site_settings.sql` (site settings, including the WhatsApp link) and `044_public_chat.sql` (stored public chat). Details in `docs/OPERATIONS_RUNBOOK.md`.
 
 ## Released 2026-11-25 (on `main`)

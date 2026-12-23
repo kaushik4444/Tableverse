@@ -433,7 +433,7 @@ html[data-palette] .pk .pk-fold-btn { background: #fff7e6; color: #1f1a14; }
 html[data-palette] .pk .pk-call, html[data-palette] .pk .pk-raise-btn { background: var(--v-pri); color: var(--v-on-pri); }
 html[data-palette] .pk .pk-btns .btn:focus-visible, html[data-palette] .pk .wz-top .btn:focus-visible { outline: 3px solid #fff7e6; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { html[data-palette] .pk .pk-btns .btn { transition: none; } }
-/* Felt follows the colourway on the dark palettes (classic look). A Table look the player chose sets these inline and still wins. */
+/* Felt follows the table theme (colourway) on the dark palettes. */
 html[data-palette="baize"] { --v-tbl: #2d5a47; }
 html[data-palette="walnut"] { --v-tbl: #4a3126; }
 html[data-palette="gabardine"] { --v-tbl: #25365c; }
