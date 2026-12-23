@@ -178,4 +178,10 @@ assert.match(back, /getOnBackPressedDispatcher\(\)\.addCallback\(this, new OnBac
 assert.match(back, /webView\.canGoBack\(\)/, 'back still goes through the site history first');
 assert.match(back, /setEnabled\(false\);\s*getOnBackPressedDispatcher\(\)\.onBackPressed\(\);\s*setEnabled\(true\);/, 'with no history the system default must run');
 
+// Keystores and signing passwords must never be committed.
+const androidIgnore = read('android/.gitignore');
+for (const rule of ['*.jks', '*.keystore', 'keystore.properties']) {
+  assert.match(androidIgnore, new RegExp('^' + rule.replace(/[.*]/g, (c) => '\\' + c) + '$', 'm'), `android/.gitignore must ignore ${rule}`);
+}
+
 console.log('android config test: ok');
