@@ -26,7 +26,7 @@ Tableverse is a free, beta multiplayer card and board game service, run by {{IMP
 
 **For all signed-in accounts:**
 - Your country, only if you choose one on your profile. We never guess it from your address. It is visible to you and to staff in the admin console, and it is counted in aggregate figures. It is not shown on your public profile.
-- Your match results: the games you finished, your seat, your score and your position. You can see your full history. Your public profile shows your username, display name, avatar, join date, win totals, your level, and your XP and games played in each game.
+- Your match results: the games you finished, your seat, your score and your position. You can see the games you finished, for as long as they are kept (see "How long we keep data" below). Your public profile shows your username, display name, avatar, join date, win totals, your level, and your XP and games played in each game.
 - Your level and your game XP. These are calculated from your finished games. They are shown on your profile, on your public profile, and on your player card when you sit at a table. When a game you played finishes, your lifetime XP in that game is also shown to the other people at that table. Time played and leave counts are not shown publicly.
 - The weekly board, if you turn it on. It is off by default. When it is on, your display name and your game XP in that game are shown to all players for the last 7 days.
 - Your friends, friend requests, blocks, and tables you have recently visited.
@@ -43,7 +43,7 @@ Tableverse is a free, beta multiplayer card and board game service, run by {{IMP
 
 **Reports and feedback you send:**
 - A chat report includes the reported message (up to 200 characters), the reason and, optionally, a short note. Reports you file are removed when your account is deleted. Reports made against your account are kept, with the link to your account cleared, and the name at the time of the report stays on them: deleting your account does not remove that name from those reports.
-- Reports are kept until they are dealt with, and then for 12 months. [OWNER: this 12-month period is not yet enforced. The code has no resolved state for reports and no deletion job for them. Do not publish this sentence until a deletion job exists or the wording is changed.]
+- Reports are kept until they are resolved. A resolved report is deleted 12 months after it was resolved. Reports that are still open are kept until they are resolved.
 - Feedback you send through the in-app form is kept for 180 days, with your account link. The form asks you not to include personal details. When your account is deleted, the link is removed but the text is kept until the 180 days end.
 
 **Voice chat** is switched off in the beta. While it is off, no voice connection details are handed out and voice messages are refused. When voice is switched on, audio is set up directly between players where possible, and relayed through Metered's TURN servers when a direct connection is not possible. Tableverse does not record or store voice audio.
@@ -106,13 +106,13 @@ The scheduled retention periods below are purge-eligibility thresholds. Housekee
 - **Feedback**: eligible for purge after 180 days.
 - **Staff audit log**: eligible for purge after 365 days.
 - **Operational logs held by our hosting provider**: kept for up to 7 days.
-- **Finished match results**: we intend to keep them for 24 months after the match, and then delete them. [OWNER: this period is not yet enforced. The code has no match-history deletion job. Do not publish this sentence until a job exists, or state that finished matches are kept indefinitely, with the link to your account removed when you delete it.]
-- **Chat reports**: 12 months after they are resolved (see the reports section above). [OWNER: not yet enforced. See the reports section above.]
+- **Finished match results**: kept for 24 months after the match, and then deleted. Before a match is deleted, a summary of your totals is kept: the number of games, wins, losses and draws, the time played, your XP and level, how often you left early or forfeited, the date of your first and last game in each game type, your best result in each game, your longest run of wins and the run you were on, the days you played, and how many of your games started in each half hour of the day (UTC), so your hour-of-day figures stay the same. The summary has no match identifiers, room codes, opponents or per-match scores. It is deleted with your account. Your match history and recent results show only games from the last 24 months, and the page says so.
+- **Chat reports and player reports**: deleted 12 months after they are resolved, as described in the reports section above.
 - **Owner broadcast e-mail**: none is sent during the beta, so no broadcast history is expected. If broadcasts are used later, this notice will be updated and a retention period set before they are sent.
 - **Database backups**: Neon keeps point-in-time restore history for 6 hours, so data you delete can remain in that history for up to 6 hours. Copies that the owner makes by hand are kept for [OWNER: state how long manual database backup files are kept]. If a database is restored from a backup, data deleted after that backup was taken can reappear.
 - **Records needed for a serious ongoing incident or a legal claim**: we keep the relevant records only for as long as they are needed for that matter, and then delete them.
 
-**Match results after account deletion.** When you delete your account, your finished matches stay, so that other players' results and histories remain correct. Your seat is shown as "Deleted player" and the link to your account is removed. The match records still contain the game, the scores, the positions and the times. [LEGAL: confirm whether these records count as anonymous under the GDPR, and whether they can be linked back to you through backups or other records. This has not been assessed.]
+**Match results after account deletion.** When you delete your account, your finished matches stay, so that other players' results and histories remain correct. Your seat is shown as "Deleted player" and the link to your account is removed. The match records still contain the game, the scores, the positions and the times. The summary described above is deleted with your account. [LEGAL: confirm whether these records count as anonymous under the GDPR, and whether they can be linked back to you through backups or other records. This has not been assessed.]
 
 ## Your choices and rights
 
