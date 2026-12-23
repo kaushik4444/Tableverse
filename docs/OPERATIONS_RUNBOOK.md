@@ -368,6 +368,9 @@ What it does, and the rules it follows: docs/ACCOUNT_DELETION_AND_RETENTION.md, 
   SELECT COUNT(*) FROM player_reports WHERE status = 'resolved' AND resolved_at < NOW() - INTERVAL '12 months';
   SELECT COUNT(*) FROM chat_reports WHERE status = 'open';   -- kept until resolved
   SELECT name, at FROM retention_marks;                       -- 'matches_purged' once a purge has run
+  SELECT COUNT(*) FROM player_match_archive;                  -- players with archived totals (migration 050)
+  SELECT COUNT(*) FROM player_start_slot;                     -- archived day and half-hour start counts (migration 051)
+  SELECT COUNT(*) FROM player_streak_archive;                 -- archived win-streak states (migration 051)
   ```
   After a run, the first query should return a number close to zero (a run does up to 50 batches of 200 matches, so a large backlog takes more than one run).
 - **Ratings after a purge:** a full ratings rebuild is refused once `matches_purged` exists (`RatingsRefused` in the log). This is intended: a replay would start from a shorter history and change the leaderboard. The stored ratings stay. New matches are still rated one by one. If a rating rebuild is needed after a purge, do not run `scripts/ratings-replay.js` in production; raise it with the owner first.

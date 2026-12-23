@@ -127,6 +127,15 @@ test('legal bases: the three Art. 6 bases from the owner decisions are present',
   assert.ok(notice.includes('Art. 6(1)(c)'));
 });
 
+test('retention aggregates: the notice discloses the best per game, the longest win run, the start counts and the 24-month window', () => {
+  const notice = fs.readFileSync(path.join(__dirname, '..', 'lib', 'legal', 'privacy.md'), 'utf8');
+  const line = notice.split('\n').find((l) => l.includes('Finished match results'));
+  assert.ok(line, 'the finished-match line exists');
+  for (const phrase of ['your best result in each game', 'your longest run of wins', 'the days you played', 'half hour of the day (UTC)', 'show only games from the last 24 months']) {
+    assert.ok(line.includes(phrase), 'disclosed: ' + phrase);
+  }
+});
+
 test('data requests: a one-month response period, identity check and the manual route are stated', () => {
   assert.ok(notice.includes('within one month'));
   assert.ok(notice.includes('one-time code'));
