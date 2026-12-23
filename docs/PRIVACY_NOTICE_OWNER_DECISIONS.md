@@ -148,10 +148,10 @@ Added on branch `legal/launch-readiness`. It does not publish anything. Three sw
 
 **What the code now enforces**
 
-- The Impressum is not rendered while the draft banner (`Entwurf…`) is in `public/impressum.html`. Removing that banner is the owner's approval step, so the page cannot go live by flipping the switch alone.
-- The Impressum also stays off without `IMPRESSUM_NAME`, `IMPRESSUM_ADDRESS` and a contact address. The page never shows a partly filled controller block.
-- The privacy notice and the Terms keep `[OWNER]` and `[LEGAL]` markers. Each marker blocks publication.
-- The retention periods in the notice for matches, reports and chat summaries follow PR #637. The `[LEGAL]` retention marker in `lib/legal/privacy.md` must be removed only after #637 is merged and deployed.
+1. The Impressum is not rendered while the draft banner (`Entwurf…`) is in `public/impressum.html`. Removing that banner is the owner's approval step, so the page cannot go live by flipping the switch alone.
+2. The Impressum also stays off without `IMPRESSUM_NAME`, `IMPRESSUM_ADDRESS` and a contact address. The page never shows a partly filled controller block.
+3. The privacy notice and the Terms keep `[OWNER]` and `[LEGAL]` markers. Each marker blocks publication.
+4. The retention periods in the notice for matches, reports and chat summaries follow PR #637. The `[LEGAL]` retention marker in `lib/legal/privacy.md` must be removed only after #637 is merged and deployed.
 
 **Owner: legal details (only you can supply these)**
 
