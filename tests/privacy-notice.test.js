@@ -166,7 +166,8 @@ test('the contact is only the token, and no date is filled in before publication
 
 test('the notice marks every unresolved item that section 9 of the decisions doc lists', () => {
   const doc = read('docs/PRIVACY_NOTICE_OWNER_DECISIONS.md');
-  const section = doc.split('## 9. Publication blockers')[1];
+  // Section 9 ends at the next level-2 heading, so later sections' bullets are not counted as blockers.
+  const section = doc.split('## 9. Publication blockers')[1]?.split('\n## ')[0];
   assert.ok(section, 'section 9 exists');
   const blockers = section.split('\n').filter((line) => line.startsWith('- '));
   // Each section 9 item maps to its marker-bearing notice lines. Extra markers are allowed.
@@ -176,7 +177,7 @@ test('the notice marks every unresolved item that section 9 of the decisions doc
     ['Guest count M-7', [/\*\*Guests:\*\*[^\n]*\[OWNER:/]],
     ['Chat reports, player reports and finished matches:', [
       /Reports are kept until[^\n]*\[OWNER:/,
-      /\*\*Chat reports\*\*[^\n]*\[OWNER:/,
+      /\*\*Chat reports and player reports\*\*[^\n]*\[OWNER:/,  // wording aligned with PR #637
       /\*\*Finished match results\*\*[^\n]*\[OWNER:/,
     ]],
     ['`[LEGAL]` legal-basis and related entries', [
