@@ -139,6 +139,23 @@ function table(setup = () => {}, { viewer = 'me', seed = 21 } = {}) {
     await ctx.close();
   });
 
+  await test('settlements and cities are drawn, and a robber move shows every legal land clearly', async () => {
+    // regression: the pieces had a page-level SVG filter that could draw nothing; a robber target was a faint tint that read as no highlight
+    const msgs = table((g) => {
+      g.vertOwner[0] = { seat: 0, city: false }; g.vertOwner[5] = { seat: 1, city: true }; g.vertOwner[9] = { seat: 2, city: false };
+      g.phase = 'robber'; g.turn = 0; g.owed = [0, 0, 0, 0]; g.robber = 3;
+    });
+    const { page, ctx } = await open(msgs, { width: 390, height: 844 });
+    assert.equal(await page.locator('svg.ri-board .ri-piece').count(), 3, 'every settlement and city is drawn');
+    assert.equal(await page.locator('svg.ri-board .ri-piece[filter]').count(), 0, 'pieces do not depend on a page-level filter');
+    assert.equal(await page.locator('svg.ri-board .ri-hex-hit').count(), 18, 'every land but the robber’s own is a target');
+    const fill = await page.locator('svg.ri-board .ri-hex-hit').first().evaluate((el) => getComputedStyle(el).fill);
+    const alpha = Number((fill.match(/,\s*([\d.]+)\)$/) || [])[1]);
+    assert.ok(alpha >= 0.45, 'the robber targets are clearly tinted (alpha ' + alpha + ')');
+    assert.equal(await page.locator('.ri-log li').count(), 0, 'the full log is not drawn on the board page');
+    await ctx.close();
+  });
+
   await browser.close();
   server.close();
   console.log(`\n${passed} Resource Isles UI tests passed${failed ? `, ${failed} FAILED` : ''}`);
