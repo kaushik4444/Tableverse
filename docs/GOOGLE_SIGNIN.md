@@ -1,30 +1,96 @@
 # Sign in with Google
 
-Status: implemented (server and the sign-in button); off unless `GOOGLE_CLIENT_ID` is set. Not configured or verified in production.
+Status: implemented for the website (Google Identity Services button, account linking) and the Android app (browser flow with verified App Links). **Off** unless every required setting below is present. Not yet configured or verified in production.
 
 ## Cost
-Free. Sign in with Google (Google Identity Services) has no usage charge and needs no billing account. It needs a Google Cloud project with an OAuth consent screen and one **Web** OAuth client ID. Only the basic `openid`, `email` and `profile` information is used, which does not require Google's app verification. There is no client secret in this flow, so there is nothing secret to store: `GOOGLE_CLIENT_ID` is public.
+Free. Google sign-in has no usage charge. It needs a Google Cloud project, an OAuth consent screen and a **Web** OAuth client. Only `openid`, `email` and `profile` are requested.
 
-## One-time setup (the owner, in Google Cloud Console)
-1. Create a project (or use an existing one) at console.cloud.google.com.
-2. APIs & Services > OAuth consent screen: User type External. App name Tableverse, support email, the privacy policy and terms links, and the authorised domain. Publish it (status "In production") so people who are not listed as test users can sign in.
-3. Credentials > Create credentials > OAuth client ID > Web application. Under **Authorised JavaScript origins** add the production origin (https://playtableverse.com) and any other origin that should offer it, such as the Render URL. No redirect URIs are needed.
-4. Copy the client ID into the Render dashboard as `GOOGLE_CLIENT_ID` and redeploy. Leave it unset on development environments that should not offer it, or create a separate client ID with `http://localhost:3000` as an origin for local tests.
+## Settings
+| Variable | Secret? | Needed for | Notes |
+| --- | --- | --- | --- |
+| `GOOGLE_CLIENT_ID` | No | Every Google sign-in | Public client ID |
+| `GOOGLE_CLIENT_SECRET` | **Yes** | Browser flow (website account link, Android) | Render dashboard only. Never commit it, never put it in `render.yaml`, `capacitor.config.json` or client code. |
+| `PUBLIC_APP_URL` | No | Browser flow | `https://playtableverse.com`, no trailing slash. The Android App Link host must be this host. |
+| `ANDROID_APP_SHA256` | No (public) | **Android sign-in only** | Comma-separated SHA-256 certificate fingerprints of the release signing key(s). See "Android App Links" below. |
 
-## How it works
-1. The page asks `GET /api/auth/google/config` for the client ID and a **nonce**: a hash of the browser's CSRF cookie value. Google puts the nonce into the ID token.
-2. The page sends the ID token to `POST /api/auth/google`. The server checks, with no extra dependency: the RS256 signature against Google's published keys (cached, refetched at most once a minute when the key id is unknown), the issuer, that the audience is our client ID, expiry, the nonce, and that Google reports the email as **verified**. A token minted for a different browser, a different app, or an unverified address is refused.
-3. A known Google identity signs in (the earlier session ends, like after a password login). A suspended account is refused.
-4. A new person gets `needsSignup`. The page asks for a username and the 18+ confirmation, then calls `POST /api/auth/google/complete` with the same token. The token is verified again, the account is created with the address already verified, and a session starts. No verification email is sent.
-5. A Google address that already belongs to an email-and-password account is **refused with a clear message**, never linked automatically. Linking by address would let anyone who controls that mailbox at Google take over the account. The message tells the person to sign in the way they used when they created the account. Signing in that way keeps working. Linking from account settings can be added later.
+Android sign-in is enabled only when **all** of these hold: the privacy notice is live, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set, `PUBLIC_APP_URL` is `https://playtableverse.com`, and `ANDROID_APP_SHA256` holds at least one valid fingerprint and no invalid one. If any entry is malformed, the whole Android setting is ignored (fail closed). The app then shows no Google button, the app's start route refuses, and `/.well-known/assetlinks.json` and `/api/auth/google/app-return` return 404.
+
+## One-time setup (owner, Google Cloud Console)
+1. Create or pick a project at console.cloud.google.com.
+2. APIs & Services > OAuth consent screen: user type External, app name Tableverse, support email, privacy policy and terms links, authorised domain. Publish it ("In production") so people who are not test users can sign in.
+3. Credentials > Create credentials > OAuth client ID > **Web application**.
+   - Authorised JavaScript origin: `https://playtableverse.com`.
+   - Authorised redirect URI: `https://playtableverse.com/api/auth/google/callback` (`PUBLIC_APP_URL` + `/api/auth/google/callback`). It is the same for the website and the app.
+4. Render: set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (marked secret) and check `PUBLIC_APP_URL`. Redeploy.
+5. Keep the privacy notice unpublished-and-off until it is live: sign-in is gated on it.
+
+## Website flow (Google Identity Services)
+1. `GET /api/auth/google/config` gives the client ID and a nonce tied to the browser's CSRF cookie.
+2. The page posts Google's ID token to `POST /api/auth/google`. The server verifies the RS256 signature against Google's keys, the issuer, the audience, expiry, the nonce and `email_verified`.
+3. A linked Google identity signs in (a suspended account is refused). A new person gets `needsSignup`, then `POST /api/auth/google/complete` creates a verified account.
+4. A Google address that already belongs to a password account is **refused**, never linked by address.
+
+## Browser flow (account-tab link, and Android)
+Google blocks OAuth inside embedded WebViews, so the Android app never loads `accounts.google.com`. The page asks the server for the Google address and navigates there; Capacitor opens that navigation in the system browser.
+
+The flow uses **PKCE (S256)** and a **single-use, validated state**, and it is **bound to the WebView or browser that started it**.
+
+1. `GET /api/auth/google/start?mode=login|link&client=web|app&remember=0|1`
+   - The server creates a random `state`, a `nonce`, and a PKCE verifier. It sends Google only the S256 challenge; the verifier stays in the server-side flow entry.
+   - It sets `ct_gflow` (random, 10 minutes, `HttpOnly`, `SameSite=Lax`) in the requesting browser or WebView, and keeps only its hash with the flow.
+   - Link mode requires a session. Android sign-in refuses when `ANDROID_APP_SHA256` is not set.
+2. Google redirects to `GET /api/auth/google/callback?code&state`. The server accepts only a 43-character `state` (32 random bytes, base64url), takes the flow once, exchanges the code with the client secret and the **PKCE verifier**, and verifies the ID token with the stored nonce. It creates a **one-time ticket** (2 minutes) bound to the flow's browser hash.
+   - Website: the reply is a small page on this site that moves the browser to `/api/auth/google/ticket?t=…`. A redirect from Google would not carry the SameSite=Strict trusted-device cookie.
+   - Android: the reply is a 302 to `https://playtableverse.com/api/auth/google/app-return?t=…`, which Android opens in the app as a verified App Link.
+3. `GET /api/auth/google/ticket?t=…` redeems the ticket **in the browser or WebView that holds `ct_gflow`**. A ticket whose binding does not match is refused, and nothing is signed in and nothing is consumed from the browser's own pending sign-in. A matching ticket clears `ct_gflow` and then:
+   - **Login:** starts a session and a trusted device (if "Keep me signed in"), retires the device this browser trusted before along with its sessions, and redirects to `/?google=signedin`.
+   - **New person:** keeps the verified claims in a 15-minute pending entry (`ct_gsignup`), and redirects to `/?google=signup`. The username step uses `GET /api/auth/google/pending` and `POST /api/auth/google/signup`.
+   - **Link:** attaches the verified subject to the signed-in account. A subject held by another account, or a second identity on this account, is refused.
+   - **Errors:** redirect to `/?google=error&m=…` with a plain message.
+
+Why the callback does not sign anyone in: the callback runs in whichever browser Google returns to. Signing in there would let a crafted link sign a victim in as someone else (login CSRF). The ticket only has meaning in the browser that holds the matching `ct_gflow`.
+
+## Android App Links
+- The manifest declares an intent filter with `android:autoVerify="true"` for `https://playtableverse.com/api/auth/google/app-return` only. The app's `MainActivity` accepts a ticket only from that https link, from the site's host, with a 20-128 character base64url ticket. It then loads `/api/auth/google/ticket?t=…` on the site origin in its WebView, which holds the `ct_gflow` cookie.
+- Android verifies the link with `https://playtableverse.com/.well-known/assetlinks.json`. The server serves it when Android sign-in is on:
+  ```json
+  [{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.playtableverse.app","sha256_cert_fingerprints":["AA:BB:…:ZZ"]}}]
+  ```
+  The fingerprints come from `ANDROID_APP_SHA256`.
+- The custom scheme `tableverse://` is **not** used any more. Any app could claim it.
+
+### Where the fingerprint comes from (owner)
+The SHA-256 must be the certificate of the key that signs the **release** build the users install.
+- **Google Play App Signing (recommended, the usual setup):** Play Console > the app > Setup > App integrity > App signing key certificate > SHA-256 certificate fingerprint. This is the key Google uses to sign the users' copies. The upload key's fingerprint is **not** the one to use.
+- **Self-managed keystore:** `keytool -list -v -keystore <release.jks> -alias <alias>` and copy the `SHA256:` line (colon-separated, uppercase).
+- If you have both, put both in `ANDROID_APP_SHA256` (comma-separated).
+- Do not add debug-key fingerprints to production. Test debug builds with App Links separately.
+- Never paste the keystore, its passwords or the private key anywhere. The fingerprint is public and is safe to store in Render as an ordinary environment variable.
+
+Check after deploying: open `https://playtableverse.com/.well-known/assetlinks.json` (must be 200 JSON, no redirect), then on the device `adb shell pm get-app-links com.playtableverse.app` should show `playtableverse.com: verified`.
+
+## Trusted-device handling
+`ct_device` is `SameSite=Strict`. The browser flow avoids cross-site redirects before the ticket step, so the cookie is sent on the ticket request for the website. For the app, the ticket is loaded natively in the WebView. Either way, the retirement runs in the sign-in transaction as after a password login. Test it on a device: sign in as A with "Keep me signed in", then sign in as B in the same browser, and A's trusted device must be gone.
 
 ## Limits and known gaps
-- Google-only accounts have no password. Login, password reset and verification emails look only at the email identity, so they do nothing for these accounts.
-- **Deleting a Google account** asks for a fresh Google sign-in (same token checks, bound to the browser by the nonce). The verified Google subject must equal the one linked to the signed-in account, so another Google user cannot delete it. The owner account stays protected, as with passwords.
-- **"Keep me signed in"** is offered on the Google button and in the sign-up step. It issues the same trusted device as a password login (`ct_device`, 30 days by default), linked to the session; a plain Google sign-in retires the browser's previous device.
-- The ID token is bound to the browser by the nonce and expires after about an hour; it is not stored.
-- Privacy: Google learns that the person signs in to Tableverse. `docs/PRIVACY_NOTICE_DRAFT.md` still needs the owner's review for this processor.
+- **Single instance only.** The flow store, ticket store and pending-signup store are in memory. A restart or a second instance between steps makes that attempt fail; the person starts again.
+- A device that does not honour App Links (not verified) falls back to the browser page "Finish signing in in the Tableverse app". The sign-in does not complete there. This is intended.
+- Google-only accounts have no password. Password reset and verification emails do nothing for them.
+- Deleting a Google-linked account asks for a fresh Google sign-in whose verified subject must match the linked one.
+- Google learns that the person signs in to Tableverse. `docs/PRIVACY_NOTICE_DRAFT.md` and `docs/PRIVACY_NOTICE_OWNER_DECISIONS.md` need the owner's review for this processor.
 - Rate limits: `RL_GOOGLE_IP_LIMIT` and `RL_GOOGLE_SIGNUP_IP_LIMIT`.
 
+## Manual checks before turning it on
+- Google Cloud: consent screen published; Web client with the redirect URI and origin above.
+- Render: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (secret), `PUBLIC_APP_URL`, `ANDROID_APP_SHA256` (release fingerprint), privacy notice live. Confirm `assetlinks.json` is served as above.
+- Website: new Google account, returning one, link from the account tab, "Keep me signed in", sign out.
+- Android, release build on a device: the button opens the system browser, the return opens the app directly (no chooser), the signed-in state shows, device retirement works, and back navigation works.
+- Refusals: an address already used by a password account; a suspended account; a Google identity held elsewhere; a reused or expired ticket; a ticket opened in another browser.
+
 ## Tests
-`tests/google-auth.test.js` (token checks with a local key pair, no network) and `tests/google-signin.pg.test.js` (the full flow on PostgreSQL, including the refused-link, suspension and race cases; runs in the PostgreSQL CI step).
+- `tests/google-auth.test.js`: ID-token checks with a local key pair.
+- `tests/google-browser-flow.test.js`: the authorization URL with the PKCE challenge, the token exchange with the verifier (fails closed), and the flow store.
+- `tests/google-flow-binding.test.js`: PKCE, single-use and validated state, the login-CSRF case, the App Link return, assetlinks, and the fail-closed Android gate.
+- `tests/google-signin.pg.test.js` and `tests/google-link.pg.test.js`: PostgreSQL flows and link rules.
+- `tests/google-integration.pg.test.js`: real HTTP server and PostgreSQL. Website sign-in with trusted-device retirement, the login-CSRF attack, linking and its refusals, the Android App Link round trip, and PKCE end to end. Google's token endpoint and signature check are stubbed.
+- `tests/android-config.test.js`: the verified App Link filter, the https and host checks in `MainActivity`, the UA marker, and no secrets in the Capacitor config.
