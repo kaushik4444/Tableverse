@@ -436,7 +436,7 @@ The full ER diagram is not drawn here; the migrations are the authority. Add one
   Deletion (`cleanup-delete`) runs only when all of these hold: a manual `workflow_dispatch`, input `execute: true`, the repository variable
   `CLEANUP_EXECUTE` set to `true`, the dry run passed, and a reviewer approves the `production-cleanup` environment. The script refuses to
   delete more than `--max` accounts in one run (default 1000).
-- Finished matches and chat reports have no scheduled expiry (`docs/ACCOUNT_DELETION_AND_RETENTION.md`, "Data with no automatic deletion"). `db/cleanup.js` and `docs/DATA_CLEANUP.md` describe a manual destructive wipe run by `scripts/cleanup-user-data.js`, not retention housekeeping, and no workflow runs it.
+- Finished matches are purged 24 months after they finish, and resolved chat and player reports 12 months after resolution, by the retention job (`db/retention.js`, started with the 6-hourly housekeeping; `docs/ACCOUNT_DELETION_AND_RETENTION.md`, "Retention job"). Each player's totals are archived first (`player_match_archive`). `db/cleanup.js` and `docs/DATA_CLEANUP.md` describe a manual destructive wipe run by `scripts/cleanup-user-data.js`, not retention housekeeping, and no workflow runs it.
 
 ### E.4 Backups and restore
 
