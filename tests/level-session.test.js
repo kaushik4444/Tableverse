@@ -21,11 +21,11 @@ function client() {
     hashCode: () => '', policyRequiresVerification: () => false,
     CardTable: { sound: { play: () => {} } }, // sound.js loads before app.js in the page; the level-up dialog plays the fanfare
     refreshReleaseAfterSignIn: () => {}, // the What's new popup check after sign-in (app scope), not under test here
-    window: {}, // table-skins.js is optional here: without it the table look is left alone
+    window: {},
     send: () => {}, // the socket send (app scope): welcome joins public chat, which this test does not look at
   });
   for (const name of ['render', 'hideBusy', 'closeModal', 'loadBanners', 'loadStaffHint', 'noteTurnStatus', 'scheduleIceRefresh', 'loadRecent', 'loadSocial', 'loadLockedPageData', 'closeOverlay', 'beginSignIn', 'connect']) c[name] = () => {};
-  for (const name of ['adoptPlayer', 'finishSignIn', 'clearClientSession', 'applyTableLook', 'setAccount', 'noteLevelUp', 'applyWelcome', 'refreshLevel', 'loadProfile', 'applyLegal', 'onMessage']) {
+  for (const name of ['adoptPlayer', 'finishSignIn', 'clearClientSession', 'setAccount', 'noteLevelUp', 'applyWelcome', 'refreshLevel', 'loadProfile', 'applyLegal', 'onMessage']) {
     const match = source.match(new RegExp('^  (?:async )?function ' + name + '\\([^]*?^  }', 'm'));
     assert.ok(match, name);
     vm.runInContext(match[0], c);
