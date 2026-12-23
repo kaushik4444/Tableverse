@@ -35,6 +35,9 @@ const PLAN = [
   { table: 'analytics_batches', stores: 'Keys of applied analytics writes (random ids; no account or personal data)', references: [] },
   { table: 'analytics_meta', stores: 'Server-side analytics settings (the hashing salt; a new one is created on demand)', references: [] },
   { table: 'analytics_daily', stores: 'Aggregate daily counters per metric and dimension (no personal data)', references: [] },
+  { table: 'player_match_archive', stores: 'Per-player totals of purged finished matches (counts and seconds per game, no match ids or names; migrations 050, 051)', references: ['players'] },
+  { table: 'player_start_slot', stores: 'Per-player counts of purged matches per UTC day and half-hour start slot, kept so active days and hourly activity stay whole (no match ids; migration 051)', references: ['players'] },
+  { table: 'player_streak_archive', stores: 'Per-player win-streak state for purged matches (best run, trailing run, last played time; no match ids; migration 051)', references: ['players'] },
   { table: 'match_participants', stores: 'Per-player result rows of finished games (name, seat, score, winner/bot/left-early flags, optional account id)', references: ['matches', 'players'] },
   { table: 'private_table_invitations', stores: 'Private-table invitations and their lifecycle metadata', references: ['players'] },
   { table: 'chat_reports', stores: 'Chat reports: reporter, optional reported account, reported-name snapshot, table code, message id, a copy of the reported text, reason and details', references: ['players'] },
@@ -55,6 +58,7 @@ const PLAN = [
   { table: 'guest_game_trials', stores: 'Guest game trials: a hash of the guest device cookie, the game and how many plays that device has used (no account, no name)', references: [] },
   { table: 'player_ratings', stores: 'Current skill ratings per player, per game and per scope (lifetime or a UTC month)', references: ['players'] },
   { table: 'coin_ledger', stores: 'Coins earned from finished games and spent on hats: per account, a reason (game, buy, badge or bonus), the match, item, badge id or date, the amount and the time', references: ['players'] },
+  { table: 'retention_marks', stores: 'Retention job markers: a name and a time (for example that finished matches were purged); no personal data (migration 050)', references: [] },
   { table: 'players', stores: 'Accounts: registered players and legacy anonymous players (username, display name, avatar, timestamps)', references: [] },
 ];
 const PRESERVE = [
@@ -88,6 +92,8 @@ const EXPECTED_FKS = [
   { child: 'chat_reports', parent: 'players', onDelete: 'SET NULL' },
   { child: 'player_reports', parent: 'players', onDelete: 'CASCADE' },
   { child: 'player_reports', parent: 'players', onDelete: 'SET NULL' },
+  { child: 'chat_reports', parent: 'players', onDelete: 'SET NULL' }, // resolved_by (migration 049)
+  { child: 'player_reports', parent: 'players', onDelete: 'SET NULL' }, // resolved_by (migration 049)
   { child: 'player_blocks', parent: 'players', onDelete: 'CASCADE' },
   { child: 'player_blocks', parent: 'players', onDelete: 'CASCADE' },
   { child: 'announcement_dismissals', parent: 'players', onDelete: 'CASCADE' },
@@ -100,6 +106,9 @@ const EXPECTED_FKS = [
   { child: 'email_broadcast_recipients', parent: 'players', onDelete: 'CASCADE' },
   { child: 'match_participants', parent: 'matches', onDelete: 'CASCADE' },
   { child: 'match_participants', parent: 'players', onDelete: 'SET NULL' },
+  { child: 'player_match_archive', parent: 'players', onDelete: 'CASCADE' },
+  { child: 'player_start_slot', parent: 'players', onDelete: 'CASCADE' },
+  { child: 'player_streak_archive', parent: 'players', onDelete: 'CASCADE' },
   { child: 'rating_events', parent: 'matches', onDelete: 'CASCADE' },
   { child: 'rating_events', parent: 'players', onDelete: 'CASCADE' },
   { child: 'player_ratings', parent: 'players', onDelete: 'CASCADE' },
