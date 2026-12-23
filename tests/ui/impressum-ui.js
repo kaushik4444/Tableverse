@@ -182,6 +182,8 @@ async function assertVisibleAndClickable(page, selector, label) {
     });
 
     await test('the Impressum loads directly with no session, and the page has no sign-in sheet', async () => {
+      // This harness serves public/ as static files, so it checks the page markup. The publication gate (including the
+      // draft banner refusal) is covered by tests/impressum.test.js against the real server.
       const { page, ctx } = await scriptedPage(browser, { messages: [{ t: 'authRequired', message: 'Log in to play.', impressumPublished: true }] });
       const res = await page.goto(url + '/impressum.html');
       assert.equal(res.status(), 200);
