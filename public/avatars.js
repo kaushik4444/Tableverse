@@ -49,7 +49,7 @@
     }
   }
   // the shop hats (ids and prices live in lib/shop.js; tests/coins.test.js keeps the two lists identical): a worn one replaces the character's own headgear
-  var SHOP = { beanie: '#ff6b57', cap: '#3a86ff', headband: '#ff4d9d', chef: '#ffffff', beret: '#d8482b', hardhat: '#ffc933', leaf: '#43b97f', top: '#1f1b2d', wizard: '#7b5cff', horns: '#ff4d9d', star: '#ffc933', crown: '#ffc933' };
+  var SHOP = { beanie: '#ff6b57', cap: '#3a86ff', headband: '#ff4d9d', chef: '#ffffff', beret: '#d8482b', hardhat: '#ffc933', leaf: '#43b97f', top: '#1f1b2d', wizard: '#7b5cff', horns: '#ff4d9d', star: '#ffc933', crown: '#ffc933', ears: '#ff8fb1', antenna: '#43b97f', feather: '#7b5cff', visor: '#3a86ff', horseshoe: '#c9c9c9', bolt: '#ffc933' };
   function config(key, name) {
     var idx = MAP[key];
     if (idx === undefined) idx = hash(key || name || '?') % 32;
