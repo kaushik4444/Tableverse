@@ -6,7 +6,7 @@
 const db = require('./pool');
 const { AuthError } = require('./auth');
 const { HATS, COLOURS, BACKS, KINDS, ITEM_BY_ID, DAILY_CAP, FIRST_WIN_BONUS, COINS_PER_GAME, COINS_PER_WIN, coinsForGame } = require('../lib/shop');
-const { DEFS: BADGES } = require('../lib/achievements');
+const { DEFS: BADGES, achievementsFor } = require('../lib/achievements');
 
 const need = () => { if (!db.hasDatabase()) throw new AuthError('The shop needs the database to be configured.', 503); };
 const DAY_START = "date_trunc('day', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'";
@@ -34,11 +34,46 @@ async function readState(q, playerId) {
   return { coins: bal.rows[0].coins, owned: owned.rows.map((r) => r.ref), equipped: me.rows[0].hat || null, wear: { colour: me.rows[0].colour || null, back: me.rows[0].card_back || null }, guest: Boolean(me.rows[0].is_anonymous), earnedToday: today.rows[0].n };
 }
 
-/** Pays the coins for every badge the player has earned and not yet been paid for. `earnedIds` come from the server's own badge calculation. One payout per badge (the ledger key). */
-async function claimBadgeCoins(playerId, earnedIds) {
+/**
+ * Pays the coins for every badge the player has earned and not yet been paid for. `earnedIds` come from the server's own badge calculation.
+ * One payout per badge (the ledger key). Returns the ids paid just now, so a caller can show what was new.
+ */
+async function claimBadgeCoins(playerId, earnedIds, q = (sql, p) => db.query(sql, p)) {
   const due = BADGES.filter((d) => d.coins > 0 && Array.isArray(earnedIds) && earnedIds.includes(d.id));
-  if (!due.length) return;
-  await db.query("INSERT INTO coin_ledger (player_id, reason, ref, delta) SELECT $1, 'badge', t.ref, t.delta FROM unnest($2::text[], $3::int[]) AS t(ref, delta) ON CONFLICT DO NOTHING", [playerId, due.map((d) => d.id), due.map((d) => d.coins)]);
+  if (!due.length) return [];
+  const r = await q("INSERT INTO coin_ledger (player_id, reason, ref, delta) SELECT $1, 'badge', t.ref, t.delta FROM unnest($2::text[], $3::int[]) AS t(ref, delta) ON CONFLICT DO NOTHING RETURNING ref", [playerId, due.map((d) => d.id), due.map((d) => d.coins)]);
+  return r.rows.map((row) => row.ref);
+}
+
+/**
+ * What one finished match was worth to one player, for the game-over screen: the coins it paid (the match award and any first-win
+ * bonus of that day), the new balance, and the badges this match newly earned. Badges are worked out from the record, as the shop does,
+ * so a badge is paid once, whichever screen asks first. Null for guests and for a match with no award. Never throws to the caller
+ * for a missing badge calculation: the coins still show.
+ */
+async function gameRewards(playerId, matchKey) {
+  need();
+  const { getPlayerProfile, getProgress } = require('./matches'); // lazy: matches.js loads this file as well
+  const start = await readState((sql, p) => db.query(sql, p), playerId);
+  if (start.guest) return null;
+  const matchRows = "SELECT id::text AS id FROM matches WHERE match_key = $2";
+  const earned = await db.query(
+    `SELECT COALESCE(SUM(delta), 0)::int AS n FROM coin_ledger WHERE player_id = $1 AND (
+       (reason = 'game' AND ref IN (${matchRows}))
+       OR (reason = 'bonus' AND created_at = (SELECT created_at FROM coin_ledger WHERE player_id = $1 AND reason = 'game' AND ref IN (${matchRows}))))`,
+    [playerId, String(matchKey || '')]
+  );
+  const coinsThisMatch = earned.rows[0].n;
+  let paid = [];
+  try {
+    const [stats, progress] = await Promise.all([getPlayerProfile(playerId), getProgress(playerId)]);
+    const ids = achievementsFor({ ...stats, progress }).filter((b) => b.earned).map((b) => b.id);
+    paid = await claimBadgeCoins(playerId, ids);
+  } catch { paid = []; /* the badges are paid the next time the shop opens */ }
+  const end = paid.length ? await readState((sql, p) => db.query(sql, p), playerId) : start;
+  if (coinsThisMatch <= 0 && !paid.length) return { coins: 0, total: end.coins, badges: [] };
+  const names = new Map(BADGES.map((d) => [d.id, d]));
+  return { coins: coinsThisMatch, total: end.coins, badges: paid.map((id) => names.get(id)).filter(Boolean).map((d) => ({ id: d.id, name: d.name, text: d.text, coins: d.coins })) };
 }
 
 const listOf = (items, owned) => items.map((i) => ({ ...i, owned: owned.includes(i.id) }));
@@ -133,4 +168,4 @@ async function awardForMatch(client, { matchId, completed, tableHumans, particip
   return awarded;
 }
 
-module.exports = { shopState, buyItem, buyHat, equipItem, equipHat, claimBadgeCoins, awardForMatch };
+module.exports = { shopState, buyItem, buyHat, equipItem, equipHat, claimBadgeCoins, awardForMatch, gameRewards };
