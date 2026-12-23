@@ -121,4 +121,37 @@ async function completeGoogleSignup({ claims, username, displayName, avatar, adu
   }
 }
 
-module.exports = { lookupGoogle, signInGoogle, completeGoogleSignup, PROVIDER_GOOGLE };
+/**
+ * Links a verified Google identity to the signed-in account. The request is authorised by the account's own session and by the
+ * Google proof, so no address match is needed. The Google row keeps no email: the account's own email identity already holds it, and
+ * a second row with the same address would break the unique email index. Guest accounts cannot link. Returns { linked, already }.
+ */
+async function linkGoogle(playerId, claims) {
+  if (!db.hasDatabase()) throw new AuthError('Sign in with Google requires PostgreSQL (set DATABASE_URL).', 503);
+  try {
+    return await db.withTransaction(async (client) => {
+      const p = (await client.query('SELECT suspended_at, is_anonymous FROM players WHERE id = $1 FOR UPDATE', [playerId])).rows[0];
+      if (!p) throw new AuthError('Sign in again to link Google.', 401);
+      if (p.suspended_at) throw new AuthError('This account is suspended.', 403);
+      if (p.is_anonymous) throw new AuthError('Create an account before you link Google.', 403, { code: 'guest' });
+      const other = (await client.query('SELECT player_id FROM auth_identities WHERE provider = $1 AND provider_user_id = $2 LIMIT 1', [PROVIDER_GOOGLE, claims.sub])).rows[0];
+      if (other) {
+        if (other.player_id === playerId) return { linked: false, already: true };
+        throw new AuthError('That Google account is already linked to another Tableverse account.', 409, { code: 'google_linked_elsewhere' });
+      }
+      if ((await client.query('SELECT 1 FROM auth_identities WHERE player_id = $1 AND provider = $2 LIMIT 1', [playerId, PROVIDER_GOOGLE])).rows.length) {
+        throw new AuthError('This account already has a different Google account linked.', 409, { code: 'google_already_linked' });
+      }
+      await client.query(
+        'INSERT INTO auth_identities (player_id, provider, provider_user_id, email, email_verified_at) VALUES ($1, $2, $3, NULL, NOW())',
+        [playerId, PROVIDER_GOOGLE, claims.sub]
+      );
+      return { linked: true, already: false };
+    });
+  } catch (err) {
+    if (err && err.code === '23505') throw new AuthError('That Google account is already linked to another Tableverse account.', 409, { code: 'google_linked_elsewhere' });
+    throw err;
+  }
+}
+
+module.exports = { lookupGoogle, signInGoogle, completeGoogleSignup, linkGoogle, PROVIDER_GOOGLE };
