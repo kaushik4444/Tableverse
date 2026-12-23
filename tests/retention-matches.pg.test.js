@@ -14,7 +14,9 @@ async function test(name, fn) {
 }
 
 const DAY = 24 * 3600 * 1000;
-const monthsAgo = (m) => new Date(Date.now() - m * 30 * DAY);
+// Anchored to 12:00 UTC so the fixture bursts (a few hours long) stay on one UTC day whatever time the test runs.
+// A burst that crossed midnight UTC added a day to the active-day count and failed the check at some clock times.
+const monthsAgo = (m) => { const d = new Date(Date.now() - m * 30 * DAY); d.setUTCHours(12, 0, 0, 0); return d; };
 
 (async () => {
   const t = await testdb.create();
