@@ -190,7 +190,7 @@ function mkState() {
         await p.page.evaluate(() => { document.querySelector('[data-act="toggleMenu"]').click(); document.querySelector('[data-act="openSettings"]').click(); });
         await p.page.waitForSelector('#modal-overlay [aria-label="Colours"]', { timeout: 5000 });
         const paid = COLOURS.find((c) => !['colour-boxtop', 'colour-baize'].includes(c.id)).id.slice(7);
-        assert.ok(await p.page.locator(`#modal-overlay [data-modal-act="setTheme"][data-theme="${paid}"]`).isDisabled(), 'locked while the shop has not arrived');
+        assert.equal(await p.page.locator(`#modal-overlay [data-modal-act="openShop"][data-theme="${paid}"]`).count(), 1, 'locked colours link to the Shop while the shop has not arrived');
         release();
         await p.page.waitForFunction((id) => { const b = document.querySelector(`#modal-overlay [data-modal-act="setTheme"][data-theme="${id}"]`); return b && !b.disabled; }, paid, { timeout: 5000 });
         assert.equal(await p.page.locator(`#modal-overlay [data-modal-act="setTheme"][data-theme="${paid}"]`).isDisabled(), false, 'owned colour unlocked once the shop arrives');

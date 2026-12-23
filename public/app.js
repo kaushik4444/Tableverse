@@ -2840,7 +2840,7 @@
     const cur = S.avatar && (S.avatars || []).includes(S.avatar) ? S.avatar : null;
     const grid = (S.avatars || []).map((a) => `<button type="button" class="wd-pick ${a === S.avatar ? 'on' : ''}" data-act="avatar" data-a="${esc(a)}" aria-label="Character ${esc(a)}" aria-pressed="${a === S.avatar}">${avatarFace(a)}</button>`).join('');
     return `<main class="page wardrobe" id="wardrobe">
-      <header class="wd-head"><h1>Wardrobe</h1><p>Pick your character. Everyone at your table sees it next to your name.</p></header>
+      <header class="wd-head"><h1>Shop</h1><p>Spend your coins on hats, colours and card backs. Your character shows next to your name at every table.</p></header>
       <div class="wd-layout">
         <section class="wd-now" aria-label="Your character">
           <div class="wd-stage">${cur ? avatarFace(cur, S.hat || undefined) : '<span class="wd-none">Pick one</span>'}</div>
@@ -3263,7 +3263,7 @@
         ${item('openProfilePage', '👤', 'Profile and history')}
         ${item('openFriendsPage', '👥', 'Friends')}
         ${item('openLeadersPage', '🏆', 'Leaders')}
-        ${item('openWardrobePage', '🧢', 'Wardrobe')}
+        ${item('openWardrobePage', '🛍️', 'Shop')}
         ${item('openSettings', '⚙️', 'Settings')}
         ${item('openWhatsNew', '🎉', 'What’s new', hasNewNews() ? '<span class="mi-new">New</span>' : '')}
         ${item('openVersionHistory', '📜', 'Version history')}
@@ -3274,7 +3274,7 @@
         ${item('logoutAll', '🔒', 'Log out everywhere', '', 'dim')}
       </div>` : '';
     const tab = (act, label, on) => `<button type="button" data-act="${act}"${on ? ' aria-current="page"' : ''}>${label}</button>`;
-    const tabs = `<div class="v2-nav" role="group" aria-label="Sections">${tab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe' && S.page !== 'leaders' && S.page !== 'games')}${tab('goGames', 'Games', S.page === 'games')}${tab('openFriendsPage', 'Friends', S.page === 'friends')}${tab('openLeadersPage', 'Leaders', S.page === 'leaders')}${tab('openWardrobePage', 'Wardrobe', S.page === 'wardrobe')}${tab('openProfilePage', 'Profile', S.page === 'profile')}</div>`;
+    const tabs = `<div class="v2-nav" role="group" aria-label="Sections">${tab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe' && S.page !== 'leaders' && S.page !== 'games')}${tab('goGames', 'Games', S.page === 'games')}${tab('openFriendsPage', 'Friends', S.page === 'friends')}${tab('openLeadersPage', 'Leaders', S.page === 'leaders')}${tab('openWardrobePage', 'Shop', S.page === 'wardrobe')}${tab('openProfilePage', 'Profile', S.page === 'profile')}</div>`;
     const ICON = {
       goHome: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>', goGames: '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
       openFriendsPage: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14c2.6 0 4.5 1.8 4.5 4.5"/>', openProfilePage: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
@@ -3604,7 +3604,7 @@
 
   /** Settings: the choices a player makes for this device, and the list of recent tables. Account security and deletion stay on the profile's Account tab. */
   function openSettingsDialog() {
-    const appearance = () => `<div class="setting-row colours-row"><div><b>Colours</b><small>Pick the colours of Tableverse. Baize and Box top are free; the others are bought with coins in the Wardrobe shop.</small></div><span class="palette-grid" role="group" aria-label="Colours">${PALETTES.map(([id, label, bg, pri]) => `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}" ${colourOpen(id) ? '' : `disabled aria-label="${label}, locked. Buy it in the Wardrobe shop."`}><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>`).join('')}</span></div>`;
+    const appearance = () => `<div class="setting-row colours-row"><div><b>Colours</b><small>Pick the colours of Tableverse. Baize and Box top are free; the others are bought with coins in the Shop.</small></div><span class="palette-grid" role="group" aria-label="Colours">${PALETTES.map(([id, label, bg, pri]) => `${colourOpen(id) ? `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}"><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>` : `<button type="button" class="palette-btn locked" data-modal-act="openShop" data-theme="${id}" aria-label="${label}, locked. Unlock it in the Shop."><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}<small class="palette-lock">Unlock in the Shop</small></button>`}`).join('')}</span></div>`;
     const tableLook = () => {
       const skins = window.TvSkins;
       if (!skins) return '';
@@ -3657,6 +3657,7 @@
         redraw(el);
       };
       modalActions.toggleSound = (el) => { CardTable.sound.toggle(); redraw(el); };
+      modalActions.openShop = () => { closeModal(); S.menuOpen = false; openPage('wardrobe'); };
       modalActions.clearRecent = async (el) => {
         try {
           await withBusy('Clearing…', () => postJson('/api/me/recent/clear', {}));
