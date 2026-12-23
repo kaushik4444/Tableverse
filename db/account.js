@@ -42,12 +42,12 @@ async function markReleaseSeen(playerId, version) {
 async function getOwnProfile(playerId) {
   need();
   const r = await db.query(
-    `SELECT p.id, p.username, p.display_name, p.avatar, p.hat, p.country, p.created_at, p.leaderboard_opt_in, i.email, i.email_verified_at, i.has_password
+    `SELECT p.id, p.username, p.display_name, p.avatar, p.hat, p.country, p.created_at, p.leaderboard_opt_in, i.email, i.email_verified_at, i.has_password, EXISTS (SELECT 1 FROM auth_identities g WHERE g.player_id = p.id AND g.provider = 'google') AS has_google
      FROM players p LEFT JOIN LATERAL (SELECT email, email_verified_at, (provider = 'email' AND password_hash IS NOT NULL) AS has_password FROM auth_identities WHERE player_id = p.id ORDER BY created_at ASC LIMIT 1) i ON TRUE
      WHERE p.id = $1 LIMIT 1`, [playerId]); // the account's one identity, whichever provider (email or Google)
   const row = r.rows[0];
   if (!row) throw new AuthError('Account not found.', 404);
-  return { id: row.id, username: row.username, displayName: row.display_name, avatar: row.avatar, hat: row.hat || null, joinedAt: iso(row.created_at), country: row.country || null, email: row.email || null, hasPassword: row.has_password === true, emailVerified: Boolean(row.email_verified_at), leaderboardOptIn: Boolean(row.leaderboard_opt_in) };
+  return { id: row.id, username: row.username, displayName: row.display_name, avatar: row.avatar, hat: row.hat || null, joinedAt: iso(row.created_at), country: row.country || null, email: row.email || null, hasPassword: row.has_password === true, hasGoogle: row.has_google === true, emailVerified: Boolean(row.email_verified_at), leaderboardOptIn: Boolean(row.leaderboard_opt_in) };
 }
 
 /** Turns the weekly boards on or off for this account. Off by default. Returns the stored value. */

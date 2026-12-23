@@ -802,11 +802,26 @@
   async function mountGoogle() {
     const slot = document.getElementById('googleSlot');
     if (!slot || !window.TvGoogle) return;
-    if (!(await window.TvGoogle.available())) return;
     const btn = document.getElementById('googleBtn');
     if (!btn || !btn.isConnected) return;
+    // Google refuses sign-in inside an embedded WebView, so in the app the button opens Google in the system browser instead.
+    if (window.TvGoogle.isApp()) {
+      if (!(await window.TvGoogle.browserAvailable())) return;
+      btn.innerHTML = '<button type="button" class="btn big" id="googleBrowserBtn">Continue with Google</button>';
+      btn.querySelector('#googleBrowserBtn').addEventListener('click', () => beginBrowserGoogle('login'));
+      slot.hidden = false;
+      return;
+    }
+    if (!(await window.TvGoogle.available())) return;
     slot.hidden = false;
     window.TvGoogle.mount(btn, onGoogleCredential, () => { slot.hidden = true; });
+  }
+
+  /** Google in the system browser: 'login' from the sign-in sheet, 'link' from the account tab. */
+  async function beginBrowserGoogle(mode) {
+    const remember = !!(document.getElementById('googleRemember') || {}).checked;
+    try { await window.TvGoogle.startBrowser({ mode, remember }); }
+    catch (err) { toast(err.message || 'Google sign-in is not available right now.'); }
   }
 
   let googleBusy = false;
@@ -824,7 +839,7 @@
   }
 
   // A new person: Google proved the address, they still choose a username and confirm they are an adult.
-  function openGoogleSignupSheet(credential, info, msg = '') {
+  function openGoogleSignupSheet(credential, info, msg = '') { // credential: Google's token on the website; null for a browser sign-up (the server holds the claims)
     closeOverlay();
     S.auth = 'google';
     const overlay = document.createElement('div');
@@ -852,7 +867,10 @@
       const adultConfirmed = overlay.querySelector('#googleAdult').checked;
       const remember = overlay.querySelector('#googleKeep').checked;
       try {
-        const out = await withBusy('Creating your account…', () => postJson('/api/auth/google/complete', { credential, username, displayName, avatar: S.avatar || undefined, adultConfirmed, rememberDevice: remember }));
+        const body = { username, displayName, avatar: S.avatar || undefined, adultConfirmed, rememberDevice: remember };
+        const out = await withBusy('Creating your account…', () => (credential
+          ? postJson('/api/auth/google/complete', { credential, ...body })
+          : postJson('/api/auth/google/signup', body)));
         finishSignIn(out);
       } catch (err) { openGoogleSignupSheet(credential, { ...info, remember }, err.message || 'Could not create the account.'); }
     });
@@ -1854,6 +1872,24 @@
     if (S.bellOpen && !e.target.closest('.bell-wrap')) { S.bellOpen = false; render(); }
     if (S.menuOpen && !e.target.closest('.menu-wrap')) closeMenu();
   });
+
+  // Back from Google's browser sign-in or link (see /api/auth/google/ticket): says what happened, and opens the username step for a new person.
+  function handleGoogleReturn() {
+    const q = new URLSearchParams(location.search);
+    const g = q.get('google');
+    if (!g) return;
+    try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ }
+    if (g === 'signedin') { location.replace('/'); return; }
+    if (g === 'linked') { loadSnapshot(); toast(q.get('already') ? 'That Google account is already linked to this account.' : 'Google account linked. You can sign in with it too.'); return; }
+    if (g === 'error') { loadSnapshot(); toast(q.get('m') || 'Sign in with Google failed. Please try again.'); return; }
+    if (g === 'signup') {
+      fetch('/api/auth/google/pending', { credentials: 'same-origin' })
+        .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
+        .then(({ ok, j }) => { if (ok) openGoogleSignupSheet(null, j); else toast((j && j.error) || 'This sign-in has expired. Please sign in with Google again.'); })
+        .catch(() => toast('Could not finish signing in with Google. Please try again.'));
+    }
+  }
+  handleGoogleReturn();
 
   const verifyToken = new URLSearchParams(location.search).get('token');
   if (location.pathname.endsWith('/verify-email.html') && verifyToken) {
@@ -3123,6 +3159,7 @@
         : tab === 'account' ? `<div class="account-list">
             ${blockedHTML()}
             <div class="setting-row"><div><b>Email</b><small>${esc(me.email || 'No email on this account')}${me.email ? (me.emailVerified ? ' · verified' : ' · not verified') : ''}. Only you can see this.</small></div></div>
+            <div class="setting-row"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Google</b><small>${me.hasGoogle ? 'Linked. You can also sign in with Google.' : 'Not linked. Link it to sign in with Google too.'}</small></div>${me.hasGoogle ? '' : '<button type="button" class="btn ghost small" data-act="linkGoogle">Link Google</button>'}</div>
             <div class="setting-row"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Public profile</b><small>Anyone with the link can see your username, display name, avatar, join date and win totals.</small></div><button type="button" class="btn ghost small" data-act="copyProfileLink">Copy link</button></div>
             <div class="danger-zone"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Delete account</b><small>Permanently removes your account and sign-in. This cannot be undone.</small></div><button type="button" class="btn danger small" data-act="openDeleteAccount">Delete account…</button></div>
           </div>`
@@ -4707,6 +4744,7 @@
       // the redraw replaces the period button, so give keyboard focus back to the same period
       document.querySelector(`[data-act="ratingScope"][data-scope="${P.ratingScope}"]`)?.focus({ preventScroll: true });
     },
+    linkGoogle: () => { beginBrowserGoogle('link'); },
     profileTab: (el) => { if (S.profile) { S.profile.tab = el.dataset.tab; S.profile.game = null; if (el.dataset.tab === 'account') send({ t: 'blocks' }); render(); } },
     // another player's page: the server finds the account from the username, so no id is needed here
     playerBlock: () => {
