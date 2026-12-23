@@ -128,7 +128,7 @@ again. Do not work around this by changing the code.
 - The APK is a **debug** build, signed with the debug key. It is not for the Play Store. Release
   signing and store listing are separate tasks; see
   [android-readiness.md](android-readiness.md).
-- Google sign-in is not enabled and is not part of this build.
+- Google sign-in is off until the owner configures it. Its return is a verified App Link (`https://playtableverse.com/api/auth/google/app-return`), so it needs `ANDROID_APP_SHA256` set on the server. To test it, follow the Android steps in [GOOGLE_SIGNIN.md](../GOOGLE_SIGNIN.md#manual-checks-before-turning-it-on) on a release build.
 - If Gradle reports an unsupported class file version or a Java 21 error, the Gradle JDK is too old: fix it as in step 1.
 - Do not use `npx cap run android --live-reload` (or any dev server URL) to build an APK for testing or sharing. The committed config loads the production site only.
 - To inspect the page in Chrome DevTools (`chrome://inspect`), temporarily set
