@@ -25,7 +25,7 @@ function finishedTable() {
     members: players.map((p) => ({ id: p.id, name: p.name, bot: false, avatar: p.avatar, connected: true })) };
   return { at, messages: [welcome({ id: 'me', name: 'Aarav', games: games.list() }), { t: 'state', room, view: JSON.parse(JSON.stringify(g.view('me'))) }] };
 }
-const cells = (page) => page.$$eval('.xp-table-rating .xp-tr:not(.xp-th) .xp-c', (els) => els.map((e) => e.textContent.trim()));
+const cells = (page) => page.$$eval('.end-xp .xp-grid tbody td', (els) => els.map((e) => e.textContent.trim()));
 
 (async () => {
   const srv = await serve({ 'GET /api/auth/session': () => sessionOk() });
@@ -53,7 +53,7 @@ const cells = (page) => page.$$eval('.xp-table-rating .xp-tr:not(.xp-th) .xp-c',
       await page.evaluate((m) => window.__push(m), { t: 'gameTotals', code: 'ENDTOT', id: at, ratings, pending: false });
       await page.waitForFunction(() => !document.querySelector('.xp-status'), null, { timeout: 5000 });
       const c = await cells(page);
-      assert.ok(c.includes('+5') && c.includes('−5'), 'the final match deltas are shown: ' + JSON.stringify(c));
+      assert.ok(c.some((x) => x.includes('(+5)')) && c.some((x) => x.includes('(−5)')), 'the final match deltas are shown: ' + JSON.stringify(c));
       await ctx.close();
     });
 
@@ -66,7 +66,7 @@ const cells = (page) => page.$$eval('.xp-table-rating .xp-tr:not(.xp-th) .xp-c',
         await page.waitForSelector('.end-xp', { timeout: 12000 });
         await page.evaluate((m) => window.__push(m), { t: 'gameTotals', code: 'ENDTOT', id: at, ratings, pending: false });
         await page.waitForFunction(() => !document.querySelector('.xp-status'), null, { timeout: 5000 });
-        const rows = await page.$$eval('.xp-table-rating .xp-tr:not(.xp-th)', (els) => els.map((r) => [...r.querySelectorAll('.xp-c')].map((c) => c.textContent.trim())));
+        const rows = await page.$$eval('.end-xp .xp-grid tbody tr', (els) => els.map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent.trim())));
         const best = rows.map((r) => r[r.length - 1]);
         assert.deepEqual(best, ['1250', '–'], `Best column at ${width}px: ${JSON.stringify(rows)}`);
         const fits = await page.$eval('.xp-table-rating', (t) => t.scrollWidth <= t.clientWidth + 1);
@@ -87,7 +87,7 @@ const cells = (page) => page.$$eval('.xp-table-rating .xp-tr:not(.xp-th) .xp-c',
       const ratings = { me: { rated: true, matchDelta: 5, monthRating: 1200, monthDelta: 3, lifetimeRating: 1100 }, p1: { rated: true, matchDelta: -5, monthRating: 1100, monthDelta: -3, lifetimeRating: 1000 } };
       await page.evaluate((m) => window.__push(m), { t: 'gameTotals', code: 'ENDTOT', id: at, ratings, pending: false });
       await page.waitForFunction(() => !document.querySelector('.xp-status'), null, { timeout: 5000 });
-      assert.ok((await cells(page)).includes('+5'), 'the final match deltas replace the pending state');
+      assert.ok((await cells(page)).some((c) => c.includes('(+5)')), 'the final match deltas replace the pending state');
       await ctx.close();
     });
 
@@ -102,7 +102,7 @@ const cells = (page) => page.$$eval('.xp-table-rating .xp-tr:not(.xp-th) .xp-c',
       await page.waitForFunction(() => /Updating ratings/.test((document.querySelector('.xp-status') || {}).textContent || ''), null, { timeout: 5000 });
       const text = await page.evaluate(() => document.querySelector('.end-xp').textContent);
       assert.ok(/1200/.test(text) && /1100/.test(text), 'the stored monthly and lifetime ratings are shown while pending');
-      const markers = await page.locator('.xp-tr:not(.xp-th) .xp-c:nth-child(2)').allTextContents();
+      const markers = await page.$$eval('.end-xp .xp-grid tbody tr', (rs) => rs.map((r) => { const t = r.querySelector('td').textContent.trim(); return /unrated/.test(t) ? 'unrated' : /\(…\)/.test(t) ? '…' : 'value'; }));
       assert.deepEqual(markers, ['…', 'unrated'], 'only the row with an unrated reason is shown as unrated');
       await ctx.close();
     });
@@ -134,7 +134,7 @@ const cells = (page) => page.$$eval('.xp-table-rating .xp-tr:not(.xp-th) .xp-c',
       await page.waitForFunction(() => !document.querySelector('.xp-status'), null, { timeout: 5000 });
       await page.evaluate((id) => window.__push({ t: 'gameTotals', code: 'ENDTOT', id, ratings: {}, pending: false, failed: true }), at);
       await page.waitForTimeout(400);
-      assert.ok((await cells(page)).includes('+5'), 'the stored final ratings survive a failed lookup');
+      assert.ok((await cells(page)).some((c) => c.includes('(+5)')), 'the stored final ratings survive a failed lookup');
       await ctx.close();
     });
 

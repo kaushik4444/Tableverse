@@ -4479,30 +4479,32 @@
     const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(Math.round(n));
     const num = (n) => (Number.isFinite(n) ? String(Math.round(n)) : '–');
     const note = mine && !mine.saved ? '<p class="xp-note">Guest games are not kept. Sign in to keep your ratings.</p>' : '';
+    const waiting = state === 'loading' || state === 'pending';
+    const none = waiting ? '…' : '–';
     const body = people.map((x) => {
       const me = Boolean(mine) && x.id === S.id;
       const name = me ? 'You' : esc(x.name || 'Player');
       const guest = x.saved ? '' : '<small class="xp-tag">guest</small>';
       const left = x.penalised ? '<small class="xp-tag">left early</small>' : '';
       const q = ratings && x.saved ? ratings[x.id] : null;
-      const waiting = state === 'loading' || state === 'pending';
-      const none = waiting ? '…' : '–';
-      let thisMatch = none;
+      // All time shows this match's change in brackets, e.g. 1520 (+10); This month shows its own change the same way
+      let allTime = none;
       let month = none;
-      let life = none;
       let best = none;
       if (q) {
-        thisMatch = q.rated && q.matchDelta !== null ? signed(q.matchDelta) : (waiting && q.reason === null ? none : 'unrated');
+        const pendingMatch = !q.rated && q.reason === null && waiting; // this match's change is still on its way
+        const match = q.rated && q.matchDelta !== null ? ` (${signed(q.matchDelta)})` : pendingMatch ? ' (…)' : '';
+        const unrated = !q.rated && !pendingMatch ? ' <small class="xp-tag">unrated</small>' : '';
+        allTime = `${num(q.lifetimeRating)}${match}${unrated}`;
         month = q.monthRating !== null ? `${num(q.monthRating)}${q.monthDelta !== null ? ` (${signed(q.monthDelta)})` : ''}` : '–';
-        life = num(q.lifetimeRating);
         best = q.bestRating !== null && q.bestRating !== undefined ? num(q.bestRating) : '–';
       }
-      return `<div class="xp-tr${me ? ' me' : ''}" role="row"><span class="xp-name" role="cell">${name} ${guest}${left}</span><span class="xp-c" role="cell" data-label="This match">${thisMatch}</span><span class="xp-c" role="cell" data-label="This month">${month}</span><span class="xp-c" role="cell" data-label="All time">${life}</span><span class="xp-c" role="cell" data-label="Best">${best}</span></div>`;
+      return `<tr${me ? ' class="me"' : ''}><th scope="row">${name} ${guest}${left}</th><td>${allTime}</td><td>${month}</td><td>${best}</td></tr>`;
     }).join('');
     const status = { loading: 'Loading ratings…', pending: 'Updating ratings…', unavailable: 'Ratings are not available right now.' }[state] || '';
     // role=status stays outside any busy region, so the loading and updating text is announced
     const statusLine = status ? `<p class="xp-status" role="status">${status}</p>` : '';
-    const table = `<div class="xp-table xp-table-rating" role="table" aria-label="${game} ratings for each player"><div class="xp-tr xp-th" role="row"><span role="columnheader">Player</span><span class="xp-c" role="columnheader">This match</span><span class="xp-c" role="columnheader">This month</span><span class="xp-c" role="columnheader">All time</span><span class="xp-c" role="columnheader">Best</span></div>${body}</div>`;
+    const table = `<div class="xp-table xp-table-rating"><table class="xp-grid" aria-label="${game} ratings for each player"><thead><tr><th scope="col">Player</th><th scope="col">All time</th><th scope="col">This month</th><th scope="col">Best</th></tr></thead><tbody>${body}</tbody></table></div>`;
     return `<section class="end-xp" aria-label="${game} ratings for this game">${note}${statusLine}${table}</section>`;
   }
 
