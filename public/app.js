@@ -2830,7 +2830,7 @@
       <p class="hint">Earn ${r.game} coins for every game you finish with other people and ${r.win} more for a win, plus ${r.firstWinBonus} for your first win each day, up to ${d.dailyCap} a day (${d.earnedToday} so far today). Each badge you earn pays coins once. Games against bots alone do not count.</p>
       ${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : ''}
       <h3 class="wd-sub">Hats</h3><ul class="wd-hats">${hats}</ul>
-      <h3 class="wd-sub">Colours</h3><p class="hint">Box top and Baize are free. Wearing one of these changes the colours of Tableverse on every device you sign in on.</p><ul class="wd-hats">${colours}</ul>
+      <h3 class="wd-sub">Table themes</h3><p class="hint">Cream box and Green baize are free. Wearing one of these changes the colours of Tableverse on every device you sign in on.</p><ul class="wd-hats">${colours}</ul>
       <h3 class="wd-sub">Card backs</h3><p class="hint">Shown on your own screen at card tables.</p><ul class="wd-hats">${backs}</ul>
     </section>`;
   }
@@ -2862,34 +2862,10 @@
     if (page === 'profile') { if (guestLockedHere('profiles')) render(); else loadProfile(); } else if (page === 'player') { if (guestLockedHere('profiles')) render(); else loadPlayer(arg); } else if (page === 'friends') { render(); if (!S.isGuest) loadSocial({ quiet: true }); } else if (page === 'leaders') { render(); loadLeaders(); } else if (page === 'wardrobe') { render(); loadShop(); } else render();
   }
 
-  /** The table look the player chose on this device, if it is unlocked at their level (table-skins.js). */
-  function applyTableLook() {
-    const skins = window.TvSkins;
-    if (!skins) return;
-    let saved = null;
-    try { saved = store.get('tv_skin'); } catch { /* storage unavailable: the classic look */ }
-    const skin = skins.effective(saved, S.account ? S.account.level : 1);
-    const root = document.documentElement.style;
-    // Own variables, not --felt-*: the light appearance sets --felt-* itself, and an inline value there would override it.
-    // The light appearance keeps its own colours, so the look is only set while the dark appearance is on.
-    if (document.documentElement.getAttribute('data-theme') === 'light') {
-      root.removeProperty('--skin-felt-1');
-      root.removeProperty('--skin-felt-2');
-      return;
-    }
-    if (skin.id === 'classic') { // the default look follows the colourway's own felt (v2.css)
-      root.removeProperty('--skin-felt-1');
-      root.removeProperty('--skin-felt-2');
-      return;
-    }
-    root.setProperty('--skin-felt-1', skin.felt1);
-    root.setProperty('--skin-felt-2', skin.felt2);
-  }
   /** Overall level (time played) shown beside the avatar. Null when the progress is missing. */
   function setAccount(progress) {
     const a = progress && progress.account;
     S.account = a ? { level: a.level, into: a.into, need: a.need } : null;
-    applyTableLook();
   }
   /**
    * The last level this device showed for this account, kept per device (a convenience, not a record). The first time a
@@ -2914,11 +2890,7 @@
     S.levelUp = null;
     const left = S.account ? Math.max(0, Number(S.account.need) - Number(S.account.into)) : null;
     if (CardTable.sound) CardTable.sound.play('fanfare'); // when the dialog shows, not while a table holds it back
-    // what this level opened: the table looks whose level falls between the old and the new level (table-skins.js)
-    const skins = typeof window !== 'undefined' ? window.TvSkins : null; // absent where the page script runs without a browser (tests)
-    const opened = skins ? skins.SKINS.filter((k) => k.level > n.from && k.level <= n.to) : [];
-    const unlocks = opened.length ? `<p>New table look${opened.length > 1 ? 's' : ''} unlocked: <b>${opened.map((k) => esc(k.name)).join(', ')}</b>. Choose ${opened.length > 1 ? 'one' : 'it'} in Settings.</p>` : '';
-    openModal('Level up', `<p>Congratulations on reaching level ${Number(n.to)}!</p>${unlocks}${left !== null ? `<p class="hint">Next level in ${left} min of play.</p>` : ''}<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">${opened.length ? '<button class="btn ghost" type="button" data-modal-act="openSettingsFromLevel">Open Settings</button>' : ''}<button class="btn" type="button" data-modal-close="1">OK</button></div>`);
+    openModal('Level up', `<p>Congratulations on reaching level ${Number(n.to)}!</p>${left !== null ? `<p class="hint">Next level in ${left} min of play.</p>` : ''}<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn" type="button" data-modal-close="1">OK</button></div>`);
   }
   /** Refreshes the overall level. Silent on failure: the badge just stays as it was. Redraws when progress or its notice changes. */
   let levelRequest = 0; // shared ordering for both profile loaders
@@ -3370,7 +3342,6 @@
   const modalActions = {
     versionHistory: () => openVersionHistoryDialog(),
     welcomeStart: () => closeModal(),
-    openSettingsFromLevel: () => { closeModal(); openSettingsDialog(); }, // level-up notice: the new look is changed in Settings
     cardAdd: () => { const p = S.card && S.card.last; if (p && p.username) cardAction('/api/me/friend-requests', { username: p.username }, 'Friend request sent.', 'Sending request…'); },
     cardCancel: () => { const r = relationTo(S.card && S.card.last); if (r.request) cardAction('/api/me/friend-requests/cancel', { requestId: r.request.id }, undefined, 'Cancelling…'); },
     cardAccept: () => { const r = relationTo(S.card && S.card.last); if (r.request) cardAction('/api/me/friend-requests/accept', { requestId: r.request.id }, 'Friend request accepted.', 'Accepting…'); },
@@ -3604,22 +3575,8 @@
 
   /** Settings: the choices a player makes for this device, and the list of recent tables. Account security and deletion stay on the profile's Account tab. */
   function openSettingsDialog() {
-    const appearance = () => `<div class="setting-row colours-row"><div><b>Colours</b><small>Pick the colours of Tableverse. Baize and Box top are free; the others are bought with coins in the Shop.</small></div><span class="palette-grid" role="group" aria-label="Colours">${PALETTES.map(([id, label, bg, pri]) => `${colourOpen(id) ? `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}"><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>` : `<button type="button" class="palette-btn locked" data-modal-act="openShop" data-theme="${id}" aria-label="${label}, locked. Unlock it in the Shop."><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}<small class="palette-lock">Unlock in the Shop</small></button>`}`).join('')}</span></div>`;
-    const tableLook = () => {
-      const skins = window.TvSkins;
-      if (!skins) return '';
-      const level = S.account ? S.account.level : 1;
-      const chosen = skins.effective(store.get('tv_skin'), level).id;
-      // table looks are for dark mode: in light mode the choices are shown but cannot be picked
-      const light = document.documentElement.getAttribute('data-theme') === 'light';
-      const buttons = skins.SKINS.map((k) => {
-        const open = skins.unlocked(k, level) && !light;
-        const label = open ? k.name : `${k.name} (level ${k.level})`;
-        return `<button type="button" class="btn ${chosen === k.id ? '' : 'ghost'} small" aria-pressed="${chosen === k.id}" data-modal-act="setSkin" data-skin="${esc(k.id)}"${open ? '' : ' disabled'}>${esc(label)}</button>`;
-      }).join('');
-      return `<div class="setting-row"><div><b>Table look</b><small>Colours of the table background. Looks unlock as your overall level goes up. Saved on this device.${light ? ' <b>Light mode:</b> looks are for the dark colours. Choose Baize, Walnut, Gabardine, Oxblood or Slate under Colours to pick one.' : ''}</small></div><span class="row" style="gap:6px;flex-wrap:wrap" role="group" aria-label="Table look">${buttons}</span></div>`;
-    };
-    const body = () => `${appearance()}${tableLook()}
+    const appearance = () => `<div class="setting-row colours-row"><div><b>Table theme</b><small>Pick the table theme for the whole app. Cream box and Green baize are free; the others unlock in the Shop with coins.</small></div><span class="palette-grid" role="group" aria-label="Table themes">${PALETTES.map(([id, label, bg, pri]) => `${colourOpen(id) ? `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}"><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>` : `<button type="button" class="palette-btn locked" data-modal-act="openShop" data-theme="${id}" aria-label="${label}, locked. Unlock it in the Shop."><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}<small class="palette-lock">Unlock in the Shop</small></button>`}`).join('')}</span></div>`;
+    const body = () => `${appearance()}
       <div class="setting-row"><div><b>Sound effects</b><small>Card sounds, turn alerts, taps and fanfares. Saved on this device.</small></div><button type="button" class="btn ${CardTable.sound.isMuted() ? 'ghost' : ''} small" data-modal-act="toggleSound" aria-pressed="${!CardTable.sound.isMuted()}">${CardTable.sound.isMuted() ? 'Off' : 'On'}</button></div>
       <div class="setting-row"><div><b>Volume</b><small>How loud the sound effects are. Saved on this device.</small></div><input type="range" min="0" max="100" step="5" value="${CardTable.sound.volume()}" data-volume aria-label="Sound effects volume" style="width:150px"></div>
       <div class="setting-row"><div><b>Recent tables</b><small>${S.recentTables.length ? `${S.recentTables.length} still open, that you sat at or watched.` : 'Tables you sit at or watch show here while they stay open. A table closes when everyone leaves.'} Clearing removes them from this list; a table you sit at again is added back.</small></div><button type="button" class="btn ghost small" data-modal-act="clearRecent" ${S.recentTables.length ? '' : 'disabled'}>Clear</button></div>`;
@@ -3649,13 +3606,6 @@
         redraw(el);
       };
       settingsRedraw = redraw;
-      modalActions.setSkin = (el) => {
-        // a look is saved only in dark mode; a stale button (the theme changed while Settings was open) is refused here too
-        if (document.documentElement.getAttribute('data-theme') === 'light') { toast('Table looks are for the dark colours. Choose Baize, Walnut, Gabardine, Oxblood or Slate under Colours first.'); redraw(el); return; }
-        try { store.set('tv_skin', el.dataset.skin); } catch { /* storage unavailable: the look applies for this visit only */ }
-        applyTableLook();
-        redraw(el);
-      };
       modalActions.toggleSound = (el) => { CardTable.sound.toggle(); redraw(el); };
       modalActions.openShop = () => { closeModal(); S.menuOpen = false; openPage('wardrobe'); };
       modalActions.clearRecent = async (el) => {
@@ -3771,7 +3721,7 @@
   /** The last HTML written to the app root. A redraw with the same markup does nothing: no DOM churn, no replayed animations. */
   let lastAppHtml = null;
   /** Colours: one of the Clubhouse palettes. Kept on this device; the page's first script applies it before paint (index.html). */
-  const PALETTES = [['boxtop', 'Box top', '#efe5cf', '#b83a20', true], ['baize', 'Baize', '#2d5a47', '#e2b04a', false], ['walnut', 'Walnut', '#4a3126', '#e9a93d', false], ['gabardine', 'Gabardine', '#25365c', '#f0c05a', false], ['oxblood', 'Oxblood', '#6e2630', '#f0c987', false], ['sage', 'Sage', '#a8bba0', '#b83a20', true], ['slate', 'Slate', '#3b464d', '#e8b64a', false]];
+  const PALETTES = [['boxtop', 'Cream box', '#efe5cf', '#b83a20', true], ['baize', 'Green baize', '#2d5a47', '#e2b04a', false], ['walnut', 'Walnut wood', '#4a3126', '#e9a93d', false], ['gabardine', 'Navy gabardine', '#25365c', '#f0c05a', false], ['oxblood', 'Oxblood red', '#6e2630', '#f0c987', false], ['sage', 'Sage mist', '#a8bba0', '#b83a20', true], ['slate', 'Slate grey', '#3b464d', '#e8b64a', false]];
   let themeChoice = null; // the choice made in this visit, kept even if storage refuses to save it
   function themeMode() {
     if (themeChoice) return themeChoice;
@@ -3787,7 +3737,6 @@
     // the two light palettes use the light rules already in the style sheets; the others use the dark ones
     if (pal[4] && !(S.room)) root.setAttribute('data-theme', 'light'); else root.removeAttribute('data-theme'); // a table is dark felt in every colourway
     const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', pal[2]);
-    applyTableLook();
     if (settingsRedraw && document.querySelector('#modal-overlay [aria-label="Settings"]')) settingsRedraw(document.activeElement);
   }
   let cardsShownAt = 0; // when the game cards last appeared (their entrance takes about half a second)
