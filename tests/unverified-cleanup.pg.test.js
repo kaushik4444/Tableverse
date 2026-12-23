@@ -260,6 +260,9 @@ const DAY = 24 * 60 * 60 * 1000;
         player_ratings: ['c'],
         rating_events: ['c'],
         coin_ledger: ['c'],
+        player_match_archive: ['c'],
+        player_start_slot: ['c'],
+        player_streak_archive: ['c'],
       }, 'c = CASCADE, n = SET NULL; a new reference must be classified here and in docs/DATA_CLEANUP.md');
     });
 
