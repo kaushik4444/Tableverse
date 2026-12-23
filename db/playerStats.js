@@ -147,11 +147,21 @@ async function playerProfile({ username, actorId }) {
                       (EXTRACT(EPOCH FROM (m.finished_at - m.started_at)) / 60.0)::float AS minutes
                  FROM match_participants mp JOIN matches m ON m.id = mp.match_id WHERE mp.player_id = $1 AND NOT mp.is_bot
                 ORDER BY m.finished_at DESC, m.id LIMIT 15`, [id]),
-      c.query(`SELECT COUNT(DISTINCT (m.started_at AT TIME ZONE 'UTC')::date)::int AS days
-                 FROM match_participants mp JOIN matches m ON m.id = mp.match_id WHERE mp.player_id = $1 AND NOT mp.is_bot`, [id]),
+      // active days and start hours include the purged matches' start slots (player_start_slot, db/retention.js)
+      c.query(`SELECT COUNT(*)::int AS days FROM (
+                 SELECT (m.started_at AT TIME ZONE 'UTC')::date AS d FROM match_participants mp JOIN matches m ON m.id = mp.match_id WHERE mp.player_id = $1 AND NOT mp.is_bot
+                 UNION
+                 SELECT s.day FROM player_start_slot s WHERE s.player_id = $1
+               ) x`, [id]),
       // games started per hour of the day, once per supported zone, so the console can switch zones without asking (and auditing) again
-      ...ZONES.map((z) => c.query(`SELECT EXTRACT(HOUR FROM m.started_at AT TIME ZONE $2::text)::int AS hour, COUNT(*)::int AS games
-                 FROM match_participants mp JOIN matches m ON m.id = mp.match_id WHERE mp.player_id = $1 AND NOT mp.is_bot GROUP BY 1`, [id, z])),
+      // a half-hour slot starts on a half hour, and every zone's offset is a whole number of half hours, so the local hour is exact
+      ...ZONES.map((z) => c.query(`SELECT hour, SUM(games)::int AS games FROM (
+                   SELECT EXTRACT(HOUR FROM m.started_at AT TIME ZONE $2::text)::int AS hour, COUNT(*)::int AS games
+                     FROM match_participants mp JOIN matches m ON m.id = mp.match_id WHERE mp.player_id = $1 AND NOT mp.is_bot GROUP BY 1
+                   UNION ALL
+                   SELECT EXTRACT(HOUR FROM ((s.day + s.slot * INTERVAL '30 minutes') AT TIME ZONE 'UTC') AT TIME ZONE $2::text)::int AS hour, SUM(s.games)::int AS games
+                     FROM player_start_slot s WHERE s.player_id = $1 GROUP BY 1
+                 ) x GROUP BY hour`, [id, z])),
     ]);
     if (actorId) {
       await c.query('INSERT INTO admin_audit_log (actor_id, action, target_type, target_id, detail) VALUES ($1, $2, $3, $4, $5::jsonb)',

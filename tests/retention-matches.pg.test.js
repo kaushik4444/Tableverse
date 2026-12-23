@@ -32,6 +32,7 @@ const monthsAgo = (m) => new Date(Date.now() - m * 30 * DAY);
 
     const mk = async (u) => (await q('INSERT INTO players (username, display_name, is_anonymous) VALUES ($1, $2, FALSE) RETURNING id', [u, u]))[0].id;
     const [ann, bob, eve] = [await mk('ann'), await mk('bob'), await mk('eve')];
+    const [cat, dan] = [await mk('cat'), await mk('dan')];
     const P = (id, seat, over = {}) => ({ playerId: id, name: 'x', seat, score: 0, isWinner: false, isDraw: false, isBot: false,
       leftEarly: false, forfeit: false, isGuest: !id, secondsPlayed: 600, ...over });
     const record = (when, parts, extra = {}) => matches.recordMatch({
@@ -58,6 +59,13 @@ const monthsAgo = (m) => new Date(Date.now() - m * 30 * DAY);
       await record(new Date(recent.getTime() + i * 60000), [P(ann, 0, { isWinner: i === 0, secondsPlayed: 640 }), P(bob, 1, { isWinner: i !== 0, secondsPlayed: 610 })]);
     }
 
+    // Win streaks that cross the purge line. cat: six old wins then three recent wins (best 9, still running: current 9).
+    // dan: four old wins, an old loss, two recent wins (best 4 in the archive, current 2 from the live part).
+    for (let i = 0; i < 6; i++) await record(new Date(old.getTime() + (200 + i) * 60000), [P(cat, 0, { isWinner: true, secondsPlayed: 600 }), P(bob, 1, { secondsPlayed: 600 })]);
+    for (let i = 0; i < 5; i++) await record(new Date(old.getTime() + (210 + i) * 60000), [P(dan, 0, { isWinner: i < 4, secondsPlayed: 600 }), P(bob, 1, { secondsPlayed: 600 })]);
+    for (let i = 0; i < 3; i++) await record(new Date(recent.getTime() + (10 + i) * 60000), [P(cat, 0, { isWinner: true, secondsPlayed: 600 }), P(bob, 1, { secondsPlayed: 600 })]);
+    for (let i = 0; i < 2; i++) await record(new Date(recent.getTime() + (20 + i) * 60000), [P(dan, 0, { isWinner: true, secondsPlayed: 600 }), P(bob, 1, { secondsPlayed: 600 })]);
+
     // Every figure a purge must keep, for ann, bob and eve
     const snapshot = async () => {
       const [stats, progress, profile, staff, directory, rating] = await Promise.all([
@@ -76,12 +84,17 @@ const monthsAgo = (m) => new Date(Date.now() - m * 30 * DAY);
         penalised: progress.penalisedLeaves,
         profile: {
           played: profile.played, wins: profile.wins, draws: profile.draws, losses: profile.losses,
-          perGame: profile.perGame.map((g) => [g.gameId, g.played, g.wins, g.draws, g.losses]),
+          perGame: profile.perGame.map((g) => [g.gameId, g.played, g.wins, g.draws, g.losses, g.best, g.bestText]),
+          streak: profile.streak, lastPlayed: profile.lastPlayed,
         },
+        catStreak: (await matches.getPlayerProfile(cat)).streak,
+        danStreak: (await matches.getPlayerProfile(dan)).streak,
         staff: {
           games: staff.totals.games, rated: staff.totals.rated, wins: staff.totals.wins, draws: staff.totals.draws,
           losses: staff.totals.losses, leftEarly: staff.totals.leftEarly, minutes: staff.totals.minutes,
+          activeDays: staff.totals.activeDays, firstGameAt: staff.totals.firstGameAt, lastGameAt: staff.totals.lastGameAt,
           perGame: staff.perGame.map((g) => [g.gameId, g.games, g.wins, g.draws, g.leftEarly, g.minutes]),
+          hourly: staff.hourly,
         },
         directory: ['ann', 'bob', 'eve'].map((n) => { const r = row(n); return r && [r.games, r.rated, r.wins, r.draws, r.leftEarly, r.minutes, r.level]; }),
         rating,
@@ -94,9 +107,9 @@ const monthsAgo = (m) => new Date(Date.now() - m * 30 * DAY);
     const due = await retention.dueCounts();
     const totalBefore = (await q('SELECT COUNT(*)::int AS n FROM matches'))[0].n;
 
-    await test('before the run: exactly the 15 old matches are due, the 4 recent ones are not', async () => {
-      assert.equal(due.matches, 15);
-      assert.equal(totalBefore, 19);
+    await test('before the run: exactly the 26 old matches are due, the 9 recent ones are not', async () => {
+      assert.equal(due.matches, 26);
+      assert.equal(totalBefore, 35);
     });
 
     await test('a run that finds the purge lock held by another connection does nothing', async () => {
@@ -114,16 +127,21 @@ const monthsAgo = (m) => new Date(Date.now() - m * 30 * DAY);
     });
 
     let run;
-    await test('the run deletes the 15 old matches and writes the archive and the purge mark', async () => {
+    await test('the run deletes the 26 old matches and writes the archive and the purge mark', async () => {
       run = await retention.runRetention();
       assert.equal(run.skipped, false);
-      assert.equal(run.matches, 15);
-      assert.equal((await q('SELECT COUNT(*)::int AS n FROM matches'))[0].n, 4);
+      assert.equal(run.matches, 26);
+      assert.equal((await q('SELECT COUNT(*)::int AS n FROM matches'))[0].n, 9);
       assert.ok((await q('SELECT COUNT(*)::int AS n FROM player_match_archive'))[0].n > 0);
       assert.equal((await q("SELECT COUNT(*)::int AS n FROM retention_marks WHERE name = 'matches_purged'"))[0].n, 1);
     });
 
     await test('every lifetime figure, the level, the XP and the stored ratings are unchanged by the purge', async () => {
+      // the comparison is only meaningful when there is something to keep: active days and hours must be non-empty before
+      // ann plays on two days: the old burst (its only day in the purged matches) and the recent one
+      assert.equal(before.staff.activeDays, 2);
+      const hourSum = (z) => before.staff.hourly[z].reduce((a, b) => a + b, 0);
+      for (const z of Object.keys(before.staff.hourly)) assert.equal(hourSum(z), before.staff.games, 'hours in ' + z);
       const after = await snapshot();
       assert.deepEqual(after.stats, before.stats);
       assert.deepEqual(after.level, before.level);
@@ -133,6 +151,14 @@ const monthsAgo = (m) => new Date(Date.now() - m * 30 * DAY);
       assert.deepEqual(after.staff, before.staff);
       assert.deepEqual(after.directory, before.directory);
       assert.deepEqual(after.rating, before.rating);
+    });
+
+    await test('the purge keeps the win streaks across the purge line, and the history says it was trimmed', async () => {
+      const after = await snapshot();
+      assert.deepEqual(after.catStreak, { current: 9, best: 9 });
+      assert.deepEqual(after.danStreak, { current: 2, best: 4 });
+      assert.deepEqual(after.profile.streak, before.profile.streak);
+      assert.equal((await matches.getPlayerProfile(ann)).history.trimmed, true);
     });
 
     await test('a second run finds nothing to do', async () => {

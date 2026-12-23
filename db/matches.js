@@ -273,34 +273,51 @@ async function pgProfile(playerId, memberSince) {
       FROM match_participants mp JOIN matches m ON m.id = mp.match_id
       WHERE mp.player_id = $1 AND (mp.left_early = FALSE OR mp.forfeit = TRUE) AND mp.is_bot = FALSE AND m.match_key IS NOT NULL
       ORDER BY m.id, mp.seat)`;
-  const [grouped, recent, streaks, archived] = await Promise.all([
+  const [grouped, recent, streaks, archived, archStreak] = await Promise.all([
     db.query(`${base} SELECT game_id, options, seats, is_winner, is_draw, score, unscored, COUNT(*)::int AS n FROM mine GROUP BY game_id, options, seats, is_winner, is_draw, score, unscored`, [playerId]),
     db.query(`${base} SELECT game_id, finished_at, is_winner, is_draw, score, unscored FROM mine ORDER BY finished_at DESC, id LIMIT 10`, [playerId]),
+    // the live part of the win streak: the newest run, the oldest run (for joining to the archive), and the best run
     db.query(`${base}, seq AS (
-        SELECT is_winner, ROW_NUMBER() OVER (ORDER BY finished_at DESC, id) AS rn,
+        SELECT is_winner, ROW_NUMBER() OVER (ORDER BY finished_at DESC, id) AS rn, ROW_NUMBER() OVER (ORDER BY finished_at ASC, id DESC) AS ra,
                ROW_NUMBER() OVER (PARTITION BY is_winner ORDER BY finished_at DESC, id) AS rk FROM mine WHERE NOT unscored)
-      SELECT COALESCE((SELECT MIN(rn) - 1 FROM seq WHERE NOT is_winner), (SELECT COUNT(*) FROM seq), 0)::int AS current,
-             COALESCE((SELECT MAX(c) FROM (SELECT COUNT(*) AS c FROM seq WHERE is_winner GROUP BY rn - rk) x), 0)::int AS best,
+      SELECT COALESCE((SELECT MIN(rn) - 1 FROM seq WHERE NOT is_winner), (SELECT COUNT(*) FROM seq), 0)::int AS live_current,
+             NOT EXISTS (SELECT 1 FROM seq WHERE NOT is_winner) AS live_all_wins,
+             COALESCE((SELECT MAX(c) FROM (SELECT COUNT(*) AS c FROM seq WHERE is_winner GROUP BY rn - rk) x), 0)::int AS live_best,
+             COALESCE((SELECT MIN(ra) - 1 FROM seq WHERE NOT is_winner), (SELECT COUNT(*) FROM seq), 0)::int AS live_leading,
              (SELECT MAX(finished_at) FROM mine) AS last_played`, [playerId]),
-    db.query(`SELECT game_id, played_wins, played_losses, played_draws, played_unscored FROM player_match_archive WHERE player_id = $1 AND keyed`, [playerId]),
+    // every archived row, keyed or not: the keyed ones feed the profile's totals; any row means older matches were purged
+    db.query(`SELECT game_id, keyed, played_wins, played_losses, played_draws, played_unscored, best_value FROM player_match_archive WHERE player_id = $1`, [playerId]),
+    db.query(`SELECT best_run, tail_run, last_played_at FROM player_streak_archive WHERE player_id = $1`, [playerId]),
   ]);
   const rows = grouped.rows.map((r) => ({ gameId: r.game_id, isWinner: r.is_winner, isDraw: r.is_draw, score: r.score, options: r.options || {}, seats: r.seats, unscored: r.unscored, n: r.n }));
+  const archivedBest = new Map();
   // the purged matches' results, as counted rows (computeProfile weights a row by n): keyed matches only, as above
   for (const a of archived.rows) {
-    const add = (n, flags) => { if (n > 0) rows.push({ gameId: a.game_id, ...flags, score: null, options: {}, seats: null, n }); };
+    if (!a.keyed) continue;
+    const add = (n, flags) => { if (n > 0) rows.push({ gameId: a.game_id, ...flags, archived: true, score: null, options: {}, seats: null, n }); };
     add(a.played_wins, { isWinner: true, isDraw: false, unscored: false });
     add(a.played_losses, { isWinner: false, isDraw: false, unscored: false });
     add(a.played_draws, { isWinner: false, isDraw: true, unscored: false });
     add(a.played_unscored, { isWinner: false, isDraw: false, unscored: true });
+    if (a.best_value !== null) archivedBest.set(a.game_id, Number(a.best_value));
   }
-  const s = streaks.rows[0] || { current: 0, best: 0, last_played: null };
-  return computeProfile(rows, {
+  // the win streak across the purge line: the live part, joined to the archived run that ends the older history
+  const st = streaks.rows[0] || { live_current: 0, live_all_wins: true, live_best: 0, live_leading: 0, last_played: null };
+  const arch = archStreak.rows[0] || { best_run: 0, tail_run: 0, last_played_at: null };
+  const current = st.live_current + (st.live_all_wins ? arch.tail_run : 0);
+  const best = Math.max(st.live_best, arch.best_run, arch.tail_run + st.live_leading);
+  const lastPlayed = [st.last_played, arch.last_played_at].filter(Boolean).sort((x, y) => new Date(y) - new Date(x))[0] || null;
+  const profile = computeProfile(rows, {
     memberSince,
     metrics: gameStats,
-    streak: { current: s.current, best: s.best },
-    lastPlayed: s.last_played,
+    streak: { current, best },
+    lastPlayed,
+    archivedBest,
     recent: recent.rows.map((r) => ({ gameId: r.game_id, finishedAt: r.finished_at, isWinner: r.is_winner && !r.unscored, isDraw: r.is_draw && !r.unscored, unscored: Boolean(r.unscored), score: r.score })),
   });
+  // Whether older matches were purged. The totals, streaks, active days and start hours include them; the recent results
+  // and the match list do not (see db/retention.js and docs/ACCOUNT_DELETION_AND_RETENTION.md).
+  return { ...profile, history: { trimmed: archived.rows.length > 0, keptMonths: require('./retention').MATCH_MONTHS } };
 }
 
 module.exports = {
