@@ -39,7 +39,7 @@ The published wording is `lib/legal/privacy.md`. Each statement in it was checke
 | Feedback link removed on account deletion, text kept | `ON DELETE SET NULL` (`docs/ACCOUNT_DELETION_AND_RETENTION.md`) | Matches. |
 | Chat reports: 12 months after resolution | `status` and `resolved_at` on `chat_reports` (migration 049); `db/retention.js` deletes resolved reports 12 months after resolution | Matches. Enforced by the 6-hourly job (`server.js`). |
 | Match history: 24 months after the match | `db/retention.js` purges finished matches 24 months after they finished, after archiving each player's totals (migration 050) | Matches. Enforced by the 6-hourly job. The detailed history of a purged match is gone; totals, level and XP are kept. |
-| Player reports (not in the owner's list) | Same status and purge as chat reports (migration 049, `db/retention.js`) | Implemented with the same 12-month period. **Owner to confirm this period for player reports.** |
+| Player reports (not in the owner's list) | Same status and purge as chat reports (migration 049, `db/retention.js`) | Implemented with the same 12-month period. **Owner-confirmed 2026-12-23: 12 months after resolution for player reports.** |
 | Hosting logs up to 7 days | Not in the repository. `render.yaml` does not state a retention period. Owner-confirmed 2026-11-17 (Render Hobby) | **Owner-confirmed, not verifiable in the repo.** Notice updated. |
 | Account data until deletion | Account deletion removes account, sessions, devices, friends, blocks, recent tables (`db/account.js`) | Matches. Unverified accounts older than 30 days are removed only by manual cleanup (`db/unverifiedCleanup.js`), not by a schedule. |
 | Deleted accounts appear as "Deleted player" in finished matches | `db/matches.js` `DELETED_NAME = 'Deleted player'`; `db/account.js` `removePlayerTx` anonymises the seat and clears `player_id` | Matches. The notice adds that the match records (game, scores, positions, times) remain and that anonymity is not assessed. |
@@ -71,7 +71,7 @@ The published wording is `lib/legal/privacy.md`. Each statement in it was checke
 ## 4. Unresolved items (engineering)
 
 1. **Done in this change**: resolved **chat reports** are deleted 12 months after resolution (`db/retention.js`). Open reports are kept.
-2. **Done in this change**: resolved **player reports** are deleted 12 months after resolution. The period is the one the owner gave; **owner to confirm it for player reports**.
+2. **Done, owner-confirmed 2026-12-23**: resolved **player reports** are deleted 12 months after resolution, the same period as chat reports.
 3. **Done in this change**: finished matches are purged 24 months after they finished. Each player's totals are archived first, so other players' results, levels and XP stay the same. A full ratings replay is refused after the first purge, so the stored ratings are never recalculated from the shorter history (`db/ratings.js`). Open question for the owner: the purged matches cannot be rebuilt, so any future rating change must work from the stored ratings.
 4. Decide whether **rate-limit records** stay at 1 day (the code, and what the notice states) or move to the owner's earlier 30-day proposal, which needs a code change.
 5. Broadcast history (`email_broadcasts`): no broadcasts are sent in the beta, so no period is needed now. Before any broadcast is sent, set a period and update the notice.
@@ -126,6 +126,12 @@ The publication switch and Google sign-in are not in this PR. The code's names a
 **Stage E (owner, Render production, after D is verified).** Set `GOOGLE_CLIENT_ID`. Verify: `GET /api/auth/google/config` shows `enabled: true` and `deleteConfirm: true`. Test sign-in and deletion with an owner test account only. Do not use a real player's account. Terms stay unpublished throughout.
 
 Rollback: unset `LEGAL_PRIVACY_PUBLISHED` (the privacy page returns 404 and Google sign-in is turned off), and unset `GOOGLE_CLIENT_ID` to turn Google off. Neither needs a deploy.
+
+## 6. Retention decisions confirmed 2026-12-23 (PR #637)
+
+- Resolved chat reports and resolved player reports: deleted 12 months after resolution. Open reports are kept.
+- Finished match details: deleted 24 months after the match finished. Before deletion, each player's lifetime aggregates (totals, level, XP, streak best, active days, hour-of-day counts and per-game best) are kept in the archive tables (`player_match_archive`, `player_start_slot`, `player_streak_archive`).
+- Not yet verified, and not claimed as GDPR compliance: whether the archived summary counts as personal data, whether match anonymity is sufficient, and how backups that predate a purge are handled. These remain open for legal review.
 
 ## 9. Publication blockers (as of this PR)
 
