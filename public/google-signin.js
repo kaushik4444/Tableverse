@@ -56,7 +56,12 @@
   function isApp() { return /\bTableverseApp\b/.test(navigator.userAgent || ''); }
 
   /** The server offers the browser flow when its client secret and public origin are configured. */
-  async function browserAvailable() { const c = await fetchConfig(); return c.enabled === true && c.browserFlow === true; }
+  // In the Android app, Google opens only when the server has its App Links set up (appFlow): otherwise the app shows no Google button.
+  async function browserAvailable() {
+    const c = await fetchConfig();
+    if (c.enabled !== true || c.browserFlow !== true) return false;
+    return !isApp() || c.appFlow === true;
+  }
 
   /** Opens Google in the system browser (the app) or in this browser (the website). `mode` is 'login' or 'link'. Google's own
    *  page does the sign-in; the server receives the result, never this page. */
