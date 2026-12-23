@@ -30,9 +30,9 @@ shown), **Future enhancement** (not needed for the prototype).
 | Privacy notice URL | Blocking for store submission | Source-checked | `/privacy` is served only when the owner switches the notice on (`server.js`). Confirm it is live before submitting. |
 | Account deletion | Compatible | Source-checked | The "Delete account" dialog exists in `public/app.js` and the server route is in `lib/accountRoutes.js`. Confirm it works inside the WebView, and check the store's deletion-link requirement. |
 | Store listing, data-safety form, content rating | Blocking for store submission | Not done | Owner tasks. |
-| Target SDK, API level and Java | Compatible | Source-checked | `minSdk 23`, `targetSdk 35`, `compileSdk 35`, Java 21 (from Capacitor's Android library). Gradle must run on JDK 21 or later. Check the store's current target-API requirement on the day you submit. |
-| Edge-to-edge on Android 15+ (targetSdk 35) | Needs improvement | Unverified | The viewport already uses `viewport-fit=cover`, and some CSS uses `env(safe-area-inset-*)`. The top bar or bottom controls may sit under the status or navigation bar on some phones. Check on a device. |
-| Back button | Compatible (after fix) | Source-checked, unverified on device | Capacitor 7 has no default back handling here, and the App plugin is not installed, so Android's default would close the app. `MainActivity` now goes back in the WebView history first. Check that back does not leave a live table by accident. |
+| Target SDK, API level and Java | Blocking for Play until verified | Source-checked, not built here | `minSdk 23`, `targetSdk 36` (Google Play requires 36 for new apps and updates from 31 August 2026, extension to 1 November 2026), `compileSdk 36`, Android Gradle Plugin 8.11.1, Gradle 8.13, Java 21. Raised from targetSdk 35. The toolchain is upgraded in this PR, but it has not yet been built in Android Studio. See "Android 16 (API 36) release" below. |
+| Edge-to-edge (enforced for targetSdk 36) | Blocking for Play until verified | Unverified | Android 16 apps targeting 36 cannot opt out of edge-to-edge. The viewport already uses `viewport-fit=cover`, and some CSS uses `env(safe-area-inset-*)`, but the WebView is not given explicit window insets. The top bar or bottom controls may sit under the status or navigation bar on some phones. Check on an Android 16 device. |
+| Back button | Compatible (after fix) | Source-checked, unverified on device | Capacitor 7 has no default back handling here, and the App plugin is not installed, so Android's default would close the app. For targetSdk 36 `onBackPressed()` is no longer called and predictive back is on by default, so `MainActivity` now handles back in an `OnBackPressedCallback`: it goes back in the WebView history first, and otherwise runs the normal back action. Check on Android 16 with predictive back on, and check that back during a live table does not end the game by accident. |
 | Keyboard and chat input | Needs improvement | Unverified | `windowSoftInputMode="adjustResize"` is set. Check that the chat box and game inputs stay visible. |
 | Orientation and tablets | Needs improvement | Unverified | Orientation is not locked, so phones and tablets rotate. The web layout is responsive, but it has not been checked in landscape on a device. |
 | Cookies (session and device) | Compatible | Unverified in WebView | Same-origin navigation should keep `ct_session` and `ct_device` as they are on the web. Check login, a relaunch, and log-out. |
@@ -104,6 +104,20 @@ What this relies on, and what is not yet verified:
   XSS that bypasses the CSP can still act as the logged-in user on the website. The bridge removal only
   closes the native route.
 
+## Android 16 (API 36) release
+
+Status of the targetSdk 36 change on branch `feat/android-api36`. Nothing here is built or run yet.
+
+- **Requirement.** Google Play requires new apps and app updates to target Android 16 (API 36) from 31 August 2026. Eligible developers can request an extension to 1 November 2026 (Play Console, App requirements). Apps below targetSdk 35 are hidden from new users on newer Android versions.
+- **Changed.** `targetSdkVersion` and `compileSdk` are 36 in `android/variables.gradle`. The Android Gradle Plugin is 8.11.1 and the Gradle wrapper is 8.13 (`android/build.gradle`, `android/gradle/wrapper/gradle-wrapper.properties`). The wrapper pins the official SHA-256 of `gradle-8.13-all.zip` (`distributionSha256Sum`).
+- **Back.** Android 16 turns predictive back on for targetSdk 36 and stops calling `onBackPressed()`. `MainActivity` uses an `OnBackPressedCallback` instead (checked by `tests/android-config.test.js`).
+- **Edge-to-edge.** Targeting 36 cannot opt out of edge-to-edge. The layout on phones is unverified (see the audit row).
+- **Large screens.** On Android 16 targets, orientation, resizability and aspect-ratio limits are ignored on screens 600dp wide or more. The app does not lock orientation, so no code changes were needed for that.
+- **Version code.** `versionCode` is 1 in `android/app/build.gradle`. It is right for the first upload only if the Play Console has never received a bundle for `com.playtableverse.app`. Check this before uploading; the repository cannot show it.
+- **Not verified here.** Gradle build, `assembleDebug`, a signed release AAB, and every device check (predictive back, edge-to-edge, keyboard, rotation). The sandbox used for this PR cannot reach Google's Maven and SDK hosts.
+
+Manual steps before upload are in [ANDROID_BUILD.md](ANDROID_BUILD.md), section 6.
+
 ## Microphone review
 
 - **Permission flow.** Capacitor asks Android for `RECORD_AUDIO` (and `MODIFY_AUDIO_SETTINGS`) only when the page requests audio, then grants or denies that request. Denying the request makes `getUserMedia` fail with `NotAllowedError`, which `voice.js` handles.
@@ -140,7 +154,6 @@ Until these are done and reviewed, option A stays in place.
 
 ## Other review notes
 
-- **Back navigation.** `onBackPressed` is only called while predictive back is off, which is the default for `targetSdk` 35 unless `android:enableOnBackInvokedCallback` is set. Keep it off, or port the handler to `OnBackPressedDispatcher` before enabling it.
 - **External links.** Links to other hosts go to `ACTION_VIEW`. An `intent:` or custom-scheme URL from page content would also be handed to Android. The site is not known to use such links. Restricting schemes is a possible hardening step.
 - **Live reload.** `npx cap run android --live-reload` serves the app from a development server URL for that run only. It is not in the committed config, and `assembleDebug` does not use it. Never use it to build an APK for others.
 
