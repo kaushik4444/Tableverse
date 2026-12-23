@@ -1759,7 +1759,7 @@
         if (S.room && S.room.code === m.code && S.room.outcome && S.room.outcome.id === m.id) {
           // a late pending reply, or a failed lookup, must not replace a final answer already stored for this match
           const haveFinal = S.gameTotals && S.gameTotals.code === m.code && S.gameTotals.id === m.id && !S.gameTotals.pending && !S.gameTotals.failed;
-          if (!((m.pending || m.failed) && haveFinal)) { S.gameTotals = { code: m.code, id: m.id, ratings: m.ratings || null, pending: Boolean(m.pending), failed: Boolean(m.failed) }; if (!updateEndCard()) render(); }
+          if (!((m.pending || m.failed) && haveFinal)) { S.gameTotals = { code: m.code, id: m.id, ratings: m.ratings || null, rewards: m.rewards || null, pending: Boolean(m.pending), failed: Boolean(m.failed) }; if (!updateEndCard()) render(); }
         }
         break;
       case 'error':
@@ -4582,7 +4582,18 @@
     const state = t.gotTotals ? 'ready' : (gaveUp ? 'unavailable' : (t.waiting ? 'pending' : 'loading'));
     // the stored values show as soon as they arrive, also while the settled ones are still pending
     const shown = t.cached && t.cached.ratings ? t.cached.ratings : {};
-    return endRatingHTML(xpRows, statsGame(r.gameId).name, shown, state);
+    return endRatingHTML(xpRows, statsGame(r.gameId).name, shown, state) + endRewardsHTML(t.cached && t.cached.rewards);
+  }
+
+  /** Coins for this game, the new balance, badges this game newly earned, and a way to the Shop. Nothing for guests (no rewards are sent). */
+  function endRewardsHTML(rew) {
+    if (!rew || typeof rew !== 'object') return '';
+    const coins = Math.max(0, Math.round(Number(rew.coins) || 0));
+    const total = Math.max(0, Math.round(Number(rew.total) || 0));
+    const badges = Array.isArray(rew.badges) ? rew.badges : [];
+    const earned = coins > 0 ? `<b>+${coins} coins</b> from this game` : 'No coins from this game';
+    const list = badges.length ? `<h3 class="end-badges-title">New badges</h3><ul class="end-badges">${badges.map((b) => `<li><b>${esc(b.name)}</b> <small>${esc(b.text)} · +${Math.max(0, Math.round(Number(b.coins) || 0))} coins</small></li>`).join('')}</ul>` : '';
+    return `<section class="end-coins" aria-label="Coins and badges"><p class="end-coins-line">${earned} · you have <b>${total}</b> in total</p>${list}<button type="button" class="btn ghost small end-shop" data-act="openWardrobePage">Open the Shop</button></section>`;
   }
 
   /** Asks for the ratings again while the game-over card is still waiting, and swaps only the card when the answer is final. */
