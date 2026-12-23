@@ -9,6 +9,7 @@
   },
   "android": {
     "allowMixedContent": false,
+    "appendUserAgent": "TableverseApp",
     "captureInput": false,
     "webContentsDebuggingEnabled": false,
     "backgroundColor": "#0c1f18"

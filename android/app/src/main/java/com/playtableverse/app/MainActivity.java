@@ -1,7 +1,9 @@
 package com.playtableverse.app;
 
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.WebView;
 
@@ -11,7 +13,14 @@ import androidx.webkit.WebViewFeature;
 
 import com.getcapacitor.BridgeActivity;
 
+import java.util.regex.Pattern;
+
 public class MainActivity extends BridgeActivity {
+
+    /** Google sign-in returns from the system browser as a verified App Link: https://<site>/api/auth/google/app-return?t=<ticket>. */
+    static final String APP_RETURN_PATH = "/api/auth/google/app-return";
+    /** The server's tickets are 43-character base64url strings; anything else is ignored. */
+    static final Pattern TICKET = Pattern.compile("^[A-Za-z0-9_-]{20,128}$");
 
     /**
      * Capacitor's page-visible JavaScript objects. "androidBridge" is the message bridge (a
@@ -66,8 +75,49 @@ public class MainActivity extends BridgeActivity {
         }
 
         // removeJavascriptInterface takes effect only for documents created after removal, so the site
-        // is loaded here, after removal, and never before it.
-        webView.loadUrl(getBridge().getAppUrl());
+        // is loaded here, after removal, and never before it. A sign-in ticket that launched the app is
+        // redeemed on the site's own origin instead of loading the home page.
+        String ticket = ticketFrom(getIntent(), getBridge().getAppUrl());
+        webView.loadUrl(ticket != null ? ticketUrl(ticket) : getBridge().getAppUrl());
+    }
+
+    /** The app was already running when the browser returned with a sign-in ticket. */
+    @Override
+    public void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String ticket = ticketFrom(intent, getBridge().getAppUrl());
+        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        if (ticket != null && webView != null) {
+            webView.loadUrl(ticketUrl(ticket));
+        }
+    }
+
+    /**
+     * Returns the ticket from an App Link to this site's app-return page, or null when there is none, the host is not the site's,
+     * or the ticket is malformed. Android opens only verified links here, and the server still checks the ticket against this
+     * browser's own cookie before it signs anyone in.
+     */
+    static String ticketFrom(Intent intent, String appUrl) {
+        if (intent == null || appUrl == null) return null;
+        Uri data = intent.getData();
+        String site = Uri.parse(appUrl).getHost();
+        if (data == null || site == null || !"https".equals(data.getScheme())) return null;
+        if (!site.equalsIgnoreCase(data.getHost()) || !APP_RETURN_PATH.equals(data.getPath())) return null;
+        String ticket = data.getQueryParameter("t");
+        return ticket != null && TICKET.matcher(ticket).matches() ? ticket : null;
+    }
+
+    /** The site's ticket endpoint on the same origin as the app, so the WebView keeps the session cookie. */
+    private String ticketUrl(String ticket) {
+        Uri app = Uri.parse(getBridge().getAppUrl());
+        return new Uri.Builder()
+            .scheme(app.getScheme())
+            .authority(app.getAuthority())
+            .path("/api/auth/google/ticket")
+            .appendQueryParameter("t", ticket)
+            .build()
+            .toString();
     }
 
     /**
