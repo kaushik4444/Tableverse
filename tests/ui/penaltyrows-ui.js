@@ -7,9 +7,13 @@ const { serve, scriptedPage, loadPlaywright, tableMessages, sessionOk } = requir
 // resize or a re-render), so the test waits for it instead of failing on a null read. Assertions are unchanged.
 async function boxOf(locator) {
   await locator.waitFor({ state: 'visible' });
-  const box = await locator.boundingBox();
-  if (!box) throw new Error('element has no box after it became visible');
-  return box;
+  // a box can still be null for a moment after the element is visible, while layout settles: retry briefly
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const box = await locator.boundingBox();
+    if (box) return box;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error('element has no box after it became visible');
 }
 const { chromium } = loadPlaywright();
 

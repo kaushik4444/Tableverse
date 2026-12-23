@@ -18,8 +18,9 @@ Tableverse is a free, beta multiplayer card and board game service, run by {{IMP
 - Your confirmation that you are 18 or over, and when you gave it.
 
 **If you sign in with Google:**
-- Your Google account identifier and the e-mail address Google reports as verified. We store these to recognise your account.
-- Your display name. If you do not choose one, we use the name from your Google account; you can change it in the app.
+- Your Google account identifier, which we store to recognise your account.
+- If you create your Tableverse account with Google: the e-mail address Google reports as verified. If you link Google to an account you already have, we store only the Google account identifier, not the e-mail address.
+- Your display name. We suggest the name from your Google account when you sign up; you choose the display name, and you can change it in the app.
 - We do not store your Google password, the sign-in token Google gives us, or your Google profile picture.
 - Your username and avatar are chosen in Tableverse, as for any account.
 - Your confirmation that you are 18 or over, and when you gave it.
@@ -33,7 +34,7 @@ Tableverse is a free, beta multiplayer card and board game service, run by {{IMP
 - Chat messages you send at a table. Chat is kept in memory while a table is open and is not stored as a history, except when a message is reported (see below).
 - A few settings kept in your browser, such as which one-time notices you have already seen. They stay on your device and are not sent to us for tracking.
 
-**Guests:** where the owner has turned guest play on, you can play without creating an account. A guest visit keeps a temporary record: a display name, an avatar, a login session kept in your browser, and the seats and scores of the games you play. A guest has no e-mail address and no password until it asks for an account link. A pending link stores the e-mail address, the chosen username and a hash of the password (never the password itself), and that data is removed when the link expires (the day after it expires) or is used. The record lasts as long as the guest session (3 days unless the owner sets otherwise, [OWNER: confirm the session length]) and is removed by the next housekeeping run (every six hours) after the session has ended and the record is more than one day old. A pending account link keeps the record until that link expires. Finished games keep the name shown at the table, but are no longer linked to any account. If you create an account from a guest visit, the same record becomes your account and your games stay with it. Browsing the public pages does not create a record.
+**Guests:** where the owner has turned guest play on, you can play without creating an account. A guest visit keeps a temporary record: a display name, an avatar, a login session kept in your browser, and the seats and scores of the games you play. A guest has no e-mail address and no password until it asks for an account link. A pending link stores the e-mail address, the chosen username and a hash of the password (never the password itself), and that data is removed when the link expires (the day after it expires) or is used. The record lasts as long as the guest session (3 days by default; the operator can set it between 1 and 7 days) [OWNER: confirm the GUEST_SESSION_TTL_HOURS value in production] and is removed by the next housekeeping run (every six hours) after the session has ended and the record is more than one day old. A pending account link keeps the record until that link expires. Finished games keep the name shown at the table, but are no longer linked to any account. If you create an account from a guest visit, the same record becomes your account and your games stay with it. Browsing the public pages does not create a record.
 
 **Technical and security data:**
 - Your network address, which we record when you make requests, so that we can limit repeated attempts (rate limiting). These records are deleted after one day.
@@ -69,7 +70,7 @@ We use the following providers. Some of them are located outside the European Ec
 
 - **Render** (United States, Oregon): hosts the application and its logs. Data is processed in the United States. [OWNER: confirm the transfer mechanism in Render's data processing terms, for example the EU-US Data Privacy Framework or standard contractual clauses. Not verified.]
 - **Neon** (AWS Asia Pacific, Singapore): hosts the PostgreSQL database that holds account and game data. The primary database is in Singapore, which is outside the EEA. Singapore does not have an EU adequacy decision, so the transfer relies on the contractual safeguards in Neon's terms. [OWNER: confirm Neon's data processing terms and the standard contractual clauses it uses. Not verified.]
-- **GitHub** (global, including the United States): holds the source code and runs a scheduled maintenance workflow that has read access to the database (see `docs/ACCOUNT_DELETION_AND_RETENTION.md`). [OWNER: confirm GitHub's data processing terms. Not verified.]
+- **GitHub** (global, including the United States): holds the source code and runs a scheduled maintenance workflow that has read access to the database. [OWNER: confirm GitHub's data processing terms. Not verified.]
 - **Resend** (United States): delivers verification and password-reset e-mail. [OWNER: confirm Resend's data processing terms and transfer mechanism. Not verified.]
 - **Google** (global infrastructure): provides Google sign-in, and Google confirmation for account deletion. Google receives the request needed for that step and returns your Google account details to us. Google's own privacy policy applies to Google's handling of your data. [OWNER: confirm Google's data processing terms and transfer mechanism. Not verified.]
 - **Metered** (primary systems in Canada): relays voice traffic when a direct connection cannot be made. Relay processing can occur in regions that serve traffic, including outside the EEA. Used only when voice is switched on. [OWNER: confirm Metered's data processing terms and transfer mechanism before voice is switched on. Not verified.]
@@ -79,7 +80,7 @@ Copies of your data may also exist in other locations, for example in provider l
 
 Providers may have limited technical access to their systems for support, maintenance, security or legal compliance. That access is governed by their contractual safeguards. It is not routine access to player data.
 
-We do not sell your data. The game pages do not load advertising or analytics scripts. The page loads Google's sign-in script only when you sign in with Google or confirm an account deletion with Google. If you choose to share a table link through the share button, the text is opened in WhatsApp and is sent only where you send it.
+We do not sell your data. The game pages do not load advertising or analytics scripts. The page loads Google's sign-in script only when you sign in with Google or confirm an account deletion with Google. If you choose to share a table link through the share button, the text is either opened in WhatsApp or handed to the share sheet of your device, and is sent only where you send it.
 
 ## Who can access your data inside Tableverse
 
@@ -91,9 +92,11 @@ The audit log becomes eligible for purge after 365 days (see "How long we keep d
 
 ## Promotional e-mail
 
-We do not send promotional e-mail during the beta. The e-mails we send are account e-mails: the verification e-mail, sent to the address you give when you register (and when you ask for it again), and the password-reset e-mail, sent only to a verified address. These are not marketing and carry no unsubscribe link. No owner broadcast e-mails are sent during the beta.
+We do not send promotional e-mail during the beta. The e-mails we send are account e-mails: the verification e-mail, sent to the address you give when you register (and when you ask for it again), and the password-reset e-mail, sent only to a verified address. These are not marketing and carry no unsubscribe link. No owner broadcast e-mails are sent during the beta. [LEGAL: the software contains an owner broadcast e-mail feature. Confirm that none will be sent during the beta. If any will be, this section must first describe the audience, the purpose, the legal basis and the way to opt out.]
 
 ## How long we keep data
+
+[LEGAL: the match, report and summary periods below come from PR #637 (GDPR retention). Publish this notice only after #637 is merged and deployed; then remove this marker.]
 
 The scheduled retention periods below are purge-eligibility thresholds. Housekeeping removes eligible records after they cross the threshold; it runs at startup and every six hours. Delays or failed runs can extend retention until a later successful run; failures are retried at the next run.
 - **Your account**: until you delete it. Accounts that never verified their e-mail address and are more than 30 days old may be removed by a manual cleanup run by the operator; this is not a scheduled job. See "Your choices and rights" below.
@@ -128,7 +131,7 @@ Tableverse is for adults aged 18 and over during the beta. Registration, and Goo
 
 ## Security
 
-Passwords are stored as one-way hashes. Sign-in sessions are stored as hashes and expire. The database connection uses verified TLS in production. Access to production data is limited as described in "Who can access your data inside Tableverse". No system is perfectly secure. If we learn of a breach affecting your data, we will notify the relevant supervisory authority and, where the GDPR requires, you.
+Passwords are stored as one-way hashes. Sign-in sessions are stored as hashes and expire. In production the database connection must use verified TLS. [OWNER: confirm that the production DATABASE_URL sets sslmode=require or sslmode=verify-full.] Access to production data is limited as described in "Who can access your data inside Tableverse". No system is perfectly secure. If we learn of a breach affecting your data, we will notify the relevant supervisory authority and, where the GDPR requires, you.
 
 ## Changes to this notice
 
