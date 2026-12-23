@@ -35,5 +35,8 @@ services:
       # Required with GOOGLE_CLIENT_ID for the browser sign-in flow (website and Android app). A SECRET: set it in the Render dashboard, never in this file.
       # - key: GOOGLE_CLIENT_SECRET
       #   sync: false
+      # Android sign-in (App Links) also needs ANDROID_APP_SHA256: the release signing certificate SHA-256 (comma-separated). Public, not secret. See docs/GOOGLE_SIGNIN.md.
+      # - key: ANDROID_APP_SHA256
+      #   sync: false
       # Optional: where the match-result spool lives (put it on a persistent disk if you have one)
       # - key: MATCH_SPOOL_DIR

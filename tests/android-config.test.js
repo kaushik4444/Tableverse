@@ -128,13 +128,19 @@ for (const f of ['mipmap-mdpi/ic_launcher.png', 'mipmap-xxxhdpi/ic_launcher_fore
 const pkg = JSON.parse(read('package.json'));
 assert.equal(pkg.dependencies['@capacitor/core'], pkg.dependencies['@capacitor/android'], 'Capacitor packages must share one version');
 assert.match(pkg.dependencies['@capacitor/core'], /^\d+\.\d+\.\d+$/, 'Capacitor must be pinned to an exact version');
-// Google sign-in: the app opens Google in the system browser and returns through a tableverse://auth ticket link.
+// Google sign-in: the app opens Google in the system browser and returns through a verified App Link (https), never a custom scheme.
 assert.equal(config.android.appendUserAgent, 'TableverseApp', 'the website detects the app by this user-agent marker');
 assert.doesNotMatch(read('capacitor.config.json'), /client_secret|GOOGLE_CLIENT_SECRET|GOCSPX/i, 'no OAuth secrets in the Capacitor config');
-assert.match(manifest, /android:scheme="tableverse"\s+android:host="auth"/, 'the manifest must route tableverse://auth to MainActivity');
-assert.match(manifest, /android\.intent\.action\.VIEW/);
-assert.match(manifest, /android\.intent\.category\.BROWSABLE/);
+const filter = (manifest.match(/<intent-filter android:autoVerify="true">[\s\S]*?<\/intent-filter>/) || [''])[0];
+assert.ok(filter, 'the App Link intent filter must use android:autoVerify="true"');
+assert.match(filter, /android:scheme="https"\s+android:host="playtableverse\.com"\s+android:path="\/api\/auth\/google\/app-return"/, 'verified App Link for the exact return path only');
+assert.match(filter, /android\.intent\.action\.VIEW/);
+assert.match(filter, /android\.intent\.category\.BROWSABLE/);
+assert.doesNotMatch(manifest, /android:scheme="tableverse"/, 'the custom scheme must be gone');
+assert.match(main, /APP_RETURN_PATH = "\/api\/auth\/google\/app-return"/);
 assert.match(main, /TICKET = Pattern\.compile\("\^\[A-Za-z0-9_-\]\{20,128\}\$"\)/, 'tickets must be validated before they reach the WebView');
+assert.match(main, /"https"\.equals\(data\.getScheme\(\)\)/, 'only https links are accepted');
+assert.match(main, /site\.equalsIgnoreCase\(data\.getHost\(\)\)/, 'the link must be for the site host, not any host');
 assert.match(main, /\/api\/auth\/google\/ticket/, 'the WebView redeems tickets on the site origin only');
 assert.match(main, /public void onNewIntent\(Intent intent\)/);
 
