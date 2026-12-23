@@ -23,6 +23,7 @@ const dbPlayers = require('./db/players');
 const dbGuestTrials = require('./db/guestTrials');
 const dbAuth = require('./db/auth');
 const dbMatches = require('./db/matches');
+const dbWallet = require('./db/wallet');
 const dbRatings = require('./db/ratings');
 const { createMatchQueue, defaultSpoolDir } = require('./db/matchQueue');
 const gameFlags = require('./lib/gameFlags');
@@ -2354,14 +2355,19 @@ function start(opts = {}) {
       const ids = room.outcome.xp.filter((x) => x.saved && x.id).map((x) => x.id);
       (async () => {
         if (!ids.length) return { ratings: {} };
-        // Ratings are off: there is nothing to wait for, so the card gets its answer straight away (the save is not needed for it).
-        if (!dbRatings.liveEnabled()) return { ratings: {} };
         // This game's own save, waited for at most three seconds. The queue resolves { status: 'failed' } when its retries run
         // out, and a missing promise means nothing was queued: both count as "not saved".
         const saved = await new Promise((resolve) => {
           const timer = setTimeout(() => resolve(null), 3000);
           Promise.resolve(room.matchSaved).then((res) => { clearTimeout(timer); resolve(res || null); });
         });
+        // The coins and new badges this game earned for this player. Only once the game is saved, and a failure here never fails
+        // the answer: the coins are simply not shown.
+        const rewards = p.id && ids.includes(p.id) && saved && saved.status !== 'failed'
+          ? await dbWallet.gameRewards(p.id, matchKey).catch((err) => { console.error('[server] game rewards failed:', err.message); return null; })
+          : null;
+        // Ratings are off: there is nothing to wait for, so the card gets its answer straight away (the save is not needed for it).
+        if (!dbRatings.liveEnabled()) return { ratings: {}, rewards };
         if (!saved || saved.status === 'failed') throw new Error('this game is not saved yet');
         // Wait for the rebuild that follows this game's save, then send this game's ratings. {} when they are not available
         // for this game; a failed rebuild leaves the stored ratings stale, so they are not shown as current.
@@ -2374,17 +2380,17 @@ function start(opts = {}) {
           const settled = await Promise.race([settling, new Promise((resolve) => setImmediate(() => resolve('late')))]);
           if (settled === false) throw new Error('ratings rebuild failed');
           ratings = (await dbRatings.ratingsForMatch({ matchKey, gameId, playerIds: ids })) || {};
-          if (settled === 'late') return { ratings, pending: true, settling };
+          if (settled === 'late') return { ratings, pending: true, settling, rewards };
         }
-        return { ratings };
+        return { ratings, rewards };
       })().then(
-        ({ ratings, pending, settling }) => {
-        send(p.ws, { t: 'gameTotals', code: room.code, gameId, id: matchId, ratings, pending: Boolean(pending) });
+        ({ ratings, pending, settling, rewards }) => {
+        send(p.ws, { t: 'gameTotals', code: room.code, gameId, id: matchId, ratings, pending: Boolean(pending), rewards: rewards || null });
         // The rebuild took longer than the reply window: the final ratings follow as a second message, not a client retry.
         if (pending) {
           // Every path ends with a terminal message (pending: false), even an empty one, so the client never waits on an answer
           // that will not come.
-          const finish = (ratings2, failed = false) => send(p.ws, { t: 'gameTotals', code: room.code, gameId, id: matchId, ratings: ratings2, pending: false, failed: Boolean(failed) });
+          const finish = (ratings2, failed = false) => send(p.ws, { t: 'gameTotals', code: room.code, gameId, id: matchId, ratings: ratings2, pending: false, failed: Boolean(failed), rewards: rewards || null });
           settling.then(async (ok) => {
             finish(ok ? ((await dbRatings.ratingsForMatch({ matchKey, gameId, playerIds: ids })) || {}) : {}, !ok);
           }).catch((err) => {
