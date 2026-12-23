@@ -1,0 +1,79 @@
+'use strict';
+// The game-over card shows what this game was worth: the coins it paid, the new balance, the badges it newly earned, and a way to the
+// Shop. Nothing is shown when the server sends no rewards (guests, and games that paid nothing).
+const assert = require('node:assert/strict');
+const { serve, scriptedPage, loadPlaywright, welcome, sessionOk } = require('./harness');
+const games = require('../../games');
+const { chromium } = loadPlaywright();
+let passed = 0; let failed = 0;
+async function test(name, fn) { try { await fn(); passed++; console.log('  ok  ' + name); } catch (e) { failed++; console.error('FAIL  ' + name + '\n' + e.stack); } }
+
+// A finished two-player Tic-Tac-Toe table as seen by 'me', with a rating row for each player (the same shape the other game-over tests use).
+function finishedTable() {
+  const def = games.get('tictactoe');
+  const players = [{ id: 'me', name: 'Aarav', avatar: '🧙' }, { id: 'p1', name: 'Bo', avatar: '🦊' }];
+  const g = def.create(players, { timeLimit: 'off' }, () => 0.5);
+  for (let i = 0; i < 200 && !g.isOver(); i++) {
+    const w = [].concat(g.awaiting() || []);
+    if (!w.length) break;
+    g.act(w[0], g.botAction(w[0]));
+  }
+  const at = Date.now() - 60000;
+  const xp = players.map((p, i) => ({ seat: i, id: p.id, name: p.name, saved: true, isBot: false, timeXp: 10, gameXp: 5, total: 15, minutes: 1, penalised: false }));
+  const room = { code: 'ENDRWD', gameId: 'tictactoe', hostId: 'p1', status: 'finished', options: {}, visibility: 'private', seats: 2, min: 2, max: 2, seatLabels: null, deadline: null, now: Date.now(), spectators: [],
+    outcome: { id: at, winners: [{ id: 'p1', name: 'Bo' }], sinceMs: 60000, at, xp },
+    members: players.map((p) => ({ id: p.id, name: p.name, bot: false, avatar: p.avatar, connected: true })) };
+  return { at, messages: [welcome({ id: 'me', name: 'Aarav', games: games.list() }), { t: 'state', room, view: JSON.parse(JSON.stringify(g.view('me'))) }] };
+}
+
+(async () => {
+  const srv = await serve({ 'GET /api/auth/session': () => sessionOk() });
+  const browser = await chromium.launch();
+  try {
+    await test('the card shows the coins from this game, the new total, each new badge and an Open the Shop button', async () => {
+      const { at, messages } = finishedTable();
+      const { page, ctx } = await scriptedPage(browser, { viewport: { width: 390, height: 844 }, messages });
+      await page.goto(srv.url + '/');
+      await page.waitForSelector('.end-xp', { timeout: 12000 });
+      const rewards = { coins: 25, total: 340, badges: [{ id: 'games-10', name: 'Regular', text: 'Finish 10 games', coins: 20 }] };
+      await page.evaluate((m) => window.__push(m), { t: 'gameTotals', code: 'ENDRWD', id: at, ratings: {}, pending: false, rewards });
+      await page.waitForSelector('.end-coins', { timeout: 5000 });
+      const text = await page.textContent('.end-coins');
+      assert.match(text, /\+25 coins from this game/);
+      assert.match(text, /340/);
+      assert.match(text, /New badges/);
+      assert.match(text, /Regular/);
+      assert.match(text, /\+20 coins/);
+      await ctx.close();
+    });
+
+    await test('no rewards from the server means no coins section (a guest, or a game that paid nothing)', async () => {
+      const { at, messages } = finishedTable();
+      const { page, ctx } = await scriptedPage(browser, { viewport: { width: 390, height: 844 }, messages });
+      await page.goto(srv.url + '/');
+      await page.waitForSelector('.end-xp', { timeout: 12000 });
+      await page.evaluate((id) => window.__push({ t: 'gameTotals', code: 'ENDRWD', id, ratings: {}, pending: false, rewards: null }), at);
+      await page.waitForFunction(() => !document.querySelector('.xp-status'), null, { timeout: 5000 });
+      assert.equal(await page.$('.end-coins'), null);
+      await ctx.close();
+    });
+
+    await test('the Shop button opens the shop (it asks the server for the shop)', async () => {
+      const { at, messages } = finishedTable();
+      const { page, ctx } = await scriptedPage(browser, { viewport: { width: 390, height: 844 }, messages });
+      await page.goto(srv.url + '/');
+      await page.waitForSelector('.end-xp', { timeout: 12000 });
+      await page.evaluate((id) => window.__push({ t: 'gameTotals', code: 'ENDRWD', id, ratings: {}, pending: false, rewards: { coins: 10, total: 10, badges: [] } }), at);
+      await page.waitForSelector('.end-shop', { timeout: 5000 });
+      const asked = page.waitForRequest((r) => r.url().includes('/api/me/shop'), { timeout: 5000 });
+      await page.click('.end-shop');
+      await asked;
+      await ctx.close();
+    });
+  } finally {
+    await browser.close();
+    srv.server.close();
+  }
+  console.log(`game-over rewards UI: ${passed} passed, ${failed} failed`);
+  if (failed) process.exit(1);
+})();
