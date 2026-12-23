@@ -130,4 +130,33 @@ assert.equal(pkg.dependencies['@capacitor/core'], pkg.dependencies['@capacitor/a
 assert.match(pkg.dependencies['@capacitor/core'], /^\d+\.\d+\.\d+$/, 'Capacitor must be pinned to an exact version');
 assert.ok(!/google/i.test(read('capacitor.config.json')), 'Google sign-in is not enabled for the Android prototype');
 
+// API 36 release: SDK levels, the Android Gradle Plugin that supports them, and the Gradle it requires.
+const variables = read('android/variables.gradle');
+assert.match(variables, /compileSdkVersion = 36\b/, 'compileSdk must be 36');
+assert.match(variables, /targetSdkVersion = 36\b/, 'targetSdk must be 36');
+assert.match(variables, /minSdkVersion = 23\b/, 'minSdk is unchanged');
+const rootGradle = read('android/build.gradle');
+const agp = rootGradle.match(/com\.android\.tools\.build:gradle:(\d+)\.(\d+)\.(\d+)/);
+assert.ok(agp, 'the Android Gradle Plugin version must be pinned');
+assert.ok(Number(agp[1]) > 8 || (Number(agp[1]) === 8 && Number(agp[2]) >= 11), 'AGP must be 8.11 or later to support API 36');
+const wrapper = read('android/gradle/wrapper/gradle-wrapper.properties');
+assert.match(wrapper, /gradle-8\.13-all\.zip/, 'Gradle 8.13 is the minimum for AGP 8.11');
+assert.match(wrapper, /distributionUrl=https\\:\/\/services\.gradle\.org\//, 'the wrapper must download from services.gradle.org');
+// Java 21 for the app and for Capacitor's generated module; the application ID and namespace are unchanged.
+assert.match(read('android/app/capacitor.build.gradle'), /sourceCompatibility JavaVersion\.VERSION_21/);
+const appGradle = read('android/app/build.gradle');
+assert.match(appGradle, /namespace "com\.playtableverse\.app"/);
+assert.match(appGradle, /applicationId "com\.playtableverse\.app"/);
+// Signing stays outside the repository: no signing config and no keystore reference in tracked build files.
+assert.doesNotMatch(appGradle, /signingConfigs|storeFile|storePassword|keyPassword/, 'release signing must not be configured in Git');
+assert.doesNotMatch(rootGradle, /signingConfigs|storeFile|storePassword|keyPassword/);
+assert.match(appGradle, /buildTypes \{\s*release \{/, 'the release build type must exist, so bundleRelease can run');
+assert.match(appGradle, /androidx\.activity:activity:\$androidxActivityVersion/, 'androidx.activity is declared for OnBackPressedCallback');
+// Back on targetSdk 36: onBackPressed() is not called on Android 16, so the handler must use the dispatcher.
+const back = read('android/app/src/main/java/com/playtableverse/app/MainActivity.java').replace(/\r\n/g, '\n');
+assert.doesNotMatch(back, /public void onBackPressed\(\)/, 'the onBackPressed override is not called on targetSdk 36');
+assert.match(back, /getOnBackPressedDispatcher\(\)\.addCallback\(this, new OnBackPressedCallback\(true\)/, 'back must use the dispatcher');
+assert.match(back, /webView\.canGoBack\(\)/, 'back still goes through the site history first');
+assert.match(back, /setEnabled\(false\);\s*getOnBackPressedDispatcher\(\)\.onBackPressed\(\);\s*setEnabled\(true\);/, 'with no history the system default must run');
+
 console.log('android config test: ok');
