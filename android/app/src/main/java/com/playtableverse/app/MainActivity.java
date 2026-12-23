@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo;
 import android.os.Bundle;
 import android.webkit.WebView;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
@@ -100,17 +101,26 @@ public class MainActivity extends BridgeActivity {
             .show();
     }
 
-    /**
-     * Without the Capacitor App plugin, Android's default back action closes the app.
-     * Go back through the site's own history first, and only leave the app when there is none.
-     */
     @Override
-    public void onBackPressed() {
-        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-            return;
-        }
-        super.onBackPressed();
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // Apps targeting Android 16 (API 36) get predictive back by default: onBackPressed() is then no longer
+        // called and KEYCODE_BACK is not dispatched. So back is handled through the dispatcher, which works on
+        // every version. Without the Capacitor App plugin, the system default closes the app, so the site's own
+        // history is used first, and only then does the system take the back action.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+                if (webView != null && webView.canGoBack()) {
+                    webView.goBack();
+                    return;
+                }
+                // No site history: switch this callback off for one dispatch so the system default runs.
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+                setEnabled(true);
+            }
+        });
     }
 }
