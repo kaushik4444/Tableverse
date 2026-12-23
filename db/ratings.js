@@ -80,8 +80,23 @@ async function computeRatings(client = db) {
   return { matchesRead: matches.length, forfeitsRecordedSince: since, results, ratings, report: report(results) };
 }
 
+/** Set once finished matches have been purged (db/retention.js). From then on the stored history is incomplete. */
+const PURGE_MARK = 'matches_purged';
+
+class RatingsRefused extends Error {
+  constructor(message) { super(message); this.name = 'RatingsRefused'; }
+}
+
+async function purgeHasRun(client) {
+  const r = await client.query('SELECT 1 FROM retention_marks WHERE name = $1', [PURGE_MARK]);
+  return r.rows.length > 0;
+}
+
 /** Replays the whole history and replaces the rating tables. The caller holds the advisory lock. */
 async function fullRebuildInTx(client) {
+  // A replay after a purge would start every rating from the START value over fewer matches, and so change the leaderboard.
+  // The stored ratings are then the only correct record, so they stay as they are.
+  if (await purgeHasRun(client)) throw new RatingsRefused('full ratings rebuild refused: finished matches were purged, so the stored history is incomplete');
   const { results, ratings } = await computeRatings(client);
   const events = results.flatMap((r) => r.events.map((e) => ({ ...e, matchId: r.id, gameId: r.gameId })));
   await client.query('DELETE FROM rating_events');
@@ -164,7 +179,7 @@ async function incrementalInTx(client) {
     client.query(
       `SELECT e.player_id, e.game_id, e.scope, COUNT(*)::int AS n
          FROM rating_events e JOIN matches m ON m.id = e.match_id
-        WHERE m.finished_at < $1 AND e.player_id = ANY($2::uuid[])
+        WHERE m.finished_at >= $1 AND e.player_id = ANY($2::uuid[])
         GROUP BY e.player_id, e.game_id, e.scope`,
       [since, players],
     ),
@@ -177,11 +192,18 @@ async function incrementalInTx(client) {
     loadMatches(client, { since: new Date(since.getTime() - DAY_MS), before: since }),
   ]);
 
+  // How many rated games came before the window: the stored total minus the window's own rows. The stored total covers every
+  // match, including ones a retention purge has since deleted (their ledger rows went with them), so it does not shrink.
+  const inWindowCount = new Map(counts.rows.map((r) => [`${r.player_id}|${r.game_id}|${r.scope}`, r.n]));
+  const priorCounts = current.rows.map((r) => ({
+    playerId: r.player_id, gameId: r.game_id, scope: r.scope,
+    count: Math.max(0, Number(r.rated_games) - (inWindowCount.get(`${r.player_id}|${r.game_id}|${r.scope}`) || 0)),
+  }));
   const seed = {
     state: seedForWindow({
       current: current.rows.map((r) => ({ playerId: r.player_id, gameId: r.game_id, scope: r.scope, rating: Number(r.rating), ratedGames: r.rated_games })),
       windowEvents: inWindow.rows.map((r) => ({ playerId: r.player_id, gameId: r.game_id, scope: r.scope, before: Number(r.rating_before), finishedMs: new Date(r.finished_at).getTime(), matchId: r.match_id })),
-      priorCounts: counts.rows.map((r) => ({ playerId: r.player_id, gameId: r.game_id, scope: r.scope, count: r.n })),
+      priorCounts,
     }),
     dayTotals: seedDayTotals(dayRows.rows.map((r) => ({ playerId: r.player_id, gameId: r.game_id, scope: r.scope, delta: Number(r.delta), finishedMs: new Date(r.finished_at).getTime(), matchId: r.match_id }))),
     pairTimes: pairHistory(prior),
@@ -237,7 +259,7 @@ async function rebuildRatingsIncremental() {
     await client.query('SELECT pg_advisory_xact_lock($1)', [LOCK_KEY]);
     const done = await incrementalInTx(client);
     if (done) return done;
-    return fullRebuildInTx(client);
+    return fullRebuildInTx(client); // refuses (RatingsRefused) once a purge has run: the stored ratings are kept
   });
 }
 
@@ -389,4 +411,4 @@ async function ratingsForMatch({ matchKey, gameId, playerIds }) {
   return out;
 }
 
-module.exports = { ratingsNow, computeRatings, rebuildRatings, rebuildRatingsIncremental, liveEnabled, scheduleLiveRebuild, ratingsSettled, ratingsForMatch, ratingBoard, ratingWeekBoard, ratingOwn, loadMatches, forfeitRecordedSince, LOCK_KEY };
+module.exports = { RatingsRefused, PURGE_MARK, ratingsNow, computeRatings, rebuildRatings, rebuildRatingsIncremental, liveEnabled, scheduleLiveRebuild, ratingsSettled, ratingsForMatch, ratingBoard, ratingWeekBoard, ratingOwn, loadMatches, forfeitRecordedSince, LOCK_KEY };
