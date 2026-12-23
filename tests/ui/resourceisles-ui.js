@@ -9,7 +9,7 @@ const { chromium } = loadPlaywright();
 
 let passed = 0; let failed = 0;
 async function test(name, fn) { try { await fn(); passed++; console.log('  ok  ' + name); } catch (e) { failed++; console.error('FAIL  ' + name + '\n' + e.stack); } }
-const names = ['Aarav', 'Bo', 'Cy', 'Di'];
+const names = ['Aarav', 'Bo', 'Cy', 'Di', 'Ed', 'Fay'];
 const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === 'act'));
 const rng = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
@@ -18,7 +18,7 @@ function table(setup = () => {}, { viewer = 'me', seed = 21, count = 4 } = {}) {
   const players = names.slice(0, count).map((n, i) => ({ id: i === 0 ? 'me' : 'p' + i, name: n, bot: i > 0 }));
   const g = E.createGame(players, { length: 'classic' }, rng(seed));
   setup(g);
-  const room = { code: 'ABCDEF', gameId: 'resourceisles', hostId: 'me', status: 'playing', options: { length: 'classic' }, visibility: 'public', seats: count, min: 3, max: 4, seatLabels: null, deadline: null, now: Date.now(), spectators: [],
+  const room = { code: 'ABCDEF', gameId: 'resourceisles', hostId: 'me', status: 'playing', options: { length: 'classic' }, visibility: 'public', seats: count, min: 3, max: 6, seatLabels: null, deadline: null, now: Date.now(), spectators: [],
     members: players.map((p) => ({ id: p.id, name: p.name, bot: !!p.bot, avatar: '🧙', connected: true, ping: null, username: null })) };
   return [welcome({ id: 'me', name: 'Aarav', games: games.list() }), { t: 'state', room, view: E.viewFor(g, viewer) }];
 }
@@ -48,6 +48,15 @@ function table(setup = () => {}, { viewer = 'me', seed = 21, count = 4 } = {}) {
     const { page, ctx } = await open(table(() => {}, { count: 3 }));
     assert.equal(await page.locator('svg.ri-board .ri-land').count(), 19);
     assert.equal(await page.locator('.ri-seat').count(), 3);
+    await ctx.close();
+  });
+
+  await test('a six-player table draws the 37-hex archipelago with six seat bars and fits a phone', async () => {
+    const { page, ctx } = await open(table(() => {}, { count: 6 }), { width: 390, height: 844 });
+    assert.equal(await page.locator('svg.ri-board .ri-land').count(), 37);
+    assert.equal(await page.locator('.ri-seat').count(), 6);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    assert.equal(wide, false, 'no sideways scrolling on a phone');
     await ctx.close();
   });
 
