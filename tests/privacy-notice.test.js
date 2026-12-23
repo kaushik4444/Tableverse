@@ -77,6 +77,20 @@ test('retention: usage, feedback, audit and daily-total periods match the RETENT
   }
 });
 
+test('retention periods: the notice states the periods db/retention.js enforces, with no owner marker left on them', () => {
+  const src = read('db/retention.js');
+  const reports = Number(src.match(/const REPORT_MONTHS = (\d+);/)[1]);
+  const matches = Number(src.match(/const MATCH_MONTHS = (\d+);/)[1]);
+  assert.equal(reports, 12, 'report period');
+  assert.equal(matches, 24, 'match period');
+  assert.ok(notice.includes(`A resolved report is deleted ${reports} months after it was resolved.`), 'report period in the notice');
+  assert.ok(notice.includes(`kept for ${matches} months after the match, and then deleted`), 'match period in the notice');
+  const periodLines = notice.split('\n').filter((line) => /[Rr]eports are kept|Chat reports and player reports|Finished match results/.test(line));
+  assert.equal(periodLines.length, 3, 'the three period lines');
+  assert.equal(periodLines.some((line) => line.includes('[OWNER:')), false, 'no owner marker on the enforced periods');
+  assert.equal(notice.includes('full history'), false, 'the match list no longer promises the full history');
+});
+
 test('usage statistics: the notice describes the keyed hash as pseudonymous, which the code confirms', () => {
   assert.ok(read('db/admin.js').includes("crypto.createHmac('sha256', s)"), 'keyed hash in code');
   assert.ok(notice.includes('keyed hash') && notice.includes('pseudonymous'));
@@ -111,6 +125,15 @@ test('legal bases: the three Art. 6 bases from the owner decisions are present',
   assert.ok(notice.includes('Art. 6(1)(b)'));
   assert.ok(notice.includes('Art. 6(1)(f)'));
   assert.ok(notice.includes('Art. 6(1)(c)'));
+});
+
+test('retention aggregates: the notice discloses the best per game, the longest win run, the start counts and the 24-month window', () => {
+  const notice = fs.readFileSync(path.join(__dirname, '..', 'lib', 'legal', 'privacy.md'), 'utf8');
+  const line = notice.split('\n').find((l) => l.includes('Finished match results'));
+  assert.ok(line, 'the finished-match line exists');
+  for (const phrase of ['your best result in each game', 'your longest run of wins', 'the days you played', 'half hour of the day (UTC)', 'show only games from the last 24 months']) {
+    assert.ok(line.includes(phrase), 'disclosed: ' + phrase);
+  }
 });
 
 test('data requests: a one-month response period, identity check and the manual route are stated', () => {
@@ -174,11 +197,6 @@ test('the notice marks every unresolved item that section 9 of the decisions doc
     ['Provider DPA and transfer mechanism:', ['Render', 'Neon', 'GitHub', 'Resend', 'Metered', 'Google'].map((provider) => new RegExp('^- \\*\\*' + provider + '\\*\\*.*\\[OWNER:', 'm'))],
     ['Manual backup retention', [/Copies that the owner makes by hand[^\n]*\[OWNER:/]],
     ['Guest count M-7', [/\*\*Guests:\*\*[^\n]*\[OWNER:/]],
-    ['Chat reports, player reports and finished matches:', [
-      /Reports are kept until[^\n]*\[OWNER:/,
-      /\*\*Chat reports\*\*[^\n]*\[OWNER:/,
-      /\*\*Finished match results\*\*[^\n]*\[OWNER:/,
-    ]],
     ['`[LEGAL]` legal-basis and related entries', [
       /Keeping you signed in on a device[^\n]*\[LEGAL:/,
       /Confirming that you are 18 or over[^\n]*\[LEGAL:/,

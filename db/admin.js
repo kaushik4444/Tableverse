@@ -730,7 +730,8 @@ module.exports = {
   sessionStats: (opts) => require('./sessionStats').sessionStats(opts), // connections by hour and visit length (aggregate counters)
   listPlayers: (opts) => require('./playerStats').listPlayers(opts), // the player directory (read-only)
   playerProfile: (opts) => require('./playerStats').playerProfile(opts), // one player's stats; writes a player.view audit row
-  listReports: (opts) => require('./reportQueue').listReports(opts), // chat report queue (read-only); writes a reports.view audit row
+  listReports: (opts) => require('./reportQueue').listReports(opts), // report queue; writes a reports.view audit row
+  resolveReport: (opts) => require('./reportQueue').resolveReport(opts), // marks a report resolved; writes a reports.resolve audit row
   funnel: (opts) => require('./funnel').funnel(opts), // signup funnel; a CSV export writes a funnel.export audit row
   seatBalance: (opts) => require('./seatBalance').seatBalance(opts), // seat-order win check (read-only)
   createFeedback, listFeedback, setFeedbackStatus,

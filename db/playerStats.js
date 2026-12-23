@@ -55,12 +55,22 @@ const COUNTS = `
   COUNT(*) FILTER (WHERE mp.left_early)::int AS left_early,
   COALESCE(SUM(CASE WHEN mp.left_early THEN 0 ELSE EXTRACT(EPOCH FROM (m.finished_at - m.started_at)) END) / 60.0, 0)::float AS minutes`;
 
-// one row per registered player with all-time figures from finished games (a player with no games still gets a row)
+// Archived totals (player_match_archive, db/retention.js) are added to the stored matches, so a purge changes no figure here.
+// One row per registered player with all-time figures from finished games (a player with no games still gets a row).
 const STATS = `
   LEFT JOIN LATERAL (
-    SELECT ${COUNTS}, MAX(m.finished_at) AS last_game
-      FROM match_participants mp JOIN matches m ON m.id = mp.match_id
-     WHERE mp.player_id = p.id AND NOT mp.is_bot
+    SELECT SUM(x.games)::int AS games, SUM(x.rated)::int AS rated, SUM(x.wins)::int AS wins, SUM(x.draws)::int AS draws,
+           SUM(x.left_early)::int AS left_early, SUM(x.minutes)::float AS minutes, MAX(x.last_game) AS last_game
+      FROM (
+        SELECT ${COUNTS}, MAX(m.finished_at) AS last_game
+          FROM match_participants mp JOIN matches m ON m.id = mp.match_id
+         WHERE mp.player_id = p.id AND NOT mp.is_bot
+        UNION ALL
+        SELECT COALESCE(SUM(a.games), 0)::int, COALESCE(SUM(a.rated), 0)::int, COALESCE(SUM(a.rated_wins), 0)::int,
+               COALESCE(SUM(a.rated_draws), 0)::int, COALESCE(SUM(a.left_early), 0)::int,
+               (COALESCE(SUM(a.wall_seconds), 0) / 60.0)::float, MAX(a.last_game_at)
+          FROM player_match_archive a WHERE a.player_id = p.id
+      ) x
   ) s ON TRUE`;
 
 // Sorts by an account field need only the displayed page's statistics, so the page is chosen first and then joined. Sorts by a
@@ -109,20 +119,49 @@ async function playerProfile({ username, actorId }) {
     const id = base.id;
     playerId = id;
     const [total, perGame, recent, days, ...hours] = await Promise.all([
-      c.query(`SELECT ${COUNTS}, MIN(m.started_at) AS first_game, MAX(m.finished_at) AS last_game
-                 FROM match_participants mp JOIN matches m ON m.id = mp.match_id WHERE mp.player_id = $1 AND NOT mp.is_bot`, [id]),
-      c.query(`SELECT m.game_id, ${COUNTS}
-                 FROM match_participants mp JOIN matches m ON m.id = mp.match_id WHERE mp.player_id = $1 AND NOT mp.is_bot
-                GROUP BY m.game_id ORDER BY games DESC, m.game_id`, [id]),
+      c.query(`SELECT SUM(x.games)::int AS games, SUM(x.rated)::int AS rated, SUM(x.wins)::int AS wins, SUM(x.draws)::int AS draws,
+                      SUM(x.left_early)::int AS left_early, SUM(x.minutes)::float AS minutes, MIN(x.first_game) AS first_game, MAX(x.last_game) AS last_game
+                 FROM (
+                   SELECT ${COUNTS}, MIN(m.started_at) AS first_game, MAX(m.finished_at) AS last_game
+                     FROM match_participants mp JOIN matches m ON m.id = mp.match_id WHERE mp.player_id = $1 AND NOT mp.is_bot
+                   UNION ALL
+                   SELECT COALESCE(SUM(a.games), 0)::int, COALESCE(SUM(a.rated), 0)::int, COALESCE(SUM(a.rated_wins), 0)::int,
+                          COALESCE(SUM(a.rated_draws), 0)::int, COALESCE(SUM(a.left_early), 0)::int,
+                          (COALESCE(SUM(a.wall_seconds), 0) / 60.0)::float, MIN(a.first_game_at), MAX(a.last_game_at)
+                     FROM player_match_archive a WHERE a.player_id = $1
+                 ) x`, [id]),
+      c.query(`SELECT x.game_id, SUM(x.games)::int AS games, SUM(x.rated)::int AS rated, SUM(x.wins)::int AS wins, SUM(x.draws)::int AS draws,
+                      SUM(x.left_early)::int AS left_early, SUM(x.minutes)::float AS minutes
+                 FROM (
+                   SELECT m.game_id, ${COUNTS}
+                     FROM match_participants mp JOIN matches m ON m.id = mp.match_id WHERE mp.player_id = $1 AND NOT mp.is_bot
+                    GROUP BY m.game_id
+                   UNION ALL
+                   SELECT a.game_id, COALESCE(SUM(a.games), 0)::int, COALESCE(SUM(a.rated), 0)::int, COALESCE(SUM(a.rated_wins), 0)::int,
+                          COALESCE(SUM(a.rated_draws), 0)::int, COALESCE(SUM(a.left_early), 0)::int, (COALESCE(SUM(a.wall_seconds), 0) / 60.0)::float
+                     FROM player_match_archive a WHERE a.player_id = $1
+                    GROUP BY a.game_id
+                 ) x
+                GROUP BY x.game_id ORDER BY games DESC, x.game_id`, [id]),
       c.query(`SELECT m.game_id, m.finished_at, m.seats, (${RATED} AND mp.is_winner) AS is_winner, (${RATED} AND mp.is_draw) AS is_draw, mp.left_early, (m.match_key IS NULL) AS unknown, ${UNSCORED_SQL} AS unscored,
                       (EXTRACT(EPOCH FROM (m.finished_at - m.started_at)) / 60.0)::float AS minutes
                  FROM match_participants mp JOIN matches m ON m.id = mp.match_id WHERE mp.player_id = $1 AND NOT mp.is_bot
                 ORDER BY m.finished_at DESC, m.id LIMIT 15`, [id]),
-      c.query(`SELECT COUNT(DISTINCT (m.started_at AT TIME ZONE 'UTC')::date)::int AS days
-                 FROM match_participants mp JOIN matches m ON m.id = mp.match_id WHERE mp.player_id = $1 AND NOT mp.is_bot`, [id]),
+      // active days and start hours include the purged matches' start slots (player_start_slot, db/retention.js)
+      c.query(`SELECT COUNT(*)::int AS days FROM (
+                 SELECT (m.started_at AT TIME ZONE 'UTC')::date AS d FROM match_participants mp JOIN matches m ON m.id = mp.match_id WHERE mp.player_id = $1 AND NOT mp.is_bot
+                 UNION
+                 SELECT s.day FROM player_start_slot s WHERE s.player_id = $1
+               ) x`, [id]),
       // games started per hour of the day, once per supported zone, so the console can switch zones without asking (and auditing) again
-      ...ZONES.map((z) => c.query(`SELECT EXTRACT(HOUR FROM m.started_at AT TIME ZONE $2::text)::int AS hour, COUNT(*)::int AS games
-                 FROM match_participants mp JOIN matches m ON m.id = mp.match_id WHERE mp.player_id = $1 AND NOT mp.is_bot GROUP BY 1`, [id, z])),
+      // a half-hour slot starts on a half hour, and every zone's offset is a whole number of half hours, so the local hour is exact
+      ...ZONES.map((z) => c.query(`SELECT hour, SUM(games)::int AS games FROM (
+                   SELECT EXTRACT(HOUR FROM m.started_at AT TIME ZONE $2::text)::int AS hour, COUNT(*)::int AS games
+                     FROM match_participants mp JOIN matches m ON m.id = mp.match_id WHERE mp.player_id = $1 AND NOT mp.is_bot GROUP BY 1
+                   UNION ALL
+                   SELECT EXTRACT(HOUR FROM ((s.day + s.slot * INTERVAL '30 minutes') AT TIME ZONE 'UTC') AT TIME ZONE $2::text)::int AS hour, SUM(s.games)::int AS games
+                     FROM player_start_slot s WHERE s.player_id = $1 GROUP BY 1
+                 ) x GROUP BY hour`, [id, z])),
     ]);
     if (actorId) {
       await c.query('INSERT INTO admin_audit_log (actor_id, action, target_type, target_id, detail) VALUES ($1, $2, $3, $4, $5::jsonb)',
