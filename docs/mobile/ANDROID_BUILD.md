@@ -154,9 +154,8 @@ again. Do not work around this by changing the code.
   [android-readiness.md](android-readiness.md).
 - Google sign-in is off until the owner configures it. Its return is a verified App Link (`https://playtableverse.com/api/auth/google/app-return`), so it needs `ANDROID_APP_SHA256` set on the server. To test it, follow the Android steps in [GOOGLE_SIGNIN.md](../GOOGLE_SIGNIN.md#manual-checks-before-turning-it-on) on a release build.
 - If Gradle reports an unsupported class file version or a Java 21 error, the Gradle JDK is too old: fix it as in step 1.
-- The build targets API 36 with Android Gradle Plugin 8.11.1 and Gradle 8.13. The wrapper URL has no
-  `distributionSha256Sum` yet: add the SHA-256 for `gradle-8.13-all.zip` from the official Gradle release
-  checksums before relying on the wrapper in CI. This build was not run in the environment that
+- The build targets API 36 with Android Gradle Plugin 8.11.1 and Gradle 8.13. The wrapper pins the official SHA-256 of
+  `gradle-8.13-all.zip` (`distributionSha256Sum`). This build was not run in the environment that
   prepared it, because the Google and Gradle download hosts were unreachable there.
 - Do not use `npx cap run android --live-reload` (or any dev server URL) to build an APK for testing or sharing. The committed config loads the production site only.
 - To inspect the page in Chrome DevTools (`chrome://inspect`), temporarily set

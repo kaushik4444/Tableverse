@@ -161,6 +161,8 @@ assert.ok(Number(agp[1]) > 8 || (Number(agp[1]) === 8 && Number(agp[2]) >= 11), 
 const wrapper = read('android/gradle/wrapper/gradle-wrapper.properties');
 assert.match(wrapper, /gradle-8\.13-all\.zip/, 'Gradle 8.13 is the minimum for AGP 8.11');
 assert.match(wrapper, /distributionUrl=https\\:\/\/services\.gradle\.org\//, 'the wrapper must download from services.gradle.org');
+assert.match(wrapper, /^distributionSha256Sum=[0-9a-f]{64}$/m, 'the wrapper must pin the distribution SHA-256');
+assert.match(wrapper, /^distributionSha256Sum=fba8464465835e74f7270bbf43d6d8a8d7709ab0a43ce1aa3323f73e9aa0c612$/m, 'the pinned SHA-256 must be the official Gradle 8.13 all-distribution checksum');
 // Java 21 for the app and for Capacitor's generated module; the application ID and namespace are unchanged.
 assert.match(read('android/app/capacitor.build.gradle'), /sourceCompatibility JavaVersion\.VERSION_21/);
 const appGradle = read('android/app/build.gradle');
