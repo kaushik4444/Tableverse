@@ -521,7 +521,7 @@
       <p class="ad-muted">Counts and averages only; no player is named. A penalised leave is leaving while others were still playing. Guests count as player-games but not as signed-in players.</p>`;
     main.querySelectorAll('[data-gd]').forEach((b) => { b.onclick = () => { state.gen += 1; renderView('games', () => gamesTab(Number(b.dataset.gd))); }; });
     main.insertAdjacentHTML('beforeend', `<div id="tablesSection"><h3 style="margin-top:24px">Tables hosted</h3>
-      <p class="ad-muted">Every table that has finished, newest first, across all time. Players are not named.</p>
+      <p class="ad-muted">Every table that finished in the last 24 months, newest first. Older tables are removed under the retention period, so this list is not a full history. Players are not named.</p>
       <div id="tablesList"></div>
       <p><button class="ad-btn" id="tablesMore" hidden>Load older tables</button></p></div>`);
     loadTables(gen, null).catch(() => {}); // not awaited: owner game switches must not wait for the table history
@@ -637,7 +637,7 @@
     const body = list.querySelector('tbody');
     if (body) body.insertAdjacentHTML('beforeend', rows);
     else if (rows) list.innerHTML = `<div class="ad-scroll"><table class="ad-t stack" data-paged><thead><tr><th>Game</th><th>Room</th><th>Started</th><th>Ended</th><th>Players</th><th>Completed</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-    else list.innerHTML = '<p class="ad-muted">No tables have finished yet.</p>';
+    else list.innerHTML = '<p class="ad-muted">No tables have finished in the last 24 months.</p>';
     more.textContent = 'Load older tables';
     more.hidden = !(o && o.nextCursor);
     more.disabled = false;
