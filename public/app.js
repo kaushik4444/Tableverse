@@ -3072,13 +3072,14 @@
   };
 
   function historyHTML(h) {
-    if (!h || !h.total) return emptyState('🕘', 'No games yet', 'Finished games show up here with the game, the date and how it went.');
+    const windowNote = h && h.retention && h.retention.trimmed ? ` Only games from the last ${h.retention.months} months are listed. Older games are removed, but your totals still include them.` : '';
+    if (!h || !h.total) return emptyState('🕘', h && h.retention && h.retention.trimmed ? `No games in the last ${h.retention.months} months` : 'No games yet', h && h.retention && h.retention.trimmed ? 'Older games are removed, but your totals still include them. Finished games show up here with the game, the date and how it went.' : 'Finished games show up here with the game, the date and how it went.');
     const rows = h.items.map((g) => {
       const meta = statsGame(g.gameId);
       return `<li class="hist-row"><span class="hist-ico" aria-hidden="true">${gameMark(meta)}</span><span class="hist-main"><b>${esc(meta.name)}</b><small>${esc(fmtDate(g.finishedAt))} · ${g.humans} player${g.humans === 1 ? '' : 's'}${g.seats > g.humans ? ` + ${g.seats - g.humans} bot${g.seats - g.humans === 1 ? '' : 's'}` : ''}</small></span><span class="result ${g.result}">${RESULT_LABEL[g.result]}</span></li>`;
     }).join('');
     const pager = h.pages > 1 ? `<nav class="pager" aria-label="History pages"><button type="button" class="btn ghost small" data-act="historyPage" data-page="${h.page - 1}" ${h.page <= 1 ? 'disabled' : ''}>← Newer</button><span>Page ${h.page} of ${h.pages}</span><button type="button" class="btn ghost small" data-act="historyPage" data-page="${h.page + 1}" ${h.page >= h.pages ? 'disabled' : ''}>Older →</button></nav>` : '';
-    return `<ul class="hist-list">${rows}</ul>${pager}<p class="hint" style="text-align:left">Leaving while others were still playing counts as a loss. Leaving against bots only, or in a game that was abandoned, is listed but not counted.</p>`;
+    return `<ul class="hist-list">${rows}</ul>${pager}<p class="hint" style="text-align:left">Leaving while others were still playing counts as a loss. Leaving against bots only, or in a game that was abandoned, is listed but not counted.${windowNote}</p>`;
   }
 
   /** Accounts this person has blocked, with a button to unblock each. Names are shown only here, to the blocker. */
@@ -4262,7 +4263,7 @@
       </div>
       <h3 class="stat-h">By game</h3>
       <div class="stat-games">${games}</div>
-      <h3 class="stat-h">Last ${s.recent.length} game${s.recent.length === 1 ? '' : 's'} <small>(newest first)</small></h3>
+      <h3 class="stat-h">Last ${s.recent.length} game${s.recent.length === 1 ? '' : 's'} <small>(newest first${s.history && s.history.trimmed ? `, from the last ${s.history.keptMonths} months` : ''})</small></h3>
       <div class="stat-recent">${recent}</div>
       <p class="hint" style="text-align:left;margin-top:12px">Ties share the win. Leaving while others are still playing counts as a loss.</p>`;
   }

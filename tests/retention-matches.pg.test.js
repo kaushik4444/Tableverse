@@ -161,6 +161,16 @@ const monthsAgo = (m) => new Date(Date.now() - m * 30 * DAY);
       assert.equal((await matches.getPlayerProfile(ann)).history.trimmed, true);
     });
 
+    await test('the account history lists only the last 24 months and says that older games were removed', async () => {
+      const h = await account.getHistory(ann);
+      assert.deepEqual(h.retention, { months: 24, trimmed: true });
+      assert.equal(h.total, 4); // ann's four recent games; the 26 purged ones are not listed
+      assert.ok(h.items.every((i) => Date.parse(i.finishedAt) > Date.now() - 25 * 30 * DAY));
+      assert.equal((await account.getHistory(cat)).total, 3);
+      assert.equal((await account.getHistory(bob)).total, 9); // bob's recent games with ann, cat and dan
+      assert.equal((await account.getHistory(bob)).retention.trimmed, true);
+    });
+
     await test('a second run finds nothing to do', async () => {
       const again = await retention.runRetention();
       assert.equal(again.matches, 0);

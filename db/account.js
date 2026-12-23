@@ -12,6 +12,7 @@ const { AuthError } = dbAuth;
 const RECENT_LIMIT = 6;
 const HISTORY_PAGE_SIZE = 10;
 const { DELETED_NAME } = require('./matches');
+const { MATCH_MONTHS } = require('./retention');
 const { UNSCORED_SQL } = require('../lib/unscoredRuns');
 
 /** The same rules the lobby uses for a name: printable, no angle brackets, 2-20 characters. */
@@ -104,6 +105,9 @@ async function getHistory(playerId, { page = 1, pageSize = HISTORY_PAGE_SIZE, ga
      WHERE mp.player_id = $1 AND mp.is_bot = FALSE AND m.match_key IS NOT NULL${gameSql}`, [playerId, ...gameArgs])).rows[0].n;
   const pages = Math.ceil(total / size);
   const pg = Math.min(Math.max(1, Math.floor(Number(page)) || 1), Math.max(1, pages));
+  // The list only holds games from the last MATCH_MONTHS: older finished games are purged (db/retention.js). The flag says
+  // whether any were, so the page can say so rather than let a short list look complete.
+  const trimmed = (await db.query('SELECT EXISTS (SELECT 1 FROM player_match_archive WHERE player_id = $1) AS t', [playerId])).rows[0].t;
   const r = await db.query(
     `SELECT * FROM (
        SELECT DISTINCT ON (m.id) m.id, m.game_id, m.finished_at, m.seats, mp.score, mp.is_winner, mp.is_draw, mp.left_early, mp.forfeit,
@@ -114,7 +118,7 @@ async function getHistory(playerId, { page = 1, pageSize = HISTORY_PAGE_SIZE, ga
        ORDER BY m.id, mp.seat
      ) h ORDER BY finished_at DESC, id LIMIT $${gameId ? 3 : 2} OFFSET $${gameId ? 4 : 3}`, [playerId, ...gameArgs, size, (pg - 1) * size]);
   return {
-    page: pg, pageSize: size, total, pages,
+    page: pg, pageSize: size, total, pages, retention: { months: MATCH_MONTHS, trimmed },
     items: r.rows.map((x) => ({
       gameId: x.game_id, finishedAt: iso(x.finished_at), seats: x.seats, humans: x.humans, score: x.score,
       // 'forfeit': left with others still playing, a loss in the statistics. 'left': left with no penalty (bots only, or an
