@@ -1,4 +1,4 @@
-/* Resource Isles (4 players). The island is one SVG drawn here (tiles, number tokens, harbours, roads, houses); the seats, dice,
+/* Resource Isles (3 or 4 players). The island is one SVG drawn here (tiles, number tokens, harbours, roads, houses); the seats, dice,
  * cards in hand and moves are HTML around it. Every picture is drawn in code: nothing is loaded. The engine says what is legal
  * (view.legal), so the table only asks it. Styles are in resourceisles.css. */
 (() => {

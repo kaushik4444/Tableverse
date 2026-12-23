@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Resource Isles, for four players: settle an archipelago of hexes, gather resources from the numbers rolled, build roads,
+ * Resource Isles, for three or four players: settle an archipelago of hexes, gather resources from the numbers rolled, build roads,
  * settlements and cities, and be first to reach the target number of points.
  *
  * Pure: no sockets, no timers. All randomness comes from the rng passed in, so a game can be replayed from its seed.
@@ -9,7 +9,10 @@
  * The bank holds 19 cards of each resource (BANK_START), and payouts stop for a resource the bank has run out of.
  */
 
-const SEATS = 4;
+// three or four players on the same archipelago (the four-player rules: each player places two settlements, two roads each)
+const SEATS_MIN = 3;
+const SEATS_MAX = 4;
+const SEATS = SEATS_MAX;
 const RESOURCES = ['timber', 'clay', 'wool', 'grain', 'stone'];
 const DESERT = 'desert';
 const TILE_BAG = [
@@ -25,8 +28,11 @@ const NUMBER_TOKENS = [2, 3, 3, 4, 4, 5, 5, 6, 6, 8, 8, 9, 9, 10, 10, 11, 11, 12
 const PIPS = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1 };
 const HARBOR_TYPES = ['any', 'any', 'any', 'any', ...RESOURCES];
 const HARBOR_COUNT = HARBOR_TYPES.length;
-// who places in which order: each seat places a settlement and a road, then the order turns round
-const SETUP_ORDER = [0, 1, 2, 3, 3, 2, 1, 0];
+// who places in which order: each seat places a settlement and a road, then the order turns round (the last seat places twice in a row)
+function setupOrder(n) {
+  const first = Array.from({ length: n }, (_, i) => i);
+  return [...first, ...first.slice().reverse()];
+}
 const PIECES = { settlement: 5, city: 4, road: 15 };
 const COST = {
   road: { timber: 1, clay: 1 },
@@ -172,18 +178,21 @@ function createGame(players, options, rng) {
   const opts = options || {};
   const points = Number(opts.points);
   const limit = Number(opts.handLimit);
+  const n = Math.min(SEATS_MAX, players.length);
+  const order = setupOrder(n);
   const g = {
-    players: players.slice(0, SEATS).map((p) => ({ id: p.id, name: p.name })),
+    players: players.slice(0, n).map((p) => ({ id: p.id, name: p.name })),
+    order,
     target: POINTS.includes(points) ? points : TARGET[opts.length] || TARGET.classic,
     handLimit: HAND_LIMITS.includes(limit) ? limit : DEFAULT_HAND_LIMIT,
     board,
     vertOwner: board.verts.map(() => null), // { seat, city } per corner
     edgeOwner: board.edges.map(() => null), // seat per edge
-    hand: Array.from({ length: SEATS }, emptyHand),
+    hand: Array.from({ length: n }, emptyHand),
     deck: shuffle(DEV_DECK, rng), // the face-down development cards, drawn from the end
-    devHand: Array.from({ length: SEATS }, emptyDev), // cards a seat may play
-    devNew: Array.from({ length: SEATS }, emptyDev), // cards bought this turn: playable from the next turn
-    knights: Array(SEATS).fill(0), // knights played
+    devHand: Array.from({ length: n }, emptyDev), // cards a seat may play
+    devNew: Array.from({ length: n }, emptyDev), // cards bought this turn: playable from the next turn
+    knights: Array(n).fill(0), // knights played
     army: null, // seat holding the largest army
     devPlayed: false, // one development card (not a victory card) per turn
     offer: null, // { seat, give, get, to, id }: the proposer gives `give` and gets `get`; any other player may accept it this turn
@@ -193,12 +202,12 @@ function createGame(players, options, rng) {
     afterRobber: null, // where the turn resumes after the robber ('roll' after a knight played before the roll)
     robber: board.hexes.findIndex((h) => h.res === DESERT),
     phase: 'setup', // setup | roll | discard | robber | free | main | gameOver
-    turn: SETUP_ORDER[0],
+    turn: order[0],
     step: 0,
     turnNo: 0, // counts every turn and setup placement; the server restarts the time limit when it changes
     setupVertex: null,
     dice: null,
-    owed: Array(SEATS).fill(0),
+    owed: Array(n).fill(0),
     longest: null,
     winner: null,
     log: [],
@@ -313,7 +322,7 @@ function longestRoad(g, seat) {
 
 /** Who holds the longest road: the holder keeps it on a tie, and a newcomer needs a strict lead of at least five. */
 function refreshLongest(g) {
-  const lens = Array.from({ length: SEATS }, (_, i) => longestRoad(g, i));
+  const lens = Array.from({ length: g.players.length }, (_, i) => longestRoad(g, i));
   const max = Math.max(...lens);
   const top = lens.map((n, i) => (n === max ? i : -1)).filter((i) => i >= 0);
   const holder = g.longest;
@@ -361,7 +370,7 @@ function victimsOf(g, seat, hex) {
  * unless only one player is owed it: then they get what is left.
  */
 function produce(g, roll) {
-  const owed = Object.fromEntries(RESOURCES.map((r) => [r, Array(SEATS).fill(0)]));
+  const owed = Object.fromEntries(RESOURCES.map((r) => [r, Array(g.players.length).fill(0)]));
   g.board.hexes.forEach((h, i) => {
     if (h.num !== roll || i === g.robber || h.res === DESERT) return;
     for (const v of h.verts) {
@@ -407,11 +416,11 @@ function checkWin(g, seat) {
 function nextSetup(g) {
   g.step++;
   g.turnNo++;
-  if (g.step >= SETUP_ORDER.length) {
+  if (g.step >= g.order.length) {
     g.phase = 'roll';
     g.turn = 0;
   } else {
-    g.turn = SETUP_ORDER[g.step];
+    g.turn = g.order[g.step];
   }
 }
 
@@ -423,7 +432,7 @@ function applySetup(g, seat, action) {
     g.vertOwner[v] = { seat, city: false };
     g.setupVertex = v;
     // the second settlement brings one card from each land it touches
-    if (g.step >= SEATS) {
+    if (g.step >= g.players.length) {
       for (const h of g.board.verts[v].hexes.map((i) => g.board.hexes[i])) {
         if (h.res !== DESERT && g.bank[h.res] > 0) { g.hand[seat][h.res]++; g.bank[h.res]--; }
       }
@@ -532,7 +541,7 @@ function propose(g, seat, action) {
   if (!canAfford(g, seat, give)) return fail('You do not have those cards to give');
   // an offer goes to anyone (to: null) or to one other player
   const to = action.to === undefined || action.to === null ? null : action.to;
-  if (to !== null && (!isInt(to, 0, SEATS - 1) || to === seat)) return fail('Send the offer to another player');
+  if (to !== null && (!isInt(to, 0, g.players.length - 1) || to === seat)) return fail('Send the offer to another player');
   g.offerNo += 1;
   g.offer = { seat, give, get, to, id: g.offerNo };
   note(g, seat, 'offer');
@@ -616,7 +625,7 @@ function playDev(g, seat, action) {
   } else {
     // monopoly: every other player hands over all of that card
     let n = 0;
-    for (let o = 0; o < SEATS; o++) {
+    for (let o = 0; o < g.players.length; o++) {
       if (o === seat) continue;
       n += g.hand[o][action.res];
       g.hand[seat][action.res] += g.hand[o][action.res];
@@ -712,7 +721,7 @@ function applyMain(g, seat, action) {
       g.devPlayed = false;
       for (const k of DEV_KINDS) { g.devHand[seat][k] += g.devNew[seat][k]; g.devNew[seat][k] = 0; }
       g.phase = 'roll';
-      g.turn = (g.turn + 1) % SEATS;
+      g.turn = (g.turn + 1) % g.players.length;
       g.turnNo++;
       // points can reach the target on someone else's turn (a rival's settlement cut a road and handed over the longest road):
       // the win counts when that player's turn comes round
@@ -725,13 +734,13 @@ function applyMain(g, seat, action) {
 
 /** True when no seat has a legal settlement, city or road left (the piece limits are part of the check), and no one can still buy a development card. */
 function buildOver(g) {
-  const devOpen = g.deck.length > 0 && Array.from({ length: SEATS }, (_, s) => canAfford(g, s, DEV_COST)).some(Boolean);
-  return !devOpen && Array.from({ length: SEATS }, (_, s) => buildLegal(g, s)).every((l) => !l.settle.length && !l.city.length && !l.road.length);
+  const devOpen = g.deck.length > 0 && Array.from({ length: g.players.length }, (_, s) => canAfford(g, s, DEV_COST)).some(Boolean);
+  return !devOpen && Array.from({ length: g.players.length }, (_, s) => buildLegal(g, s)).every((l) => !l.settle.length && !l.city.length && !l.road.length);
 }
 
 /** Nothing left to build, and no knight in a hand (or bought and waiting): a knight can still change the largest army. */
 function noBuildLeft(g) {
-  const knightHeld = Array.from({ length: SEATS }, (_, s) => g.devHand[s].knight + g.devNew[s].knight > 0).some(Boolean);
+  const knightHeld = Array.from({ length: g.players.length }, (_, s) => g.devHand[s].knight + g.devNew[s].knight > 0).some(Boolean);
   return !knightHeld && buildOver(g);
 }
 
@@ -981,7 +990,7 @@ function botAction(g, playerId, rng) {
 }
 
 module.exports = {
-  SEATS, RESOURCES, DESERT, TARGET, PIECES, COST, PIPS, POINTS, HAND_LIMITS, DEV_DECK, DEV_COST, ARMY_MIN, ARMY_BONUS, TRADE_MAX, BANK_START, produce,
+  SEATS, SEATS_MIN, SEATS_MAX, setupOrder, RESOURCES, DESERT, TARGET, PIECES, COST, PIPS, POINTS, HAND_LIMITS, DEV_DECK, DEV_COST, ARMY_MIN, ARMY_BONUS, TRADE_MAX, BANK_START, produce,
   createGame, applyAction, awaiting, botAction, forcedPlay, viewFor, results,
   buildTopology, longestRoad, bankRate, vpOf, countOf, victimsOf, canSettle, roadLegal, settleLegal, legalFor, awaitingSeats,
 };
