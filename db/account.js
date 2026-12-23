@@ -14,6 +14,7 @@ const HISTORY_PAGE_SIZE = 10;
 const { DELETED_NAME } = require('./matches');
 const { MATCH_MONTHS } = require('./retention');
 const { UNSCORED_SQL } = require('../lib/unscoredRuns');
+const { isAllowedAvatar } = require('../lib/look');
 
 /** The same rules the lobby uses for a name: printable, no angle brackets, 2-20 characters. */
 function cleanDisplayName(input) {
@@ -80,7 +81,7 @@ async function updateCountry(playerId, raw) {
 async function updateAvatar(playerId, avatar, allowed) {
   need();
   const pick = typeof avatar === 'string' ? avatar : '';
-  if (!Array.isArray(allowed) || !allowed.includes(pick)) throw new AuthError('Choose one of the available avatars.', 400);
+  if (!isAllowedAvatar(pick, allowed)) throw new AuthError('Choose one of the available avatars.', 400);
   const r = await db.query('UPDATE players SET avatar = $2 WHERE id = $1 RETURNING avatar', [playerId, pick]);
   if (!r.rows.length) throw new AuthError('Account not found.', 404);
   return { avatar: r.rows[0].avatar };

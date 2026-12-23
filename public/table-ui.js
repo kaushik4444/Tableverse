@@ -40,7 +40,7 @@
   /** One player's seat: avatar disc, name plate and a status line. */
   function seatHTML(o) {
     // Characters (public/avatars.js) when the avatar id is one of ours; otherwise the id itself, as before.
-    const character = o.avatar && window.TvAvatars && window.TvAvatars.ids.includes(o.avatar) ? window.TvAvatars.svg(o.avatar, '', window.TvHatFor ? window.TvHatFor(o.pid) : undefined) : '';
+    const character = o.avatar && window.TvAvatars && window.TvAvatars.ids.includes(window.TvAvatars.baseOf(o.avatar)) ? window.TvAvatars.svg(o.avatar, '', window.TvHatFor ? window.TvHatFor(o.pid) : undefined) : '';
     const face = character || (o.avatar ? esc(o.avatar) : esc([...o.name][0] || '?').toUpperCase());
     return `<div class="pseat ${o.first ? 'first' : ''} ${o.turn ? 'turn' : ''} ${o.me ? 'me' : ''} ${o.team !== undefined ? 'team' + o.team : ''}" data-pid="${esc(o.pid)}" data-act="playerCard" role="button" tabindex="0" aria-label="${esc(o.name)}${o.status ? ', ' + esc(o.status) : ''}: open player card">
       <div class="badges">${o.dealer ? '<span class="bdg d" title="Dealer">Dealer</span>' : ''}${o.first ? '<span class="bdg f" title="Bids and leads first this round">1st</span>' : ''}${o.badges || ''}</div>

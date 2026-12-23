@@ -304,6 +304,20 @@ html[data-palette] .fs-chip { background: var(--v-paper); color: var(--v-ink); }
 .wd-pick:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--v-ink); }
 .wd-pick.on { background: var(--v-pri); box-shadow: 0 0 0 3px var(--v-paper), 0 0 0 6px var(--v-ink); }
 .wd-pick:focus-visible { outline: 3px solid var(--v-ink); outline-offset: 4px; }
+/* On the Profile page the character picker sits above the stats: no sticky side panel there. */
+.profile-character { margin: 0 0 18px; }
+.profile-character .wd-now { position: static; }
+/* The look editor under the picker: big touch targets, one row of options per part, the chosen one outlined. */
+.look-editor { margin-top: 18px; background: var(--v-paper); color: var(--v-ink); border: 3px solid var(--v-ink); border-radius: 22px; box-shadow: 5px 5px 0 var(--v-ink); padding: 16px 18px; }
+.look-editor h3 { margin: 0 0 4px; font-size: 18px; }
+.look-editor .hint { margin: 0 0 10px; }
+.look-group { border: 0; margin: 0 0 12px; padding: 0; min-width: 0; }
+.look-group legend { font-weight: 800; margin-bottom: 6px; padding: 0; }
+.look-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.look-opt { min-width: 44px; min-height: 44px; border-radius: 12px; border: 3px solid var(--v-ink); background: #fff; color: var(--v-ink); padding: 6px 10px; font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.look-opt.on { background: var(--v-pri); box-shadow: inset 0 0 0 3px var(--v-ink); }
+.look-opt:focus-visible { outline: 3px solid var(--v-ink); outline-offset: 3px; }
+.look-sw { display: block; width: 26px; height: 26px; border-radius: 50%; background: var(--sw); border: 2px solid var(--v-ink); }
 @media (max-width: 760px) {
   .wd-layout { grid-template-columns: 1fr; }
   .wd-now { position: static; }
@@ -433,7 +447,7 @@ html[data-palette] .pk .pk-fold-btn { background: #fff7e6; color: #1f1a14; }
 html[data-palette] .pk .pk-call, html[data-palette] .pk .pk-raise-btn { background: var(--v-pri); color: var(--v-on-pri); }
 html[data-palette] .pk .pk-btns .btn:focus-visible, html[data-palette] .pk .wz-top .btn:focus-visible { outline: 3px solid #fff7e6; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { html[data-palette] .pk .pk-btns .btn { transition: none; } }
-/* Felt follows the colourway on the dark palettes (classic look). A Table look the player chose sets these inline and still wins. */
+/* Felt follows the table theme (colourway) on the dark palettes. */
 html[data-palette="baize"] { --v-tbl: #2d5a47; }
 html[data-palette="walnut"] { --v-tbl: #4a3126; }
 html[data-palette="gabardine"] { --v-tbl: #25365c; }
