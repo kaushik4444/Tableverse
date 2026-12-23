@@ -106,7 +106,7 @@ html[data-palette="baize"], html[data-palette="walnut"], html[data-palette="gaba
 /* Tables are felt in every colourway: the game screens keep their dark-felt look until each one is rebuilt (phase 4). */
 html[data-palette] body[data-surface="table"] {
   --ink: #f4ecd8; --muted: #c9d6cc; --gold: #e2b04a; --gold-ink: #17231d; --panel: rgba(255, 255, 255, .06); --panel-line: rgba(255, 255, 255, .16);
-  --first: #86efac; --felt-1: #1b5640; --felt-2: #0b1f17; --menu-bg: var(--v-paper); --menu-hover: var(--v-paper-2); --menu-line: var(--v-ink);
+  --first: #86efac; --felt-1: #1b5640; --felt-2: #0b1f17; --menu-bg: #0b1f17; --menu-hover: var(--v-paper-2); --menu-line: var(--v-ink);
   color: #f4ecd8;
 }
 html[data-palette] body[data-surface="table"], html[data-palette][data-theme] body[data-surface="table"] { background-color: #0b1f17 !important; }
