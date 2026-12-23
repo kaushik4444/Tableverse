@@ -9,6 +9,15 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
 const four = [{ name: 'Aarav' }, { name: 'Bo' }, { name: 'Charlotte' }, { name: 'Dmitri' }];
 const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === 'act'));
 const card = (id) => { const c = require('../../games/stagerummy/engine').makeCard(id); return { id: c.id, k: c.k, c: c.c, v: c.v }; };
+
+// Reads an element's box only once it is rendered. A null box means the element was not laid out yet (a race after a
+// resize or a re-render), so the test waits for it instead of failing on a null read. Assertions are unchanged.
+async function boxOf(locator) {
+  await locator.waitFor({ state: 'visible' });
+  const box = await locator.boundingBox();
+  if (!box) throw new Error('element has no box after it became visible');
+  return box;
+}
 const expandedGroups = () => [
   { kind: 'set', num: 5, cards: [4, 28, 52].map(card) },
   { kind: 'run', lo: 6, hi: 12, cards: [5, 6, 7, 8, 9, 10, 11].map(card) },
@@ -53,7 +62,7 @@ function scene(phase, handIds, tweak) {
     await page.waitForSelector('.sr-drawn-sq', { timeout: 8000 });
     const label = await page.getAttribute('.sr-drawn-sq', 'aria-label');
     assert.match(label, new RegExp('^You drew (Red|Blue|Green|Yellow) ' + card(7).v + '$'), 'the popup names the card drawn');
-    const box = await page.locator('.sr-drawn-sq').boundingBox();
+    const box = await boxOf(page.locator('.sr-drawn-sq'));
     assert.ok(Math.abs(box.width - box.height) < 1, 'the popup is square');
     await page.click('.sr-drawn-ov');
     await page.waitForSelector('.sr-drawn-sq', { state: 'detached', timeout: 2000 });
@@ -284,7 +293,7 @@ function scene(phase, handIds, tweak) {
       assert.equal(overflowY, 'auto');
       assert.ok(height <= 240 && scrollTop > 0, 'expanded seats scroll within the capped region');
       assert.equal(lastSeatFits, true, 'the final seat can be brought into view');
-      assert.equal((await seats.locator('.av').first().boundingBox()).width, 24);
+      assert.equal((await boxOf(seats.locator('.av').first())).width, 24);
     } finally {
       await ctx.close();
     }
@@ -301,15 +310,15 @@ function scene(phase, handIds, tweak) {
       const avatar = seat.locator('.av');
       assert.equal(await count.innerText(), '10 cards · 125 pts');
       assert.equal(await count.evaluate((el) => getComputedStyle(el).whiteSpace), 'nowrap');
-      const phoneAvatar = await avatar.boundingBox();
+      const phoneAvatar = await boxOf(avatar);
       assert.equal(phoneAvatar.width, 28);
       await page.setViewportSize({ width: 360, height: 640 });
-      const handCard = await page.locator('.sr-hand .sr-card').first().boundingBox();
+      const handCard = await boxOf(page.locator('.sr-hand .sr-card').first());
       assert.ok(handCard.height >= 52, 'hand card is tall enough on a short phone');
       assert.ok(Math.abs(handCard.width * 4 / 3 - handCard.height) < 1, 'hand card keeps its portrait shape');
       await page.setViewportSize({ width: 521, height: 640 });
       assert.equal((await count.innerText()).replace(/\s+/g, ' '), 'Not down · 10 cards · 125 pts');
-      assert.ok((await avatar.boundingBox()).width > phoneAvatar.width, 'wider seats retain larger avatars');
+      assert.ok((await boxOf(avatar)).width > phoneAvatar.width, 'wider seats retain larger avatars');
     } finally {
       await ctx.close();
     }

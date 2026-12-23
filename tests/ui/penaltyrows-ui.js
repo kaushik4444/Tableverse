@@ -2,6 +2,15 @@
 // Penalty Rows in a real browser: picking a card, changing the pick, taking a row, spectators, game over and a narrow phone.
 const assert = require('node:assert/strict');
 const { serve, scriptedPage, loadPlaywright, tableMessages, sessionOk } = require('./harness');
+
+// Reads an element's box only once it is rendered. A null box means the element was not laid out yet (a race after a
+// resize or a re-render), so the test waits for it instead of failing on a null read. Assertions are unchanged.
+async function boxOf(locator) {
+  await locator.waitFor({ state: 'visible' });
+  const box = await locator.boundingBox();
+  if (!box) throw new Error('element has no box after it became visible');
+  return box;
+}
 const { chromium } = loadPlaywright();
 
 let passed = 0; let failed = 0;
@@ -128,8 +137,8 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
       const waiting = page.locator('.pr-strip .pr-played.waiting');
       const label = waiting.locator('small');
       assert.equal(await label.textContent(), 'Bo');
-      const nameBox = await label.boundingBox();
-      const cardBox = await waiting.locator('.pr-card').boundingBox();
+      const nameBox = await boxOf(label);
+      const cardBox = await boxOf(waiting.locator('.pr-card'));
       assert.ok(nameBox && nameBox.height > 0 && nameBox.width > 0, 'the waiting card owner is visible');
       assert.ok(cardBox && nameBox.y >= cardBox.y + cardBox.height, 'the owner appears below the card');
     } finally {
@@ -267,15 +276,15 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
       const chip = page.locator('.pr-chips li').first();
       assert.equal(await hint.count(), 1, 'fixture has an empty played-card strip');
       assert.equal(await hint.isVisible(), false, 'short phones hide the hint');
-      const shortWidth = (await handCard.boundingBox()).width;
-      const shortChipHeight = (await chip.boundingBox()).height;
+      const shortWidth = (await boxOf(handCard)).width;
+      const shortChipHeight = (await boxOf(chip)).height;
       await page.setViewportSize({ width: 520, height: 701 });
       assert.equal(await hint.isVisible(), true, 'taller phones show the hint');
-      const tallWidth = (await handCard.boundingBox()).width;
+      const tallWidth = (await boxOf(handCard)).width;
       assert.ok(tallWidth > shortWidth, 'taller phones enlarge the hand cards');
-      assert.ok((await chip.boundingBox()).height > shortChipHeight, 'short phones use more compact score chips');
+      assert.ok((await boxOf(chip)).height > shortChipHeight, 'short phones use more compact score chips');
       await page.setViewportSize({ width: 521, height: 701 });
-      const wideWidth = (await handCard.boundingBox()).width;
+      const wideWidth = (await boxOf(handCard)).width;
       assert.ok(wideWidth < tallWidth, 'the larger card width only applies to phones');
       await page.setViewportSize({ width: 521, height: 700 });
       assert.equal(await hint.isVisible(), true, 'a wider short screen keeps the hint');
