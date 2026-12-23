@@ -24,6 +24,7 @@ const dbGuestTrials = require('./db/guestTrials');
 const dbAuth = require('./db/auth');
 const dbMatches = require('./db/matches');
 const dbWallet = require('./db/wallet');
+const { isAllowedAvatar } = require('./lib/look');
 const dbRatings = require('./db/ratings');
 const { createMatchQueue, defaultSpoolDir } = require('./db/matchQueue');
 const gameFlags = require('./lib/gameFlags');
@@ -585,7 +586,7 @@ function start(opts = {}) {
       if (!p) return;
       if (hat !== undefined) p.hat = hat || null; // the worn shop hat; shown through hatOf() wherever the player is listed
       if (displayName) p.name = displayName;
-      if (avatar && AVATARS.includes(avatar)) p.avatar = avatar;
+      if (avatar && isAllowedAvatar(avatar, AVATARS)) p.avatar = avatar;
       const room = rooms.get(p.room);
       if (!room) return;
       const m = room.members.find((x) => x.id === p.id);

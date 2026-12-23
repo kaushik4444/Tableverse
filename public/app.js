@@ -2848,7 +2848,7 @@
     if (S.isGuest) return '<section class="wd-shop" aria-label="Shop"><h2>Shop</h2><p class="hint">Create a free account to earn coins for the games you finish and spend them on hats, colours and card backs.</p></section>';
     const sh = S.shop, d = sh.data;
     if (!d) return `<section class="wd-shop" aria-label="Shop"><h2>Shop</h2>${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : '<p class="hint">Loading the shop…</p>'}</section>`;
-    const cur = S.avatar && (S.avatars || []).includes(S.avatar) ? S.avatar : (S.avatars || [])[0];
+    const cur = S.avatar && (S.avatars || []).includes(window.TvAvatars.baseOf(S.avatar)) ? S.avatar : (S.avatars || [])[0];
     const wornOf = { hat: d.equipped || null, colour: (d.wear || {}).colour || null, back: (d.wear || {}).back || null };
     const card = (kind, it, preview) => {
       const worn = wornOf[kind] === it.id, can = d.coins >= it.price;
@@ -2871,20 +2871,51 @@
     </section>`;
   }
 
-  function wardrobeHTML() {
+  /** The character picker and the look editor: they live on the Profile page (segregation: the Shop is for coins). Saving goes through the avatar actions. */
+  const LOOK_KEYS = ['skin', 'hair', 'style', 'shirt', 'glasses', 'beard', 'mouth'];
+  function lookEditorHTML(parts) {
+    const A = window.TvAvatars;
+    const groups = [
+      ['skin', 'Skin', A.skins.map((c, i) => [i, 'Skin tone ' + (i + 1), c])],
+      ['style', 'Hair style', ['Short', 'Bob', 'Curls', 'Long', 'Bun', 'Side-swept'].map((n, i) => [i, n, null])],
+      ['hair', 'Hair colour', A.hairs.map((c, i) => [i, 'Hair colour ' + (i + 1), c])],
+      ['shirt', 'Shirt', A.shirts.map((c, i) => [i, 'Shirt colour ' + (i + 1), c])],
+      ['glasses', 'Glasses', [[0, 'No glasses', null], [1, 'Glasses', null]]],
+      ['beard', 'Beard', [[0, 'No beard', null], [1, 'Beard', null]]],
+      ['mouth', 'Mouth', [[0, 'Closed mouth', null], [1, 'Open mouth', null]]],
+    ];
+    const rows = groups.map(([key, label, opts]) => {
+      const now = parts[LOOK_KEYS.indexOf(key)];
+      const buttons = opts.map(([v, name, sw]) => {
+        const isOn = now === v;
+        const style = sw ? ' style="--sw:' + sw + '"' : '';
+        const inner = sw ? '<span class="look-sw" aria-hidden="true"></span>' : esc(name);
+        return '<button type="button" class="look-opt' + (isOn ? ' on' : '') + '" data-act="lookPart" data-part="' + key + '" data-v="' + v + '" aria-pressed="' + isOn + '" aria-label="' + esc(name) + '" title="' + esc(name) + '"' + style + '>' + inner + '</button>';
+      }).join('');
+      return '<fieldset class="look-group"><legend>' + label + '</legend><div class="look-opts">' + buttons + '</div></fieldset>';
+    }).join('');
+    return '<section class="look-editor" aria-label="Customise your character"><h3>Customise your character</h3><p class="hint">Your look is saved with your character and shows at every table and in chat.</p>' + rows + '</section>';
+  }
+  function characterPickerHTML() {
+    const A = window.TvAvatars;
     const name = S.named && S.name ? S.name : 'Player';
-    const cur = S.avatar && (S.avatars || []).includes(S.avatar) ? S.avatar : null;
-    const grid = (S.avatars || []).map((a) => `<button type="button" class="wd-pick ${a === S.avatar ? 'on' : ''}" data-act="avatar" data-a="${esc(a)}" aria-label="Character ${esc(a)}" aria-pressed="${a === S.avatar}">${avatarFace(a)}</button>`).join('');
+    const base = A && S.avatar ? A.baseOf(S.avatar) : '';
+    const known = (S.avatars || []).includes(base);
+    const cur = known ? S.avatar : null;
+    const parts = cur && A ? A.lookOf(cur) : null;
+    const grid = (S.avatars || []).map((a) => '<button type="button" class="wd-pick ' + (a === base ? 'on' : '') + '" data-act="avatar" data-a="' + esc(a) + '" aria-label="Character ' + esc(a) + '" aria-pressed="' + (a === base) + '">' + avatarFace(a) + '</button>').join('');
+    return '<section class="profile-character" aria-label="Your character"><div class="wd-layout">' +
+      '<section class="wd-now" aria-label="Your character">' +
+      '<div class="wd-stage">' + (cur ? avatarFace(cur, S.hat || undefined) : '<span class="wd-none">Pick one</span>') + '</div>' +
+      '<div class="wd-tag">' + esc(name) + '</div>' +
+      (S.guest ? '<p class="hint">Guests keep a character for this visit only. Create a free account to keep it.</p>' : '<p class="hint">Saved to your account when you pick.</p>') +
+      '</section>' +
+      '<section class="wd-all" aria-label="All characters"><div class="wd-grid">' + grid + '</div></section>' +
+      '</div>' + (cur && parts ? lookEditorHTML(parts) : '') + '</section>';
+  }
+  function wardrobeHTML() {
     return `<main class="page wardrobe" id="wardrobe">
-      <header class="wd-head"><h1>Shop</h1><p>Spend your coins on hats, colours and card backs. Your character shows next to your name at every table.</p></header>
-      <div class="wd-layout">
-        <section class="wd-now" aria-label="Your character">
-          <div class="wd-stage">${cur ? avatarFace(cur, S.hat || undefined) : '<span class="wd-none">Pick one</span>'}</div>
-          <div class="wd-tag">${esc(name)}</div>
-          ${S.guest ? '<p class="hint">Guests keep a character for this visit only. Create a free account to keep it.</p>' : '<p class="hint">Saved to your account when you pick.</p>'}
-        </section>
-        <section class="wd-all" aria-label="All characters"><div class="wd-grid">${grid}</div></section>
-      </div>
+      <header class="wd-head"><h1>Shop</h1><p>Spend your coins on hats, colours and card backs. Pick your character on your Profile.</p></header>
       ${shopHTML()}
     </main>`;
   }
@@ -3135,7 +3166,7 @@
             <div class="setting-row"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Public profile</b><small>Anyone with the link can see your username, display name, avatar, join date and win totals.</small></div><button type="button" class="btn ghost small" data-act="copyProfileLink">Copy link</button></div>
             <div class="danger-zone"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Delete account</b><small>Permanently removes your account and sign-in. This cannot be undone.</small></div><button type="button" class="btn danger small" data-act="openDeleteAccount">Delete account…</button></div>
           </div>`
-        : P.game ? gameDetailHTML(P) : statsHTML(P.data.stats, true, true) + badgesHTML(P.data.achievements);
+        : P.game ? gameDetailHTML(P) : statsHTML(P.data.stats, true, true) + badgesHTML(P.data.achievements) + characterPickerHTML();
       inner = `<header class="pp-head">
           ${avatar({ name, avatar: me.avatar, hat: S.hat || undefined }, 'big')}
           <div class="pp-id"><h1>${esc(name)}</h1><p>${me.username ? `@${esc(me.username)} · ` : ''}${esc(joinedText(me.joinedAt))}</p><p class="pp-conn">Connection ${pingBadge(S.ping, { label: true, live: 'self' })}</p></div>
@@ -4689,6 +4720,17 @@
     endLeave: () => requestLeave(),
     playerCard: (el) => openPlayerCard(el.dataset.pid),
     spectateFriend: (el) => send({ t: 'spectateFriend', username: el.dataset.username }),
+    lookPart: async (el) => {
+      const A = window.TvAvatars;
+      if (!A || !S.avatar) return;
+      const idx = LOOK_KEYS.indexOf(el.dataset.part);
+      const base = A.baseOf(S.avatar);
+      if (idx < 0 || !base) return;
+      const parts = A.lookOf(S.avatar);
+      parts[idx] = Number(el.dataset.v);
+      const next = A.encodeLook(base, parts);
+      if (next) await changeAvatar(next);
+    },
     avatar: async (el) => {
       S.avatarOpen = false;
       const fromWardrobe = el.classList && el.classList.contains('wd-pick');
