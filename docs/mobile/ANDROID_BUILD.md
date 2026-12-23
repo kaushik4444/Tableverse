@@ -174,20 +174,18 @@ These are not verified until run on a phone or emulator:
 6. Press Back after navigating within the site. It should go back through the site history first.
 7. On an old WebView without the listener feature, the "Update required" dialog should appear and the site should not load.
 
-## 6. Build the release AAB for Google Play (Android 16, API 36)
+## 6. Release AAB for Google Play (API 36)
 
-The Play upload is an Android App Bundle (AAB). The project targets API 36 (`targetSdkVersion` in
-`android/variables.gradle`) and still compiles against API 35, so keep the **Android 15.0 (API 35)**
-SDK platform from section 1. The release keystore is not in the repository and must never be
-committed. The project has no `signingConfig` in Gradle, so the signing details are entered in Android
-Studio each time.
+The release bundle is built as described in section 3a. Use it only after the debug APK passes the
+section 5 checks, and run the Android 16 checks in [android-readiness.md](android-readiness.md) on a
+phone running Android 16 (predictive back, edge-to-edge) before uploading.
 
-1. Check the Android 16 items in [android-readiness.md](android-readiness.md) (section "Android 16 (API 36) release") and run the test checklist in section 5 on the debug APK first.
-2. In Android Studio: **Build > Generate Signed App Bundle / APK > Android App Bundle**.
-3. Choose the release keystore from your own machine (keep it outside the repository), enter its passwords, and choose the **release** build variant.
-4. The AAB is written to `android\app\release\app-release.aab` (the path Android Studio shows at the end).
-5. Before every upload, raise `versionCode` in `android/app/build.gradle` (currently `1`) and `versionName` for each new upload. Play rejects a versionCode that has been uploaded before.
-6. Verify the bundle before upload: install a release APK from it on a phone (`bundletool` or Android Studio's device install), then repeat the section 5 checks, including predictive back and the edge-to-edge layout on an Android 16 device.
-7. Upload the AAB to the Play Console (internal testing track first). Manual Play Console items that the code cannot do: store listing, content rating, data-safety form, privacy policy URL, and the account-deletion link.
+Before the first upload, check in the Play Console that no bundle has ever been uploaded for
+`com.playtableverse.app` on any track. If one has, raise `versionCode` in `android/app/build.gradle`
+above the highest code already used. Play rejects a version code it has seen before.
+
+Then upload the AAB to the internal testing track first. Store listing, content rating, data-safety
+form, privacy policy URL and the account-deletion link are completed in the Play Console and are not
+covered by the code.
 
 Do not commit the AAB, the keystore, passwords, or `local.properties`.

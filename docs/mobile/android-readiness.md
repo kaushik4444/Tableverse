@@ -109,10 +109,11 @@ What this relies on, and what is not yet verified:
 Status of the targetSdk 36 change on branch `feat/android-api36`. Nothing here is built or run yet.
 
 - **Requirement.** Google Play requires new apps and app updates to target Android 16 (API 36) from 31 August 2026. Eligible developers can request an extension to 1 November 2026 (Play Console, App requirements). Apps below targetSdk 35 are hidden from new users on newer Android versions.
-- **Changed.** `targetSdkVersion` is 36 in `android/variables.gradle`. `compileSdk` stays 35, because the AGP 8.7.2 toolchain does not officially support API 36 (the AGP 8.9 release notes list API 35 as its maximum). Raise AGP and compileSdk together, in their own PR, once an Android Studio build confirms the new toolchain.
+- **Changed.** `targetSdkVersion` and `compileSdk` are 36 in `android/variables.gradle`. The Android Gradle Plugin is 8.11.1 and the Gradle wrapper is 8.13 (`android/build.gradle`, `android/gradle/wrapper/gradle-wrapper.properties`). The wrapper has no `distributionSha256Sum` yet, because the official checksum could not be verified from the preparing environment. Add it from Gradle's release checksums before relying on the wrapper in CI.
 - **Back.** Android 16 turns predictive back on for targetSdk 36 and stops calling `onBackPressed()`. `MainActivity` uses an `OnBackPressedCallback` instead (checked by `tests/android-config.test.js`).
 - **Edge-to-edge.** Targeting 36 cannot opt out of edge-to-edge. The layout on phones is unverified (see the audit row).
 - **Large screens.** On Android 16 targets, orientation, resizability and aspect-ratio limits are ignored on screens 600dp wide or more. The app does not lock orientation, so no code changes were needed for that.
+- **Version code.** `versionCode` is 1 in `android/app/build.gradle`. It is right for the first upload only if the Play Console has never received a bundle for `com.playtableverse.app`. Check this before uploading; the repository cannot show it.
 - **Not verified here.** Gradle build, `assembleDebug`, a signed release AAB, and every device check (predictive back, edge-to-edge, keyboard, rotation). The sandbox used for this PR cannot reach Google's Maven and SDK hosts.
 
 Manual steps before upload are in [ANDROID_BUILD.md](ANDROID_BUILD.md), section 6.
