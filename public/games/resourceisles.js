@@ -471,7 +471,6 @@
       tone = 'win'; spot = ['🏆', text];
     }
     if (!text) return;
-    window.GameFeed.add(key, [{ id: `ri-${key}-${st.epoch}-${e.seq}`, tone, html: text }]);
     if (spot) window.GameFeed.spotlight({ card: `<span class="ri-spot">${spot[0]}</span>`, caption: spot[1], tone, ms: 1600 });
   }
 
@@ -504,7 +503,6 @@
       ${seatsHTML(v)}
       <div class="wz-status ${v.myTurn ? 'mine' : ''}"><span>${guidance(v)}</span></div>
       <div class="ri-main">${boardHTML(v, glowSum)}</div>
-      ${room && window.GameFeed ? window.GameFeed.html(room, 'ri-feed') : ''}
       <div class="ri-dock"><div class="ri-dockrow">${logHTML(v)}${diceHTML(v, !!rolled)}</div>
         ${offerHTML(v)}${dockHTML(v)}${handHTML(v)}</div>
       ${overlayHTML(v)}</div>`;
