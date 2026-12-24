@@ -496,7 +496,7 @@ html[data-palette] body[data-surface="table"] :is(.db-seat, .fb-seat, .mm-seat, 
 
 /* Table toolbar menu and chat drawer: cream paper sheets with ink text, like every other sheet. */
 html[data-palette] body[data-surface="table"] .tb-pop { border: 2px solid var(--v-ink); box-shadow: 0 4px 0 var(--v-ink); }
-html[data-palette] body[data-surface="table"] .tb-pop .btn { color: var(--v-ink); background: transparent; }
+html[data-palette] body[data-surface="table"] .tb-pop .btn { color: inherit; background: transparent; } /* the popover sets its own text colour for its own background: a fixed dark ink was unreadable on a dark felt menu */
 html[data-palette] body[data-surface="table"] .tb-pop .btn:hover, html[data-palette] body[data-surface="table"] .tb-pop .btn:focus-visible { background: var(--v-paper-2); }
 html[data-palette] body[data-surface="table"] .chat { background: var(--v-paper); color: var(--v-ink); border: 2px solid var(--v-ink); box-shadow: 0 4px 0 var(--v-ink); }
 html[data-palette] body[data-surface="table"] .chat :is(.chat-head, .chat-input, form) { border-color: var(--v-line); }
