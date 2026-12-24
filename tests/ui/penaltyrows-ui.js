@@ -303,6 +303,8 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
     msgs[1].view.rows[0] = [{ n: 11, p: penaltyOf(11) }];
     const { page, ctx } = await open(msgs, { width: 320, height: 640 });
     try {
+      // game-loader.js adds penaltyrows.css when the table opens, so wait until the badge has its style before measuring it
+      await page.waitForFunction(() => { const el = document.querySelector('.prt .pr-pile'); return !!el && getComputedStyle(el).overflowX === 'hidden'; });
       const badge = page.getByRole('img', { name: '5 penalty points', exact: true }).first();
       const icons = badge.locator('.pr-pile-n');
       assert.equal((await icons.textContent()).trim(), '💣×5'); // more than three bombs show as a count, so none are clipped
