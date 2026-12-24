@@ -172,6 +172,32 @@ function table(setup = () => {}, { viewer = 'me', seed = 21, count = 4 } = {}) {
     await ctx.close();
   });
 
+  await test('a new move does not add a list to the board: only the bar shows the last move', async () => {
+    // regression: the shared game feed printed every move above the hand, several lines tall
+    const players = names.slice(0, 4).map((n, i) => ({ id: i === 0 ? 'me' : 'p' + i, name: n, bot: i > 0 }));
+    const g = E.createGame(players, { length: 'classic' }, rng(21));
+    let k = 0;
+    while (g.phase !== 'main' && k++ < 400) for (const id of E.awaiting(g)) E.applyAction(g, id, E.botAction(g, id, rng(k)), rng(k));
+    const room = { code: 'ABCDEF', gameId: 'resourceisles', hostId: 'me', status: 'playing', options: { length: 'classic' }, visibility: 'public', seats: 4, min: 3, max: 6, seatLabels: null, deadline: null, now: Date.now(), spectators: [], members: players.map((p) => ({ id: p.id, name: p.name, bot: !!p.bot, avatar: '🧙', connected: true, ping: null, username: null })) };
+    const stateMsg = () => ({ t: 'state', room, view: E.viewFor(g, 'me') });
+    const { page, ctx } = await open([welcome({ id: 'me', name: 'Aarav', games: games.list() }), stateMsg()]);
+    await page.waitForSelector('.ri-logbar', { timeout: 8000 });
+    // one more move by someone else arrives, then the table is shown again
+    const shown = ['roll', 'build', 'robber', 'trade', 'dev'];
+    const startSeq = g.event.seq; // the table is already on screen with this event: the next one must be new
+    for (let j = 0; j < 200 && (g.event.seq <= startSeq || !shown.includes(g.event.type)); j++) {
+      const ids = E.awaiting(g); // the bot plays for whoever is due, the viewer included: this only advances the game
+      if (!ids.length) break;
+      for (const id of ids) E.applyAction(g, id, E.botAction(g, id, rng(900 + j)), rng(900 + j));
+    }
+    assert.ok(g.event.seq > startSeq && shown.includes(g.event.type), 'a new move that the feed would show: ' + g.event.type);
+    await page.evaluate((m) => window.__push(m), stateMsg());
+    await page.waitForTimeout(600);
+    assert.equal(await page.locator('.gf-feed, .ri-feed').count(), 0, 'no feed list is drawn on the board');
+    assert.equal(await page.locator('.ri-logbar .ri-last').count(), 1, 'the bar still shows the last move');
+    await ctx.close();
+  });
+
   await browser.close();
   server.close();
   console.log(`\n${passed} Resource Isles UI tests passed${failed ? `, ${failed} FAILED` : ''}`);
