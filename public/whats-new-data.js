@@ -10,6 +10,65 @@
 (function () {
   window.TV_RELEASES = [
   {
+    date: '2026-12-24',
+    items: [
+      {
+        level: 'major',
+        ico: '🌾',
+        title: 'Resource Isles: three to six players',
+        text: 'Settle the islands with three or four players, or the larger archipelago with five or six. Pick 8, 10, 12 or 14 points to win and a card limit from 5 to 9. The board shows only the last move, and the robber is easier to aim at.'
+      },
+      {
+        level: 'major',
+        ico: '🔐',
+        title: 'Sign in with Google in your browser',
+        text: 'Google sign-in on the website and in your account tab now runs in your browser. On Android it brings you back to the app when you are done.'
+      },
+      {
+        level: 'major',
+        ico: '🛍️',
+        title: 'The Wardrobe is now the Shop',
+        text: 'Six more hats and seven more badges. Colours and card backs have their own sections, and some colourways stay locked until you unlock them with coins.'
+      },
+      {
+        level: 'major',
+        ico: '🗓️',
+        title: 'Match history covers 24 months',
+        text: 'Your match history and recent results show games from the last 24 months, and the page says so. Older games are deleted. Your totals, level, XP, streaks and best ratings per game stay.'
+      },
+      {
+        level: 'minor',
+        ico: '🪙',
+        title: 'The game-over screen shows your coins',
+        text: 'It shows the coins the game paid, your new total and any new badges. Ratings are one table: the change this game, your rating this month, and all time.'
+      },
+      {
+        level: 'minor',
+        ico: '✅',
+        title: 'The Ready box says who is still to press',
+        text: 'The message is easier to read, and it names the players who have not pressed Ready yet.'
+      },
+      {
+        level: 'minor',
+        ico: '🎨',
+        title: 'Table looks are now table themes',
+        text: 'The name in Settings is Table theme, the same name used everywhere else in the app.'
+      },
+      {
+        level: 'minor',
+        ico: '🙂',
+        title: 'Avatars are faces with ordinary hats',
+        text: 'Avatars are drawn as people, and a hat sits on the head without a bun poking through.'
+      },
+      {
+        level: 'minor',
+        ico: '💾',
+        title: 'Colour changes save reliably',
+        text: 'Changing a colour or theme saves in order, even if you switch quickly, and the shop keeps the right state.'
+      }
+    ]
+  },
+  {
     date: '2026-12-18',
     items: [
       {
