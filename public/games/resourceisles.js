@@ -1,4 +1,4 @@
-/* Resource Isles (3 or 4 players). The island is one SVG drawn here (tiles, number tokens, harbours, roads, houses); the seats, dice,
+/* Resource Isles (3 to 6 players; five and six play the larger archipelago). The island is one SVG drawn here (tiles, number tokens, harbours, roads, houses); the seats, dice,
  * cards in hand and moves are HTML around it. Every picture is drawn in code: nothing is loaded. The engine says what is legal
  * (view.legal), so the table only asks it. Styles are in resourceisles.css. */
 (() => {
@@ -11,8 +11,8 @@
   // light and dark end of each tile, and the same pair used for the cards in hand
   const TONE = { timber: ['#4fae52', '#2a7a35'], clay: ['#ec8445', '#c45a29'], wool: ['#bde35f', '#92c23f'], grain: ['#f8cf55', '#e1a722'], stone: ['#b5bdc4', '#8a929a'], desert: ['#f2e5b6', '#decb8c'] };
   const SEAT = ['Blue', 'Red', 'Orange', 'Black'];
-  const SEAT_FILL = ['#2f6fe4', '#e0382f', '#f08224', '#2b3445'];
-  const SEAT_DARK = ['#1d4ea8', '#9e1f19', '#b35a12', '#161b26'];
+  const SEAT_FILL = ['#2f6fe4', '#e0382f', '#f08224', '#2b3445', '#8e44ad', '#17a589'];
+  const SEAT_DARK = ['#1d4ea8', '#9e1f19', '#b35a12', '#161b26', '#6c3483', '#117a65'];
   const PIPS = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1 };
   const COSTS = { road: { timber: 1, clay: 1 }, settlement: { timber: 1, clay: 1, wool: 1, grain: 1 }, city: { grain: 2, stone: 3 }, dev: { wool: 1, grain: 1, stone: 1 } };
   const DEV_NAME = { knight: 'Knight', road: 'Road building', plenty: 'Year of plenty', monopoly: 'Monopoly', victory: 'Victory point' };
