@@ -8,7 +8,7 @@ Tableverse is a browser-based multiplayer game arena for quick social sessions w
 
 ## Current games
 
-Twenty-two games are open to players, Carrom included. Guests can play open games when guest play is switched on (see [Accounts and verification](#accounts-and-verification)).
+The games below are open to players unless the owner has set one to owner-only in the admin console (Games tab). Guests can play open games when guest play is switched on (see [Accounts and verification](#accounts-and-verification)).
 
 - **Mystic Tricks** (3–6), internal id `wizard`: plus/minus one, hidden/secret prediction, foresight, short game.
 - **29** (4): team-based trick play with secret trump and 3/6/9 match length options.
@@ -32,10 +32,11 @@ Twenty-two games are open to players, Carrom included. Guests can play open game
 - **Carrom** (2–4): flick the striker to pocket your coins and the queen. Two players, or two teams of partners when there are four. A full-power flick crosses the board, bounces off the far end and comes back to your end; the distance a flick slides grows with its power.
 - **Bingo** (2–8): every player has a 5×5 card and numbers are called one at a time. A ball rolls across the table for each number; you keep track and mark your own card (nothing on the card shows which numbers were called), then shout Bingo first. Choose *Winning pattern* (any line or the full card), *Pace*, and *Mark for me*. Bots mark and call Bingo themselves.
 - **Sudoku** (1–8): everybody gets the same puzzle on their own grid; the first grid filled in correctly wins. Each player has 3 lives: a wrong number shows red at once and costs one, and the third takes you out of the race (alone, it is game over). Each player has 3 undos, and each one takes back only the last move. Playing alone also gives a solo rating per difficulty, separate from race play (a solve within par moves it up; a game over moves it down). Easy, medium or hard, bots fill at a chosen speed, and you see only how many squares each player has right and their lives.
+- **Resource Isles** (3–6): settle an archipelago, gather what the dice bring, build roads and cities, and be first to the points. Three or four players play the island; five or six play the larger archipelago. Pick 8, 10, 12 or 14 points to win and a card limit from 5 to 9. Trade with the bank or other players and play development cards.
 
 Bots can fill open seats so tables can start quickly.
 
-Resource Isles is in the codebase and is kept for owner use until it is released. Its access, like every game's, is set in the admin console (Games tab); see `docs/PLANNED_GAMES.md`. Bowling is in beta, and its access is set the same way in the admin console. No game is restricted in the code.
+Every game's access, Resource Isles included, is set in the admin console (Games tab); see `docs/PLANNED_GAMES.md`. Bowling is in beta, and its access is set the same way in the admin console. No game is restricted in the code.
 
 ## Accounts and verification
 
@@ -68,6 +69,20 @@ Tableverse is open to players, with all twenty-two games available.
 - **Owner e-mail broadcasts** (owner only, admin console): mail to everyone, verified or unverified accounts, or accounts inactive for 30 days. Promotional mail needs `PUBLIC_APP_URL` for its unsubscribe link.
 - **Blocking**: a block hides the other player's table chat and voice, and stops invitations between you. A block never removes anyone from a table, so you can still share one.
 - Cookie-based auth (`HttpOnly` session cookie), CSRF double-submit protection, rate limits, one active session per account.
+
+## Released 2026-12-24
+
+Player-facing changes in this release. The in-app What's new lists the same items.
+
+- **Resource Isles** plays with three to six players. Three or four play the island; five or six play the larger 37-hex archipelago, with six seat colours. Points to win (8, 10, 12 or 14) and the card limit (5 to 9) are options. The board shows only the last move; the robber's targets are clearer.
+- **Google sign-in in the browser.** The website and the account tab sign in with Google in the browser, using a checked sign-in flow. On Android, sign-in returns to the app through a verified App Link.
+- **Wardrobe is now the Shop.** The Shop has six more hats and seven more badges, colour and card-back sections, and locked colourways that coins unlock. Locked colour buttons link to the Shop.
+- **Match history covers 24 months.** Match history and recent results list games from the last 24 months and say so. Older matches are deleted. Lifetime totals, level, XP, win streaks, active days and each game's best rating are kept, so they do not change when old matches are deleted. The privacy notice is `lib/legal/privacy.md`.
+- **Game over.** Shows the coins the game paid, the new total and any new badges. The rating table has one row per player: the change this game, this month and all time.
+- **Ready box.** Easier to read, and it names the players who have not pressed Ready.
+- **Table looks are called table themes** in Settings.
+- **Avatars** are drawn as faces; hats sit on the head without a bun showing through.
+- **Colour and theme changes save in order**, even when made quickly.
 
 ## Beta launch (on `development`, 2026-11-28)
 

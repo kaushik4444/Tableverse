@@ -67,6 +67,30 @@ const ids = ['me', 'p1', 'p2', 'p3'];
     await ctx.close();
   });
 
+  // regression: on a table surface the "⋯" menu's buttons used a fixed dark ink, unreadable on a dark felt menu
+  await test('the "⋯" options menu is readable in every table palette (4.5:1 text contrast)', async () => {
+    const { page, ctx } = await open('wizard');
+    await page.locator('[data-act="toggleTools"]').first().click();
+    await page.locator('.tb-pop .btn').first().waitFor({ state: 'visible', timeout: 4000 });
+    const results = await page.evaluate(() => {
+      const lum = (c) => { const [r, g, b] = c.slice(0, 3).map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const parse = (s) => s.match(/[\d.]+/g).map(Number);
+      const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      const out = {};
+      for (const pal of ['baize', 'walnut', 'gabardine', 'oxblood', 'sage']) {
+        document.documentElement.dataset.palette = pal;
+        document.body.dataset.surface = 'table';
+        const pop = document.querySelector('.tb-pop');
+        const btn = pop.querySelector('.btn');
+        const bgEl = pop; // the popover paints the background the text sits on
+        out[pal] = ratio(parse(getComputedStyle(btn).color), parse(getComputedStyle(bgEl).backgroundColor));
+      }
+      return out;
+    });
+    for (const [pal, r] of Object.entries(results)) assert.ok(r >= 4.5, `${pal}: text contrast ${r.toFixed(2)} is below 4.5`);
+    await ctx.close();
+  });
+
   await browser.close(); server.close();
   console.log(`\ngate toolbar ui: ${passed} passed, ${failed} failed`);
   process.exitCode = failed ? 1 : 0;
