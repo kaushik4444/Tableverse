@@ -311,6 +311,8 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
       const phoneIconSize = await icons.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
       for (const viewport of [{ width: 320, height: 640 }, { width: 667, height: 375 }, { width: 768, height: 1024 }]) {
         await page.setViewportSize(viewport);
+        // wait for the resize to reach the badge's styles before reading them (a wider phone-size screen leaves the icons at phone size until it applies)
+        if (viewport.width > 520) await page.waitForFunction((phone) => parseFloat(getComputedStyle(document.querySelector('.prt .pr-pile-n')).fontSize) > phone, phoneIconSize);
         const { clips, pageFits } = await badge.evaluate((el) => {
           const root = document.documentElement;
           return {
