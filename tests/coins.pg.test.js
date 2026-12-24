@@ -141,6 +141,20 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
       await assert.rejects(() => q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'badge', 'bad', -5)", [ann]));
       await assert.rejects(() => q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'bonus', 'bad', -5)", [ann]));
     });
+    await test('the game-over rewards: the coins of this match, the new balance, and each badge once', async () => {
+      const dee = await mk('dee');
+      const key = require('node:crypto').randomUUID();
+      await play([P(dee, 0, { isWinner: true, score: 3 }), P(bob, 1)], { matchKey: key });
+      const r = await wallet.gameRewards(dee, key);
+      assert.equal(r.coins, 30, 'the match award and the first-win bonus of the day');
+      assert.equal(r.total, await coins(dee), 'the total is the balance after the badges are paid');
+      const ids = r.badges.map((b) => b.id);
+      assert.ok(ids.includes('first-game') && ids.includes('first-win'), 'the first game and the first win are new badges: ' + ids.join(','));
+      const again = await wallet.gameRewards(dee, key);
+      assert.deepEqual(again.badges, [], 'a badge is paid once, so a second look shows nothing new');
+      assert.equal(again.coins, 30);
+      assert.equal(await wallet.gameRewards(gus, key), null, 'a guest gets no rewards');
+    });
     await test('deleting the account removes its coins', async () => {
       assert.ok((await q('SELECT 1 FROM coin_ledger WHERE player_id = $1', [ann])).length > 0);
       await q('DELETE FROM players WHERE id = $1', [ann]);

@@ -107,7 +107,9 @@ const people = [{ name: 'Aarav' }, { name: 'Bo' }];
             return buttons.length;
           });
           await page.waitForTimeout(150);
-          assert.ok(clicked > 0, 'the board has controls to click');
+          // Resource Isles shows no button on its board or dock before Ready (its build and trade controls appear only once play starts),
+          // so the "has controls" premise does not apply to it. Its other checks still run: nothing is sent and the board takes no taps.
+          if (gameId !== 'resourceisles') assert.ok(clicked > 0, 'the board has controls to click');
           assert.equal(await acts(page), 0, 'an action was sent while Ready is pending');
           const inert = await page.evaluate(() => {
             const board = document.querySelector('#app .wz > :not(.wz-top):not(.wz-status):not(.ready-slot):not(.overlay)');

@@ -550,5 +550,101 @@ test('the forced knight is played through the robber, and then the game can end 
   assert.equal(E.forcedPlay(g), null, 'no card left to force');
 });
 
+// three players: the same archipelago, the setup goes round once and back, and the seats are three
+const threeGame = (seed = 1, length = 'classic') => E.createGame([0, 1, 2].map((i) => ({ id: 'p' + i, name: 'P' + i })), { length }, rng(seed));
+
+test('three players: the setup order is 0 1 2 2 1 0, and there are three seats', () => {
+  const g = threeGame();
+  assert.deepEqual(E.setupOrder(3), [0, 1, 2, 2, 1, 0]);
+  assert.deepEqual(E.setupOrder(4), [0, 1, 2, 3, 3, 2, 1, 0]);
+  assert.equal(g.players.length, 3);
+  assert.equal(g.hand.length, 3);
+  assert.equal(g.turn, 0);
+});
+
+test('three players: the setup plays out, and the first roll is seat 0', () => {
+  const g = threeGame(4);
+  let vtx = 0;
+  for (const seat of [0, 1, 2, 2, 1, 0]) {
+    while (g.vertOwner[vtx] || !E.canSettle(g, vtx)) vtx++;
+    const s1 = E.applyAction(g, 'p' + seat, { type: 'setupSettlement', vertex: vtx }, rng(9));
+    assert.equal(s1.ok, true, s1.error);
+    const edge = g.board.verts[vtx].edges.find((x) => g.edgeOwner[x] === null);
+    const r1 = E.applyAction(g, 'p' + seat, { type: 'setupRoad', edge }, rng(9));
+    assert.equal(r1.ok, true, r1.error);
+    vtx++;
+  }
+  assert.equal(g.phase, 'roll');
+  assert.equal(g.turn, 0);
+});
+
+test('three players: bot-only games finish with no rejected moves, and three places', () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const g = threeGame(seed, seed % 2 ? 'short' : 'classic');
+    let guard = 0;
+    while (g.phase !== 'gameOver' && guard++ < 8000) {
+      for (const id of E.awaiting(g)) {
+        const r = E.applyAction(g, id, E.botAction(g, id, rng(seed + guard)), rng(seed + guard));
+        assert.equal(r.ok, true, `seed ${seed}: ${r.error}`);
+      }
+    }
+    assert.equal(g.phase, 'gameOver', `seed ${seed} did not finish within the iteration limit`);
+    const res = E.results(g);
+    assert.equal(res.length, 3, 'three seats have three results');
+    assert.ok(res.every((r) => Number.isInteger(r.place) && r.place >= 1 && r.place <= 3), 'every seat has a place from 1 to 3');
+  }
+});
+
+// five and six players: the larger archipelago (37 hexes), more pieces, a bigger bank and a 12-point target
+const bigGame = (seats, seed = 1, length = 'classic') => E.createGame(Array.from({ length: seats }, (_, i) => ({ id: 'p' + i, name: 'P' + i })), { length }, rng(seed));
+
+test('five and six players play the 37-hex archipelago with 36 lands, 12 harbours and the larger supply', () => {
+  for (const seats of [5, 6]) {
+    const g = bigGame(seats, 3);
+    assert.equal(g.players.length, seats);
+    assert.equal(g.layout, 'archipelago');
+    assert.equal(g.board.hexes.length, 37);
+    assert.equal(g.board.hexes.filter((h) => h.res === E.DESERT).length, 1);
+    assert.equal(g.board.hexes.filter((h) => h.num !== null).length, 36);
+    assert.equal(g.board.harbors.length, 12);
+    assert.deepEqual(g.pieces, { settlement: 7, city: 5, road: 20 });
+    assert.equal(g.bank.wool, 30);
+    assert.equal(g.target, 12, 'the default win target is 12 on the archipelago');
+  }
+});
+
+test('three and four players keep the island: 19 hexes, the old supply, the 10-point default', () => {
+  const g = bigGame(4, 3);
+  assert.equal(g.layout, 'island');
+  assert.equal(g.board.hexes.length, 19);
+  assert.deepEqual(g.pieces, { settlement: 5, city: 4, road: 15 });
+  assert.equal(g.bank.wool, E.BANK_START);
+  assert.equal(g.target, 10);
+});
+
+test('setup goes round six seats and back: 0 1 2 3 4 5 5 4 3 2 1 0', () => {
+  assert.deepEqual(E.setupOrder(6), [0, 1, 2, 3, 4, 5, 5, 4, 3, 2, 1, 0]);
+  assert.equal(bigGame(6, 2).order.length, 12);
+});
+
+test('five and six player bot-only games finish with no rejected moves', () => {
+  for (const seats of [5, 6]) {
+    for (let seed = 1; seed <= 4; seed++) {
+      const g = bigGame(seats, seed, seed % 2 ? 'short' : 'classic');
+      let guard = 0;
+      while (g.phase !== 'gameOver' && guard++ < 20000) {
+        for (const id of E.awaiting(g)) {
+          const r = E.applyAction(g, id, E.botAction(g, id, rng(seed + guard)), rng(seed + guard));
+          assert.equal(r.ok, true, `${seats} players, seed ${seed}: ${r.error}`);
+        }
+      }
+      assert.equal(g.phase, 'gameOver', `${seats} players, seed ${seed} did not finish`);
+      const res = E.results(g);
+      assert.equal(res.length, seats);
+      assert.ok(res.every((r) => Number.isInteger(r.place) && r.place >= 1 && r.place <= seats), 'every seat has a place');
+    }
+  }
+});
+
 console.log(`${passed} Resource Isles engine tests passed${failed ? `, ${failed} FAILED` : ''}`);
 if (failed) process.exit(1);

@@ -49,7 +49,7 @@
     }
   }
   // the shop hats (ids and prices live in lib/shop.js; tests/coins.test.js keeps the two lists identical): a worn one replaces the character's own headgear
-  var SHOP = { beanie: '#ff6b57', cap: '#3a86ff', headband: '#ff4d9d', chef: '#ffffff', beret: '#d8482b', hardhat: '#ffc933', leaf: '#43b97f', top: '#1f1b2d', wizard: '#7b5cff', horns: '#ff4d9d', star: '#ffc933', crown: '#ffc933' };
+  var SHOP = { beanie: '#ff6b57', cap: '#3a86ff', headband: '#ff4d9d', chef: '#ffffff', beret: '#d8482b', hardhat: '#ffc933', leaf: '#43b97f', top: '#1f1b2d', wizard: '#7b5cff', horns: '#ff4d9d', star: '#ffc933', crown: '#ffc933', ears: '#ff8fb1', antenna: '#43b97f', feather: '#7b5cff', visor: '#3a86ff', horseshoe: '#c9c9c9', bolt: '#ffc933' };
   function config(key, name) {
     var idx = MAP[key];
     if (idx === undefined) idx = hash(key || name || '?') % 32;
@@ -58,8 +58,33 @@
     return { s: (idx * 5 + 1) % 6, h: (idx * 7 + 2) % 6, sh: SH[(idx * 3) % SH.length], hat: hh[0], hc: hh[1], glasses: idx % 3 === 1 || idx % 7 === 0,
       open: idx % 3 === 0, style: style, beard: style !== 1 && style !== 3 && (idx % 5 === 2 || idx % 8 === 5), brows: idx % 4 };
   }
+  // A look is the base id, then ':' and seven digits (skin, hair, hair style, shirt, glasses, beard, open mouth). lib/look.js checks it on the server.
+  var LOOK_MAX = [6, 6, 6, 8, 2, 2, 2];
+  function splitLook(key) {
+    var s = String(key || ''), i = s.indexOf(':');
+    if (i < 0) return null;
+    var d = s.slice(i + 1);
+    if (!/^\d{7}$/.test(d)) return null;
+    var p = d.split('').map(Number);
+    for (var j = 0; j < 7; j++) if (p[j] >= LOOK_MAX[j]) return null;
+    return { base: s.slice(0, i), parts: p };
+  }
+  function baseOf(key) { var l = splitLook(key); return l ? l.base : String(key || '').split(':')[0]; }
+  function lookOf(key) {
+    var l = splitLook(key);
+    if (l) return l.parts.slice();
+    var c = config(baseOf(key), '');
+    return [c.s, c.h, c.style, SH.indexOf(c.sh), c.glasses ? 1 : 0, c.beard ? 1 : 0, c.open ? 1 : 0];
+  }
+  function encodeLook(base, parts) {
+    if (!Array.isArray(parts) || parts.length !== 7) return null;
+    for (var j = 0; j < 7; j++) if (!(parts[j] >= 0 && parts[j] < LOOK_MAX[j] && parts[j] % 1 === 0)) return null;
+    return base + ':' + parts.join('');
+  }
   function svg(key, name, shopHat) {
-    var c = config(key, name);
+    var look = splitLook(key);
+    var c = config(baseOf(key), name);
+    if (look) { var p = look.parts; c.s = p[0]; c.h = p[1]; c.style = p[2]; c.sh = SH[p[3]]; c.glasses = !!p[4]; c.beard = !!p[5]; c.open = !!p[6]; }
     if (shopHat && Object.prototype.hasOwnProperty.call(SHOP, shopHat)) { c.hat = shopHat; c.hc = SHOP[shopHat]; }
     var s = SK[c.s], hair = HC[c.h], brow = c.h === 5 ? '#8a8a8a' : hair;
     var O = 'stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"';
@@ -92,5 +117,5 @@
       '<path d="M60 67q-3.5 8-.5 10.5q2.5 1.5 5.5-.5" fill="none" stroke="' + INK + '" stroke-opacity=".45" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' +
       '<circle cx="40" cy="77" r="5" fill="#ff8a7a" opacity=".28"/><circle cx="80" cy="77" r="5" fill="#ff8a7a" opacity=".28"/>' + beard + teeth + gl + head + '</svg>';
   }
-  window.TvAvatars = { svg: svg, ids: IDS.slice(), shopHats: Object.keys(SHOP) };
+  window.TvAvatars = { svg: svg, ids: IDS.slice(), shopHats: Object.keys(SHOP), baseOf: baseOf, lookOf: lookOf, encodeLook: encodeLook, lookMax: LOOK_MAX.slice(), skins: SK.slice(), hairs: HC.slice(), shirts: SH.slice() };
 })();

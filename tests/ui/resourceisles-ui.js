@@ -9,16 +9,16 @@ const { chromium } = loadPlaywright();
 
 let passed = 0; let failed = 0;
 async function test(name, fn) { try { await fn(); passed++; console.log('  ok  ' + name); } catch (e) { failed++; console.error('FAIL  ' + name + '\n' + e.stack); } }
-const names = ['Aarav', 'Bo', 'Cy', 'Di'];
+const names = ['Aarav', 'Bo', 'Cy', 'Di', 'Ed', 'Fay'];
 const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === 'act'));
 const rng = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
 /** A real game with four people (the first is you), and the messages a browser would receive for it. */
-function table(setup = () => {}, { viewer = 'me', seed = 21 } = {}) {
-  const players = names.map((n, i) => ({ id: i === 0 ? 'me' : 'p' + i, name: n, bot: i > 0 }));
+function table(setup = () => {}, { viewer = 'me', seed = 21, count = 4 } = {}) {
+  const players = names.slice(0, count).map((n, i) => ({ id: i === 0 ? 'me' : 'p' + i, name: n, bot: i > 0 }));
   const g = E.createGame(players, { length: 'classic' }, rng(seed));
   setup(g);
-  const room = { code: 'ABCDEF', gameId: 'resourceisles', hostId: 'me', status: 'playing', options: { length: 'classic' }, visibility: 'public', seats: 4, min: 4, max: 4, seatLabels: null, deadline: null, now: Date.now(), spectators: [],
+  const room = { code: 'ABCDEF', gameId: 'resourceisles', hostId: 'me', status: 'playing', options: { length: 'classic' }, visibility: 'public', seats: count, min: 3, max: 6, seatLabels: null, deadline: null, now: Date.now(), spectators: [],
     members: players.map((p) => ({ id: p.id, name: p.name, bot: !!p.bot, avatar: '🧙', connected: true, ping: null, username: null })) };
   return [welcome({ id: 'me', name: 'Aarav', games: games.list() }), { t: 'state', room, view: E.viewFor(g, viewer) }];
 }
@@ -41,6 +41,22 @@ function table(setup = () => {}, { viewer = 'me', seed = 21 } = {}) {
     next.view.event = { seq: 2, type: 'roll', seat: 1, dice: [3, 4], sum: 7 };
     await page.evaluate((m) => window.__push(m), next);
     assert.match(await page.textContent('.gf-spot'), /Bo rolled 7: the robber moves/);
+    await ctx.close();
+  });
+
+  await test('a three-player table is drawn with three seat bars on the same island', async () => {
+    const { page, ctx } = await open(table(() => {}, { count: 3 }));
+    assert.equal(await page.locator('svg.ri-board .ri-land').count(), 19);
+    assert.equal(await page.locator('.ri-seat').count(), 3);
+    await ctx.close();
+  });
+
+  await test('a six-player table draws the 37-hex archipelago with six seat bars and fits a phone', async () => {
+    const { page, ctx } = await open(table(() => {}, { count: 6 }), { width: 390, height: 844 });
+    assert.equal(await page.locator('svg.ri-board .ri-land').count(), 37);
+    assert.equal(await page.locator('.ri-seat').count(), 6);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    assert.equal(wide, false, 'no sideways scrolling on a phone');
     await ctx.close();
   });
 
@@ -136,6 +152,23 @@ function table(setup = () => {}, { viewer = 'me', seed = 21 } = {}) {
     assert.equal(sentAction.offer, 1, 'the counter names the offer it answers');
     assert.equal(sentAction.give.stone, 1);
     assert.equal(sentAction.get.wool, 1);
+    await ctx.close();
+  });
+
+  await test('settlements and cities are drawn, and a robber move shows every legal land clearly', async () => {
+    // regression: the pieces had a page-level SVG filter that could draw nothing; a robber target was a faint tint that read as no highlight
+    const msgs = table((g) => {
+      g.vertOwner[0] = { seat: 0, city: false }; g.vertOwner[5] = { seat: 1, city: true }; g.vertOwner[9] = { seat: 2, city: false };
+      g.phase = 'robber'; g.turn = 0; g.owed = [0, 0, 0, 0]; g.robber = 3;
+    });
+    const { page, ctx } = await open(msgs, { width: 390, height: 844 });
+    assert.equal(await page.locator('svg.ri-board .ri-piece').count(), 3, 'every settlement and city is drawn');
+    assert.equal(await page.locator('svg.ri-board .ri-piece[filter]').count(), 0, 'pieces do not depend on a page-level filter');
+    assert.equal(await page.locator('svg.ri-board .ri-hex-hit').count(), 18, 'every land but the robber’s own is a target');
+    const fill = await page.locator('svg.ri-board .ri-hex-hit').first().evaluate((el) => getComputedStyle(el).fill);
+    const alpha = Number((fill.match(/,\s*([\d.]+)\)$/) || [])[1]);
+    assert.ok(alpha >= 0.45, 'the robber targets are clearly tinted (alpha ' + alpha + ')');
+    assert.equal(await page.locator('.ri-log li').count(), 0, 'the full log is not drawn on the board page');
     await ctx.close();
   });
 

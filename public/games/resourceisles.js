@@ -1,18 +1,18 @@
-/* Resource Isles (4 players). The island is one SVG drawn here (tiles, number tokens, harbours, roads, houses); the seats, dice,
+/* Resource Isles (3 to 6 players; five and six play the larger archipelago). The island is one SVG drawn here (tiles, number tokens, harbours, roads, houses); the seats, dice,
  * cards in hand and moves are HTML around it. Every picture is drawn in code: nothing is loaded. The engine says what is legal
  * (view.legal), so the table only asks it. Styles are in resourceisles.css. */
 (() => {
   'use strict';
   const { esc } = window.CardTable;
-  const ui = { root: null, ctx: null, v: null, mode: null, tray: null, victim: null, cards: null, owedKey: null, trade: { give: 'clay', get: 'timber' }, seq: null, glowSeq: null, rollSeq: null, logOpen: false, resultSeen: null, offer: null, counter: null, pick: null };
+  const ui = { root: null, ctx: null, v: null, mode: null, tray: null, victim: null, cards: null, owedKey: null, trade: { give: 'clay', get: 'timber' }, seq: null, glowSeq: null, rollSeq: null, resultSeen: null, offer: null, counter: null, pick: null };
   const blankSide = () => Object.fromEntries(RES.map((r) => [r, 0]));
   const RES = ['timber', 'clay', 'wool', 'grain', 'stone'];
   const RES_NAME = { timber: 'Wood', clay: 'Brick', wool: 'Sheep', grain: 'Wheat', stone: 'Stone', desert: 'Desert' };
   // light and dark end of each tile, and the same pair used for the cards in hand
   const TONE = { timber: ['#4fae52', '#2a7a35'], clay: ['#ec8445', '#c45a29'], wool: ['#bde35f', '#92c23f'], grain: ['#f8cf55', '#e1a722'], stone: ['#b5bdc4', '#8a929a'], desert: ['#f2e5b6', '#decb8c'] };
   const SEAT = ['Blue', 'Red', 'Orange', 'Black'];
-  const SEAT_FILL = ['#2f6fe4', '#e0382f', '#f08224', '#2b3445'];
-  const SEAT_DARK = ['#1d4ea8', '#9e1f19', '#b35a12', '#161b26'];
+  const SEAT_FILL = ['#2f6fe4', '#e0382f', '#f08224', '#2b3445', '#8e44ad', '#17a589'];
+  const SEAT_DARK = ['#1d4ea8', '#9e1f19', '#b35a12', '#161b26', '#6c3483', '#117a65'];
   const PIPS = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1 };
   const COSTS = { road: { timber: 1, clay: 1 }, settlement: { timber: 1, clay: 1, wool: 1, grain: 1 }, city: { grain: 2, stone: 3 }, dev: { wool: 1, grain: 1, stone: 1 } };
   const DEV_NAME = { knight: 'Knight', road: 'Road building', plenty: 'Year of plenty', monopoly: 'Monopoly', victory: 'Victory point' };
@@ -159,7 +159,7 @@
     const x0 = Math.min(...pts.map((p) => p[0])) - 0.15, x1 = Math.max(...pts.map((p) => p[0])) + 0.15;
     const y0 = Math.min(...pts.map((p) => p[1])) - 0.15, y1 = Math.max(...pts.map((p) => p[1])) + 0.15;
     const defs = `<defs>${[...RES, 'desert'].map((r) => `<radialGradient id="ri-g-${r}" cx=".5" cy=".38" r=".78"><stop offset="0" stop-color="${TONE[r][0]}"/><stop offset="1" stop-color="${TONE[r][1]}"/></radialGradient>`).join('')}
-      <filter id="ri-shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy=".025" stdDeviation=".05" flood-color="#04182e" flood-opacity=".32"/></filter></defs>`;
+      </defs>`;
     const water = B.hexes.map((hx) => `<polygon points="${grow(hx, 1.3)}" class="ri-shallow"/>`).join('');
     const sand = B.hexes.map((hx) => `<polygon points="${grow(hx, 1.09)}" class="ri-sand"/>`).join('');
     const lands = B.hexes.map((hx, i) => {
@@ -195,10 +195,10 @@
     const pieces = v.buildings.map((o, i) => {
       if (!o) return '';
       const c = SEAT_FILL[o.seat], dark = SEAT_DARK[o.seat];
-      // a little larger than the roads, so the house reads against them
-      const at = `translate(${B.verts[i].x.toFixed(3)} ${B.verts[i].y.toFixed(3)}) scale(1.3)`;
+      // small enough to sit on the corner without covering the roads
+      const at = `translate(${B.verts[i].x.toFixed(3)} ${B.verts[i].y.toFixed(3)}) scale(.9)`;
       const body = o.city ? cityArt(c, dark) : houseArt(c, dark);
-      return `<g transform="${at}" class="ri-piece" filter="url(#ri-shadow)">${body}<title>${SEAT[o.seat]} ${o.city ? 'city' : 'settlement'}</title></g>`;
+      return `<g transform="${at}" class="ri-piece">${body}<title>${SEAT[o.seat]} ${o.city ? 'city' : 'settlement'}</title></g>`;
     }).join('');
     const isEdge = tgt.kind === 'setupRoad' || tgt.kind === 'buildRoad';
     const hits = tgt.kind && tgt.kind !== 'robber' ? tgt.list.map((i) => {
@@ -396,12 +396,9 @@
       trade: 'traded with the bank', end: 'ended the turn', buydev: 'bought a development card', knight: 'played a knight', roadcard: 'played road building',
       plenty: 'played year of plenty', monopoly: `played monopoly (${e.n} taken)`, offer: 'offered a trade', deal: 'traded with another player',
     }[e.kind] || '');
-    const line = (e) => `<li><span class="ri-dot" style="background:${SEAT_FILL[e.seat] || '#999'}"></span>${nameOf(v, e.seat)} ${txt(e)}</li>`;
     const recent = v.log.filter((e) => e.seat !== null && e.seat !== undefined);
     const last = recent.at(-1);
-    return `<div class="ri-logbar"><span class="ri-last">${last ? `<span class="ri-dot" style="background:${SEAT_FILL[last.seat]}"></span>${nameOf(v, last.seat)} ${txt(last)}` : ''}</span>
-      <button class="btn ghost small" data-ri="log" aria-expanded="${ui.logOpen}">${ui.logOpen ? 'Hide log' : 'Log'}</button></div>
-      ${ui.logOpen ? `<ul class="ri-log" aria-label="Recent moves">${recent.slice(-10).reverse().map(line).join('')}</ul>` : ''}`;
+    return `<div class="ri-logbar"><span class="ri-last" aria-live="polite">${last ? `<span class="ri-dot" style="background:${SEAT_FILL[last.seat]}"></span>${nameOf(v, last.seat)} ${txt(last)}` : ''}</span></div>`;
   }
 
   function overlayHTML(v) {
@@ -482,7 +479,7 @@
     const room = ctx && ctx.room && ctx.room.code;
     // another room, or a new game in this one (the event counter starts over): forget picks and notices from the last game
     if ((ui.room && room && ui.room !== room) || (ui.seq !== null && v.event && v.event.seq < ui.seq)) {
-      Object.assign(ui, { mode: null, tray: null, victim: null, cards: null, owedKey: null, seq: null, glowSeq: null, rollSeq: null, logOpen: false, resultSeen: null, offer: null, pick: null });
+      Object.assign(ui, { mode: null, tray: null, victim: null, cards: null, owedKey: null, seq: null, glowSeq: null, rollSeq: null, resultSeen: null, offer: null, pick: null });
     }
     ui.room = room || ui.room;
     ui.root = root; ui.ctx = ctx; ui.v = v;
@@ -547,7 +544,6 @@
       if (el.dataset.ri === 'rules') ui.ctx.showRules();
       else if (el.dataset.ri === 'again') ui.ctx.rematch();
       else if (el.dataset.ri === 'leave') ui.ctx.leave();
-      else if (el.dataset.ri === 'log') { ui.logOpen = !ui.logOpen; rerender(); }
       return;
     }
     if (el.dataset.mode !== undefined) { ui.mode = el.dataset.mode; ui.tray = null; rerender(); return; }
