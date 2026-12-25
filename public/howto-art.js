@@ -17,7 +17,8 @@
   const card = (x, y, face, col = C.ink, { rot = 0, w = 40, h = 56, bg = C.paper, sub = '' } = {}) => `<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="6" fill="${bg}" stroke="rgba(0,0,0,.35)"/>${T(0, sub ? -4 : 0, face, w * .5, col)}${sub ? T(0, 15, sub, w * .3, col) : ''}</g>`;
   const fan = (faces, y = 62, spread = 46) => faces.map((f, k) => card(160 + (k - (faces.length - 1) / 2) * spread, y + Math.abs(k - (faces.length - 1) / 2) * 3, f[0], f[1], { rot: (k - (faces.length - 1) / 2) * 7, sub: f[2] || '' })).join('');
   const grid = (cols, rows, size, x0, y0, fnFill) => { let o = ''; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) o += `<rect x="${x0 + c * size}" y="${y0 + r * size}" width="${size}" height="${size}" fill="${fnFill(c, r)}"/>`; return o; };
-  const pick = (arr) => (i) => (arr[Math.min(i, arr.length - 1)] ? arr[Math.min(i, arr.length - 1)]() : '');
+  // card i gets picture i, and nothing beyond the last picture: repeating the last one put the wrong picture on later cards
+  const pick = (arr) => (i) => (i >= 0 && i < arr.length && arr[i] ? arr[i]() : '');
 
   // ---------------------------------------------------------------- three in a row, four in a row
   const xo = (x, y, s, k) => (k === 'x' ? `<g stroke="${C.red}" stroke-width="6" stroke-linecap="round"><line x1="${x - s}" y1="${y - s}" x2="${x + s}" y2="${y + s}"/><line x1="${x + s}" y1="${y - s}" x2="${x - s}" y2="${y + s}"/></g>` : `<circle cx="${x}" cy="${y}" r="${s}" fill="none" stroke="${C.blue}" stroke-width="6"/>`);
