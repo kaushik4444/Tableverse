@@ -155,8 +155,9 @@ function finished(hostId, sinceMs, votes = []) {
     const welcomeOnly = [msgs[0]];
     const { page, ctx } = await scriptedPage(browser, { messages: welcomeOnly });
     await page.goto(url + '/');
-    await page.waitForSelector('[data-act="create"]', { timeout: 8000 });
-    await page.click('[data-act="create"]');
+    await page.waitForSelector('.game-tile', { timeout: 8000 });
+    await page.click('.game-tile >> nth=0'); // the tile opens the game's sheet, which holds Create table
+    await page.click('.game-sheet [data-act="create"]');
     await page.waitForSelector('.busy-block');
     assert.match(await page.textContent('.busy-block'), /Creating/);
     assert.equal(await page.evaluate(() => document.getElementById('app').hasAttribute('inert')), true);
