@@ -157,6 +157,23 @@ const msgsFor = (id) => [welcome({ id, name: id === 'a' ? 'Ann' : 'Bo', games: g
     await ctx.close();
   });
 
+  await test('during a game, a roster above the board shows everyone in voice with a microphone and a speaker, muted and silenced ones crossed out', async () => {
+    const { tableMessages } = require('./harness');
+    // Penalty Rows has no voice markup of its own: the roster is drawn by the table shell for every game
+    const msgs = tableMessages('penaltyrows', [{ name: 'Ann', id: 'me' }, { name: 'Bo', id: 'b' }, { name: 'Cy', id: 'c' }], { roomExtra: { voiceTable: true } });
+    const { page, ctx } = await scriptedPage(browser, { messages: [{ ...msgs[0], voiceEnabled: true, ice: [] }, msgs[1]] });
+    await page.goto(url + '/');
+    await page.waitForSelector('.pr-players, .pr-chips, .pr-score, .wz', { timeout: 10000 }).catch(() => {});
+    await page.evaluate(() => window.__push({ t: 'voice', ids: [{ id: 'b', muted: true, deaf: false }, { id: 'c', muted: false, deaf: true }] }));
+    await page.waitForSelector('#voiceRoster .vr-row');
+    assert.equal(await page.locator('#voiceRoster .vr-row').count(), 2, 'two people in voice');
+    assert.equal(await page.locator('#voiceRoster .vr-mic.off').count(), 1, 'Bo has a muted microphone');
+    assert.equal(await page.locator('#voiceRoster .vr-spk.off').count(), 1, 'Cy has silenced the table');
+    assert.equal(await page.locator('#voiceRoster .vr-mic.on').count(), 1, 'Cy talks');
+    assert.equal(await page.locator('#voiceRoster .vr-spk.on').count(), 1, 'Bo hears the table');
+    await ctx.close();
+  });
+
   await browser.close(); server.close();
   console.log(`\nvoice UI: ${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);

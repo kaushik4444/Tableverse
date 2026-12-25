@@ -180,3 +180,15 @@ button:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--g
 .btn.ghost.vc-table.muted, .btn.ghost.vc-table.muted:hover { border-color: #ff8a7a; background: rgba(255, 138, 122, .12); color: #ffb4a8; }
 :root[data-theme="light"] .btn.ghost.vc-table.muted { color: #b3261e; }
 :root[data-theme="light"] .btn.ghost.vc-table.on { color: #1b6b3a; }
+
+/* The table's voice roster (app.js): everyone in voice, each with a microphone and a speaker icon. Above every game's board. */
+.voice-roster { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 4px auto 8px; max-width: 100%; font-size: 12px; }
+.voice-roster[hidden] { display: none; }
+.vr-row { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; padding: 2px 4px 2px 10px; border-radius: 999px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16); transition: box-shadow .15s ease, border-color .15s ease; }
+.vr-row.speaking { border-color: #43c07a; box-shadow: 0 0 0 2px rgba(67, 192, 122, .45); }
+.vr-row.me .vr-name { font-weight: 600; }
+.vr-name { min-width: 0; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 4px; }
+.vr-ic { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; flex: 0 0 auto; }
+.vr-ic svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.vr-mic.on, .vr-spk.on { color: #43c07a; background: rgba(67, 192, 122, .18); }
+.vr-mic.off, .vr-spk.off { color: #ff8a7a; background: rgba(255, 138, 122, .18); }

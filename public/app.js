@@ -487,10 +487,52 @@
       + `<button type="button" class="btn ghost small vc-btn vc-spk ${hearing ? 'on' : 'muted'}" data-act="voiceSpeaker" aria-pressed="${hearing}" aria-label="${hearing ? 'Silence the other players' : st.joined ? 'Hear the other players' : 'Join voice chat and listen'}" title="${hearing ? 'Hearing everyone: tap to silence' : st.joined ? 'Silenced: tap to hear' : 'Listen to the table'}">${hearing ? `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11"/></svg>` : `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/></svg>`}</button>`;
   }
   /** Update the voice buttons, the little mic next to people in voice, and the ring around whoever is talking, in place. */
+  // The table's voice roster: everyone in voice, each with a microphone (on or muted) and a speaker (hearing or silenced).
+  // It sits above every game's own board, so no game needs its own markup for voice.
+  const VR_MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>';
+  const VR_MIC_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3M4 4l16 16"/></svg>';
+  const VR_SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11"/></svg>';
+  const VR_SPK_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>';
+  const $voiceRoster = document.createElement('div');
+  $voiceRoster.id = 'voiceRoster';
+  $voiceRoster.className = 'voice-roster';
+  $voiceRoster.hidden = true;
+  $voiceRoster.setAttribute('role', 'list');
+  $voiceRoster.setAttribute('aria-label', 'Voice chat: who is in it, microphone and speaker');
+  function voiceRosterHTML() {
+    const st = voice.state;
+    const r = S.room;
+    if (!r || !S.voiceEnabled || !st.supported || !(r.voiceTable === true) || isSpectator()) return '';
+    const rows = st.list.map((v) => {
+      const m = r.members.find((x) => x.id === v.id && !x.bot);
+      if (!m) return null;
+      const me = v.id === S.id;
+      // the local player's own switches are shown as set on this device, not as last reported
+      const muted = me ? st.muted : !!v.muted;
+      const deaf = me ? st.deafened : !!v.deaf;
+      const name = esc(m.name || 'Player');
+      const speaking = st.speaking.has(v.id);
+      return `<span class="vr-row ${me ? 'me' : ''} ${speaking ? 'speaking' : ''}" role="listitem">
+        <span class="vr-name">${name}${me ? ' (you)' : ''}</span>
+        <span class="vr-ic vr-mic ${muted ? 'off' : 'on'}" title="${muted ? 'Microphone muted' : 'Microphone on'}" aria-label="${name}: ${muted ? 'microphone muted' : 'microphone on'}">${muted ? VR_MIC_OFF : VR_MIC}</span>
+        <span class="vr-ic vr-spk ${deaf ? 'off' : 'on'}" title="${deaf ? 'Not hearing the table' : 'Hearing the table'}" aria-label="${name}: ${deaf ? 'not hearing the table' : 'hearing the table'}">${deaf ? VR_SPK_OFF : VR_SPK}</span>
+      </span>`;
+    }).filter(Boolean);
+    return rows.join('');
+  }
+  function placeVoiceRoster() {
+    if ($app && $voiceRoster.parentElement !== $app) $app.prepend($voiceRoster);
+    const html = voiceRosterHTML();
+    if (!html) { $voiceRoster.hidden = true; $voiceRoster.innerHTML = ''; return; }
+    $voiceRoster.hidden = false;
+    if ($voiceRoster.dataset.html !== html) { $voiceRoster.innerHTML = html; $voiceRoster.dataset.html = html; }
+  }
+  if ($app) new MutationObserver(() => { if ($voiceRoster.parentElement !== $app && S.room && S.room.status === 'playing') placeVoiceRoster(); }).observe($app, { childList: true });
   function refreshVoiceUI() {
     const st = voice.state;
     const root = $app;
     if (!root) return;
+    if (S.room && S.room.status === 'playing') placeVoiceRoster();
     const html = voiceButtonsHTML();
     const mic = root.querySelector('.vc-mic'), spk = root.querySelector('.vc-spk');
     if (mic && spk && html) {
@@ -4459,6 +4501,7 @@
       toast,
     });
     placeWatchers();
+    placeVoiceRoster();
     placeReady();
     markStandIns($app);
     watchStandIns();
