@@ -1847,7 +1847,7 @@ function start(opts = {}) {
         if (!voiceEligible(p)) return sendError(p, 'Voice needs a signed-in account. Guests can play, but not talk.');
       }
       const wasIn = inVoice(p);
-      const r = voiceRelay.setVoice(room, p.id, msg.on === true, msg.muted === true);
+      const r = voiceRelay.setVoice(room, p.id, msg.on === true, msg.muted === true, msg.deaf === true);
       if (!r.ok) return sendError(p, r.error);
       // joining voice is what earns the TURN logins (sent before the list, so the browser has them when it starts calling);
       // leaving takes them away from the browser, and the server no longer answers its requests for more

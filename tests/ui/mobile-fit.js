@@ -113,13 +113,13 @@ async function lobbyCheck(browser, url) {
       const r = await page.evaluate(() => {
         const d = document.querySelector('.wz, .ludo, .tm, .pk') || document.querySelector('.tb-more-btn');
         const bar = document.querySelector('.wz-top > .row, .ludo-tools');
-        return { mainEnd: Math.round(d.getBoundingClientRect().bottom + scrollY), vh: innerHeight, direct: bar ? [...bar.children].map((c) => (c.classList.contains('chat-btn') ? 'chat' : c.dataset.act === 'emotes' ? 'emotes' : c.classList.contains('vc-mic') ? 'mic' : c.classList.contains('vc-spk') ? 'speaker' : c.classList.contains('tb-more-wrap') ? 'more' : 'other')).join(',') : null,
+        return { mainEnd: Math.round(d.getBoundingClientRect().bottom + scrollY), vh: innerHeight, direct: bar ? [...bar.children].map((c) => (c.classList.contains('chat-btn') ? 'chat' : c.classList.contains('vr-wrap') ? 'roster' : c.dataset.act === 'emotes' ? 'emotes' : c.classList.contains('vc-mic') ? 'mic' : c.classList.contains('vc-spk') ? 'speaker' : c.classList.contains('tb-more-wrap') ? 'more' : 'other')).join(',') : null,
           leaveLast: !!bar && Object.values(bar.lastElementChild.dataset).includes('leave'),
           menu: [...document.querySelectorAll('.tb-pop button')].map((b) => (b.dataset.act || '') + '=' + (b.textContent || '').trim()).join(',') };
       });
       assert.ok(r.mainEnd <= r.vh, `${gameId}: the main play area ends at ${r.mainEnd}px but the screen is ${r.vh}px`);
       // the toolbar: chat, reactions, mic, speaker, more, leave. Game settings and How to play are in the ⋯ menu.
-      assert.equal(r.direct, 'chat,emotes,mic,speaker,more,other', `${gameId}: toolbar is chat, reactions, mic, speaker, more, leave (${r.direct})`);
+      assert.equal(r.direct, 'chat,emotes,mic,speaker,roster,more,other', `${gameId}: toolbar is chat, reactions, mic, speaker, roster, more, leave (${r.direct})`);
       assert.match(r.menu, /gameSettings/, `${gameId}: game settings are in the ⋯ menu`);
       assert.match(r.menu, /rules|showRules|Rules|How to play/, `${gameId}: How to play is in the ⋯ menu`);
       if (gameId === 'gofish') assert.doesNotMatch(r.menu, /activityLog/, 'gofish: no log, it would show what others asked for');
