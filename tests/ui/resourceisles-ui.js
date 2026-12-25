@@ -142,7 +142,7 @@ function table(setup = () => {}, { viewer = 'me', seed = 21, count = 4 } = {}) {
       g.offer = { id: 1, seat: 1, to: 0, give: cardsOf({ wool: 1 }), get: cardsOf({ stone: 1 }) }; g.offerNo = 1;
     }));
     assert.equal(await page.locator('button[data-ra="acceptOffer"]').count(), 1);
-    assert.equal(await page.locator('button[data-ra="cancelOffer"]').count(), 1, 'the recipient can decline');
+    assert.equal(await page.locator('button[data-ra="declineOffer"]').count(), 1, 'the recipient can decline');
     await page.locator('button[data-ra="toggleCounter"]').click();
     await page.locator('[data-bk="counter"] button[data-of="give:stone:1"]').click();
     await page.locator('[data-bk="counter"] button[data-of="get:wool:1"]').click();
@@ -194,9 +194,42 @@ function table(setup = () => {}, { viewer = 'me', seed = 21, count = 4 } = {}) {
     await page.evaluate((m) => window.__push(m), stateMsg());
     await page.waitForTimeout(600);
     assert.equal(await page.locator('.gf-feed, .ri-feed').count(), 0, 'no feed list is drawn on the board');
-    assert.equal(await page.locator('.ri-logbar .ri-last').count(), 1, 'the bar still shows the last move');
+    assert.equal(await page.locator('.ri-logbar .ri-last').count(), 2, 'the bar shows the last two moves');
     await ctx.close();
   });
+
+  await test('after the robber moves onto two players, the picker offers only those two and sends the steal', async () => {
+    const { page, ctx } = await open(table((g) => {
+      g.phase = 'steal'; g.turn = 0;
+      const [a, b] = g.board.hexes[g.robber].verts;
+      g.vertOwner[a] = { seat: 1, city: false };
+      g.vertOwner[b] = { seat: 2, city: false };
+      g.hand[1] = cardsOf({ wool: 1 }); g.hand[2] = cardsOf({ grain: 1 });
+    }));
+    assert.equal(await page.locator('button[data-ra="steal"]').count(), 2, 'only the two players with a building there');
+    await page.locator('button[data-ra="steal"][data-victim="2"]').click();
+    const sentAction = (await sent(page)).at(-1).action;
+    assert.deepEqual(sentAction, { type: 'steal', victim: 2 });
+    await ctx.close();
+  });
+
+  await test('the Log button opens the whole game log, and the board shows only its last two lines', async () => {
+    const { page, ctx } = await open(table((g) => {
+      g.phase = 'main'; g.turn = 0; g.hand[0] = cardsOf({ wool: 1 });
+      g.log.push({ seat: 0, kind: 'end', n: 0 }, { seat: 1, kind: 'end', n: 0 }, { seat: 2, kind: 'end', n: 0 });
+    }));
+    assert.equal(await page.locator('.ri-logbar .ri-last').count(), 2, 'the board shows two lines');
+    // at phone width the table's less-used buttons sit in the "⋯" menu, so open it first
+    const logBtn = page.locator('button[data-ri="log"]');
+    if (!(await logBtn.isVisible().catch(() => false))) await page.locator('[data-act="toggleTools"]').first().click();
+    await logBtn.click();
+    assert.equal(await page.locator('.ri-logsheet').count(), 1, 'the full log is open');
+    assert.ok(await page.locator('.ri-fulllog li').count() >= 3, 'every line is listed');
+    await page.locator('button[data-ri="closelog"]').click();
+    assert.equal(await page.locator('.ri-logsheet').count(), 0, 'and it closes');
+    await ctx.close();
+  });
+
 
   await browser.close();
   server.close();
