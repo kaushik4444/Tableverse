@@ -304,7 +304,8 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
     const { page, ctx } = await open(msgs, { width: 320, height: 640 });
     try {
       // game-loader.js adds penaltyrows.css when the table opens, so wait until the badge has its style before measuring it
-      await page.waitForFunction(() => { const el = document.querySelector('.prt .pr-pile'); return !!el && getComputedStyle(el).overflowX === 'hidden'; });
+      // wait on the same five-point badge the assertions read (the first pile on the page can be a different row's badge)
+      await page.waitForFunction(() => { const el = [...document.querySelectorAll('.prt .pr-pile')].find((p) => p.getAttribute('aria-label') === '5 penalty points'); return !!el && getComputedStyle(el).overflowX === 'hidden'; });
       const badge = page.getByRole('img', { name: '5 penalty points', exact: true }).first();
       const icons = badge.locator('.pr-pile-n');
       assert.equal((await icons.textContent()).trim(), '💣×5'); // more than three bombs show as a count, so none are clipped
@@ -312,7 +313,12 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
       for (const viewport of [{ width: 320, height: 640 }, { width: 667, height: 375 }, { width: 768, height: 1024 }]) {
         await page.setViewportSize(viewport);
         // wait for the resize to reach the badge's styles before reading them (a wider phone-size screen leaves the icons at phone size until it applies)
-        if (viewport.width > 520) await page.waitForFunction((phone) => parseFloat(getComputedStyle(document.querySelector('.prt .pr-pile-n')).fontSize) > phone, phoneIconSize);
+        if (viewport.width > 520) {
+          await page.waitForFunction((phone) => {
+            const el = [...document.querySelectorAll('.prt .pr-pile')].find((p) => p.getAttribute('aria-label') === '5 penalty points');
+            return !!el && parseFloat(getComputedStyle(el.querySelector('.pr-pile-n')).fontSize) > phone;
+          }, phoneIconSize);
+        }
         const { clips, pageFits } = await badge.evaluate((el) => {
           const root = document.documentElement;
           return {
