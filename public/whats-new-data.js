@@ -10,6 +10,36 @@
 (function () {
   window.TV_RELEASES = [
   {
+    date: '2026-12-25',
+    items: [
+      {
+        level: 'major',
+        ico: '🦹',
+        title: 'Resource Isles: robber and trades',
+        text: 'The robber moves first. If more than one player has a building on that land, you then pick who to take a card from. A player you offer a trade to can decline it.'
+      },
+      {
+        level: 'minor',
+        ico: '📜',
+        title: 'The full game log',
+        text: 'The board shows the last two lines of the log. The Log button opens the full log, with every trade, steal, decline and development card.'
+      },
+      {
+        level: 'major',
+        ico: '⏱️',
+        title: 'Turns that run out are skipped',
+        text: 'If your time runs out in Resource Isles, your turn is skipped and nothing is built or traded for you. Each trade move adds 20 seconds to your turn, up to one minute in total.'
+      },
+      {
+        level: 'minor',
+        ico: '🎙️',
+        title: 'See who is in voice and who is muted',
+        text: 'The table has a voice button in the top bar. It opens a list of everyone in voice, with a microphone that shows whether they are muted and a speaker that shows whether they have silenced the table. Other players see when you silence the table.',
+        voice: true
+      }
+    ]
+  },
+  {
     date: '2026-12-24',
     items: [
       {
