@@ -263,6 +263,51 @@
   }
 
   let howtoOpen = null; // the open overlay, so there is only ever one
+  /** A game's sheet from its tile: the name, what it is, the seats, Create table and How to play. */
+  function showGameSheet(gameId) {
+    const g = gameMeta(gameId);
+    if (!g) return;
+    document.querySelectorAll('.game-sheet-overlay').forEach((o) => o.remove());
+    const open = gameOpenFor(g);
+    const opener = document.activeElement;
+    const inerted = [...document.body.children].filter((n) => n.tagName !== 'SCRIPT' && n.id !== 'toasts' && n.id !== 'liveStatus' && !n.hasAttribute('inert'));
+    const el = document.createElement('div');
+    el.className = 'overlay game-sheet-overlay';
+    el.innerHTML = `
+      <section class="game-sheet panel" role="dialog" aria-modal="true" aria-labelledby="gsTitle" style="--accent:${esc(g.accent || '#7b4bd0')}">
+        <button class="gs-close" type="button" data-gs="close" aria-label="Close">×</button>
+        <div class="gs-head">
+          <span class="gs-art" aria-hidden="true">${gameMark(g)}</span>
+          <div>
+            <h2 id="gsTitle" tabindex="-1">${esc(g.name)} ${g.beta ? '<span class="beta-tag" title="Experimental: still being improved">Beta</span>' : ''}</h2>
+            <p class="gs-seats">${esc(range(g.seats))}</p>
+          </div>
+        </div>
+        <p class="gs-tagline">${esc(g.tagline)}</p>
+        ${gameNoteFor(g, open)}
+        <div class="gs-actions row">
+          <button class="btn" type="button" data-act="create" data-game="${esc(g.id)}"${open || guestLockedFor(g) ? '' : ' aria-disabled="true"'}${!open && !guestLockedFor(g) && g.access === 'admins' ? ` title="${DEV_OFF_TEXT}"` : ''}>Create table</button>
+          <button class="btn ghost" type="button" data-act="rules" data-game="${esc(g.id)}">How to play</button>
+        </div>
+      </section>`;
+    const close = () => {
+      inerted.forEach((n) => n.removeAttribute('inert'));
+      el.remove();
+      document.removeEventListener('keydown', onKey, true);
+      if (opener && opener.isConnected && opener.focus) opener.focus();
+    };
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    el.addEventListener('click', (e) => {
+      if (e.target === el || e.target.closest('[data-gs="close"]')) return close();
+      // Create table or How to play: leave the sheet first, then run the action. The sheet sits outside $app, so the page's action router never sees these taps.
+      const act = e.target.closest('[data-act="create"], [data-act="rules"]');
+      if (act) { close(); if (!act.disabled) actions[act.dataset.act](act, e); }
+    });
+    inerted.forEach((n) => n.setAttribute('inert', ''));
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(el);
+    el.querySelector('h2').focus();
+  }
   function showRules(gameId, opts = {}) {
     const g = gameMeta(gameId);
     if (!g) return;
@@ -3906,8 +3951,30 @@
   }
   /** Which screen is showing: a redraw of the same screen keeps the person's scroll position. */
   function screenKey() { return `${S.page}|${S.room ? S.room.code + ':' + S.room.status : ''}|${S.ready ? 1 : 0}`; }
-  // The game cards on Home, filtered by the search text and the player-count filter (S.gameQuery, S.gameSeats).
+  /** Why a game cannot be opened right now: the guest prompt, the admin-only note, or a plain unavailable line. */
+  function gameNoteFor(g, open) {
+    const guestLocked = guestLockedFor(g);
+    const devOff = !open && !guestLocked && g.access === 'admins';
+    if (open) return '';
+    if (guestLocked && window.TvGuest) return window.TvGuest.lockedLabel(g.name);
+    return devOff ? `<p class="game-off" role="status">${DEV_OFF_TEXT}</p>` : '<p class="game-off" role="status">Unavailable right now.</p>';
+  }
+  // The games on Home, filtered by the search text and the player-count filter (S.gameQuery, S.gameSeats).
+  // Each game is a compact tile: its icon and name. A tap opens its sheet with Create table, How to play and the details.
   function gameTilesHTML() {
+    return S.games.filter((g) => !(g.access === 'owner' && S.role !== 'owner') && gameMatches(g)).map((g) => {
+      const open = gameOpenFor(g);
+      return `
+      <button class="game-tile${open ? '' : ' is-locked'}" type="button" data-act="gameDetail" data-game="${esc(g.id)}" style="--accent:${esc(g.accent || '#7b4bd0')}" aria-label="${esc(g.name)}, ${esc(range(g.seats))}${open ? '' : ', unavailable right now'}">
+        <span class="gt-art" aria-hidden="true">${gameMark(g)}</span>
+        <span class="gt-name">${esc(g.name)}</span>
+        <span class="gt-seats">${esc(range(g.seats))}</span>
+        ${g.beta ? '<span class="beta-tag">Beta</span>' : ''}${open ? '' : '<span class="gt-off">Unavailable</span>'}
+      </button>`;
+    }).join('');
+  }
+  // The game cards on the Games page (full cards with Create table and Rules), filtered by the search text and the player-count filter.
+  function gameCardsHTML() {
     return S.games.filter((g) => !(g.access === 'owner' && S.role !== 'owner') && gameMatches(g)).map((g) => {
       const open = gameOpenFor(g);
       const guestLocked = guestLockedFor(g); // a tap opens the account prompt (the button stays enabled)
@@ -3943,13 +4010,16 @@
   }
   /** The grid under the filters, or the message that says why it is empty. */
   function gameGridHTML() {
-    const tiles = gameTilesHTML();
+    // Home shows compact tiles (short, no long scroll); the Games page keeps the full game cards
+    const onGamesPage = S.page === 'games';
+    const tiles = onGamesPage ? gameCardsHTML() : gameTilesHTML();
+    const gridClass = onGamesPage ? 'game-grid' : 'game-grid game-tiles';
     const filtered = !!S.gameQuery || (S.gameSeats && S.gameSeats !== 'all');
-    return tiles ? `<div class="game-grid">${tiles}</div>`
+    return tiles ? `<div class="${gridClass}">${tiles}</div>`
       : S.gamesFailed ? '<p class="game-off" role="status">Could not load the games. Check your connection, then reload the page.</p>'
       : S.gamesLoaded && filtered ? '<p class="game-off" role="status">No games match. Try another search or player count.</p>'
       : S.gamesLoaded ? '<p class="game-off" role="status">No games are open right now.</p>'
-      : loadingBlock('Loading games…') + '<div class="game-grid skeleton" aria-hidden="true">' + '<div class="game-card sk"><i></i><b></b><span></span></div>'.repeat(4) + '</div>';
+      : loadingBlock('Loading games…') + (onGamesPage ? '<div class="game-grid skeleton" aria-hidden="true">' + '<div class="game-card sk"><i></i><b></b><span></span></div>'.repeat(4) : `<div class="game-grid game-tiles skeleton" aria-hidden="true">${'<div class="game-tile sk"><i></i><b></b></div>'.repeat(8)}`) + '</div>';
   }
   /** Redraws the chips and the grid only, so the search box keeps its focus while the person types. */
   function drawGameFilters() {
@@ -4982,6 +5052,7 @@
     chat: (el) => (S.chatOpen ? closeChat() : openChat(el && el.dataset.tab)),
     sit: () => send({ t: 'sit' }),
     rules: (el) => showRules(el.dataset.game),
+    gameDetail: (el) => showGameSheet(el.dataset.game),
     addBot: () => send({ t: 'addBot' }),
     fillBots: () => {
       for (let i = 0; i < S.room.seats - S.room.members.length; i++) send({ t: 'addBot' });

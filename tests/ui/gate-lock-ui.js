@@ -92,7 +92,8 @@ const people = [{ name: 'Aarav' }, { name: 'Bo' }];
         assert.equal(await acts(page), 0, 'menu and rules keys do not send game actions');
         assert.equal(await page.locator('#app.gate-locked').count(), 1, 'the game is still locked before Ready');
         await page.evaluate(() => window.__push({ t: 'left' }));
-        await page.locator('[data-act="create"][data-game="carrom"]').click();
+        await page.locator('.game-tile[data-game="carrom"]').click();
+        await page.locator('.game-sheet [data-act="create"][data-game="carrom"]').click();
         await page.waitForFunction(() => window.__sent.some((m) => m.t === 'create' && m.gameId === 'carrom'));
       } finally { await ctx.close(); }
     });
