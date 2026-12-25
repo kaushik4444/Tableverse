@@ -12,7 +12,9 @@ test('seated humans can join voice, leave it and change mute; bots and outsiders
   assert.deepEqual(V.setVoice(r, 'p0', true), { ok: true, changed: true });
   assert.deepEqual(V.setVoice(r, 'p0', true), { ok: true, changed: false }, 'joining twice changes nothing');
   assert.deepEqual(V.setVoice(r, 'p0', true, true), { ok: true, changed: true }, 'muting is a change');
-  assert.deepEqual(V.voiceList(r), [{ id: 'p0', muted: true }]);
+  assert.deepEqual(V.voiceList(r), [{ id: 'p0', muted: true, deaf: false }]);
+  assert.deepEqual(V.setVoice(r, 'p0', true, true, true), { ok: true, changed: true }, 'silencing the table is a change too');
+  assert.deepEqual(V.voiceList(r), [{ id: 'p0', muted: true, deaf: true }]);
   assert.equal(V.setVoice(r, 'bot', true).ok, false);
   assert.equal(V.setVoice(r, 'stranger', true).ok, false);
   assert.deepEqual(V.setVoice(r, 'p0', false), { ok: true, changed: true });

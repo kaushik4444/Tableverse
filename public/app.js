@@ -263,6 +263,51 @@
   }
 
   let howtoOpen = null; // the open overlay, so there is only ever one
+  /** A game's sheet from its tile: the name, what it is, the seats, Create table and How to play. */
+  function showGameSheet(gameId) {
+    const g = gameMeta(gameId);
+    if (!g) return;
+    document.querySelectorAll('.game-sheet-overlay').forEach((o) => o.remove());
+    const open = gameOpenFor(g);
+    const opener = document.activeElement;
+    const inerted = [...document.body.children].filter((n) => n.tagName !== 'SCRIPT' && n.id !== 'toasts' && n.id !== 'liveStatus' && !n.hasAttribute('inert'));
+    const el = document.createElement('div');
+    el.className = 'overlay game-sheet-overlay';
+    el.innerHTML = `
+      <section class="game-sheet panel" role="dialog" aria-modal="true" aria-labelledby="gsTitle" style="--accent:${esc(g.accent || '#7b4bd0')}">
+        <button class="gs-close" type="button" data-gs="close" aria-label="Close">×</button>
+        <div class="gs-head">
+          <span class="gs-art" aria-hidden="true">${gameMark(g)}</span>
+          <div>
+            <h2 id="gsTitle" tabindex="-1">${esc(g.name)} ${g.beta ? '<span class="beta-tag" title="Experimental: still being improved">Beta</span>' : ''}</h2>
+            <p class="gs-seats">${esc(range(g.seats))}</p>
+          </div>
+        </div>
+        <p class="gs-tagline">${esc(g.tagline)}</p>
+        ${gameNoteFor(g, open)}
+        <div class="gs-actions row">
+          <button class="btn" type="button" data-act="create" data-game="${esc(g.id)}"${open || guestLockedFor(g) ? '' : ' aria-disabled="true"'}${!open && !guestLockedFor(g) && g.access === 'admins' ? ` title="${DEV_OFF_TEXT}"` : ''}>Create table</button>
+          <button class="btn ghost" type="button" data-act="rules" data-game="${esc(g.id)}">How to play</button>
+        </div>
+      </section>`;
+    const close = () => {
+      inerted.forEach((n) => n.removeAttribute('inert'));
+      el.remove();
+      document.removeEventListener('keydown', onKey, true);
+      if (opener && opener.isConnected && opener.focus) opener.focus();
+    };
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    el.addEventListener('click', (e) => {
+      if (e.target === el || e.target.closest('[data-gs="close"]')) return close();
+      // Create table or How to play: leave the sheet first, then run the action. The sheet sits outside $app, so the page's action router never sees these taps.
+      const act = e.target.closest('[data-act="create"], [data-act="rules"]');
+      if (act) { close(); if (!act.disabled) actions[act.dataset.act](act, e); }
+    });
+    inerted.forEach((n) => n.setAttribute('inert', ''));
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(el);
+    el.querySelector('h2').focus();
+  }
   function showRules(gameId, opts = {}) {
     const g = gameMeta(gameId);
     if (!g) return;
@@ -487,10 +532,91 @@
       + `<button type="button" class="btn ghost small vc-btn vc-spk ${hearing ? 'on' : 'muted'}" data-act="voiceSpeaker" aria-pressed="${hearing}" aria-label="${hearing ? 'Silence the other players' : st.joined ? 'Hear the other players' : 'Join voice chat and listen'}" title="${hearing ? 'Hearing everyone: tap to silence' : st.joined ? 'Silenced: tap to hear' : 'Listen to the table'}">${hearing ? `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11"/></svg>` : `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/></svg>`}</button>`;
   }
   /** Update the voice buttons, the little mic next to people in voice, and the ring around whoever is talking, in place. */
+  // The table's voice roster: everyone in voice, each with a microphone (on or muted) and a speaker (hearing or silenced).
+  // It sits above every game's own board, so no game needs its own markup for voice.
+  const VR_MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>';
+  const VR_MIC_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3M4 4l16 16"/></svg>';
+  const VR_SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11"/></svg>';
+  const VR_SPK_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>';
+  const $voiceRoster = document.createElement('div');
+  $voiceRoster.id = 'voiceRoster';
+  $voiceRoster.className = 'voice-roster';
+  $voiceRoster.hidden = true;
+  $voiceRoster.setAttribute('role', 'list');
+  $voiceRoster.setAttribute('aria-label', 'Voice chat: who is in it, microphone and speaker');
+  /** Every seated person, always: in voice they show their mic and speaker, out of voice they are dimmed and marked as not in voice. */
+  function voiceRosterHTML() {
+    const st = voice.state;
+    const r = S.room;
+    if (!r || !S.voiceEnabled || !st.supported || !(r.voiceTable === true) || isSpectator()) return '';
+    const seated = r.members.filter((m) => !m.bot);
+    // the local player counts from this device (joined, muted, silenced); others from the server's list
+    return seated.map((m) => {
+      const me = m.id === S.id;
+      const v = me ? null : st.list.find((x) => x.id === m.id);
+      const inVoice = me ? st.joined : !!v;
+      const muted = me ? st.muted : (v ? !!v.muted : true);
+      const deaf = me ? st.deafened : (v ? !!v.deaf : false);
+      const name = esc(m.name || 'Player');
+      const speaking = inVoice && st.speaking.has(m.id);
+      const state = !inVoice ? 'not in voice' : `${muted ? 'microphone muted' : 'microphone on'}, ${deaf ? 'not hearing the table' : 'hearing the table'}`;
+      return `<span class="vr-row ${me ? 'me' : ''} ${inVoice ? '' : 'out'} ${speaking ? 'speaking' : ''}" role="listitem" title="${name}: ${state}">
+        <span class="vr-name">${name}${me ? ' (you)' : ''}</span>
+        <span class="vr-ic vr-mic ${!inVoice || muted ? 'off' : 'on'}" aria-label="${name}: ${!inVoice ? 'not in voice' : muted ? 'microphone muted' : 'microphone on'}">${!inVoice || muted ? VR_MIC_OFF : VR_MIC}</span>
+        <span class="vr-ic vr-spk ${!inVoice || deaf ? 'off' : 'on'}" aria-label="${name}: ${!inVoice ? 'not in voice' : deaf ? 'not hearing the table' : 'hearing the table'}">${!inVoice || deaf ? VR_SPK_OFF : VR_SPK}</span>
+      </span>`;
+    }).join('');
+  }
+  /** The roster lives in the game's top bar: one button ("in voice of total", with a muted count) opens it as a panel,
+   *  so it costs no height on a phone. A game without a top bar gets the roster as a strip above the board. */
+  function placeVoiceRoster() {
+    const html = voiceRosterHTML();
+    const bar = $app ? $app.querySelector('.wz-top > .row, .ludo-tools') : null;
+    let wrap = bar ? bar.querySelector(':scope > .vr-wrap') : null;
+    if (!html) { $voiceRoster.hidden = true; $voiceRoster.innerHTML = ''; $voiceRoster.dataset.html = ''; if (wrap) wrap.remove(); if (bar) bar.style.gap = ''; return; }
+    if (bar && !wrap) {
+      wrap = document.createElement('span');
+      wrap.className = 'vr-wrap';
+      wrap.innerHTML = `<button type="button" class="btn ghost small vr-btn" data-act="voiceRoster" aria-haspopup="true" aria-expanded="false"></button>`;
+      bar.insertBefore(wrap, bar.querySelector(':scope > .tb-more-wrap') || null);
+    }
+    if (wrap) {
+      if ($voiceRoster.parentElement !== wrap) wrap.appendChild($voiceRoster);
+      $voiceRoster.classList.add('in-pop');
+      $voiceRoster.hidden = !S.rosterOpen;
+    } else {
+      if ($app && $voiceRoster.parentElement !== $app) $app.prepend($voiceRoster);
+      $voiceRoster.classList.remove('in-pop');
+      $voiceRoster.hidden = false;
+    }
+    const t = document.createElement('div'); t.innerHTML = html;
+    const inVoice = t.querySelectorAll('.vr-row:not(.out)').length, total = t.querySelectorAll('.vr-row').length, muted = t.querySelectorAll('.vr-row:not(.out) .vr-mic.off').length;
+    if (wrap) {
+      const btn = wrap.querySelector('.vr-btn');
+      const label = `Voice: ${inVoice} of ${total} in voice${muted ? `, ${muted} muted` : ''}`;
+      if (btn.dataset.label !== label) {
+        btn.dataset.label = label;
+        btn.setAttribute('aria-label', label);
+        btn.title = label;
+        btn.innerHTML = `${VR_MIC}<span class="vr-count" aria-hidden="true">${inVoice}/${total}</span>${muted ? '<span class="vr-dot" aria-hidden="true"></span>' : ''}`;
+        btn.classList.toggle('has-muted', muted > 0);
+      }
+      btn.setAttribute('aria-expanded', String(!!S.rosterOpen));
+    }
+    // one more button in the bar: the bar packs tighter and the roster button is 40px, so the bar keeps its width on a phone
+    // (set here, not in CSS: the game's own touch-size rules win over a stylesheet rule for this button)
+    if (bar) { bar.style.gap = wrap ? '3px' : ''; }
+    if (wrap) { wrap.style.width = '40px'; wrap.style.height = '40px'; const b = wrap.querySelector('.vr-btn'); b.style.width = '40px'; b.style.minWidth = '40px'; b.style.minHeight = '40px'; }
+    if ($voiceRoster.dataset.html !== html) { $voiceRoster.innerHTML = html; $voiceRoster.dataset.html = html; }
+  }
+  if ($app) new MutationObserver(() => { if (S.room && S.room.status === 'playing' && !$app.querySelector('.vr-wrap') && !$voiceRoster.isConnected) placeVoiceRoster(); }).observe($app, { childList: true });
+  // a tap anywhere else closes the roster panel
+  document.addEventListener('click', (e) => { if (S.rosterOpen && !e.target.closest('.vr-wrap')) { S.rosterOpen = false; placeVoiceRoster(); } }, true);
   function refreshVoiceUI() {
     const st = voice.state;
     const root = $app;
     if (!root) return;
+    if (S.room && S.room.status === 'playing') placeVoiceRoster();
     const html = voiceButtonsHTML();
     const mic = root.querySelector('.vc-mic'), spk = root.querySelector('.vc-spk');
     if (mic && spk && html) {
@@ -3336,7 +3462,8 @@
     const leave = [...bar.querySelectorAll('button')].find(isLeave);
     const chat = bar.querySelector('.chat-btn');
     const emote = bar.querySelector('[data-act="emotes"]');
-    const extras = [...bar.querySelectorAll('button')].filter((b) => b !== leave && b !== chat && b !== emote);
+    // The voice roster and the microphone and speaker buttons stay in the bar; only the game's own buttons go into the menu
+    const extras = [...bar.querySelectorAll('button')].filter((b) => b !== leave && b !== chat && b !== emote && !b.closest('.vr-wrap') && !b.matches('.vc-mic, .vc-spk'));
     // How to play lives in the ⋯ menu for every game. A game that already has its own rules entry keeps it.
     const isRules = (b) => b.dataset.act === 'rules' || /rules|how to play/i.test(b.textContent || '');
     if (S.room && !extras.some(isRules)) {
@@ -3354,7 +3481,8 @@
       extras.push(sb);
     }
     // Go Fish has no log: it would show what other players asked for
-    if (!bar.closest('.gf') && !extras.some((b) => b.dataset.act === 'activityLog')) {
+    // A game with its own Log button (Resource Isles) keeps that one, so the menu shows one Log
+    if (!bar.closest('.gf') && !extras.some((b) => b.dataset.act === 'activityLog' || /^\W*Log\s*$/.test((b.textContent || '').trim()))) {
       const log = document.createElement('button');
       log.type = 'button'; log.className = 'btn ghost small'; log.dataset.act = 'activityLog'; log.setAttribute('aria-label', 'Open game log'); log.textContent = '📜 Log';
       extras.push(log);
@@ -3377,6 +3505,7 @@
     const vc = document.createElement('span'); vc.innerHTML = voiceButtonsHTML(); // microphone and speaker
     const bell = document.createElement('span'); bell.innerHTML = S.guest || !pendingSocial() ? '' : bellHTML(); // friend requests and invitations waiting
     bar.replaceChildren(...[chat, emote, ...bell.children, ...vc.children, wrap, leave].filter(Boolean)); // chat, reactions, voice, ⋯, then leave as the last button
+    placeVoiceRoster(); // the roster button sits in front of ⋯ (the bar was just rebuilt without it)
   }
   // A game can redraw its own page between full renders (a timer that turns cards back, a click that shows a move at once).
   // Those redraws leave the bar as the game drew it, without the ⋯ menu, voice and the shared order. Whenever the bar turns
@@ -3822,8 +3951,30 @@
   }
   /** Which screen is showing: a redraw of the same screen keeps the person's scroll position. */
   function screenKey() { return `${S.page}|${S.room ? S.room.code + ':' + S.room.status : ''}|${S.ready ? 1 : 0}`; }
-  // The game cards on Home, filtered by the search text and the player-count filter (S.gameQuery, S.gameSeats).
+  /** Why a game cannot be opened right now: the guest prompt, the admin-only note, or a plain unavailable line. */
+  function gameNoteFor(g, open) {
+    const guestLocked = guestLockedFor(g);
+    const devOff = !open && !guestLocked && g.access === 'admins';
+    if (open) return '';
+    if (guestLocked && window.TvGuest) return window.TvGuest.lockedLabel(g.name);
+    return devOff ? `<p class="game-off" role="status">${DEV_OFF_TEXT}</p>` : '<p class="game-off" role="status">Unavailable right now.</p>';
+  }
+  // The games on Home, filtered by the search text and the player-count filter (S.gameQuery, S.gameSeats).
+  // Each game is a compact tile: its icon and name. A tap opens its sheet with Create table, How to play and the details.
   function gameTilesHTML() {
+    return S.games.filter((g) => !(g.access === 'owner' && S.role !== 'owner') && gameMatches(g)).map((g) => {
+      const open = gameOpenFor(g);
+      return `
+      <button class="game-tile${open ? '' : ' is-locked'}" type="button" data-act="gameDetail" data-game="${esc(g.id)}" style="--accent:${esc(g.accent || '#7b4bd0')}" aria-label="${esc(g.name)}, ${esc(range(g.seats))}${open ? '' : ', unavailable right now'}">
+        <span class="gt-art" aria-hidden="true">${gameMark(g)}</span>
+        <span class="gt-name">${esc(g.name)}</span>
+        <span class="gt-seats">${esc(range(g.seats))}</span>
+        ${g.beta ? '<span class="beta-tag">Beta</span>' : ''}${open ? '' : '<span class="gt-off">Unavailable</span>'}
+      </button>`;
+    }).join('');
+  }
+  // The game cards on the Games page (full cards with Create table and Rules), filtered by the search text and the player-count filter.
+  function gameCardsHTML() {
     return S.games.filter((g) => !(g.access === 'owner' && S.role !== 'owner') && gameMatches(g)).map((g) => {
       const open = gameOpenFor(g);
       const guestLocked = guestLockedFor(g); // a tap opens the account prompt (the button stays enabled)
@@ -3859,13 +4010,16 @@
   }
   /** The grid under the filters, or the message that says why it is empty. */
   function gameGridHTML() {
-    const tiles = gameTilesHTML();
+    // Home shows compact tiles (short, no long scroll); the Games page keeps the full game cards
+    const onGamesPage = S.page === 'games';
+    const tiles = onGamesPage ? gameCardsHTML() : gameTilesHTML();
+    const gridClass = onGamesPage ? 'game-grid' : 'game-grid game-tiles';
     const filtered = !!S.gameQuery || (S.gameSeats && S.gameSeats !== 'all');
-    return tiles ? `<div class="game-grid">${tiles}</div>`
+    return tiles ? `<div class="${gridClass}">${tiles}</div>`
       : S.gamesFailed ? '<p class="game-off" role="status">Could not load the games. Check your connection, then reload the page.</p>'
       : S.gamesLoaded && filtered ? '<p class="game-off" role="status">No games match. Try another search or player count.</p>'
       : S.gamesLoaded ? '<p class="game-off" role="status">No games are open right now.</p>'
-      : loadingBlock('Loading games…') + '<div class="game-grid skeleton" aria-hidden="true">' + '<div class="game-card sk"><i></i><b></b><span></span></div>'.repeat(4) + '</div>';
+      : loadingBlock('Loading games…') + (onGamesPage ? '<div class="game-grid skeleton" aria-hidden="true">' + '<div class="game-card sk"><i></i><b></b><span></span></div>'.repeat(4) : `<div class="game-grid game-tiles skeleton" aria-hidden="true">${'<div class="game-tile sk"><i></i><b></b></div>'.repeat(8)}`) + '</div>';
   }
   /** Redraws the chips and the grid only, so the search box keeps its focus while the person types. */
   function drawGameFilters() {
@@ -4353,7 +4507,7 @@
      reaches the game. The Ready box, the top bar, chat, and the leave, rules and player-card buttons stay usable. The server refuses moves too. */
   const GATE_OPEN_ACTS = new Set(['readyUp', 'leave', 'activityLog', 'showRules', 'playerCard', 'toggleTools', 'rules']);
   // the table's top bar (data-table-tools): leaving, rules, reactions and sound stay open; a game's own buttons in it (Resign) do not
-  const TOOLBAR_OPEN = new Set(['leave', 'rules', 'emotes', 'sound', 'chat', 'toggleTools', 'showRules', 'activityLog']);
+  const TOOLBAR_OPEN = new Set(['leave', 'rules', 'emotes', 'sound', 'chat', 'toggleTools', 'showRules', 'activityLog', 'voiceRoster']);
   const gateGuard = (e) => {
     if (!$app.classList.contains('gate-locked')) return;
     const t = e.target;
@@ -4459,6 +4613,7 @@
       toast,
     });
     placeWatchers();
+    placeVoiceRoster();
     placeReady();
     markStandIns($app);
     watchStandIns();
@@ -4834,6 +4989,7 @@
     },
     toggleMenu: () => { S.menuOpen = !S.menuOpen; S.bellOpen = false; render(); },
     toggleTools: () => setTools(!S.toolsOpen),
+    voiceRoster: () => { S.rosterOpen = !S.rosterOpen; placeVoiceRoster(); },
     toggleBell: () => { S.bellOpen = !S.bellOpen; S.menuOpen = false; render(); if (S.bellOpen) loadSocial({ quiet: true }); },
     openProfilePage: () => { S.menuOpen = false; openPage('profile'); },
     levelUpAck: () => { // "Got it": remember this level on this device and take the notice away
@@ -4896,6 +5052,7 @@
     chat: (el) => (S.chatOpen ? closeChat() : openChat(el && el.dataset.tab)),
     sit: () => send({ t: 'sit' }),
     rules: (el) => showRules(el.dataset.game),
+    gameDetail: (el) => showGameSheet(el.dataset.game),
     addBot: () => send({ t: 'addBot' }),
     fillBots: () => {
       for (let i = 0; i < S.room.seats - S.room.members.length; i++) send({ t: 'addBot' });

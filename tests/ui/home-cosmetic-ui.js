@@ -15,10 +15,17 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
   const browser = await chromium.launch();
 
   await test('the Create table buttons line up across the first row of game cards', async () => {
+    // the seat showcase is on Home
+    const home = await scriptedPage(browser, { viewport: { width: 1280, height: 800 }, messages: [welcome({ games: games.list() })] });
+    await home.page.goto(url + '/');
+    await home.page.waitForSelector('.game-tile', { timeout: 10000 });
+    await home.page.waitForTimeout(600);
+    assert.deepEqual(await home.page.locator('.v2-seat').evaluateAll((seats) => seats.map((seat) => getComputedStyle(seat).animationName)), Array(6).fill('none'));
+    await home.ctx.close();
+    // the card layout is on the Games page; Home shows tiles
     const { page, ctx } = await scriptedPage(browser, { viewport: { width: 1280, height: 800 }, messages: [welcome({ games: games.list() })] });
-    await page.goto(url + '/');
+    await page.goto(url + '/#games');
     await page.waitForSelector('.game-card', { timeout: 10000 });
-    assert.deepEqual(await page.locator('.v2-seat').evaluateAll((seats) => seats.map((seat) => getComputedStyle(seat).animationName)), Array(6).fill('none'));
     // the cards deal in with a short stagger (refresh.css); measure once that motion has finished, or a card still moving reads a few px off
     await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
     // the Create table button of each card (the Rules button is also in the row, so it is picked by its label)

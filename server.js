@@ -102,6 +102,7 @@ const BOT_NAMES = ['Merlin', 'Morgana', 'Gandalf', 'Circe', 'Rincewind', 'Radaga
 const MAX_ROOMS = 500;
 const DEFAULT_MAX_SPECTATORS = 20;
 const CHAT_KEEP = 60; // messages remembered per table
+const TIME_BONUS_CAP_MS = 60 * 1000; // a trade's extra time can never leave more than a minute on the clock
 const AVATARS = ['🧙', '🧝', '🧛', '🧞', '🦊', '🐺', '🦉', '🐉', '🦄', '🐙', '🐸', '🦁', '🐼', '🐯', '🦅', '🐲', '🦸', '🦹', '🦇', '⚡', '🔨', '🦾', '🤖', '👽', '🎬', '🍿', '🏹', '💎', '🧲', '🌟', '👑', '🥷'];
 const EMOTES = ['👍', '👏', '😂', '🤣', '😮', '😱', '😡', '🤔', '🔥', '😎', '🥳', '😜', '😭', '🙌', '💪', '🤝', '👀', '😴', '🏆', '💀', '🎉'];
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -1468,12 +1469,16 @@ function start(opts = {}) {
             // an answer earlier in the list may have settled this one already (e.g. an offer withdrawn): skip it then
             if (!awaitingOf(g).includes(id)) continue;
             const m = room.members.find((x) => x.id === id);
-            const r = g.act(id, g.botAction(id));
+            // a person still at the table is only skipped or given the forced moves (the game's timeoutAction); an absent seat is played in full by a bot
+            const timed = m && !m.bot && isConnected(m) && typeof g.timeoutAction === 'function';
+            const move = timed ? g.timeoutAction(id) : g.botAction(id);
+            const r = g.act(id, move);
             if (!r.ok) res = r;
             else if (m && !m.bot) {
-              sys(room, `⏱ ${m.name} ran out of time. A bot played for them.`);
+              const skipped = move.type === 'endTurn';
+              sys(room, skipped ? `⏱ ${m.name} ran out of time, so the turn was skipped.` : `⏱ ${m.name} ran out of time. A bot played for them.`);
               const q = players.get(id);
-              if (q && q.connected) send(q.ws, { t: 'notice', text: 'Time is up! A bot played for you.' });
+              if (q && q.connected) send(q.ws, { t: 'notice', text: skipped ? 'Time is up! Your turn was skipped.' : 'Time is up! A bot played for you.' });
               // counted once per person, when their own turn ends: a simultaneous bid ends it without changing the table's turn
               if (turnPassed(before, publicState(g)) || !awaitingOf(g).includes(id)) noteBotTurnFor(room, m);
             }
@@ -1842,7 +1847,7 @@ function start(opts = {}) {
         if (!voiceEligible(p)) return sendError(p, 'Voice needs a signed-in account. Guests can play, but not talk.');
       }
       const wasIn = inVoice(p);
-      const r = voiceRelay.setVoice(room, p.id, msg.on === true, msg.muted === true);
+      const r = voiceRelay.setVoice(room, p.id, msg.on === true, msg.muted === true, msg.deaf === true);
       if (!r.ok) return sendError(p, r.error);
       // joining voice is what earns the TURN logins (sent before the list, so the browser has them when it starts calling);
       // leaving takes them away from the browser, and the server no longer answers its requests for more
@@ -2596,6 +2601,9 @@ function start(opts = {}) {
         return broadcast(room); // resync the sender's view
       }
       idlePolicy.clearIdle(room, p.id); // they acted for themselves: their streak of bot turns starts again
+      // a game can give the turn more time for some of its moves (a trade needs a reply): the bonus is capped so it cannot grow for ever
+      const bonus = typeof room.game.extendMs === 'function' ? room.game.extendMs(msg.action) : 0;
+      if (bonus && room.deadline) room.deadline = Math.min(room.deadline + bonus, Date.now() + TIME_BONUS_CAP_MS);
       afterChange(room);
     },
 

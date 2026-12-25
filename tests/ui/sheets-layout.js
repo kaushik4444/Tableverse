@@ -96,7 +96,7 @@ async function assertSheetFits(page, sheetSel, label) {
         const { page, ctx } = await scriptedPage(browser, { viewport, messages: [welcome({ games: games.list() })] });
         try {
           await page.goto(member.url + '/');
-          await page.waitForSelector('.game-grid .game-card', { timeout: 8000 });
+          await page.waitForSelector('.game-grid .game-tile', { timeout: 8000 });
           if (!(await tap(page, "(d) => d.querySelector('[data-act=\"openWhatsNew\"]')"))) return SKIP;
           await page.waitForSelector('.modal-sheet', { timeout: 4000 });
           await page.waitForTimeout(150);

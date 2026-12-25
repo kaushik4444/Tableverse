@@ -117,11 +117,11 @@ test('no open tables still renders games and the loading state', () => {
   assert.match(h.app.innerHTML, /Loading games…/);
   assert.equal(h.list, null);
 });
-test('game cards still render inside the shared layout', () => {
+test('game tiles still render inside the shared layout', () => {
   const h = home({ games: [{ id: 'ludo', name: 'Ludo', seats: { min: 2, max: 4 }, tagline: 'Race home' }] });
   h.render();
-  assert.match(h.app.innerHTML, /class="game-grid"[\s\S]*<h3>Ludo/);
-  assert.match(h.app.innerHTML, /data-act="create" data-game="ludo"/);
+  assert.match(h.app.innerHTML, /class="game-grid game-tiles"[\s\S]*gt-name">Ludo/);
+  assert.match(h.app.innerHTML, /data-act="gameDetail" data-game="ludo"/);
   assert.doesNotMatch(h.app.innerHTML, /Loading games…/);
 });
 for (const [x, y] of [[145, 0], [0, 390], [0, 0], [31.5, 67.25]]) {
