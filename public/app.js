@@ -3462,7 +3462,8 @@
     const leave = [...bar.querySelectorAll('button')].find(isLeave);
     const chat = bar.querySelector('.chat-btn');
     const emote = bar.querySelector('[data-act="emotes"]');
-    const extras = [...bar.querySelectorAll('button')].filter((b) => b !== leave && b !== chat && b !== emote);
+    // The voice roster and the microphone and speaker buttons stay in the bar; only the game's own buttons go into the menu
+    const extras = [...bar.querySelectorAll('button')].filter((b) => b !== leave && b !== chat && b !== emote && !b.closest('.vr-wrap') && !b.matches('.vc-mic, .vc-spk'));
     // How to play lives in the ⋯ menu for every game. A game that already has its own rules entry keeps it.
     const isRules = (b) => b.dataset.act === 'rules' || /rules|how to play/i.test(b.textContent || '');
     if (S.room && !extras.some(isRules)) {
@@ -3480,7 +3481,8 @@
       extras.push(sb);
     }
     // Go Fish has no log: it would show what other players asked for
-    if (!bar.closest('.gf') && !extras.some((b) => b.dataset.act === 'activityLog')) {
+    // A game with its own Log button (Resource Isles) keeps that one, so the menu shows one Log
+    if (!bar.closest('.gf') && !extras.some((b) => b.dataset.act === 'activityLog' || /^\W*Log\s*$/.test((b.textContent || '').trim()))) {
       const log = document.createElement('button');
       log.type = 'button'; log.className = 'btn ghost small'; log.dataset.act = 'activityLog'; log.setAttribute('aria-label', 'Open game log'); log.textContent = '📜 Log';
       extras.push(log);

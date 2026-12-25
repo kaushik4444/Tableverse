@@ -124,7 +124,8 @@ async function lobbyCheck(browser, url) {
       assert.match(r.menu, /gameSettings/, `${gameId}: game settings are in the ⋯ menu`);
       assert.match(r.menu, /rules|showRules|Rules|How to play/, `${gameId}: How to play is in the ⋯ menu`);
       if (gameId === 'gofish') assert.doesNotMatch(r.menu, /activityLog/, 'gofish: no log, it would show what others asked for');
-      else assert.match(r.menu, /activityLog/, `${gameId}: the log lives in the more menu`);
+      // Resource Isles has its own detailed log (the Log button it draws), which replaces the shell's generic one
+      else assert.match(r.menu, gameId === 'resourceisles' ? /=Log\b/ : /activityLog/, `${gameId}: the log lives in the more menu`);
       assert.ok(r.leaveLast, `${gameId}: leave is the last button on the bar`);
       assert.match(r.menu, /sound/, `${gameId}: sound lives in the more menu`);
       await page.click('.tb-more-btn');
