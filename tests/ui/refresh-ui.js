@@ -14,11 +14,11 @@ const { chromium } = loadPlaywright();
   try {
     const { page, ctx } = await scriptedPage(browser, { messages: msgs, viewport: { width: 1280, height: 800 } });
     await page.goto(url + '/');
-    await page.waitForSelector('.game-card');
+    await page.waitForSelector('.game-tile');
     await page.waitForTimeout(1200); // the cards have dealt in
-    await page.hover('.game-card');
+    await page.hover('.game-tile');
     await page.waitForTimeout(450);
-    const t = await page.evaluate(() => getComputedStyle(document.querySelector('.game-card')).transform);
+    const t = await page.evaluate(() => getComputedStyle(document.querySelector('.game-tile')).transform);
     assert.notEqual(t, 'none', 'the hovered card lifts');
     await ctx.close();
     console.log('  ok  game cards lift on hover after they have dealt in');
@@ -26,8 +26,8 @@ const { chromium } = loadPlaywright();
     const r = await scriptedPage(browser, { messages: msgs, viewport: { width: 1280, height: 800 } });
     await r.page.emulateMedia({ reducedMotion: 'reduce' });
     await r.page.goto(url + '/');
-    await r.page.waitForSelector('.game-card');
-    const anim = await r.page.evaluate(() => getComputedStyle(document.querySelector('.game-card')).animationName);
+    await r.page.waitForSelector('.game-tile');
+    const anim = await r.page.evaluate(() => getComputedStyle(document.querySelector('.game-tile')).animationName);
     assert.equal(anim, 'none', 'no entrance animation for reduced motion');
     await r.ctx.close();
     console.log('  ok  reduced motion switches the entrance animation off');

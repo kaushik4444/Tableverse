@@ -22,8 +22,9 @@ const api = () => ({
 async function guestVisit(browser, url) {
   const { page, ctx } = await scriptedPage(browser, { messages: [welcome({ id: 'ann', name: 'Ann', games: games.list(), ice: [], reactions: [] })] });
   await page.goto(url + '/');
-  await page.waitForSelector('.game-card', { timeout: 10000 });
-  await page.locator('[data-act="create"]:not([disabled])').first().click();
+  await page.waitForSelector('.game-tile', { timeout: 10000 });
+  await page.locator('.game-tile:not(.is-locked)').first().click();
+  await page.locator('.game-sheet [data-act="create"]').click();
   await page.waitForSelector('#auth-overlay [data-act="playAsGuest"]', { timeout: 8000 });
   await page.click('#auth-overlay [data-act="playAsGuest"]');
   await page.waitForSelector('#guestForm', { timeout: 4000 });

@@ -70,12 +70,13 @@ async function homeCheck(browser, url) {
   const { page, ctx } = await scriptedPage(browser, { viewport: { width: 390, height: 844 }, messages: [welcome({ games: games.list() })] });
   try {
     await page.goto(url + '/');
-    await page.waitForSelector('.game-grid .game-card');
-    const r = await page.evaluate(() => ({ h: document.documentElement.scrollHeight, soonOpen: !!document.querySelector('details.soon-fold[open]'), soonCards: document.querySelectorAll('.soon-card').length, soonCount: (document.querySelector('.soon-count')||{}).textContent, emptyBlock: !!document.querySelector('.public-tables-panel'), games: document.querySelectorAll('.game-grid .game-card').length }));
+    await page.waitForSelector('.game-grid .game-tile');
+    const r = await page.evaluate(() => ({ h: document.documentElement.scrollHeight, soonOpen: !!document.querySelector('details.soon-fold[open]'), soonCards: document.querySelectorAll('.soon-card').length, soonCount: (document.querySelector('.soon-count')||{}).textContent, emptyBlock: !!document.querySelector('.public-tables-panel'), games: document.querySelectorAll('.game-grid .game-tile').length }));
     // the page chrome stays short (700px, plus the 88px of bottom space the fixed phone tab bar reserves so no content hides
-    // under it) and every game card adds at most 190px, so shipping a game never needs a new budget
-    // 934 = the old 788 plus the Home search and player-count filters (about 150px at phone width, chips at 44px)
-    const budget = 934 + r.games * 190;
+    // under it) and every game adds at most about 55px of tiles, so shipping a game never needs a new budget
+    // Home shows the games as tiles, three to a row on a phone (about 160px a row). The page chrome around the grid,
+    // measured on development with the Home search and filters, is about 1130px; 1130 is the budget base.
+    const budget = 1130 + Math.ceil(r.games / 3) * 160;
     assert.ok(r.h <= budget, `the home page stays short on a phone (${r.h}px, budget ${budget}px for ${r.games} games)`);
     assert.equal(r.soonOpen, false, 'the roadmap starts folded');
     assert.equal(r.soonCards, parseInt(r.soonCount, 10), 'the roadmap lists every planned game');
