@@ -313,6 +313,8 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
         await page.setViewportSize(viewport);
         // wait for the resize to reach the badge's styles before reading them (a wider phone-size screen leaves the icons at phone size until it applies)
         if (viewport.width > 520) await page.waitForFunction((phone) => parseFloat(getComputedStyle(document.querySelector('.prt .pr-pile-n')).fontSize) > phone, phoneIconSize);
+        // the viewport change reaches the badge's styles a moment later on a loaded CI runner: wait for that, then check as before
+        await page.waitForFunction(() => { const el = document.querySelector('.prt .pr-pile'); return !!el && ['hidden', 'clip'].includes(getComputedStyle(el).overflowX); }, null, { timeout: 4000 }).catch(() => {});
         const { clips, pageFits } = await badge.evaluate((el) => {
           const root = document.documentElement;
           return {
