@@ -238,21 +238,38 @@ function emit(g, type, seat, extra = {}) {
   g.event = { seq: g.event.seq + 1, type, seat, ...extra };
 }
 
-/** One readable line for the shared Log sheet, e.g. "Aarav built a road". */
+/** One readable line for the Log, e.g. "Aarav built a road" or "Bo declined Aarav's offer". Names come from the seats. */
 const LOG_VERB = {
-  settle: 'built a settlement', road: 'built a road', city: 'built a city', roll: 'rolled', discard: 'discarded', robber: 'moved the robber', steal: 'took a card',
-  trade: 'traded with the bank', end: 'ended the turn', buydev: 'bought a development card', knight: 'played a knight', roadcard: 'played road building',
-  plenty: 'played year of plenty', monopoly: 'played monopoly', offer: 'offered a trade', deal: 'traded with another player',
+  settle: 'built a settlement', road: 'built a road', city: 'built a city', robber: 'moved the robber', buydev: 'bought a development card',
+  knight: 'played a knight', roadcard: 'played road building',
 };
+const CARD_WORD = { timber: 'wood', clay: 'brick', wool: 'sheep', grain: 'wheat', stone: 'stone' };
+/** "2 wood + 1 brick", or "nothing" for an empty side. */
+function sideText(side) {
+  return RESOURCES.filter((r) => side && side[r] > 0).map((r) => `${side[r]} ${CARD_WORD[r]}`).join(' + ') || 'nothing';
+}
 function logLine(g, e) {
-  const who = (g.players[e.seat] && g.players[e.seat].name) || 'A player';
-  const verb = LOG_VERB[e.kind] || '';
-  const extra = e.kind === 'roll' || e.kind === 'discard' ? ` ${e.n}` : '';
-  return `${who} ${verb}${extra}`.trim();
+  const name = (s) => (g.players[s] && g.players[s].name) || 'A player';
+  const who = name(e.seat);
+  switch (e.kind) {
+    case 'roll': return `${who} rolled ${e.n}`;
+    case 'discard': return `${who} discarded ${e.n} card${e.n === 1 ? '' : 's'}`;
+    case 'steal': return `${who} took a card from ${name(e.victim)}`;
+    case 'trade': return `${who} traded ${sideText(e.give)} for ${sideText(e.get)} with the bank`;
+    case 'offer': return `${who} offered ${sideText(e.give)} for ${sideText(e.get)}${e.counter ? ' as a counter-offer' : ''}${e.to === null || e.to === undefined ? ' to everyone' : ` to ${name(e.to)}`}`;
+    case 'deal': return `${who} traded with ${name(e.from)}: ${name(e.from)} gave ${sideText(e.give)} for ${sideText(e.get)}`;
+    case 'decline': return `${who} declined ${name(e.from)}'s offer`;
+    case 'cancel': return `${who} withdrew the offer`;
+    case 'end': return e.skipped ? `${who} ran out of time, so the turn was skipped` : `${who} ended the turn`;
+    case 'monopoly': return `${who} played monopoly and took ${e.n} card${e.n === 1 ? '' : 's'}`;
+    case 'plenty': return `${who} played year of plenty${e.took ? ` and took ${e.took}` : ''}`;
+    default: return `${who} ${LOG_VERB[e.kind] || ''}`.trim();
+  }
 }
 
-function note(g, seat, kind, n = 0) {
-  g.log.push({ seat, kind, n });
+/** One entry in the game's log. `extra` holds the details a line is written from (the cards, the other player). */
+function note(g, seat, kind, n = 0, extra = {}) {
+  g.log.push({ seat, kind, n, ...extra });
   if (g.log.length > 60) g.log.splice(0, g.log.length - 60);
 }
 
@@ -492,30 +509,45 @@ function applyDiscard(g, seat, action) {
   return { ok: true };
 }
 
+/** The robber moves first. With one player to steal from, the card is taken at once; with more, the turn player picks next (phase 'steal'). */
 function applyRobber(g, seat, action, rng) {
   if (action.type !== 'robber') return fail('Move the robber');
   const hex = action.hex;
   if (!isInt(hex, 0, g.board.hexes.length - 1) || hex === g.robber) return fail('Move the robber to a different land');
   const victims = victimsOf(g, seat, hex);
-  let victim = null;
-  if (victims.length === 1) victim = victims[0];
-  else if (victims.length > 1) {
-    if (!victims.includes(action.victim)) return fail('Choose who to steal from');
-    victim = action.victim;
-  }
   g.robber = hex;
-  if (victim !== null) {
-    const pick = Math.floor(rng() * total(g.hand[victim]));
-    let acc = 0;
-    const res = RESOURCES.find((r) => (acc += g.hand[victim][r]) > pick);
-    g.hand[victim][res]--;
-    g.hand[seat][res]++;
-    note(g, seat, 'steal');
-    emit(g, 'robber', seat, { victim, hex });
-  } else {
-    emit(g, 'robber', seat, { victim: null, hex });
-  }
   note(g, seat, 'robber');
+  if (victims.length > 1) {
+    g.phase = 'steal';
+    emit(g, 'robber', seat, { victim: undefined, hex });
+    return { ok: true };
+  }
+  if (victims.length === 1) {
+    stealFrom(g, seat, victims[0], rng);
+    emit(g, 'robber', seat, { victim: victims[0], hex });
+  } else emit(g, 'robber', seat, { victim: null, hex });
+  g.phase = g.afterRobber || 'main';
+  g.afterRobber = null;
+  return { ok: true };
+}
+
+/** Takes one card, at random, from a player who has a building on the robber's land. The caller announces it. */
+function stealFrom(g, seat, victim, rng) {
+  const pick = Math.floor(rng() * total(g.hand[victim]));
+  let acc = 0;
+  const res = RESOURCES.find((r) => (acc += g.hand[victim][r]) > pick);
+  g.hand[victim][res]--;
+  g.hand[seat][res]++;
+  note(g, seat, 'steal', 0, { victim });
+}
+
+/** After the robber has moved to a land with more than one player: the turn player takes a card from one of them. */
+function applySteal(g, seat, action, rng) {
+  if (action.type !== 'steal') return fail('Choose who to steal from');
+  const victims = victimsOf(g, seat, g.robber);
+  if (!victims.includes(action.victim)) return fail('Choose a player with a building on that land');
+  stealFrom(g, seat, action.victim, rng);
+  emit(g, 'steal', seat, { victim: action.victim });
   g.phase = g.afterRobber || 'main';
   g.afterRobber = null;
   return { ok: true };
@@ -561,8 +593,8 @@ function propose(g, seat, action) {
   const to = action.to === undefined || action.to === null ? null : action.to;
   if (to !== null && (!isInt(to, 0, g.players.length - 1) || to === seat)) return fail('Send the offer to another player');
   g.offerNo += 1;
-  g.offer = { seat, give, get, to, id: g.offerNo };
-  note(g, seat, 'offer');
+  g.offer = { seat, give, get, to, id: g.offerNo, declined: [] };
+  note(g, seat, 'offer', 0, { give: { ...give }, get: { ...get }, to });
   return { ok: true };
 }
 
@@ -582,8 +614,25 @@ function counterOffer(g, seat, action) {
   if (RESOURCES.some((r) => give[r] && get[r])) return fail('Offer and ask for different cards');
   if (!canAfford(g, seat, give)) return fail('You do not have those cards to give');
   g.offerNo += 1;
-  g.offer = { seat, give, get, to: open.seat, id: g.offerNo };
-  note(g, seat, 'offer');
+  g.offer = { seat, give, get, to: open.seat, id: g.offerNo, declined: [] };
+  note(g, seat, 'offer', 0, { give: { ...give }, get: { ...get }, to: open.seat, counter: true });
+  return { ok: true };
+}
+
+/**
+ * A player turns the open offer down. A direct offer closes for everyone; an offer to everyone stays open for the others,
+ * and this player is recorded as having declined it. Logged either way.
+ */
+function declineOffer(g, seat, offerId) {
+  if (g.phase !== 'main' || !g.offer) return fail('No trade is open');
+  if (seat === g.offer.seat) return fail('Withdraw your own offer instead');
+  if (g.offer.to !== null && g.offer.to !== seat) return fail('That offer is for another player');
+  if (offerId !== g.offer.id) return fail('That offer has changed. Look at its new terms first');
+  const from = g.offer.seat;
+  note(g, seat, 'decline', 0, { from });
+  emit(g, 'decline', seat, { from });
+  if (g.offer.to === seat) g.offer = null;
+  else if (!g.offer.declined.includes(seat)) g.offer.declined.push(seat);
   return { ok: true };
 }
 
@@ -603,7 +652,7 @@ function acceptOffer(g, seat, offerId) {
     g.hand[seat][r] += (give[r] || 0) - (get[r] || 0);
   }
   g.offer = null;
-  note(g, seat, 'deal');
+  note(g, seat, 'deal', 0, { from: proposer, give: { ...give }, get: { ...get } });
   emit(g, 'trade', seat, { give, get, from: proposer });
   return { ok: true };
 }
@@ -639,7 +688,7 @@ function playDev(g, seat, action) {
     g.phase = 'free';
   } else if (card === 'plenty') {
     for (const r of action.take) { g.hand[seat][r]++; g.bank[r]--; }
-    note(g, seat, 'plenty');
+    note(g, seat, 'plenty', 0, { took: action.take.map((r) => CARD_WORD[r]).join(' and ') });
   } else {
     // monopoly: every other player hands over all of that card
     let n = 0;
@@ -718,12 +767,12 @@ function applyMain(g, seat, action) {
       g.bank[give] += rate;
       g.hand[seat][get]++;
       g.bank[get]--;
-      note(g, seat, 'trade');
+      note(g, seat, 'trade', 0, { give: { [give]: rate }, get: { [get]: 1 } });
       emit(g, 'trade', seat, { give, get });
       return { ok: true };
     }
     case 'endTurn':
-      note(g, seat, 'end');
+      note(g, seat, 'end', 0, { skipped: !!action.timedOut });
       // nobody can place a piece any more, so no points can change: the most points wins (a tie has no winner)
       if (noBuildLeft(g)) {
         const vp = g.players.map((_, i) => vpOf(g, i));
@@ -792,9 +841,12 @@ function applyAction(g, playerId, action, rng) {
     if (!g.offer || (g.offer.seat !== seat && g.offer.to !== seat && g.turn !== seat)) return fail('No trade of yours is open');
     // the id names the offer the player saw, so a late cancel cannot clear a replacement offer
     if (action.offer !== g.offer.id) return fail('That trade has already changed');
+    if (seat !== g.offer.seat) return declineOffer(g, seat, action.offer);
+    note(g, seat, 'cancel');
     g.offer = null;
     return { ok: true };
   }
+  if (action.type === 'declineOffer') return declineOffer(g, seat, action.offer);
   if (!awaitingSeats(g).includes(seat)) return fail('Not your move');
   switch (g.phase) {
     case 'setup':
@@ -803,6 +855,8 @@ function applyAction(g, playerId, action, rng) {
       return applyDiscard(g, seat, action);
     case 'robber':
       return applyRobber(g, seat, action, rng);
+    case 'steal':
+      return applySteal(g, seat, action, rng);
     case 'free':
       return applyFree(g, seat, action);
     case 'roll': {
@@ -841,6 +895,8 @@ function legalFor(g, seat) {
     else out.road = g.board.verts[g.setupVertex].edges.filter((e) => g.edgeOwner[e] === null);
   } else if (g.phase === 'robber') {
     out.robber = g.board.hexes.map((_, hex) => hex).filter((hex) => hex !== g.robber).map((hex) => ({ hex, victims: victimsOf(g, seat, hex) }));
+  } else if (g.phase === 'steal') {
+    out.victims = victimsOf(g, seat, g.robber);
   } else if (g.phase === 'free') {
     out.road = roadSpots(g, seat);
   } else if (g.phase === 'main') {
@@ -863,7 +919,7 @@ function buildLegal(g, seat) {
 function offerView(g, me) {
   const o = g.offer;
   const party = o.to === null || me === o.seat || me === o.to;
-  return { id: o.id, from: o.seat, to: o.to, give: party ? { ...o.give } : {}, get: party ? { ...o.get } : {} };
+  return { id: o.id, from: o.seat, to: o.to, declined: (o.declined || []).slice(), give: party ? { ...o.give } : {}, get: party ? { ...o.get } : {} };
 }
 
 function viewFor(g, playerId) {
@@ -910,8 +966,9 @@ function viewFor(g, playerId) {
     owed: me >= 0 ? g.owed[me] : 0,
     legal: myTurn || (g.phase === 'setup' && me >= 0 && awaitingSeats(g).includes(me)) ? legalFor(g, me) : null,
     setupVertex: g.setupVertex,
-    log: g.log.slice(-14),
-    playLog: g.log.slice(-14).map((e) => logLine(g, e)),
+    // the whole log (up to 60 entries), oldest first; the table shows the last two and the full list on request
+    log: g.log.slice(),
+    playLog: g.log.map((e) => logLine(g, e)),
     event: g.event,
     winner: g.winner,
   };
@@ -934,7 +991,19 @@ function botOfferReply(g, seat) {
   const gets = RESOURCES.reduce((n, r) => n + (o.give[r] || 0), 0);
   const pays = RESOURCES.reduce((n, r) => n + (o.get[r] || 0), 0);
   const fair = gets >= pays && canAfford(g, seat, o.get) && canAfford(g, o.seat, o.give);
-  return fair ? { type: 'acceptOffer', offer: o.id } : { type: 'cancelOffer', offer: o.id };
+  return fair ? { type: 'acceptOffer', offer: o.id } : { type: 'declineOffer', offer: o.id };
+}
+
+/**
+ * The move for a player whose time ran out while they are still at the table. Only the forced moves are made for them:
+ * a turn player's main phase ends (the turn is skipped; no building or trading for them), and an offer waiting for an
+ * answer is declined. Anything else the phase demands (setup, roll, discard, robber, steal, road building) is what a bot would do.
+ */
+function timeoutAction(g, playerId, rng) {
+  const seat = seatOf(g, playerId);
+  if (g.phase === 'main' && seat === g.turn) return { type: 'endTurn', timedOut: true };
+  if (g.phase === 'main' && g.offer && g.offer.to === seat) return { type: 'declineOffer', offer: g.offer.id };
+  return botAction(g, playerId, rng);
 }
 
 function botAction(g, playerId, rng) {
@@ -969,7 +1038,12 @@ function botAction(g, playerId, rng) {
     case 'robber': {
       const hexes = g.board.hexes.map((_, i) => i).filter((i) => i !== g.robber);
       const hex = best(hexes, (i) => (PIPS[g.board.hexes[i].num] || 0) - 3 * g.board.hexes[i].verts.filter((v) => g.vertOwner[v] && g.vertOwner[v].seat === seat).length);
-      return { type: 'robber', hex, victim: victimsOf(g, seat, hex)[0] };
+      return { type: 'robber', hex };
+    }
+    case 'steal': {
+      // the player with the most cards on that land, as a bot would pick
+      const victims = victimsOf(g, seat, g.robber);
+      return { type: 'steal', victim: best(victims, (o) => total(g.hand[o])) };
     }
     case 'main': {
       const legal = legalFor(g, seat);
@@ -1009,6 +1083,6 @@ function botAction(g, playerId, rng) {
 
 module.exports = {
   SEATS, SEATS_MIN, SEATS_MAX, setupOrder, LAYOUTS, layoutFor, RESOURCES, DESERT, TARGET, PIECES, COST, PIPS, POINTS, HAND_LIMITS, DEV_DECK, DEV_COST, ARMY_MIN, ARMY_BONUS, TRADE_MAX, BANK_START, produce,
-  createGame, applyAction, awaiting, botAction, forcedPlay, viewFor, results,
+  createGame, applyAction, awaiting, botAction, timeoutAction, forcedPlay, viewFor, results,
   buildTopology, longestRoad, bankRate, vpOf, countOf, victimsOf, canSettle, roadLegal, settleLegal, legalFor, awaitingSeats,
 };
