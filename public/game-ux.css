@@ -182,9 +182,14 @@ button:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--g
 :root[data-theme="light"] .btn.ghost.vc-table.on { color: #1b6b3a; }
 
 /* The table's voice roster (app.js): above the board, every seated person with a microphone and a speaker icon.
-   It wraps onto more lines when the table is full, so nobody is hidden off-screen; names shorten past four people.
+   When the table is full (more than four people) the names drop out and only the icons stay, so it always fits one line; names are in each chip's tooltip and screen-reader label.
    The roster is the one place voice state is shown in a game, so the per-seat badges are hidden there. */
-.voice-roster { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; margin: 2px 0 4px; padding: 2px; max-width: 100%; font-size: 12px; }
+.voice-roster { display: flex; flex-wrap: nowrap; justify-content: center; gap: 4px 6px; margin: 2px 0 4px; padding: 2px; max-width: 100%; font-size: 12px; }
+.voice-roster.crowded { gap: 3px; }
+.voice-roster.crowded .vr-name { display: none; }
+.voice-roster.crowded .vr-row { padding: 0 2px; gap: 2px; }
+.voice-roster.crowded .vr-ic { width: 18px; height: 18px; }
+.voice-roster.crowded .vr-ic svg { width: 12px; height: 12px; }
 .voice-roster::-webkit-scrollbar { display: none; }
 .voice-roster[hidden] { display: none; }
 #app:has(#voiceRoster:not([hidden])) [data-voice]::before, #app:has(#voiceRoster:not([hidden])) [data-voice]::after { content: none; display: none; }
@@ -192,7 +197,6 @@ button:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--g
 .vr-row.out { opacity: .55; }
 .vr-row.speaking { border-color: #43c07a; box-shadow: 0 0 0 2px rgba(67, 192, 122, .45); }
 .vr-row.me .vr-name { font-weight: 600; }
-.voice-roster.crowded .vr-name { max-width: 4.5em; }
 .vr-name { min-width: 0; max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 2px; }
 .vr-ic { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; flex: 0 0 auto; }
 .vr-ic svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
