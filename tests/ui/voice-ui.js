@@ -166,9 +166,13 @@ const msgsFor = (id) => [welcome({ id, name: id === 'a' ? 'Ann' : 'Bo', games: g
     await page.waitForSelector('.pr-players, .pr-chips, .pr-score, .wz', { timeout: 10000 }).catch(() => {});
     await page.evaluate(() => window.__push({ t: 'voice', ids: [{ id: 'b', muted: true, deaf: false }, { id: 'c', muted: false, deaf: true }] }));
     await page.waitForSelector('#voiceRoster .vr-row');
-    assert.equal(await page.locator('#voiceRoster .vr-row').count(), 2, 'two people in voice');
-    assert.equal(await page.locator('#voiceRoster .vr-mic.off').count(), 1, 'Bo has a muted microphone');
-    assert.equal(await page.locator('#voiceRoster .vr-spk.off').count(), 1, 'Cy has silenced the table');
+    assert.equal(await page.locator('#voiceRoster .vr-row').count(), 3, 'every seated person is listed, always');
+    assert.equal(await page.locator('#voiceRoster .vr-row.out').count(), 1, 'Ann has not joined on this device, so she is dimmed');
+    assert.equal(await page.locator('#voiceRoster .vr-row:not(.out)').count(), 2, 'Bo and Cy are in voice');
+    const badge = await page.evaluate(() => { const el = document.querySelector('[data-voice]'); return el ? getComputedStyle(el, '::before').content : 'none-found'; });
+    assert.ok(badge === 'none' || badge === '""' || badge === 'none-found', 'no per-seat badge in a game: ' + badge);
+    assert.equal(await page.locator('#voiceRoster .vr-mic.off').count(), 2, 'Bo is muted, and Ann (not in voice) is shown as off');
+    assert.equal(await page.locator('#voiceRoster .vr-spk.off').count(), 2, 'Cy is silenced, and Ann is shown as off');
     assert.equal(await page.locator('#voiceRoster .vr-mic.on').count(), 1, 'Cy talks');
     assert.equal(await page.locator('#voiceRoster .vr-spk.on').count(), 1, 'Bo hears the table');
     await ctx.close();

@@ -499,32 +499,35 @@
   $voiceRoster.hidden = true;
   $voiceRoster.setAttribute('role', 'list');
   $voiceRoster.setAttribute('aria-label', 'Voice chat: who is in it, microphone and speaker');
+  /** Every seated person, always: in voice they show their mic and speaker, out of voice they are dimmed and marked as not in voice. */
   function voiceRosterHTML() {
     const st = voice.state;
     const r = S.room;
     if (!r || !S.voiceEnabled || !st.supported || !(r.voiceTable === true) || isSpectator()) return '';
-    const rows = st.list.map((v) => {
-      const m = r.members.find((x) => x.id === v.id && !x.bot);
-      if (!m) return null;
-      const me = v.id === S.id;
-      // the local player's own switches are shown as set on this device, not as last reported
-      const muted = me ? st.muted : !!v.muted;
-      const deaf = me ? st.deafened : !!v.deaf;
+    const seated = r.members.filter((m) => !m.bot);
+    // the local player counts from this device (joined, muted, silenced); others from the server's list
+    return seated.map((m) => {
+      const me = m.id === S.id;
+      const v = me ? null : st.list.find((x) => x.id === m.id);
+      const inVoice = me ? st.joined : !!v;
+      const muted = me ? st.muted : (v ? !!v.muted : true);
+      const deaf = me ? st.deafened : (v ? !!v.deaf : false);
       const name = esc(m.name || 'Player');
-      const speaking = st.speaking.has(v.id);
-      return `<span class="vr-row ${me ? 'me' : ''} ${speaking ? 'speaking' : ''}" role="listitem">
+      const speaking = inVoice && st.speaking.has(m.id);
+      const state = !inVoice ? 'not in voice' : `${muted ? 'microphone muted' : 'microphone on'}, ${deaf ? 'not hearing the table' : 'hearing the table'}`;
+      return `<span class="vr-row ${me ? 'me' : ''} ${inVoice ? '' : 'out'} ${speaking ? 'speaking' : ''}" role="listitem" title="${name}: ${state}">
         <span class="vr-name">${name}${me ? ' (you)' : ''}</span>
-        <span class="vr-ic vr-mic ${muted ? 'off' : 'on'}" title="${muted ? 'Microphone muted' : 'Microphone on'}" aria-label="${name}: ${muted ? 'microphone muted' : 'microphone on'}">${muted ? VR_MIC_OFF : VR_MIC}</span>
-        <span class="vr-ic vr-spk ${deaf ? 'off' : 'on'}" title="${deaf ? 'Not hearing the table' : 'Hearing the table'}" aria-label="${name}: ${deaf ? 'not hearing the table' : 'hearing the table'}">${deaf ? VR_SPK_OFF : VR_SPK}</span>
+        <span class="vr-ic vr-mic ${!inVoice || muted ? 'off' : 'on'}" aria-label="${name}: ${!inVoice ? 'not in voice' : muted ? 'microphone muted' : 'microphone on'}">${!inVoice || muted ? VR_MIC_OFF : VR_MIC}</span>
+        <span class="vr-ic vr-spk ${!inVoice || deaf ? 'off' : 'on'}" aria-label="${name}: ${!inVoice ? 'not in voice' : deaf ? 'not hearing the table' : 'hearing the table'}">${!inVoice || deaf ? VR_SPK_OFF : VR_SPK}</span>
       </span>`;
-    }).filter(Boolean);
-    return rows.join('');
+    }).join('');
   }
   function placeVoiceRoster() {
     if ($app && $voiceRoster.parentElement !== $app) $app.prepend($voiceRoster);
     const html = voiceRosterHTML();
     if (!html) { $voiceRoster.hidden = true; $voiceRoster.innerHTML = ''; return; }
     $voiceRoster.hidden = false;
+    $voiceRoster.classList.toggle('crowded', (S.room.members || []).filter((m) => !m.bot).length > 4);
     if ($voiceRoster.dataset.html !== html) { $voiceRoster.innerHTML = html; $voiceRoster.dataset.html = html; }
   }
   if ($app) new MutationObserver(() => { if ($voiceRoster.parentElement !== $app && S.room && S.room.status === 'playing') placeVoiceRoster(); }).observe($app, { childList: true });
