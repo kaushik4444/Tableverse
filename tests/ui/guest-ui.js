@@ -31,7 +31,7 @@ const guestSession = () => ({ ok: true, authenticated: true, isGuest: true, role
       const srv = await serveT({ 'GET /api/auth/session': () => anonymous(), 'GET /api/auth/csrf': () => ({ csrfToken: 'c' }), 'GET /api/games': () => ({ ok: true, guestPlay, games: snapshotGames() }) });
       const { page, ctx } = await scriptedPage(browser, { messages: [] });
       await page.goto(srv.url + '/');
-      await page.waitForSelector('.game-card', { timeout: 8000 });
+      await page.waitForSelector('.game-tile', { timeout: 8000 });
       const count = await page.locator('[data-act="playAsGuest"]').count();
       assert.equal(count, guestPlay ? 1 : 0, 'guestPlay=' + guestPlay);
     }
@@ -41,8 +41,10 @@ const guestSession = () => ({ ok: true, authenticated: true, isGuest: true, role
     const srv = await serveT({ 'GET /api/auth/session': () => anonymous(), 'GET /api/auth/csrf': () => ({ csrfToken: 'c' }), 'GET /api/games': () => ({ ok: true, guestPlay: true, games: snapshotGames() }) });
     const { page, ctx } = await scriptedPage(browser, { messages: [] });
     await page.goto(srv.url + '/');
-    await page.waitForSelector('[data-act="create"]:not([disabled])', { timeout: 8000 });
-    await page.click('[data-act="create"]:not([disabled])');
+    await page.waitForSelector('.game-tile', { timeout: 8000 });
+    await page.click('.game-tile:not(.is-locked) >> nth=0'); // the tile opens the sheet; its Create table button is what a signed-out player taps
+    await page.waitForSelector('.game-sheet [data-act="create"]:not([disabled])', { timeout: 8000 });
+    await page.click('.game-sheet [data-act="create"]:not([disabled])');
     await page.waitForSelector('#auth-overlay .auth-sheet', { timeout: 4000 });
     assert.equal(await page.locator('#auth-overlay [data-act="playAsGuest"]').count(), 1, 'the sign-in sheet offers the guest option');
     await page.click('#auth-overlay [data-act="playAsGuest"]');
@@ -72,10 +74,12 @@ const guestSession = () => ({ ok: true, authenticated: true, isGuest: true, role
     const locked = games.map((g) => ({ ...g, access: g.id === 'wizard' ? 'guests' : 'on', enabled: g.id !== 'wizard' }));
     const { page, ctx } = await scriptedPage(browser, { messages: [welcome({ id: 'ann', name: 'Ann', role: 'guest', games: locked })] });
     await page.goto(srv.url + '/');
-    await page.waitForSelector('.game-card.is-locked', { timeout: 8000 });
-    assert.match(await page.textContent('.game-card.is-locked'), /Create a free account to play/);
-    assert.equal(await page.locator('.game-card.is-locked [data-act="create"]').isEnabled(), true, 'the button stays enabled: a tap explains');
-    await page.click('.game-card.is-locked [data-act="create"]');
+    await page.waitForSelector('.game-tile.is-locked', { timeout: 8000 });
+    await page.click('.game-tile[data-game="wizard"]');
+    await page.waitForSelector('.game-sheet', { timeout: 4000 });
+    assert.match(await page.textContent('.game-sheet'), /Create a free account to play/);
+    assert.equal(await page.locator('.game-sheet [data-act="create"]').isEnabled(), true, 'the button stays enabled: a tap explains');
+    await page.click('.game-sheet [data-act="create"]');
     await page.waitForSelector('#registerForm', { timeout: 4000 });
   });
 
@@ -84,9 +88,9 @@ const guestSession = () => ({ ok: true, authenticated: true, isGuest: true, role
     const open = games.map((g) => ({ ...g, access: g.id === 'wizard' ? 'guests' : 'on', enabled: true }));
     const { page, ctx } = await scriptedPage(browser, { messages: [welcome({ role: 'user', games: open })] });
     await page.goto(srv.url + '/');
-    await page.waitForSelector('.game-card', { timeout: 8000 });
+    await page.waitForSelector('.game-tile', { timeout: 8000 });
     await page.waitForTimeout(300);
-    assert.equal(await page.locator('.game-card.is-locked').count(), 0);
+    assert.equal(await page.locator('.game-tile.is-locked').count(), 0);
     assert.equal(await page.locator('.guest-nudge').count(), 0, 'no guest reminder for a registered player');
   });
 
