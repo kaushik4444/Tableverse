@@ -26,7 +26,7 @@ module.exports = {
     'Take turns firing at one square of the other sea. A hit or a miss is shown to both players.',
     'A ship is sunk when every one of its squares is hit. It is then shown whole but wrecked, broken in two and burning, on the other sea. Your own fleet stays in view beside or under the attack sea, so there is nothing to switch.',
     'A hit keeps your turn: fire again until a shot misses. A miss passes the turn.',
-    'The first player to sink the whole enemy fleet wins. Nobody sees the other fleet.',
+    'The first player to sink the whole enemy fleet wins. Apart from sunk ships, nobody sees the other fleet.',
   ],
 
   create(players, options, rng) {
