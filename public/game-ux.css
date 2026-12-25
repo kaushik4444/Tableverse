@@ -181,24 +181,29 @@ button:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--g
 :root[data-theme="light"] .btn.ghost.vc-table.muted { color: #b3261e; }
 :root[data-theme="light"] .btn.ghost.vc-table.on { color: #1b6b3a; }
 
-/* The table's voice roster (app.js): above the board, every seated person with a microphone and a speaker icon.
-   When the table is full (more than four people) the names drop out and only the icons stay, so it always fits one line; names are in each chip's tooltip and screen-reader label.
-   The roster is the one place voice state is shown in a game, so the per-seat badges are hidden there. */
-.voice-roster { display: flex; flex-wrap: nowrap; justify-content: center; gap: 4px 6px; margin: 2px 0 4px; padding: 2px; max-width: 100%; font-size: 12px; }
-.voice-roster.crowded { gap: 3px; }
-.voice-roster.crowded .vr-name { display: none; }
-.voice-roster.crowded .vr-row { padding: 0 2px; gap: 2px; }
-.voice-roster.crowded .vr-ic { width: 18px; height: 18px; }
-.voice-roster.crowded .vr-ic svg { width: 12px; height: 12px; }
+/* The table's voice roster (app.js). It lives in the game's top bar: one button shows "in voice / total" and any muted
+   count, and it opens a panel listing every seated person with a microphone and a speaker. The panel costs no height on a
+   phone. A game without a top bar gets the roster as a strip above the board instead. The roster is the one place voice
+   state is shown in a game, so the per-seat badges are hidden wherever it is present. */
+.voice-roster { display: flex; flex-wrap: nowrap; justify-content: center; gap: 6px; margin: 2px 0 4px; padding: 2px; max-width: 100%; font-size: 12px; overflow-x: auto; scrollbar-width: none; }
 .voice-roster::-webkit-scrollbar { display: none; }
 .voice-roster[hidden] { display: none; }
-#app:has(#voiceRoster:not([hidden])) [data-voice]::before, #app:has(#voiceRoster:not([hidden])) [data-voice]::after { content: none; display: none; }
+.vr-wrap { position: relative; display: inline-flex; }
+.vr-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 40px; min-width: 40px; padding: 0; }
+.vr-count { position: absolute; right: 1px; bottom: 0; font-size: 9px; line-height: 1; padding: 1px 2px; border-radius: 6px; background: var(--menu-bg); color: var(--ink); }
+.vr-dot { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: #ff8a7a; }
+.vr-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.vr-wrap .voice-roster.in-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; align-items: stretch; gap: 2px; min-width: 200px; max-width: min(280px, calc(100vw - 24px)); padding: 6px; border: 1px solid var(--panel-line); border-radius: 14px; background: var(--menu-bg); color: var(--ink); box-shadow: 0 18px 50px rgba(0, 0, 0, .55); overflow: visible; }
+.vr-wrap .voice-roster.in-pop[hidden] { display: none; }
 .vr-row { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; min-width: 0; height: 26px; padding: 0 3px 0 9px; border-radius: 999px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16); transition: box-shadow .15s ease, border-color .15s ease, opacity .15s ease; }
+.vr-wrap .voice-roster.in-pop .vr-row { width: 100%; height: auto; min-height: 34px; padding: 4px 6px 4px 10px; border-radius: 10px; justify-content: space-between; }
 .vr-row.out { opacity: .55; }
 .vr-row.speaking { border-color: #43c07a; box-shadow: 0 0 0 2px rgba(67, 192, 122, .45); }
 .vr-row.me .vr-name { font-weight: 600; }
 .vr-name { min-width: 0; max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 2px; }
+.vr-wrap .vr-name { max-width: none; flex: 1 1 auto; }
 .vr-ic { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; flex: 0 0 auto; }
 .vr-ic svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .vr-mic.on, .vr-spk.on { color: #43c07a; background: rgba(67, 192, 122, .18); }
 .vr-mic.off, .vr-spk.off { color: #ff8a7a; background: rgba(255, 138, 122, .18); }
+#app:has(.vr-wrap) [data-voice]::before, #app:has(.vr-wrap) [data-voice]::after, #app:has(#voiceRoster:not([hidden])) [data-voice]::before, #app:has(#voiceRoster:not([hidden])) [data-voice]::after { content: none; display: none; }

@@ -522,15 +522,51 @@
       </span>`;
     }).join('');
   }
+  /** The roster lives in the game's top bar: one button ("in voice of total", with a muted count) opens it as a panel,
+   *  so it costs no height on a phone. A game without a top bar gets the roster as a strip above the board. */
   function placeVoiceRoster() {
-    if ($app && $voiceRoster.parentElement !== $app) $app.prepend($voiceRoster);
     const html = voiceRosterHTML();
-    if (!html) { $voiceRoster.hidden = true; $voiceRoster.innerHTML = ''; return; }
-    $voiceRoster.hidden = false;
-    $voiceRoster.classList.toggle('crowded', (S.room.members || []).filter((m) => !m.bot).length > 4);
+    const bar = $app ? $app.querySelector('.wz-top > .row, .ludo-tools') : null;
+    let wrap = bar ? bar.querySelector(':scope > .vr-wrap') : null;
+    if (!html) { $voiceRoster.hidden = true; $voiceRoster.innerHTML = ''; $voiceRoster.dataset.html = ''; if (wrap) wrap.remove(); if (bar) bar.style.gap = ''; return; }
+    if (bar && !wrap) {
+      wrap = document.createElement('span');
+      wrap.className = 'vr-wrap';
+      wrap.innerHTML = `<button type="button" class="btn ghost small vr-btn" data-act="voiceRoster" aria-haspopup="true" aria-expanded="false"></button>`;
+      bar.insertBefore(wrap, bar.querySelector(':scope > .tb-more-wrap') || null);
+    }
+    if (wrap) {
+      if ($voiceRoster.parentElement !== wrap) wrap.appendChild($voiceRoster);
+      $voiceRoster.classList.add('in-pop');
+      $voiceRoster.hidden = !S.rosterOpen;
+    } else {
+      if ($app && $voiceRoster.parentElement !== $app) $app.prepend($voiceRoster);
+      $voiceRoster.classList.remove('in-pop');
+      $voiceRoster.hidden = false;
+    }
+    const t = document.createElement('div'); t.innerHTML = html;
+    const inVoice = t.querySelectorAll('.vr-row:not(.out)').length, total = t.querySelectorAll('.vr-row').length, muted = t.querySelectorAll('.vr-row:not(.out) .vr-mic.off').length;
+    if (wrap) {
+      const btn = wrap.querySelector('.vr-btn');
+      const label = `Voice: ${inVoice} of ${total} in voice${muted ? `, ${muted} muted` : ''}`;
+      if (btn.dataset.label !== label) {
+        btn.dataset.label = label;
+        btn.setAttribute('aria-label', label);
+        btn.title = label;
+        btn.innerHTML = `${VR_MIC}<span class="vr-count" aria-hidden="true">${inVoice}/${total}</span>${muted ? '<span class="vr-dot" aria-hidden="true"></span>' : ''}`;
+        btn.classList.toggle('has-muted', muted > 0);
+      }
+      btn.setAttribute('aria-expanded', String(!!S.rosterOpen));
+    }
+    // one more button in the bar: the bar packs tighter and the roster button is 40px, so the bar keeps its width on a phone
+    // (set here, not in CSS: the game's own touch-size rules win over a stylesheet rule for this button)
+    if (bar) { bar.style.gap = wrap ? '3px' : ''; }
+    if (wrap) { wrap.style.width = '40px'; wrap.style.height = '40px'; const b = wrap.querySelector('.vr-btn'); b.style.width = '40px'; b.style.minWidth = '40px'; b.style.minHeight = '40px'; }
     if ($voiceRoster.dataset.html !== html) { $voiceRoster.innerHTML = html; $voiceRoster.dataset.html = html; }
   }
-  if ($app) new MutationObserver(() => { if ($voiceRoster.parentElement !== $app && S.room && S.room.status === 'playing') placeVoiceRoster(); }).observe($app, { childList: true });
+  if ($app) new MutationObserver(() => { if (S.room && S.room.status === 'playing' && !$app.querySelector('.vr-wrap') && !$voiceRoster.isConnected) placeVoiceRoster(); }).observe($app, { childList: true });
+  // a tap anywhere else closes the roster panel
+  document.addEventListener('click', (e) => { if (S.rosterOpen && !e.target.closest('.vr-wrap')) { S.rosterOpen = false; placeVoiceRoster(); } }, true);
   function refreshVoiceUI() {
     const st = voice.state;
     const root = $app;
@@ -3422,6 +3458,7 @@
     const vc = document.createElement('span'); vc.innerHTML = voiceButtonsHTML(); // microphone and speaker
     const bell = document.createElement('span'); bell.innerHTML = S.guest || !pendingSocial() ? '' : bellHTML(); // friend requests and invitations waiting
     bar.replaceChildren(...[chat, emote, ...bell.children, ...vc.children, wrap, leave].filter(Boolean)); // chat, reactions, voice, ⋯, then leave as the last button
+    placeVoiceRoster(); // the roster button sits in front of ⋯ (the bar was just rebuilt without it)
   }
   // A game can redraw its own page between full renders (a timer that turns cards back, a click that shows a move at once).
   // Those redraws leave the bar as the game drew it, without the ⋯ menu, voice and the shared order. Whenever the bar turns
@@ -4398,7 +4435,7 @@
      reaches the game. The Ready box, the top bar, chat, and the leave, rules and player-card buttons stay usable. The server refuses moves too. */
   const GATE_OPEN_ACTS = new Set(['readyUp', 'leave', 'activityLog', 'showRules', 'playerCard', 'toggleTools', 'rules']);
   // the table's top bar (data-table-tools): leaving, rules, reactions and sound stay open; a game's own buttons in it (Resign) do not
-  const TOOLBAR_OPEN = new Set(['leave', 'rules', 'emotes', 'sound', 'chat', 'toggleTools', 'showRules', 'activityLog']);
+  const TOOLBAR_OPEN = new Set(['leave', 'rules', 'emotes', 'sound', 'chat', 'toggleTools', 'showRules', 'activityLog', 'voiceRoster']);
   const gateGuard = (e) => {
     if (!$app.classList.contains('gate-locked')) return;
     const t = e.target;
@@ -4880,6 +4917,7 @@
     },
     toggleMenu: () => { S.menuOpen = !S.menuOpen; S.bellOpen = false; render(); },
     toggleTools: () => setTools(!S.toolsOpen),
+    voiceRoster: () => { S.rosterOpen = !S.rosterOpen; placeVoiceRoster(); },
     toggleBell: () => { S.bellOpen = !S.bellOpen; S.menuOpen = false; render(); if (S.bellOpen) loadSocial({ quiet: true }); },
     openProfilePage: () => { S.menuOpen = false; openPage('profile'); },
     levelUpAck: () => { // "Got it": remember this level on this device and take the notice away

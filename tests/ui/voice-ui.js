@@ -83,8 +83,8 @@ const msgsFor = (id) => [welcome({ id, name: id === 'a' ? 'Ann' : 'Bo', games: g
       const { page, ctx } = await scriptedPage(browser, { messages: msgs, viewport: { width: 360, height: 640 } });
       await page.goto(url + '/');
       await page.waitForSelector('.wz-top .row, .ludo-tools');
-      const order = await page.evaluate(() => [...document.querySelector('.wz-top > .row, .ludo-tools').children].map((c) => (c.classList.contains('chat-btn') ? 'chat' : c.dataset.act === 'emotes' ? 'emotes' : c.classList.contains('vc-mic') ? 'mic' : c.classList.contains('vc-spk') ? 'speaker' : c.classList.contains('gs-chip') ? 'settings' : c.classList.contains('tb-more-wrap') ? 'more' : 'leave')).join(','));
-      assert.equal(order, 'chat,emotes,mic,speaker,more,leave', id); // game settings are in the ⋯ menu now
+      const order = await page.evaluate(() => [...document.querySelector('.wz-top > .row, .ludo-tools').children].map((c) => (c.classList.contains('chat-btn') ? 'chat' : c.classList.contains('vr-wrap') ? 'roster' : c.dataset.act === 'emotes' ? 'emotes' : c.classList.contains('vc-mic') ? 'mic' : c.classList.contains('vc-spk') ? 'speaker' : c.classList.contains('gs-chip') ? 'settings' : c.classList.contains('tb-more-wrap') ? 'more' : 'leave')).join(','));
+      assert.equal(order, 'chat,emotes,mic,speaker,roster,more,leave', id); // the roster button sits in front of ⋯ // game settings are in the ⋯ menu now
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
       assert.equal(overflow, false, `${id}: no sideways scroll`);
       await ctx.close();
@@ -165,6 +165,7 @@ const msgsFor = (id) => [welcome({ id, name: id === 'a' ? 'Ann' : 'Bo', games: g
     await page.goto(url + '/');
     await page.waitForSelector('.pr-players, .pr-chips, .pr-score, .wz', { timeout: 10000 }).catch(() => {});
     await page.evaluate(() => window.__push({ t: 'voice', ids: [{ id: 'b', muted: true, deaf: false }, { id: 'c', muted: false, deaf: true }] }));
+    await page.click('[data-act="voiceRoster"]'); // the roster is a panel in the top bar: open it
     await page.waitForSelector('#voiceRoster .vr-row');
     assert.equal(await page.locator('#voiceRoster .vr-row').count(), 3, 'every seated person is listed, always');
     assert.equal(await page.locator('#voiceRoster .vr-row.out').count(), 1, 'Ann has not joined on this device, so she is dimmed');
