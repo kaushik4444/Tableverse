@@ -38,12 +38,12 @@ module.exports = {
     TIME_LIMIT_OPTION,
   ],
   rules: [
-    'Two to six players travel round a 40-square world tour. Everybody starts with the same coins (1,500 by default) and collects 200 every time they pass Start. The last player with money wins. In a shorter game the richest player wins after the chosen number of rounds, and in a net-worth game the richest player wins once someone reaches the goal (2,000 or 3,000 net worth, checked at the end of each turn).',
+    'Two to six players travel round a 40-square world tour. Everybody starts with the same coins (1,500 by default) and collects 200 every time they pass Start. The last player still in the game wins. In a shorter game the richest player wins after the chosen number of rounds, and in a net-worth game the richest player wins once someone reaches the goal (2,000 or 3,000 net worth, checked at the end of each turn).',
     'Roll two dice and move. Landing on a free city, port or utility lets you buy it; if you do not, it is auctioned to everyone (when that option is on). Landing on someone else’s property means paying rent. Doubles let you roll again, but three doubles in a row send you to the lockup.',
     'Own every city of a colour and the rent on its bare cities doubles, and you may build: houses cost the amount on the colour (even building, up to four houses and then a hotel). Ports pay more the more ports their owner has. Utilities pay a multiple of your dice.',
-    'Surprise and Community Fund squares draw a card. Taxes go to the bank. The lockup holds you until you pay 50, use a get-out card or roll doubles (a third failed try pays the fine).',
+    'Surprise and Community Fund squares draw a card. Taxes go to the bank (or into the Rest Stop jackpot, when that option is on). The lockup holds you until you pay 50, use a get-out card or roll doubles (a third failed try pays the fine).',
     'On your turn you can mortgage properties for half their price (no rent while mortgaged; unmortgaging costs the mortgage plus 10%), sell buildings back for half, and trade properties and coins with another player.',
-    'If you owe more than you hold, raise cash by selling buildings and mortgaging. If that is not enough you go bankrupt: your properties go to the player you owe (or back to the bank).',
+    'If you owe more than you hold, raise cash by selling buildings and mortgaging. If that is not enough you can give up and go bankrupt: your properties go to the player you owe (or back to the bank).',
   ],
 
   create(players, options, rng) {
