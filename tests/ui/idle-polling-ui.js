@@ -24,7 +24,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
       try {
         await page.clock.install();
         await page.goto(url + '/');
-        await page.waitForSelector('.game-card, .home-hero');
+        await page.waitForSelector('.game-tile, .game-card, .home-hero');
         await page.clock.runFor(1000);
         await settle(page);
         const b0 = count(/^\/api\/announcements/); const f0 = count(/^\/api\/me\/friends/);
@@ -53,7 +53,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
       try {
         await page.clock.install();
         await page.goto(url + '/');
-        await page.waitForSelector('.game-card, .home-hero');
+        await page.waitForSelector('.game-tile, .game-card, .home-hero');
         await page.clock.runFor(1000);
         await settle(page);
         const b0 = count(/^\/api\/announcements/);
@@ -78,7 +78,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
       try {
         await page.clock.install();
         await page.goto(url + '/');
-        await page.waitForSelector('.game-card');
+        await page.waitForSelector('.game-tile, .game-card');
         await settle(page);
         const before = counts();
         await visibility('hidden');
@@ -108,7 +108,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
         assert.deepEqual(counts(), [banners + 1, social], 'only banners refresh during the table');
 
         await page.evaluate(() => window.__push({ t: 'left' }));
-        await page.waitForSelector('.game-card');
+        await page.waitForSelector('.game-tile, .game-card');
         await settle(page);
         const [homeBanners, homeSocial] = counts();
         await page.clock.runFor(60000);

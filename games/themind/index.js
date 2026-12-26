@@ -49,10 +49,10 @@ module.exports = {
   ],
   rules: [
     'Everyone shares one deck of numbers from 1 to 100. In level 1 each player gets 1 card, in level 2 two cards, and so on. Together you must play every card onto one pile in ascending order.',
-    'There are no turns and you may not speak or signal about your cards (the table chat is for before and after levels, not for hinting). Each player plays when they feel it is the right moment for their lowest card: wait longer when your number is high, go sooner when it is low. Press “Play lowest card” (or tap your lowest card) to put it down.',
+    'There are no turns and you may not speak or signal about your cards (the table chat is for before and after levels, not for hinting). Each player plays when they feel it is the right moment for their lowest card: wait longer when your number is high, go sooner when it is low. Press the Play button to put your lowest card down.',
     'If someone plays a card while another player still holds a lower one, the team loses a life. Every lower card still in anybody’s hand is revealed and discarded, and play carries on.',
-    'Throwing star: any player can propose one. When everyone who still holds cards agrees (bots agree on their own), every player discards their lowest card face up. No life is lost.',
-    'Team size decides the length: 2 players play 12 levels (start with 2 lives), 3 players 10 levels (3 lives), 4 players 8 levels (4 lives). You start with 1 star. Clearing level 2, 5 or 8 earns a star; clearing level 3, 6 or 9 earns a life (at most 5 lives and 3 stars).',
+    'Throwing star: any player can propose one. When everyone who still holds cards agrees (bots agree on their own), every player discards their lowest card face up. No life is lost. Then everyone who still holds cards presses Ready before play carries on.',
+    'Team size decides the length: 2 players play 12 levels, 3 players 10 levels, 4 players 8 levels. On Standard difficulty you start with one life per player, and with Throwing stars on you start with 1 star. Clearing level 3, 6 or 9 earns a life; with Throwing stars on, clearing level 2, 5 or 8 earns a star. The last level gives no bonus, and the team holds at most 5 lives and 3 stars.',
     'Clear the last level to win together. If your lives run out, the team loses.',
     'Mind is Tableverse\'s own game, made with our own cards, wording and artwork. It is not affiliated with, endorsed by or licensed by the publisher of any similar game.',
   ],
