@@ -421,6 +421,20 @@ const api = (role) => ({
     assert.deepEqual(s.errors, []);
     await s.close();
   });
+  await test('paging a table shows the wait at once, not the old rows', async () => {
+    const s = await open('admin');
+    await s.page.waitForSelector('.ad-grid');
+    await tab(s.page, 'players');
+    await s.page.waitForSelector('[data-view="ann"]');
+    await s.page.click('[data-sort="wins"]');
+    await s.page.waitForSelector('[data-sort="wins"][aria-pressed="true"]');
+    // the click handler sets the wait before it asks the server, so it is visible in the same tick
+    const waiting = await s.page.evaluate(() => { document.getElementById('pNext').click(); return document.getElementById('adMain').innerHTML.includes('data-loading'); });
+    assert.ok(waiting, 'the wait is shown when the next page is asked for');
+    await s.page.waitForFunction(() => /Page 2 of 2/.test(document.getElementById('adMain').textContent));
+    assert.deepEqual(s.errors, []);
+    await s.close();
+  });
   await test('players: going back from a profile returns to the page of the list that was open (not page 1)', async () => {
     const s = await open('admin');
     await s.page.waitForSelector('.ad-grid');
