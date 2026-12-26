@@ -50,7 +50,7 @@ const player = (username, displayName) => ({ ok: true, profile: { username, disp
     const { page, ctx } = await scriptedPage(browser, { messages: [welcome({ games: [] })], viewport: { width: 390, height: 844 } });
     await page.goto(url + '/');
     await page.waitForFunction(() => /No games are open right now/.test(document.querySelector('#app').textContent), null, { timeout: 5000 });
-    assert.equal(await page.$('.game-card.sk'), null, 'the loading skeleton is still shown');
+    assert.equal(await page.$('.game-tile.sk'), null, 'the loading skeleton is still shown');
     await ctx.close();
   });
 
@@ -64,7 +64,7 @@ const player = (username, displayName) => ({ ok: true, profile: { username, disp
     const { page, ctx } = await scriptedPage(browser, { messages: [] });
     await page.goto(srv.url + '/');
     await page.waitForFunction(() => /Could not load the games/.test(document.querySelector('#app').textContent), null, { timeout: 8000 });
-    assert.equal(await page.$('.game-card.sk'), null, 'the loading skeleton is still shown');
+    assert.equal(await page.$('.game-tile.sk'), null, 'the loading skeleton is still shown');
     await ctx.close();
     srv.server.close();
   });
