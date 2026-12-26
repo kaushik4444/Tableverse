@@ -83,8 +83,8 @@ const msgsFor = (id) => [welcome({ id, name: id === 'a' ? 'Ann' : 'Bo', games: g
       const { page, ctx } = await scriptedPage(browser, { messages: msgs, viewport: { width: 360, height: 640 } });
       await page.goto(url + '/');
       await page.waitForSelector('.wz-top .row, .ludo-tools');
-      const order = await page.evaluate(() => [...document.querySelector('.wz-top > .row, .ludo-tools').children].map((c) => (c.classList.contains('chat-btn') ? 'chat' : c.dataset.act === 'emotes' ? 'emotes' : c.classList.contains('vc-mic') ? 'mic' : c.classList.contains('vc-spk') ? 'speaker' : c.classList.contains('gs-chip') ? 'settings' : c.classList.contains('tb-more-wrap') ? 'more' : 'leave')).join(','));
-      assert.equal(order, 'chat,emotes,mic,speaker,more,leave', id); // game settings are in the ⋯ menu now
+      const order = await page.evaluate(() => [...document.querySelector('.wz-top > .row, .ludo-tools').children].map((c) => (c.classList.contains('chat-btn') ? 'chat' : c.classList.contains('vr-wrap') ? 'roster' : c.dataset.act === 'emotes' ? 'emotes' : c.classList.contains('vc-mic') ? 'mic' : c.classList.contains('vc-spk') ? 'speaker' : c.classList.contains('gs-chip') ? 'settings' : c.classList.contains('tb-more-wrap') ? 'more' : 'leave')).join(','));
+      assert.equal(order, 'chat,emotes,mic,speaker,roster,more,leave', id); // the roster button sits in front of ⋯ // game settings are in the ⋯ menu now
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
       assert.equal(overflow, false, `${id}: no sideways scroll`);
       await ctx.close();
@@ -154,6 +154,28 @@ const msgsFor = (id) => [welcome({ id, name: id === 'a' ? 'Ann' : 'Bo', games: g
     await page.goto(url + '/');
     await page.waitForSelector('.code-card');
     assert.equal(await page.locator('.vc-btn').count(), 0);
+    await ctx.close();
+  });
+
+  await test('during a game, a roster above the board shows everyone in voice with a microphone and a speaker, muted and silenced ones crossed out', async () => {
+    const { tableMessages } = require('./harness');
+    // Penalty Rows has no voice markup of its own: the roster is drawn by the table shell for every game
+    const msgs = tableMessages('penaltyrows', [{ name: 'Ann', id: 'me' }, { name: 'Bo', id: 'b' }, { name: 'Cy', id: 'c' }], { roomExtra: { voiceTable: true } });
+    const { page, ctx } = await scriptedPage(browser, { messages: [{ ...msgs[0], voiceEnabled: true, ice: [] }, msgs[1]] });
+    await page.goto(url + '/');
+    await page.waitForSelector('.pr-players, .pr-chips, .pr-score, .wz', { timeout: 10000 }).catch(() => {});
+    await page.evaluate(() => window.__push({ t: 'voice', ids: [{ id: 'b', muted: true, deaf: false }, { id: 'c', muted: false, deaf: true }] }));
+    await page.click('[data-act="voiceRoster"]'); // the roster is a panel in the top bar: open it
+    await page.waitForSelector('#voiceRoster .vr-row');
+    assert.equal(await page.locator('#voiceRoster .vr-row').count(), 3, 'every seated person is listed, always');
+    assert.equal(await page.locator('#voiceRoster .vr-row.out').count(), 1, 'Ann has not joined on this device, so she is dimmed');
+    assert.equal(await page.locator('#voiceRoster .vr-row:not(.out)').count(), 2, 'Bo and Cy are in voice');
+    const badge = await page.evaluate(() => { const el = document.querySelector('[data-voice]'); return el ? getComputedStyle(el, '::before').content : 'none-found'; });
+    assert.ok(badge === 'none' || badge === '""' || badge === 'none-found', 'no per-seat badge in a game: ' + badge);
+    assert.equal(await page.locator('#voiceRoster .vr-mic.off').count(), 2, 'Bo is muted, and Ann (not in voice) is shown as off');
+    assert.equal(await page.locator('#voiceRoster .vr-spk.off').count(), 2, 'Cy is silenced, and Ann is shown as off');
+    assert.equal(await page.locator('#voiceRoster .vr-mic.on').count(), 1, 'Cy talks');
+    assert.equal(await page.locator('#voiceRoster .vr-spk.on').count(), 1, 'Bo hears the table');
     await ctx.close();
   });
 

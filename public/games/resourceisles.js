@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const { esc } = window.CardTable;
-  const ui = { root: null, ctx: null, v: null, mode: null, tray: null, victim: null, cards: null, owedKey: null, trade: { give: 'clay', get: 'timber' }, seq: null, glowSeq: null, rollSeq: null, resultSeen: null, offer: null, counter: null, pick: null };
+  const ui = { root: null, ctx: null, v: null, mode: null, tray: null, cards: null, owedKey: null, trade: { give: 'clay', get: 'timber' }, seq: null, glowSeq: null, rollSeq: null, resultSeen: null, offer: null, counter: null, pick: null, logOpen: false };
   const blankSide = () => Object.fromEntries(RES.map((r) => [r, 0]));
   const RES = ['timber', 'clay', 'wool', 'grain', 'stone'];
   const RES_NAME = { timber: 'Wood', clay: 'Brick', wool: 'Sheep', grain: 'Wheat', stone: 'Stone', desert: 'Desert' };
@@ -18,7 +18,7 @@
   const DEV_NAME = { knight: 'Knight', road: 'Road building', plenty: 'Year of plenty', monopoly: 'Monopoly', victory: 'Victory point' };
   const DEV_HINT = { knight: 'Move the robber and take a card', road: 'Place two roads for free', plenty: 'Take any two cards from the bank', monopoly: 'Take every card of one kind from the others', victory: 'Counts toward the win, hidden until the end' };
   const TRADE_MAX = 5;
-  const PHASE_LABEL = { setup: 'Placing', roll: 'Rolling', discard: 'Waiting', robber: 'Robber', free: 'Roads', main: 'Building' };
+  const PHASE_LABEL = { setup: 'Placing', roll: 'Rolling', discard: 'Waiting', robber: 'Robber', steal: 'Robber', free: 'Roads', main: 'Building' };
   const nameOf = window.CardTable.playerName;
 
   /* ---------- little pictures, all in a 1-unit box centred on 0,0. Soft shapes, a light and a shadow, no hard outlines ---------- */
@@ -95,12 +95,13 @@
       return v.me < 0 ? `${esc(v.players[v.winner].name)} wins` : v.winner === v.me ? 'You won!' : `${esc(v.players[v.winner].name)} won`;
     }
     if (v.me < 0) return `Watching: ${esc(v.players[v.turn].name)} is ${v.phase === 'setup' ? 'placing' : 'playing'}`;
-    if (!v.myTurn) return v.phase === 'discard' ? 'Waiting for players to discard…' : `${esc(v.players[v.turn].name)} is thinking…`;
+    if (!v.myTurn) return v.phase === 'discard' ? 'Waiting for players to discard…' : v.phase === 'steal' ? `${esc(v.players[v.turn].name)} is choosing who to take a card from` : `${esc(v.players[v.turn].name)} is thinking…`;
     if (v.phase === 'setup') return v.setupVertex === null ? 'Place a settlement on a glowing corner' : 'Now place a road from your new settlement';
     if (v.phase === 'roll' && v.mustPlayKnight) return 'Play your knight, then roll the dice';
     if (v.phase === 'roll') return 'Roll the dice to start your turn';
     if (v.phase === 'discard') return `A 7 was rolled: discard ${v.owed} card${v.owed === 1 ? '' : 's'}`;
     if (v.phase === 'robber') return 'Move the robber to a glowing land';
+    if (v.phase === 'steal') return 'Choose who to take a card from';
     if (v.phase === 'free') return `Road building: tap a glowing edge (${v.freeRoads} free road${v.freeRoads === 1 ? '' : 's'} left)`;
     if (ui.mode) return `Tap a glowing spot to build ${ui.mode === 'settle' ? 'a settlement' : ui.mode === 'city' ? 'a city' : 'a road'}`;
     return 'Build, trade, or end your turn';
@@ -314,10 +315,12 @@
     const can = RES.every((r) => v.hand[r] >= v.offer.get[r]);
     // the player it was sent to (or anyone, for an offer to everyone) may counter; the one it was sent to may also decline
     const counterable = v.offer.to === null || v.offer.to === v.me;
-    const decline = v.offer.to === v.me ? '<button class="btn ghost" data-ra="cancelOffer">Decline</button>' : '';
+    // any player may decline an offer to everyone (only they stop seeing it as open); the one it was sent to declines it for all
+    const declinedByMe = (v.offer.declined || []).includes(v.me);
+    const decline = `<button class="btn ghost" data-ra="declineOffer" data-offer="${v.offer.id}" ${declinedByMe ? 'disabled' : ''}>${declinedByMe ? 'Declined' : 'Decline'}</button>`;
     const counterBtn = counterable ? `<button class="btn ghost" data-ra="toggleCounter" aria-expanded="${!!ui.counter}">${ui.counter ? 'Close counter' : 'Counter'}</button>` : '';
     return `<div class="ri-acts one ri-offerbar"><p class="ri-tray-h">${text}</p>
-      <div class="ri-acts">${counterBtn}${decline}<button class="btn ri-go" data-ra="acceptOffer" ${can ? '' : 'disabled'}>${can ? 'Accept' : 'You lack the cards'}</button></div></div>
+      <div class="ri-acts">${counterBtn}${decline}<button class="btn ri-go" data-ra="acceptOffer" ${can && !declinedByMe ? '' : 'disabled'}>${declinedByMe ? 'Declined' : can ? 'Accept' : 'You lack the cards'}</button></div></div>
       ${counterable && ui.counter ? playerOfferHTML(v, 'counter') : ''}`;
   }
 
@@ -360,10 +363,11 @@
       <button class="btn ri-go" data-ra="discard" ${sum === v.owed ? '' : 'disabled'}>Discard</button></div>`;
   }
 
-  function robberHTML(v) {
-    const victims = [...new Set(v.legal.robber.flatMap((r) => r.victims))];
-    if (victims.length < 2) return '';
-    return `<div class="ri-tray"><label class="ri-victim">Steal from <select data-rs="victim">${victims.map((i) => `<option value="${i}" ${ui.victim === i ? 'selected' : ''}>${nameOf(v, i)}</option>`).join('')}</select></label></div>`;
+  /** After the robber has moved onto a land with more than one player: pick who to take a card from. Only those players are offered. */
+  function stealHTML(v) {
+    const victims = v.legal && v.legal.victims ? v.legal.victims : [];
+    return `<div class="ri-tray steal" role="group" aria-label="Choose who to take a card from"><p class="ri-tray-h">Take a card from</p>
+      <div class="ri-acts wrap">${victims.map((i) => `<button class="btn" data-ra="steal" data-victim="${i}" style="--c:${SEAT_FILL[i]}">${esc(v.players[i].name)}</button>`).join('')}</div></div>`;
   }
 
   function dockHTML(v) {
@@ -378,7 +382,8 @@
       return `<div class="ri-acts ${knight ? '' : 'one'}"><button class="ri-act primary" data-ra="roll">${glyph('dice')}<span>Roll the dice</span></button>${knight ? `<button class="ri-act" data-ra="playDev" data-card="knight">${glyph('army')}<span>Play a knight</span></button>` : ''}</div>`;
     }
     if (v.phase === 'discard') return discardHTML(v);
-    if (v.phase === 'robber') return robberHTML(v);
+    if (v.phase === 'steal') return stealHTML(v);
+    if (v.phase === 'robber') return '';
     if (v.phase === 'free') return `<div class="ri-acts one"><p class="ri-tray-h">Place a free road on a glowing edge</p></div>`;
     if (v.phase !== 'main') return '';
     if (ui.mode) return `<div class="ri-acts one"><button class="ri-act" data-ra="cancel">${glyph('cancel')}<span>Cancel building</span></button></div>`;
@@ -390,15 +395,19 @@
       <button class="ri-act" data-ra="endTurn">${glyph('end')}<span>End turn</span></button></div>`;
   }
 
+  /** The two newest moves, written by the engine (v.playLog lines up with v.log). The whole log opens from the Log button. */
   function logHTML(v) {
-    const txt = (e) => ({
-      settle: 'built a settlement', road: 'built a road', city: 'built a city', roll: `rolled ${e.n}`, discard: `discarded ${e.n}`, robber: 'moved the robber', steal: 'took a card',
-      trade: 'traded with the bank', end: 'ended the turn', buydev: 'bought a development card', knight: 'played a knight', roadcard: 'played road building',
-      plenty: 'played year of plenty', monopoly: `played monopoly (${e.n} taken)`, offer: 'offered a trade', deal: 'traded with another player',
-    }[e.kind] || '');
-    const recent = v.log.filter((e) => e.seat !== null && e.seat !== undefined);
-    const last = recent.at(-1);
-    return `<div class="ri-logbar"><span class="ri-last" aria-live="polite">${last ? `<span class="ri-dot" style="background:${SEAT_FILL[last.seat]}"></span>${nameOf(v, last.seat)} ${txt(last)}` : ''}</span></div>`;
+    const lines = v.playLog.map((text, i) => ({ text, seat: v.log[i].seat })).slice(-2);
+    return `<div class="ri-logbar" aria-live="polite">${lines.map((l) => `<span class="ri-last"><span class="ri-dot" style="background:${SEAT_FILL[l.seat] || '#888'}"></span>${esc(l.text)}</span>`).join('')}</div>`;
+  }
+
+  /** The full game log, oldest first, opened from the Log button in the table's toolbar. */
+  function logSheetHTML(v) {
+    if (!ui.logOpen) return '';
+    const rows = v.playLog.map((text, i) => ({ text, seat: v.log[i].seat }));
+    return `<div class="overlay ri-logsheet"><div class="sheet"><h2>Game log</h2>
+      <ol class="ri-fulllog">${rows.length ? rows.map((r) => `<li><span class="ri-dot" style="background:${SEAT_FILL[r.seat] || '#888'}"></span>${esc(r.text)}</li>`).join('') : '<li class="hint">Nothing has happened yet</li>'}</ol>
+      <div class="row" style="margin-top:12px"><button class="btn" data-ri="closelog">Close</button></div></div></div>`;
   }
 
   function overlayHTML(v) {
@@ -463,6 +472,11 @@
       tone = 'take';
     } else if (e.type === 'trade') {
       text = e.from !== undefined && e.from !== null ? `${who} traded with ${nm(e.from)}` : `${who} traded with the bank`;
+    } else if (e.type === 'steal') {
+      text = `${who} took a card from ${nm(e.victim)}`;
+      tone = 'take';
+    } else if (e.type === 'decline') {
+      text = `${who} declined ${nm(e.from)}'s offer`;
     } else if (e.type === 'dev') {
       text = e.card ? `${who} played ${DEV_WORD[e.card] || 'a development card'}` : `${who} bought a development card`;
     } else if (e.type === 'over') {
@@ -478,7 +492,7 @@
     const room = ctx && ctx.room && ctx.room.code;
     // another room, or a new game in this one (the event counter starts over): forget picks and notices from the last game
     if ((ui.room && room && ui.room !== room) || (ui.seq !== null && v.event && v.event.seq < ui.seq)) {
-      Object.assign(ui, { mode: null, tray: null, victim: null, cards: null, owedKey: null, seq: null, glowSeq: null, rollSeq: null, resultSeen: null, offer: null, pick: null });
+      Object.assign(ui, { mode: null, tray: null, cards: null, owedKey: null, seq: null, glowSeq: null, rollSeq: null, resultSeen: null, offer: null, pick: null, logOpen: false });
     }
     ui.room = room || ui.room;
     ui.root = root; ui.ctx = ctx; ui.v = v;
@@ -492,20 +506,19 @@
     // a new turn starts with an empty offer, and an offer that the server has cleared is forgotten
     if (!v.myTurn) ui.offer = null;
     if (!v.offer) ui.counter = null;
-    if (v.phase !== 'robber') ui.victim = null;
     const active = root.ownerDocument.activeElement;
     // the offer or counter builder the focus is in (the Trade tray and the counter editor share button values)
     const focusBk = active && root.contains(active) && active.closest && active.closest('[data-bk]') ? active.closest('[data-bk]').dataset.bk : null;
     const focusKey = active && root.contains(active) && active.getAttribute ? (active.getAttribute('data-ra') || active.getAttribute('data-mode') || active.getAttribute('data-tr') || active.getAttribute('data-dc') || active.getAttribute('data-of') || active.getAttribute('data-pk') || null) : null;
     root.innerHTML = `<div class="wz ri" data-game="resourceisles">
       <div class="wz-top"><div class="wz-round"><b>Resource Isles</b><span class="label"> · first to ${v.target} · limit ${v.handLimit}</span></div>
-        ${CardTable.toolbarSeed('<button class="btn ghost small" data-ri="rules">Rules</button>', 'ri')}</div>
+        ${CardTable.toolbarSeed('<button class="btn ghost small" data-ri="log">Log</button><button class="btn ghost small" data-ri="rules">Rules</button>', 'ri')}</div>
       ${seatsHTML(v)}
       <div class="wz-status ${v.myTurn ? 'mine' : ''}"><span>${guidance(v)}</span></div>
       <div class="ri-main">${boardHTML(v, glowSum)}</div>
       <div class="ri-dock"><div class="ri-dockrow">${logHTML(v)}${diceHTML(v, !!rolled)}</div>
         ${offerHTML(v)}${dockHTML(v)}${handHTML(v)}</div>
-      ${overlayHTML(v)}</div>`;
+      ${overlayHTML(v)}${logSheetHTML(v)}</div>`;
     root.onclick = onClick;
     root.onchange = onChange;
     root.onkeydown = onKey;
@@ -540,6 +553,8 @@
     if (!el || !v || el.disabled) return;
     if (el.dataset.ri !== undefined) {
       if (el.dataset.ri === 'rules') ui.ctx.showRules();
+      else if (el.dataset.ri === 'log') { ui.logOpen = true; rerender(); }
+      else if (el.dataset.ri === 'closelog') { ui.logOpen = false; rerender(); }
       else if (el.dataset.ri === 'again') ui.ctx.rematch();
       else if (el.dataset.ri === 'leave') ui.ctx.leave();
       return;
@@ -610,6 +625,8 @@
           break;
         }
         case 'acceptOffer': if (v.offer) send({ type: 'acceptOffer', offer: v.offer.id }); break;
+        case 'declineOffer': if (v.offer) send({ type: 'declineOffer', offer: Number(el.dataset.offer) }); break;
+        case 'steal': send({ type: 'steal', victim: Number(el.dataset.victim) }); break;
       }
       return;
     }
@@ -623,17 +640,13 @@
       if (tgt.kind === 'setupRoad') send({ type: 'setupRoad', edge: i });
       else if (tgt.kind === 'buildRoad') { send({ type: 'buildRoad', edge: i }); ui.mode = null; }
     } else if (el.dataset.h !== undefined) {
-      const hex = Number(el.dataset.h);
-      const entry = v.legal.robber.find((r) => r.hex === hex);
-      const victims = entry ? entry.victims : [];
-      const victim = victims.length > 1 ? (victims.includes(ui.victim) ? ui.victim : victims[0]) : undefined;
-      send({ type: 'robber', hex, victim });
+      // moving the robber is the whole move: a steal (if there is one to choose) comes next, from the picker
+      send({ type: 'robber', hex: Number(el.dataset.h) });
     }
   }
 
   function onChange(e) {
     const el = e.target;
-    if (el.dataset.rs === 'victim') ui.victim = Number(el.value);
     if (el.dataset.ofTo !== undefined && ui.offer) { ui.offer.to = el.value === 'any' ? null : Number(el.value); }
   }
 

@@ -10,7 +10,7 @@ let passed = 0; let failed = 0;
 async function test(name, fn) { try { await fn(); passed++; console.log('  ok  ' + name); } catch (e) { failed++; console.error('FAIL  ' + name + '\n' + e.stack); } }
 
 const all = games.list().filter((g) => g.id); // the cards Home draws for a signed-in player on this build
-const names = (page) => page.$$eval('.game-card h3', (els) => els.map((e) => e.childNodes[0].textContent.trim()));
+const names = (page) => page.$$eval('.game-tile .gt-name', (els) => els.map((e) => e.textContent.trim()));
 const expectNames = (list) => list.map((g) => g.name).sort();
 
 (async () => {
@@ -20,7 +20,7 @@ const expectNames = (list) => list.map((g) => g.name).sort();
   async function home(viewport) {
     const s = await scriptedPage(browser, { viewport, messages: [welcome({ id: 'a', name: 'Ann', games: games.list(), ice: [] })] });
     await s.page.goto(url + '/');
-    await s.page.waitForSelector('.game-card');
+    await s.page.waitForSelector('.game-tile');
     return s;
   }
 
@@ -37,7 +37,7 @@ const expectNames = (list) => list.map((g) => g.name).sort();
     await page.click('#gameSearch');
     await page.keyboard.type(term);
     const expected = all.filter((g) => `${g.name} ${g.tagline}`.toLowerCase().includes(term.toLowerCase()));
-    await page.waitForFunction((n) => document.querySelectorAll('.game-card').length === n, expected.length);
+    await page.waitForFunction((n) => document.querySelectorAll('.game-tile').length === n, expected.length);
     assert.deepEqual((await names(page)).sort(), expectNames(expected));
     assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), 'gameSearch', 'focus stays in the search box');
     await ctx.close();
@@ -57,7 +57,7 @@ const expectNames = (list) => list.map((g) => g.name).sort();
     await page.waitForFunction(() => /No games match/.test(document.getElementById('gameGrid').innerText));
     await page.click('[data-act="gameFilter"][data-seats="all"]');
     await page.fill('#gameSearch', '');
-    await page.waitForFunction((n) => document.querySelectorAll('.game-card').length === n, all.length);
+    await page.waitForFunction((n) => document.querySelectorAll('.game-tile').length === n, all.length);
     assert.deepEqual((await names(page)).sort(), expectNames(all), 'clearing both shows every game again');
     await ctx.close();
   });

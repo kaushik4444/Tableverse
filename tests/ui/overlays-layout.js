@@ -68,12 +68,16 @@ async function closeReachable(page, sel) {
   }, sel);
 }
 
-async function openAndCheck(browser, url, vp, { messages, trigger, overlay, ready, what }) {
+async function openAndCheck(browser, url, vp, { messages, trigger, overlay, ready, what, pre }) {
   const { page, ctx } = await scriptedPage(browser, { viewport: { width: vp.width, height: vp.height }, messages });
   try {
     await page.goto(url + '/');
     await page.waitForSelector(ready, { timeout: 8000 });
     await page.waitForTimeout(200);
+    if (pre) { // open a sheet first, for a dialog that lives inside one
+      await page.evaluate((sel) => document.querySelector(sel).click(), pre);
+      await page.waitForSelector(trigger, { timeout: 4000 });
+    }
     await page.evaluate((sel) => document.querySelector(sel).click(), trigger);
     await page.waitForTimeout(300);
     const info = await readOverlay(page, overlay);
@@ -102,7 +106,7 @@ async function openAndCheck(browser, url, vp, { messages, trigger, overlay, read
   try {
     for (const vp of SIZES) {
       await test(`home rules dialog fits, closes, at ${vp.name}`, () => openAndCheck(browser, url, vp, {
-        messages: homeMsgs, ready: '.game-grid .game-card', trigger: '.game-card [data-act="rules"]',
+        messages: homeMsgs, ready: '.game-grid .game-tile', pre: '.game-tile', trigger: '.game-sheet [data-act="rules"]',
         overlay: '.overlay .sheet[role="dialog"]', what: 'home rules dialog',
       }));
       await test(`lobby rules dialog fits, closes, at ${vp.name}`, () => openAndCheck(browser, url, vp, {

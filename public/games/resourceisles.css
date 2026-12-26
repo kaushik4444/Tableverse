@@ -63,7 +63,7 @@
 .ri .ri-dock { display: grid; gap: 8px; }
 @media (max-height: 700px) { .ri .ri-dock { gap: 4px; } }
 .ri .ri-dockrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ri .ri-logbar { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; font-size: 13px; }
+.ri .ri-logbar { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; flex: 1 1 auto; font-size: 13px; }
 .ri .ri-last { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .92; }
 .ri .ri-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; border: 1px solid rgba(255, 255, 255, .6); }
 .ri .ri-dice { display: flex; gap: 6px; flex: 0 0 auto; }
@@ -178,3 +178,10 @@
 
 /* the big symbol the shared spotlight holds in the middle for a 7, a city or the win */
 .ri-spot { font-size: 44px; line-height: 1; }
+
+/* the two newest moves under the board, and the full log opened from the toolbar */
+.ri .ri-logsheet .sheet { max-height: 80vh; display: flex; flex-direction: column; }
+.ri .ri-fulllog { margin: 0; padding: 0; list-style: none; overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.ri .ri-fulllog li { display: flex; align-items: flex-start; gap: 8px; line-height: 1.35; }
+.ri .ri-fulllog li .ri-dot { margin-top: 4px; }
+.ri .ri-steal .btn { min-height: 44px; border-color: var(--c, currentColor); }

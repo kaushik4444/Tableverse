@@ -93,7 +93,7 @@ window.TVVoice = function TVVoice(o) {
     local = null;
   }
   let lastAnnounce = 0;
-  const announce = (force) => { const now = Date.now(); if (!force && now - lastAnnounce < 2000) return; lastAnnounce = now; o.send({ t: 'voice', on: true, muted: state.muted }); };
+  const announce = (force) => { const now = Date.now(); if (!force && now - lastAnnounce < 2000) return; lastAnnounce = now; o.send({ t: 'voice', on: true, muted: state.muted, deaf: state.deafened }); };
 
   // ---- one connection per other person
   const inList = (id) => state.list.some((v) => v.id === id);
@@ -247,6 +247,7 @@ window.TVVoice = function TVVoice(o) {
     if (!state.joined) return join(false); // listen without a microphone, no permission needed
     state.deafened = !state.deafened;
     for (const p of peers.values()) if (p.audio) p.audio.muted = state.deafened;
+    announce(true); // the others see whether this person is hearing the table
     changed();
   }
   function leave() {

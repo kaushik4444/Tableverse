@@ -60,7 +60,8 @@ function watcherMessages(id) {
           const pr = pill && !pill.hidden ? pill.getBoundingClientRect() : null;
           const boardEl = [...app.children].find((c) => c.id !== 'watchers' && !c.classList.contains('page') && c.getBoundingClientRect().height > 40);
           const board = boardEl ? boardEl.getBoundingClientRect() : null;
-          const overlap = !!(pr && board && pr.top < board.bottom && pr.bottom > board.top && pr.left < board.right && pr.right > board.left);
+          // the pill sits inside the table's top bar, which is the first block: that is not an overlap, only a pill over the game area is
+          const overlap = !!(pr && board && !boardEl.contains(pill) && pr.top < board.bottom && pr.bottom > board.top && pr.left < board.right && pr.right > board.left);
           const label = (b) => (b.textContent || b.getAttribute('aria-label') || b.value || '').trim();
           const enabledActions = [...new Set([...app.querySelectorAll('button, input[type=button]')]
             .filter((b) => b.offsetParent && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && !chrome.test(label(b)))
