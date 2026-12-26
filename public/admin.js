@@ -96,6 +96,9 @@
   const bars = (rows, empty) => rows.length
     ? `<div class="ad-bars">${rows.map((r) => { const max = Math.max(...rows.map((x) => x.total), 1); return `<div class="ad-bar"><span>${esc(r.name)}</span><i style="width:${Math.max(2, Math.round((r.total / max) * 100))}%"></i><span>${r.total}</span></div>`; }).join('')}</div>`
     : `<p class="ad-muted">${esc(empty)}</p>`;
+  // game rows from the analytics carry internal ids: show the names players see
+  const gameRows = (rows) => (rows || []).map((r) => ({ ...r, name: gname(r.name) }));
+  const LOADING = '<p class="ad-muted ad-loading" data-loading role="status"><span class="ad-spin" aria-hidden="true"></span> Loading…</p>';
   const spark = (values, label) => { const max = Math.max(...values, 1); return `<div class="ad-spark" role="img" aria-label="${esc(label)}">${values.map((v) => `<i style="height:${Math.round((v / max) * 100)}%" title="${v}"></i>`).join('')}</div>`; };
   /** A line chart as SVG with a data table under it (the chart is for sight, the table for screen readers and copying). */
   const lineChart = (values, labels, label) => {
@@ -132,7 +135,8 @@
     const q = o.queues || {};
     const rangeButtons = RANGES.map((d) => `<button class="ad-btn ${d === range ? 'primary' : ''}" data-days="${d}" aria-pressed="${d === range}">${rangeLabel(d, true)}</button>`).join('');
     main.innerHTML = `<h2>Overview <small class="ad-muted">${Number(o.days) === 1 ? rangeLabel(o.days, true) : `last ${rangeLabel(o.days)}`}</small></h2>
-      <div class="ad-row" role="group" aria-label="Date range" style="margin-bottom:12px">${rangeButtons}</div>
+      <div class="ad-row" role="group" aria-label="Date range" style="margin-bottom:12px">${rangeButtons} <button class="ad-btn" type="button" data-refresh>Refresh</button></div>
+      <p class="ad-muted" style="margin-top:-6px" aria-live="polite">Figures as of ${esc(when(new Date()))}. Counts are saved every 15 seconds, so a game that just ended can take up to that long to show.</p>
       <h3>Right now <small class="ad-muted">updates every 15 seconds</small></h3>
       <div class="ad-grid" id="liveNow" aria-live="off"><div class="ad-card"><b>…</b><small>loading</small></div></div>
       <div class="ad-grid">${tile(o.active.dau, 'active today')}${tile(o.active.wau, 'active, 7 days')}${tile(o.active.mau, 'active, 30 days')}${tile(o.accounts.registered, 'registered accounts')}${tile(o.accounts.registered_24h, 'new in 24 hours')}${tile(t('registration'), 'registrations')}${tile(t('session'), 'sessions')}${tile(t('game_finished'), 'games finished')}${tile(t('error'), 'errors')}${tile(q.feedback_new || 0, 'feedback to read')}${tile(q.reports7d || 0, 'chat reports, 7 days')}${tile(q.reports_total || 0, 'chat reports, all time')}${tile(q.forfeits7d || 0, 'penalised leaves, 7 days')}${tile(q.forfeits_total || 0, 'penalised leaves, all time')}</div>
@@ -140,7 +144,8 @@
       <h3>Registrations per day</h3>${lineChart(o.series.registration || (o.labels || []).map(() => 0), o.labels || [], 'Registrations')}
       <h3>Sessions per day</h3>${spark(o.series.session || [], 'Sessions per day')}
       <h3>Games finished per day</h3>${spark(o.series.game_finished || [], 'Games finished per day')}
-      <h3>Popular games</h3>${bars(o.popularGames, 'No finished games yet.')}
+      <h3>Popular games <small class="ad-muted">finished</small></h3>${bars(gameRows(o.popularGames), 'No finished games yet.')}
+      <h3>Started games</h3>${bars(gameRows(o.startedGames), 'No games started yet.')}
       <h3>Errors per day</h3>${lineChart(o.series.error || (o.labels || []).map(() => 0), o.labels || [], 'Errors')}
       <h3>Errors by kind</h3>${bars(o.errors, 'No errors recorded.')}
       <h3>Invites, sharing and guests</h3>
@@ -156,9 +161,11 @@
       b.onclick = () => {
         state.gen += 1;
         const mine = state.gen;
+        main.innerHTML = LOADING; // show the wait at once; the old figures would look current
         overview(Number(b.dataset.days)).catch((e) => { if (mine === state.gen) fail(e); });
       };
     });
+    main.querySelector('[data-refresh]')?.addEventListener('click', () => { state.gen += 1; const mine = state.gen; main.innerHTML = LOADING; overview(range).catch((e) => { if (mine === state.gen) fail(e); }); });
   }
 
   // ---------------------------------------------------------------- insights
@@ -1180,7 +1187,7 @@
     view = typeof AbortController === 'function' ? new AbortController() : null;
     tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
     state.gen++;
-    main.innerHTML = '<p class="ad-muted" data-loading>Loading…</p>';
+    main.innerHTML = LOADING;
     // Offer a retry for a hanging view, until it draws or the admin moves on.
     renderView(tab, views[tab]);
   }

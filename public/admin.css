@@ -158,3 +158,9 @@ html[data-palette] .ad-card b { font-family: var(--v-display); font-weight: 400;
 html[data-palette] .ad-card { border: 3px solid var(--v-ink); border-radius: 16px; background: var(--v-paper-2); }
 html[data-palette] .ad-main .ad-btn, html[data-palette] .ad-main button.ad-btn { border: 3px solid var(--v-ink); background: var(--v-paper); color: var(--v-ink); font-weight: 800; box-shadow: 2px 2px 0 var(--v-ink); }
 html[data-palette] .ad-main input, html[data-palette] .ad-main select, html[data-palette] .ad-main textarea { background: #fff; color: #1d1a14; border: 2px solid var(--v-ink); border-radius: 10px; }
+
+/* Loading: a visible spinner with the word, so a slow answer never looks like an empty page (motion off when asked) */
+.ad-loading { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.ad-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--muted); animation: ad-spin 0.9s linear infinite; flex: none; }
+@keyframes ad-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ad-spin { animation-duration: 3s; } }

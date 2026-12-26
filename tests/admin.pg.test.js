@@ -625,6 +625,20 @@ const OWNER_EMAIL = 'boss.admin@test.local';
       assert.deepEqual(dims(r.json.invitesJoinedBy), { link: 7, friend: 1 });
       assert.deepEqual(dims(r.json.sharedBy), { whatsapp: 2, copy: 5 });
     });
+    await test('a game with few finishes still appears in popular and started games when many error kinds are busier', async () => {
+      await q("DELETE FROM analytics_daily WHERE dim LIKE 'ovtest%'");
+      // 120 error kinds, each busier than the game: one global row limit used to push the game out of the list
+      for (let i = 0; i < 120; i++) await q("INSERT INTO analytics_daily (day, metric, dim, total) VALUES ((NOW() AT TIME ZONE 'UTC')::date, 'error', $1, 500)", [`ovtesterr${i}`]);
+      await q("INSERT INTO analytics_daily (day, metric, dim, total) VALUES ((NOW() AT TIME ZONE 'UTC')::date, 'game_finished', 'ovtestgame', 2), ((NOW() AT TIME ZONE 'UTC')::date, 'game_started', 'ovtestgame', 3)");
+      try {
+        const r = await boss().browser.get('/api/admin/overview?days=7');
+        assert.equal(r.status, 200);
+        assert.ok(r.json.popularGames.some((d) => d.name === 'ovtestgame' && d.total === 2), 'finished game is listed');
+        assert.ok(r.json.startedGames.some((d) => d.name === 'ovtestgame' && d.total === 3), 'started game is listed');
+      } finally {
+        await q("DELETE FROM analytics_daily WHERE dim LIKE 'ovtest%'");
+      }
+    });
     await test('the overview reads the counters and active hashes', async () => {
       const r = await boss().browser.get('/api/admin/overview?days=30');
       assert.equal(r.status, 200);
