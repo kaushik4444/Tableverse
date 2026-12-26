@@ -316,7 +316,15 @@ async function overview({ days = 30 } = {}) {
   const n = Math.min(90, Math.max(1, Math.floor(Number(days)) || 30));
   const [series, dims, active, accounts, activeDaily, queues] = await Promise.all([
     db.query("SELECT day::text AS day, metric, SUM(total)::int AS total FROM analytics_daily WHERE day > (NOW() AT TIME ZONE 'UTC')::date - $1::int GROUP BY day, metric ORDER BY day", [n]),
-    db.query("SELECT metric, dim, SUM(total)::int AS total FROM analytics_daily WHERE day > (NOW() AT TIME ZONE 'UTC')::date - $1::int AND metric IN ('game_started', 'game_finished', 'error', 'invite_created', 'invite_joined', 'share_clicked') GROUP BY metric, dim ORDER BY total DESC LIMIT 90", [n]),
+    // the top rows of EACH metric: one global LIMIT let busy error or invite rows push whole games out of the popular list
+    db.query(`SELECT metric, dim, total FROM (
+                SELECT metric, dim, SUM(total)::int AS total,
+                       ROW_NUMBER() OVER (PARTITION BY metric ORDER BY SUM(total) DESC, dim) AS rank
+                FROM analytics_daily
+                WHERE day > (NOW() AT TIME ZONE 'UTC')::date - $1::int AND metric IN ('game_started', 'game_finished', 'error', 'feedback', 'invite_created', 'invite_joined', 'share_clicked')
+                GROUP BY metric, dim) ranked
+              WHERE rank <= 100
+              ORDER BY metric, total DESC, dim`, [n]),
     db.query(`SELECT COUNT(DISTINCT actor) FILTER (WHERE day = (NOW() AT TIME ZONE 'UTC')::date)::int AS dau,
                      COUNT(DISTINCT actor) FILTER (WHERE day > (NOW() AT TIME ZONE 'UTC')::date - 7)::int AS wau,
                      COUNT(DISTINCT actor) FILTER (WHERE day > (NOW() AT TIME ZONE 'UTC')::date - 30)::int AS mau FROM analytics_active`),
