@@ -10,6 +10,41 @@
 (function () {
   window.TV_RELEASES = [
   {
+    date: '2026-12-26',
+    items: [
+      {
+        level: 'major',
+        ico: '⏸️',
+        title: 'Single-player games pause',
+        text: 'When you are the only person playing a table, the turn clock stops. Opening the ⋯ menu pauses the game too. A "Game paused" box appears over the table, and Resume starts it again.'
+      },
+      {
+        level: 'major',
+        ico: '🎲',
+        title: 'Games on the home page are tiles',
+        text: 'Each game is a tile with its icon and name. Tap a tile to open its sheet, with the seats, Create table and How to play.'
+      },
+      {
+        level: 'minor',
+        ico: '👁',
+        title: 'Watching no longer moves the table',
+        text: 'When someone starts watching, a 👁 count appears in the table\'s top bar, so the table no longer shifts up and down when a spectator joins.'
+      },
+      {
+        level: 'minor',
+        ico: '📖',
+        title: 'Clearer How to play',
+        text: 'The rules for 11 games now match how each game plays. The How to play pictures for Resource Isles, Penalty Rows and Falling Blocks show the game as it is played, and a picture is no longer repeated on the cards that follow.'
+      },
+      {
+        level: 'minor',
+        ico: '📜',
+        title: 'One Log in the ⋯ menu',
+        text: 'Resource Isles keeps its own Log button, so the menu shows one Log for every game. The voice buttons stay in the top bar rather than the menu.'
+      }
+    ]
+  },
+  {
     date: '2026-12-25',
     items: [
       {

@@ -140,8 +140,14 @@ stateDiagram-v2
   Paused --> Playing: player reconnects
 ```
 
-The `Paused` state is a simplification: the server does not store a paused state. It announces a lost connection after the grace
-period and keeps the seat until the table closes or the host acts.
+The `Paused` state above is a simplification of the connection grace period: a dropped player's seat is announced as lost after
+the grace period and kept until the table closes or the host acts.
+
+There is also a game pause, separate from connection drops. When exactly one seated human (not a spectator) is playing a started
+game, the server pauses it on `pauseGame`, and the ⋯ menu sends that message for a solo player. `room.paused` is set and
+`room.pausedLeft` keeps the turn time left; the turn deadline and timer are cleared. `resumeGame` sets a new deadline from
+`pausedLeft` and reschedules. While paused, `act()` refuses moves with "The game is paused", and `schedule()` and `touchTimer()`
+do nothing. The pause is in memory like the rest of the room state, so a server restart ends it. Tests: `tests/pause.test.js`.
 
 A voluntary leave is different from a dropped connection. A voluntary leave hands the seat to a bot and starts a rejoin window
 (`leaveDeadlines` and `leaveRemaining` on the room; a total of 2 minutes away by default, counted only while away). Play time stops at the leave and at a drop, and resumes
