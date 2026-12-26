@@ -56,18 +56,16 @@
 .ri .ri-edge-glow { stroke: rgba(255, 246, 170, .75); stroke-width: .2; stroke-linecap: round; pointer-events: none; }
 .ri .ri-edge-hit:hover + .ri-edge-glow, .ri .ri-edge-hit:focus-visible + .ri-edge-glow { stroke: #fff; }
 .ri .ri-spot-hit:focus-visible, .ri .ri-edge-hit:focus-visible, .ri .ri-hex-hit:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.ri .ri-hex-hit { fill: rgba(255, 244, 150, .3); stroke: #fff6b8; stroke-width: .07; cursor: pointer; }
-.ri .ri-hex-hit:hover, .ri .ri-hex-hit:focus-visible { fill: rgba(255, 244, 150, .55); }
+.ri .ri-hex-hit { fill: rgba(255, 236, 120, .5); stroke: #fff6b8; stroke-width: .1; stroke-linejoin: round; cursor: pointer; }
+.ri .ri-hex-hit:hover, .ri .ri-hex-hit:focus-visible { fill: rgba(255, 236, 120, .68); }
 
 /* dock: log and dice, the moves, then the cards in hand */
 .ri .ri-dock { display: grid; gap: 8px; }
 @media (max-height: 700px) { .ri .ri-dock { gap: 4px; } }
 .ri .ri-dockrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ri .ri-logbar { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; font-size: 13px; }
+.ri .ri-logbar { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; flex: 1 1 auto; font-size: 13px; }
 .ri .ri-last { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .92; }
 .ri .ri-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; border: 1px solid rgba(255, 255, 255, .6); }
-.ri .ri-log { margin: 0; padding: 8px 10px; list-style: none; display: grid; gap: 4px; font-size: 13px; background: rgba(8, 28, 52, .55); border-radius: 10px; }
-.ri .ri-log li { display: flex; align-items: center; gap: 6px; }
 .ri .ri-dice { display: flex; gap: 6px; flex: 0 0 auto; }
 .ri .ri-die { width: 44px; height: 44px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .4)); }
 .ri .ri-die-face { fill: #fbfcfe; stroke: #b7c0cc; stroke-width: .03; }
@@ -180,3 +178,10 @@
 
 /* the big symbol the shared spotlight holds in the middle for a 7, a city or the win */
 .ri-spot { font-size: 44px; line-height: 1; }
+
+/* the two newest moves under the board, and the full log opened from the toolbar */
+.ri .ri-logsheet .sheet { max-height: 80vh; display: flex; flex-direction: column; }
+.ri .ri-fulllog { margin: 0; padding: 0; list-style: none; overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.ri .ri-fulllog li { display: flex; align-items: flex-start; gap: 8px; line-height: 1.35; }
+.ri .ri-fulllog li .ri-dot { margin-top: 4px; }
+.ri .ri-steal .btn { min-height: 44px; border-color: var(--c, currentColor); }

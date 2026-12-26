@@ -52,7 +52,8 @@ async function assertVisibleAndClickable(page, selector, label) {
         await page.goto(guest.url + '/');
         // the guest home footer shows the link only once /api/games has delivered the flag
         await page.waitForSelector('.home-foot a[href="/impressum.html"]', { state: 'attached', timeout: 8000 });
-        await page.click('[data-act="create"]', { timeout: 5000 });
+        await page.click('.game-tile >> nth=0'); // the tile's sheet holds Create table
+        await page.click('.game-sheet [data-act="create"]', { timeout: 5000 });
         await page.waitForSelector('#loginForm', { timeout: 8000 });
         await assertVisibleAndClickable(page, '#auth-overlay .auth-legal a[href="/impressum.html"]', 'sign-in sheet link');
         // WCAG AA for small text: the link must reach 4.5:1 against the sheet's paper colour
@@ -163,8 +164,9 @@ async function assertVisibleAndClickable(page, selector, label) {
       try {
         const { page, ctx } = await scriptedPage(browser, { messages: [] });
         await page.goto(off.url + '/');
-        await page.waitForSelector('[data-act="create"]', { timeout: 8000 });
-        await page.click('[data-act="create"]', { timeout: 5000 });
+        await page.waitForSelector('.game-tile', { timeout: 8000 });
+        await page.click('.game-tile >> nth=0');
+        await page.click('.game-sheet [data-act="create"]', { timeout: 5000 });
         await page.waitForSelector('#loginForm', { timeout: 8000 });
         assert.equal(await page.locator('a[href="/impressum.html"]').count(), 0, 'no Impressum link anywhere on the page');
         await ctx.close();
@@ -182,6 +184,8 @@ async function assertVisibleAndClickable(page, selector, label) {
     });
 
     await test('the Impressum loads directly with no session, and the page has no sign-in sheet', async () => {
+      // This harness serves public/ as static files, so it checks the page markup. The publication gate (including the
+      // draft banner refusal) is covered by tests/impressum.test.js against the real server.
       const { page, ctx } = await scriptedPage(browser, { messages: [{ t: 'authRequired', message: 'Log in to play.', impressumPublished: true }] });
       const res = await page.goto(url + '/impressum.html');
       assert.equal(res.status(), 200);

@@ -89,10 +89,10 @@ Done since (rejoin window and active play time, see `docs/LEAVING_AND_REJOINING.
 Still open:
 - Named ranks are not planned; skill levels only.
 
-## Daily goal and table looks
+## Daily goal and unlocks
 
 - **Daily goal:** finish three games in the last 24 hours. It is counted from stored finished matches.
-- **Table looks:** classic, midnight blue, ember red and gold rush. They unlock at levels 1, 3, 5 and 8.
+- **Table themes:** there are no level unlocks for them any more. Cream box and Green baize are free; the other colours (Walnut wood, Navy gabardine, Oxblood red, Slate grey, Sage mist) are bought in the Shop with coins. Coins are earned by finishing games (see the Shop in the app).
 
 ## Storage (migration 025)
 `match_participants` gets two columns: `place` (SMALLINT, NULL when the game has no place of its own, so the level is ranked by score) and `seconds_played` (INTEGER, default 0). From the active-play change on, `seconds_played` is the active play time written with the record (`secondsPlayed`), capped at 6 hours per game; bots get 0. Records without it fall back to the old rule (the match length for stayers, 0 for leavers and bots). The migration backfilled `seconds_played` for past games (stayers only) and is safe to re-run. No further migration was needed for the rejoin window. Both columns are additive and nullable or defaulted, so old application versions keep working, and they are restored together with the table. They are read by `getProgress` in `db/matches.js`, which feeds the profile pages.

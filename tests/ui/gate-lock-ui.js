@@ -92,7 +92,8 @@ const people = [{ name: 'Aarav' }, { name: 'Bo' }];
         assert.equal(await acts(page), 0, 'menu and rules keys do not send game actions');
         assert.equal(await page.locator('#app.gate-locked').count(), 1, 'the game is still locked before Ready');
         await page.evaluate(() => window.__push({ t: 'left' }));
-        await page.locator('[data-act="create"][data-game="carrom"]').click();
+        await page.locator('.game-tile[data-game="carrom"]').click();
+        await page.locator('.game-sheet [data-act="create"][data-game="carrom"]').click();
         await page.waitForFunction(() => window.__sent.some((m) => m.t === 'create' && m.gameId === 'carrom'));
       } finally { await ctx.close(); }
     });
@@ -107,7 +108,9 @@ const people = [{ name: 'Aarav' }, { name: 'Bo' }];
             return buttons.length;
           });
           await page.waitForTimeout(150);
-          assert.ok(clicked > 0, 'the board has controls to click');
+          // Resource Isles shows no button on its board or dock before Ready (its build and trade controls appear only once play starts),
+          // so the "has controls" premise does not apply to it. Its other checks still run: nothing is sent and the board takes no taps.
+          if (gameId !== 'resourceisles') assert.ok(clicked > 0, 'the board has controls to click');
           assert.equal(await acts(page), 0, 'an action was sent while Ready is pending');
           const inert = await page.evaluate(() => {
             const board = document.querySelector('#app .wz > :not(.wz-top):not(.wz-status):not(.ready-slot):not(.overlay)');

@@ -1,15 +1,19 @@
 'use strict';
 /**
- * Resource Isles, for four players: settle an archipelago of hexes, gather resources from the numbers rolled, build roads,
+ * Resource Isles, for three or four players: settle an archipelago of hexes, gather resources from the numbers rolled, build roads,
  * settlements and cities, and be first to reach the target number of points.
  *
  * Pure: no sockets, no timers. All randomness comes from the rng passed in, so a game can be replayed from its seed.
  *
  * Development cards, a largest army, player-to-player trade offers, a configurable win target and card limit are all here.
- * The bank holds 19 cards of each resource (BANK_START), and payouts stop for a resource the bank has run out of.
+ * The bank holds 19 cards of each resource (BANK_START; 30 on the larger archipelago), and payouts stop for a resource the bank has run out of.
+ * Three or four players play the island (19 hexes). Five or six play the archipelago (37 hexes, more pieces and cards).
  */
 
-const SEATS = 4;
+// three to six players: each player places two settlements and two roads at the start
+const SEATS_MIN = 3;
+const SEATS_MAX = 6;
+const SEATS = SEATS_MAX;
 const RESOURCES = ['timber', 'clay', 'wool', 'grain', 'stone'];
 const DESERT = 'desert';
 const TILE_BAG = [
@@ -25,9 +29,20 @@ const NUMBER_TOKENS = [2, 3, 3, 4, 4, 5, 5, 6, 6, 8, 8, 9, 9, 10, 10, 11, 11, 12
 const PIPS = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1 };
 const HARBOR_TYPES = ['any', 'any', 'any', 'any', ...RESOURCES];
 const HARBOR_COUNT = HARBOR_TYPES.length;
-// who places in which order: each seat places a settlement and a road, then the order turns round
-const SETUP_ORDER = [0, 1, 2, 3, 3, 2, 1, 0];
-const PIECES = { settlement: 5, city: 4, road: 15 };
+// the larger archipelago for five and six players: 37 hexes (36 lands and a desert), 36 number tokens, 12 harbours
+const BIG_TILE_BAG = [
+  ...Array(8).fill('timber'), ...Array(8).fill('wool'), ...Array(8).fill('grain'), ...Array(6).fill('clay'), ...Array(6).fill('stone'), DESERT,
+];
+const BIG_NUMBER_TOKENS = [...NUMBER_TOKENS, ...NUMBER_TOKENS];
+const BIG_HARBOR_TYPES = [...Array(7).fill('any'), ...RESOURCES];
+const BIG_PIECES = { settlement: 7, city: 5, road: 20 };
+const BIG_BANK_START = 30;
+// who places in which order: each seat places a settlement and a road, then the order turns round (the last seat places twice in a row)
+function setupOrder(n) {
+  const first = Array.from({ length: n }, (_, i) => i);
+  return [...first, ...first.slice().reverse()];
+}
+const PIECES = { settlement: 5, city: 4, road: 15 }; // the island (three or four players)
 const COST = {
   road: { timber: 1, clay: 1 },
   settlement: { timber: 1, clay: 1, wool: 1, grain: 1 },
@@ -52,6 +67,11 @@ const ARMY_BONUS = 2;
 const TRADE_MAX = 5;
 // the bank holds 19 cards of each resource; cards paid out leave it, and cards paid back return to it
 const BANK_START = 19;
+const LAYOUTS = {
+  island: { name: 'island', radius: 2, bag: TILE_BAG, tokens: NUMBER_TOKENS, harbors: HARBOR_TYPES, pieces: PIECES, bank: BANK_START, target: TARGET.classic },
+  archipelago: { name: 'archipelago', radius: 3, bag: BIG_TILE_BAG, tokens: BIG_NUMBER_TOKENS, harbors: BIG_HARBOR_TYPES, pieces: BIG_PIECES, bank: BIG_BANK_START, target: 12 },
+};
+const layoutFor = (seats) => (seats >= 5 ? LAYOUTS.archipelago : LAYOUTS.island);
 const SQ3 = Math.sqrt(3);
 
 const fail = (error) => ({ ok: false, error });
@@ -71,14 +91,14 @@ function shuffle(list, rng) {
 }
 
 /**
- * The fixed geometry of the archipelago: 19 pointy-top hexes (3, 4, 5, 4, 3 across), 54 corners and 72 edges. Corners and
- * edges are merged by position, so two hexes that share a corner share one vertex id.
+ * The geometry of an island: pointy-top hexes within `radius` of the centre (radius 2 is the 19-hex island: 3, 4, 5, 4, 3 across;
+ * radius 3 is the 37-hex archipelago). Corners and edges are merged by position, so two hexes that share a corner share one vertex id.
  */
-function buildTopology() {
+function buildTopology(radius = 2) {
   const hexes = [];
-  for (let r = -2; r <= 2; r++) {
-    for (let q = -2; q <= 2; q++) {
-      if (Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) <= 2) hexes.push({ x: SQ3 * (q + r / 2), y: 1.5 * r, verts: [] });
+  for (let r = -radius; r <= radius; r++) {
+    for (let q = -radius; q <= radius; q++) {
+      if (Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) <= radius) hexes.push({ x: SQ3 * (q + r / 2), y: 1.5 * r, verts: [] });
     }
   }
   const verts = [];
@@ -132,11 +152,11 @@ function buildTopology() {
 }
 
 /** Resources and number tokens. A 6 and an 8 never sit on touching hexes (retried a few times, then accepted). */
-function layoutTiles(rng, hexNbrs) {
+function layoutTiles(rng, hexNbrs, layout) {
   let out = null;
   for (let attempt = 0; attempt < 200; attempt++) {
-    const res = shuffle(TILE_BAG, rng);
-    const tokens = shuffle(NUMBER_TOKENS, rng);
+    const res = shuffle(layout.bag, rng);
+    const tokens = shuffle(layout.tokens, rng);
     const num = res.map(() => null);
     let k = 0;
     res.forEach((r, i) => { if (r !== DESERT) num[i] = tokens[k++]; });
@@ -148,18 +168,18 @@ function layoutTiles(rng, hexNbrs) {
   return out;
 }
 
-function buildBoard(rng) {
-  const { hexes, verts, edges, hexNbrs } = buildTopology();
-  const tiles = layoutTiles(rng, hexNbrs);
+function buildBoard(rng, layout = LAYOUTS.island) {
+  const { hexes, verts, edges, hexNbrs } = buildTopology(layout.radius);
+  const tiles = layoutTiles(rng, hexNbrs, layout);
   hexes.forEach((h, i) => { h.res = tiles.res[i]; h.num = tiles.num[i]; });
   // harbours sit on the coast, spread evenly round the island, starting at a random point
   const coast = edges
     .filter((e) => e.hexes.length === 1)
     .map((e) => ({ e, ang: Math.atan2((verts[e.a].y + verts[e.b].y) / 2, (verts[e.a].x + verts[e.b].x) / 2) }))
     .sort((p, q) => p.ang - q.ang);
-  const step = coast.length / HARBOR_COUNT;
+  const step = coast.length / layout.harbors.length;
   const offset = Math.floor(rng() * step);
-  const types = shuffle(HARBOR_TYPES, rng);
+  const types = shuffle(layout.harbors, rng);
   const harbors = types.map((type, i) => {
     const e = coast[(offset + Math.floor(i * step)) % coast.length].e;
     return { edge: edges.indexOf(e), type, verts: [e.a, e.b] };
@@ -168,37 +188,44 @@ function buildBoard(rng) {
 }
 
 function createGame(players, options, rng) {
-  const board = buildBoard(rng);
+  const n = Math.min(SEATS_MAX, players.length);
+  const layout = layoutFor(n);
+  const board = buildBoard(rng, layout);
   const opts = options || {};
   const points = Number(opts.points);
   const limit = Number(opts.handLimit);
+  const order = setupOrder(n);
   const g = {
-    players: players.slice(0, SEATS).map((p) => ({ id: p.id, name: p.name })),
-    target: POINTS.includes(points) ? points : TARGET[opts.length] || TARGET.classic,
+    players: players.slice(0, n).map((p) => ({ id: p.id, name: p.name })),
+    order,
+    layout: layout.name,
+    pieces: { ...layout.pieces },
+    bankStart: layout.bank,
+    target: POINTS.includes(points) ? points : opts.length === 'short' ? TARGET.short : layout.target,
     handLimit: HAND_LIMITS.includes(limit) ? limit : DEFAULT_HAND_LIMIT,
     board,
     vertOwner: board.verts.map(() => null), // { seat, city } per corner
     edgeOwner: board.edges.map(() => null), // seat per edge
-    hand: Array.from({ length: SEATS }, emptyHand),
+    hand: Array.from({ length: n }, emptyHand),
     deck: shuffle(DEV_DECK, rng), // the face-down development cards, drawn from the end
-    devHand: Array.from({ length: SEATS }, emptyDev), // cards a seat may play
-    devNew: Array.from({ length: SEATS }, emptyDev), // cards bought this turn: playable from the next turn
-    knights: Array(SEATS).fill(0), // knights played
+    devHand: Array.from({ length: n }, emptyDev), // cards a seat may play
+    devNew: Array.from({ length: n }, emptyDev), // cards bought this turn: playable from the next turn
+    knights: Array(n).fill(0), // knights played
     army: null, // seat holding the largest army
     devPlayed: false, // one development card (not a victory card) per turn
     offer: null, // { seat, give, get, to, id }: the proposer gives `give` and gets `get`; any other player may accept it this turn
     offerNo: 0, // counts offers, so each offer (and each counter) has its own id
     freeRoads: 0,
-    bank: Object.fromEntries(RESOURCES.map((r) => [r, BANK_START])),
+    bank: Object.fromEntries(RESOURCES.map((r) => [r, layout.bank])),
     afterRobber: null, // where the turn resumes after the robber ('roll' after a knight played before the roll)
     robber: board.hexes.findIndex((h) => h.res === DESERT),
     phase: 'setup', // setup | roll | discard | robber | free | main | gameOver
-    turn: SETUP_ORDER[0],
+    turn: order[0],
     step: 0,
     turnNo: 0, // counts every turn and setup placement; the server restarts the time limit when it changes
     setupVertex: null,
     dice: null,
-    owed: Array(SEATS).fill(0),
+    owed: Array(n).fill(0),
     longest: null,
     winner: null,
     log: [],
@@ -211,21 +238,38 @@ function emit(g, type, seat, extra = {}) {
   g.event = { seq: g.event.seq + 1, type, seat, ...extra };
 }
 
-/** One readable line for the shared Log sheet, e.g. "Aarav built a road". */
+/** One readable line for the Log, e.g. "Aarav built a road" or "Bo declined Aarav's offer". Names come from the seats. */
 const LOG_VERB = {
-  settle: 'built a settlement', road: 'built a road', city: 'built a city', roll: 'rolled', discard: 'discarded', robber: 'moved the robber', steal: 'took a card',
-  trade: 'traded with the bank', end: 'ended the turn', buydev: 'bought a development card', knight: 'played a knight', roadcard: 'played road building',
-  plenty: 'played year of plenty', monopoly: 'played monopoly', offer: 'offered a trade', deal: 'traded with another player',
+  settle: 'built a settlement', road: 'built a road', city: 'built a city', robber: 'moved the robber', buydev: 'bought a development card',
+  knight: 'played a knight', roadcard: 'played road building',
 };
+const CARD_WORD = { timber: 'wood', clay: 'brick', wool: 'sheep', grain: 'wheat', stone: 'stone' };
+/** "2 wood + 1 brick", or "nothing" for an empty side. */
+function sideText(side) {
+  return RESOURCES.filter((r) => side && side[r] > 0).map((r) => `${side[r]} ${CARD_WORD[r]}`).join(' + ') || 'nothing';
+}
 function logLine(g, e) {
-  const who = (g.players[e.seat] && g.players[e.seat].name) || 'A player';
-  const verb = LOG_VERB[e.kind] || '';
-  const extra = e.kind === 'roll' || e.kind === 'discard' ? ` ${e.n}` : '';
-  return `${who} ${verb}${extra}`.trim();
+  const name = (s) => (g.players[s] && g.players[s].name) || 'A player';
+  const who = name(e.seat);
+  switch (e.kind) {
+    case 'roll': return `${who} rolled ${e.n}`;
+    case 'discard': return `${who} discarded ${e.n} card${e.n === 1 ? '' : 's'}`;
+    case 'steal': return `${who} took a card from ${name(e.victim)}`;
+    case 'trade': return `${who} traded ${sideText(e.give)} for ${sideText(e.get)} with the bank`;
+    case 'offer': return `${who} offered ${sideText(e.give)} for ${sideText(e.get)}${e.counter ? ' as a counter-offer' : ''}${e.to === null || e.to === undefined ? ' to everyone' : ` to ${name(e.to)}`}`;
+    case 'deal': return `${who} traded with ${name(e.from)}: ${name(e.from)} gave ${sideText(e.give)} for ${sideText(e.get)}`;
+    case 'decline': return `${who} declined ${name(e.from)}'s offer`;
+    case 'cancel': return `${who} withdrew the offer`;
+    case 'end': return e.skipped ? `${who} ran out of time, so the turn was skipped` : `${who} ended the turn`;
+    case 'monopoly': return `${who} played monopoly and took ${e.n} card${e.n === 1 ? '' : 's'}`;
+    case 'plenty': return `${who} played year of plenty${e.took ? ` and took ${e.took}` : ''}`;
+    default: return `${who} ${LOG_VERB[e.kind] || ''}`.trim();
+  }
 }
 
-function note(g, seat, kind, n = 0) {
-  g.log.push({ seat, kind, n });
+/** One entry in the game's log. `extra` holds the details a line is written from (the cards, the other player). */
+function note(g, seat, kind, n = 0, extra = {}) {
+  g.log.push({ seat, kind, n, ...extra });
   if (g.log.length > 60) g.log.splice(0, g.log.length - 60);
 }
 
@@ -313,7 +357,7 @@ function longestRoad(g, seat) {
 
 /** Who holds the longest road: the holder keeps it on a tie, and a newcomer needs a strict lead of at least five. */
 function refreshLongest(g) {
-  const lens = Array.from({ length: SEATS }, (_, i) => longestRoad(g, i));
+  const lens = Array.from({ length: g.players.length }, (_, i) => longestRoad(g, i));
   const max = Math.max(...lens);
   const top = lens.map((n, i) => (n === max ? i : -1)).filter((i) => i >= 0);
   const holder = g.longest;
@@ -331,7 +375,7 @@ function refreshArmy(g) {
 
 /** Free corners a road of the seat may use right now (none once its roads are all placed). */
 function roadSpots(g, seat) {
-  if (countOf(g, seat).roads >= PIECES.road) return [];
+  if (countOf(g, seat).roads >= g.pieces.road) return [];
   return g.board.edges.map((_, e) => e).filter((e) => roadLegal(g, seat, e));
 }
 
@@ -361,7 +405,7 @@ function victimsOf(g, seat, hex) {
  * unless only one player is owed it: then they get what is left.
  */
 function produce(g, roll) {
-  const owed = Object.fromEntries(RESOURCES.map((r) => [r, Array(SEATS).fill(0)]));
+  const owed = Object.fromEntries(RESOURCES.map((r) => [r, Array(g.players.length).fill(0)]));
   g.board.hexes.forEach((h, i) => {
     if (h.num !== roll || i === g.robber || h.res === DESERT) return;
     for (const v of h.verts) {
@@ -407,11 +451,11 @@ function checkWin(g, seat) {
 function nextSetup(g) {
   g.step++;
   g.turnNo++;
-  if (g.step >= SETUP_ORDER.length) {
+  if (g.step >= g.order.length) {
     g.phase = 'roll';
     g.turn = 0;
   } else {
-    g.turn = SETUP_ORDER[g.step];
+    g.turn = g.order[g.step];
   }
 }
 
@@ -423,7 +467,7 @@ function applySetup(g, seat, action) {
     g.vertOwner[v] = { seat, city: false };
     g.setupVertex = v;
     // the second settlement brings one card from each land it touches
-    if (g.step >= SEATS) {
+    if (g.step >= g.players.length) {
       for (const h of g.board.verts[v].hexes.map((i) => g.board.hexes[i])) {
         if (h.res !== DESERT && g.bank[h.res] > 0) { g.hand[seat][h.res]++; g.bank[h.res]--; }
       }
@@ -465,30 +509,45 @@ function applyDiscard(g, seat, action) {
   return { ok: true };
 }
 
+/** The robber moves first. With one player to steal from, the card is taken at once; with more, the turn player picks next (phase 'steal'). */
 function applyRobber(g, seat, action, rng) {
   if (action.type !== 'robber') return fail('Move the robber');
   const hex = action.hex;
   if (!isInt(hex, 0, g.board.hexes.length - 1) || hex === g.robber) return fail('Move the robber to a different land');
   const victims = victimsOf(g, seat, hex);
-  let victim = null;
-  if (victims.length === 1) victim = victims[0];
-  else if (victims.length > 1) {
-    if (!victims.includes(action.victim)) return fail('Choose who to steal from');
-    victim = action.victim;
-  }
   g.robber = hex;
-  if (victim !== null) {
-    const pick = Math.floor(rng() * total(g.hand[victim]));
-    let acc = 0;
-    const res = RESOURCES.find((r) => (acc += g.hand[victim][r]) > pick);
-    g.hand[victim][res]--;
-    g.hand[seat][res]++;
-    note(g, seat, 'steal');
-    emit(g, 'robber', seat, { victim, hex });
-  } else {
-    emit(g, 'robber', seat, { victim: null, hex });
-  }
   note(g, seat, 'robber');
+  if (victims.length > 1) {
+    g.phase = 'steal';
+    emit(g, 'robber', seat, { victim: undefined, hex });
+    return { ok: true };
+  }
+  if (victims.length === 1) {
+    stealFrom(g, seat, victims[0], rng);
+    emit(g, 'robber', seat, { victim: victims[0], hex });
+  } else emit(g, 'robber', seat, { victim: null, hex });
+  g.phase = g.afterRobber || 'main';
+  g.afterRobber = null;
+  return { ok: true };
+}
+
+/** Takes one card, at random, from a player who has a building on the robber's land. The caller announces it. */
+function stealFrom(g, seat, victim, rng) {
+  const pick = Math.floor(rng() * total(g.hand[victim]));
+  let acc = 0;
+  const res = RESOURCES.find((r) => (acc += g.hand[victim][r]) > pick);
+  g.hand[victim][res]--;
+  g.hand[seat][res]++;
+  note(g, seat, 'steal', 0, { victim });
+}
+
+/** After the robber has moved to a land with more than one player: the turn player takes a card from one of them. */
+function applySteal(g, seat, action, rng) {
+  if (action.type !== 'steal') return fail('Choose who to steal from');
+  const victims = victimsOf(g, seat, g.robber);
+  if (!victims.includes(action.victim)) return fail('Choose a player with a building on that land');
+  stealFrom(g, seat, action.victim, rng);
+  emit(g, 'steal', seat, { victim: action.victim });
   g.phase = g.afterRobber || 'main';
   g.afterRobber = null;
   return { ok: true };
@@ -532,10 +591,10 @@ function propose(g, seat, action) {
   if (!canAfford(g, seat, give)) return fail('You do not have those cards to give');
   // an offer goes to anyone (to: null) or to one other player
   const to = action.to === undefined || action.to === null ? null : action.to;
-  if (to !== null && (!isInt(to, 0, SEATS - 1) || to === seat)) return fail('Send the offer to another player');
+  if (to !== null && (!isInt(to, 0, g.players.length - 1) || to === seat)) return fail('Send the offer to another player');
   g.offerNo += 1;
-  g.offer = { seat, give, get, to, id: g.offerNo };
-  note(g, seat, 'offer');
+  g.offer = { seat, give, get, to, id: g.offerNo, declined: [] };
+  note(g, seat, 'offer', 0, { give: { ...give }, get: { ...get }, to });
   return { ok: true };
 }
 
@@ -555,8 +614,25 @@ function counterOffer(g, seat, action) {
   if (RESOURCES.some((r) => give[r] && get[r])) return fail('Offer and ask for different cards');
   if (!canAfford(g, seat, give)) return fail('You do not have those cards to give');
   g.offerNo += 1;
-  g.offer = { seat, give, get, to: open.seat, id: g.offerNo };
-  note(g, seat, 'offer');
+  g.offer = { seat, give, get, to: open.seat, id: g.offerNo, declined: [] };
+  note(g, seat, 'offer', 0, { give: { ...give }, get: { ...get }, to: open.seat, counter: true });
+  return { ok: true };
+}
+
+/**
+ * A player turns the open offer down. A direct offer closes for everyone; an offer to everyone stays open for the others,
+ * and this player is recorded as having declined it. Logged either way.
+ */
+function declineOffer(g, seat, offerId) {
+  if (g.phase !== 'main' || !g.offer) return fail('No trade is open');
+  if (seat === g.offer.seat) return fail('Withdraw your own offer instead');
+  if (g.offer.to !== null && g.offer.to !== seat) return fail('That offer is for another player');
+  if (offerId !== g.offer.id) return fail('That offer has changed. Look at its new terms first');
+  const from = g.offer.seat;
+  note(g, seat, 'decline', 0, { from });
+  emit(g, 'decline', seat, { from });
+  if (g.offer.to === seat) g.offer = null;
+  else if (!g.offer.declined.includes(seat)) g.offer.declined.push(seat);
   return { ok: true };
 }
 
@@ -576,7 +652,7 @@ function acceptOffer(g, seat, offerId) {
     g.hand[seat][r] += (give[r] || 0) - (get[r] || 0);
   }
   g.offer = null;
-  note(g, seat, 'deal');
+  note(g, seat, 'deal', 0, { from: proposer, give: { ...give }, get: { ...get } });
   emit(g, 'trade', seat, { give, get, from: proposer });
   return { ok: true };
 }
@@ -608,15 +684,15 @@ function playDev(g, seat, action) {
     g.phase = 'robber';
   } else if (card === 'road') {
     note(g, seat, 'roadcard');
-    g.freeRoads = Math.min(2, PIECES.road - countOf(g, seat).roads);
+    g.freeRoads = Math.min(2, g.pieces.road - countOf(g, seat).roads);
     g.phase = 'free';
   } else if (card === 'plenty') {
     for (const r of action.take) { g.hand[seat][r]++; g.bank[r]--; }
-    note(g, seat, 'plenty');
+    note(g, seat, 'plenty', 0, { took: action.take.map((r) => CARD_WORD[r]).join(' and ') });
   } else {
     // monopoly: every other player hands over all of that card
     let n = 0;
-    for (let o = 0; o < SEATS; o++) {
+    for (let o = 0; o < g.players.length; o++) {
       if (o === seat) continue;
       n += g.hand[o][action.res];
       g.hand[seat][action.res] += g.hand[o][action.res];
@@ -645,7 +721,7 @@ function applyMain(g, seat, action) {
     case 'buildRoad': {
       const e = action.edge;
       if (!isInt(e, 0, g.board.edges.length - 1)) return fail('Pick an edge');
-      if (countOf(g, seat).roads >= PIECES.road) return fail('No roads left');
+      if (countOf(g, seat).roads >= g.pieces.road) return fail('No roads left');
       if (!canAfford(g, seat, COST.road)) return fail('Not enough cards for a road');
       if (!roadLegal(g, seat, e)) return fail('A road must join your own roads or settlements');
       pay(g, seat, COST.road);
@@ -658,7 +734,7 @@ function applyMain(g, seat, action) {
     case 'buildSettlement': {
       const v = action.vertex;
       if (!isInt(v, 0, g.board.verts.length - 1)) return fail('Pick a corner');
-      if (countOf(g, seat).settlements >= PIECES.settlement) return fail('No settlements left');
+      if (countOf(g, seat).settlements >= g.pieces.settlement) return fail('No settlements left');
       if (!canAfford(g, seat, COST.settlement)) return fail('Not enough cards for a settlement');
       if (!settleLegal(g, seat, v)) return fail('A settlement needs a road of yours and two free corners apart');
       pay(g, seat, COST.settlement);
@@ -673,7 +749,7 @@ function applyMain(g, seat, action) {
       if (!isInt(v, 0, g.board.verts.length - 1)) return fail('Pick a corner');
       const o = g.vertOwner[v];
       if (!o || o.seat !== seat || o.city) return fail('Upgrade one of your settlements');
-      if (countOf(g, seat).cities >= PIECES.city) return fail('No cities left');
+      if (countOf(g, seat).cities >= g.pieces.city) return fail('No cities left');
       if (!canAfford(g, seat, COST.city)) return fail('Not enough cards for a city');
       pay(g, seat, COST.city);
       o.city = true;
@@ -691,12 +767,12 @@ function applyMain(g, seat, action) {
       g.bank[give] += rate;
       g.hand[seat][get]++;
       g.bank[get]--;
-      note(g, seat, 'trade');
+      note(g, seat, 'trade', 0, { give: { [give]: rate }, get: { [get]: 1 } });
       emit(g, 'trade', seat, { give, get });
       return { ok: true };
     }
     case 'endTurn':
-      note(g, seat, 'end');
+      note(g, seat, 'end', 0, { skipped: !!action.timedOut });
       // nobody can place a piece any more, so no points can change: the most points wins (a tie has no winner)
       if (noBuildLeft(g)) {
         const vp = g.players.map((_, i) => vpOf(g, i));
@@ -712,7 +788,7 @@ function applyMain(g, seat, action) {
       g.devPlayed = false;
       for (const k of DEV_KINDS) { g.devHand[seat][k] += g.devNew[seat][k]; g.devNew[seat][k] = 0; }
       g.phase = 'roll';
-      g.turn = (g.turn + 1) % SEATS;
+      g.turn = (g.turn + 1) % g.players.length;
       g.turnNo++;
       // points can reach the target on someone else's turn (a rival's settlement cut a road and handed over the longest road):
       // the win counts when that player's turn comes round
@@ -725,13 +801,13 @@ function applyMain(g, seat, action) {
 
 /** True when no seat has a legal settlement, city or road left (the piece limits are part of the check), and no one can still buy a development card. */
 function buildOver(g) {
-  const devOpen = g.deck.length > 0 && Array.from({ length: SEATS }, (_, s) => canAfford(g, s, DEV_COST)).some(Boolean);
-  return !devOpen && Array.from({ length: SEATS }, (_, s) => buildLegal(g, s)).every((l) => !l.settle.length && !l.city.length && !l.road.length);
+  const devOpen = g.deck.length > 0 && Array.from({ length: g.players.length }, (_, s) => canAfford(g, s, DEV_COST)).some(Boolean);
+  return !devOpen && Array.from({ length: g.players.length }, (_, s) => buildLegal(g, s)).every((l) => !l.settle.length && !l.city.length && !l.road.length);
 }
 
 /** Nothing left to build, and no knight in a hand (or bought and waiting): a knight can still change the largest army. */
 function noBuildLeft(g) {
-  const knightHeld = Array.from({ length: SEATS }, (_, s) => g.devHand[s].knight + g.devNew[s].knight > 0).some(Boolean);
+  const knightHeld = Array.from({ length: g.players.length }, (_, s) => g.devHand[s].knight + g.devNew[s].knight > 0).some(Boolean);
   return !knightHeld && buildOver(g);
 }
 
@@ -765,9 +841,12 @@ function applyAction(g, playerId, action, rng) {
     if (!g.offer || (g.offer.seat !== seat && g.offer.to !== seat && g.turn !== seat)) return fail('No trade of yours is open');
     // the id names the offer the player saw, so a late cancel cannot clear a replacement offer
     if (action.offer !== g.offer.id) return fail('That trade has already changed');
+    if (seat !== g.offer.seat) return declineOffer(g, seat, action.offer);
+    note(g, seat, 'cancel');
     g.offer = null;
     return { ok: true };
   }
+  if (action.type === 'declineOffer') return declineOffer(g, seat, action.offer);
   if (!awaitingSeats(g).includes(seat)) return fail('Not your move');
   switch (g.phase) {
     case 'setup':
@@ -776,6 +855,8 @@ function applyAction(g, playerId, action, rng) {
       return applyDiscard(g, seat, action);
     case 'robber':
       return applyRobber(g, seat, action, rng);
+    case 'steal':
+      return applySteal(g, seat, action, rng);
     case 'free':
       return applyFree(g, seat, action);
     case 'roll': {
@@ -814,6 +895,8 @@ function legalFor(g, seat) {
     else out.road = g.board.verts[g.setupVertex].edges.filter((e) => g.edgeOwner[e] === null);
   } else if (g.phase === 'robber') {
     out.robber = g.board.hexes.map((_, hex) => hex).filter((hex) => hex !== g.robber).map((hex) => ({ hex, victims: victimsOf(g, seat, hex) }));
+  } else if (g.phase === 'steal') {
+    out.victims = victimsOf(g, seat, g.robber);
   } else if (g.phase === 'free') {
     out.road = roadSpots(g, seat);
   } else if (g.phase === 'main') {
@@ -827,16 +910,16 @@ function buildLegal(g, seat) {
   const out = { settle: [], city: [], road: [] };
   // a piece the seat has used up is not offered (the limits are part of the legal moves)
   const c = countOf(g, seat);
-  if (c.settlements < PIECES.settlement) out.settle = g.board.verts.map((_, v) => v).filter((v) => settleLegal(g, seat, v));
-  if (c.cities < PIECES.city) out.city = g.vertOwner.map((o, v) => (o && o.seat === seat && !o.city ? v : -1)).filter((v) => v >= 0);
-  if (c.roads < PIECES.road) out.road = g.board.edges.map((_, e) => e).filter((e) => roadLegal(g, seat, e));
+  if (c.settlements < g.pieces.settlement) out.settle = g.board.verts.map((_, v) => v).filter((v) => settleLegal(g, seat, v));
+  if (c.cities < g.pieces.city) out.city = g.vertOwner.map((o, v) => (o && o.seat === seat && !o.city ? v : -1)).filter((v) => v >= 0);
+  if (c.roads < g.pieces.road) out.road = g.board.edges.map((_, e) => e).filter((e) => roadLegal(g, seat, e));
   return out;
 }
 
 function offerView(g, me) {
   const o = g.offer;
   const party = o.to === null || me === o.seat || me === o.to;
-  return { id: o.id, from: o.seat, to: o.to, give: party ? { ...o.give } : {}, get: party ? { ...o.get } : {} };
+  return { id: o.id, from: o.seat, to: o.to, declined: (o.declined || []).slice(), give: party ? { ...o.give } : {}, get: party ? { ...o.get } : {} };
 }
 
 function viewFor(g, playerId) {
@@ -883,8 +966,9 @@ function viewFor(g, playerId) {
     owed: me >= 0 ? g.owed[me] : 0,
     legal: myTurn || (g.phase === 'setup' && me >= 0 && awaitingSeats(g).includes(me)) ? legalFor(g, me) : null,
     setupVertex: g.setupVertex,
-    log: g.log.slice(-14),
-    playLog: g.log.slice(-14).map((e) => logLine(g, e)),
+    // the whole log (up to 60 entries), oldest first; the table shows the last two and the full list on request
+    log: g.log.slice(),
+    playLog: g.log.map((e) => logLine(g, e)),
     event: g.event,
     winner: g.winner,
   };
@@ -907,7 +991,19 @@ function botOfferReply(g, seat) {
   const gets = RESOURCES.reduce((n, r) => n + (o.give[r] || 0), 0);
   const pays = RESOURCES.reduce((n, r) => n + (o.get[r] || 0), 0);
   const fair = gets >= pays && canAfford(g, seat, o.get) && canAfford(g, o.seat, o.give);
-  return fair ? { type: 'acceptOffer', offer: o.id } : { type: 'cancelOffer', offer: o.id };
+  return fair ? { type: 'acceptOffer', offer: o.id } : { type: 'declineOffer', offer: o.id };
+}
+
+/**
+ * The move for a player whose time ran out while they are still at the table. Only the forced moves are made for them:
+ * a turn player's main phase ends (the turn is skipped; no building or trading for them), and an offer waiting for an
+ * answer is declined. Anything else the phase demands (setup, roll, discard, robber, steal, road building) is what a bot would do.
+ */
+function timeoutAction(g, playerId, rng) {
+  const seat = seatOf(g, playerId);
+  if (g.phase === 'main' && seat === g.turn) return { type: 'endTurn', timedOut: true };
+  if (g.phase === 'main' && g.offer && g.offer.to === seat) return { type: 'declineOffer', offer: g.offer.id };
+  return botAction(g, playerId, rng);
 }
 
 function botAction(g, playerId, rng) {
@@ -942,13 +1038,18 @@ function botAction(g, playerId, rng) {
     case 'robber': {
       const hexes = g.board.hexes.map((_, i) => i).filter((i) => i !== g.robber);
       const hex = best(hexes, (i) => (PIPS[g.board.hexes[i].num] || 0) - 3 * g.board.hexes[i].verts.filter((v) => g.vertOwner[v] && g.vertOwner[v].seat === seat).length);
-      return { type: 'robber', hex, victim: victimsOf(g, seat, hex)[0] };
+      return { type: 'robber', hex };
+    }
+    case 'steal': {
+      // the player with the most cards on that land, as a bot would pick
+      const victims = victimsOf(g, seat, g.robber);
+      return { type: 'steal', victim: best(victims, (o) => total(g.hand[o])) };
     }
     case 'main': {
       const legal = legalFor(g, seat);
       if (legal.city.length && canAfford(g, seat, COST.city)) return { type: 'buildCity', vertex: best(legal.city, pips) };
       if (legal.settle.length && canAfford(g, seat, COST.settlement)) return { type: 'buildSettlement', vertex: best(legal.settle, pips) };
-      if (legal.road.length && canAfford(g, seat, COST.road) && countOf(g, seat).roads < PIECES.road) {
+      if (legal.road.length && canAfford(g, seat, COST.road) && countOf(g, seat).roads < g.pieces.road) {
         return { type: 'buildRoad', edge: legal.road[Math.floor(rng() * legal.road.length)] };
       }
       // development cards: buy one when the cards allow, then play the ones that help (one per turn)
@@ -981,7 +1082,7 @@ function botAction(g, playerId, rng) {
 }
 
 module.exports = {
-  SEATS, RESOURCES, DESERT, TARGET, PIECES, COST, PIPS, POINTS, HAND_LIMITS, DEV_DECK, DEV_COST, ARMY_MIN, ARMY_BONUS, TRADE_MAX, BANK_START, produce,
-  createGame, applyAction, awaiting, botAction, forcedPlay, viewFor, results,
+  SEATS, SEATS_MIN, SEATS_MAX, setupOrder, LAYOUTS, layoutFor, RESOURCES, DESERT, TARGET, PIECES, COST, PIPS, POINTS, HAND_LIMITS, DEV_DECK, DEV_COST, ARMY_MIN, ARMY_BONUS, TRADE_MAX, BANK_START, produce,
+  createGame, applyAction, awaiting, botAction, timeoutAction, forcedPlay, viewFor, results,
   buildTopology, longestRoad, bankRate, vpOf, countOf, victimsOf, canSettle, roadLegal, settleLegal, legalFor, awaitingSeats,
 };

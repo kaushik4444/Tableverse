@@ -479,7 +479,7 @@ test('an offer sent to a bot: the table waits for it, and the bot accepts a fair
   g.hand[1] = cards({ stone: 2 });
   E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 2 }, to: 1 }, rng(1));
   const unfair = E.botAction(g, 'p1', rng(1));
-  assert.deepEqual(unfair, { type: 'cancelOffer', offer: g.offer.id });
+  assert.deepEqual(unfair, { type: 'declineOffer', offer: g.offer.id });
   assert.equal(E.applyAction(g, 'p1', unfair, rng(1)).ok, true);
   assert.equal(g.offer, null);
 });
@@ -548,6 +548,215 @@ test('the forced knight is played through the robber, and then the game can end 
   E.applyAction(g, 'p0', { type: 'robber', hex: g.robber === 0 ? 1 : 0 }, rng(1));
   assert.equal(g.phase, 'roll', 'the turn goes back to the roll');
   assert.equal(E.forcedPlay(g), null, 'no card left to force');
+});
+
+// three players: the same archipelago, the setup goes round once and back, and the seats are three
+const threeGame = (seed = 1, length = 'classic') => E.createGame([0, 1, 2].map((i) => ({ id: 'p' + i, name: 'P' + i })), { length }, rng(seed));
+
+test('three players: the setup order is 0 1 2 2 1 0, and there are three seats', () => {
+  const g = threeGame();
+  assert.deepEqual(E.setupOrder(3), [0, 1, 2, 2, 1, 0]);
+  assert.deepEqual(E.setupOrder(4), [0, 1, 2, 3, 3, 2, 1, 0]);
+  assert.equal(g.players.length, 3);
+  assert.equal(g.hand.length, 3);
+  assert.equal(g.turn, 0);
+});
+
+test('three players: the setup plays out, and the first roll is seat 0', () => {
+  const g = threeGame(4);
+  let vtx = 0;
+  for (const seat of [0, 1, 2, 2, 1, 0]) {
+    while (g.vertOwner[vtx] || !E.canSettle(g, vtx)) vtx++;
+    const s1 = E.applyAction(g, 'p' + seat, { type: 'setupSettlement', vertex: vtx }, rng(9));
+    assert.equal(s1.ok, true, s1.error);
+    const edge = g.board.verts[vtx].edges.find((x) => g.edgeOwner[x] === null);
+    const r1 = E.applyAction(g, 'p' + seat, { type: 'setupRoad', edge }, rng(9));
+    assert.equal(r1.ok, true, r1.error);
+    vtx++;
+  }
+  assert.equal(g.phase, 'roll');
+  assert.equal(g.turn, 0);
+});
+
+test('three players: bot-only games finish with no rejected moves, and three places', () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const g = threeGame(seed, seed % 2 ? 'short' : 'classic');
+    let guard = 0;
+    while (g.phase !== 'gameOver' && guard++ < 8000) {
+      for (const id of E.awaiting(g)) {
+        const r = E.applyAction(g, id, E.botAction(g, id, rng(seed + guard)), rng(seed + guard));
+        assert.equal(r.ok, true, `seed ${seed}: ${r.error}`);
+      }
+    }
+    assert.equal(g.phase, 'gameOver', `seed ${seed} did not finish within the iteration limit`);
+    const res = E.results(g);
+    assert.equal(res.length, 3, 'three seats have three results');
+    assert.ok(res.every((r) => Number.isInteger(r.place) && r.place >= 1 && r.place <= 3), 'every seat has a place from 1 to 3');
+  }
+});
+
+// five and six players: the larger archipelago (37 hexes), more pieces, a bigger bank and a 12-point target
+const bigGame = (seats, seed = 1, length = 'classic') => E.createGame(Array.from({ length: seats }, (_, i) => ({ id: 'p' + i, name: 'P' + i })), { length }, rng(seed));
+
+test('five and six players play the 37-hex archipelago with 36 lands, 12 harbours and the larger supply', () => {
+  for (const seats of [5, 6]) {
+    const g = bigGame(seats, 3);
+    assert.equal(g.players.length, seats);
+    assert.equal(g.layout, 'archipelago');
+    assert.equal(g.board.hexes.length, 37);
+    assert.equal(g.board.hexes.filter((h) => h.res === E.DESERT).length, 1);
+    assert.equal(g.board.hexes.filter((h) => h.num !== null).length, 36);
+    assert.equal(g.board.harbors.length, 12);
+    assert.deepEqual(g.pieces, { settlement: 7, city: 5, road: 20 });
+    assert.equal(g.bank.wool, 30);
+    assert.equal(g.target, 12, 'the default win target is 12 on the archipelago');
+  }
+});
+
+test('three and four players keep the island: 19 hexes, the old supply, the 10-point default', () => {
+  const g = bigGame(4, 3);
+  assert.equal(g.layout, 'island');
+  assert.equal(g.board.hexes.length, 19);
+  assert.deepEqual(g.pieces, { settlement: 5, city: 4, road: 15 });
+  assert.equal(g.bank.wool, E.BANK_START);
+  assert.equal(g.target, 10);
+});
+
+test('setup goes round six seats and back: 0 1 2 3 4 5 5 4 3 2 1 0', () => {
+  assert.deepEqual(E.setupOrder(6), [0, 1, 2, 3, 4, 5, 5, 4, 3, 2, 1, 0]);
+  assert.equal(bigGame(6, 2).order.length, 12);
+});
+
+test('five and six player bot-only games finish with no rejected moves', () => {
+  for (const seats of [5, 6]) {
+    for (let seed = 1; seed <= 4; seed++) {
+      const g = bigGame(seats, seed, seed % 2 ? 'short' : 'classic');
+      let guard = 0;
+      while (g.phase !== 'gameOver' && guard++ < 20000) {
+        for (const id of E.awaiting(g)) {
+          const r = E.applyAction(g, id, E.botAction(g, id, rng(seed + guard)), rng(seed + guard));
+          assert.equal(r.ok, true, `${seats} players, seed ${seed}: ${r.error}`);
+        }
+      }
+      assert.equal(g.phase, 'gameOver', `${seats} players, seed ${seed} did not finish`);
+      const res = E.results(g);
+      assert.equal(res.length, seats);
+      assert.ok(res.every((r) => Number.isInteger(r.place) && r.place >= 1 && r.place <= seats), 'every seat has a place');
+    }
+  }
+});
+
+// ---- robber steal step, trade replies, timeouts, and the log ----
+
+test('the robber moves first; with two players on that land the turn player then picks who to steal from', () => {
+  const g = mainGame(9);
+  g.phase = 'robber';
+  g.afterRobber = 'main';
+  const hex = g.board.hexes.findIndex((_, i) => i !== g.robber && E.victimsOf(g, 0, i).length === 0);
+  const [a, b] = g.board.hexes[hex].verts;
+  // two other players each hold a building on that land
+  g.vertOwner[a] = { seat: 1, city: false };
+  g.vertOwner[b] = { seat: 2, city: false };
+  g.hand[1] = cards({ wool: 2 });
+  g.hand[2] = cards({ grain: 2 });
+  assert.equal(E.applyAction(g, 'p0', { type: 'robber', hex }, rng(1)).ok, true);
+  assert.equal(g.robber, hex, 'the robber has moved');
+  assert.equal(g.phase, 'steal', 'the card is not taken until a player is chosen');
+  assert.deepEqual(E.viewFor(g, 'p0').legal.victims, [1, 2]);
+  assert.equal(E.applyAction(g, 'p0', { type: 'steal', victim: 3 }, rng(1)).ok, false, 'a player with no building there cannot be chosen');
+  assert.equal(E.applyAction(g, 'p0', { type: 'steal', victim: 2 }, rng(1)).ok, true);
+  assert.equal(g.phase, 'main');
+  assert.equal(totalOf(g.hand[0]), 1, 'one card taken');
+  assert.equal(g.hand[2].grain, 1, 'from the chosen player');
+  assert.ok(E.viewFor(g, 'p0').playLog.at(-1).startsWith('P0 took a card from P2'), 'the theft is in the log');
+});
+
+test('a robber on a land with one player takes the card at once, and the Log says who', () => {
+  const g = mainGame(10);
+  g.phase = 'robber';
+  g.afterRobber = 'main';
+  const hex = g.board.hexes.findIndex((_, i) => i !== g.robber && E.victimsOf(g, 0, i).length === 0);
+  g.vertOwner[g.board.hexes[hex].verts[0]] = { seat: 3, city: false };
+  g.hand[3] = cards({ stone: 1 });
+  assert.equal(E.applyAction(g, 'p0', { type: 'robber', hex }, rng(1)).ok, true);
+  assert.equal(g.phase, 'main');
+  assert.equal(g.hand[0].stone, 1);
+  assert.match(E.viewFor(g, 'p0').playLog.at(-1), /^P0 took a card from P3$/);
+});
+
+function totalOf(h) { return Object.values(h).reduce((n, x) => n + x, 0); }
+
+test('an offer to one player can be declined: it closes and the Log says who declined', () => {
+  const g = mainGame(11);
+  g.hand[0] = cards({ wool: 1 });
+  g.hand[1] = cards({ stone: 1 });
+  E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 }, to: 1 }, rng(1));
+  assert.equal(E.applyAction(g, 'p2', { type: 'declineOffer', offer: g.offer.id }, rng(1)).ok, false, 'only the one it was sent to can decline');
+  assert.equal(E.applyAction(g, 'p1', { type: 'declineOffer', offer: g.offer.id }, rng(1)).ok, true);
+  assert.equal(g.offer, null, 'a declined offer closes');
+  assert.equal(g.hand[0].wool, 1, 'no cards moved');
+  assert.match(E.viewFor(g, 'p0').playLog.at(-1), /^P1 declined P0's offer$/);
+});
+
+test('an offer to everyone stays open when one player declines; the others can still accept', () => {
+  const g = mainGame(12);
+  g.hand[0] = cards({ wool: 1 });
+  g.hand[1] = cards({ stone: 1 });
+  g.hand[2] = cards({ stone: 1 });
+  E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 } }, rng(1));
+  assert.equal(E.applyAction(g, 'p1', { type: 'declineOffer', offer: g.offer.id }, rng(1)).ok, true);
+  assert.ok(g.offer, 'the offer is still open');
+  assert.deepEqual(E.viewFor(g, 'p1').offer.declined, [1]);
+  assert.equal(E.applyAction(g, 'p2', { type: 'acceptOffer', offer: g.offer.id }, rng(1)).ok, true);
+  assert.equal(g.hand[2].wool, 1, 'the one who accepted gets the cards');
+});
+
+test('an accepted trade and a counter-offer are both written in the log with their cards', () => {
+  const g = mainGame(13);
+  g.hand[0] = cards({ wool: 1 });
+  g.hand[1] = cards({ stone: 2 });
+  E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 }, to: 1 }, rng(1));
+  assert.match(E.viewFor(g, 'p0').playLog.at(-1), /^P0 offered 1 sheep for 1 stone to P1$/);
+  E.applyAction(g, 'p1', { type: 'counter', offer: g.offer.id, give: { stone: 1 }, get: { wool: 1 } }, rng(1));
+  assert.match(E.viewFor(g, 'p0').playLog.at(-1), /^P1 offered 1 stone for 1 sheep as a counter-offer to P0$/);
+  E.applyAction(g, 'p0', { type: 'acceptOffer', offer: g.offer.id }, rng(1));
+  assert.match(E.viewFor(g, 'p0').playLog.at(-1), /^P0 traded with P1: P1 gave 1 stone for 1 sheep$/);
+});
+
+test('a bank trade is logged with what was given and taken', () => {
+  const g = mainGame(14);
+  g.hand[0] = cards({ timber: 4 });
+  assert.equal(E.applyAction(g, 'p0', { type: 'trade', give: 'timber', get: 'clay' }, rng(1)).ok, true);
+  assert.equal(E.viewFor(g, 'p0').playLog.at(-1), 'P0 traded 4 wood for 1 brick with the bank');
+});
+
+test('a player whose time runs out on their own turn skips it: no building, the turn passes, and the Log says so', () => {
+  const g = mainGame(15);
+  g.hand[0] = cards({ timber: 3, clay: 3, wool: 3, grain: 3, stone: 3 });
+  const before = JSON.stringify(g.hand[0]);
+  const move = E.timeoutAction(g, 'p0', rng(1));
+  assert.deepEqual(move, { type: 'endTurn', timedOut: true });
+  assert.equal(E.applyAction(g, 'p0', move, rng(1)).ok, true);
+  assert.equal(g.turn, 1, 'the turn passed');
+  assert.equal(JSON.stringify(g.hand[0]), before, 'nothing was built or traded for them');
+  assert.equal(E.viewFor(g, 'p0').playLog.at(-1), 'P0 ran out of time, so the turn was skipped');
+});
+
+test('a timed-out player with an offer waiting for them declines it', () => {
+  const g = mainGame(16);
+  g.hand[0] = cards({ wool: 1 });
+  g.hand[1] = cards({ stone: 1 });
+  E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 }, to: 1 }, rng(1));
+  const move = E.timeoutAction(g, 'p1', rng(1));
+  assert.deepEqual(move, { type: 'declineOffer', offer: g.offer.id });
+});
+
+test('the module gives trade moves 20 more seconds and nothing else, and a timeout has its own move', () => {
+  const mod = require('../games/resourceisles');
+  const game = mod.create([0, 1, 2, 3].map((i) => ({ id: 'p' + i, name: 'P' + i })), { length: 'classic' }, rng(3));
+  for (const type of ['propose', 'counter', 'acceptOffer', 'declineOffer', 'cancelOffer', 'trade']) assert.equal(game.extendMs({ type }), 20000, type);
+  for (const type of ['roll', 'buildRoad', 'endTurn', 'robber', 'steal']) assert.equal(game.extendMs({ type }), 0, type);
+  assert.equal(typeof game.timeoutAction, 'function');
 });
 
 console.log(`${passed} Resource Isles engine tests passed${failed ? `, ${failed} FAILED` : ''}`);

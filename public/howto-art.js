@@ -17,7 +17,8 @@
   const card = (x, y, face, col = C.ink, { rot = 0, w = 40, h = 56, bg = C.paper, sub = '' } = {}) => `<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="6" fill="${bg}" stroke="rgba(0,0,0,.35)"/>${T(0, sub ? -4 : 0, face, w * .5, col)}${sub ? T(0, 15, sub, w * .3, col) : ''}</g>`;
   const fan = (faces, y = 62, spread = 46) => faces.map((f, k) => card(160 + (k - (faces.length - 1) / 2) * spread, y + Math.abs(k - (faces.length - 1) / 2) * 3, f[0], f[1], { rot: (k - (faces.length - 1) / 2) * 7, sub: f[2] || '' })).join('');
   const grid = (cols, rows, size, x0, y0, fnFill) => { let o = ''; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) o += `<rect x="${x0 + c * size}" y="${y0 + r * size}" width="${size}" height="${size}" fill="${fnFill(c, r)}"/>`; return o; };
-  const pick = (arr) => (i) => (arr[Math.min(i, arr.length - 1)] ? arr[Math.min(i, arr.length - 1)]() : '');
+  // card i gets picture i, and nothing beyond the last picture: repeating the last one put the wrong picture on later cards
+  const pick = (arr) => (i) => (i >= 0 && i < arr.length && arr[i] ? arr[i]() : '');
 
   // ---------------------------------------------------------------- three in a row, four in a row
   const xo = (x, y, s, k) => (k === 'x' ? `<g stroke="${C.red}" stroke-width="6" stroke-linecap="round"><line x1="${x - s}" y1="${y - s}" x2="${x + s}" y2="${y + s}"/><line x1="${x + s}" y1="${y - s}" x2="${x - s}" y2="${y + s}"/></g>` : `<circle cx="${x}" cy="${y}" r="${s}" fill="none" stroke="${C.blue}" stroke-width="6"/>`);
@@ -239,6 +240,18 @@
     () => felt(island() + '<circle cx="120" cy="38" r="6" fill="#2563eb"/>' + T(160, 150, 'Settle on a corner of two lands', 10, '#fff'), 170),
     () => felt(island() + '<line x1="120" y1="38" x2="154" y2="58" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>' + T(160, 150, 'Roads join your settlements', 10, '#fff'), 170),
     () => felt(island() + '<rect x="148" y="70" width="12" height="12" rx="2" fill="#ea580c"/>' + T(160, 150, '🌾 Cities score two points', 10, '#fff'), 170),
+    // card 3: build costs, a road between two settlements
+    () => felt(island() + '<line x1="120" y1="38" x2="154" y2="58" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/><circle cx="120" cy="38" r="6" fill="#2563eb"/><circle cx="154" cy="58" r="6" fill="#2563eb"/>' + T(160, 150, 'Road: wood + brick', 11, '#fff'), 170),
+    // card 4: development cards, bought with sheep, wheat and stone
+    () => felt(fan([['?', C.ink], ['?', C.ink], ['?', C.ink]], 60, 46) + T(160, 150, 'Buy: 🐑 🌾 🪨', 11, '#fff'), 170),
+    // card 5: three knights give the largest army
+    () => felt(fan([['⚔️', C.ink], ['⚔️', C.ink], ['⚔️', C.ink]], 60, 46) + T(160, 150, 'Three knights: largest army +2', 11, '#fff'), 170),
+    // card 6: bank trade, four cards for one
+    () => felt(card(96, 62, '4', C.ink, { sub: 'same' }) + arrow(128, 62, 186, 62) + card(218, 62, '1', C.ink, { sub: 'any' }) + T(160, 150, 'Bank trade: four for one', 11, '#fff'), 170),
+    // card 7: the bank's stock of 19 of each kind
+    () => felt(T(160, 62, '🏦  19 of each', 20, '#fff') + T(160, 150, 'Short bank: nobody gets that kind', 11, C.mint), 170),
+    // card 8: what scores points
+    () => felt([['Settlement', '1'], ['City', '2'], ['Longest road', '2'], ['Largest army', '2'], ['Victory card', '1']].map(([a, b], k) => T(120, 34 + k * 18, a, 12, '#fff') + T(214, 34 + k * 18, b, 12, C.gold)).join('') + T(160, 150, 'First to the points target', 11, C.mint), 170),
   ]);
 
   A.gofish = pick([
@@ -276,6 +289,9 @@
     () => felt(card(120, 65, '4', C.ink) + T(210, 65, 'fits no row: take one', 12, C.gold)),
     () => felt(T(160, 65, '6th card takes the row', 18, '#fff')),
     () => felt(T(160, 65, '🏆', 44, '#fff')),
+    null, // card 6 (the scoring and pace options) has a real picture
+    // card 7: the bomb marker next to a row, showing odd or even
+    () => penRows([[12, 15], [31], [48, 50], [77, 80]], [], '<circle cx="19" cy="48" r="11" fill="' + C.gold + '"/>' + T(19, 48, 'odd', 7, C.ink) + T(262, 22, 'Parity bomb', 12, C.gold)),
   ]);
   A.hiddenminers = pick([
     () => felt(T(160, 65, '⛏️  🕳️', 38, '#fff')),
@@ -310,7 +326,9 @@
   // a stack that has reached the top of the well: grey rows up to the top, with the top row marked red
   const fbTop = () => felt(fbWell([0, 1, 2, 3].flatMap((r) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((c) => (c === 4 && r === 0 ? '' : fbCell(c, r, '#636e72')))).join('') + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((c) => (c === 4 ? '' : fbCell(c, 0, '#d63031', 0.9))).join('') + T(160, 116, 'Stack at the top: out', 10, '#fff')));
   // one picture per rule card: the well and dropping, clearing, topping out, then garbage and bot speed
-  A.fallingblocks = pick([fbPics[0], fbPics[0], fbPics[1], fbTop, fbPics[2]]);
+  // card 6: bots fall at the same speed as the player's well
+  const fbBots = () => felt(fbWell([[4, 1], [5, 1], [4, 2], [5, 2]].map(([c, r]) => fbCell(c, r, '#fdcb6e')).join('') + [1, 2, 3, 4].map((c) => fbCell(c, 8, '#a29bfe')).join('') + T(160, 116, 'Bots fall at your speed', 10, '#fff')));
+  A.fallingblocks = pick([fbPics[0], fbPics[0], fbPics[1], fbTop, fbPics[2], null, fbBots]);
   for (const game of Object.keys(window.CardTable.howtoImages || {})) {
     const drawn = A[game];
     A[game] = (i, g) => photoOf(game, i) || (drawn ? drawn(i, g) : '');

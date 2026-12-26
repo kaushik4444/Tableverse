@@ -2,6 +2,19 @@
 // Penalty Rows in a real browser: picking a card, changing the pick, taking a row, spectators, game over and a narrow phone.
 const assert = require('node:assert/strict');
 const { serve, scriptedPage, loadPlaywright, tableMessages, sessionOk } = require('./harness');
+
+// Reads an element's box only once it is rendered. A null box means the element was not laid out yet (a race after a
+// resize or a re-render), so the test waits for it instead of failing on a null read. Assertions are unchanged.
+async function boxOf(locator) {
+  await locator.waitFor({ state: 'visible' });
+  // a box can still be null for a moment after the element is visible, while layout settles: retry briefly
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const box = await locator.boundingBox();
+    if (box) return box;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error('element has no box after it became visible');
+}
 const { chromium } = loadPlaywright();
 
 let passed = 0; let failed = 0;
@@ -128,8 +141,8 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
       const waiting = page.locator('.pr-strip .pr-played.waiting');
       const label = waiting.locator('small');
       assert.equal(await label.textContent(), 'Bo');
-      const nameBox = await label.boundingBox();
-      const cardBox = await waiting.locator('.pr-card').boundingBox();
+      const nameBox = await boxOf(label);
+      const cardBox = await boxOf(waiting.locator('.pr-card'));
       assert.ok(nameBox && nameBox.height > 0 && nameBox.width > 0, 'the waiting card owner is visible');
       assert.ok(cardBox && nameBox.y >= cardBox.y + cardBox.height, 'the owner appears below the card');
     } finally {
@@ -267,15 +280,15 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
       const chip = page.locator('.pr-chips li').first();
       assert.equal(await hint.count(), 1, 'fixture has an empty played-card strip');
       assert.equal(await hint.isVisible(), false, 'short phones hide the hint');
-      const shortWidth = (await handCard.boundingBox()).width;
-      const shortChipHeight = (await chip.boundingBox()).height;
+      const shortWidth = (await boxOf(handCard)).width;
+      const shortChipHeight = (await boxOf(chip)).height;
       await page.setViewportSize({ width: 520, height: 701 });
       assert.equal(await hint.isVisible(), true, 'taller phones show the hint');
-      const tallWidth = (await handCard.boundingBox()).width;
+      const tallWidth = (await boxOf(handCard)).width;
       assert.ok(tallWidth > shortWidth, 'taller phones enlarge the hand cards');
-      assert.ok((await chip.boundingBox()).height > shortChipHeight, 'short phones use more compact score chips');
+      assert.ok((await boxOf(chip)).height > shortChipHeight, 'short phones use more compact score chips');
       await page.setViewportSize({ width: 521, height: 701 });
-      const wideWidth = (await handCard.boundingBox()).width;
+      const wideWidth = (await boxOf(handCard)).width;
       assert.ok(wideWidth < tallWidth, 'the larger card width only applies to phones');
       await page.setViewportSize({ width: 521, height: 700 });
       assert.equal(await hint.isVisible(), true, 'a wider short screen keeps the hint');
@@ -290,12 +303,22 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
     msgs[1].view.rows[0] = [{ n: 11, p: penaltyOf(11) }];
     const { page, ctx } = await open(msgs, { width: 320, height: 640 });
     try {
+      // game-loader.js adds penaltyrows.css when the table opens, so wait until the badge has its style before measuring it
+      // wait on the same five-point badge the assertions read (the first pile on the page can be a different row's badge)
+      await page.waitForFunction(() => { const el = [...document.querySelectorAll('.prt .pr-pile')].find((p) => p.getAttribute('aria-label') === '5 penalty points'); return !!el && getComputedStyle(el).overflowX === 'hidden'; });
       const badge = page.getByRole('img', { name: '5 penalty points', exact: true }).first();
       const icons = badge.locator('.pr-pile-n');
       assert.equal((await icons.textContent()).trim(), '💣×5'); // more than three bombs show as a count, so none are clipped
       const phoneIconSize = await icons.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
       for (const viewport of [{ width: 320, height: 640 }, { width: 667, height: 375 }, { width: 768, height: 1024 }]) {
         await page.setViewportSize(viewport);
+        // wait for the resize to reach the badge's styles before reading them (a wider phone-size screen leaves the icons at phone size until it applies)
+        if (viewport.width > 520) {
+          await page.waitForFunction((phone) => {
+            const el = [...document.querySelectorAll('.prt .pr-pile')].find((p) => p.getAttribute('aria-label') === '5 penalty points');
+            return !!el && parseFloat(getComputedStyle(el.querySelector('.pr-pile-n')).fontSize) > phone;
+          }, phoneIconSize);
+        }
         const { clips, pageFits } = await badge.evaluate((el) => {
           const root = document.documentElement;
           return {

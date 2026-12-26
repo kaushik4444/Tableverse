@@ -23,6 +23,8 @@ const dbPlayers = require('./db/players');
 const dbGuestTrials = require('./db/guestTrials');
 const dbAuth = require('./db/auth');
 const dbMatches = require('./db/matches');
+const dbWallet = require('./db/wallet');
+const { isAllowedAvatar } = require('./lib/look');
 const dbRatings = require('./db/ratings');
 const { createMatchQueue, defaultSpoolDir } = require('./db/matchQueue');
 const gameFlags = require('./lib/gameFlags');
@@ -100,6 +102,7 @@ const BOT_NAMES = ['Merlin', 'Morgana', 'Gandalf', 'Circe', 'Rincewind', 'Radaga
 const MAX_ROOMS = 500;
 const DEFAULT_MAX_SPECTATORS = 20;
 const CHAT_KEEP = 60; // messages remembered per table
+const TIME_BONUS_CAP_MS = 60 * 1000; // a trade's extra time can never leave more than a minute on the clock
 const AVATARS = ['🧙', '🧝', '🧛', '🧞', '🦊', '🐺', '🦉', '🐉', '🦄', '🐙', '🐸', '🦁', '🐼', '🐯', '🦅', '🐲', '🦸', '🦹', '🦇', '⚡', '🔨', '🦾', '🤖', '👽', '🎬', '🍿', '🏹', '💎', '🧲', '🌟', '👑', '🥷'];
 const EMOTES = ['👍', '👏', '😂', '🤣', '😮', '😱', '😡', '🤔', '🔥', '😎', '🥳', '😜', '😭', '🙌', '💪', '🤝', '👀', '😴', '🏆', '💀', '🎉'];
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -340,6 +343,7 @@ function start(opts = {}) {
   const emailSender = opts.emailSender || makeAuthEmailSender({ env, logger: opts.log || console });
   // Stage 20.5: privacy-light analytics (buffered, never blocks) and the admin store. Both need PostgreSQL; without it they are off.
   const dbAdmin = dbPool.hasDatabase() ? require('./db/admin') : null;
+  const dbRetention = dbPool.hasDatabase() ? require('./db/retention') : null;
   // The switches re-read the rows from here when a worker only serves HTTP (lib/siteSwitches.js refreshIfStale).
   if (dbAdmin && dbAdmin.listSiteSwitches) siteSwitches.setLoader(() => dbAdmin.listSiteSwitches());
   // Stage 20.7: owner e-mail broadcasts. The worker sends queued mail in small batches; one instance sends (the provider's
@@ -520,6 +524,7 @@ function start(opts = {}) {
   const authRoutes = createAuthRoutes({
     env,
     googleVerifier: opts.googleVerifier || null, // tests only: a verifier with a local key instead of Google's
+    googleExchanger: opts.googleExchanger || null, // tests only: Google's token endpoint replaced by a stub
     googleAllowed: privacyLive, // Google sign-in is offered only while the privacy notice is live
     onEvent: (metric, dim, playerId) => { analytics.track(metric, dim || ''); if (playerId) analytics.active(playerId); },
     extraRoutes: (ctx) => createAdminRoutes({
@@ -582,7 +587,7 @@ function start(opts = {}) {
       if (!p) return;
       if (hat !== undefined) p.hat = hat || null; // the worn shop hat; shown through hatOf() wherever the player is listed
       if (displayName) p.name = displayName;
-      if (avatar && AVATARS.includes(avatar)) p.avatar = avatar;
+      if (avatar && isAllowedAvatar(avatar, AVATARS)) p.avatar = avatar;
       const room = rooms.get(p.room);
       if (!room) return;
       const m = room.members.find((x) => x.id === p.id);
@@ -943,6 +948,8 @@ function start(opts = {}) {
   /** Smoothed round-trip time in ms of a connected human (null for bots and people who are offline or not measured yet). */
   const pingOf = (m) => { if (m.bot) return null; const q = players.get(m.id); return q && q.connected && Number.isFinite(q.pingMs) ? q.pingMs : null; };
   const humans = (room) => room.members.filter((m) => !m.bot);
+  /** The one person at a table of bots, and only when they are seated (a watcher cannot pause or resume). */
+  const soloHuman = (room, id) => { const h = humans(room); return h.length === 1 && h[0].id === id && !isSpec(room, id); };
   const isSpec = (room, id) => room.spectators.some((s) => s.id === id);
   /** Everybody who should receive table updates: seated humans and spectators. */
   const viewers = (room) => humans(room).concat(room.spectators);
@@ -967,6 +974,7 @@ function start(opts = {}) {
       spectators: room.spectators.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, hat: hatOf(s), connected: isConnected(s), ping: pingOf(s), username: usernameOf(s) })),
       outcome: room.status === 'finished' && room.outcome ? { id: room.outcome.at, winners: room.outcome.winners, sinceMs: Date.now() - room.outcome.at, playMs: room.outcome.playMs || 0, xp: room.outcome.xp || null, endedEarly: room.outcome.endedEarly === true } : null,
       votes: room.status === 'finished' && room.votes ? [...room.votes] : [], // people who want to play again
+      paused: room.status === 'playing' && !!room.paused, // a single player paused the game (pauseGame)
       deadline: room.status === 'playing' ? room.deadline : null, // epoch ms when the awaited human(s) get auto-played
       turnMs: room.status === 'playing' && room.deadline ? limitMs(room) || null : null, // the length of that turn, so clients can draw the clock as a bar
       // What leaving a running game does now, so the leave prompt says the truth: 'counts' (a loss), 'abandons' (the next
@@ -1245,6 +1253,7 @@ function start(opts = {}) {
     try { const v = g.view(null) || {}; return { phase: v.phase, multiplier: v.multiplier || 1, turn: v.turn, batch: v.batch }; } catch (_) { return {}; }
   }
   function touchTimer(room) {
+    if (room.paused) return; // the clock is stopped; resumeGame restarts it
     const g = room.game;
     const limit = limitMs(room);
     const now = awaitingOf(g);
@@ -1382,6 +1391,7 @@ function start(opts = {}) {
     if (shuttingDown) return; // no bot or auto-play moves while the server stops
     const g = room.game;
     if (!g || room.status !== 'playing' || g.isOver()) return;
+    if (room.paused) return; // a paused game: no bot moves and no turn clock until the single player resumes
     // a game that paces its bots by seat (Sudoku) learns which seats are bots now, so a seat that a person left is paced too
     if (typeof g.syncBots === 'function') g.syncBots(room.members.filter((m) => m.bot).map((m) => m.id));
     if (!humans(room).some(isConnected)) { // nobody watching: pause (a clock-based game stops its clock too)
@@ -1464,12 +1474,16 @@ function start(opts = {}) {
             // an answer earlier in the list may have settled this one already (e.g. an offer withdrawn): skip it then
             if (!awaitingOf(g).includes(id)) continue;
             const m = room.members.find((x) => x.id === id);
-            const r = g.act(id, g.botAction(id));
+            // a person still at the table is only skipped or given the forced moves (the game's timeoutAction); an absent seat is played in full by a bot
+            const timed = m && !m.bot && isConnected(m) && typeof g.timeoutAction === 'function';
+            const move = timed ? g.timeoutAction(id) : g.botAction(id);
+            const r = g.act(id, move);
             if (!r.ok) res = r;
             else if (m && !m.bot) {
-              sys(room, `⏱ ${m.name} ran out of time. A bot played for them.`);
+              const skipped = move.type === 'endTurn';
+              sys(room, skipped ? `⏱ ${m.name} ran out of time, so the turn was skipped.` : `⏱ ${m.name} ran out of time. A bot played for them.`);
               const q = players.get(id);
-              if (q && q.connected) send(q.ws, { t: 'notice', text: 'Time is up! A bot played for you.' });
+              if (q && q.connected) send(q.ws, { t: 'notice', text: skipped ? 'Time is up! Your turn was skipped.' : 'Time is up! A bot played for you.' });
               // counted once per person, when their own turn ends: a simultaneous bid ends it without changing the table's turn
               if (turnPassed(before, publicState(g)) || !awaitingOf(g).includes(id)) noteBotTurnFor(room, m);
             }
@@ -1838,7 +1852,7 @@ function start(opts = {}) {
         if (!voiceEligible(p)) return sendError(p, 'Voice needs a signed-in account. Guests can play, but not talk.');
       }
       const wasIn = inVoice(p);
-      const r = voiceRelay.setVoice(room, p.id, msg.on === true, msg.muted === true);
+      const r = voiceRelay.setVoice(room, p.id, msg.on === true, msg.muted === true, msg.deaf === true);
       if (!r.ok) return sendError(p, r.error);
       // joining voice is what earns the TURN logins (sent before the list, so the browser has them when it starts calling);
       // leaving takes them away from the browser, and the server no longer answers its requests for more
@@ -2352,14 +2366,19 @@ function start(opts = {}) {
       const ids = room.outcome.xp.filter((x) => x.saved && x.id).map((x) => x.id);
       (async () => {
         if (!ids.length) return { ratings: {} };
-        // Ratings are off: there is nothing to wait for, so the card gets its answer straight away (the save is not needed for it).
-        if (!dbRatings.liveEnabled()) return { ratings: {} };
         // This game's own save, waited for at most three seconds. The queue resolves { status: 'failed' } when its retries run
         // out, and a missing promise means nothing was queued: both count as "not saved".
         const saved = await new Promise((resolve) => {
           const timer = setTimeout(() => resolve(null), 3000);
           Promise.resolve(room.matchSaved).then((res) => { clearTimeout(timer); resolve(res || null); });
         });
+        // The coins and new badges this game earned for this player. Only once the game is saved, and a failure here never fails
+        // the answer: the coins are simply not shown.
+        const rewards = p.id && ids.includes(p.id) && saved && saved.status !== 'failed'
+          ? await dbWallet.gameRewards(p.id, matchKey).catch((err) => { console.error('[server] game rewards failed:', err.message); return null; })
+          : null;
+        // Ratings are off: there is nothing to wait for, so the card gets its answer straight away (the save is not needed for it).
+        if (!dbRatings.liveEnabled()) return { ratings: {}, rewards };
         if (!saved || saved.status === 'failed') throw new Error('this game is not saved yet');
         // Wait for the rebuild that follows this game's save, then send this game's ratings. {} when they are not available
         // for this game; a failed rebuild leaves the stored ratings stale, so they are not shown as current.
@@ -2372,17 +2391,17 @@ function start(opts = {}) {
           const settled = await Promise.race([settling, new Promise((resolve) => setImmediate(() => resolve('late')))]);
           if (settled === false) throw new Error('ratings rebuild failed');
           ratings = (await dbRatings.ratingsForMatch({ matchKey, gameId, playerIds: ids })) || {};
-          if (settled === 'late') return { ratings, pending: true, settling };
+          if (settled === 'late') return { ratings, pending: true, settling, rewards };
         }
-        return { ratings };
+        return { ratings, rewards };
       })().then(
-        ({ ratings, pending, settling }) => {
-        send(p.ws, { t: 'gameTotals', code: room.code, gameId, id: matchId, ratings, pending: Boolean(pending) });
+        ({ ratings, pending, settling, rewards }) => {
+        send(p.ws, { t: 'gameTotals', code: room.code, gameId, id: matchId, ratings, pending: Boolean(pending), rewards: rewards || null });
         // The rebuild took longer than the reply window: the final ratings follow as a second message, not a client retry.
         if (pending) {
           // Every path ends with a terminal message (pending: false), even an empty one, so the client never waits on an answer
           // that will not come.
-          const finish = (ratings2, failed = false) => send(p.ws, { t: 'gameTotals', code: room.code, gameId, id: matchId, ratings: ratings2, pending: false, failed: Boolean(failed) });
+          const finish = (ratings2, failed = false) => send(p.ws, { t: 'gameTotals', code: room.code, gameId, id: matchId, ratings: ratings2, pending: false, failed: Boolean(failed), rewards: rewards || null });
           settling.then(async (ok) => {
             finish(ok ? ((await dbRatings.ratingsForMatch({ matchKey, gameId, playerIds: ids })) || {}) : {}, !ok);
           }).catch((err) => {
@@ -2580,6 +2599,7 @@ function start(opts = {}) {
       // Once the server is stopping, a game must not move on: the shutdown record of a running table is written as it is now
       if (shuttingDown) return sendError(p, 'The server is restarting. Please try again in a minute.');
       if (isSpec(room, p.id)) return sendError(p, 'You are watching this game');
+      if (room.paused) return sendError(p, 'The game is paused');
       if (room.gate) return sendError(p, 'Everybody must press Ready before play continues');
       const res = room.game.act(p.id, msg.action);
       if (!res.ok) {
@@ -2587,7 +2607,32 @@ function start(opts = {}) {
         return broadcast(room); // resync the sender's view
       }
       idlePolicy.clearIdle(room, p.id); // they acted for themselves: their streak of bot turns starts again
+      // a game can give the turn more time for some of its moves (a trade needs a reply): the bonus is capped so it cannot grow for ever
+      const bonus = typeof room.game.extendMs === 'function' ? room.game.extendMs(msg.action) : 0;
+      if (bonus && room.deadline) room.deadline = Math.min(room.deadline + bonus, Date.now() + TIME_BONUS_CAP_MS);
       afterChange(room);
+    },
+
+    /** A single player at a table of bots can pause the game (the ⋯ menu does it); the turn clock stops until they resume. */
+    pauseGame(p) {
+      const room = rooms.get(p.room);
+      if (!room || room.status !== 'playing' || !room.game || room.paused || !soloHuman(room, p.id)) return;
+      room.paused = true;
+      room.pausedLeft = room.deadline ? Math.max(0, room.deadline - Date.now()) : null; // the time left, kept for the resume
+      room.deadline = null;
+      clearTimeout(room.timer);
+      room.timer = null;
+      broadcast(room);
+    },
+
+    resumeGame(p) {
+      const room = rooms.get(p.room);
+      if (!room || room.status !== 'playing' || !room.game || !room.paused || !soloHuman(room, p.id)) return;
+      room.paused = false;
+      if (room.pausedLeft !== null && room.pausedLeft !== undefined) room.deadline = Date.now() + room.pausedLeft;
+      room.pausedLeft = null;
+      schedule(room); // restarts the bots or the time limit from where they were
+      broadcast(room);
     },
 
     /** A seated person is ready for the next round (or for the first one). */
@@ -3247,11 +3292,18 @@ function start(opts = {}) {
       // old rate-limit rows, expired sessions and used tokens: once now, then every 6 hours (best effort)
       const purge = () => dbAuth.purgeExpired().catch((e) => (opts.log || console).error('[auth] housekeeping failed: ' + e.message));
       const purgeAdmin = () => dbAdmin.purge().catch((e) => (opts.log || console).error('[admin] retention housekeeping failed: ' + e.message));
+      // Retention periods (docs/ACCOUNT_DELETION_AND_RETENTION.md): resolved reports after 12 months, finished matches after 24.
+      // Counts only are logged. A failed run is logged and retried by the next one (the work is in batches, each all or nothing).
+      const purgeRetention = () => dbRetention && dbRetention.runRetention().then(
+        (r) => { if (r.matches || r.reports.chat || r.reports.player) (opts.log || console).log(`[retention] removed ${r.matches} finished matches (${r.archivedRows} archived player totals), ${r.reports.chat} chat reports and ${r.reports.player} player reports`); },
+        (e) => (opts.log || console).error('[retention] run failed, retried next time: ' + e.message),
+      );
       dbAdmin.bootstrapOwner(env).then((r) => { if (r.claimed) (opts.log || console).log('[admin] owner account set from server configuration'); }, (e) => (opts.log || console).error('[admin] owner bootstrap failed: ' + e.message));
       analytics.start();
       purge();
       purgeAdmin();
-      purgeTimer = setInterval(() => { purge(); purgeAdmin(); }, 6 * 60 * 60 * 1000);
+      purgeRetention();
+      purgeTimer = setInterval(() => { purge(); purgeAdmin(); purgeRetention(); }, 6 * 60 * 60 * 1000);
       purgeTimer.unref();
       // queued owner broadcasts: checked once a minute, sent in batches (a restart resumes the one that was half sent)
       if (broadcastWorker) {

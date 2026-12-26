@@ -13,6 +13,8 @@ const HAND_LIMIT = { key: 'handLimit', type: 'select', label: 'Card limit', defa
   value: String(n), label: `${n} cards`, desc: n === 7 ? 'The standard limit: holding more than seven cards means discarding half on a 7.' : `Holding more than ${n} cards means discarding half on a 7.`,
 })) };
 
+const TRADE_ACTIONS = new Set(['propose', 'counter', 'acceptOffer', 'declineOffer', 'cancelOffer', 'trade']);
+
 module.exports = {
   id: 'resourceisles',
   name: 'Resource Isles',
@@ -20,17 +22,17 @@ module.exports = {
   accent: '#e9b949',
   tagline: 'Settle an archipelago, gather what the dice bring, build roads and cities, and be first to the points.',
   rules: [
-    'Four players, each with a colour. Settle the island in turn: two settlements and two roads each. The second settlement brings a card from each land it touches.',
+    'Three to six players, each with a colour. Three or four play the island; five or six play the larger archipelago. Settle in turn: two settlements and two roads each. The second settlement brings a card from each land it touches.',
     'On your turn roll two dice. Every land showing the number gives a card to each settlement and city on it (a city gives two), except a land the robber sits on. A roll of 7 moves the robber.',
-    'A 7: anyone holding more than the card limit (seven by default) discards half. Then move the robber to another land and take a card from a player with a building there.',
-    'Build with cards: a road costs wood and brick, a settlement wood, brick, sheep and wheat, a city two wheat and three stone. A road must join your own roads or settlements, and settlements must be two corners apart.',
-    'Development cards cost sheep, wheat and stone. The 25 cards: 14 knights (move the robber and take a card), 2 road building (place two roads free), 2 year of plenty (take any two cards from the bank), 2 monopoly (take every card of one kind from the others), and 5 victory points (hidden until the game ends). Play one per turn, and not a card bought that turn. A knight can be played before you roll; the other cards are played after it.',
+    'A 7: anyone holding more than the card limit (seven by default) discards half. Then move the robber to another land. If more than one player has a building there, pick the one to take a card from.',
+    'Build with cards: a road costs wood and brick, a settlement wood, brick, sheep and wheat, a city two wheat and three stone. A road must join your own roads or settlements. After setup, a settlement must touch one of your roads, and no settlement may sit on a corner next to another.',
+    'Development cards cost sheep, wheat and stone. The 25 cards: 14 knights (move the robber and take a card), 2 road building (place two roads free), 2 year of plenty (take any two cards from the bank), 2 monopoly (take every card of one kind from the others), and 5 victory points (hidden until the game ends). Play one per turn, and not a card bought that turn. A knight can be played before you roll; the other cards are played after the roll.',
     'Three knights played give the largest army: two points, held until someone else plays more.',
-    'Trade with the bank: four cards for one, or three for one (or two for one of a kind) with a harbour your settlement touches. On your turn you can offer cards to all the players or to one player. That player can accept, decline, or counter with their own terms, and the proposer then accepts or cancels.',
-    'The bank holds 19 cards of each kind. When it cannot cover everyone owed a kind on a roll, nobody gets that kind, unless only one player is owed it: then they get what is left.',
+    'Trade with the bank: four cards for one, or three for one (or two for one of a kind) with a harbour your settlement touches. On your turn you can offer cards to all the players or to one player. Each player can accept, decline, or counter with their own terms, and the proposer then accepts or withdraws. Every offer, answer and trade is written in the log.',
+    'The bank holds 19 cards of each kind (30 of each on the archipelago, for five or six players). When it cannot cover everyone owed a kind on a roll, nobody gets that kind, unless only one player is owed it: then they get what is left.',
     'Points: each settlement is one, each city two, the longest road of five or more is two, the largest army is two, and each victory card is one. Be first to the points target on your turn. If nobody can place another piece or buy a card, the most points wins.',
   ],
-  seats: { min: 4, max: 4, default: 4 },
+  seats: { min: 3, max: 6, default: 4 },
   seatLabel: (i) => ['Blue', 'Red', 'Orange', 'Black'][i],
   stats: { kind: 'none', bestLabel: null, bestOf: null },
   options: [POINTS, HAND_LIMIT, TIME_LIMIT_OPTION],
@@ -45,6 +47,10 @@ module.exports = {
       },
       awaiting: () => engine.awaiting(g),
       botAction: (playerId) => engine.botAction(g, playerId, rng),
+      // a person whose time ran out is not played for in full (only the forced moves are made; see engine.timeoutAction)
+      timeoutAction: (playerId) => engine.timeoutAction(g, playerId, rng),
+      // trading keeps the table moving, so each trade move gives the turn 20 more seconds (the server caps the total)
+      extendMs: (action) => (TRADE_ACTIONS.has(action.type) ? 20000 : 0),
       forcedPlay: () => engine.forcedPlay(g),
       // paced like a person at the table: a moment of thought for each step, longer for the dice and the robber so they can be followed
       botDelayMs: () => ({ setup: 1300, roll: 1600, discard: 1100, robber: 1700 }[g.phase] || 1300) + rng() * 700,

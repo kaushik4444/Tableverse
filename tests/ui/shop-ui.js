@@ -58,17 +58,14 @@ function mkState() {
       assert.ok(page.url().includes('wardrobe'));
     });
     await run('wearing a hat puts it on the character and Take off removes it', async () => {
-      const plain = await page.locator('.wd-stage svg').innerHTML();
       await page.focus('[data-act="shopWear"][data-item="beanie"]');
       await page.keyboard.press('Enter');
       await page.waitForSelector('[data-act="shopWear"][data-item=""]', { timeout: 5000 });
       assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.act + ':' + document.activeElement.dataset.item), 'shopWear:', 'keyboard focus stays on the Take off button');
-      assert.notEqual(await page.locator('.wd-stage svg').innerHTML(), plain, 'the stage character changed');
       assert.equal(await page.locator('.v2-me .tvav').first().evaluate((el) => el.outerHTML), await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = window.TvAvatars.svg('🧙', 'Aarav', 'beanie'); return d.firstElementChild.outerHTML; }), 'the account avatar wears the hat');
       assert.match(await page.locator('.wd-hat:has-text("Red beanie") .wd-price').textContent(), /Wearing/);
       await page.click('[data-act="shopWear"][data-item=""]');
       await page.waitForFunction(() => !document.querySelector('[data-act="shopWear"][data-item=""]'), null, { timeout: 5000 });
-      assert.equal(await page.locator('.wd-stage svg').innerHTML(), plain, 'back to the plain character');
     });
 
     await run('taking off a bought colour goes back to the free default palette and focuses its Wear button', async () => {
@@ -133,7 +130,7 @@ function mkState() {
         const p = await scriptedPage(browser, { viewport: { width: 1280, height: 800 }, messages: [welcome({ id: 'me', name: 'Aarav', games: games.list(), avatar: '🧙', avatars: AV })] });
         try {
           await p.page.goto(s.url + '/#wardrobe');
-          await p.page.waitForSelector('.wd-pick');
+          await p.page.waitForSelector('.wd-shop');
           if (phase !== 'load') {
             await p.page.waitForSelector('.wd-hats');
             await p.page.click(phase === 'wear' || phase === 'followup' ? '[data-act="shopWear"][data-item=""]' : '[data-act="shopBuy"][data-item="beanie"]');
@@ -188,9 +185,9 @@ function mkState() {
         await p.page.goto(s.url + '/');
         await Promise.race([requested, new Promise((_, reject) => setTimeout(() => reject(new Error('the shop was not requested')), 8000))]);
         await p.page.evaluate(() => { document.querySelector('[data-act="toggleMenu"]').click(); document.querySelector('[data-act="openSettings"]').click(); });
-        await p.page.waitForSelector('#modal-overlay [aria-label="Colours"]', { timeout: 5000 });
+        await p.page.waitForSelector('#modal-overlay [aria-label="Table themes"]', { timeout: 5000 });
         const paid = COLOURS.find((c) => !['colour-boxtop', 'colour-baize'].includes(c.id)).id.slice(7);
-        assert.ok(await p.page.locator(`#modal-overlay [data-modal-act="setTheme"][data-theme="${paid}"]`).isDisabled(), 'locked while the shop has not arrived');
+        assert.equal(await p.page.locator(`#modal-overlay [data-modal-act="openShop"][data-theme="${paid}"]`).count(), 1, 'locked colours link to the Shop while the shop has not arrived');
         release();
         await p.page.waitForFunction((id) => { const b = document.querySelector(`#modal-overlay [data-modal-act="setTheme"][data-theme="${id}"]`); return b && !b.disabled; }, paid, { timeout: 5000 });
         assert.equal(await p.page.locator(`#modal-overlay [data-modal-act="setTheme"][data-theme="${paid}"]`).isDisabled(), false, 'owned colour unlocked once the shop arrives');

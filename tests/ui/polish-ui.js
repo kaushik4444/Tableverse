@@ -29,10 +29,10 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     'GET /api/me/history?page=1': () => ({ ok: true, items: [], total: 0, page: 1, pages: 1, pageSize: 10 }),
   });
   const browser = await chromium.launch();
-  const open = async (opts = {}) => {
+  const open = async ({ route = '/', ...opts } = {}) => {
     const r = await scriptedPage(browser, { messages: [welcome({ games: GAMES })], viewport: { width: 390, height: 844 }, ...opts });
-    await r.page.goto(url + '/');
-    await r.page.waitForSelector('.game-grid .game-card');
+    await r.page.goto(url + route);
+    await r.page.waitForSelector('.game-grid > *');
     await r.page.waitForTimeout(300);
     return r;
   };
@@ -49,7 +49,7 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
   });
 
   await test('game cards play their entrance animation once, not again on a same-screen redraw', async () => {
-    const { page, ctx } = await open();
+    const { page, ctx } = await open({ route: '/#games' }); // the card layout is on the Games page
     assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.game-card')).animationName), 'deal', 'the first paint animates');
     await page.waitForTimeout(700); // the entrance has finished
     // the game list changes while the person stays on Games: the page really repaints, but the cards that are still there must not replay
@@ -82,7 +82,7 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
   });
 
   await test('tapping a game card starts the tap highlight from the touch point', async () => {
-    const { page, ctx } = await open();
+    const { page, ctx } = await open({ route: '/#games' }); // the card layout is on the Games page
     // the search filters sit above the grid, so the first card can start below the fold: bring it into view (the bottom bar covers the rest)
     await page.evaluate(() => document.querySelector('.game-card').scrollIntoView({ block: 'center' }));
     await page.waitForTimeout(150);
@@ -131,7 +131,7 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'baize', 'Baize by default');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(45, 90, 71)', 'the Baize ground');
     await page.evaluate(() => { localStorage.setItem('tv_palette', 'boxtop'); });
-    await page.reload(); await page.waitForSelector('.game-grid .game-card');
+    await page.reload(); await page.waitForSelector('.game-grid > *');
     assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'boxtop', 'the saved choice is applied');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(239, 229, 207)', 'the Box top ground');
     await page.evaluate(() => { localStorage.removeItem('tv_palette'); });
@@ -144,8 +144,9 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     await page.click('[data-act="openSettings"]');
     await page.waitForSelector('#modal-overlay [data-theme="walnut"]');
     assert.equal(await page.locator('#modal-overlay .palette-btn').count(), 7);
-    assert.equal(await page.locator('#modal-overlay [data-theme="walnut"]').isDisabled(), true, 'a colour that is not owned is locked');
-    assert.equal(await page.locator('#modal-overlay [data-theme="sage"]').isDisabled(), true);
+    assert.equal(await page.locator('#modal-overlay [data-modal-act="openShop"][data-theme="walnut"]').count(), 1, 'a colour that is not owned links to the Shop');
+    assert.equal(await page.locator('#modal-overlay [data-modal-act="setTheme"][data-theme="walnut"]').count(), 0, 'a colour that is not owned cannot be chosen');
+    assert.equal(await page.locator('#modal-overlay [data-modal-act="openShop"][data-theme="sage"]').count(), 1, 'sage is locked and links to the Shop');
     assert.equal(await page.locator('#modal-overlay [data-theme="baize"]').isDisabled(), false, 'the free ones are open');
     await page.click('#modal-overlay [data-theme="boxtop"]');
     assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'boxtop', 'applied at once');
@@ -165,13 +166,13 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     const s2 = await serve({ 'GET /api/auth/session': () => sessionOk(), 'GET /api/me/shop': () => view, 'POST /api/me/shop/equip': ({ body }) => { calls.push(JSON.parse(body)); return { ok: true }; } });
     const r = await scriptedPage(browser, { messages: [welcome({ games: GAMES })], viewport: { width: 390, height: 844 } });
     await r.page.goto(s2.url + '/');
-    await r.page.waitForSelector('.game-grid .game-card');
+    await r.page.waitForSelector('.game-grid > *');
     await r.page.waitForTimeout(500);
     await r.page.click('.v2-me');
     await r.page.click('[data-act="openSettings"]');
     await r.page.waitForSelector('#modal-overlay [data-theme="walnut"]');
-    assert.equal(await r.page.locator('#modal-overlay [data-theme="walnut"]').isDisabled(), false, 'owned: open');
-    assert.equal(await r.page.locator('#modal-overlay [data-theme="oxblood"]').isDisabled(), true, 'not owned: locked');
+    assert.equal(await r.page.locator('#modal-overlay [data-modal-act="setTheme"][data-theme="walnut"]').isDisabled(), false, 'owned: open');
+    assert.equal(await r.page.locator('#modal-overlay [data-modal-act="openShop"][data-theme="oxblood"]').count(), 1, 'not owned: links to the Shop');
     await r.page.click('#modal-overlay [data-theme="walnut"]');
     assert.equal(await r.page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'walnut');
     await r.page.waitForTimeout(300);

@@ -144,6 +144,11 @@ function createMemoryAdminStore({ now = () => new Date(), env = {} } = {}) {
       const daily = [{ day: '2026-11-07', signups: 4, played: 3, returned: 1 }, { day: '2026-11-08', signups: 2, played: 2, returned: 0 }];
       return { days: 30, totals: { signups: 6, played: 5, returned: 1 }, daily };
     },
+    async resolveReport(opts = {}) {
+      this.resolveCalls = (this.resolveCalls || []).concat([opts]);
+      if (!['chat', 'player'].includes(opts.kind)) { const e = new Error('Choose a chat report or a player report.'); e.name = 'ReportError'; e.status = 400; throw e; }
+      return { kind: opts.kind, id: opts.id, status: 'resolved', resolvedAt: '2026-12-22T10:00:00.000Z', changed: true };
+    },
     async listReports(opts = {}) {
       this.reportCalls.push(opts);
       return { total: 1, pageSize: 25, recentDays: 30, items: [{ id: 'r1', reason: 'threats', severity: 'high', details: '', message: 'hello', room: 'ABCD', createdAt: '2026-11-08T08:00:00Z', reporter: 'ann', reported: 'bob', reportedSuspended: false, reportedTotal: 2, reportedRecent: 1 }] };

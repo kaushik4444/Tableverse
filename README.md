@@ -8,7 +8,7 @@ Tableverse is a browser-based multiplayer game arena for quick social sessions w
 
 ## Current games
 
-Twenty-two games are open to players, Carrom included. Guests can play open games when guest play is switched on (see [Accounts and verification](#accounts-and-verification)).
+The games below are open to players unless the owner has set one to owner-only in the admin console (Games tab). Guests can play open games when guest play is switched on (see [Accounts and verification](#accounts-and-verification)).
 
 - **Mystic Tricks** (3–6), internal id `wizard`: plus/minus one, hidden/secret prediction, foresight, short game.
 - **29** (4): team-based trick play with secret trump and 3/6/9 match length options.
@@ -32,10 +32,11 @@ Twenty-two games are open to players, Carrom included. Guests can play open game
 - **Carrom** (2–4): flick the striker to pocket your coins and the queen. Two players, or two teams of partners when there are four. A full-power flick crosses the board, bounces off the far end and comes back to your end; the distance a flick slides grows with its power.
 - **Bingo** (2–8): every player has a 5×5 card and numbers are called one at a time. A ball rolls across the table for each number; you keep track and mark your own card (nothing on the card shows which numbers were called), then shout Bingo first. Choose *Winning pattern* (any line or the full card), *Pace*, and *Mark for me*. Bots mark and call Bingo themselves.
 - **Sudoku** (1–8): everybody gets the same puzzle on their own grid; the first grid filled in correctly wins. Each player has 3 lives: a wrong number shows red at once and costs one, and the third takes you out of the race (alone, it is game over). Each player has 3 undos, and each one takes back only the last move. Playing alone also gives a solo rating per difficulty, separate from race play (a solve within par moves it up; a game over moves it down). Easy, medium or hard, bots fill at a chosen speed, and you see only how many squares each player has right and their lives.
+- **Resource Isles** (3–6): settle an archipelago, gather what the dice bring, build roads and cities, and be first to the points. Three or four players play the island; five or six play the larger archipelago. Pick 8, 10, 12 or 14 points to win and a card limit from 5 to 9. Trade with the bank or other players, decline offers you do not want, and play development cards. The robber moves first, then you pick who to take a card from. A turn that runs out is skipped.
 
 Bots can fill open seats so tables can start quickly.
 
-Resource Isles is in the codebase and is kept for owner use until it is released. Its access, like every game's, is set in the admin console (Games tab); see `docs/PLANNED_GAMES.md`. Bowling is in beta, and its access is set the same way in the admin console. No game is restricted in the code.
+Every game's access, Resource Isles included, is set in the admin console (Games tab); see `docs/PLANNED_GAMES.md`. Bowling is in beta, and its access is set the same way in the admin console. No game is restricted in the code.
 
 ## Accounts and verification
 
@@ -69,6 +70,29 @@ Tableverse is open to players, with all twenty-two games available.
 - **Blocking**: a block hides the other player's table chat and voice, and stops invitations between you. A block never removes anyone from a table, so you can still share one.
 - Cookie-based auth (`HttpOnly` session cookie), CSRF double-submit protection, rate limits, one active session per account.
 
+## Released 2026-12-25
+
+Player-facing changes in this release. The in-app What's new lists the same items.
+
+- **Resource Isles: the robber and trades.** The robber moves first. If more than one player has a building on that land, the player who moved picks who to take a card from. Only players with a building there are offered. A player who receives a trade offer can decline it. A direct offer closes for everyone; an offer to everyone stays open for the others.
+- **Resource Isles: the log.** Every offer, counter-offer, accept, decline, withdrawal, bank trade, theft, development card and year-of-plenty pick is written in the log. The board shows the last two lines; the **Log** button opens the full log.
+- **Resource Isles: turn time.** If your time runs out, your turn is skipped and nothing is built or traded for you. Each trade move gives the turn 20 seconds more, up to one minute in total.
+- **Voice roster.** Voice has a button in each table's top bar. It opens a list of everyone in voice, with a microphone (on, or crossed out when muted) and a separate speaker (hearing, or crossed out when silenced). Silencing the table is shared with other players. Tables without a top bar show the roster as a strip above the board.
+
+## Released 2026-12-24
+
+Player-facing changes in this release. The in-app What's new lists the same items.
+
+- **Resource Isles** plays with three to six players. Three or four play the island; five or six play the larger 37-hex archipelago, with six seat colours. Points to win (8, 10, 12 or 14) and the card limit (5 to 9) are options. The board shows only the last move; the robber's targets are clearer.
+- **Google sign-in in the browser.** The website and the account tab sign in with Google in the browser, using a checked sign-in flow. On Android, sign-in returns to the app through a verified App Link.
+- **Wardrobe is now the Shop.** The Shop has six more hats and seven more badges, colour and card-back sections, and locked colourways that coins unlock. Locked colour buttons link to the Shop.
+- **Match history covers 24 months.** Match history and recent results list games from the last 24 months and say so. Older matches are deleted. Lifetime totals, level, XP, win streaks, active days and each game's best rating are kept, so they do not change when old matches are deleted. The privacy notice is `lib/legal/privacy.md`.
+- **Game over.** Shows the coins the game paid, the new total and any new badges. The rating table has one row per player: the change this game, this month and all time.
+- **Ready box.** Easier to read, and it names the players who have not pressed Ready.
+- **Table looks are called table themes** in Settings.
+- **Avatars** are drawn as faces; hats sit on the head without a bun showing through.
+- **Colour and theme changes save in order**, even when made quickly.
+
 ## Beta launch (on `development`, 2026-11-28)
 
 What changes for the public beta. Code and docs are in this branch; the settings below live outside the repository and must be checked by the owner.
@@ -91,8 +115,7 @@ The player-facing items are in the in-app **What's new** under `2026-12-01`. In 
 - **Friend requests say who accepted**: the requester's notice names the person who accepted.
 - **Sixteen more profile pictures** (superheroes, a villain, a robot, popcorn and more).
 - **Mic and speaker start off** on every join or reload (red). Tap to turn on (green); they are not remembered across reloads or reconnects.
-- **Table looks are for dark mode**: in light mode they show but cannot be picked. The level-up notice for a new look links to Settings.
-- **Look across the page**: in dark mode, menus, the bottom bar, dialogs, table chat and the Ready bar follow the table look.
+- **Table themes** (Settings > Table theme) recolour the whole app: menus, the bottom bar, dialogs, table chat and the Ready bar follow the chosen theme. Cream box and Green baize are free; the others are bought in the Shop with coins.
 - **Table chat reactions show who reacted**, with "+N more" for long lists. Public chat reactions still show counts only.
 - **Fix**: a visitor without an account is no longer shown a login dialog after a reconnect.
 - **Public chat on phones**: the panel is 62% of the screen, and the community links are a slim line.
@@ -109,7 +132,7 @@ The player-facing items are in the in-app **What's new** under `2026-11-30`. In 
 - **Share to Public chat** for public tables (Join or Watch card). Private tables cannot be shared.
 - **Community links** on the home page and at the top of Public chat: WhatsApp Community and Instagram, set by the owner or admins.
 - **Game search and player-count filters** on the home page.
-- **Smaller changes**: emoji reactions and confetti for the winner, the daily goal (three finished games in 24 hours) and table looks (classic, midnight blue, ember red, gold rush, unlocked at levels 1, 3, 5 and 8), a rejoin window that counts only time away, shared game links that show the game, and a soft sound for refused moves.
+- **Smaller changes**: emoji reactions and confetti for the winner, the daily goal (three finished games in 24 hours) and a shop with table themes and hats bought with coins, a rejoin window that counts only time away, shared game links that show the game, and a soft sound for refused moves.
 - **Database**: two additive migrations, `043_site_settings.sql` (site settings, including the WhatsApp link) and `044_public_chat.sql` (stored public chat). Details in `docs/OPERATIONS_RUNBOOK.md`.
 
 ## Released 2026-11-25 (on `main`)
