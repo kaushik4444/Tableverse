@@ -166,10 +166,12 @@ function clockTable(setup = () => {}, { viewer = 'me', pieces = ['T', 'O', 'L', 
     const wellWidth = await page.locator('.fb-well.watch').first().evaluate((el) => el.getBoundingClientRect().width);
     assert.ok(wellWidth >= 120, `watched well should be readable at phone width, got ${wellWidth}px`);
     assert.equal(await page.locator('.fb.watching').count(), 1);
-    // The watchers pill is in the page flow, not a fixed overlay, so it cannot cover the board.
-    const pill = page.locator('#app > .watchers');
+    // The watchers pill sits in the table's top bar (not a fixed overlay over the board, and not a row above it that moves the table).
+    const pill = page.locator('#watchers');
+    assert.equal(await pill.evaluate((el) => !!el.closest('.wz-top, .ludo-tools, [data-table-tools]') && el.parentElement.id !== 'app'), true, 'the pill is in the top bar');
     await pill.waitFor({ state: 'visible', timeout: 3000 });
-    assert.match(await pill.innerText(), /You are watching/);
+    // in a game's top bar the pill shows the count and the words are its label; elsewhere the words are the text
+    assert.match((await pill.getAttribute('aria-label')) || (await pill.innerText()), /You are watching/);
     assert.notEqual(await pill.evaluate((el) => getComputedStyle(el).position), 'fixed');
     if (process.env.FB_SHOT) await page.screenshot({ path: process.env.FB_SHOT });
     await ctx.close();

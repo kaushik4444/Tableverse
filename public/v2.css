@@ -689,3 +689,31 @@ html[data-palette] .public-tables-panel .public-table .btn.ghost { background: v
   html[data-palette] .home-row .friends-strip { display: block; min-width: 0; margin: 0; padding: 12px; height: 100%; box-sizing: border-box; }
   html[data-palette] .home-row .fs-head { flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
 }
+
+/* Home game tiles (app.js gameTilesHTML): each game is its icon and name. A tap opens the game's sheet
+   (showGameSheet) with Create table, How to play and what the game is. */
+html[data-palette] .game-grid.game-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+html[data-palette] .game-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 116px; padding: 14px 8px 12px; margin: 0; border-radius: 22px; background: var(--v-paper); border: var(--v-line); border-left: 3px solid var(--v-ink); color: var(--v-ink); font: inherit; text-align: center; cursor: pointer; box-shadow: var(--v-shadow); --ink: var(--v-ink); --muted: var(--v-soft); transition: transform .14s cubic-bezier(.23, 1, .32, 1), box-shadow .14s cubic-bezier(.23, 1, .32, 1); }
+@media (hover: hover) and (pointer: fine) { html[data-palette] .game-tile:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--v-ink); border-color: var(--v-ink); } }
+html[data-palette] .game-tile:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--v-ink); }
+html[data-palette] .game-tile:focus-visible { outline: 3px solid var(--v-ink); outline-offset: 3px; }
+html[data-palette] .game-tile .gt-art { display: grid; place-items: center; width: 60px; height: 60px; border: var(--v-line); border-radius: 18px; background: var(--accent, var(--v-pri)); box-shadow: 0 4px 0 var(--v-ink); transform: rotate(-3deg); font-size: 34px; line-height: 1; }
+html[data-palette] .game-tile .gt-name { font-weight: 600; font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; }
+html[data-palette] .game-tile .gt-seats { font-size: 12px; font-weight: 700; color: var(--v-soft); }
+html[data-palette] .game-tile .gt-off { font-size: 12px; font-weight: 800; color: var(--v-soft); }
+html[data-palette] .game-tile.is-locked { opacity: .72; }
+html[data-palette] .game-tile .beta-tag { font-size: 10px; }
+html[data-palette] .game-tile.sk { pointer-events: none; cursor: default; }
+html[data-palette] .game-tile.sk > * { display: block; background: var(--panel-line); border-radius: 8px; }
+html[data-palette] .game-tile.sk > i { width: 60px; height: 60px; border-radius: 18px; }
+html[data-palette] .game-tile.sk > b { width: 70%; height: 12px; }
+
+html[data-palette] .game-sheet { position: relative; width: min(440px, calc(100vw - 32px)); max-height: 90vh; overflow: auto; padding: 22px; border-radius: 24px; background: var(--v-paper); color: var(--v-ink); border: var(--v-line); border-left: 3px solid var(--v-ink); box-shadow: var(--v-shadow); --ink: var(--v-ink); --muted: var(--v-soft); }
+html[data-palette] .game-sheet .gs-close { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border: 0; background: transparent; color: var(--v-ink); font-size: 26px; line-height: 1; cursor: pointer; border-radius: 50%; }
+html[data-palette] .game-sheet .gs-close:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+html[data-palette] .game-sheet .gs-head { display: flex; align-items: center; gap: 14px; padding-right: 40px; }
+html[data-palette] .game-sheet .gs-art { display: grid; place-items: center; flex: 0 0 auto; width: 68px; height: 68px; border: var(--v-line); border-radius: 20px; background: var(--accent, var(--v-pri)); box-shadow: 0 4px 0 var(--v-ink); transform: rotate(-3deg); font-size: 40px; line-height: 1; }
+html[data-palette] .game-sheet h2 { margin: 0; font-size: 22px; line-height: 1.2; }
+html[data-palette] .game-sheet .gs-seats { margin: 4px 0 0; color: var(--v-soft); font-weight: 700; }
+html[data-palette] .game-sheet .gs-tagline { margin: 16px 0 0; font-size: 16px; line-height: 1.4; }
+html[data-palette] .game-sheet .gs-actions { margin-top: 18px; gap: 10px; flex-wrap: wrap; }

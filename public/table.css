@@ -472,6 +472,8 @@ button.card { cursor: pointer; }
 .watchers[hidden] { display: none; }
 /* Inside the page (see placeWatchers in app.js), the pill is a centred line above the table instead of a fixed overlay. */
 #app > .watchers { position: relative; top: auto; left: auto; max-width: 100%; margin: calc(env(safe-area-inset-top) + 6px) auto 8px; display: block; }
+/* In a game's top bar the pill is a small chip beside the buttons, so the bar and the table keep the same height. */
+.wz-top > .row > .watchers, .ludo-tools > .watchers, [data-table-tools] > .watchers { position: static; top: auto; left: auto; margin: 0; max-width: 96px; flex: 0 0 auto; align-self: center; padding: 0 8px; font-size: 11px; line-height: 26px; }
 /* With the pill in the page, game screens fill only the height left below it: their own 100vh/100dvh would push the seated player's
    buttons below the phone's screen. Only applies while the pill is shown. */
 #app:has(> .watchers:not([hidden])) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }

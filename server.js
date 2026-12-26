@@ -948,6 +948,8 @@ function start(opts = {}) {
   /** Smoothed round-trip time in ms of a connected human (null for bots and people who are offline or not measured yet). */
   const pingOf = (m) => { if (m.bot) return null; const q = players.get(m.id); return q && q.connected && Number.isFinite(q.pingMs) ? q.pingMs : null; };
   const humans = (room) => room.members.filter((m) => !m.bot);
+  /** The one person at a table of bots, and only when they are seated (a watcher cannot pause or resume). */
+  const soloHuman = (room, id) => { const h = humans(room); return h.length === 1 && h[0].id === id && !isSpec(room, id); };
   const isSpec = (room, id) => room.spectators.some((s) => s.id === id);
   /** Everybody who should receive table updates: seated humans and spectators. */
   const viewers = (room) => humans(room).concat(room.spectators);
@@ -972,6 +974,7 @@ function start(opts = {}) {
       spectators: room.spectators.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, hat: hatOf(s), connected: isConnected(s), ping: pingOf(s), username: usernameOf(s) })),
       outcome: room.status === 'finished' && room.outcome ? { id: room.outcome.at, winners: room.outcome.winners, sinceMs: Date.now() - room.outcome.at, playMs: room.outcome.playMs || 0, xp: room.outcome.xp || null, endedEarly: room.outcome.endedEarly === true } : null,
       votes: room.status === 'finished' && room.votes ? [...room.votes] : [], // people who want to play again
+      paused: room.status === 'playing' && !!room.paused, // a single player paused the game (pauseGame)
       deadline: room.status === 'playing' ? room.deadline : null, // epoch ms when the awaited human(s) get auto-played
       turnMs: room.status === 'playing' && room.deadline ? limitMs(room) || null : null, // the length of that turn, so clients can draw the clock as a bar
       // What leaving a running game does now, so the leave prompt says the truth: 'counts' (a loss), 'abandons' (the next
@@ -1250,6 +1253,7 @@ function start(opts = {}) {
     try { const v = g.view(null) || {}; return { phase: v.phase, multiplier: v.multiplier || 1, turn: v.turn, batch: v.batch }; } catch (_) { return {}; }
   }
   function touchTimer(room) {
+    if (room.paused) return; // the clock is stopped; resumeGame restarts it
     const g = room.game;
     const limit = limitMs(room);
     const now = awaitingOf(g);
@@ -1387,6 +1391,7 @@ function start(opts = {}) {
     if (shuttingDown) return; // no bot or auto-play moves while the server stops
     const g = room.game;
     if (!g || room.status !== 'playing' || g.isOver()) return;
+    if (room.paused) return; // a paused game: no bot moves and no turn clock until the single player resumes
     // a game that paces its bots by seat (Sudoku) learns which seats are bots now, so a seat that a person left is paced too
     if (typeof g.syncBots === 'function') g.syncBots(room.members.filter((m) => m.bot).map((m) => m.id));
     if (!humans(room).some(isConnected)) { // nobody watching: pause (a clock-based game stops its clock too)
@@ -2594,6 +2599,7 @@ function start(opts = {}) {
       // Once the server is stopping, a game must not move on: the shutdown record of a running table is written as it is now
       if (shuttingDown) return sendError(p, 'The server is restarting. Please try again in a minute.');
       if (isSpec(room, p.id)) return sendError(p, 'You are watching this game');
+      if (room.paused) return sendError(p, 'The game is paused');
       if (room.gate) return sendError(p, 'Everybody must press Ready before play continues');
       const res = room.game.act(p.id, msg.action);
       if (!res.ok) {
@@ -2605,6 +2611,28 @@ function start(opts = {}) {
       const bonus = typeof room.game.extendMs === 'function' ? room.game.extendMs(msg.action) : 0;
       if (bonus && room.deadline) room.deadline = Math.min(room.deadline + bonus, Date.now() + TIME_BONUS_CAP_MS);
       afterChange(room);
+    },
+
+    /** A single player at a table of bots can pause the game (the ⋯ menu does it); the turn clock stops until they resume. */
+    pauseGame(p) {
+      const room = rooms.get(p.room);
+      if (!room || room.status !== 'playing' || !room.game || room.paused || !soloHuman(room, p.id)) return;
+      room.paused = true;
+      room.pausedLeft = room.deadline ? Math.max(0, room.deadline - Date.now()) : null; // the time left, kept for the resume
+      room.deadline = null;
+      clearTimeout(room.timer);
+      room.timer = null;
+      broadcast(room);
+    },
+
+    resumeGame(p) {
+      const room = rooms.get(p.room);
+      if (!room || room.status !== 'playing' || !room.game || !room.paused || !soloHuman(room, p.id)) return;
+      room.paused = false;
+      if (room.pausedLeft !== null && room.pausedLeft !== undefined) room.deadline = Date.now() + room.pausedLeft;
+      room.pausedLeft = null;
+      schedule(room); // restarts the bots or the time limit from where they were
+      broadcast(room);
     },
 
     /** A seated person is ready for the next round (or for the first one). */

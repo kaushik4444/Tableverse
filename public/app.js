@@ -263,6 +263,51 @@
   }
 
   let howtoOpen = null; // the open overlay, so there is only ever one
+  /** A game's sheet from its tile: the name, what it is, the seats, Create table and How to play. */
+  function showGameSheet(gameId) {
+    const g = gameMeta(gameId);
+    if (!g) return;
+    document.querySelectorAll('.game-sheet-overlay').forEach((o) => o.remove());
+    const open = gameOpenFor(g);
+    const opener = document.activeElement;
+    const inerted = [...document.body.children].filter((n) => n.tagName !== 'SCRIPT' && n.id !== 'toasts' && n.id !== 'liveStatus' && !n.hasAttribute('inert'));
+    const el = document.createElement('div');
+    el.className = 'overlay game-sheet-overlay';
+    el.innerHTML = `
+      <section class="game-sheet panel" role="dialog" aria-modal="true" aria-labelledby="gsTitle" style="--accent:${esc(g.accent || '#7b4bd0')}">
+        <button class="gs-close" type="button" data-gs="close" aria-label="Close">×</button>
+        <div class="gs-head">
+          <span class="gs-art" aria-hidden="true">${gameMark(g)}</span>
+          <div>
+            <h2 id="gsTitle" tabindex="-1">${esc(g.name)} ${g.beta ? '<span class="beta-tag" title="Experimental: still being improved">Beta</span>' : ''}</h2>
+            <p class="gs-seats">${esc(range(g.seats))}</p>
+          </div>
+        </div>
+        <p class="gs-tagline">${esc(g.tagline)}</p>
+        ${gameNoteFor(g, open)}
+        <div class="gs-actions row">
+          <button class="btn" type="button" data-act="create" data-game="${esc(g.id)}"${open || guestLockedFor(g) ? '' : ' aria-disabled="true"'}${!open && !guestLockedFor(g) && g.access === 'admins' ? ` title="${DEV_OFF_TEXT}"` : ''}>Create table</button>
+          <button class="btn ghost" type="button" data-act="rules" data-game="${esc(g.id)}">How to play</button>
+        </div>
+      </section>`;
+    const close = () => {
+      inerted.forEach((n) => n.removeAttribute('inert'));
+      el.remove();
+      document.removeEventListener('keydown', onKey, true);
+      if (opener && opener.isConnected && opener.focus) opener.focus();
+    };
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    el.addEventListener('click', (e) => {
+      if (e.target === el || e.target.closest('[data-gs="close"]')) return close();
+      // Create table or How to play: leave the sheet first, then run the action. The sheet sits outside $app, so the page's action router never sees these taps.
+      const act = e.target.closest('[data-act="create"], [data-act="rules"]');
+      if (act) { close(); if (!act.disabled) actions[act.dataset.act](act, e); }
+    });
+    inerted.forEach((n) => n.setAttribute('inert', ''));
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(el);
+    el.querySelector('h2').focus();
+  }
   function showRules(gameId, opts = {}) {
     const g = gameMeta(gameId);
     if (!g) return;
@@ -2608,16 +2653,37 @@
   });
   $watch.addEventListener('click', () => openChat());
 
+  /** The one person at a table of bots, seated (a watcher is never the one who can pause or resume). */
+  function soloHere() {
+    const r = S.room;
+    if (!r || r.status !== 'playing') return false;
+    const hs = (r.members || []).filter((m) => !m.bot);
+    return hs.length === 1 && hs[0].id === S.id && !isSpectator();
+  }
+  /** A paused game: a "Game paused" overlay over the table. Only the single player gets Resume. */
+  function paintPauseOverlay() {
+    const el = document.getElementById('pauseOverlay');
+    if (!S.room || !S.room.paused || S.room.status !== 'playing') { if (el) el.remove(); return; }
+    const box = el || document.createElement('div');
+    if (!el) { box.id = 'pauseOverlay'; box.className = 'overlay pause-overlay'; document.body.appendChild(box); }
+    const mine = soloHere();
+    box.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Game paused" data-stop="1"><h2>Game paused</h2><p class="hint">${mine ? 'The turn clock is stopped until you resume.' : 'The game is paused. The turn clock is stopped.'}</p>${mine ? '<div class="row"><button class="btn" type="button" data-act="resumeGame">Resume game</button></div>' : ''}</div>`;
+    // an overlay on the body is outside #app's action table, so its button is wired here
+    const resume = box.querySelector('[data-act="resumeGame"]');
+    if (resume) resume.addEventListener('click', () => send({ t: 'resumeGame' }));
+  }
   function updateWatchers() {
     const sp = (S.room && S.room.spectators) || [];
-    if (!S.room || !sp.length) {
-      $watch.hidden = true;
-    } else {
-      if (isSpectator()) $watch.textContent = `👁 You are watching · ${sp.length} spectator${sp.length === 1 ? '' : 's'}`;
-      else $watch.textContent = `👁 ${sp.length}`;
-      $watch.hidden = false;
-    }
+    $watch.hidden = !S.room || !sp.length;
+    paintWatchers();
     placeWatchers();
+  }
+  /** The words for the pill: in a game's top bar only the count fits, so the words go to the label and the tooltip. */
+  function paintWatchers() {
+    const sp = (S.room && S.room.spectators) || [];
+    const full = isSpectator() ? `You are watching · ${sp.length} spectator${sp.length === 1 ? '' : 's'}` : `${sp.length} watching`;
+    if (watchBar()) { $watch.textContent = `👁 ${sp.length}`; $watch.setAttribute('aria-label', full); $watch.title = full; }
+    else { $watch.textContent = isSpectator() ? `👁 ${full}` : `👁 ${sp.length}`; $watch.removeAttribute('aria-label'); $watch.removeAttribute('title'); }
   }
   /** The watchers pill sits in the page flow above the table, not fixed over it. Every game and table screen redraws
    *  $app, which removes the pill, so it is put back after each redraw. Hidden: it is taken out of the page. */
@@ -2633,10 +2699,17 @@
   // A redraw removes the focused pill and fires a blur with no new target; only a move to another control or a press elsewhere means the user left it.
   $watch.addEventListener('blur', (e) => { if (e.relatedTarget) watchHasFocus = false; });
   document.addEventListener('pointerdown', (e) => { if (!$watch.contains(e.target)) watchHasFocus = false; }, true);
+  /** The table's top bar, when a game shows one. The pill goes inside it, so the page keeps the same height and the table
+   *  is not re-fitted when the first spectator arrives. Lobby and other screens without a bar keep the line above the content. */
+  const watchBar = () => ($app && $app.querySelector('.wz-top > .row, .ludo-tools, [data-table-tools]')) || null;
   function placeWatchers() {
     if ($watch.hidden) { watchHasFocus = false; $watch.remove(); return; }
-    if ($app && $watch.parentElement !== $app) {
-      $app.prepend($watch);
+    if (!$app) return;
+    const bar = watchBar();
+    const want = bar || $app;
+    if ($watch.parentElement !== want) {
+      if (bar) bar.prepend($watch); else $app.prepend($watch);
+      paintWatchers();
       // restore focus only when nothing else has taken it (a game may have focused its own control in the meantime)
       const free = !document.activeElement || document.activeElement === document.body;
       if (watchHasFocus && free) $watch.focus({ preventScroll: true });
@@ -2644,8 +2717,9 @@
       else if (!free) watchHasFocus = false;
     }
   }
-  // a game can redraw #app itself between app renders; put the pill back whenever that removes it
-  if ($app) new MutationObserver(() => { if (!$watch.hidden && $watch.parentElement !== $app) placeWatchers(); }).observe($app, { childList: true });
+  // a game can redraw #app, and its top bar, between app renders; put the pill back whenever that removes it
+  // placeWatchers only moves the pill when it is in the wrong place, so this settles after one move
+  if ($app) new MutationObserver(() => { if (!$watch.hidden) placeWatchers(); }).observe($app, { childList: true, subtree: true });
 
   let lastTickSec = -1;
   let timebarDl = null, timebarTotal = 0; // the deadline being drawn, and its length as first seen (used when the server does not say)
@@ -3417,7 +3491,8 @@
     const leave = [...bar.querySelectorAll('button')].find(isLeave);
     const chat = bar.querySelector('.chat-btn');
     const emote = bar.querySelector('[data-act="emotes"]');
-    const extras = [...bar.querySelectorAll('button')].filter((b) => b !== leave && b !== chat && b !== emote);
+    // The voice roster, the microphone and speaker buttons and the spectators pill stay in the bar; only the game's own buttons go into the menu
+    const extras = [...bar.querySelectorAll('button')].filter((b) => b !== leave && b !== chat && b !== emote && !b.closest('.vr-wrap') && !b.matches('.vc-mic, .vc-spk') && !b.classList.contains('watchers'));
     // How to play lives in the ⋯ menu for every game. A game that already has its own rules entry keeps it.
     const isRules = (b) => b.dataset.act === 'rules' || /rules|how to play/i.test(b.textContent || '');
     if (S.room && !extras.some(isRules)) {
@@ -3435,7 +3510,8 @@
       extras.push(sb);
     }
     // Go Fish has no log: it would show what other players asked for
-    if (!bar.closest('.gf') && !extras.some((b) => b.dataset.act === 'activityLog')) {
+    // A game with its own Log button (Resource Isles) keeps that one, so the menu shows one Log
+    if (!bar.closest('.gf') && !extras.some((b) => b.dataset.act === 'activityLog' || /^\W*Log\s*$/.test((b.textContent || '').trim()))) {
       const log = document.createElement('button');
       log.type = 'button'; log.className = 'btn ghost small'; log.dataset.act = 'activityLog'; log.setAttribute('aria-label', 'Open game log'); log.textContent = '📜 Log';
       extras.push(log);
@@ -3904,8 +3980,30 @@
   }
   /** Which screen is showing: a redraw of the same screen keeps the person's scroll position. */
   function screenKey() { return `${S.page}|${S.room ? S.room.code + ':' + S.room.status : ''}|${S.ready ? 1 : 0}`; }
-  // The game cards on Home, filtered by the search text and the player-count filter (S.gameQuery, S.gameSeats).
+  /** Why a game cannot be opened right now: the guest prompt, the admin-only note, or a plain unavailable line. */
+  function gameNoteFor(g, open) {
+    const guestLocked = guestLockedFor(g);
+    const devOff = !open && !guestLocked && g.access === 'admins';
+    if (open) return '';
+    if (guestLocked && window.TvGuest) return window.TvGuest.lockedLabel(g.name);
+    return devOff ? `<p class="game-off" role="status">${DEV_OFF_TEXT}</p>` : '<p class="game-off" role="status">Unavailable right now.</p>';
+  }
+  // The games on Home, filtered by the search text and the player-count filter (S.gameQuery, S.gameSeats).
+  // Each game is a compact tile: its icon and name. A tap opens its sheet with Create table, How to play and the details.
   function gameTilesHTML() {
+    return S.games.filter((g) => !(g.access === 'owner' && S.role !== 'owner') && gameMatches(g)).map((g) => {
+      const open = gameOpenFor(g);
+      return `
+      <button class="game-tile${open ? '' : ' is-locked'}" type="button" data-act="gameDetail" data-game="${esc(g.id)}" style="--accent:${esc(g.accent || '#7b4bd0')}" aria-label="${esc(g.name)}, ${esc(range(g.seats))}${open ? '' : ', unavailable right now'}">
+        <span class="gt-art" aria-hidden="true">${gameMark(g)}</span>
+        <span class="gt-name">${esc(g.name)}</span>
+        <span class="gt-seats">${esc(range(g.seats))}</span>
+        ${g.beta ? '<span class="beta-tag">Beta</span>' : ''}${open ? '' : '<span class="gt-off">Unavailable</span>'}
+      </button>`;
+    }).join('');
+  }
+  // The game cards on the Games page (full cards with Create table and Rules), filtered by the search text and the player-count filter.
+  function gameCardsHTML() {
     return S.games.filter((g) => !(g.access === 'owner' && S.role !== 'owner') && gameMatches(g)).map((g) => {
       const open = gameOpenFor(g);
       const guestLocked = guestLockedFor(g); // a tap opens the account prompt (the button stays enabled)
@@ -3941,13 +4039,16 @@
   }
   /** The grid under the filters, or the message that says why it is empty. */
   function gameGridHTML() {
-    const tiles = gameTilesHTML();
+    // Home shows compact tiles (short, no long scroll); the Games page keeps the full game cards
+    const onGamesPage = S.page === 'games';
+    const tiles = onGamesPage ? gameCardsHTML() : gameTilesHTML();
+    const gridClass = onGamesPage ? 'game-grid' : 'game-grid game-tiles';
     const filtered = !!S.gameQuery || (S.gameSeats && S.gameSeats !== 'all');
-    return tiles ? `<div class="game-grid">${tiles}</div>`
+    return tiles ? `<div class="${gridClass}">${tiles}</div>`
       : S.gamesFailed ? '<p class="game-off" role="status">Could not load the games. Check your connection, then reload the page.</p>'
       : S.gamesLoaded && filtered ? '<p class="game-off" role="status">No games match. Try another search or player count.</p>'
       : S.gamesLoaded ? '<p class="game-off" role="status">No games are open right now.</p>'
-      : loadingBlock('Loading games…') + '<div class="game-grid skeleton" aria-hidden="true">' + '<div class="game-card sk"><i></i><b></b><span></span></div>'.repeat(4) + '</div>';
+      : loadingBlock('Loading games…') + (onGamesPage ? '<div class="game-grid skeleton" aria-hidden="true">' + '<div class="game-card sk"><i></i><b></b><span></span></div>'.repeat(4) : `<div class="game-grid game-tiles skeleton" aria-hidden="true">${'<div class="game-tile sk"><i></i><b></b></div>'.repeat(8)}`) + '</div>';
   }
   /** Redraws the chips and the grid only, so the search box keeps its focus while the person types. */
   function drawGameFilters() {
@@ -3994,6 +4095,7 @@
     if (S.isGuest && !S.room && S.page === 'friends') addNudge('friends');
     if (S.isGuest && S.room && S.room.status === 'lobby' && S.room.hostId === S.id) addNudge('create');
     updateWatchers();
+    paintPauseOverlay();
     if ($chat && S.chatOpen) drawChat();
     showLevelUpDialog();
     for (const id of openFolds) { const d = document.getElementById(id); if (d && d.tagName === 'DETAILS') d.open = true; }
@@ -4916,7 +5018,9 @@
       try { await navigator.clipboard.writeText(url); toast('Profile link copied'); } catch { window.prompt('Copy this link:', url); }
     },
     toggleMenu: () => { S.menuOpen = !S.menuOpen; S.bellOpen = false; render(); },
-    toggleTools: () => setTools(!S.toolsOpen),
+    // opening the ⋯ menu pauses a single player's game (the server only pauses for one seated person)
+    toggleTools: () => { const open = !S.toolsOpen; setTools(open); if (open && soloHere() && !S.room.paused) send({ t: 'pauseGame' }); },
+    resumeGame: () => send({ t: 'resumeGame' }),
     voiceRoster: () => { S.rosterOpen = !S.rosterOpen; placeVoiceRoster(); },
     toggleBell: () => { S.bellOpen = !S.bellOpen; S.menuOpen = false; render(); if (S.bellOpen) loadSocial({ quiet: true }); },
     openProfilePage: () => { S.menuOpen = false; openPage('profile'); },
@@ -4980,6 +5084,7 @@
     chat: (el) => (S.chatOpen ? closeChat() : openChat(el && el.dataset.tab)),
     sit: () => send({ t: 'sit' }),
     rules: (el) => showRules(el.dataset.game),
+    gameDetail: (el) => showGameSheet(el.dataset.game),
     addBot: () => send({ t: 'addBot' }),
     fillBots: () => {
       for (let i = 0; i < S.room.seats - S.room.members.length; i++) send({ t: 'addBot' });
