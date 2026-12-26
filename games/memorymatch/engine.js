@@ -8,7 +8,7 @@
  * most pairs wins; a tie for the most is a draw.
  *
  * The symbols stay on the server until a card is turned over. Once turned over, a card is known to the whole table (it
- * is shown to everyone), and the bots only use what the table has seen. Option `size`: '4x4' (default), '4x6' or '6x6'.
+ * is shown to everyone), and the bots only use what the table has seen. Option `size`: '4x4', '4x6' or '6x6' (default).
  * Cards are numbered row by row, 0..N-1.
  */
 
@@ -31,7 +31,7 @@ function shuffle(arr, rng) {
 
 function createGame(players, options = {}, rng = Math.random) {
   if (players.length < 1 || players.length > 4) throw new Error('Memory Match is for 1 to 4 players');
-  const size = Object.prototype.hasOwnProperty.call(SIZES, options.size) ? options.size : '4x4';
+  const size = Object.prototype.hasOwnProperty.call(SIZES, options.size) ? options.size : '6x6';
   const [rows, cols] = SIZES[size];
   const total = rows * cols;
   const pool = total / 2 <= BASE_SYMBOLS.length ? BASE_SYMBOLS : SYMBOLS;
