@@ -40,11 +40,11 @@ module.exports = {
   rules: [
     'Goal: be the first to finish the last stage. Each round you try to lay down the goal of your current stage, a set of groups on the table in front of you. Players who lay down move up to the next stage.',
     'Groups: a set is cards with the same number, in any colours (three 7s). A run is consecutive numbers, in any colours (4, 5, 6). A colour group is any cards of one colour. A wild card can stand in for any number or colour, but every group needs at least one real number card.',
-    'Your turn has three steps: draw one card from the stock or take the top of the discard pile (a skip card cannot be taken). Lay down your stage if your cards allow it. End the turn by discarding one card. Once you have laid down, you can add cards to any group on the table, including on the turn you lay down.',
+    'Your turn has three steps: draw one card from the stock or take the top of the discard pile (a skip card cannot be taken). Lay down your stage if your cards allow it. End the turn by discarding one card, unless you go out. Once you have laid down, you can add cards to any group on the table, including on the turn you lay down.',
     'Skip cards: when a skip card is discarded, the next player loses their turn.',
     'Going out: a round ends when a player has no cards left. Everyone else counts the cards still in their hand: 1 to 9 are 5 points, 10 to 12 are 10, skip cards are 15 and wild cards are 25.',
     'The stages: ' + engine.STAGES.slice(0, 10).map(stageLine).join('. ') + '.',
-    'Winning: the game ends when a round finishes and someone has completed the last stage. The player who completed the most stages wins; if players completed the same number, the one with the fewest points wins.',
+    'Winning: the game ends when a round finishes and someone has completed the last stage. Of the players who completed the last stage in that round, the one with the fewest points in total wins.',
     'Stage 10 is Tableverse\'s own game, made with our own cards, wording and artwork. It is not affiliated with, endorsed by or licensed by the publisher of any similar game.',
   ],
 
