@@ -2653,16 +2653,37 @@
   });
   $watch.addEventListener('click', () => openChat());
 
+  /** The one person at a table of bots, seated (a watcher is never the one who can pause or resume). */
+  function soloHere() {
+    const r = S.room;
+    if (!r || r.status !== 'playing') return false;
+    const hs = (r.members || []).filter((m) => !m.bot);
+    return hs.length === 1 && hs[0].id === S.id && !isSpectator();
+  }
+  /** A paused game: a "Game paused" overlay over the table. Only the single player gets Resume. */
+  function paintPauseOverlay() {
+    const el = document.getElementById('pauseOverlay');
+    if (!S.room || !S.room.paused || S.room.status !== 'playing') { if (el) el.remove(); return; }
+    const box = el || document.createElement('div');
+    if (!el) { box.id = 'pauseOverlay'; box.className = 'overlay pause-overlay'; document.body.appendChild(box); }
+    const mine = soloHere();
+    box.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Game paused" data-stop="1"><h2>Game paused</h2><p class="hint">${mine ? 'The turn clock is stopped until you resume.' : 'The game is paused. The turn clock is stopped.'}</p>${mine ? '<div class="row"><button class="btn" type="button" data-act="resumeGame">Resume game</button></div>' : ''}</div>`;
+    // an overlay on the body is outside #app's action table, so its button is wired here
+    const resume = box.querySelector('[data-act="resumeGame"]');
+    if (resume) resume.addEventListener('click', () => send({ t: 'resumeGame' }));
+  }
   function updateWatchers() {
     const sp = (S.room && S.room.spectators) || [];
-    if (!S.room || !sp.length) {
-      $watch.hidden = true;
-    } else {
-      if (isSpectator()) $watch.textContent = `👁 You are watching · ${sp.length} spectator${sp.length === 1 ? '' : 's'}`;
-      else $watch.textContent = `👁 ${sp.length}`;
-      $watch.hidden = false;
-    }
+    $watch.hidden = !S.room || !sp.length;
+    paintWatchers();
     placeWatchers();
+  }
+  /** The words for the pill: in a game's top bar only the count fits, so the words go to the label and the tooltip. */
+  function paintWatchers() {
+    const sp = (S.room && S.room.spectators) || [];
+    const full = isSpectator() ? `You are watching · ${sp.length} spectator${sp.length === 1 ? '' : 's'}` : `${sp.length} watching`;
+    if (watchBar()) { $watch.textContent = `👁 ${sp.length}`; $watch.setAttribute('aria-label', full); $watch.title = full; }
+    else { $watch.textContent = isSpectator() ? `👁 ${full}` : `👁 ${sp.length}`; $watch.removeAttribute('aria-label'); $watch.removeAttribute('title'); }
   }
   /** The watchers pill sits in the page flow above the table, not fixed over it. Every game and table screen redraws
    *  $app, which removes the pill, so it is put back after each redraw. Hidden: it is taken out of the page. */
@@ -2678,10 +2699,17 @@
   // A redraw removes the focused pill and fires a blur with no new target; only a move to another control or a press elsewhere means the user left it.
   $watch.addEventListener('blur', (e) => { if (e.relatedTarget) watchHasFocus = false; });
   document.addEventListener('pointerdown', (e) => { if (!$watch.contains(e.target)) watchHasFocus = false; }, true);
+  /** The table's top bar, when a game shows one. The pill goes inside it, so the page keeps the same height and the table
+   *  is not re-fitted when the first spectator arrives. Lobby and other screens without a bar keep the line above the content. */
+  const watchBar = () => ($app && $app.querySelector('.wz-top > .row, .ludo-tools, [data-table-tools]')) || null;
   function placeWatchers() {
     if ($watch.hidden) { watchHasFocus = false; $watch.remove(); return; }
-    if ($app && $watch.parentElement !== $app) {
-      $app.prepend($watch);
+    if (!$app) return;
+    const bar = watchBar();
+    const want = bar || $app;
+    if ($watch.parentElement !== want) {
+      if (bar) bar.prepend($watch); else $app.prepend($watch);
+      paintWatchers();
       // restore focus only when nothing else has taken it (a game may have focused its own control in the meantime)
       const free = !document.activeElement || document.activeElement === document.body;
       if (watchHasFocus && free) $watch.focus({ preventScroll: true });
@@ -2689,8 +2717,9 @@
       else if (!free) watchHasFocus = false;
     }
   }
-  // a game can redraw #app itself between app renders; put the pill back whenever that removes it
-  if ($app) new MutationObserver(() => { if (!$watch.hidden && $watch.parentElement !== $app) placeWatchers(); }).observe($app, { childList: true });
+  // a game can redraw #app, and its top bar, between app renders; put the pill back whenever that removes it
+  // placeWatchers only moves the pill when it is in the wrong place, so this settles after one move
+  if ($app) new MutationObserver(() => { if (!$watch.hidden) placeWatchers(); }).observe($app, { childList: true, subtree: true });
 
   let lastTickSec = -1;
   let timebarDl = null, timebarTotal = 0; // the deadline being drawn, and its length as first seen (used when the server does not say)
@@ -3462,8 +3491,8 @@
     const leave = [...bar.querySelectorAll('button')].find(isLeave);
     const chat = bar.querySelector('.chat-btn');
     const emote = bar.querySelector('[data-act="emotes"]');
-    // The voice roster and the microphone and speaker buttons stay in the bar; only the game's own buttons go into the menu
-    const extras = [...bar.querySelectorAll('button')].filter((b) => b !== leave && b !== chat && b !== emote && !b.closest('.vr-wrap') && !b.matches('.vc-mic, .vc-spk'));
+    // The voice roster, the microphone and speaker buttons and the spectators pill stay in the bar; only the game's own buttons go into the menu
+    const extras = [...bar.querySelectorAll('button')].filter((b) => b !== leave && b !== chat && b !== emote && !b.closest('.vr-wrap') && !b.matches('.vc-mic, .vc-spk') && !b.classList.contains('watchers'));
     // How to play lives in the ⋯ menu for every game. A game that already has its own rules entry keeps it.
     const isRules = (b) => b.dataset.act === 'rules' || /rules|how to play/i.test(b.textContent || '');
     if (S.room && !extras.some(isRules)) {
@@ -4066,6 +4095,7 @@
     if (S.isGuest && !S.room && S.page === 'friends') addNudge('friends');
     if (S.isGuest && S.room && S.room.status === 'lobby' && S.room.hostId === S.id) addNudge('create');
     updateWatchers();
+    paintPauseOverlay();
     if ($chat && S.chatOpen) drawChat();
     showLevelUpDialog();
     for (const id of openFolds) { const d = document.getElementById(id); if (d && d.tagName === 'DETAILS') d.open = true; }
@@ -4988,7 +5018,9 @@
       try { await navigator.clipboard.writeText(url); toast('Profile link copied'); } catch { window.prompt('Copy this link:', url); }
     },
     toggleMenu: () => { S.menuOpen = !S.menuOpen; S.bellOpen = false; render(); },
-    toggleTools: () => setTools(!S.toolsOpen),
+    // opening the ⋯ menu pauses a single player's game (the server only pauses for one seated person)
+    toggleTools: () => { const open = !S.toolsOpen; setTools(open); if (open && soloHere() && !S.room.paused) send({ t: 'pauseGame' }); },
+    resumeGame: () => send({ t: 'resumeGame' }),
     voiceRoster: () => { S.rosterOpen = !S.rosterOpen; placeVoiceRoster(); },
     toggleBell: () => { S.bellOpen = !S.bellOpen; S.menuOpen = false; render(); if (S.bellOpen) loadSocial({ quiet: true }); },
     openProfilePage: () => { S.menuOpen = false; openPage('profile'); },
