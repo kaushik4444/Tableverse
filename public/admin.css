@@ -164,3 +164,5 @@ html[data-palette] .ad-main input, html[data-palette] .ad-main select, html[data
 .ad-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--muted); animation: ad-spin 0.9s linear infinite; flex: none; }
 @keyframes ad-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .ad-spin { animation-duration: 3s; } }
+.ad-brand-game { text-decoration: none; display: inline-flex; align-items: center; }
+.ad-admin-tag { color: var(--muted); font-weight: 600; margin-left: 8px; font-size: 14px; }

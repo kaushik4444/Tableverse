@@ -98,7 +98,11 @@
     : `<p class="ad-muted">${esc(empty)}</p>`;
   // game rows from the analytics carry internal ids: show the names players see
   const gameRows = (rows) => (rows || []).map((r) => ({ ...r, name: gname(r.name) }));
+  // One wait look for every view: a spinner and a word, never a bare line of text or an empty panel.
   const LOADING = '<p class="ad-muted ad-loading" data-loading role="status"><span class="ad-spin" aria-hidden="true"></span> Loading…</p>';
+  const WAIT = '<p class="ad-muted ad-loading" role="status"><span class="ad-spin" aria-hidden="true"></span> Loading…</p>';
+  // A view that is re-asked in place (paging, search, sort, a new filter) shows the wait instead of the old rows
+  const busyMain = () => { if (!main.querySelector('[data-loading]')) main.innerHTML = LOADING; };
   const spark = (values, label) => { const max = Math.max(...values, 1); return `<div class="ad-spark" role="img" aria-label="${esc(label)}">${values.map((v) => `<i style="height:${Math.round((v / max) * 100)}%" title="${v}"></i>`).join('')}</div>`; };
   /** A line chart as SVG with a data table under it (the chart is for sight, the table for screen readers and copying). */
   const lineChart = (values, labels, label) => {
@@ -208,6 +212,7 @@
 
   const sel = { days: 30, tz: 'UTC' }; // the range and zone the admin chose last, even if that answer has not arrived yet
   async function insights(days = 30, tz = 'UTC') {
+    busyMain();
     const gen = state.gen;
     const range = RANGES.includes(Number(days)) ? Number(days) : 30;
     sel.days = range; sel.tz = tz;
@@ -244,7 +249,7 @@
       <p class="ad-muted">Only players who chose a country on their profile are counted, so this is not everyone. Countries with fewer than ${(o.countryEngagement && o.countryEngagement.minPlayers) || 10} players are grouped, or hidden, so no single player can be picked out.</p>
       <h3>Most active players</h3>${top ? `<table class="ad-t stack"><thead><tr><th>Player</th><th>Games</th><th>Wins</th><th>Played</th><th>Usual hour</th></tr></thead><tbody>${top}</tbody></table>` : '<p class="ad-muted">No signed-in players yet.</p>'}
       <p class="ad-muted">Signed-in players only: guests and bots are left out. Figures come from finished games; nothing personal beyond the public username is shown.</p>`;
-    main.insertAdjacentHTML('beforeend', '<h3>Signup funnel</h3><div id="funnel"><p class="ad-muted">Loading…</p></div><h3>Seat order check</h3><div id="seatBalance"><p class="ad-muted">Loading…</p></div>');
+    main.insertAdjacentHTML('beforeend', '<h3>Signup funnel</h3><div id="funnel">' + WAIT + '</div><h3>Seat order check</h3><div id="seatBalance">' + WAIT + '</div>');
     loadFunnel(range);
     loadSeatBalance(range);
     const again = (d, z) => { sel.days = d; sel.tz = z; state.gen += 1; const mine = state.gen; insights(d, z).catch((e) => { if (mine === state.gen) fail(e); }); };
@@ -298,6 +303,7 @@
   const COLUMN_SORTS = [['player', 'Player'], ['games', 'Games'], ['wins', 'Wins'], ['winrate', 'Win rate'], ['leftrate', 'Left early'], ['minutes', 'Played'], ['seen', 'Last seen']];
 
   async function players(q = playerSel.q, sort = playerSel.sort, pageNo = playerSel.page, dir = playerSel.dir) {
+    busyMain();
     const gen = state.gen;
     Object.assign(playerSel, { q, sort, page: pageNo, dir: dir || '' });
     // `dir` is added only when a header chose a direction, so the preset buttons keep their own request
@@ -363,6 +369,7 @@
   // ---------------------------------------------------------------- logs
   /** Recent lines of this process: already redacted by lib/log.js, never shown raw beyond what the server kept. */
   async function logs(filters = {}) {
+    busyMain();
     const gen = state.gen;
     const f = { level: filters.level || '', component: filters.component || '', event: filters.event || '' };
     const o = await api(`/api/admin/logs?${new URLSearchParams({ ...f, limit: '100' }).toString()}`);
@@ -396,6 +403,7 @@
   // each search, filter or page change gets a number: only the newest request may draw the list or report an error
   let usersSeq = 0;
   async function users(q = '', page = 1, stale = 0, sort = '', dir = '') {
+    busyMain();
     const gen = state.gen;
     const req = ++usersSeq;
     state.usersSel = { q, page, stale, sort, dir }; // the last selection asked for: what a refresh after an action reloads
@@ -489,6 +497,7 @@
 
   // ---------------------------------------------------------------- feedback
   async function feedback(status = '', page = 1) {
+    busyMain();
     const gen = state.gen;
     const o = await api(`/api/admin/feedback?status=${encodeURIComponent(status)}&page=${page}`);
     if (gen !== state.gen) return; // the admin has switched tabs since this was asked
@@ -509,7 +518,7 @@
   const redrawGames = () => {
     state.gen += 1;
     const gen = state.gen;
-    main.insertAdjacentHTML('afterbegin', '<p class="ad-muted" data-loading>Refreshing…</p>');
+    main.insertAdjacentHTML('afterbegin', LOADING);
     return renderView('games', () => gamesTab(state.gamesDays || 30, true).catch((e) => {
       if (e && e.name === 'AbortError') return;
       if (gen !== state.gen || !main.querySelector('#gameSwitches')) throw e;
@@ -806,6 +815,7 @@
   // ---------------------------------------------------------------- chat reports (read-only queue)
   const SEV_LABEL = { high: 'high', medium: 'medium', low: 'low' };
   async function reports(page = 1) {
+    busyMain();
     const gen = state.gen;
     const o = await api(`/api/admin/reports?page=${page}`);
     if (gen !== state.gen) return; // the admin has switched tabs since this was asked
@@ -963,6 +973,7 @@
     tick();
   }
   async function audit(page = 1) {
+    busyMain();
     const gen = state.gen;
     const o = await api(`/api/admin/audit?page=${page}`);
     if (gen !== state.gen) return; // the admin has switched tabs since this was asked
@@ -1007,7 +1018,7 @@
       </section>
       <section class="ad-card" aria-labelledby="sentHead">
         <h2 id="sentHead">Sent</h2>
-        <div id="mHistory"><p class="ad-muted">Loading…</p></div>
+        <div id="mHistory">${WAIT}</div>
       </section>`;
     const f = { aud: document.getElementById('mAud'), cat: document.getElementById('mCat'), sub: document.getElementById('mSub'),
       body: document.getElementById('mBody'), check: document.getElementById('mCheck'), count: document.getElementById('mCount'),
@@ -1087,7 +1098,7 @@
       main.insertAdjacentHTML('beforeend', `<section class="ad-card" id="rHistWrap" aria-labelledby="rHead" style="margin-top:16px">
         <h2 id="rHead">Render history <small class="ad-muted">last 24 hours</small></h2>
         <form class="ad-search ad-row" id="rForm"><input name="text" maxlength="100" placeholder="Contains, e.g. error" aria-label="Filter Render lines" style="flex:1"><button class="ad-btn">Load</button></form>
-        <div id="rHist"><p class="ad-muted">Loading…</p></div>
+        <div id="rHist">${WAIT}</div>
         <div class="ad-redeploy" style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px">
           <h3>Redeploy the app</h3>
           <p class="ad-muted">Asks Render to build and start the latest version of this app. Connected players are disconnected for a few minutes and then reconnect. Use it when the app is stuck, not for ordinary changes.</p>
