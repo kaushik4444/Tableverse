@@ -635,6 +635,11 @@ const OWNER_EMAIL = 'boss.admin@test.local';
         assert.equal(r.status, 200);
         assert.ok(r.json.popularGames.some((d) => d.name === 'ovtestgame' && d.total === 2), 'finished game is listed');
         assert.ok(r.json.startedGames.some((d) => d.name === 'ovtestgame' && d.total === 3), 'started game is listed');
+        await q("INSERT INTO analytics_daily (day, metric, dim, total) VALUES ((NOW() AT TIME ZONE 'UTC')::date, 'feedback', 'ovtestbug', 4), ((NOW() AT TIME ZONE 'UTC')::date, 'login', 'ovtestlogin', 9)");
+        const r2 = await boss().browser.get('/api/admin/overview?days=7');
+        assert.ok(r2.json.feedbackBy.some((d) => d.name === 'ovtestbug' && d.total === 4), 'feedback by category');
+        assert.ok(r2.json.series.login.at(-1) >= 9, 'sign-ins are counted for today');
+        assert.ok(r2.json.totals.feedback >= 4, 'feedback total');
       } finally {
         await q("DELETE FROM analytics_daily WHERE dim LIKE 'ovtest%'");
       }

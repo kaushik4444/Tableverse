@@ -321,7 +321,7 @@ async function overview({ days = 30 } = {}) {
                 SELECT metric, dim, SUM(total)::int AS total,
                        ROW_NUMBER() OVER (PARTITION BY metric ORDER BY SUM(total) DESC, dim) AS rank
                 FROM analytics_daily
-                WHERE day > (NOW() AT TIME ZONE 'UTC')::date - $1::int AND metric IN ('game_started', 'game_finished', 'error', 'invite_created', 'invite_joined', 'share_clicked')
+                WHERE day > (NOW() AT TIME ZONE 'UTC')::date - $1::int AND metric IN ('game_started', 'game_finished', 'error', 'feedback', 'invite_created', 'invite_joined', 'share_clicked')
                 GROUP BY metric, dim) ranked
               WHERE rank <= 100
               ORDER BY metric, total DESC, dim`, [n]),

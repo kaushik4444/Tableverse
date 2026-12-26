@@ -142,6 +142,12 @@
       <div class="ad-grid">${tile(o.active.dau, 'active today')}${tile(o.active.wau, 'active, 7 days')}${tile(o.active.mau, 'active, 30 days')}${tile(o.accounts.registered, 'registered accounts')}${tile(o.accounts.registered_24h, 'new in 24 hours')}${tile(t('registration'), 'registrations')}${tile(t('session'), 'sessions')}${tile(t('game_finished'), 'games finished')}${tile(t('error'), 'errors')}${tile(q.feedback_new || 0, 'feedback to read')}${tile(q.reports7d || 0, 'chat reports, 7 days')}${tile(q.reports_total || 0, 'chat reports, all time')}${tile(q.forfeits7d || 0, 'penalised leaves, 7 days')}${tile(q.forfeits_total || 0, 'penalised leaves, all time')}</div>
       <h3>Active players per day</h3>${lineChart(o.activeDaily || [], o.labels || [], 'Active players')}
       <h3>Registrations per day</h3>${lineChart(o.series.registration || (o.labels || []).map(() => 0), o.labels || [], 'Registrations')}
+      <h3>Sign-ins</h3>
+      <div class="ad-grid">${tile(t('login'), 'sign-ins in this range')}</div>
+      <h3>Sign-ins per day</h3>${spark(o.series.login || [], 'Sign-ins per day')}
+      <h3>Feedback</h3>
+      <div class="ad-grid">${tile(t('feedback'), 'feedback sent in this range')}</div>
+      <h3>Feedback by category</h3>${bars(o.feedbackBy || [], 'No feedback in this range.')}
       <h3>Sessions per day</h3>${spark(o.series.session || [], 'Sessions per day')}
       <h3>Games finished per day</h3>${spark(o.series.game_finished || [], 'Games finished per day')}
       <h3>Popular games <small class="ad-muted">finished</small></h3>${bars(gameRows(o.popularGames), 'No finished games yet.')}
