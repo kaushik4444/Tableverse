@@ -32,11 +32,11 @@ test('an 8x8 game is really 8 by 8: 64 cards, 32 distinct symbols', () => {
   assert.equal(new Set(g.cards).size, 32);
 });
 
-test('1 to 4 players; the default is 4x4; an unknown size falls back to it', () => {
+test('1 to 4 players; the default is 6x6; an unknown size falls back to it', () => {
   assert.throws(() => E.createGame(P(0)));
   assert.throws(() => E.createGame(P(5)));
-  assert.equal(E.createGame(P(2), {}).total, 16);
-  assert.equal(E.createGame(P(2), { size: '9x9' }).total, 16);
+  assert.equal(E.createGame(P(2), {}).total, 36);
+  assert.equal(E.createGame(P(2), { size: '9x9' }).total, 36);
 });
 
 test('a matching pair keeps the turn and gives the pair to the seat that found it', () => {

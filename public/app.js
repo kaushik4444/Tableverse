@@ -289,6 +289,7 @@
           <button class="btn" type="button" data-act="create" data-game="${esc(g.id)}"${open || guestLockedFor(g) ? '' : ' aria-disabled="true"'}${!open && !guestLockedFor(g) && g.access === 'admins' ? ` title="${DEV_OFF_TEXT}"` : ''}>Create table</button>
           <button class="btn ghost" type="button" data-act="rules" data-game="${esc(g.id)}">How to play</button>
         </div>
+        ${g.id === 'wizard' ? `<p class="game-extra">${S.guest ? '<button type="button" class="linklike" data-act="showLogin">Log in for the offline scorecard</button>' : '<a href="/scorecard.html?game=wizard">Offline scorecard</a>'}</p>` : ''}
       </section>`;
     const close = () => {
       inerted.forEach((n) => n.removeAttribute('inert'));
@@ -3966,15 +3967,15 @@
     const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', pal[2]);
     if (settingsRedraw && document.querySelector('#modal-overlay [aria-label="Settings"]')) settingsRedraw(document.activeElement);
   }
-  let cardsShownAt = 0; // when the game cards last appeared (their entrance takes about half a second)
+  let cardsShownAt = 0; // when the game tiles last appeared (their entrance takes about half a second)
   function paintApp(html) {
     if (html === lastAppHtml) return;
     lastAppHtml = html;
-    const hadCards = !!$app.querySelector('.game-card');
+    const hadCards = !!$app.querySelector('.game-tile');
     const now = performance.now();
     $app.innerHTML = html;
     placeWatchers();
-    if (!hadCards && $app.querySelector('.game-card')) cardsShownAt = now;
+    if (!hadCards && $app.querySelector('.game-tile')) cardsShownAt = now;
     // the entrance animation of the game cards runs when they first appear, not on every redraw once they have settled
     $app.classList.toggle('no-anim', hadCards && now - cardsShownAt >= 600);
   }
@@ -4002,28 +4003,6 @@
       </button>`;
     }).join('');
   }
-  // The game cards on the Games page (full cards with Create table and Rules), filtered by the search text and the player-count filter.
-  function gameCardsHTML() {
-    return S.games.filter((g) => !(g.access === 'owner' && S.role !== 'owner') && gameMatches(g)).map((g) => {
-      const open = gameOpenFor(g);
-      const guestLocked = guestLockedFor(g); // a tap opens the account prompt (the button stays enabled)
-      const devOff = !open && !guestLocked && g.access === 'admins'; // hover or tap says it is in development and testing
-      const note = open ? '' : guestLocked && window.TvGuest ? window.TvGuest.lockedLabel(g.name) : devOff ? `<p class="game-off" role="status">${DEV_OFF_TEXT}</p>` : '<p class="game-off" role="status">Unavailable right now.</p>';
-      return `
-      <article class="game-card${open ? '' : ' is-locked'}" style="--accent:${esc(g.accent || '#7b4bd0')}">
-        <div class="game-art" aria-hidden="true">${gameMark(g)}</div>
-        <div class="game-body">
-          <h3>${esc(g.name)} ${g.beta ? '<span class="beta-tag" title="Experimental: still being improved">Beta</span> ' : ''}<small>${range(g.seats)}</small></h3>
-          <p>${esc(g.tagline)}</p>${note}
-          <div class="row game-actions">
-            <button class="btn small${devOff ? ' is-off' : ''}" type="button" data-act="create" data-game="${esc(g.id)}"${open || guestLocked ? '' : ' aria-disabled="true"'}${devOff ? ` title="${DEV_OFF_TEXT}"` : ''}>Create table</button>
-            <button class="btn ghost small" type="button" data-act="rules" data-game="${esc(g.id)}">Rules</button>
-          </div>
-          ${g.id === 'wizard' ? `<p class="game-extra">${S.guest ? '<button type="button" class="linklike" data-act="showLogin">Log in for the offline scorecard</button>' : '<a href="/scorecard.html?game=wizard">Offline scorecard</a>'}</p>` : ''}
-        </div>
-      </article>`;
-    }).join('');
-  }
   // Player-count filter bands: a game is listed when its seat range overlaps the band.
   const SEAT_BANDS = { all: null, '2': [2, 2], '34': [3, 4], '5': [5, 99] };
   function gameMatches(g) {
@@ -4039,16 +4018,14 @@
   }
   /** The grid under the filters, or the message that says why it is empty. */
   function gameGridHTML() {
-    // Home shows compact tiles (short, no long scroll); the Games page keeps the full game cards
-    const onGamesPage = S.page === 'games';
-    const tiles = onGamesPage ? gameCardsHTML() : gameTilesHTML();
-    const gridClass = onGamesPage ? 'game-grid' : 'game-grid game-tiles';
+    // Home and the Games page share one tile look; a tap opens the game's sheet (Create table, How to play, the details).
+    const tiles = gameTilesHTML();
     const filtered = !!S.gameQuery || (S.gameSeats && S.gameSeats !== 'all');
-    return tiles ? `<div class="${gridClass}">${tiles}</div>`
+    return tiles ? `<div class="game-grid game-tiles">${tiles}</div>`
       : S.gamesFailed ? '<p class="game-off" role="status">Could not load the games. Check your connection, then reload the page.</p>'
       : S.gamesLoaded && filtered ? '<p class="game-off" role="status">No games match. Try another search or player count.</p>'
       : S.gamesLoaded ? '<p class="game-off" role="status">No games are open right now.</p>'
-      : loadingBlock('Loading games…') + (onGamesPage ? '<div class="game-grid skeleton" aria-hidden="true">' + '<div class="game-card sk"><i></i><b></b><span></span></div>'.repeat(4) : `<div class="game-grid game-tiles skeleton" aria-hidden="true">${'<div class="game-tile sk"><i></i><b></b></div>'.repeat(8)}`) + '</div>';
+      : loadingBlock('Loading games…') + `<div class="game-grid game-tiles skeleton" aria-hidden="true">${'<div class="game-tile sk"><i></i><b></b></div>'.repeat(8)}</div>`;
   }
   /** Redraws the chips and the grid only, so the search box keeps its focus while the person types. */
   function drawGameFilters() {

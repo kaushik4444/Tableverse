@@ -40,8 +40,8 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
   await test('Games opens its own page with every game card, the Games tab marked, and the Home tab unmarked', async () => {
     const { page, ctx } = await open();
     await page.locator('.v2-nav [data-act="goGames"]:visible, .v2-bar > [data-act="goGames"]:visible').first().click();
-    await page.waitForSelector('#gamespage .game-card', { timeout: 8000 });
-    assert.ok((await page.locator('#gamespage .game-card').count()) >= 1, 'the page lists the games');
+    await page.waitForSelector('#gamespage .game-tile', { timeout: 8000 });
+    assert.ok((await page.locator('#gamespage .game-tile').count()) >= 1, 'the page lists the games');
     assert.equal(await page.locator('[data-act="goGames"][aria-current="page"]').count() > 0, true);
     assert.equal(await page.locator('.v2-nav [data-act="goHome"][aria-current="page"]').count(), 0);
     assert.equal(await page.evaluate(() => location.hash), '#games');
@@ -50,12 +50,12 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
 
   await test('game cards play their entrance animation once, not again on a same-screen redraw', async () => {
     const { page, ctx } = await open({ route: '/#games' }); // the card layout is on the Games page
-    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.game-card')).animationName), 'deal', 'the first paint animates');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#gamespage .game-tile")).animationName), 'deal', 'the first paint animates');
     await page.waitForTimeout(700); // the entrance has finished
     // the game list changes while the person stays on Games: the page really repaints, but the cards that are still there must not replay
     await page.evaluate((games) => window.__push(games), welcome({ games: [{ ...GAMES[0], name: 'Wizard Plus' }, GAMES[1]] }));
     await page.waitForFunction(() => /Wizard Plus/.test(document.querySelector('.game-grid').textContent));
-    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.game-card')).animationName), 'none', 'the card replays its entrance on redraw');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#gamespage .game-tile")).animationName), 'none', 'the card replays its entrance on redraw');
     await ctx.close();
   });
 
@@ -81,17 +81,14 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     await ctx.close();
   });
 
-  await test('tapping a game card starts the tap highlight from the touch point', async () => {
-    const { page, ctx } = await open({ route: '/#games' }); // the card layout is on the Games page
-    // the search filters sit above the grid, so the first card can start below the fold: bring it into view (the bottom bar covers the rest)
-    await page.evaluate(() => document.querySelector('.game-card').scrollIntoView({ block: 'center' }));
+  await test('tapping a game tile on the Games page opens that game\'s sheet', async () => {
+    const { page, ctx } = await open({ route: '/#games' });
+    // the search filters sit above the grid, so the first tile can start below the fold: bring it into view
+    await page.evaluate(() => document.querySelector('.game-tile').scrollIntoView({ block: 'center' }));
     await page.waitForTimeout(150);
-    const box = await (await page.$('.game-card')).boundingBox();
-    await page.mouse.move(box.x + 30, box.y + 30);
-    await page.mouse.down();
-    await page.waitForFunction(() => document.querySelector('.game-card').classList.contains('is-tapped'), null, { timeout: 2000 });
-    assert.match(await page.evaluate(() => document.querySelector('.game-card').style.getPropertyValue('--mx')), /px$/);
-    await page.mouse.up();
+    await page.locator('#gamespage .game-tile').first().click();
+    await page.waitForSelector('.game-sheet', { timeout: 3000 });
+    assert.ok(await page.locator('.game-sheet [data-act="create"]').count() === 1, 'the sheet offers Create table');
     await ctx.close();
   });
 

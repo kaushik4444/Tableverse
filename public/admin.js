@@ -712,7 +712,19 @@
     const serverGame = (id) => o.games.find((g) => g.id === id);
     const rows = games.map((g, i) => {
       const unsaved = !!gameDraft && (gameDraft.access.has(g.id) || gameDraft.trial.has(g.id) || (gameDraft.order && serverOrder[i] !== g.id));
-      return `<tr${unsaved ? ' class="ad-draft"' : ''}><td data-l="Game"><span class="ad-game">${window.GameMarks ? window.GameMarks.html(g.id, g.icon || '') : esc(g.icon || '')}</span> ${esc(g.name)}</td><td data-l="Home order"><button type="button" class="ad-btn" data-gmove="up" data-gid="${esc(g.id)}" aria-label="Move ${esc(g.name)} up"${i === 0 || busy ? ' disabled' : ''}>▲</button> <button type="button" class="ad-btn" data-gmove="down" data-gid="${esc(g.id)}" aria-label="Move ${esc(g.name)} down"${i === last || busy ? ' disabled' : ''}>▼</button> <span class="ad-muted">${i + 1}</span></td><td data-l="Available">${pill(g)}${unsaved ? ' <span class="ad-pill warn">unsaved</span>' : ''}</td><td data-l="Changed">${serverGame(g.id)?.updatedAt ? esc(when(serverGame(g.id).updatedAt)) : '<span class="ad-muted">never</span>'}</td><td data-l="Who may play"><select data-gaccess="${esc(g.id)}" aria-label="Who may play ${esc(g.name)}"${busy ? ' disabled aria-disabled="true"' : ''}>${opts(g.access)}</select></td><td data-l="Guest plays">${trialControls(g)}</td><td data-l="Beta"><label><input type="checkbox" data-gbeta="${esc(g.id)}" aria-label="Beta for ${esc(g.name)}"${g.beta ? ' checked' : ''}${busy || betaSaving || !(state.me && state.me.isOwner) ? ' disabled' : ''}> Beta</label></td></tr>`;
+      const sg = serverGame(g.id);
+      // One tile per game, like the home screen: the game's mark and name, then its controls with a visible label each.
+      return `<article class="ad-gtile${unsaved ? ' ad-draft' : ''}" aria-label="${esc(g.name)}">
+        <header class="ad-gtop"><span class="ad-gart" aria-hidden="true">${window.GameMarks ? window.GameMarks.html(g.id, g.icon || '') : esc(g.icon || '')}</span>
+          <div class="ad-gname"><b>${esc(g.name)}</b><span class="ad-muted">${pill(g)}${unsaved ? ' <span class="ad-pill warn">unsaved</span>' : ''}</span></div></header>
+        <div class="ad-gctl"><span class="ad-gl">Home order</span>
+          <div class="ad-gmoves"><button type="button" class="ad-btn" data-gmove="up" data-gid="${esc(g.id)}" aria-label="Move ${esc(g.name)} up"${i === 0 || busy ? ' disabled' : ''}>▲</button> <button type="button" class="ad-btn" data-gmove="down" data-gid="${esc(g.id)}" aria-label="Move ${esc(g.name)} down"${i === last || busy ? ' disabled' : ''}>▼</button> <span class="ad-muted">${i + 1} of ${games.length}</span></div></div>
+        <div class="ad-gctl"><label class="ad-gl" for="gaccess-${esc(g.id)}">Who may play</label>
+          <select id="gaccess-${esc(g.id)}" data-gaccess="${esc(g.id)}" aria-label="Who may play ${esc(g.name)}"${busy ? ' disabled aria-disabled="true"' : ''}>${opts(g.access)}</select></div>
+        <div class="ad-gctl"><span class="ad-gl">Guest plays</span>${trialControls(g)}</div>
+        <div class="ad-gctl"><label><input type="checkbox" data-gbeta="${esc(g.id)}" aria-label="Beta for ${esc(g.name)}"${g.beta ? ' checked' : ''}${busy || betaSaving || !(state.me && state.me.isOwner) ? ' disabled' : ''}> Beta</label></div>
+        <p class="ad-muted ad-gfoot">Changed ${sg?.updatedAt ? esc(when(sg.updatedAt)) : 'never'}</p>
+      </article>`;
     }).join('');
     const n = draftCount();
     const bar = n
@@ -720,7 +732,7 @@
       : '';
     const msg = gameSaveError ? `<p id="gMsg" class="ad-msg err" role="alert">${esc(gameSaveError)}</p>`
       : `<p id="gMsg" class="ad-msg" role="status">${esc(gameSaveNote)}</p>`;
-    return `${msg}${bar}<div class="ad-scroll"><table class="ad-t stack"><thead><tr><th>Game</th><th>Home order</th><th>Available</th><th>Changed</th><th>Who may play</th><th>Guest plays</th><th>Beta</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    return `${msg}${bar}<div class="ad-gtiles" role="group" aria-label="Games">${rows}</div>`;
   }
   function paintGameSwitches() {
     const box = main.querySelector('#gameSwitches');

@@ -100,6 +100,22 @@ section.ad-card + section.ad-card { margin-top: 16px; }
 .ad-game { display: inline-flex; vertical-align: middle; }
 .ad-game .gmark { width: 1.6em; height: 1.6em; }
 
+/* Games & Features tab: one tile per game, the home screen's tile look (mark tilted, name, quiet controls underneath) */
+.ad-gtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px; }
+.ad-gtile { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; }
+.ad-gtile.ad-draft { border-color: var(--accent); }
+.ad-gtop { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ad-gart { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 18px; transform: rotate(-3deg); box-shadow: 0 4px 0 rgba(0, 0, 0, .3); }
+.ad-gart .gmark { width: 56px; height: 56px; display: block; border-radius: 18px; }
+.ad-gname { display: grid; gap: 4px; min-width: 0; }
+.ad-gname b { font-family: var(--serif); font-size: 17px; font-weight: 800; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.ad-gname .ad-muted { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
+.ad-gctl { display: grid; gap: 4px; min-width: 0; }
+.ad-gl { font-size: 12px; color: var(--muted); }
+.ad-gctl select { width: 100%; min-height: 40px; }
+.ad-gmoves { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.ad-gfoot { margin: auto 0 0; font-size: 12px; }
+
 /* ---- one look with the game (public/style.css): the same background, panels, gold buttons and fields ---------------
    These rules come last so they replace the console's own versions above. Markup is unchanged. */
 :root {

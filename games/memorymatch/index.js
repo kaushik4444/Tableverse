@@ -4,7 +4,7 @@ const engine = require('./engine');
 const { scrubDeep } = require('../scrub');
 const { TIME_LIMIT_OPTION } = require('../common');
 
-const SIZE = { key: 'size', type: 'select', label: 'Cards', default: '4x4', choices: [
+const SIZE = { key: 'size', type: 'select', label: 'Cards', default: '6x6', choices: [
   { value: '4x4', label: '4 × 4 (16 cards)', desc: 'A quick game: eight pairs.' },
   { value: '4x6', label: '4 × 6 (24 cards)', desc: 'Twelve pairs to find.' },
   { value: '6x6', label: '6 × 6 (36 cards)', desc: 'Eighteen pairs: a long, careful game.' },

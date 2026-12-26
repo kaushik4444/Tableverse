@@ -22,20 +22,15 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
     await home.page.waitForTimeout(600);
     assert.deepEqual(await home.page.locator('.v2-seat').evaluateAll((seats) => seats.map((seat) => getComputedStyle(seat).animationName)), Array(6).fill('none'));
     await home.ctx.close();
-    // the card layout is on the Games page; Home shows tiles
+    // the Games page shows the same tiles as Home
     const { page, ctx } = await scriptedPage(browser, { viewport: { width: 1280, height: 800 }, messages: [welcome({ games: games.list() })] });
     await page.goto(url + '/#games');
-    await page.waitForSelector('.game-card', { timeout: 10000 });
-    // the cards deal in with a short stagger (refresh.css); measure once that motion has finished, or a card still moving reads a few px off
+    await page.waitForSelector('.game-tile', { timeout: 10000 });
+    // the tiles deal in with a short stagger (refresh.css); measure once that motion has finished, or a tile still moving reads a few px off
     await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
-    // the Create table button of each card (the Rules button is also in the row, so it is picked by its label)
-    const tops = await page.$$eval('.game-card', (cards) => cards.slice(0, 2).map((c) => {
-      const b = [...c.querySelectorAll('.game-actions button')].find((x) => /Create table/.test(x.textContent));
-      return b ? Math.round(b.getBoundingClientRect().top) : null;
-    }));
+    const tops = await page.$$eval('.game-tile', (tiles) => tiles.slice(0, 2).map((t) => Math.round(t.getBoundingClientRect().top)));
     assert.equal(tops.length, 2);
-    assert.ok(tops.every((t) => typeof t === 'number'), 'each of the first two cards has a Create table button');
-    assert.equal(tops[0], tops[1], 'the first two cards have their buttons at the same height');
+    assert.equal(tops[0], tops[1], 'the first two tiles sit at the same height');
     await ctx.close();
   });
 

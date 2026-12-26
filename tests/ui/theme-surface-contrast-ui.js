@@ -45,7 +45,10 @@ function contrastScript() {
       await page.reload();
       await page.goto(url + '/#games');
       await page.waitForTimeout(700);
-      await page.evaluate(() => document.querySelector('[data-act="rules"][data-game="poker"]')?.click());
+      // the Games page tiles open the game's sheet; How to play is in the sheet
+      await page.evaluate(() => document.querySelector('[data-act="gameDetail"][data-game="poker"]')?.click());
+      await page.waitForSelector('.game-sheet [data-act="rules"]', { timeout: 3000 });
+      await page.evaluate(() => document.querySelector('.game-sheet [data-act="rules"]')?.click());
       await page.waitForTimeout(600);
       const r = await page.evaluate(
         ({ src, names }) => {
