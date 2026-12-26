@@ -70,6 +70,16 @@ Tableverse is open to players, with all twenty-two games available.
 - **Blocking**: a block hides the other player's table chat and voice, and stops invitations between you. A block never removes anyone from a table, so you can still share one.
 - Cookie-based auth (`HttpOnly` session cookie), CSRF double-submit protection, rate limits, one active session per account.
 
+## Released 2026-12-26
+
+Player-facing changes in this release. The in-app What's new lists the same items.
+
+- **Single-player pause.** When you are the only person seated and playing, the game pauses and the turn clock stops. Opening the **⋯** menu pauses it too. A "Game paused" box appears over the table with **Resume game**. Pausing needs a single seated player; a table with two or more people is never paused by this.
+- **Home page tiles.** Each game on the home page is a compact tile with its icon and name. Tapping a tile opens its sheet with the seats, **Create table** and **How to play**. The Games page keeps the full game cards.
+- **Spectator count in the top bar.** A 👁 count sits in the table's top bar, so the table no longer moves when someone starts watching. On tables without a top bar the count stays above the board.
+- **How to play.** The rules for 11 games now match how each game plays. The pictures for Resource Isles, Penalty Rows and Falling Blocks show the game as it is played, and a picture is no longer repeated on the cards that follow.
+- **One Log in the ⋯ menu.** Resource Isles keeps its own **Log** button, so the menu shows one Log for every game. The voice roster and its microphone and speaker buttons stay in the top bar.
+
 ## Released 2026-12-25
 
 Player-facing changes in this release. The in-app What's new lists the same items.
