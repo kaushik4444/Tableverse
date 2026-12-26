@@ -102,6 +102,8 @@ input[type=text]:focus, input[type=email]:focus, input[type=password]:focus, inp
 /* cards come in one after the other when the home page opens */
 @keyframes deal { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .game-card { animation: deal .5s var(--ease) backwards; }
+#gamespage .game-tile { animation: deal .5s var(--ease) backwards; } /* the Games page deals its tiles in, as its cards did */
+.no-anim #gamespage .game-tile { animation: none; }
 .game-card:nth-child(2) { animation-delay: .04s; } .game-card:nth-child(3) { animation-delay: .08s; } .game-card:nth-child(4) { animation-delay: .12s; }
 .game-card:nth-child(5) { animation-delay: .16s; } .game-card:nth-child(6) { animation-delay: .2s; } .game-card:nth-child(n+7) { animation-delay: .24s; }
 
