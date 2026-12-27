@@ -1,6 +1,6 @@
 # Tableverse 2.0 redesign: audit, migration plan and status
 
-> Superseded by the "Card room" redesign (2026-12-27): `public/tv.css` replaces `v2.css` and `lamplight.css`, and the brand is
+> Superseded by the "One Box" redesign (2026-12-27): `public/onebox.css` replaces `v2.css` and `lamplight.css`, and the brand is
 > described in `docs/BRAND.md`. This file is kept as the history of the 2.0 work.
 
 Branch: `redesign/v2-clubhouse` (from `development`). One PR, not merged by the agent. Owner reviews and approves.

@@ -1,79 +1,63 @@
-# "Card room" redesign: review guide
+# "One Box" redesign: review guide
 
-New identity and interface for Tableverse on web, mobile web and the Android app. Game rules, server messages, `data-act`
-names, colourway ids and Shop prices are unchanged. The brand itself is documented in `docs/BRAND.md`.
+A new look, layout, sound and set of pieces for Tableverse on web, mobile web and the Android app. The idea: one toymaker made all 24 games, and they came in one box. Game rules, server messages, `data-act` names, palette ids and Shop prices are unchanged. The brand is documented in `docs/BRAND.md`.
 
-## Screenshots
+## Before and after
 
-| | |
-|---|---|
-| Brand and share card | ![brand](brand.jpg) |
-| Home, desktop 1440 | ![home desktop](home-desktop.jpg) |
-| Home, tablet 820 | ![home tablet](home-tablet.jpg) |
-| Home, phone 390 | ![home phone](home-phone.jpg) |
-| Game sheet, phone | ![game sheet](game-sheet-phone.jpg) |
-| Lobby, desktop | ![lobby desktop](lobby-desktop.jpg) |
-| Lobby, phone | ![lobby phone](lobby-phone.jpg) |
-| Poker, desktop | ![poker](poker-desktop.jpg) |
-| Ludo, phone | ![ludo](ludo-phone.jpg) |
-| Chess, tablet | ![chess](chess-tablet.jpg) |
-| Sign in, phone | ![sign in](signin-phone.jpg) |
+| Screen | Before | After |
+|---|---|---|
+| Home, desktop | ![](before/home-1440.jpg) | ![](after/home-1440.jpg) |
+| Home, phone | ![](before/home-390.jpg) | ![](after/home-390.jpg) |
+| Game sheet, phone | ![](before/sheet-390.jpg) | ![](after/sheet-390.jpg) |
+| Lobby, phone | ![](before/lobby-390.jpg) | ![](after/lobby-390.jpg) |
+| Lobby, desktop | ![](before/lobby-1440.jpg) | ![](after/lobby-1440.jpg) |
+| Poker, desktop | ![](before/g-poker-1440.jpg) | ![](after/g-poker-1440.jpg) |
+| Ludo, phone | ![](before/g-ludo-390.jpg) | ![](after/g-ludo-390.jpg) |
+| Mystic Tricks, phone | ![](before/g-wizard-390.jpg) | ![](after/g-wizard-390.jpg) |
+| Chess, phone | ![](before/g-chess-390.jpg) | ![](after/g-chess-390.jpg) |
+| Resource Isles, desktop | ![](before/g-resourceisles-1440.jpg) | ![](after/g-resourceisles-1440.jpg) |
+| Shop, phone | ![](before/shop-390.jpg) | ![](after/shop-390.jpg) |
 
 ## Test it locally
 
-No database is needed to see the redesign: guest play runs in memory.
+No database is needed: guest play runs in memory.
 
 ```bash
 git fetch origin
-git switch redesign/card-room
+git switch redesign/one-box
 npm ci
 GUEST_PLAY_ENABLED=true PORT=3000 npm start      # Windows PowerShell: $env:GUEST_PLAY_ENABLED="true"; npm start
 ```
 
 Open http://localhost:3000 and:
 
-1. **Home**: check desktop, then the browser's device toolbar at 820 px (tablet), 390 px (phone) and 320 px (small phone). Nothing should scroll sideways.
-2. **Play as a guest**, tap a game tile: the game sheet opens. **Create table**: the lobby. Check the seat colour labels in Ludo (a Red seat shows a red label).
-3. **Start game** with bots, then the table bar: chat, reactions, the **⋯ More** menu, and leave (✕). Try Poker (Fold / Call / Raise panel), Ludo, Chess and Mystic Tricks.
-4. **Landscape phone** (667 × 375 in the device toolbar): the top bar fits, and the More menu fits on screen.
-5. **Table themes**: account menu → Settings → Table theme (Cream box and Green baize are free; others unlock in the Shop). Cream box (`boxtop`) and Sage are the light ones; text on sheets must stay readable.
-6. **Keyboard**: Tab through Home. Every control shows a focus ring.
-7. Signed-in screens (profile, friends, shop, settings) need the local database: see `docs/LOCAL_DEVELOPMENT.md`.
+1. **Home** at desktop, 820 px, 390 px and 320 px. Tap a peg under "How many of you?": only games for that many players stay.
+2. **Play as a guest**, tap a game, **Start a table**, then start with bots. Watch the turn token travel around the table. Try Poker, Ludo, Chess and Mystic Tricks.
+3. **Landscape phone** (667 × 375): the top bar and the More menu fit.
+4. **Settings → Table theme**: Sky and Butter are free; the other five unlock in the Shop.
+5. **How to play**: the pictures are photographs of the new tables.
+6. **Sound on**: knocks, cards, wins.
+7. **Keyboard**: every control shows a focus ring. **Reduced motion** in the system settings turns the movement off.
+8. Signed-in screens need the local database: see `docs/LOCAL_DEVELOPMENT.md`.
 
-Automated checks:
+Automated checks: `npm run build`, `npm test`, `npm run test:ui`. Android: `npx cap sync android`, then open the project in Android Studio.
 
-```bash
-npm run build      # syntax check
-npm test           # unit tests
-npm run test:ui    # browser tests (Playwright)
-```
+## What changed
 
-Android: `npx cap sync android`, then open the project in Android Studio. The launcher icon and the splash screen are new.
-
-To regenerate the brand assets after a change: `node scripts/brand/build-brand.js` (SVG), plus `--png` with Playwright for every
-PNG, `favicon.ico`, `og-image.png` and the Android icons (see `docs/BRAND.md`).
-
-## What this covers
-
-| Area | Status |
+| Area | Now |
 |---|---|
-| Logo and wordmark | New "Turns" mark, outlined Archivo wordmark |
-| App icon, favicon, share card, Android icons and splash | New, generated by `scripts/brand/build-brand.js` |
-| Fonts | Archivo (one variable family) replaces Lilita One and Figtree |
-| Colours | New tokens for all seven colourways; brand felt `#143F2E` |
-| Icons | Line icon set (`public/icons.js`) replaces emoji in the interface chrome |
-| Game emblems | All 24 redrawn as one flat set (`public/game-marks.js`) |
-| Structure | One stylesheet `public/tv.css` replaces `v2.css` and `lamplight.css` (deleted) |
-| Home, Games, game sheet, lobby, sign in, menus, sheets | Redesigned |
-| Table chrome (top bar, status bars, More menu, Poker controls) | Redesigned |
-| Responsive and touch | 320 px to desktop, landscape phones, 44 px targets, focus rings |
-| Game boards | Not redrawn: each game keeps its own board art inside the new frame |
-| Avatars | Not changed: the existing characters are kept |
-| Sounds | Not changed |
-| Gameplay rules and flow | Not changed |
+| Identity | Red pawn mark, Jost wordmark, sky ground; every icon, splash and share card regenerated |
+| Styles | `public/onebox.css` holds the design; it is loaded unlayered, after `style.css`, `table.css` and `game-ux.css` (each in a cascade layer), and each game has its own stylesheet after it |
+| Pieces and players | Rendered wooden pieces (`public/pieces/`) and peg dolls (`public/pegs/`) replace the emblems and the drawn characters |
+| Home, game sheet, lobby, sign-in, profile, shop, leaders, friends, settings, admin, mail pages, scorecard | New layout |
+| Table frame and all 24 boards | Redrawn |
+| Turn signal | New: a token travels to the player whose turn it is, and their peg grows |
+| Motion | Cards and pieces move from where they came; loops that only decorated are gone |
+| Sound | All 42 cues rebuilt from two wooden instruments; names unchanged |
+| How to play | All pictures retaken with `scripts/howto-all.js`; Bowling has pictures for the first time |
+| Removed | `tv.css`, `refresh.css` and the Archivo fonts (no longer loaded anywhere) |
+| Rules, server, saved data | Not changed |
 
 ## Tests changed
 
-Four tests pinned the old look and were updated with the same intent: palette ground colours (`tests/ui/polish-ui.js`),
-the Bowling emblem colour (`tests/bowling-release.test.js`), the home hero art (`tests/ui/home-cosmetic-ui.js`), and the
-spectator chrome list, which now matches icon buttons by accessible name (`tests/ui/spectator-sweep-ui.js`).
+Tests that pinned the old look were updated with the same intent: colours, class names of redrawn parts, and changed wording. One limit moved: the phone home page is longer because each game now shows its piece, so the page-length budget in `tests/ui/mobile-fit.js` is `1350 + 200 per row of three games`.
