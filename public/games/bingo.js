@@ -8,7 +8,7 @@
   const LETTERS = ['B', 'I', 'N', 'G', 'O'];
   const PATTERN = { line: 'a full line across, down or diagonal', full: 'every square of the card' };
   /** How many numbers have been called. The view sends only the last few calls, with the count beside them (an older server sent the whole list). */
-  const callCount = (v) => (Number.isInteger(v.calledCount) ? v.calledCount : v.called.length);
+  const callCount = (v) => Math.max(Number.isInteger(v.calledCount) ? v.calledCount : 0, v.called.length);
   const ui = { ctx: null, latest: null, seq: null, feeds: new Map(), called: null, over: false, prevSq: new Map(), roll: null };
 
   const letterOf = (n) => LETTERS[Math.floor((n - 1) / 15)];
