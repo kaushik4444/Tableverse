@@ -275,6 +275,18 @@ test('year of plenty takes two cards from the bank; monopoly takes every card of
   assert.equal(g2.hand[3].stone, 4); // other kinds are left alone
 });
 
+test('the terms of a one-to-one offer stay with the two players, in the offer box and in the log', () => {
+  const g = mainGame();
+  g.hand[0] = cards({ wool: 1 });
+  g.hand[1] = cards({ stone: 2 });
+  assert.equal(E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 }, to: 1 }, rng(1)).ok, true);
+  const third = E.viewFor(g, 'p2');
+  assert.deepEqual(third.offer.give, {});
+  assert.match(third.playLog[third.playLog.length - 1], /made an offer to P1$/);
+  assert.ok(!JSON.stringify(third.log).includes('"give"'), 'no terms in the raw log either');
+  assert.match(E.viewFor(g, 'p1').playLog.slice(-1)[0], /offered 1 sheep for 1 stone to P1/);
+});
+
 test('a player-to-player offer is accepted by another player, cancelled by the proposer, and cleared at the end of the turn', () => {
   const g = mainGame();
   g.hand[0] = cards({ wool: 1 });

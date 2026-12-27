@@ -121,7 +121,7 @@ function createGame(players, options, rng) {
     n: players.length,
     options: { chips, blinds: options.blinds || 'normal', limit: options.limit || 'last' },
     startChips: chips,
-    players: players.map((p) => ({ id: p.id, name: p.name, chips, bet: 0, total: 0, folded: false, allIn: false, out: false, inHand: false, hole: [], acted: false, raiseOk: true, shown: false, last: '' })),
+    players: players.map((p) => ({ id: p.id, name: p.name, chips, bet: 0, total: 0, folded: false, allIn: false, out: false, inHand: false, hole: [], acted: false, raiseOk: true, matched: null, shown: false, last: '' })),
     handNo: 0,
     dealer: -1,
     phase: 'betting',
@@ -178,6 +178,7 @@ function startHand(g) {
     p.hole = [];
     p.acted = false;
     p.raiseOk = true;
+    p.matched = null;
     p.shown = false;
     p.last = '';
     p.inHand = !p.out && p.chips > 0;
@@ -247,6 +248,7 @@ function settle(g, from) {
       p.bet = 0;
       p.acted = false;
       p.raiseOk = true;
+      p.matched = null;
       if (p.folded) continue;
       p.last = p.allIn ? 'All-in' : '';
     }
@@ -442,7 +444,9 @@ function applyAction(g, playerId, action) {
         g.minRaise = size;
         for (const q of g.players) if (q !== p) { q.acted = false; q.raiseOk = true; }
       } else {
-        for (const q of g.players) if (q !== p) { if (q.acted) q.raiseOk = false; q.acted = false; } // an incomplete all-in does not reopen raising
+        // An incomplete all-in does not reopen raising on its own. Several short all-ins that add up to a full raise do, for anyone
+        // who now faces at least a full raise since they last acted (the usual tournament rule).
+        for (const q of g.players) if (q !== p) { if (q.matched !== null && q.matched !== undefined) q.raiseOk = to - q.matched >= g.minRaise; q.acted = false; }
       }
       g.currentBet = p.bet;
       p.last = p.allIn ? `All-in ${p.bet}` : opening ? `Bet ${p.bet}` : `Raise to ${p.bet}`;
@@ -453,6 +457,7 @@ function applyAction(g, playerId, action) {
       return fail('Unknown action');
   }
   p.acted = true;
+  p.matched = g.currentBet; // the bet this player has now answered: later short all-ins are measured from here
   settle(g, (g.turn + 1) % g.n);
   return ok;
 }

@@ -256,7 +256,8 @@ function logLine(g, e) {
     case 'discard': return `${who} discarded ${e.n} card${e.n === 1 ? '' : 's'}`;
     case 'steal': return `${who} took a card from ${name(e.victim)}`;
     case 'trade': return `${who} traded ${sideText(e.give)} for ${sideText(e.get)} with the bank`;
-    case 'offer': return `${who} offered ${sideText(e.give)} for ${sideText(e.get)}${e.counter ? ' as a counter-offer' : ''}${e.to === null || e.to === undefined ? ' to everyone' : ` to ${name(e.to)}`}`;
+    case 'offer': if (!e.give) return `${who} made ${e.counter ? 'a counter-offer' : 'an offer'} to ${name(e.to)}`; // a private offer seen by a third player
+      return `${who} offered ${sideText(e.give)} for ${sideText(e.get)}${e.counter ? ' as a counter-offer' : ''}${e.to === null || e.to === undefined ? ' to everyone' : ` to ${name(e.to)}`}`;
     case 'deal': return `${who} traded with ${name(e.from)}: ${name(e.from)} gave ${sideText(e.give)} for ${sideText(e.get)}`;
     case 'decline': return `${who} declined ${name(e.from)}'s offer`;
     case 'cancel': return `${who} withdrew the offer`;
@@ -923,8 +924,19 @@ function offerView(g, me) {
   return { id: o.id, from: o.seat, to: o.to, declined: (o.declined || []).slice(), give: party ? { ...o.give } : {}, get: party ? { ...o.get } : {} };
 }
 
+/** The log as one seat may see it: the terms of a one-to-one offer stay with the two players, as in the offer box. A completed
+ *  deal is public (the cards change hands at the table). */
+function logFor(g, me) {
+  return g.log.map((e) => {
+    if (e.kind !== 'offer' || e.to === null || e.to === undefined || me === e.seat || me === e.to) return e;
+    const { give, get, ...rest } = e;
+    return rest;
+  });
+}
+
 function viewFor(g, playerId) {
   const me = seatOf(g, playerId);
+  const log = logFor(g, me);
   const myTurn = me >= 0 && awaitingSeats(g).includes(me);
   return {
     phase: g.phase,
@@ -968,8 +980,8 @@ function viewFor(g, playerId) {
     legal: myTurn || (g.phase === 'setup' && me >= 0 && awaitingSeats(g).includes(me)) ? legalFor(g, me) : null,
     setupVertex: g.setupVertex,
     // the whole log (up to 60 entries), oldest first; the table shows the last two and the full list on request
-    log: g.log.slice(),
-    playLog: g.log.map((e) => logLine(g, e)),
+    log,
+    playLog: log.map((e) => logLine(g, e)),
     event: g.event,
     winner: g.winner,
   };
