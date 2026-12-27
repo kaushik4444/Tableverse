@@ -136,11 +136,12 @@ async function rebuildRatings() {
  * processed one, or a processed match in the window would not replay to what is stored. Nothing is written before those checks.
  */
 async function incrementalInTx(client) {
+  // A guest seat is never rated, so a guest account that expires and is deleted changes no stored rating: it is left out here.
   // Deletion clears the participant ID and cascades that player's rating rows. Other players' rows may still
   // include the old match, even outside the replay window. Pair-limited matches also contribute to pair history.
   const invalidated = await client.query(
     `SELECT 1 FROM match_participants mp JOIN matches m ON m.id = mp.match_id
-      WHERE mp.player_id IS NULL AND NOT mp.is_bot AND NOT mp.deletion_applied AND m.rating_processed
+      WHERE mp.player_id IS NULL AND NOT mp.is_bot AND NOT mp.is_guest AND NOT mp.deletion_applied AND m.rating_processed
         AND (m.rated OR m.unrated_reason = $1)
       LIMIT 1`,
     [REASON.PAIR_LIMIT],

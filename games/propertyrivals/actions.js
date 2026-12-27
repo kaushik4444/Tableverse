@@ -170,6 +170,8 @@ function applyAction(g, playerId, action) {
       if (!mine || g.phase !== 'debt' || !g.debt) return bad('You can only give up when you owe more than you can pay');
       // giving up is allowed only when the debt really exceeds the cash on hand (pay is the route when it does not)
       if (g.players[who].cash >= g.debt.amount) return bad('You have enough cash to pay this debt');
+      // and only when selling buildings and mortgaging cannot raise it either: otherwise a player could hand a rival everything
+      if (E.liquidation(g, who) >= g.debt.amount) return bad('Sell buildings or mortgage properties to raise the money first');
       E.bankrupt(g, who);
       return { ok: true };
     }
@@ -329,7 +331,7 @@ function viewFor(g, playerId) {
       decline: !!sqr,
       endTurn: me === turn && g.phase === 'manage',
       pay: me === turn && g.phase === 'debt' && !!g.debt && p.cash >= g.debt.amount,
-      bankrupt: me === turn && g.phase === 'debt' && !!g.debt && p.cash < g.debt.amount,
+      bankrupt: me === turn && g.phase === 'debt' && !!g.debt && p.cash < g.debt.amount && E.liquidation(g, me) < g.debt.amount, // the same rule as the action
       propose: me === turn && ['roll', 'manage'].includes(g.phase),
       build: list(canBuild), sell: list(canSell), mortgage: list(canMortgage), unmortgage: list(canUnmortgage),
     },

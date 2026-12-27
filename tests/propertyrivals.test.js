@@ -226,7 +226,7 @@ test('debt: raise cash by mortgaging then pay; or go bankrupt to the creditor (p
   assert.equal(A.viewFor(raise, 'p0').can.pay, true);
   must(raise, 0, { type: 'pay' }); assert.equal(raise.phase, 'manage'); assert.equal(raise.players[0].cash, 100 + 120 + 100 - 200);
   // bankrupt to the player owed rent
-  const g = game(3); own(g, 1, 1, 3); g.land[3].houses = 3; g.land[1].houses = 3; g.players[0].cash = 5; own(g, 0, 37); dice(g, [1, 2]);
+  const g = game(3); own(g, 1, 1, 3); g.land[3].houses = 3; g.land[1].houses = 3; g.players[0].cash = 5; own(g, 0, 37); g.land[37].mortgaged = true; dice(g, [1, 2]); // nothing left to raise money with
   must(g, 0, { type: 'roll' }); assert.equal(g.phase, 'debt'); assert.equal(g.debt.to, 1);
   must(g, 0, { type: 'bankrupt' });
   assert.equal(g.players[0].bankrupt, true); assert.equal(g.land[37].owner, 1); assert.equal(g.players[1].cash, 1500 + 5);
@@ -377,19 +377,29 @@ test('giving up is refused while the cash covers the debt: the debtor must pay i
 
 test('a debt larger than the cash allows giving up, and pays the creditor the cash and the property', () => {
   const g = game(3); own(g, 1, 1); g.players[0].cash = 50; g.land[37].owner = 0;
-  g.debt = { from: 0, to: 1, amount: 200, per: 0 }; g.phase = 'debt';
+  g.debt = { from: 0, to: 1, amount: 2000, per: 0 }; g.phase = 'debt'; // more than the cash and a mortgage could raise
   must(g, 0, { type: 'bankrupt' });
   assert.equal(g.players[1].cash, 1500 + 50);
   assert.equal(g.land[37].owner, 1);
 });
 
+test('giving up is refused while selling and mortgaging could still raise the debt', () => {
+  const g = game(3); own(g, 0, 37); g.players[0].cash = 50;
+  g.debt = { from: 0, to: 1, amount: 200, per: 0 }; g.phase = 'debt'; // 50 cash + 175 mortgage covers it
+  const r = act(g, 0, { type: 'bankrupt' });
+  assert.equal(r.ok, false); assert.match(r.error, /mortgage/);
+  assert.equal(g.players[0].bankrupt, false); assert.equal(g.land[37].owner, 0, 'nothing passes to the creditor');
+  must(g, 0, { type: 'mortgage', square: 37 }); must(g, 0, { type: 'pay' });
+  assert.equal(g.players[1].cash, 1500 + 200);
+});
+
 test('a creditor who takes a property keeps its houses; the bank takes houses back', () => {
   const g = game(3); g.land[37].owner = 0; g.land[37].houses = 2;
-  g.debt = { from: 0, to: 1, amount: 200, per: 0 }; g.phase = 'debt'; g.players[0].cash = 10;
+  g.debt = { from: 0, to: 1, amount: 2000, per: 0 }; g.phase = 'debt'; g.players[0].cash = 10;
   must(g, 0, { type: 'bankrupt' });
   assert.equal(g.land[37].owner, 1); assert.equal(g.land[37].houses, 2, 'the creditor takes the houses');
   const b = game(3); b.land[37].owner = 0; b.land[37].houses = 2; b.land[37].mortgaged = true;
-  b.debt = { from: 0, to: -1, amount: 200, per: 0 }; b.phase = 'debt'; b.players[0].cash = 10;
+  b.debt = { from: 0, to: -1, amount: 2000, per: 0 }; b.phase = 'debt'; b.players[0].cash = 10;
   must(b, 0, { type: 'bankrupt' });
   assert.equal(b.land[37].owner, -1); assert.equal(b.land[37].houses, 0); assert.equal(b.land[37].mortgaged, false);
 });

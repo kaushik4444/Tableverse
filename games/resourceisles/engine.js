@@ -256,7 +256,8 @@ function logLine(g, e) {
     case 'discard': return `${who} discarded ${e.n} card${e.n === 1 ? '' : 's'}`;
     case 'steal': return `${who} took a card from ${name(e.victim)}`;
     case 'trade': return `${who} traded ${sideText(e.give)} for ${sideText(e.get)} with the bank`;
-    case 'offer': return `${who} offered ${sideText(e.give)} for ${sideText(e.get)}${e.counter ? ' as a counter-offer' : ''}${e.to === null || e.to === undefined ? ' to everyone' : ` to ${name(e.to)}`}`;
+    case 'offer': if (!e.give) return `${who} made ${e.counter ? 'a counter-offer' : 'an offer'} to ${name(e.to)}`; // a private offer seen by a third player
+      return `${who} offered ${sideText(e.give)} for ${sideText(e.get)}${e.counter ? ' as a counter-offer' : ''}${e.to === null || e.to === undefined ? ' to everyone' : ` to ${name(e.to)}`}`;
     case 'deal': return `${who} traded with ${name(e.from)}: ${name(e.from)} gave ${sideText(e.give)} for ${sideText(e.get)}`;
     case 'decline': return `${who} declined ${name(e.from)}'s offer`;
     case 'cancel': return `${who} withdrew the offer`;
@@ -628,11 +629,13 @@ function declineOffer(g, seat, offerId) {
   if (seat === g.offer.seat) return fail('Withdraw your own offer instead');
   if (g.offer.to !== null && g.offer.to !== seat) return fail('That offer is for another player');
   if (offerId !== g.offer.id) return fail('That offer has changed. Look at its new terms first');
+  // once per offer: a repeat would only fill the log (pushing the offer out of it) and add trade time to the turn
+  if (g.offer.declined.includes(seat)) return fail('You have already declined this offer');
   const from = g.offer.seat;
   note(g, seat, 'decline', 0, { from });
   emit(g, 'decline', seat, { from });
   if (g.offer.to === seat) g.offer = null;
-  else if (!g.offer.declined.includes(seat)) g.offer.declined.push(seat);
+  else g.offer.declined.push(seat);
   return { ok: true };
 }
 
@@ -643,6 +646,7 @@ function acceptOffer(g, seat, offerId) {
   if (g.offer.to !== null && g.offer.to !== seat) return fail('That offer is for another player');
   // the accept names the offer it answers, so a replaced offer is never swapped on its old terms
   if (offerId !== g.offer.id) return fail('That offer has changed. Look at its new terms first');
+  if (g.offer.declined.includes(seat)) return fail('You have already declined this offer'); // as the screen shows it
   const { give, get } = g.offer;
   const proposer = g.offer.seat;
   if (!canAfford(g, proposer, give)) { g.offer = null; return fail('The offer is no longer possible'); }
@@ -799,9 +803,10 @@ function applyMain(g, seat, action) {
   }
 }
 
-/** True when no seat has a legal settlement, city or road left (the piece limits are part of the check), and no one can still buy a development card. */
+/** True when no seat has a legal settlement, city or road left (the piece limits are part of the check), and the development
+ *  deck is empty. While cards are left, someone can still roll for wool, grain and stone and buy points or knights. */
 function buildOver(g) {
-  const devOpen = g.deck.length > 0 && Array.from({ length: g.players.length }, (_, s) => canAfford(g, s, DEV_COST)).some(Boolean);
+  const devOpen = g.deck.length > 0;
   return !devOpen && Array.from({ length: g.players.length }, (_, s) => buildLegal(g, s)).every((l) => !l.settle.length && !l.city.length && !l.road.length);
 }
 
@@ -922,8 +927,19 @@ function offerView(g, me) {
   return { id: o.id, from: o.seat, to: o.to, declined: (o.declined || []).slice(), give: party ? { ...o.give } : {}, get: party ? { ...o.get } : {} };
 }
 
+/** The log as one seat may see it: the terms of a one-to-one offer stay with the two players, as in the offer box. A completed
+ *  deal is public (the cards change hands at the table). */
+function logFor(g, me) {
+  return g.log.map((e) => {
+    if (e.kind !== 'offer' || e.to === null || e.to === undefined || me === e.seat || me === e.to) return e;
+    const { give, get, ...rest } = e;
+    return rest;
+  });
+}
+
 function viewFor(g, playerId) {
   const me = seatOf(g, playerId);
+  const log = logFor(g, me);
   const myTurn = me >= 0 && awaitingSeats(g).includes(me);
   return {
     phase: g.phase,
@@ -967,8 +983,8 @@ function viewFor(g, playerId) {
     legal: myTurn || (g.phase === 'setup' && me >= 0 && awaitingSeats(g).includes(me)) ? legalFor(g, me) : null,
     setupVertex: g.setupVertex,
     // the whole log (up to 60 entries), oldest first; the table shows the last two and the full list on request
-    log: g.log.slice(),
-    playLog: g.log.map((e) => logLine(g, e)),
+    log,
+    playLog: log.map((e) => logLine(g, e)),
     event: g.event,
     winner: g.winner,
   };
@@ -1008,7 +1024,8 @@ function timeoutAction(g, playerId, rng) {
 
 function botAction(g, playerId, rng) {
   const seat = seatOf(g, playerId);
-  if (g.phase === 'main' && g.offer && g.offer.to === seat && seat !== g.turn) return botOfferReply(g, seat);
+  // an offer made to this bot is answered first, also a counter-offer made to the turn player (it was left open until the turn ended)
+  if (g.phase === 'main' && g.offer && g.offer.to === seat) return botOfferReply(g, seat);
   const pips = (v) => g.board.verts[v].hexes.reduce((n, i) => n + (PIPS[g.board.hexes[i].num] || 0), 0);
   const best = (list, score) => list.reduce((b, x) => (b === null || score(x) > score(b) ? x : b), null);
   switch (g.phase) {

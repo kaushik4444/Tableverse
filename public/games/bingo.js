@@ -7,6 +7,8 @@
   const { esc, pt } = window.CardTable;
   const LETTERS = ['B', 'I', 'N', 'G', 'O'];
   const PATTERN = { line: 'a full line across, down or diagonal', full: 'every square of the card' };
+  /** How many numbers have been called. The view sends only the last few calls, with the count beside them (an older server sent the whole list). */
+  const callCount = (v) => Math.max(Number.isInteger(v.calledCount) ? v.calledCount : 0, v.called.length);
   const ui = { ctx: null, latest: null, seq: null, feeds: new Map(), called: null, over: false, prevSq: new Map(), roll: null };
 
   const letterOf = (n) => LETTERS[Math.floor((n - 1) / 15)];
@@ -163,7 +165,7 @@
     const rows = order.map((i) => {
       const p = v.players[i];
       const win = v.winners.includes(i);
-      return `<li class="${win ? 'win' : ''}"><span>${win ? '🏆 ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${win ? `after ${v.called.length} numbers` : 'no Bingo'}</span></li>`;
+      return `<li class="${win ? 'win' : ''}"><span>${win ? '🏆 ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${win ? `after ${callCount(v)} numbers` : 'no Bingo'}</span></li>`;
     }).join('');
     const again = ui.ctx.isHost ? '<button class="btn" data-bg="again">Play again</button>' : '<span class="hint">Waiting for the host to start another game</span>';
     return `<div class="overlay"><div class="sheet"><h2>${title}</h2>
@@ -179,21 +181,21 @@
     if (ui.table !== tableKey) { ui.table = tableKey; ui.called = null; }
     const snd = window.CardTable.sound;
     const over = v.phase === 'gameOver';
-    if (ui.called === null) { ui.called = v.called.length; ui.over = over; return; }
+    if (ui.called === null) { ui.called = callCount(v); ui.over = over; return; }
     if (snd) {
-      if (v.called.length > ui.called) snd.play('card');
+      if (callCount(v) > ui.called) snd.play('card');
       if (over && !ui.over) snd.play(v.winners.includes(v.me) ? 'win' : 'lose');
     }
     // screen-reader players hear each new number once (the ball is only read on navigation)
     // deferred: the app writes its own status right after this render returns, and this call must be the last word
-    if (v.called.length > ui.called && v.lastCall && window.CardTable.announceStatus) {
+    if (callCount(v) > ui.called && v.lastCall && window.CardTable.announceStatus) {
       // a claim or the end of the game is said too, so the prompt is not overwritten; ordinary calls stay number-only
       const urgent = Boolean(v.canClaim && !over) || over;
       const said = `${letterOf(v.lastCall)} ${v.lastCall} called${urgent ? `. ${guidance(v)}` : ''}`;
       setTimeout(() => window.CardTable.announceStatus(said), 0);
     }
-    if (v.called.length > ui.called && v.lastCall) ui.roll = { n: v.lastCall, start: rollStart(v, ctx) };
-    ui.called = v.called.length;
+    if (callCount(v) > ui.called && v.lastCall) ui.roll = { n: v.lastCall, start: rollStart(v, ctx) };
+    ui.called = callCount(v);
     ui.over = over;
   }
 
@@ -218,7 +220,7 @@
     root.innerHTML = `
     <div class="wz bg">
       <div class="wz-top">
-        <div class="wz-round"><b>Bingo</b><span class="label"> · ${v.called.length} called · ${pattern}</span></div>
+        <div class="wz-round"><b>Bingo</b><span class="label"> · ${callCount(v)} called · ${pattern}</span></div>
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-bg="rules">Rules</button>', 'bg')}
       </div>
       ${callHTML(v)}

@@ -222,12 +222,19 @@ window.TVVoice = function TVVoice(o) {
   }
 
   // ---- controls
+  // Counts leave() and reset(): a microphone prompt that is answered after the player left must not join them again.
+  let epoch = 0;
   async function join(withMic) {
     if (!state.supported) { state.error = 'Voice chat needs a secure connection (https) and a modern browser.'; changed(); return; }
+    const at = epoch;
     state.joined = true;
     state.muted = true;
     if (audioCtx() && ctx.state === 'suspended') ctx.resume().catch(() => {});
-    if (withMic && await acquireMic()) state.muted = false;
+    if (withMic && await acquireMic()) {
+      if (at !== epoch || !state.joined) { releaseMic(); changed(); return; }
+      state.muted = false;
+    }
+    if (at !== epoch || !state.joined) { changed(); return; }
     announce(true);
     startMeter();
     reconcile();
@@ -236,7 +243,9 @@ window.TVVoice = function TVVoice(o) {
   async function toggleMic() {
     if (!state.joined) return join(true);
     if (state.muted) {
+      const at = epoch;
       if (!(await acquireMic())) { changed(); return; }
+      if (at !== epoch || !state.joined) { releaseMic(); changed(); return; }
       state.muted = false;
     } else state.muted = true;
     if (local) local.track.enabled = !state.muted;
@@ -251,6 +260,7 @@ window.TVVoice = function TVVoice(o) {
     changed();
   }
   function leave() {
+    epoch += 1;
     const was = state.joined;
     for (const id of [...peers.keys()]) closePeer(id);
     releaseMic();
@@ -263,6 +273,7 @@ window.TVVoice = function TVVoice(o) {
   }
   /** Reset without telling the server (we left the table or the connection dropped: the server already forgot us). */
   function reset() {
+    epoch += 1;
     for (const id of [...peers.keys()]) closePeer(id);
     releaseMic(); stopMeter(); failures.clear();
     if (o.onEnd) o.onEnd();

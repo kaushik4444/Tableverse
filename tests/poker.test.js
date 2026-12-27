@@ -234,7 +234,6 @@ test('300 bot-only games finish, bots are always legal and chips are conserved',
   assert.ok(hands > 3000);
 });
 
-console.log(`\n${passed} poker tests passed`);
 
 // The poker coin must not use the bare .chip class: the home screen's filter chips use it, and a global rule here restyles them.
 {
@@ -242,3 +241,18 @@ console.log(`\n${passed} poker tests passed`);
   assert.ok(!/(^|[\s,}])\.chip\b/m.test(css), 'poker.css must not style the bare .chip class');
   assert.ok(/\.pk-coin\b/.test(css), 'the poker coin is styled as .pk-coin');
 }
+
+test('short all-ins that add up to a full raise reopen raising for a player who already acted; one short all-in does not', () => {
+  const g = E.createGame(['A', 'B', 'C'].map((n) => ({ id: n, name: n })), opts(), mulberry32(1));
+  while (g.street === 'preflop') { const p = g.players[g.turn]; E.applyAction(g, p.id, g.currentBet > p.bet ? { type: 'call' } : { type: 'check' }); }
+  const order = [0, 1, 2].map((k) => g.players[(g.turn + k) % 3]);
+  const [first, second, third] = order;
+  second.chips = 150; third.chips = 210; // short stacks on the flop
+  assert.equal(E.applyAction(g, first.id, { type: 'raise', to: 100 }).ok, true);
+  assert.equal(E.applyAction(g, second.id, { type: 'allin' }).ok, true); // 150: only 50 more, not a full raise
+  assert.equal(first.raiseOk, false, 'one short all-in does not reopen raising');
+  assert.equal(E.applyAction(g, third.id, { type: 'allin' }).ok, true); // 210: 110 more than the 100 the first player answered
+  assert.equal(E.viewFor(g, first.id).canRaise, true, 'together they make a full raise');
+  assert.equal(E.applyAction(g, first.id, { type: 'raise', to: 500 }).ok, true);
+});
+console.log(`\n${passed} poker tests passed`);

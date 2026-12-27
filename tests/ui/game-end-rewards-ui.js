@@ -58,7 +58,7 @@ function finishedTable() {
       await ctx.close();
     });
 
-    await test('the Shop button opens the shop (it asks the server for the shop)', async () => {
+    await test('the Shop button leaves the finished table, then opens the shop (it asks the server for the shop)', async () => {
       const { at, messages } = finishedTable();
       const { page, ctx } = await scriptedPage(browser, { viewport: { width: 390, height: 844 }, messages });
       await page.goto(srv.url + '/');
@@ -67,7 +67,11 @@ function finishedTable() {
       await page.waitForSelector('.end-shop', { timeout: 5000 });
       const asked = page.waitForRequest((r) => r.url().includes('/api/me/shop'), { timeout: 5000 });
       await page.click('.end-shop');
+      // the Shop only shows away from a table: the button leaves first, and the page opens once the server confirms
+      await page.waitForFunction(() => window.__sent.some((m) => m.t === 'leave'), null, { timeout: 5000 });
+      await page.evaluate(() => window.__push({ t: 'left' }));
       await asked;
+      await page.waitForSelector('.wd-shop, [aria-label="Shop"]', { timeout: 5000 });
       await ctx.close();
     });
   } finally {
