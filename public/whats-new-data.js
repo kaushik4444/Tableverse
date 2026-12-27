@@ -44,6 +44,12 @@
         text: 'Each month has its own theme, a card back and a celebration that are only sold in it, and a badge for finishing 12 games. The badge never comes back.'
       },
       {
+        level: 'major',
+        ico: '🎯',
+        title: 'Carrom, fixed on iPhone',
+        text: 'The board stays whole while you aim and while the coins move. A ring now shows where your striker will touch first.'
+      },
+      {
         level: 'minor',
         ico: '🔗',
         title: 'Invite links open at the table',

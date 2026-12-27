@@ -56,6 +56,7 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
     await page.mouse.move(sx - 20, sy + 40);
     await page.mouse.down();
     await page.mouse.move(sx - 60, sy + 95, { steps: 6 });
+    assert.equal(await page.evaluate(() => getSelection().isCollapsed), true, 'aiming selects nothing (Safari paints a selection over the board)');
     await page.mouse.up();
     const [, angle, power] = (await page.textContent('.cb-tip')).match(/Aim (-?\d+)° · power (\d+)%/).map(Number);
     assert.ok(angle > 0, `the flick goes to the player’s right (angle ${angle})`);
@@ -72,7 +73,7 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
     const { page, ctx } = await open(msgsFor(fresh()));
     const s = await box(page, '.cb-striker');
     const sx = s.x + s.width / 2, sy = s.y + s.height / 2;
-    const at = () => page.evaluate(() => { const e = document.querySelector('.cb-svg [data-id="striker"]:not([role="slider"]), .cb-svg [data-id="striker"]'); return e ? [Number(e.getAttribute('cx')), Number(e.getAttribute('cy'))] : null; });
+    const at = () => page.evaluate(() => { const e = document.querySelector('.cb-svg [data-id="striker"]:not([role="slider"]), .cb-svg [data-id="striker"]'); return e ? [Number(e.getAttribute('cx')) / 1000, Number(e.getAttribute('cy')) / 1000] : null; });
     await page.mouse.move(sx - 20, sy + 40);
     await page.mouse.down();
     await page.mouse.move(sx - 60, sy + 95, { steps: 6 });
@@ -129,6 +130,18 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
     await page.mouse.up();
     assert.match(await page.textContent('.cb-tip'), /Drag your striker along the baseline/, 'no aim is set');
     assert.equal((await sent(page)).length, 0, 'nothing was sent');
+    await ctx.close();
+  });
+
+  await test('while aiming, a ring shows where the striker first touches: the coin in its way, or the cushion', async () => {
+    const g = fresh(2); const { page, ctx } = await open(msgsFor(g));
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.cb-touch')).visibility), 'hidden', 'nothing before there is an aim');
+    const s = await box(page, '.cb-striker'), sx = s.x + s.width / 2, sy = s.y + s.height / 2;
+    const read = () => page.evaluate(() => { const t = document.querySelector('.cb-touch'), n = (k) => +t.getAttribute(k); const c = [...document.querySelectorAll('.cb-coin, .cb-queen')].map((e) => Math.hypot(e.getAttribute('cx') - n('cx'), e.getAttribute('cy') - n('cy')) - 26 - e.getAttribute('r')); return { shown: getComputedStyle(t).visibility, x: n('cx'), y: n('cy'), gap: Math.min(...c) }; });
+    await page.mouse.move(sx, sy + 20); await page.mouse.down(); await page.mouse.move(sx, sy + 90, { steps: 5 });
+    const hit = await read(); assert.equal(hit.shown, 'visible'); assert.ok(Math.abs(hit.gap) < 1.5, `it rests against a coin (gap ${hit.gap})`);
+    await page.mouse.move(sx + 90, sy + 60, { steps: 5 });
+    const wall = await read(); assert.ok(Math.abs(wall.x - 26) <= 1 || Math.abs(wall.y - 26) <= 1, `it rests against the cushion (${wall.x}, ${wall.y})`); assert.ok(wall.gap > -1, 'and passes no coin on the way');
     await ctx.close();
   });
 
@@ -223,7 +236,7 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
       await page.evaluate((next) => window.__push(next), { t: 'state', room: msgsFor(g)[1].room, view });
       const read = (id) => page.evaluate((id) => {
         // the disc group is rebuilt each frame, so a disc that has left the board is absent (null)
-        const info = (el) => (el ? { x: +el.getAttribute('cx'), y: +el.getAttribute('cy'), opacity: +getComputedStyle(el).opacity } : null);
+        const info = (el) => (el ? { x: +el.getAttribute('cx') / 1000, y: +el.getAttribute('cy') / 1000, opacity: +getComputedStyle(el).opacity } : null);
         return [info(document.querySelector(`.cb-svg [data-id="${id}"]`)), info(document.querySelector(`.cb-svg [data-shade-for="${id}"]`))];
       }, id);
       await page.clock.runFor(100);

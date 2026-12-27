@@ -32,7 +32,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
         // The aiming striker is a slider; the playback striker only exists while the shot animates.
         const position = () => {
           const s = document.querySelector('.cb-svg [data-id="striker"]:not([role="slider"])');
-          return s && s.style.display !== 'none' ? [Number(s.getAttribute('cx')), Number(s.getAttribute('cy'))] : null;
+          return s && s.style.display !== 'none' ? [Number(s.getAttribute('cx')) / 1000, Number(s.getAttribute('cy')) / 1000] : null;
         };
         const deadline = performance.now() + 4000;
         function poll() {

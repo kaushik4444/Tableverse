@@ -8,6 +8,9 @@
   'use strict';
   const { esc } = window.CardTable;
   const SHADE_X = 0.004, SHADE_Y = 0.008, SHADE_ALPHA = 0.45;
+  // The board is drawn at 1000 units a side, not 1: Safari rounds the areas it repaints to 1/64 of a unit, which on a 1-unit board left
+  // lines and dots half painted wherever a disc had passed.
+  const U = 1000, u = (n) => Math.round(n * U * 100) / 100;
   const BASE_Y = 0.12;     // a side's baseline in the bottom frame
   const MAX_DRAG = 0.45;   // a drag of this length on the board is a full-power flick
   const ANGLE_MAX = 75;
@@ -20,10 +23,10 @@
   const rotP = ([x, y], k) => { let p = [x, y]; for (let i = 0; i < ((k % 4) + 4) % 4; i++) p = [1 - p[1], p[0]]; return p; };
   const viewSide = (v) => (v.me < 0 ? 0 : v.mySide || 0);
   /** A bottom-frame point to SVG coordinates for this viewer. */
-  const toSvg = (v, p) => { const [X, Y] = rotP(p, (4 - viewSide(v)) % 4); return [X, 1 - Y]; };
+  const toSvg = (v, p) => { const [X, Y] = rotP(p, (4 - viewSide(v)) % 4); return [u(X), u(1 - Y)]; };
   /** The display frame (the viewer's own bottom) to SVG coordinates, and back. */
-  const dispToSvg = ([X, Y]) => [X, 1 - Y];
-  const svgToDisp = (X, Y) => [X, 1 - Y];
+  const dispToSvg = ([X, Y]) => [u(X), u(1 - Y)];
+  const svgToDisp = (X, Y) => [X / U, 1 - Y / U];
 
   const colourLabel = (c) => (c === 'w' ? 'White' : 'Black');
 
@@ -39,7 +42,7 @@
     const cls = d.kind === 'queen' ? 'cb-queen' : d.kind === 'striker' ? `cb-striker ${d.colour === 'w' ? 'w' : 'b'}` : `cb-coin ${d.colour === 'w' ? 'w' : 'b'}`;
     const fade = alpha < 1 ? ` opacity="${Math.max(0, alpha).toFixed(3)}"` : ''; // a disc leaving the board fades out
     // a flat offset shade under the disc: no SVG filter, which Chromium can paint as black blocks over the board
-    return `<circle class="cb-shade" data-shade-for="${esc(d.id)}" cx="${(X + SHADE_X).toFixed(4)}" cy="${(Y + SHADE_Y).toFixed(4)}" r="${d.r}" fill="#2a1608" opacity="${(SHADE_ALPHA * Math.max(0, alpha)).toFixed(3)}"/><circle class="${cls}" data-id="${esc(d.id)}" cx="${X}" cy="${Y}" r="${d.r}"${fade}/>`;
+    return `<circle class="cb-shade" data-shade-for="${esc(d.id)}" cx="${u(X / U + SHADE_X)}" cy="${u(Y / U + SHADE_Y)}" r="${u(d.r)}" fill="#2a1608" opacity="${(SHADE_ALPHA * Math.max(0, alpha)).toFixed(3)}"/><circle class="${cls}" data-id="${esc(d.id)}" cx="${X}" cy="${Y}" r="${u(d.r)}"${fade}/>`;
   }
 
   function discsFor(frame) {
@@ -97,18 +100,33 @@
     return { from, to };
   }
 
+  /** Where the striker first touches something on this aim, on the board as it is drawn: the first disc in its way, else the cushion. */
+  function contactPoint() {
+    const a = (ui.aim.angle * Math.PI) / 180, dx = Math.sin(a), dy = -Math.cos(a), R = u(0.026), [x, y] = dispToSvg([ui.aim.x / 100, BASE_Y]);
+    let far = Math.min(dx > 0 ? (U - R - x) / dx : dx < 0 ? (R - x) / dx : Infinity, dy < 0 ? (R - y) / dy : Infinity);
+    for (const d of (ui.v && ui.v.board) || []) {
+      if (d.id === 'striker') continue;
+      const [cx, cy] = toSvg(ui.v, [d.x, d.y]), along = (cx - x) * dx + (cy - y) * dy, off = (cx - x) ** 2 + (cy - y) ** 2 - along ** 2, reach = (R + u(d.r)) ** 2;
+      if (along > 0 && off < reach) far = Math.min(far, Math.max(0, along - Math.sqrt(reach - off)));
+    }
+    return [Math.round(x + dx * far), Math.round(y + dy * far)];
+  }
+  const setAttrs = (el, attrs) => { for (const k in attrs) el.setAttribute(k, attrs[k]); };
+
   /** A ring round the striker: it pulses until the shot is aimed, then shows how far the striker can be pulled. */
   function ringHTML() {
     const [sx, sy] = dispToSvg([ui.aim.x / 100, BASE_Y]);
-    return `<circle class="cb-ring${ui.aim.power > 0 ? ' set' : ''}" cx="${sx}" cy="${sy}" r="0.07"/>`;
+    return `<circle class="cb-ring${ui.aim.power > 0 ? ' set' : ''}" cx="${sx}" cy="${sy}" r="70"/>`;
   }
 
   function aimHTML() {
     const { from, to } = aimPoints();
-    return `<line class="cb-aim${ui.aim.power > 0 ? '' : ' idle'}" marker-end="url(#cb-arrowhead)" x1="${from[0]}" y1="${from[1]}" x2="${to[0]}" y2="${to[1]}"/>`;
+    const [cx, cy] = contactPoint(), idle = ui.aim.power > 0 ? '' : ' idle';
+    return `<line class="cb-path${idle}" x1="${from[0]}" y1="${from[1]}" x2="${cx}" y2="${cy}"/><circle class="cb-touch${idle}" cx="${cx}" cy="${cy}" r="26"/>`
+      + `<line class="cb-aim${idle}" marker-end="url(#cb-arrowhead)" x1="${from[0]}" y1="${from[1]}" x2="${to[0]}" y2="${to[1]}"/>`;
   }
 
-  const fx = (n) => Math.round(n * 1000) / 1000;
+  const fx = (n) => Math.round(n * U); // the fixed artwork needs no finer steps
 
   /** Fine wood grain across the playing surface: fixed wavy lines, so the board looks the same on every client. */
   const GRAIN = (() => {
@@ -118,7 +136,7 @@
     for (let i = 0; i < 26; i++) {
       const y = 0.02 + (i / 26) * 0.96 + rnd() * 0.02, w = 0.004 + rnd() * 0.012, o = 0.04 + rnd() * 0.07;
       const a = rnd() * 0.02 - 0.01, b = rnd() * 0.02 - 0.01;
-      out.push(`<path d="M0 ${fx(y)} C 0.3 ${fx(y + a)}, 0.65 ${fx(y + b)}, 1 ${fx(y + a / 2)}" stroke-width="${fx(w)}" opacity="${fx(o)}"/>`);
+      out.push(`<path d="M0 ${fx(y)} C 300 ${fx(y + a)}, 650 ${fx(y + b)}, 1000 ${fx(y + a / 2)}" stroke-width="${fx(w)}" opacity="${o.toFixed(3)}"/>`);
     }
     return `<g class="cb-grain" fill="none" stroke="#8a5a2b" stroke-linecap="round">${out.join('')}</g>`;
   })();
@@ -130,8 +148,8 @@
       const a = (i * Math.PI) / 8 - Math.PI / 2, r = i % 4 === 0 ? 0.175 : i % 2 === 0 ? 0.125 : 0.05;
       pts.push(`${fx(0.5 + r * Math.cos(a))},${fx(0.5 + r * Math.sin(a))}`);
     }
-    return `<circle class="cb-centre" cx="0.5" cy="0.5" r="0.135"/><circle class="cb-centre-inner" cx="0.5" cy="0.5" r="0.098"/>`
-      + `<polygon class="cb-star" points="${pts.join(' ')}"/><circle class="cb-hub" cx="0.5" cy="0.5" r="0.03"/>`;
+    return `<circle class="cb-centre" cx="500" cy="500" r="135"/><circle class="cb-centre-inner" cx="500" cy="500" r="98"/>`
+      + `<polygon class="cb-star" points="${pts.join(' ')}"/><circle class="cb-hub" cx="500" cy="500" r="30"/>`;
   })();
 
   /** One corner's markings (drawn for the top-left corner, turned for the others): the diagonal from the pocket with its arrow, and,
@@ -143,20 +161,20 @@
     const tx = -Math.sin((10 * Math.PI) / 180), ty = Math.cos((10 * Math.PI) / 180); // direction of travel at the end
     const nx = Math.cos((10 * Math.PI) / 180), ny = Math.sin((10 * Math.PI) / 180);
     const head = [[x1 + tx * 0.018, y1 + ty * 0.018], [x1 + nx * 0.012, y1 + ny * 0.012], [x1 - nx * 0.012, y1 - ny * 0.012]].map((p) => `${fx(p[0])},${fx(p[1])}`).join(' ');
-    return `<line class="cb-diag" x1="0.09" y1="0.09" x2="${c}" y2="${c}"/>`
-      + `<polygon class="cb-diag-head" points="0.075,0.075 0.115,0.09 0.09,0.115"/>`
-      + `<circle class="cb-diag-ring" cx="0.19" cy="0.19" r="0.013"/>`
-      + `<path class="cb-diag" fill="none" d="M${fx(x0)} ${fx(y0)} A ${r} ${r} 0 1 1 ${fx(x1)} ${fx(y1)}"/>`
+    return `<line class="cb-diag" x1="90" y1="90" x2="${fx(c)}" y2="${fx(c)}"/>`
+      + `<polygon class="cb-diag-head" points="75,75 115,90 90,115"/>`
+      + `<circle class="cb-diag-ring" cx="190" cy="190" r="13"/>`
+      + `<path class="cb-diag" fill="none" d="M${fx(x0)} ${fx(y0)} A ${fx(r)} ${fx(r)} 0 1 1 ${fx(x1)} ${fx(y1)}"/>`
       + `<polygon class="cb-diag-head" points="${head}"/>`;
   })();
 
   /** The cap that wraps each corner of the frame, with the pocket under it. Drawn for the top-left and turned for the others. */
-  const CAP = `<path class="cb-cap" d="M-0.075 0.16 L-0.075 -0.03 Q-0.075 -0.075 -0.03 -0.075 L0.16 -0.075 L0.16 -0.012 Q0.16 0 0.148 0 L0.012 0 Q0 0 0 0.012 L0 0.148 Q0 0.16 -0.012 0.16 Z"/>`;
+  const CAP = `<path class="cb-cap" d="M-75 160 L-75 -30 Q-75 -75 -30 -75 L160 -75 L160 -12 Q160 0 148 0 L12 0 Q0 0 0 12 L0 148 Q0 160 -12 160 Z"/>`;
 
   /** A side's baseline: two lines with a red circle at each end, where the striker may be placed. */
   function baselineHTML(v, j) {
-    const P2 = (p) => toSvg(v, rotP(p, j)).map(fx).join(' ');
-    const dot = (x) => { const [X, Y] = toSvg(v, rotP([x, BASE_Y], j)); return `<circle class="cb-base-ring" cx="${fx(X)}" cy="${fx(Y)}" r="0.04"/><circle class="cb-base-dot" cx="${fx(X)}" cy="${fx(Y)}" r="0.03"/>`; };
+    const P2 = (p) => toSvg(v, rotP(p, j)).map(Math.round).join(' ');
+    const dot = (x) => { const [X, Y] = toSvg(v, rotP([x, BASE_Y], j)); return `<circle class="cb-base-ring" cx="${Math.round(X)}" cy="${Math.round(Y)}" r="40"/><circle class="cb-base-dot" cx="${Math.round(X)}" cy="${Math.round(Y)}" r="30"/>`; };
     const line = (y) => `<path class="cb-bar-outer" d="M${P2([0.2, y])} L${P2([0.8, y])}"/>`;
     return line(BASE_Y - 0.03) + line(BASE_Y + 0.03) + dot(0.2) + dot(0.8);
   }
@@ -167,7 +185,7 @@
     const aiming = !frame && v.myTurn && !ui.anim;
     // an aim belongs to the turn it was set on: once it is not your turn to aim, the arrow and power are cleared, so Enter cannot fire an old shot
     if (!aiming) { ui.aim.power = 0; ui.aim.angle = 0; }
-    const striker = aiming ? `<circle class="cb-striker ${colourOfMe(v) === 'w' ? 'w' : 'b'}" data-id="striker" cx="${dispToSvg([ui.aim.x / 100, BASE_Y])[0]}" cy="${dispToSvg([ui.aim.x / 100, BASE_Y])[1]}" r="0.026" tabindex="0" role="slider" aria-label="Striker position along your baseline" aria-valuemin="20" aria-valuemax="80" aria-valuenow="${ui.aim.x}"/>` : '';
+    const striker = aiming ? `<circle class="cb-striker ${colourOfMe(v) === 'w' ? 'w' : 'b'}" data-id="striker" cx="${dispToSvg([ui.aim.x / 100, BASE_Y])[0]}" cy="${dispToSvg([ui.aim.x / 100, BASE_Y])[1]}" r="26" tabindex="0" role="slider" aria-label="Striker position along your baseline" aria-valuemin="20" aria-valuemax="80" aria-valuenow="${ui.aim.x}"/>` : '';
     return boardSVG(v, discs, striker, aiming ? ringHTML() + aimHTML() : '');
   }
 
@@ -175,26 +193,26 @@
   function boardSVG(v, discs, striker, over, cls = '') {
     const bars = [0, 1, 2, 3].map((j) => baselineHTML(v, j)).join('');
     const turns = [0, 90, 180, 270];
-    const corners = turns.map((a) => `<g transform="rotate(${a} 0.5 0.5)">${CORNER_ART}</g>`).join('');
-    const caps = turns.map((a) => `<g transform="rotate(${a} 0.5 0.5)">${CAP}</g>`).join('');
-    const pockets = CORNERS_VIS.map(([x, y]) => `<circle class="cb-pocket-rim" cx="${x}" cy="${y}" r="0.057"/><circle class="cb-pocket" cx="${x}" cy="${y}" r="0.05"/><circle class="cb-pocket-mesh" cx="${x}" cy="${y}" r="0.05"/>`).join('');
+    const corners = turns.map((a) => `<g transform="rotate(${a} 500 500)">${CORNER_ART}</g>`).join('');
+    const caps = turns.map((a) => `<g transform="rotate(${a} 500 500)">${CAP}</g>`).join('');
+    const pockets = CORNERS_VIS.map(([x, y]) => `<circle class="cb-pocket-rim" cx="${x * U}" cy="${y * U}" r="57"/><circle class="cb-pocket" cx="${x * U}" cy="${y * U}" r="50"/><circle class="cb-pocket-mesh" cx="${x * U}" cy="${y * U}" r="50"/>`).join('');
     const bands = (stops) => stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('');
-    return `<svg class="cb-svg ${cls}" viewBox="-0.09 -0.09 1.18 1.18" role="img" aria-label="Carrom board">
+    return `<svg class="cb-svg ${cls}" viewBox="-90 -90 1180 1180" role="img" aria-label="Carrom board">
       <defs>
         <marker id="cb-arrowhead" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker>
         <linearGradient id="cb-wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dba465"/><stop offset="0.5" stop-color="#c98f50"/><stop offset="1" stop-color="#b87f42"/></linearGradient>
         <linearGradient id="cb-surface" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8e6c8"/><stop offset="1" stop-color="#f0d3a2"/></linearGradient>
         <linearGradient id="cb-copper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a4672c"/><stop offset="0.55" stop-color="#8a5428"/><stop offset="1" stop-color="#6e3f1a"/></linearGradient>
         <radialGradient id="cb-pocket-g" cx="0.4" cy="0.4" r="0.7"><stop offset="0" stop-color="#241d19"/><stop offset="1" stop-color="#030202"/></radialGradient>
-        <pattern id="cb-mesh" width="0.014" height="0.014" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0 H0.014 M0 0 V0.014" stroke="#6b5a4a" stroke-width="0.0016" opacity="0.55"/></pattern>
+        <pattern id="cb-mesh" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0 H14 M0 0 V14" stroke="#6b5a4a" stroke-width="1.6" opacity="0.55"/></pattern>
         <radialGradient id="cb-coin-w" cx="0.5" cy="0.5" r="0.5" fx="0.42" fy="0.38">${bands([[0, '#fffdf6'], [0.28, '#f1e8d2'], [0.31, '#c9bb98'], [0.36, '#f6efdc'], [0.56, '#ebe0c6'], [0.6, '#c2b38f'], [0.66, '#f1e9d4'], [0.88, '#dcd0b3'], [1, '#a99870']])}</radialGradient>
         <radialGradient id="cb-coin-b" cx="0.5" cy="0.5" r="0.5" fx="0.42" fy="0.38">${bands([[0, '#565a78'], [0.3, '#2c2f47'], [0.34, '#16182b'], [0.4, '#353955'], [0.6, '#23253a'], [0.66, '#16182b'], [0.72, '#2c2f47'], [1, '#0e0f1c']])}</radialGradient>
         <radialGradient id="cb-queen-g" cx="0.5" cy="0.5" r="0.5" fx="0.42" fy="0.38">${bands([[0, '#ff8a6a'], [0.28, '#e0442f'], [0.31, '#8f1d12'], [0.36, '#e65a43'], [0.56, '#cc3a26'], [0.6, '#7d170e'], [0.66, '#d9482f'], [0.88, '#b52d1b'], [1, '#5e0f08']])}</radialGradient>
         <radialGradient id="cb-striker-g" cx="0.5" cy="0.5" r="0.5" fx="0.42" fy="0.38">${bands([[0, '#fff'], [0.18, '#fff'], [0.2, '#d8351a'], [0.62, '#e23a1e'], [0.64, '#fff'], [0.72, '#fff'], [0.74, '#d8351a'], [1, '#97230f']])}</radialGradient>
       </defs>
-      <rect class="cb-frame" x="-0.075" y="-0.075" width="1.15" height="1.15" rx="0.045"/>
-      <rect class="cb-cushion" x="-0.006" y="-0.006" width="1.012" height="1.012"/>
-      <rect class="cb-board" x="0" y="0" width="1" height="1"/>
+      <rect class="cb-frame" x="-75" y="-75" width="1150" height="1150" rx="45"/>
+      <rect class="cb-cushion" x="-6" y="-6" width="1012" height="1012"/>
+      <rect class="cb-board" x="0" y="0" width="1000" height="1000"/>
       ${GRAIN}
       ${bars}
       ${corners}
@@ -463,7 +481,9 @@
       const { from, to } = aimPoints();
       line.setAttribute('x1', from[0]); line.setAttribute('y1', from[1]);
       line.setAttribute('x2', to[0]); line.setAttribute('y2', to[1]);
-      line.classList.toggle('idle', ui.aim.power <= 0);
+      const [cx, cy] = contactPoint(), path = svg.querySelector('.cb-path'), touch = svg.querySelector('.cb-touch');
+      setAttrs(path, { x1: from[0], y1: from[1], x2: cx, y2: cy }); setAttrs(touch, { cx, cy });
+      for (const el of [line, path, touch]) el.classList.toggle('idle', ui.aim.power <= 0);
     }
     const striker = svg && svg.querySelector('[data-id="striker"]');
     if (striker) { const [sx, sy] = dispToSvg([ui.aim.x / 100, BASE_Y]); striker.setAttribute('cx', sx); striker.setAttribute('cy', sy); striker.setAttribute('aria-valuenow', String(ui.aim.x)); }
@@ -617,10 +637,10 @@
   /** The picture for each rule card, in the order of the rules in games/carrom/index.js. */
   const SCENES = [
     () => ({ discs: openingCoins() }),                                           // the board
-    () => ({ discs: openingCoins().concat(strikerAt(0.5, BASE_Y)), over: arrowTo([0.5, BASE_Y], [0.5, 0.36]) + `<circle class="cb-ring set" cx="0.5" cy="${1 - BASE_Y}" r="0.07"/>` }), // take the shot
+    () => ({ discs: openingCoins().concat(strikerAt(0.5, BASE_Y)), over: arrowTo([0.5, BASE_Y], [0.5, 0.36]) + `<circle class="cb-ring set" cx="500" cy="${u(1 - BASE_Y)}" r="70"/>` }), // take the shot
     () => ({ discs: [coinAt('c1', 'w', 0.3, 0.3), strikerAt(0.45, 0.18), coinAt('c2', 'b', 0.62, 0.6)], over: arrowTo([0.3, 0.3], [0.05, 0.05], true) + arrowTo([0.45, 0.18], [0.33, 0.28]) }), // pocketing
     () => ({ discs: [queenAt(0.7, 0.7), coinAt('c1', 'w', 0.62, 0.62), strikerAt(0.5, 0.35)], over: arrowTo([0.7, 0.7], [0.95, 0.95], true) + arrowTo([0.62, 0.62], [0.9, 0.98], true) }), // the queen
-    () => ({ discs: [strikerAt(0.06, 0.06), coinAt('c1', 'w', 0.4, 0.4)], over: `<g class="cb-cross"><line x1="0.12" y1="0.9" x2="0.2" y2="0.98"/><line x1="0.2" y1="0.9" x2="0.12" y2="0.98"/></g>` }), // the striker
+    () => ({ discs: [strikerAt(0.06, 0.06), coinAt('c1', 'w', 0.4, 0.4)], over: `<g class="cb-cross"><line x1="120" y1="900" x2="200" y2="980"/><line x1="200" y1="900" x2="120" y2="980"/></g>` }), // the striker
     () => ({ discs: [coinAt('c1', 'w', 0.8, 0.8), coinAt('c2', 'w', 0.3, 0.7), coinAt('c3', 'b', 0.55, 0.45)], over: arrowTo([0.8, 0.8], [0.97, 0.97], true) }), // winning
   ];
   window.CardTable.howtoArt = window.CardTable.howtoArt || {};

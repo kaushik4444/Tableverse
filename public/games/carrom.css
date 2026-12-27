@@ -1,4 +1,4 @@
-/* Carrom (public/games/carrom.js). The board is an SVG in the server's unit square, so it scales with the table. */
+/* Carrom (public/games/carrom.js). The board is an SVG of the server's unit square at 1000 units a side, so it scales with the table. */
 .cb-seats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .cb-seat { flex: 1 1 140px; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px; border: 0; border-radius: 14px; background: var(--paper); color: var(--night); transition: background-color .25s ease; }
 .cb-seat.turn { background: var(--yellow); }
@@ -10,32 +10,35 @@
 .cb-who small { color: var(--soft); } .cb-seat.turn small { color: var(--night); }
 
 .cb-board-wrap { display: flex; justify-content: center; flex: none; width: 100%; }
-.cb-svg { flex: none; width: min(100%, 520px); height: auto; aspect-ratio: 1; display: block; overflow: visible; touch-action: none; user-select: none; }
-.cb-frame { fill: url(#cb-wood); stroke: #9a6a38; stroke-width: 0.005; }
-.cb-cushion { fill: none; stroke: #9a6a38; stroke-width: 0.012; }
+.cb-svg { flex: none; width: min(100%, 520px); height: auto; aspect-ratio: 1; display: block; overflow: visible; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.cb-frame { fill: url(#cb-wood); stroke: #9a6a38; stroke-width: 5; }
+.cb-cushion { fill: none; stroke: #9a6a38; stroke-width: 12; }
 .cb-board { fill: url(#cb-surface); }
-.cb-bar-outer { fill: none; stroke: #8a4f2a; stroke-width: 0.004; stroke-linecap: round; }
-.cb-base-dot { fill: #e23a1e; stroke: #97230f; stroke-width: 0.003; }
-.cb-base-ring { fill: none; stroke: #8a4f2a; stroke-width: 0.004; }
-.cb-diag { stroke: #8a4f2a; stroke-width: 0.0035; stroke-linecap: round; opacity: .85; }
+.cb-bar-outer { fill: none; stroke: #8a4f2a; stroke-width: 4; stroke-linecap: round; }
+.cb-base-dot { fill: #e23a1e; stroke: #97230f; stroke-width: 3; }
+.cb-base-ring { fill: none; stroke: #8a4f2a; stroke-width: 4; }
+.cb-diag { stroke: #8a4f2a; stroke-width: 3.5; stroke-linecap: round; opacity: .85; }
 .cb-diag-head { fill: #8a4f2a; opacity: .85; }
-.cb-diag-ring { fill: #e8c996; stroke: #8a4f2a; stroke-width: 0.003; }
-.cb-centre { fill: none; stroke: #8a5a3b; stroke-width: 0.006; opacity: .85; }
-.cb-centre-inner { fill: none; stroke: #8a5a3b; stroke-width: 0.0035; opacity: .8; }
-.cb-star { fill: #e23a1e; stroke: #97230f; stroke-width: 0.003; opacity: .85; }
-.cb-hub { fill: #e23a1e; stroke: #97230f; stroke-width: 0.003; }
-.cb-cap { fill: url(#cb-copper); stroke: #5e2c12; stroke-width: 0.004; stroke-linejoin: round; }
+.cb-diag-ring { fill: #e8c996; stroke: #8a4f2a; stroke-width: 3; }
+.cb-centre { fill: none; stroke: #8a5a3b; stroke-width: 6; opacity: .85; }
+.cb-centre-inner { fill: none; stroke: #8a5a3b; stroke-width: 3.5; opacity: .8; }
+.cb-star { fill: #e23a1e; stroke: #97230f; stroke-width: 3; opacity: .85; }
+.cb-hub { fill: #e23a1e; stroke: #97230f; stroke-width: 3; }
+.cb-cap { fill: url(#cb-copper); stroke: #5e2c12; stroke-width: 4; stroke-linejoin: round; }
 .cb-pocket { fill: url(#cb-pocket-g); }
 .cb-pocket-mesh { fill: url(#cb-mesh); }
 .cb-pocket-rim { fill: #4a2a14; }
-.cb-coin { stroke-width: 0.003; }
+.cb-coin { stroke-width: 3; }
 .cb-coin.w { fill: url(#cb-coin-w); stroke: #8f7f58; }
 .cb-coin.b { fill: url(#cb-coin-b); stroke: #000; }
-.cb-queen { fill: url(#cb-queen-g); stroke: #5e0f08; stroke-width: 0.003; }
-.cb-striker { fill: url(#cb-striker-g); stroke: #3a2a0a; stroke-width: 0.004; cursor: grab; touch-action: none; }
-.cb-striker:focus-visible { outline: none; stroke: #fff; stroke-width: 0.008; }
-.cb-aim.idle { visibility: hidden; }
-.cb-aim { stroke: #ffffff; stroke-width: 0.008; stroke-dasharray: 0.03 0.02; stroke-linecap: round; opacity: .9; }
+.cb-queen { fill: url(#cb-queen-g); stroke: #5e0f08; stroke-width: 3; }
+.cb-striker { fill: url(#cb-striker-g); stroke: #3a2a0a; stroke-width: 4; cursor: grab; touch-action: none; }
+.cb-striker:focus-visible { outline: none; stroke: #fff; stroke-width: 8; }
+.cb-aim.idle, .cb-path.idle, .cb-touch.idle { visibility: hidden; }
+/* where the striker will first touch a disc or the cushion */
+.cb-path { stroke: #16182b; stroke-width: 3; stroke-dasharray: 4 10; stroke-linecap: round; opacity: .55; pointer-events: none; }
+.cb-touch { fill: rgba(255, 255, 255, .35); stroke: #16182b; stroke-width: 4; opacity: .8; pointer-events: none; }
+.cb-aim { stroke: #ffffff; stroke-width: 8; stroke-dasharray: 30 20; stroke-linecap: round; opacity: .9; }
 .cb-controls { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .cb-controls .cb-tip { min-height: 3.6em; margin: 12px 0 0; text-align: center; }
 .carrom-game .wz-status { min-height: 3.4em; }
@@ -56,7 +59,7 @@
 .cb-pill .cb-colour { width: 20px; height: 20px; }
 
 /* the striker's track under the board */
-.cb-slider { position: relative; height: 54px; margin: 12px auto 0; width: min(calc(100% - 28px), 460px); touch-action: none; user-select: none; cursor: grab; }
+.cb-slider { position: relative; height: 54px; margin: 12px auto 0; width: min(calc(100% - 28px), 460px); touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab; }
 .cb-slider.off { opacity: .45; cursor: default; pointer-events: none; }
 .cb-track { position: absolute; left: 0; right: 0; top: 8px; bottom: 8px; border-radius: 999px; background: var(--beech); box-shadow: inset 0 3px 0 rgba(122, 78, 34, .35), 0 5px 0 var(--beech-edge); }
 .cb-end { position: absolute; top: 50%; left: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--beech-edge); }
@@ -65,12 +68,12 @@
 .cb-slider:focus-visible { outline: 2px solid var(--gold, #fbbf24); outline-offset: 6px; border-radius: 999px; }
 
 /* aim ring */
-.cb-ring { fill: none; stroke: #fff; stroke-width: 0.006; stroke-dasharray: 0.018 0.014; opacity: .75; transform-box: fill-box; transform-origin: center; animation: cb-pulse 1.6s ease-in-out infinite; pointer-events: none; }
+.cb-ring { fill: none; stroke: #fff; stroke-width: 6; stroke-dasharray: 18 14; opacity: .75; transform-box: fill-box; transform-origin: center; animation: cb-pulse 1.6s ease-in-out infinite; pointer-events: none; }
 .cb-ring.set { animation: none; opacity: .9; }
 @keyframes cb-pulse { 50% { transform: scale(1.18); opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .cb-ring { animation: none; } }
-.cb-aim.dashed { stroke-dasharray: 0.02 0.016; }
-.cb-cross line { stroke: #e0442f; stroke-width: 0.018; stroke-linecap: round; }
+.cb-aim.dashed { stroke-dasharray: 20 16; }
+.cb-cross line { stroke: #e0442f; stroke-width: 18; stroke-linecap: round; }
 
 /* Fit the window when possible; scroll the page when the rows and minimum board height need more room.
    The shot log is in the table's More menu (Log). */

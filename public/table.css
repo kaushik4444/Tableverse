@@ -43,7 +43,7 @@
 .card {
   position: relative; flex: none; display: block; padding: 0; width: var(--cw); height: calc(var(--cw) * 1.45);
   border-radius: calc(var(--cw) * .13); border: 2px solid var(--line); background: var(--c);
-  color: #fff; font-family: var(--serif); font-weight: 600; box-shadow: 0 4px 10px rgba(0, 0, 0, .4); user-select: none;
+  color: #fff; font-family: var(--serif); font-weight: 600; box-shadow: 0 4px 10px rgba(0, 0, 0, .4); -webkit-user-select: none; user-select: none;
   transition: transform .14s, opacity .14s, box-shadow .14s;
 }
 .card.suit-Y { color: #3b2c00; }
