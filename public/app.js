@@ -80,6 +80,8 @@
     friendRequests: { incoming: [], outgoing: [] },
     invitations: { incoming: [], outgoing: [] },
     socialLoading: false,
+    plans: null, // game nights and cups, from GET /api/me/plans
+    notify: null, // notifications: { key, prefs, on } (on: this device gets them)
     daily: null, // the daily puzzle, from GET /api/me/daily (a visitor gets only its number and difficulty, from GET /api/games)
     challenge: null, // this week's table challenge, from GET /api/me/challenge
     socialError: '',
@@ -433,7 +435,7 @@
   // Every click that waits on the server puts up the hopping pegs that blocks all other taps until the answer arrives.
   // Socket messages (table actions) clear it when the server answers; HTTP actions use withBusy().
   const BUSY_LABELS = {
-    join: 'Joining table…', create: 'Creating your table…', start: 'Starting the game…', rematch: 'Setting up another game…', sit: 'Taking your seat…', leave: 'Leaving…',
+    join: 'Joining table…', create: 'Creating your table…', start: 'Starting the game…', rematch: 'Setting up another game…', sit: 'Taking your seat…', night: 'Opening the table…', cup: 'Opening the table…', daily: 'Opening your puzzle…', leave: 'Leaving…',
     addBot: 'Adding a bot…', removeBot: 'Removing the bot…', setSeats: 'Updating seats…', setOptions: 'Saving table options…', setVisibility: 'Updating the table…',
     makeHost: 'Making them the host…', kick: 'Removing the player…', block: 'Blocking…', unblock: 'Unblocking…', report: 'Sending your report…',
   };
@@ -762,7 +764,7 @@
     // requests of the previous session must not hold the loading veil into the next sign-in
     reqVeilOwned = false; reqPending.clear(); clearTimeout(reqVeilTimer); reqVeilTimer = null;
     colourEquip = Promise.resolve(); colourEquipPending = 0; // queued colour picks of the previous account are not sent
-    S.banners = []; S.challenge = null; S.daily = null;
+    S.banners = []; S.challenge = null; S.daily = null; setPlans(null); S.notify = null;
     S.token = '';
     S.csrf = '';
     S.emailVerified = false;
@@ -782,6 +784,7 @@
   async function doLogoutAll() {
     await withBusy('Logging out everywhere…', async () => {
       try {
+        await dropDevice();
         await postJson('/api/auth/logout-all', {});
       } catch {
         // ignore network failures; clear local state regardless
@@ -799,6 +802,7 @@
   async function doLogout() {
     await withBusy('Logging out…', async () => {
       try {
+        await dropDevice();
         await postJson('/api/auth/logout', {});
       } catch {
         // ignore network failures; clear local state regardless
@@ -1318,6 +1322,7 @@
     if (!quiet) { S.socialLoading = true; S.socialError = ''; }
     loadChallenge();
     loadDaily();
+    loadPlans();
     try {
       const paths = [
       '/api/me/friends',
@@ -1367,6 +1372,90 @@
     if (!next || JSON.stringify(next) === JSON.stringify(S.daily)) return;
     S.daily = next;
     if (!S.room || (S.room.daily && S.room.status === 'finished')) render();
+  }
+
+  /** Game nights and cups, for accounts. A paused friends area answers with an error and the card is simply not shown. */
+  async function loadPlans() {
+    const gen = sessionGen;
+    const data = S.isGuest ? null : await fetch('/api/me/plans', { credentials: 'same-origin' }).then((r) => r.json()).catch(() => null);
+    if (gen === sessionGen && data) setPlans(data.ok ? { nights: data.nights, cups: data.cups } : null);
+  }
+  let plansTimer = null;
+  function setPlans(next) {
+    clearTimeout(plansTimer);
+    // the card's button changes when a table opens: draw again at that moment
+    const waits = next ? next.nights.map((n) => Date.parse(n.startsAt)).flatMap((t) => [t - plans.OPENS_MS, t]).map((t) => t - Date.now()).filter((t) => t > 0 && t < 6 * 3600000) : [];
+    if (waits.length) plansTimer = setTimeout(() => { if (!S.room) render(); setPlans(S.plans); }, Math.min(...waits) + 500);
+    if (JSON.stringify(next) === JSON.stringify(S.plans)) return;
+    S.plans = next;
+    if (next && !S.room) render();
+  }
+  /** One change to a game night or a cup; the answer is the new list. */
+  async function planPost(path, body, success, label) {
+    return withBusy(label, async () => {
+      try {
+        const out = await postJson(`/api/me/${path}`, body);
+        setPlans({ nights: [], cups: [], ...S.plans, ...(out.nights ? { nights: out.nights } : {}), ...(out.cups ? { cups: out.cups } : {}) });
+        if (success) toast(success);
+        return true;
+      } catch (error) { toast(error.message || 'That did not work. Try again.'); loadPlans(); return false; }
+    });
+  }
+  /** The sheet that plans a night or a cup: at least data-min friends, at most data-max. What went wrong is said in the sheet, and what was picked stays. */
+  function openPlanForm(title, html, path, read, done) {
+    openModal(title, html, (o) => {
+      const form = o.querySelector('#planForm'), min = Number(form.dataset.min), max = Number(form.dataset.max), err = form.querySelector('.plan-error'), key = form.querySelector('[type="submit"]');
+      const picked = () => [...form.querySelectorAll('[name="friend"]:checked')].map((b) => b.value);
+      const check = () => { const n = picked().length; form.querySelectorAll('[name="friend"]').forEach((b) => { b.disabled = n >= max && !b.checked; }); key.disabled = n < min; };
+      form.addEventListener('change', () => { err.hidden = true; check(); });
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (picked().length < min) return;
+        key.disabled = true;
+        try {
+          const out = await withBusy('Asking your friends…', () => postJson(`/api/me/${path}`, { ...read(form), usernames: picked() }));
+          setPlans({ nights: [], cups: [], ...S.plans, ...(out.nights ? { nights: out.nights } : {}), ...(out.cups ? { cups: out.cups } : {}) });
+          closeModal(); toast(done);
+        } catch (error) { err.textContent = error.message || 'That did not work. Try again.'; err.hidden = false; check(); }
+      });
+    });
+  }
+
+  /** Whether this server sends notifications, what this account wants, and whether this device gets them. */
+  async function loadNotify() {
+    if (S.guest || S.isGuest || S.notify) return;
+    const gen = sessionGen, who = S.id;
+    const data = await fetch('/api/me/notify', { credentials: 'same-origin' }).then((r) => r.json()).catch(() => null);
+    if (gen !== sessionGen || !data || !data.ok) return;
+    const sub = data.key ? await plans.current().catch(() => null) : null;
+    if (sub && store.get('tv_push') !== who) await sub.unsubscribe().catch(() => {}); // it was somebody else's, who did not log out
+    if (gen !== sessionGen) return;
+    S.notify = { key: data.key, prefs: data.prefs, on: Boolean(sub && store.get('tv_push') === who) };
+    if (S.plans && !S.room) render();
+  }
+  async function turnNotify(on) {
+    const n = S.notify; if (!n) return;
+    try {
+      if (on) { const subscription = await plans.subscribe(n.key); await postJson('/api/me/notify/device', { subscription }); store.set('tv_push', S.id); n.on = true; toast('Notifications are on for this device.'); }
+      else { await dropDevice(); n.on = false; toast('Notifications are off for this device.'); }
+    } catch (error) { toast(error.message || 'Could not change notifications on this device.'); }
+    if (!S.room) render();
+  }
+  /** This device stops getting the account's notifications: from Settings, and before logging out. */
+  async function dropDevice() {
+    const sub = await plans.current().catch(() => null);
+    store.set('tv_push', '');
+    if (!sub) return;
+    await postJson('/api/me/notify/off', { endpoint: sub.endpoint }).catch(() => {});
+    await sub.unsubscribe().catch(() => {});
+  }
+  /** A notification or a link that names a game night or a cup (#night=…, #cup=…) goes to its table. */
+  function followPlanLink() {
+    const m = /^(night|cup)=([0-9a-f-]{36})$/i.exec(safeHash());
+    if (!m) return;
+    setHash(S.room ? S.room.code : '');
+    if (S.room && S.room.status === 'playing') { toast('Finish the game you are in first. The table waits for you in your plans.'); return; }
+    send({ t: m[1].toLowerCase(), id: m[2].toLowerCase() });
   }
 
   /** The weekly challenge loads beside the friends list and never holds it up; without an answer its card is simply not shown. */
@@ -1858,6 +1947,8 @@
         render();
         loadRecent();
         loadSocial({ quiet: true });
+        loadNotify();
+        if (document.hidden) send({ t: 'away', on: true });
         loadLockedPageData(); // a guest who confirmed their account while disconnected reconnects as registered
         if (!S.routed) { S.routed = true; applyRoute(); } // open #profile or #u/<name> if that is where the person came in
         const queue = S.pending;
@@ -1865,6 +1956,7 @@
         for (const fn of queue) {
           try { fn(); } catch { /* a stale action must not break the session */ }
         }
+        if (!queue.length) followPlanLink();
         const code = hashCode();
         const sitAt = inviteSit; inviteSit = '';
         if (code && !S.room && !queue.length) {
@@ -1967,6 +2059,9 @@
         break;
       case 'daily':
         setDaily(m.daily);
+        break;
+      case 'cups':
+        loadPlans();
         break;
       case 'socialNotice':
         S.socialNotice = m.text || 'You have a new friends update.';
@@ -2073,6 +2168,16 @@
   }
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) document.title = 'Tableverse'; });
+  // the server sends a notification only while nobody looks at the page
+  document.addEventListener('visibilitychange', () => { if (S.ready && ws && ws.readyState === 1) send({ t: 'away', on: document.hidden }); });
+  // a tapped notification opens here when Tableverse is already open (public/sw.js)
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
+    const hash = e.data && e.data.t === 'open' && typeof e.data.hash === 'string' ? e.data.hash : null;
+    if (hash === null || !S.ready) return;
+    if (/^#(night|cup)=/.test(hash)) { try { history.replaceState(null, '', hash); } catch { return; } followPlanLink(); }
+    else if (/^#[A-Z]{6}$/.test(hash)) { if (!S.room) askJoinMode(hash.slice(1), tableByCode(hash.slice(1)), 'link'); }
+    else if (hash === '#friends' && !S.room) openPage('friends');
+  });
 
   document.addEventListener('submit', async (e) => {
     if (e.target.id === 'loginForm') {
@@ -2212,7 +2317,7 @@
       if (hashCode()) {
         const code = hashCode();
         if (!openInviteSheet(code)) openAuthSheet('login', `Log in to join table ${code}.`);
-      }
+      } else if (/^(night|cup)=/.test(safeHash())) openAuthSheet('login', 'Log in to go to your table.');
       return;
     }
     if (S.requireEmailVerification && !S.emailVerified) {
@@ -3697,7 +3802,8 @@
   const WHATS_NEW_VERSION = RELEASES.length ? RELEASES[0].date : '';
   const challenge = window.TVChallenge({ S, esc });
   const together = window.TVTogether({ S, esc });
-  const HU = window.TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial: () => pendingSocial(), challenge });
+  const plans = window.TVPlans({ S, esc, gameMeta });
+  const HU = window.TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial: () => pendingSocial(), challenge, plans });
   const { socialHTML, inviteFriendsHTML, friendsStripHTML, friendsPageHTML, bellHTML, comingSoonHTML } = HU;
   /** Friend requests + table invitations waiting for an answer (drives the menu badge and the home strip). */
   const pendingSocial = () => S.friendRequests.incoming.length + S.invitations.incoming.length + ((S.challenge && S.challenge.invites) || []).length;
@@ -4058,12 +4164,18 @@
   /** What a control is, for finding its replacement after a redraw: tag, action, label and text. */
   const focusSignature = (el) => `${el.tagName}|${el.getAttribute('data-act') || ''}|${el.getAttribute('aria-label') || ''}|${(el.textContent || '').trim().slice(0, 40)}`;
 
+  function confirmPlan(title, text, yes) {
+    modalActions.confirmPlanYes = () => { closeModal(); yes(); };
+    openModal(title, `<p class="hint" style="text-align:left">${esc(text)}</p><div class="row" style="gap:10px;margin-top:14px"><button type="button" class="btn danger" data-modal-act="confirmPlanYes">Call it off</button><button type="button" class="btn ghost" data-modal-close>Keep it</button></div>`);
+  }
+
   /** Settings: the choices a player makes for this device, and the list of recent tables. Account security and deletion stay on the profile's Account tab. */
   function openSettingsDialog() {
     const appearance = () => `<div class="setting-row colours-row"><div><b>Table theme</b><small>Changes the colours everywhere. Baize, Sky and Butter are free; buy the others in the Shop with coins.</small></div><span class="palette-grid" role="group" aria-label="Table themes">${PALETTES.map(([id, label, bg, pri]) => `${colourOpen(id) ? `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}"><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>` : `<button type="button" class="palette-btn locked" data-modal-act="openShop" data-theme="${id}" aria-label="${label}, locked. Unlock it in the Shop."><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}<small class="palette-lock">Unlock in the Shop</small></button>`}`).join('')}</span></div>`;
     const body = () => `${appearance()}
       <div class="setting-row"><div><b>Sound effects</b><small>Card sounds, turn alerts, taps and fanfares. Saved on this device.</small></div><button type="button" class="btn ${CardTable.sound.isMuted() ? 'ghost' : ''} small" data-modal-act="toggleSound" aria-pressed="${!CardTable.sound.isMuted()}">${CardTable.sound.isMuted() ? 'Off' : 'On'}</button></div>
       <div class="setting-row"><div><b>Volume</b><small>How loud the sound effects are. Saved on this device.</small></div><input type="range" min="0" max="100" step="5" value="${CardTable.sound.volume()}" data-volume aria-label="Sound effects volume" style="width:150px"></div>
+      ${plans.settingsHTML()}
       <div class="setting-row"><div><b>Recent tables</b><small>${S.recentTables.length ? `${S.recentTables.length} still open, that you sat at or watched.` : 'Tables you sit at or watch show here while they stay open. A table closes when everyone leaves.'} Clearing removes them from this list; a table you sit at again is added back.</small></div><button type="button" class="btn ghost small" data-modal-act="clearRecent" ${S.recentTables.length ? '' : 'disabled'}>Clear</button></div>`;
     openModal('Settings', body(), (o) => {
       o.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-volume]')) CardTable.sound.setVolume(e.target.value); });
@@ -4091,6 +4203,13 @@
         redraw(el);
       };
       settingsRedraw = redraw;
+      loadNotify().then(() => { if (o.isConnected && S.notify && S.notify.key) redraw(null); });
+      modalActions.notifyOn = modalActions.notifyOff = async (el) => { const on = el.dataset.modalAct === 'notifyOn'; el.disabled = true; await turnNotify(on); if (o.isConnected) { redraw(el); const b = o.querySelector(`[data-modal-act="${S.notify && S.notify.on ? 'notifyOff' : 'notifyOn'}"]`); if (b) b.focus(); } };
+      modalActions.notifyKind = async (el) => {
+        const kind = el.dataset.kind, n = S.notify; if (!n) return;
+        try { n.prefs = (await postJson('/api/me/notify/prefs', { kind, on: !n.prefs[kind] })).prefs; } catch (err) { toast(err.message || 'Could not save that. Try again.'); }
+        if (o.isConnected) redraw(el);
+      };
       modalActions.toggleSound = (el) => { CardTable.sound.toggle(); redraw(el); };
       modalActions.openShop = () => { closeModal(); S.menuOpen = false; openPage('wardrobe'); };
       modalActions.clearRecent = async (el) => {
@@ -4495,6 +4614,7 @@
         </div>
       </section>
       <div class="home-notes">${guestNudge('home')}${bannersHTML()}${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}${welcomeHTML()}</div>
+      ${plans.cardHTML()}
       ${together.dailyCardHTML()}
       ${challenge.cardHTML()}
       ${friendsUp ? friendsStripHTML() : ''}
@@ -4599,6 +4719,13 @@
     // the game's files arrive while people sit down, so pressing Start opens the table at once
     if (window.TvGames) setTimeout(() => { if (S.room && S.room.gameId === r.gameId) window.TvGames.ensure(r.gameId).catch(() => {}); }, 600);
     const g = gameMeta(r.gameId) || { id: r.gameId, name: r.gameId, options: [], seats: { min: r.min, max: r.max }, icon: '🎴' };
+    if (r.cup) { // both seats and the rules are fixed, and the match starts by itself: only the wait is shown
+      paintApp(`<main class="page lobby has-table"><div class="row" style="justify-content:space-between"><button class="btn ghost small lb-back" data-act="leave">${ico('back')}<span>Leave</span></button><h2 class="lb-title">${esc(g.name)}</h2><span class="row" style="gap:6px">${voiceButtonsHTML()}${CardTable.chat.button()}<button class="btn ghost small lb-rules" data-act="rules" data-game="${esc(r.gameId)}" aria-label="Rules">${ico('book')}<span>Rules</span></button></span></div>
+        ${lobbyTableHTML(r, g)}<section class="panel cup-wait" role="status"><h3>Cup match</h3><p>${r.members.length < 2 ? 'Your opponent has been told. The match starts as soon as you are both here.' : 'You are both here. Starting…'}</p></section></main>`);
+      if (r.members.length < 2) return refreshVoiceUI();
+      if (r.hostId === S.id) $app.querySelector('.cup-wait').insertAdjacentHTML('beforeend', '<button class="btn" data-act="start">Start the match</button>');
+      return refreshVoiceUI();
+    }
     const isHost = r.hostId === S.id;
     const n = r.members.length;
     const open = r.seats - n;
@@ -5104,11 +5231,11 @@
       const voters = humans.filter((m) => m.id !== r.hostId).length;
       const votes = (r.votes || []).filter((id) => id !== r.hostId).length;
       const mine = (r.votes || []).includes(S.id);
-      const again = r.daily ? (S.daily && S.daily.mine && S.daily.day === r.daily.day ? '<button class="btn" type="button" data-act="dailyShare">Share your result</button>' : '')
+      const again = r.cup ? '' : r.daily ? (S.daily && S.daily.mine && S.daily.day === r.daily.day ? '<button class="btn" type="button" data-act="dailyShare">Share your result</button>' : '')
         : isHost ? '<button class="btn" type="button" data-act="endAgain">Play again</button>'
         : spectator ? ''
         : `<button class="btn${mine ? ' ghost' : ''}" type="button" data-act="endVote">${mine ? 'Voted ✓ (tap to undo)' : 'Vote to play again'}</button>`;
-      const count = voters ? `<span class="hint end-votes">${isHost ? 'Players who want another game' : 'Votes to play again'}: <b>${votes}/${voters}</b></span>` : '';
+      const count = r.cup ? '<span class="hint end-votes">The cup goes on: your next match waits in your plans.</span>' : voters ? `<span class="hint end-votes">${isHost ? 'Players who want another game' : 'Votes to play again'}: <b>${votes}/${voters}</b></span>` : '';
       const html = `<div class="row end-actions">${again}<button class="btn ghost" type="button" data-act="endLeave">Leave game</button></div>${count}`;
       for (const b of $app.querySelectorAll('button')) {
         if (!Object.values(b.dataset).includes('again') || b.dataset.act) continue;
@@ -5528,6 +5655,17 @@
         joinAcceptedInvitation({ ...(known || {}), ...(out.invitation || {}), status: (out.invitation && out.invitation.status) || 'accepted' });
       } catch (error) { hideBusy(); S.socialError = error.message || 'Could not accept invitation.'; render(); }
     },
+    planNight: () => openPlanForm('Plan a game night', plans.nightFormHTML(), 'nights', (f) => ({ gameId: f.elements.game.value, startsAt: new Date(`${f.elements.day.value}T${f.elements.time.value}`).toISOString() }), 'Your friends are asked. You see their answers in your plans.'),
+    planCup: () => openPlanForm('Start a cup', plans.cupFormHTML(), 'cups', (f) => ({ gameId: f.elements.game.value }), 'Your friends are asked. Make the draw when four are in.'),
+    nightGo: (el) => send({ t: 'night', id: el.dataset.id }),
+    nightAnswer: (el) => planPost('nights/answer', { id: el.dataset.id, yes: el.dataset.yes === '1' }, el.dataset.yes === '1' ? 'You are coming.' : 'Your friend knows you can’t come.', 'Sending your answer…'),
+    nightCancel: (el) => confirmPlan('Call off the game night?', 'Everybody you asked hears that it is off.', () => planPost('nights/cancel', { id: el.dataset.id }, 'The game night is off.', 'Calling it off…')),
+    cupGo: (el) => send({ t: 'cup', id: el.dataset.id }),
+    cupAnswer: (el) => planPost('cups/answer', { id: el.dataset.id, yes: el.dataset.yes === '1' }, el.dataset.yes === '1' ? 'You are in.' : '', 'Sending your answer…'),
+    cupBegin: (el) => planPost('cups/begin', { id: el.dataset.id }, 'The draw is made. Good luck.', 'Making the draw…'),
+    cupThrough: (el) => { modalActions.cupThroughYes = (b) => { closeModal(); planPost('cups/through', { id: b.dataset.id, username: b.dataset.username }, 'Done. They go on to the next round.', 'Saving…'); }; openModal('Somebody never came?', plans.throughHTML(el.dataset.id)); },
+    cupCancel: (el) => confirmPlan('Call off the cup?', 'The matches played so far are not kept as a cup.', () => planPost('cups/cancel', { id: el.dataset.id }, 'The cup is off.', 'Calling it off…')),
+    notifyOn: () => turnNotify(true),
     dailyPlay: () => gateLogin(() => send({ t: 'daily' })),
     dailyShare: async () => {
       const text = together.shareText(), url = `${location.origin}/`;

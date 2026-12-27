@@ -102,6 +102,7 @@ async function revokeAllSessionsForCurrent(rawToken, rawDevice = null) {
     if ((await ownerOf(client)) !== found) return { revoked: 0 };
     const out = await client.query('UPDATE auth_sessions SET revoked_at = NOW() WHERE player_id = $1 AND revoked_at IS NULL', [found]);
     await client.query('UPDATE auth_devices SET revoked_at = NOW() WHERE player_id = $1 AND revoked_at IS NULL', [found]);
+    await client.query('DELETE FROM push_subscriptions WHERE player_id = $1', [found]); // no device keeps getting the account's notifications
     return { revoked: out.rowCount, playerId: found };
   });
 }
@@ -579,6 +580,7 @@ async function resetPassword({ token, newPassword }) {
     );
     await client.query('UPDATE auth_sessions SET revoked_at = NOW() WHERE player_id = $1 AND revoked_at IS NULL', [t.player_id]);
     await client.query('UPDATE auth_devices SET revoked_at = NOW() WHERE player_id = $1 AND revoked_at IS NULL', [t.player_id]);
+    await client.query('DELETE FROM push_subscriptions WHERE player_id = $1', [t.player_id]); // no device keeps getting the account's notifications
     return { ok: true, playerId: t.player_id };
   });
 }
