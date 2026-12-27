@@ -1215,6 +1215,7 @@
     if (view) view.abort(); // and their requests are cancelled, where the browser supports it
     view = typeof AbortController === 'function' ? new AbortController() : null;
     tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+    { const on = tabs.querySelector('[aria-selected="true"]'); if (on && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = on.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2; } // on a phone the open section's tab stays in view
     state.gen++;
     main.innerHTML = LOADING;
     // Offer a retry for a hanging view, until it draws or the admin moves on.
