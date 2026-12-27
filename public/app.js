@@ -4621,9 +4621,8 @@
       </section>
       <div class="home-notes">${guestNudge('home')}${bannersHTML()}${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}${welcomeHTML()}</div>
       ${plans.cardHTML()}
-      ${together.dailyCardHTML()}
+      <div class="home-pair">${together.dailyCardHTML()}${together.seasonHTML()}</div>
       ${challenge.cardHTML()}
-      ${together.seasonHTML()}
       ${friendsUp ? friendsStripHTML() : ''}
       <div class="home-split">
         ${publicTablesHTML()}
