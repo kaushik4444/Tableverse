@@ -1,6 +1,6 @@
 'use strict';
-// Regression check for the light theme: a seat that has the turn keeps an opaque felt backing under its gold highlight,
-// so the cream player name stays readable (Copilot review on the table light-theme PR). npm run test:ui -- turn-plate-contrast-ui.js
+// Regression check for the light theme: a seat that has the turn keeps an opaque name plate,
+// so the player name stays readable (Copilot review on the table light-theme PR). npm run test:ui -- turn-plate-contrast-ui.js
 const assert = require('node:assert/strict');
 const { serve, scriptedPage, loadPlaywright, sessionOk, tableMessages } = require('./harness');
 const { chromium } = loadPlaywright();
@@ -21,9 +21,8 @@ const { chromium } = loadPlaywright();
     }, turn);
     const idle = await bg(false);
     const onTurn = await bg(true);
-    assert.equal(onTurn.color, idle.color, 'the turn highlight replaced the opaque felt backing with a see-through gold tint');
-    assert.ok(onTurn.image.includes('linear-gradient'), 'the gold tint should sit over the felt backing as a layer');
-    console.log('  ok  a seat with the turn keeps the felt backing under the gold highlight (light theme)');
+    for (const plate of [idle, onTurn]) assert.doesNotMatch(plate.color, /rgba\(.*, 0(\.\d+)?\)|transparent/, 'the name plate is opaque, so the name reads on any table');
+    console.log('  ok  a seat with the turn keeps its opaque name plate');
     console.log('1 passed, 0 failed');
   } finally {
     await ctx.close(); await browser.close(); server.close();

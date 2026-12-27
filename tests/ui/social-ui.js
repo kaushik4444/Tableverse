@@ -101,7 +101,7 @@ let incomingReq = []; let incomingInv = []; let outgoing = []; let friendList = 
   await test('a friend’s profile page shows their status and ping, a stranger’s shows neither', async () => {
     const { page, ctx } = await scriptedPage(browser, { messages: msgs });
     await page.goto(url + '/#u/bob');
-    await page.waitForFunction(() => /Friend · 🟢 Online · 38 ms · Excellent/.test((document.querySelector('.pp-conn') || {}).textContent || ''));
+    await page.waitForFunction(() => /Friend · Online · 38 ms · Excellent/.test((document.querySelector('.pp-conn') || {}).textContent || ''));
     assert.equal(await page.locator('.pp-head .tvav').evaluate((el) => el.outerHTML), await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = window.TvAvatars.svg('🦊', 'Bo', 'crown'); return d.firstElementChild.outerHTML; }));
     await page.goto(url + '/#u/cy-not-a-friend');
     await ctx.close();

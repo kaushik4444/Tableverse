@@ -123,14 +123,14 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     await ctx.close();
   });
 
-  await test('Colours: Baize is the default, the saved palette is applied before the page shows, and the choice is kept', async () => {
+  await test('Colours: Sky is the default, the saved palette is applied before the page shows, and the choice is kept', async () => {
     const { page, ctx } = await open();
-    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'baize', 'Baize by default');
-    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(20, 63, 46)', 'the Baize ground');
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'baize', 'Sky by default (its id is still baize)');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(169, 203, 235)', 'the Sky ground');
     await page.evaluate(() => { localStorage.setItem('tv_palette', 'boxtop'); });
     await page.reload(); await page.waitForSelector('.game-grid > *');
     assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'boxtop', 'the saved choice is applied');
-    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(241, 237, 229)', 'the Box top ground');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(249, 209, 92)', 'the Butter ground');
     await page.evaluate(() => { localStorage.removeItem('tv_palette'); });
     await ctx.close();
   });
@@ -151,7 +151,7 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     assert.equal(await page.$eval('#modal-overlay [data-theme="boxtop"]', (b) => b.getAttribute('aria-pressed')), 'true', 'the chosen button is marked');
     assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'light', 'a light palette uses the light rules');
     await page.click('#modal-overlay [data-theme="baize"]');
-    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), null, 'a dark palette uses the dark rules');
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'light', 'Sky is a light ground too');
     await page.evaluate(() => { localStorage.removeItem('tv_palette'); });
     await ctx.close();
   });
@@ -172,6 +172,7 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     assert.equal(await r.page.locator('#modal-overlay [data-modal-act="openShop"][data-theme="oxblood"]').count(), 1, 'not owned: links to the Shop');
     await r.page.click('#modal-overlay [data-theme="walnut"]');
     assert.equal(await r.page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'walnut');
+    assert.equal(await r.page.evaluate(() => document.documentElement.getAttribute('data-theme')), null, 'a dark palette uses the dark rules');
     await r.page.waitForTimeout(300);
     assert.deepEqual(calls, [{ kind: 'colour', id: 'colour-walnut' }]);
     await r.ctx.close(); s2.server.close();
@@ -185,7 +186,7 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     for (const path of ['/reset-password.html', '/verify-email.html']) {
       await page.goto(u2 + path);
       assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'baize', path + ' ignored the palette');
-      assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(20, 63, 46)', path + ' has the wrong ground');
+      assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(169, 203, 235)', path + ' has the wrong ground');
     }
     await ctx.close();
     s2.close();

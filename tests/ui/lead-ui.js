@@ -38,10 +38,9 @@ const names = ['Aarav', 'Bo', 'Charlotte', 'Dmitri'].map((name) => ({ name }));
 
   await test('29: the team that is ahead has the crown on its score box', async () => {
     const a = await open('twentynine', 4, (v) => { v.teamScore = [3, 1]; });
-    const text = await a.page.textContent('.t29-strip');
-    assert.equal((text.match(/👑/g) || []).length, 1, 'one crown'); await a.ctx.close();
+    assert.equal(await a.page.locator('.t29-strip .crown').count(), 1, 'one crown'); await a.ctx.close();
     const b = await open('twentynine', 4, (v) => { v.teamScore = [2, 2]; });
-    assert.equal((await b.page.textContent('.t29-strip')).includes('👑'), false, 'no crown on a tie'); await b.ctx.close();
+    assert.equal(await b.page.locator('.t29-strip .crown').count(), 0, 'no crown on a tie'); await b.ctx.close();
   });
 
   await browser.close(); server.close();

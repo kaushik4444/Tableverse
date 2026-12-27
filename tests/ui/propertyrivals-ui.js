@@ -191,12 +191,12 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
     await page.click('[data-pr="card"][data-sq="1"]');
     assert.match(await page.textContent('#pr-card-title'), /Lagos/);
     const card = await page.textContent('.pr-cardsheet');
-    assert.match(card, /Mortgage value[\s\S]*🪙30/);
-    assert.match(card, /Unmortgage cost[\s\S]*🪙33/);
-    assert.match(card, /Each house or hotel costs[\s\S]*🪙50/);
-    assert.match(card, /Rent right now[\s\S]*🪙2/);
-    assert.match(card, /No buildings[\s\S]*🪙2/);
-    assert.match(card, /Hotel[\s\S]*🪙250/);
+    assert.match(card, /Mortgage value[\s\S]*30(?!\d)/);
+    assert.match(card, /Unmortgage cost[\s\S]*33(?!\d)/);
+    assert.match(card, /Each house or hotel costs[\s\S]*50(?!\d)/);
+    assert.match(card, /Rent right now[\s\S]*2(?!\d)/);
+    assert.match(card, /No buildings[\s\S]*2(?!\d)/);
+    assert.match(card, /Hotel[\s\S]*250(?!\d)/);
     await page.click('[data-pr="closeCard"]');
     assert.equal(await page.locator('#pr-card-title').count(), 0);
     await ctx.close();

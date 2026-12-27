@@ -15,11 +15,11 @@ const { chromium } = loadPlaywright();
     const { page, ctx } = await scriptedPage(browser, { messages: msgs, viewport: { width: 1280, height: 800 } });
     await page.goto(url + '/');
     await page.waitForSelector('.game-tile');
-    await page.waitForTimeout(1200); // the cards have dealt in
+    await page.waitForTimeout(1200); // the pieces have dealt in
     await page.hover('.game-tile');
     await page.waitForTimeout(450);
-    const t = await page.evaluate(() => getComputedStyle(document.querySelector('.game-tile')).transform);
-    assert.notEqual(t, 'none', 'the hovered card lifts');
+    const t = await page.evaluate(() => getComputedStyle(document.querySelector('.game-tile .gt-art')).transform);
+    assert.notEqual(t, 'none', 'the hovered piece lifts');
     await ctx.close();
     console.log('  ok  game cards lift on hover after they have dealt in');
 
