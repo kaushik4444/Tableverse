@@ -1,10 +1,9 @@
 Licence notice for the bundled font. It is licensed under the SIL Open Font License, Version 1.1.
-The font is bundled as two WOFF2 subsets of the variable font (width and weight axes): public/fonts/archivo.woff2 (Latin)
-and public/fonts/archivo-ext.woff2 (Latin Extended). Each subset carries the upstream copyright notice and this licence.
+The font is bundled as two WOFF2 subsets of the variable font (weight axis): public/fonts/jost.woff2 (Latin)
+and public/fonts/jost-ext.woff2 (Latin Extended). Each subset carries the upstream copyright notice and this licence.
 
-==== Archivo (archivo.woff2, archivo-ext.woff2) ====
-
-Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
+==== Jost (jost.woff2, jost-ext.woff2) ====
+Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
