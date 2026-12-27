@@ -1,58 +1,56 @@
 /* Color Clash: the four-colour cards, the stock and discard, the colour in play, the colour picker. Builds on table.css. */
-.card.cc { --c: linear-gradient(160deg, #e0533f, #b42318); border-color: rgba(255, 255, 255, .95); }
-.card.cc-R { --c: linear-gradient(160deg, #ee6a55, #b42318); }
-.card.cc-Y { --c: linear-gradient(160deg, #fcd84a, #e0a800); color: #3b2c00; }
-.card.cc-G { --c: linear-gradient(160deg, #35b86a, #13753a); }
-.card.cc-B { --c: linear-gradient(160deg, #4f93ff, #1d4ed8); }
-.card.cc-W { --c: conic-gradient(from 45deg, #ee6a55 0 25%, #fcd84a 0 50%, #35b86a 0 75%, #4f93ff 0 100%); color: #fff; }
-.card.cc .pip { font-size: calc(var(--cw) * .5); text-shadow: 0 2px 0 rgba(0, 0, 0, .22); }
+.card.cc { --c: #e23a1e; --face: var(--c); background: var(--c); color: #fff; box-shadow: inset 0 0 0 calc(var(--cw) * .06) var(--card), 0 calc(var(--cw) * .045) 0 var(--card-edge), 0 calc(var(--cw) * .1) calc(var(--cw) * .14) rgba(22, 24, 43, .22); }
+.card.cc-R { --c: #d8351a; }
+.card.cc-Y { --c: #f6b100; color: var(--night); }
+.card.cc-G { --c: #0f7a50; }
+.card.cc-B { --c: #1d4ed8; }
+.card.cc-W { --c: #23253a; background: conic-gradient(from 45deg, #e23a1e 0 25%, #f6b100 0 50%, #0f8a5a 0 75%, #1d4ed8 0 100%); color: #fff; }
+.card.cc .pip { font-size: calc(var(--cw) * .5); }
 .card.cc-k-n .pip { font-size: calc(var(--cw) * .6); }
-.card.cc-W .pip, .card.cc-W .rk { text-shadow: 0 0 4px rgba(0, 0, 0, .85), 0 1px 2px rgba(0, 0, 0, .8); }
+.card.cc-W .pip, .card.cc-W .rk { }
 .card.cc .rk { font-size: calc(var(--cw) * .23); }
-.card.cc-back { --c: linear-gradient(160deg, #2b2d42, #14161f); background: repeating-linear-gradient(45deg, #2b2d42 0 6px, #3b3e5c 6px 12px); }
-.card.cc-back .pip { font-size: calc(var(--cw) * .36); font-weight: 800; letter-spacing: .04em; opacity: .9; }
-.card.cc .pip::after { content: ''; position: absolute; inset: 14% 12%; border-radius: 50% / 38%; border: 2px solid rgba(255, 255, 255, .28); pointer-events: none; }
+.card.cc .pip::after { content: none; }
 .card.cc-back .pip::after, .card.cc-W .pip::after { display: none; }
-.cc-game .card.slot { background: transparent; border: 2px dashed rgba(255, 255, 255, .35); box-shadow: none; }
+.cc-game .card.slot { background: transparent; border: 2px dashed var(--line); box-shadow: none; }
 .cc-game .card.tiny { --cw: 26px; display: inline-block; vertical-align: middle; }
 
 .cc-game .cc-mid { display: flex; align-items: center; justify-content: center; gap: 14px; }
 .cc-game .cc-stock { display: grid; justify-items: center; gap: 2px; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: default; }
 .cc-game .cc-stock .card { --cw: calc(var(--cw0, 62px) * .78); }
 .cc-game .cc-stock.ready { cursor: pointer; }
-.cc-game .cc-stock.ready .card { box-shadow: 0 0 0 3px var(--gold, #f2c14e), 0 4px 12px rgba(0, 0, 0, .5); }
+.cc-game .cc-stock.ready .card { outline: 4px solid var(--red); outline-offset: 2px; }
 .cc-game .cc-stock b { font-size: 18px; line-height: 1; }
-.cc-game .cc-stock small { color: rgba(255, 255, 255, .78); font-size: 11px; }
+.cc-game .cc-stock small { color: var(--night); font-size: 14px; }
 .cc-game .cc-discard { position: relative; display: grid; justify-items: center; }
 .cc-game .cc-discard .card { --cw: calc(var(--cw0, 62px) * .9); }
-.cc-game .cc-dir { position: absolute; right: -16px; top: -10px; font-size: 22px; line-height: 1; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
-.cc-game .cc-colour { margin-top: 6px; font-size: 13px; color: rgba(255, 255, 255, .85); display: flex; align-items: center; justify-content: center; gap: 6px; }
-.cc-game .cc-chip { display: inline-flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; min-width: 84px; padding: 1px 8px; border-radius: 999px; font-weight: 750; font-size: 12px; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); } /* a fixed minimum width: a colour name of another length must not move its neighbours */
-.cc-game .cc-chip-R { background: #c2392b; }
-.cc-game .cc-chip-Y { background: #e0a800; color: #3b2c00; text-shadow: none; }
-.cc-game .cc-chip-G { background: #1a8a46; }
-.cc-game .cc-chip-B { background: #2c62d6; }
+.cc-game .cc-dir { position: absolute; right: -16px; top: -10px; font-size: 22px; line-height: 1; color: var(--night); }
+.cc-game .cc-colour { margin-top: 6px; font-size: 13px; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 6px; }
+.cc-game .cc-chip { display: inline-flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; min-width: 84px; padding: 1px 8px; border-radius: 999px; font-weight: 600; font-size: 15px; color: #fff; } /* a fixed minimum width: a colour name of another length must not move its neighbours */
+.cc-game .cc-chip-R { background: #d8351a; }
+.cc-game .cc-chip-Y { background: #f6b100; color: var(--night); }
+.cc-game .cc-chip-G { background: #0f7a50; }
+.cc-game .cc-chip-B { background: #1d4ed8; }
 .cc-game .cc-land { animation: cc-land .32s cubic-bezier(.2, .8, .3, 1) both; }
 @keyframes cc-land { from { transform: translateY(-26px) rotate(-8deg) scale(1.12); opacity: .6; } to { transform: none; opacity: 1; } }
 
-.cc-game .cc-event { margin: 6px 0 0; max-width: 340px; line-height: 1.3; color: #fff; font-size: 15px; font-weight: 650; text-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
+.cc-game .cc-event { margin: 6px 0 0; max-width: 340px; line-height: 1.3; color: var(--on); font-size: 16px; font-weight: 600; }
 .cc-game .cc-backs { display: flex; gap: 2px; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); }
-.cc-game .cc-backs i { width: 9px; height: 13px; border-radius: 2px; background: repeating-linear-gradient(45deg, #2b2d42 0 3px, #3b3e5c 3px 6px); border: 1px solid rgba(255, 255, 255, .7); }
-.cc-game .bdg.cc-last { background: #e0533f; color: #fff; animation: cc-blink 1s ease-in-out infinite alternate; }
+.cc-game .cc-backs i { width: 9px; height: 13px; border-radius: 2px; background: var(--tv-back); border: 1px solid var(--line); }
+.cc-game .bdg.cc-last { background: #e0533f; color: #fff; animation: cc-blink 1s ease-in-out 4 alternate; }
 @keyframes cc-blink { to { opacity: .6; } }
-.cc-game .hc.cc-drawn { box-shadow: 0 0 0 3px var(--gold, #f2c14e), 0 8px 16px rgba(0, 0, 0, .5); transform: translateY(-10px); }
+.cc-game .hc.cc-drawn { box-shadow: inset 0 0 0 calc(var(--cw) * .06) var(--card), 0 0 0 4px var(--yellow); transform: translateY(-10px); }
 
 .cc-game .cc-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; }
 .cc-game .cc-picks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.cc-game .cc-pick { display: inline-flex; align-items: center; gap: 6px; min-width: 88px; min-height: 48px; padding: 6px 14px; justify-content: center; border-radius: 12px; border: 2px solid rgba(255, 255, 255, .8); color: #fff; font: inherit; font-weight: 750; cursor: pointer; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
-.cc-game .cc-pick-R { background: #c2392b; }
-.cc-game .cc-pick-Y { background: #e0a800; color: #3b2c00; text-shadow: none; }
-.cc-game .cc-pick-G { background: #1a8a46; }
-.cc-game .cc-pick-B { background: #2c62d6; }
+.cc-game .cc-pick { display: inline-flex; align-items: center; gap: 6px; min-width: 88px; min-height: 48px; padding: 6px 14px; justify-content: center; border-radius: 12px; border: 2px solid var(--line); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.cc-game .cc-pick-R { background: #d8351a; }
+.cc-game .cc-pick-Y { background: #f6b100; color: var(--night); }
+.cc-game .cc-pick-G { background: #0f7a50; }
+.cc-game .cc-pick-B { background: #1d4ed8; }
 .cc-game .cc-pick:focus-visible { outline: 3px solid var(--gold, #f2c14e); outline-offset: 2px; }
 .cc-game .cc-final { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
-.cc-game .cc-final li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .06); }
-.cc-game .cc-final li.win { background: rgba(242, 193, 78, .2); }
+.cc-game .cc-final li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--lift); }
+.cc-game .cc-final li.win { background: var(--sun); }
 
 @media (max-width: 520px) and (max-height: 700px) {
   .cc-game .cc-event { font-size: 13px; }
@@ -97,3 +95,12 @@
 .cc-game .wz-status .cc-controls { flex: 0 0 auto; }
 .cc-game .wz-status .btn.small { min-height: 34px; padding: 4px 14px; }
 @media (max-width: 420px) { .cc-game .cc-mid { gap: 10px; } .cc-game .cc-stock .card, .cc-game .cc-discard .card { --cw: calc(var(--cw0, 62px) * .7); } }
+.card.cc { isolation: isolate; } .card.cc:not(.cc-W) .pip { color: var(--night); } .card.cc-W .pip { text-shadow: 0 0 6px #23253a, 0 0 2px #23253a; }
+.cc-game .cc-backs { display: none; } @media (max-width: 520px) and (min-height: 780px) { .cc-game .pt { --pt-min: 390px; } } @media (max-width: 520px) { .cc-game .plate { max-width: 92px; } .cc-game .plate span { font-size: 12px; } }
+.card.cc:not(.cc-W, .cc-back) .pip { inset: 17% 15%; border-radius: 50%; background: var(--card); } .cc-game .hc.dim { filter: none; } .cc-game .hc.dim::before { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; background: rgba(169, 176, 196, .42); }
+@media (max-width: 520px) and (min-height: 701px) { .cc-game .plate span { white-space: normal; line-height: 1.1; } }
+@media (min-width: 900px) and (min-height: 760px) { .cc-game .pt { --pt-min: 390px; } }
+@media (max-width: 520px) and (min-height: 680px) and (max-height: 779px) { .cc-game .pt { --pt-min: 330px; } }
+.cc-game .cc-stock b { color: var(--night); margin-top: 6px; }
+@media (min-width: 900px) { .cc-game .pt-center { display: flex; align-items: center; gap: 28px; max-width: none; } } /* a wide table has room beside the piles, not above and below them */
+@media (min-width: 521px) and (max-width: 899px) and (min-height: 900px) { .cc-game .pt { --pt-min: 500px; } } /* a standing tablet: the piles keep clear of the players above and below */

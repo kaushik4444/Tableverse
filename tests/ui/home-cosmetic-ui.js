@@ -14,19 +14,21 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
   const { server, url } = await serve({ 'GET /api/auth/session': () => sessionOk({ releaseSeen: '2026-12-01' }), 'GET /api/me/profile': () => profile });
   const browser = await chromium.launch();
 
-  await test('the Create table buttons line up across the first row of game cards', async () => {
-    // the seat showcase is on Home
+  await test('the first row of games lines up, and the hero table holds still', async () => {
+    // the hero table is on Home
     const home = await scriptedPage(browser, { viewport: { width: 1280, height: 800 }, messages: [welcome({ games: games.list() })] });
     await home.page.goto(url + '/');
     await home.page.waitForSelector('.game-tile', { timeout: 10000 });
     await home.page.waitForTimeout(600);
-    assert.deepEqual(await home.page.locator('.v2-seat').evaluateAll((seats) => seats.map((seat) => getComputedStyle(seat).animationName)), Array(6).fill('none'));
+    // the table in the hero holds still: no entrance animation replays when Home redraws
+    const hero = await home.page.locator('.hero-table').evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName));
+    assert.deepEqual(hero, ['none'], 'the hero shows one table, and it holds still');
     await home.ctx.close();
     // the Games page shows the same tiles as Home
     const { page, ctx } = await scriptedPage(browser, { viewport: { width: 1280, height: 800 }, messages: [welcome({ games: games.list() })] });
     await page.goto(url + '/#games');
     await page.waitForSelector('.game-tile', { timeout: 10000 });
-    // the tiles deal in with a short stagger (refresh.css); measure once that motion has finished, or a tile still moving reads a few px off
+    // the tiles deal in with a short stagger (onebox.css); measure once that motion has finished, or a tile still moving reads a few px off
     await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
     const tops = await page.$$eval('.game-tile', (tiles) => tiles.slice(0, 2).map((t) => Math.round(t.getBoundingClientRect().top)));
     assert.equal(tops.length, 2);

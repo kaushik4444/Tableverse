@@ -744,6 +744,7 @@ module.exports = {
   resolveReport: (opts) => require('./reportQueue').resolveReport(opts), // marks a report resolved; writes a reports.resolve audit row
   funnel: (opts) => require('./funnel').funnel(opts), // signup funnel; a CSV export writes a funnel.export audit row
   seatBalance: (opts) => require('./seatBalance').seatBalance(opts), // seat-order win check (read-only)
+  economy: (opts) => require('./economy').economy(opts), // coins, sales and badges (read-only totals)
   createFeedback, listFeedback, setFeedbackStatus,
   createAnnouncement, listAnnouncements, updateAnnouncement, endAnnouncement, listLiveAnnouncements, dismissAnnouncement, listDismissed,
   listAudit, purge, audit,

@@ -18,18 +18,19 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
   const browser = await chromium.launch();
   const msgs = [welcome({ avatar: '🧙', avatars: IDS })];
 
-  await test('the page lists every character, marks the current one and is reachable from the nav', async () => {
+  await test('the page lists every character, marks the current one and is reachable from the account menu', async () => {
     const { page, ctx } = await scriptedPage(browser, { messages: msgs, viewport: { width: 1280, height: 800 } });
     await page.goto(url + '/');
     await page.waitForSelector('.v2-nav');
-    await page.click('.v2-nav [data-act="openProfilePage"]');
+    await page.click('.v2-me');
+    await page.click('.menu [data-act="openProfilePage"]');
     await page.waitForSelector('.profile-character .wd-pick');
     assert.equal(await page.$$eval('.wd-pick', (b) => b.length), 32);
     const labels = await page.locator('.wd-pick').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label')));
     assert.equal(new Set(labels).size, 32, 'each character has a distinct accessible name');
     assert.deepEqual(labels, IDS.map((id) => `Character ${id}`), 'labels remain tied to character IDs');
     assert.equal(await page.$eval('.wd-pick.on', (b) => b.dataset.a), '🧙');
-    assert.equal(await page.$eval('.v2-nav [aria-current="page"]', (b) => b.textContent.trim()), 'Profile');
+    assert.equal(await page.locator('.v2-nav [aria-current="page"]').count(), 0, 'no section tab is marked: Profile lives in the account menu');
     assert.equal(await page.evaluate(() => location.hash), '#profile');
     await ctx.close();
   });

@@ -24,7 +24,7 @@ test('two games share the engine, and are registered with 2 seats', () => {
     const def = games.get(id); assert.ok(def, id); assert.deepEqual([def.seats.min, def.seats.max], [2, 2]);
   }
   assert.equal(plugins.length, 2);
-  assert.deepEqual(games.get('fourinarow').options.map((o) => o.key), ['line', 'starter', 'timeLimit']);
+  assert.deepEqual(games.get('fourinarow').options.map((o) => o.key), ['line', 'starter', 'timeLimit', 'bots']);
   assert.throws(() => E.createGame('tictactoe', [two[0]], {}), /exactly 2/);
   assert.throws(() => E.createGame('chess', two, {}), /Unknown/);
 });

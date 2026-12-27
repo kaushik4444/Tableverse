@@ -74,9 +74,9 @@ async function homeCheck(browser, url) {
     const r = await page.evaluate(() => ({ h: document.documentElement.scrollHeight, soonOpen: !!document.querySelector('details.soon-fold[open]'), soonCards: document.querySelectorAll('.soon-card').length, soonCount: (document.querySelector('.soon-count')||{}).textContent, emptyBlock: !!document.querySelector('.public-tables-panel'), games: document.querySelectorAll('.game-grid .game-tile').length }));
     // the page chrome stays short (700px, plus the 88px of bottom space the fixed phone tab bar reserves so no content hides
     // under it) and every game adds at most about 55px of tiles, so shipping a game never needs a new budget
-    // Home shows the games as tiles, three to a row on a phone (about 160px a row). The page chrome around the grid,
-    // measured on development with the Home search and filters, is about 1130px; 1130 is the budget base.
-    const budget = 1130 + Math.ceil(r.games / 3) * 160;
+    // Home shows the games as standing pieces, three to a row on a phone (about 200px a row, headings included). The chrome
+    // around them (hero, how many of you, code, search, friends, roadmap, footer) is about 1350px.
+    const budget = 1350 + Math.ceil(r.games / 3) * 200;
     assert.ok(r.h <= budget, `the home page stays short on a phone (${r.h}px, budget ${budget}px for ${r.games} games)`);
     assert.equal(r.soonOpen, false, 'the roadmap starts folded');
     assert.equal(r.soonCards, parseInt(r.soonCount, 10), 'the roadmap lists every planned game');

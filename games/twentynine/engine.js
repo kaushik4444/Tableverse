@@ -444,8 +444,7 @@ function botAction(g, playerId) {
   const seat = g.players.findIndex((p) => p.id === playerId);
   const hand = g.players[seat].hand;
   if (g.phase === 'bidding') {
-    if (slips(g.rng) && canPass(g)) return { type: 'bid', pass: true }; // a slip: gives up a bid it could have made
-    const want = 14 + handStrength(hand);
+    const want = 12 + handStrength(hand) - (slips(g.rng) ? 2 : 0); // a slip: thinks less of its hand than it should
     const min = minBid(g);
     if (want >= min) return { type: 'bid', amount: Math.min(want, Math.max(min, Math.min(MAX_BID, 20))) };
     if (!canPass(g)) return { type: 'bid', amount: MIN_BID };
@@ -467,8 +466,8 @@ function botAction(g, playerId) {
   const partner = (seat + 2) % 4;
   const lowest = (cs) => cs.reduce((a, b) => (b.pts < a.pts || (b.pts === a.pts && b.ord < a.ord) ? b : a));
   const value = (c) => c.pts * 10 + c.ord;
-  // a slip: any legal card
-  if (slips(g.rng)) return { type: 'play', cardId: pickOne(g.rng, legal).id };
+  // a slip: one of its two cheapest legal cards, whatever is on the table
+  if (slips(g.rng)) return { type: 'play', cardId: pickOne(g.rng, legal.slice().sort((a, b) => value(a) - value(b)).slice(0, 2)).id };
 
   if (!g.trick.length) {
     const nonTrump = legal.filter((c) => c.suit !== trump);

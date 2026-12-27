@@ -1,30 +1,30 @@
 /* Go Fish: stock, books, the two-step ask. Builds on table.css (cards, seats, hand). */
 .gf .gf-stock { display: grid; justify-items: center; gap: 2px; }
 .gf .gf-stock .card { --cw: calc(var(--cw0, 62px) * .72); }
-.gf .gf-stock .card.slot { background: transparent; border: 2px dashed rgba(255, 255, 255, .35); box-shadow: none; }
+.gf .gf-stock .card.slot { background: transparent; border: 2px dashed var(--line); box-shadow: none; }
 .gf .gf-stock b { font-size: 20px; line-height: 1; }
-.gf .gf-stock small { color: rgba(255, 255, 255, .78); font-size: 12px; }
-.gf .gf-event { margin: 6px 0 0; max-width: 300px; line-height: 1.3; color: #fff; font-size: 15px; font-weight: 650; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.gf .gf-stock small { color: var(--night); font-size: 15px; }
+.gf .gf-event { margin: 6px 0 0; max-width: 300px; line-height: 1.3; color: var(--night); font-size: 16px; font-weight: 600; }
 .gf .gf-event .card.tiny { --cw: 26px; display: inline-block; vertical-align: middle; }
 .gf .gf-backs { display: flex; gap: 2px; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); }
-.gf .gf-backs i { width: 9px; height: 13px; border-radius: 2px; background: repeating-linear-gradient(45deg, #3a2a7a 0 3px, #4b3a96 3px 6px); border: 1px solid rgba(255, 255, 255, .7); }
+.gf .gf-backs i { width: 9px; height: 13px; border-radius: 2px; background: var(--tv-back); border: 1px solid var(--line); }
 .gf .gf-books { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; max-width: 110px; }
-.gf .gf-books span { min-width: 18px; padding: 1px 4px; border-radius: 6px; background: var(--gold, #f2c14e); color: #3b2c00; font-size: 11px; font-weight: 800; text-align: center; }
+.gf .gf-books span { min-width: 18px; padding: 1px 4px; border-radius: 6px; background: var(--gold, #f2c14e); color: var(--night); font-size: 13px; font-weight: 600; text-align: center; }
 .gf .gf-askable { cursor: pointer; }
-.gf .gf-askable .av { box-shadow: 0 0 0 3px rgba(242, 193, 78, .85); }
-.gf .gf-picked .av { box-shadow: 0 0 0 4px var(--gold, #f2c14e), 0 0 18px rgba(242, 193, 78, .7); }
-.gf .gf-empty { text-align: center; padding: 18px 8px; color: rgba(255, 255, 255, .75); }
+.gf .gf-askable .av { box-shadow: none; }
+.gf .gf-picked .av { box-shadow: none; }
+.gf .gf-empty { text-align: center; padding: 18px 8px; color: var(--muted); }
 .gf .gf-ask { display: grid; gap: 10px; margin-top: 8px; }
 .gf .gf-row { display: grid; gap: 6px; }
 .gf .gf-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.gf .gf-chip { display: inline-flex; align-items: baseline; gap: 5px; min-width: 44px; min-height: 44px; padding: 6px 12px; justify-content: center; border-radius: 12px; border: 2px solid var(--panel-line, rgba(255, 255, 255, .2)); background: rgba(255, 255, 255, .06); color: inherit; font: inherit; font-weight: 800; font-size: 18px; cursor: pointer; }
+.gf .gf-chip { display: inline-flex; align-items: baseline; gap: 5px; min-width: 44px; min-height: 44px; padding: 6px 12px; justify-content: center; border-radius: 12px; border: 0; background: var(--paper-2); box-shadow: 0 3px 0 #c3ccda; color: var(--night); font: inherit; font-weight: 600; font-size: 20px; cursor: pointer; }
 .gf .gf-chip.wide { font-size: 15px; }
-.gf .gf-chip small { font-size: 11px; opacity: .75; font-weight: 600; }
-.gf .gf-chip.on { border-color: var(--gold, #f2c14e); background: rgba(242, 193, 78, .22); }
+.gf .gf-chip small { font-size: 14px; font-weight: 600; }
+.gf .gf-chip.on { background: var(--night); color: #fff; box-shadow: 0 3px 0 #000; }
 .gf .gf-chip:focus-visible { outline: 3px solid var(--gold, #f2c14e); outline-offset: 2px; }
 .gf .gf-final { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
-.gf .gf-final li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .06); }
-.gf .gf-final li.win { background: rgba(242, 193, 78, .2); }
+.gf .gf-final li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--lift); }
+.gf .gf-final li.win { background: var(--sun); }
 
 /* Short phones: the table, the ask and the hand share one screen. */
 @media (max-width: 520px) and (max-height: 700px) {
@@ -42,13 +42,13 @@
 @media (max-width: 520px) { .gf .gf-stock .card { --cw: calc(var(--cw0, 62px) * .5); } }
 @media (max-width: 520px) and (max-height: 700px) { .gf .gf-stock .gf-pile { display: none; } .gf .gf-stock b { font-size: 22px; } } /* on a short phone the stock is just its count, so it never covers a seat plate */
 @media (max-width: 520px) and (min-height: 701px) { .gf .gf-stock .card { --cw: calc(var(--cw0, 62px) * .6); } }
-.gf .gf-event-bar { margin: 8px 0 0; max-width: none; padding: 8px 12px; text-align: center; border-radius: 12px; background: var(--panel); border: 1px solid var(--panel-line); font-size: 13px; color: var(--ink); }
+.gf .gf-event-bar { margin: 8px 0 0; max-width: none; padding: 8px 12px; text-align: center; border-radius: 12px; background: var(--panel); font-size: 16px; color: var(--ink); }
 
 /* Very narrow phones (< 380 px): rank chips shrink further so all 13 fit in two rows without overflow. */
 @media (max-width: 379px) {
   /* the chip stays 34px wide so all 13 ranks fit in two rows; an invisible 2px margin each side (half the 4px gap, so it never covers a neighbour) makes the tap target 38px */
   .gf .gf-chip { position: relative; min-width: 34px; min-height: 44px; padding: 4px 4px; font-size: 16px; gap: 3px; }
-  .gf .gf-chip::after { content: ''; position: absolute; inset: 0 -4px; }
+  .gf .gf-chip::after { content: ''; position: absolute; inset: 0 -2px; }
   .gf .gf-chip.wide { font-size: 13px; }
   .gf .gf-chips { gap: 4px; }
   .gf .gf-ask .btn.big { font-size: 15px; }
@@ -60,19 +60,35 @@
 }
 
 /* on taller phones the rank chips keep two rows, so the felt does not change size when your hand changes; short phones have no room for that */
-@media (max-width: 520px) and (min-height: 701px) { .gf .gf-chips.ranks { min-height: 94px; align-content: flex-start; } }
+@media (max-width: 520px) and (min-height: 701px) { .gf .gf-chips.ranks { min-height: 96px; align-content: flex-start; } .gf .gf-chips.ranks:not(:has(:nth-child(7))) { min-height: 0; } }
+@media (max-width: 520px) { .gf .gf-chips.ranks .gf-chip { flex: none; width: calc((100% - 36px) / 7); min-width: 0; padding: 2px; gap: 1px; align-items: center; } .gf .gf-chips.ranks .gf-sea { width: 24px; margin: 0; } .gf .gf-chips.ranks small { display: none; } }
 
 /* the last lines of what happened float over the foot of the table (shared feed) */
 .gf .gf-tablewrap { position: relative; }
 .gf-spot-ico { font-size: 44px; line-height: 1; }
+.gf .gf-askable .plate { box-shadow: 0 0 0 3px var(--yellow); } .gf .gf-picked .plate { background: var(--yellow); color: var(--night); box-shadow: 0 0 0 3px var(--night); }
+.gf .gf-backs { display: none; } @media (max-width: 520px) { .gf .plate { max-width: 92px; } .gf .plate span { font-size: 12px; } } @media (max-width: 340px) { .gf .plate { max-width: 84px; } }
+@media (max-width: 520px) and (min-height: 701px) { .gf .plate span { white-space: normal; line-height: 1.1; } }
+@media (max-width: 340px) { .gf .wz-status { min-height: 58px; } } /* two lines are always reserved, so picking a rank never moves the chips */
+@media (max-width: 520px) and (min-height: 680px) { .gf .gf-ask { background: var(--paper); } }
+.gf-stock b { color: var(--night); }
 
 /* A short laptop window (1366 x 768): a little less air above your hand, so all of it is on screen. */
 @media (min-width: 900px) and (max-height: 860px) {
   .gf .hand { padding-top: 8px; }
+  .gf .pt { --pt-min: 244px; }
+  .gf .gf-ask:has(.gf-row) { grid-template-columns: auto auto minmax(180px, 1fr); align-items: end; column-gap: 28px; } /* rank, player and the button in one row */
+}
+/* where the table is low, the count stands beside the pile, so neither touches the dolls above and below */
+@media (min-width: 900px) and (max-height: 860px), (max-width: 520px) and (min-height: 701px) {
+  .gf .gf-stock { grid-auto-flow: column; align-items: center; gap: 8px; }
+  .gf .gf-stock small { display: none; }
+  .gf .gf-stock .card { --cw: calc(var(--cw0, 62px) * .5); }
 }
 
 /* A standard phone (390 x 844): a slightly lower table and less air above your hand, so all of it is on screen. */
 @media (max-width: 520px) and (min-height: 701px) {
-  .gf .pt { --pt-min: 222px; }
+  .gf .pt { --pt-min: 236px; }
   .gf .hand { padding-top: 10px; }
 }
+@media (min-width: 521px) and (max-width: 899px) and (min-height: 900px) { .gf .pt { --pt-min: 440px; } } /* a standing tablet has room for a deeper table */

@@ -1,39 +1,57 @@
-# Tableverse brand: "Your Seat"
+# Tableverse brand: "One Box"
 
-The mark is an oval felt table seen from above with three mint seats (top, left, right) and one gold seat at the bottom. The gold seat is you. Gold means "you / your turn / action" everywhere in the UI, and a composition uses one gold element.
+One toymaker made all 24 games, and they came in one box. Everything you play with is turned beech and lacquer; everything you read or press is white paper; everything stands on one plain coloured ground.
 
-Assets live in `public/brand/` (`svg/` sources, `png/` exports, `favicon.ico`). The brand identity is integrated into the application: browser and install icons, social preview metadata, the top-bar mark and the loading-screen mark are wired up.
+The mark is "Your Seat": a round beech table from above, a card in the middle, three seats in cream and yours in yellow. On light grounds the three seats are baize green.
+
+The caption is: Your friends. Your games. One table. The wordmark is `tableverse` in lower case, Jost 600, supplied as outlines so it never waits for a font.
 
 ## Colours
 | Name | Value | Use |
 |---|---|---|
-| Deep felt | `#071510` | page ground |
-| Felt | `#153228` | surfaces |
-| Turn gold | `#fbbf24` | you, your turn, primary action |
-| Seat mint | `#86efac` | other seats, accents |
-| Table ivory | `#f0fdf4` | text on dark |
-| Paper | `#f3f1e8` | light surfaces (print, social) |
-| Paper ink | `#0d2a20` | text on paper |
+| Baize | `#2D5A47`, edge `#183A2C` | the default ground, app icon, splash, theme colour (the Android checks pin it) |
+| Night | `#16182B` | text; the plate of whoever's turn it is |
+| Paper | `#FFFFFF` | anything you read or press |
+| Cream | `#FBF4E2` | text on baize |
+| Red | `#D8351A`, edge `#97230F` | the one main action on paper, on a yellow strip and on light grounds |
+| Yellow | `#F9C846`, edge `#C08D10` | you, your turn; the main action on baize |
+| Beech | `#EDC38F`, `#D59E61`, edge `#9A6A38` | tables and boards |
 
-On paper use `mark-on-light.svg` and `lockup-on-light.svg`: seats and gold are darkened there for contrast.
+Lacquers for seats, suits and pieces: red `#E23A1E`, blue `#1D4ED8`, yellow `#F6B100`, green `#0F8A5A` (as text `#0F7A50`), pink `#F48FB1`, purple `#7A4FCF`, teal `#2BA597`, orange `#F08030`, plus white and ink.
 
 ## Type
-Wordmark: Poppins Bold, supplied as outlines (no font load). UI text stays Inter.
+One family, Jost (SIL OFL, in `public/fonts/`, licence in `public/fonts/OFL.txt`): 400, 500 and 600. Sentence case everywhere.
+
+## Product language
+- A table is a round beech top seen from the front. Players are peg dolls that stand around it (`public/pegs/`, `public/avatars.js`).
+- **Whose turn it is:** their peg grows, their plate turns night, and the turn token travels to them.
+- One main key per screen: yellow on baize, red on paper and on light grounds. Other keys are paper. A key is a solid block with a darker lower edge; it goes down when pressed.
+- No glow, no gradient washes, no emoji as icons. Interface icons are line icons (`public/icons.js`, `TvIcons.svg(name)`).
+- Each game is shown by a piece from its own box (`public/pieces/<game>.webp`). The admin console keeps the line emblems of `public/game-marks.js`.
+- Text that stands on a beech table is always night, whichever ground is chosen: the table is light in every palette.
+- Kings, queens and jacks are peg dolls (`public/cards/`), used by Poker and 29. Go Fish has a sea creature for each rank instead.
+- The Mystic Tricks deck (`public/cards/mystic/`) is the one dark deck: a figure lit from behind on a wall in its suit's colour. The number and the emblem are the light tint of that colour (`--sc` in `public/table.css`).
+- Every game's small pieces are in `public/pieces/kit/`, rendered with the same light as the rest. In code: `TvIcons.g('lamp')` for a piece that is named in `PIECE` (`public/icons.js`).
+- **Motion:** a piece moves once, when it arrives, and says what happened: a house drops, a line is drawn, a chess piece slides. `public/motion.js` finds what is new; the movements are in the "motion" part of `public/onebox.css`. Nothing moves with reduced motion.
+- Tabletops from the Shop change `--top-art`, `--beech` and `--beech-edge` (`[data-top]` in `public/onebox.css`). Every top is light, because the words on a table are night.
+- Sounds are two instruments, a knock on wood and a wooden bar (`public/sound.js`).
+- Every round table has a ring in the ground's colour, so the table belongs to the theme. The main key is yellow on dark grounds and red on light ones.
+- Palettes (Shop items, the ids are older than the colours): Baize `baize` (default), Sky `sky` and Butter `boxtop` are free; Walnut `walnut`, Navy `gabardine`, Oxblood `oxblood`, Sage `sage`, Slate `slate`. Tokens are at the top of `public/onebox.css`; the browser's theme colour is in `PALETTES` in `public/app.js`.
 
 ## Files
-- `mark`, `mark-on-light`, `mark-mono` (uses `currentColor`), `badge` (round, for notifications)
-- `lockup-on-dark`, `lockup-on-light` (mark plus name; use the mark alone where width is tight, such as a 360 px top bar)
-- `app-icon` (rounded), `app-icon-square` (iOS, full bleed), `app-icon-maskable` (Android), `favicon` (simplified for 16 to 48 px)
-- `players-2` to `players-6`: seats follow the game, the gold seat stays at the bottom
-- `tint-*`: per-game table tint; seats and gold never change
-- `social-profile` (1080), `social-banner` (1500x500), `share-card` (1200x630)
+All brand assets are generated: `node scripts/brand/build-brand.js` writes the SVGs, and `--png` also writes every PNG, `favicon.ico`, `og-image.png`, and the Android launcher icons and splash screens. Rendering needs Playwright and a Chromium:
+`NODE_PATH=<dir with playwright> TV_CHROME=<chromium path> node scripts/brand/build-brand.js --png`.
+
+- `scripts/brand/seat.png`: the rendered mark, for app icons and splash screens; the flat mark is drawn in `build-brand.js` and in `public/app.js` (`MARK`), keep the two the same; `scripts/brand/wordmark.json`: the outlined wordmark
+- `public/brand/`: the mark, the lockups, one-colour versions (white, ink) and their PNG exports
+- `public/icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon.ico`, `og-image.png`
+- `android/app/src/main/res/`: launcher icons and splash screens
+
+The How to play pictures are photographs of the real tables. After a change to how a table looks, run `node scripts/howto-all.js` (all games) or `node scripts/howto-all.js ludo chess`.
+
+The pictures that chats show for a shared game (`public/share/<game>.jpg`) come from `scripts/brand/share-cards.js`; run it after a new game, piece or game line.
 
 ## Rules
-- Keep clear space of one seat diameter around the mark.
-- Do not recolour the gold seat, add outlines, or rotate the mark.
-- Ovals and circles only for brand shapes.
-
-## Status
-Application integration is implemented: browser favicon and icons, web-app manifest and install artwork, social sharing image and metadata, top-bar mark, loading-screen mark, and service-worker cache handling.
-
-Post-release verification remains: check the deployed site and preview metadata, and confirm the browser/install icons and branding on representative real devices. These checks are separate from the completed application wiring.
+- Keep clear space of one seat's length around the mark.
+- Do not recolour the table or the card, turn the mark, or put it on a photograph. Your seat is always the one at the bottom.
+- On narrow guest top bars and landscape phones the bar shows the mark alone.

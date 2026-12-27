@@ -130,4 +130,8 @@ Operations, backups and how to check the counts: docs/OPERATIONS_RUNBOOK.md, "Re
 - Confirm the provider list against the live configuration before publishing it.
 
 
+**Badge tallies (migration 052).** `player_tallies` holds, per account, how many games were hosted, how many were played with a friend at the table, and the run of days on which the daily goal was met (with the last such day). It names no match, friend or room, and is removed with the account (`ON DELETE CASCADE`). The worn outfit, dice, pawns and celebration are columns on the account row.
+
+**Weekly table challenge (migration 054).** A team's rows hold account ids, the week, the goal and counts. A deleted account leaves its team; a team is removed eight weeks after its week. The coins it paid stay in `coin_ledger` (reason `team`) under the rule below.
+
 **Coins and hats (migration 047).** `coin_ledger` rows (coins earned from finished games, coins spent on hats) are removed with the account (`ON DELETE CASCADE`); the worn hat is a column on the account row. No retention period applies: the balance is derived from these rows only.

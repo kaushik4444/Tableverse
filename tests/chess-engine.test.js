@@ -14,7 +14,8 @@ const sq = (n) => { const f = n.charCodeAt(0) - 97, r = Number(n[1]) - 1; return
 const mv = (from, to, promo) => ({ type: 'move', from: sq(from), to: sq(to), promo: promo || null });
 
 test('registry includes chess as a two-seat game with the colour option', () => {
-  assert.equal(games.get('chess'), plugin, 'chess is registered in games/index.js');
+  assert.equal(games.get('chess').rules, plugin.rules, 'chess is registered in games/index.js');
+  assert.deepEqual(games.get('chess').options.map((o) => o.key), [...plugin.options.map((o) => o.key), 'bots'], 'with its own options and the bot skill');
   assert.ok(games.list().some((g) => g.id === 'chess'), 'chess is listed for the lobby');
   assert.equal(plugin.id, 'chess');
   assert.deepEqual(plugin.seats, { min: 2, max: 2, default: 2 });
@@ -175,6 +176,21 @@ test('bot: prefers taking a queen over a pawn', () => {
   g.rng = () => 0.99; // a rng that never slips: this checks the bot's choice, not its occasional mistake
   const a = E.botAction(g);
   assert.deepEqual(a, { type: 'move', from: sq('g1'), to: sq('d1'), promo: null });
+});
+
+test('bot: mates in one when it can, does not hang its queen, and does not stalemate a won game', () => {
+  const R = require('../games/chess/rules');
+  const at = (fen) => { const g = E.createGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], {}, () => 0); g.pos = R.fromFEN(fen); g.rng = () => 0.99; return g; };
+  let g = at('6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1');
+  let a = E.botAction(g);
+  assert.deepEqual([a.from, a.to], [0, 56], 'the back-rank mate');
+  g = at('4k3/8/2p5/3p4/8/8/3Q4/4K3 w - - 0 1');
+  a = E.botAction(g);
+  assert.notEqual(a.to, 35, 'the pawn on d5 is protected, so the queen does not take it');
+  g = at('k7/8/1K6/8/8/8/8/2Q5 w - - 0 1');
+  a = E.botAction(g);
+  const next = R.apply(g.pos, R.legalMoves(g.pos).find((m) => m.from === a.from && m.to === a.to));
+  assert.ok(R.inCheck(next) || R.legalMoves(next).length, 'never a stalemate when ahead');
 });
 
 test('a full bot-vs-bot game always reaches a result', () => {

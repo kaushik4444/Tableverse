@@ -446,7 +446,7 @@ test('bot: finishes a token first, then captures, then brings a token out, and n
   g.tokens[0] = [6, -1, -1, -1]; g.tokens[1] = [33, -1, -1, -1]; g.dice = 1;
   assert.deepEqual(E.botAction(g, 'p0'), { type: 'move', token: 0 }, 'captures when it can');
   g.tokens[0] = [10, -1, -1, -1]; g.tokens[1] = [-1, -1, -1, -1]; g.dice = 6;
-  assert.deepEqual(E.botAction(g, 'p0'), { type: 'move', token: 1 }, 'a six brings a new token out');
+  assert.ok(E.botAction(g, 'p0').token > 0, 'a six brings a new token out (any of the three waiting)');
 });
 
 test('plugin: create/view/act/awaiting/botAction/results wiring', async () => {

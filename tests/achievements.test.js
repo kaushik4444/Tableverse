@@ -19,4 +19,22 @@ assert.strictEqual(by(rich, 'streak-5').earned, false);
 const odd = achievementsFor({ played: -5, wins: 'many', streak: { best: NaN }, perGame: 'x', progress: { account: { level: '9' } } });
 assert.strictEqual(odd.filter((a) => a.earned && a.id !== 'level-5').length, 0);
 assert.strictEqual(new Set(DEFS.map((d) => d.id)).size, DEFS.length);
+
+// the newer badges: wins per shelf, different games won, and the tallies the server keeps (db/tallies.js)
+const more = achievementsFor({ perGame: [{ gameId: 'poker', played: 9, wins: 7 }, { gameId: 'gofish', played: 4, wins: 3 }, { gameId: 'chess', played: 9, wins: 9 }, { gameId: 'bingo', played: 1, wins: 0 }], tallies: { hosted: 1, withFriends: 24, goalBest: 7 } });
+assert.deepStrictEqual(more.filter((a) => a.earned).map((a) => a.id).sort(), ['cards-10', 'goal-3', 'goal-7', 'host-1', 'friends-1'].sort());
+assert.deepStrictEqual([by(more, 'boards-10').have, by(more, 'quick-10').have, by(more, 'kinds-won-5').have, by(more, 'friends-25').have], [9, 0, 3, 24]);
+assert.ok(achievementsFor({ tallies: { hosted: -1, withFriends: 'x', goalBest: NaN } }).every((a) => !a.earned), 'odd tallies earn nothing');
+// every badge can be earned with the games there are, and has its own picture
+const fs = require('fs'), path = require('path');
+const ids = require('../games').list().map((g) => g.id);
+const { GAME_GROUPS } = require('../lib/gameGroups');
+for (const d of DEFS) {
+  if (d.stat === 'kinds' || d.stat === 'kindsWon') assert.ok(d.need <= ids.length, d.id + ' asks for more games than there are');
+  assert.ok(fs.existsSync(path.join(__dirname, '../public/badges', d.id + '.webp')), d.id + ' has a picture');
+}
+// every game is on exactly one shelf, and the server's shelves are the home page's
+assert.deepStrictEqual(Object.values(GAME_GROUPS).flat().sort(), ids.slice().sort());
+const bands = /const BANDS = (\[\[.*?\]\]\]);/.exec(fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8'));
+assert.deepStrictEqual(new Function('return ' + bands[1])().map((b) => b[1]), Object.values(GAME_GROUPS));
 console.log('achievements: ok');

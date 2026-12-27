@@ -85,7 +85,7 @@ async function bottomOf(page, selector, text) {
   // Regression: the Roll button sat about 450px below the fold in landscape (the board was sized to the width).
   await test('property rivals: the Roll button is on screen in mobile landscape (667x375)', async () => {
     const { page, ctx } = await open('propertyrivals', 4, 667, 375);
-    const bottom = await bottomOf(page, 'button', '🎲 Roll dice');
+    const bottom = await bottomOf(page, 'button', 'Roll dice');
     assert.ok(bottom !== null && bottom <= 375, `Roll dice ends at ${bottom}px on a 375px screen`);
     await ctx.close();
   });
@@ -101,7 +101,7 @@ async function bottomOf(page, selector, text) {
   // Guard: the portrait short-phone layout keeps the Roll button on screen (it is the case that already worked).
   await test('property rivals: the Roll button is on screen at 320x568', async () => {
     const { page, ctx } = await open('propertyrivals', 4, 320, 568);
-    const bottom = await bottomOf(page, 'button', '🎲 Roll dice');
+    const bottom = await bottomOf(page, 'button', 'Roll dice');
     assert.ok(bottom !== null && bottom <= 568, `Roll dice ends at ${bottom}px on a 568px screen`);
     await ctx.close();
   });

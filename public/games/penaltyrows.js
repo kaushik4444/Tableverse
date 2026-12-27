@@ -5,6 +5,7 @@
  * all are in. Styles in penaltyrows.css. */
 (() => {
   'use strict';
+  const gi = (name, cls) => (window.TvIcons && window.TvIcons.g ? window.TvIcons.g(name, cls) : ''); // a small piece or shape (public/icons.js), decoration only
   const { esc } = window.CardTable;
   const ui = { ctx: null, latest: null, seq: null, anim: null, table: null, tab: 'table', tables: new Map(), cur: null };
   /** Restart tracking for one table: its sequence is compared only with its own last value, and its match count rises when it restarts. */
@@ -180,7 +181,7 @@
 
   /** A card: the number big in the middle and small in the top corner, and one dot per penalty point along the bottom. */
   /** Penalty points as bombs: one bomb a point, so the count reads at a glance and the cost looks negative. Past 12 the count follows. */
-  const starsOf = (n) => (n <= 0 ? '' : '💣'.repeat(Math.min(n, 12)) + (n > 12 ? `×${n}` : ''));
+  const starsOf = (n) => (n <= 0 ? '' : gi('bomb').repeat(Math.min(n, 12)) + (n > 12 ? `×${n}` : ''));
 
   function cardHTML(c, { cls = '', attrs = '', tag = 'div' } = {}) {
     // four or more bombs wrap onto a second line at a readable size, so every bomb shows and none is clipped
@@ -248,7 +249,7 @@
     if (bombs.action && bombs.action.row === k) tags.push(`<span class="pr-tag pr-tag-parity" title="Parity bomb: only ${bombs.action.even ? 'even' : 'odd'} cards may go into this row">${bombs.action.even ? 'Even' : 'Odd'}</span>`);
     if (bombs.cow && bombs.cow.row === k) tags.push('<span class="pr-tag pr-tag-hop" title="Hopping bomb: it jumps when a card lands on this row or the row is taken">Hop</span>');
     const inner = `<span class="pr-rowhead"><span class="label">Row ${k + 1}</span>${tags.join('')}</span><span class="pr-cards" style="--cols:${cols}">${slots}</span>`
-      + `<span class="pr-pile" role="img" aria-label="${points} penalty point${points === 1 ? '' : 's'}" title="Penalty points on this row"><span class="pr-pile-n" aria-hidden="true">${points <= 3 ? (starsOf(points) || '0') : `💣×${points}`}</span></span>${callout}`;
+      + `<span class="pr-pile" role="img" aria-label="${points} penalty point${points === 1 ? '' : 's'}" title="Penalty points on this row"><span class="pr-pile-n" aria-hidden="true">${points <= 3 ? (starsOf(points) || '0') : `${gi('fuse')}${points}`}</span></span>${callout}`;
     return taking
       ? `<button type="button" class="pr-row take" data-pr="take" data-row="${k}" aria-label="${esc('Take ' + label)}">${inner}</button>`
       : `<div class="pr-row ${full ? 'full' : ''}${collected ? ' collected' : ''}" role="group" aria-label="${esc(label)}">${inner}</div>`;
@@ -265,14 +266,14 @@
   /** Who has how much left (countdown) or how many penalty points in total (race). */
   function scoreHTML(v) {
     return `<ul class="pr-score" aria-label="Scores">${v.players.map((p, i) => {
-      const state = v.phase === 'takeRow' && v.pending && v.pending.by === i ? '⚠' : (p.picked ? '✓' : '…');
+      const state = v.phase === 'takeRow' && v.pending && v.pending.by === i ? '!' : (p.picked ? '✓' : '…');
       const main = v.countdown
         ? `${p.left}<small> of ${v.target} left</small>`
         : `${p.total}<small>/${v.target}</small>`;
       const out = v.losers && v.losers.includes(i) ? ' out' : '';
       return `<li data-pid="${esc(p.id)}" class="${i === v.me ? 'me' : ''}${out}"><span class="pr-name">${esc(p.name)}${i === v.me ? ' (you)' : ''}</span>`
         + `<span class="pr-tot" title="${v.countdown ? 'Points left' : 'Total penalty points'}">${main}</span>`
-        + `<span class="pr-rnd" title="Taken this round">−${p.penalty}</span><span class="pr-state" aria-label="${state === '⚠' ? 'must take a row' : p.picked ? 'has picked' : 'still choosing'}">${state}</span></li>`;
+        + `<span class="pr-rnd" title="Taken this round">−${p.penalty}</span><span class="pr-state" aria-label="${state === '!' ? 'must take a row' : p.picked ? 'has picked' : 'still choosing'}">${state}</span></li>`;
     }).join('')}</ul>`;
   }
 
@@ -292,7 +293,7 @@
       // the live figure: the stored total changes only when a round ends, so this round's penalties are counted in (as the leader is)
       const num = v.countdown ? Math.max(0, p.left - sofar(i)) : p.total + sofar(i);
       const out = v.losers && v.losers.includes(i) ? ' out' : '';
-      const crown = i === lead ? '<span class="pr-lead" title="Leading" aria-label="Leading">👑</span>' : '';
+      const crown = i === lead ? '<span class="pr-lead" title="Leading" aria-label="Leading">' + gi('crown') + '</span>' : '';
       return `<li class="${i === v.me ? 'me' : ''}${out}${i === lead ? ' lead' : ''}" data-pid="${esc(p.id)}">${crown}<span class="pr-chip-name">${esc(p.name)}${i === v.me ? ' (you)' : ''}</span><b class="pr-chip-n" title="${what}">${num}<small>/${v.target}</small></b></li>`;
     }).join('')}</ul>`;
   }
@@ -356,9 +357,9 @@
       .sort((a, b) => (v.countdown ? b.p.left - a.p.left : a.p.total - b.p.total))
       .map(({ p, i }) => {
         const tag = v.countdown && v.losers.includes(i) ? 'reached 0 · loses' : (v.countdown ? `${p.left} left` : `${p.total} pts`);
-        return `<li class="${v.winners.includes(i) ? 'win' : ''} ${v.losers.includes(i) ? 'out' : ''}"><span>${v.winners.includes(i) ? '🏆 ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${tag}</span></li>`;
+        return `<li class="${v.winners.includes(i) ? 'win' : ''} ${v.losers.includes(i) ? 'out' : ''}"><span>${v.winners.includes(i) ? gi('trophy') + ' ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${tag}</span></li>`;
       }).join('');
-    const title = v.me >= 0 && v.winners.includes(v.me) ? (v.winners.length > 1 ? 'You share the win! 🎉' : 'You won! 🎉') : 'Game over';
+    const title = v.me >= 0 && v.winners.includes(v.me) ? (v.winners.length > 1 ? 'You share the win!' : 'You won!') : 'Game over';
     let note;
     if (v.countdown) {
       const names = v.losers.map((i) => esc(v.players[i].name)).join(' & ');

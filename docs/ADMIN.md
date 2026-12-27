@@ -157,6 +157,7 @@ Resend verification (staff): `POST /api/admin/users/resend-verification` with `{
 | `POST /api/admin/users/sign-out` | owner |
 | `POST /api/admin/users/suspend`, `/users/unsuspend` | owner (ordinary registered accounts only) |
 | `POST /api/admin/users/delete` | owner (ordinary registered accounts only; body `confirm` must equal the username) |
+| `GET /api/admin/economy?days=` | staff (read-only; Shop sales, coins and badges, no player named) |
 | `GET /api/admin/users/lookup?username=` | staff (read-only; never an address, network address or token) |
 | `GET /api/admin/reports?page=` | staff (read-only chat report queue; opening it is audited as `reports.view`) |
 | `POST /api/admin/users/resend-verification` | staff (admins only on ordinary players) |
@@ -193,6 +194,10 @@ The game server counts, per day, how many connections opened in each UTC hour (`
 
 - **Games tab** (staff): `GET /api/admin/games?days=` (1, 7, 30 or 90) gives, for each game, the finished games (and the last 7 days), signed-in players, player-games, penalised leaves (left while others were still playing) and their rate, leaves without a penalty, and average minutes per player-game. These are counts and averages from `matches` and `match_participants`. No player is named, and guests are counted as player-games only.
 - **Player profile** (staff): `GET /api/admin/players/profile?username=` also returns `progress`: overall level, Player Progress XP (time only), penalised leaves, and Game XP per game. It is computed from the stored results on each read, with the same rules as the player's own profile. Opening a profile is still recorded in the audit log.
+
+## Shop & badges tab (staff, read-only)
+
+`GET /api/admin/economy?days=` (1, 7, 30 or 90) answers from `db/economy.js`: coins earned (games, first win of the day, badges) and spent in the range, how many players bought something, the coins players hold now, every Shop item with its sales in the range, coins, all-time owners who bought it and how many wear it now, and every badge with the number of players it was paid to. The items can be filtered by kind and every table sorts by its headings. All figures are totals from `coin_ledger` and `players`; no player is named, and nothing can be changed here. Prices are set in `lib/shop.js`.
 
 ## First-login welcome
 

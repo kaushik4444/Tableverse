@@ -2,8 +2,9 @@
  * role. Pick a card, then pick where it goes (a glowing cell, miner, tool or chamber). Styles in hiddenminers.css. */
 (() => {
   'use strict';
+  const gi = (name, cls) => (window.TvIcons && window.TvIcons.g ? window.TvIcons.g(name, cls) : ''); // a small piece or shape (public/icons.js), decoration only
   const { esc } = window.CardTable;
-  const TOOLS = { lamp: { name: 'Lamp', icon: '🔦' }, pick: { name: 'Pick', icon: '⛏️' }, cart: { name: 'Cart', icon: '🛒' } };
+  const TOOLS = { lamp: { name: 'Lamp', icon: gi('lamp') }, pick: { name: 'Pick', icon: gi('pick') }, cart: { name: 'Cart', icon: gi('cart') } };
   const ui = { ctx: null, latest: null, seq: null, seenRound: null, sel: null, flip: false, turnKey: '', feeds: new Map() };
   const flipMask = (m) => ((m << 2) | (m >> 2)) & 15;
   const nameOf = window.CardTable.playerName;
@@ -45,10 +46,10 @@
 
   function cardFace(c) {
     if (c.k === 'tile') return `<span class="hm-face">${tileSVG(ui.sel === c.id && ui.flip ? flipMask(c.mask) : c.mask, c.cut)}</span>`;
-    if (c.k === 'break') return `<span class="hm-face hm-bad"><b>${TOOLS[c.tool].icon}</b><i>✖</i></span>`;
-    if (c.k === 'repair') return `<span class="hm-face hm-good"><b>${c.tools.map((t) => TOOLS[t].icon).join('')}</b><i>🔧</i></span>`;
-    if (c.k === 'scout') return '<span class="hm-face hm-util"><b>🔭</b></span>';
-    return '<span class="hm-face hm-bad"><b>💥</b></span>';
+    if (c.k === 'break') return `<span class="hm-face hm-bad"><b>${TOOLS[c.tool].icon}</b><i>${gi('cross')}</i></span>`;
+    if (c.k === 'repair') return `<span class="hm-face hm-good"><b>${c.tools.map((t) => TOOLS[t].icon).join('')}</b><i>${gi('wrench')}</i></span>`;
+    if (c.k === 'scout') return `<span class="hm-face hm-util"><b>${gi('scope')}</b></span>`;
+    return `<span class="hm-face hm-bad"><b>${gi('blast')}</b></span>`;
   }
   const cardName = (c) => (c.k === 'tile' ? describeTile(ui.sel === c.id && ui.flip ? flipMask(c.mask) : c.mask, c.cut) : c.k === 'break' ? `Break ${TOOLS[c.tool].name}` : c.k === 'repair' ? `Repair ${c.tools.map((t) => TOOLS[t].name).join(' or ')}` : c.k === 'scout' ? 'Scout a chamber' : 'Collapse a tunnel piece');
   const cardLabel = (c) => (c.k === 'tile' ? (c.cut ? 'Dead end' : 'Tunnel') : c.k === 'break' ? 'Break' : c.k === 'repair' ? 'Repair' : c.k === 'scout' ? 'Scout' : 'Collapse');
@@ -60,11 +61,11 @@
     const by = h.by !== undefined ? nameOf(v, h.by) : '';
     const poss = (seat) => (seat === v.me ? 'your' : `${nameOf(v, seat)}’s`);
     switch (h.kind) {
-      case 'tile': return `⛏️ ${by} dug ${h.cut ? 'a dead end 🕳️' : 'a tunnel'}${h.opened && h.opened.length ? `, opening ${h.opened.map((gold) => (gold ? '<b>the gold chamber</b>' : 'a chamber of plain rock')).join(' and ')}` : ''}`;
-      case 'break': return `✖ ${by} broke ${poss(h.target)} ${TOOLS[h.tool].icon} ${TOOLS[h.tool].name}`;
-      case 'repair': return `🔧 ${by} repaired ${poss(h.target)} ${TOOLS[h.tool].icon} ${TOOLS[h.tool].name}`;
-      case 'scout': return `🔭 ${by} scouted chamber ${h.goal + 1}`;
-      case 'collapse': return `💥 ${by} collapsed a tunnel piece`;
+      case 'tile': return `${gi('pick')} ${by} dug ${h.cut ? 'a dead end' : 'a tunnel'}${h.opened && h.opened.length ? `, opening ${h.opened.map((gold) => (gold ? '<b>the gold chamber</b>' : 'a chamber of plain rock')).join(' and ')}` : ''}`;
+      case 'break': return `${gi('cross')} ${by} broke ${poss(h.target)} ${TOOLS[h.tool].icon} ${TOOLS[h.tool].name}`;
+      case 'repair': return `${gi('wrench')} ${by} repaired ${poss(h.target)} ${TOOLS[h.tool].icon} ${TOOLS[h.tool].name}`;
+      case 'scout': return `${gi('scope')} ${by} scouted chamber ${h.goal + 1}`;
+      case 'collapse': return `${gi('blast')} ${by} collapsed a tunnel piece`;
       case 'discard': return `${by} threw a card away`;
       default: return '';
     }
@@ -111,8 +112,8 @@
     const gold = e.goldIndex !== undefined && e.goldIndex >= 0;
     const tone = e.type === 'over' || e.type === 'roundEnd' || gold ? 'win' : e.type === 'break' || e.type === 'collapse' ? 'take' : e.type === 'repair' ? 'lay' : 'play';
     const big = (face) => `<span style="font-size:44px;line-height:1" aria-hidden="true">${face}</span>`;
-    if (opened.length) window.GameFeed.spotlight({ card: big(gold ? '🪙' : '🪨'), caption: gold ? 'The gold chamber is open!' : 'That chamber holds only rock', tone: gold ? 'win' : 'skip', ms: 2300 });
-    else if (e.type === 'collapse') window.GameFeed.spotlight({ card: big('💥'), caption: text, tone: 'take', ms: 2200 });
+    if (opened.length) window.GameFeed.spotlight({ card: big(gi(gold ? 'nugget' : 'rock')), caption: gold ? 'The gold chamber is open!' : 'That chamber holds only rock', tone: gold ? 'win' : 'skip', ms: 2300 });
+    else if (e.type === 'collapse') window.GameFeed.spotlight({ card: big(gi('blast')), caption: text, tone: 'take', ms: 2200 });
     else if ((e.type === 'break' || e.type === 'repair') && e.target === v.me && e.by !== v.me) window.GameFeed.spotlight({ card: big(TOOLS[e.tool].icon), caption: text, tone: e.type === 'break' ? 'take' : 'lay', ms: 2200 });
   }
 
@@ -152,9 +153,9 @@
       const tag = attack ? 'button' : 'div';
       const t = (v.tally && v.tally[i]) || { tunnels: 0, deadEnds: 0, breaks: 0, repairs: 0 };
       const tallyTip = `This round: ${t.tunnels} tunnel${t.tunnels === 1 ? '' : 's'} dug, ${t.deadEnds} dead end${t.deadEnds === 1 ? '' : 's'}, ${t.breaks} tool${t.breaks === 1 ? '' : 's'} broken, ${t.repairs} repaired`;
-      const tally = `<span class="hm-tally" title="${tallyTip}" aria-label="${tallyTip}">⛏️${t.tunnels} 🕳️${t.deadEnds} ✖${t.breaks} 🔧${t.repairs}</span>`;
-      return `<li><${tag} ${attack ? `type="button" data-hm="hit" data-seat="${i}"` : ''} class="hm-p ${i === v.turn && v.phase === 'playing' ? 'turn' : ''} ${i === v.me ? 'me' : ''} ${attack ? 'target' : ''}" ${attack ? `aria-label="Break a tool of ${esc(p.name)}${i === lead ? ' (leading)' : ''}"` : ''}><span class="hm-nm">${i === lead ? '<span class="bdg l" title="Leading: most points">👑 Lead</span> ' : ''}${esc(p.name)}${i === v.me ? ' (you)' : ''}</span><span class="hm-meta">${p.cards} card${p.cards === 1 ? '' : 's'} · ${p.score} pts</span>${tally}</${tag}><span class="hm-tools">${tools}</span></li>`;
-    }).join('')}</ul><p class="hm-legend">This round: ⛏️ tunnels dug · 🕳️ dead ends · ✖ tools broken · 🔧 tools repaired</p>`;
+      const tally = `<span class="hm-tally" title="${tallyTip}" aria-label="${tallyTip}"><i>${gi('pick')}${t.tunnels}</i><i>${gi('hole')}${t.deadEnds}</i><i>${gi('cross')}${t.breaks}</i><i>${gi('wrench')}${t.repairs}</i></span>`;
+      return `<li><${tag} ${attack ? `type="button" data-hm="hit" data-seat="${i}"` : ''} class="hm-p ${i === v.turn && v.phase === 'playing' ? 'turn' : ''} ${i === v.me ? 'me' : ''} ${attack ? 'target' : ''}" ${attack ? `aria-label="Break a tool of ${esc(p.name)}${i === lead ? ' (leading)' : ''}"` : ''}><span class="hm-nm">${i === lead ? '<span class="bdg l" title="Leading: most points">Lead</span> ' : ''}${esc(p.name)}${i === v.me ? ' (you)' : ''}</span><span class="hm-meta">${p.cards} card${p.cards === 1 ? '' : 's'} · ${p.score} pts</span>${tally}</${tag}><span class="hm-tools">${tools}</span></li>`;
+    }).join('')}</ul><p class="hm-legend">This round: ${gi('pick')} tunnels dug, ${gi('hole')} dead ends, ${gi('cross')} tools broken, ${gi('wrench')} tools repaired</p>`;
   }
 
   function boardHTML(v) {
@@ -171,11 +172,11 @@
       const q = goals.get(k);
       if (t) {
         const cave = caves.has(k);
-        html += `<${cave ? 'button type="button" data-hm="cave" data-x="' + x + '" data-y="' + y + '"' : 'div role="img"'} class="hm-cell ${t.start ? 'start' : ''} ${cave ? 'cave' : ''}" aria-label="Column ${x + 1}, row ${y + 1}: ${t.start ? 'Start of the tunnel' : esc(describeTile(t.mask, t.cut))}${cave ? '. Collapse this piece' : ''}">${tileSVG(t.mask, t.cut)}${t.start ? '<span class="hm-flag">⛏️</span>' : ''}</${cave ? 'button' : 'div'}>`;
+        html += `<${cave ? 'button type="button" data-hm="cave" data-x="' + x + '" data-y="' + y + '"' : 'div role="img"'} class="hm-cell ${t.start ? 'start' : ''} ${cave ? 'cave' : ''}" aria-label="Column ${x + 1}, row ${y + 1}: ${t.start ? 'Start of the tunnel' : esc(describeTile(t.mask, t.cut))}${cave ? '. Collapse this piece' : ''}">${tileSVG(t.mask, t.cut)}${t.start ? `<span class="hm-flag">${gi('pick')}</span>` : ''}</${cave ? 'button' : 'div'}>`;
       } else if (q) {
         const seen = v.scouts.find((s) => s.goal === q.i);
-        const face = q.revealed ? (q.gold ? '<span class="hm-gold">🪙</span>' : '<span class="hm-rock">🪨</span>') : '<span class="hm-q">?</span>';
-        const hint = !q.revealed && seen ? `<span class="hm-seen" title="You scouted this chamber">${seen.gold ? '🪙' : '🪨'}</span>` : '';
+        const face = q.revealed ? (q.gold ? `<span class="hm-gold">${gi('nugget')}</span>` : `<span class="hm-rock">${gi('rock')}</span>`) : '<span class="hm-q">?</span>';
+        const hint = !q.revealed && seen ? `<span class="hm-seen" title="You scouted this chamber">${gi(seen.gold ? 'nugget' : 'rock')}</span>` : '';
         const word = q.revealed ? (q.gold ? 'gold' : 'plain rock') : seen ? `unopened, you scouted ${seen.gold ? 'gold' : 'plain rock'}` : 'unopened';
         html += `<${scoutable ? 'button type="button" data-hm="goal" data-i="' + q.i + '"' : 'div role="img"'} class="hm-cell goal ${q.revealed ? (q.gold ? 'is-gold' : 'is-rock') : ''} ${scoutable ? 'cave' : ''}" aria-label="Chamber ${q.i + 1}: ${word}">${face}${hint}</${scoutable ? 'button' : 'div'}>`;
       } else if (spots.has(k)) {
@@ -203,11 +204,11 @@
 
   function overlayHTML(v) {
     const r = v.roundResult;
-    const list = (sorted) => sorted.map(({ p, i }) => `<li class="${v.winners.includes(i) ? 'win' : ''}"><span>${v.winners.includes(i) ? '🏆 ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b> <em class="hm-role ${r ? r.roles[i] : ''}">${r ? roleName(r.roles[i]) : ''}</em></span><span>${r && r.gains[i] ? `+${r.gains[i]} · ` : ''}${p.score} pts</span></li>`).join('');
+    const list = (sorted) => sorted.map(({ p, i }) => `<li class="${v.winners.includes(i) ? 'win' : ''}"><span>${v.winners.includes(i) ? gi('trophy') + ' ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b> <em class="hm-role ${r ? r.roles[i] : ''}">${r ? roleName(r.roles[i]) : ''}</em></span><span>${r && r.gains[i] ? `+${r.gains[i]} · ` : ''}${p.score} pts</span></li>`).join('');
     const sorted = v.players.map((p, i) => ({ p, i })).sort((a, b) => b.p.score - a.p.score);
     if (v.phase === 'gameOver' && r) {
       ui.seenRound = null;
-      const title = v.me >= 0 ? (v.winners.includes(v.me) ? (v.winners.length > 1 ? 'You share the win! 🎉' : 'You won! 🎉') : 'Game over') : 'Game over';
+      const title = v.me >= 0 ? (v.winners.includes(v.me) ? (v.winners.length > 1 ? 'You share the win!' : 'You won!') : 'Game over') : 'Game over';
       const who = v.winners.map((i) => esc(v.players[i].name)).join(' and ');
       return `<div class="overlay"><div class="sheet"><h2>${title}</h2>
         <p class="hint" style="text-align:left">${r.side === 'diggers' ? 'The Diggers found the gold in the last round.' : 'The Saboteurs won the last round.'} ${who} ${v.winners.length > 1 ? 'share' : 'has'} the highest score.</p>
@@ -215,7 +216,7 @@
         <div class="row" style="margin-top:12px">${ui.ctx.isHost ? '<button class="btn" data-hm="again">Play again</button>' : '<span class="hint">Waiting for the host to start another game</span>'}<button class="btn ghost" data-hm="leave">Leave table</button></div></div></div>`;
     }
     if (r && v.phase === 'roundEnd') {
-      return `<div class="overlay"><div class="sheet"><h2>${r.side === 'diggers' ? '⛏️ The Diggers found the gold!' : '🕳️ The Saboteurs win the round'}</h2>
+      return `<div class="overlay"><div class="sheet"><h2>${r.side === 'diggers' ? 'The Diggers found the gold!' : 'The Saboteurs win the round'}</h2>
         ${window.CardTable.readyBox(ui.ctx, { title: 'Ready for the next round?', cls: 'in-sheet' })}
         <p class="hint" style="text-align:left">Round ${r.round}: the roles were:</p>
         <ul class="hm-final">${list(sorted)}</ul></div></div>`;

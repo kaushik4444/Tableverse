@@ -1,5 +1,5 @@
 'use strict';
-const { slips } = require('../botSkill');
+const { choose } = require('../botSkill');
 /**
  * Sea Battle (two players), rules only: no sockets, no timers.
  *
@@ -225,7 +225,30 @@ const awaiting = (g) => {
 
 // ------------------------------------------------------------------------------------------------ bots (public information only)
 
-/** Bots place a random fleet, then ready up; in play they hunt next to unsunk hits, otherwise a chequerboard square. */
+/**
+ * For each square, in how many ways a ship still afloat could lie across it, going by what the shooter has seen: no ship lies on a miss
+ * or touches a wreck. While a ship is hit but not sunk, only the ways through those hits count, and more hits count for more.
+ */
+function chances(g, target) {
+  const sea = g.shots[target], count = Array(CELLS).fill(0), closed = new Set();
+  const hits = [];
+  sea.forEach((s, k) => { if (s === 'hit') hits.push(k); else if (s) { closed.add(k); if (s === 'sunk') neighbours(k).forEach((n) => closed.add(n)); } });
+  g.fleets[target].forEach((ship, i) => {
+    if (ship.hits === ship.cells.length) return;
+    for (const vertical of [false, true]) for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const p = { r, c, vertical };
+      if (!inside(LENGTHS[i], p, WIDTHS[i])) continue;
+      const cells = shipCells(LENGTHS[i], p, WIDTHS[i]);
+      if (cells.some((k) => closed.has(k))) continue;
+      const through = cells.filter((k) => sea[k] === 'hit').length;
+      if (hits.length && !through) continue;
+      for (const k of cells) if (!sea[k]) count[k] += through ? 10 ** through : 1;
+    }
+  });
+  return count;
+}
+
+/** Bots place a random fleet, then ready up; in play they fire where a ship is most likely to lie. */
 function botAction(g, playerId, rng = g.rng) {
   const who = g.players.findIndex((p) => p.id === playerId);
   if (who < 0 || g.phase === 'gameOver') return null;
@@ -238,12 +261,8 @@ function botAction(g, playerId, rng = g.rng) {
   const open = [];
   for (let k = 0; k < CELLS; k++) if (!sea[k]) open.push(k);
   if (!open.length) return null;
-  const hunting = [];
-  for (let k = 0; k < CELLS; k++) if (sea[k] === 'hit') for (const n of neighbours(k)) if (!sea[n]) hunting.push(n);
-  const pool = hunting.length ? hunting : open.filter((k) => ((Math.floor(k / N) + (k % N)) % 2) === 0);
-  // a slip: the bot fires at any open square, not just where it is hunting
-  const choices = slips(rng) || !pool.length ? open : pool;
-  const k = choices[Math.floor(rng() * choices.length)];
+  const likely = chances(g, 1 - who);
+  const k = choose(rng, open, (n) => likely[n]);
   return { type: 'fire', r: Math.floor(k / N), c: k % N };
 }
 

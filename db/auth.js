@@ -743,19 +743,6 @@ async function endCurrentSession({ sessionToken, deviceToken }) {
   });
 }
 
-/** Ends one device's trust, under the account lock (used by a password login that replaces an older device). */
-async function forgetDevice(rawDevice) {
-  if (!db.hasDatabase() || !dbPlayers.isWellFormedToken(rawDevice)) return false;
-  const tokenHash = hashToken(rawDevice);
-  return db.withTransaction(async (client) => {
-    const d = await client.query('SELECT player_id FROM auth_devices WHERE token_hash = $1 AND revoked_at IS NULL', [tokenHash]);
-    if (!d.rows.length) return false;
-    await client.query('SELECT 1 FROM players WHERE id = $1 FOR UPDATE', [d.rows[0].player_id]);
-    const r = await client.query('UPDATE auth_devices SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL', [tokenHash]);
-    return r.rowCount > 0;
-  });
-}
-
 async function purgeExpired() {
   if (!db.hasDatabase()) return { rateLimits: 0, tokens: 0, sessions: 0, guests: 0, upgrades: 0 };
   // trusted devices that ended or expired more than 30 days ago are removed
@@ -813,5 +800,5 @@ module.exports = {
   revokeAllSessionsForCurrent,
   readSessionFromCookie,
   sessionInfo,
-  deviceLabel, restoreFromDevice, touchDevice, endCurrentSession, forgetDevice, sessionInfoForPlayer, DEVICE_MAX_AGE_SECONDS,
+  deviceLabel, restoreFromDevice, touchDevice, endCurrentSession, sessionInfoForPlayer, DEVICE_MAX_AGE_SECONDS,
 };

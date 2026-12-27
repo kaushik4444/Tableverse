@@ -12,7 +12,7 @@
  * Cards are numbered row by row, 0..N-1.
  */
 
-const { FORGET } = require('../botSkill');
+const { skillOf } = require('../botSkill');
 
 const SIZES = { '4x4': [4, 4], '4x6': [4, 6], '6x6': [6, 6], '8x8': [8, 8] };
 // Generic fruit, plants and creatures (not a brand, not a character): one symbol per pair.
@@ -115,7 +115,7 @@ function faceDown(g) {
 function botAction(g, playerId, rng = g.rng) {
   const down = faceDown(g);
   // a bot forgets some of the cards it has seen: each one is remembered only most of the time
-  const known = new Map([...g.known].filter(() => rng() >= FORGET));
+  const known = new Map([...g.known].filter(() => rng() >= skillOf(rng).forget));
   const pick = (arr) => arr[Math.floor(rng() * arr.length)];
   if (g.pending !== null) {
     // second card: its known partner if the table has seen it, otherwise an unseen card

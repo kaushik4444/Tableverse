@@ -6,49 +6,17 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex">
   <title>Verify Email · Tableverse</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <script src="/palette.js"></script>
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/table.css">
-  <link rel="stylesheet" href="/lamplight.css">
-  <link rel="stylesheet" href="/v2.css">
-  <style>
-    .verify-container {
-      max-width: 480px;
-      margin: 80px auto;
-      padding: 32px;
-      background: var(--surface, #1e1e24);
-      border: 1px solid var(--border, rgba(255,255,255,0.1));
-      border-radius: 12px;
-      text-align: center;
-      color: var(--text, #f0f0f5);
-      font-family: system-ui, -apple-system, sans-serif;
-    }
-    .verify-container h1 { font-size: 24px; margin-bottom: 16px; }
-    .verify-container p { margin-bottom: 24px; color: var(--muted, #a0a0b0); line-height: 1.5; }
-    .spinner {
-      width: 36px; height: 36px;
-      border: 3px solid rgba(255,255,255,0.1);
-      border-top-color: var(--primary, #1f6feb);
-      border-radius: 50%;
-      margin: 24px auto;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .btn { display: inline-block; padding: 12px 24px; background: var(--primary, #1f6feb); color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; border: none; cursor: pointer; font: inherit; }
-    .btn:hover { opacity: 0.9; }
-    .btn.secondary { background: transparent; border: 1px solid var(--border, rgba(255,255,255,0.2)); color: inherit; margin: 0 4px 8px; }
-    .resend-form { margin: 0 0 20px; display: grid; gap: 8px; text-align: left; }
-    .resend-form label { font-size: 14px; color: var(--muted, #a0a0b0); }
-    .resend-form input { width: 100%; box-sizing: border-box; padding: 12px; border-radius: 8px; border: 1px solid var(--border, rgba(255,255,255,0.2)); background: transparent; color: inherit; font: inherit; }
-    .resend-form .btn { width: 100%; margin: 0; }
-    .resend-form p { margin: 0; font-size: 14px; }
-    [hidden] { display: none !important; }
-  </style>
+  <link rel="stylesheet" href="/onebox.css">
 </head>
 <body>
   <main id="verifyApp" class="verify-container">
     <div id="verifyLoading">
-      <h1>Verifying your email...</h1>
-      <div class="spinner" role="img" aria-label="Loading"></div>
+      <h1>Verifying your email…</h1>
+      <span class="hop" aria-hidden="true"><i></i><i></i><i></i></span>
       <p>Please wait while we confirm your account.</p>
     </div>
     <div id="verifySuccess" hidden aria-live="polite">

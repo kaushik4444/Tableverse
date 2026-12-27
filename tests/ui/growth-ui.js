@@ -23,6 +23,7 @@ const sentOf = (page, t) => page.evaluate((type) => window.__sent.filter((m) => 
 
   await test('arriving through a table link (#CODE) joins with via "link"', async () => {
     const { page, ctx } = await scriptedPage(browser, { messages: [welcome({ games: list })] });
+    page.on('dialog', (d) => { d.accept().catch(() => {}); }); // the browser's own "leave this page?" can appear while the context is closing
     await page.goto(url + '/#ABCDEF');
     await page.click('[data-join-mode="join"]');
     await page.waitForFunction(() => window.__sent.some((m) => m.t === 'join'));
@@ -35,6 +36,7 @@ const sentOf = (page, t) => page.evaluate((type) => window.__sent.filter((m) => 
   await test('joining from the open tables list sends no via, so it is not counted as an invite', async () => {
     const table = { code: 'QRSTUV', gameId: 'ludo', host: 'Zoe', members: 1, seats: 4, status: 'lobby', visibility: 'public' };
     const { page, ctx } = await scriptedPage(browser, { messages: [welcome({ games: list, tables: [table] })] });
+    page.on('dialog', (d) => { d.accept().catch(() => {}); }); // the browser's own "leave this page?" can appear while the context is closing
     await page.goto(url + '/');
     await page.waitForSelector('[data-act="joinPublic"]', { timeout: 8000 });
     await page.click('[data-act="joinPublic"]');
@@ -49,6 +51,7 @@ const sentOf = (page, t) => page.evaluate((type) => window.__sent.filter((m) => 
   await test('accepting a friend invitation joins with via "friend"', async () => {
     listed = [invitation];
     const { page, ctx } = await scriptedPage(browser, { messages: [welcome({ games: list })] });
+    page.on('dialog', (d) => { d.accept().catch(() => {}); }); // the browser's own "leave this page?" can appear while the context is closing
     await page.goto(url + '/');
     await page.waitForSelector('.tb-bell', { timeout: 8000 });
     await page.waitForTimeout(300);
@@ -65,6 +68,7 @@ const sentOf = (page, t) => page.evaluate((type) => window.__sent.filter((m) => 
   const lobby = { code: 'ABCDEF', gameId: 'wizard', hostId: 'me', status: 'lobby', options: {}, visibility: 'public', seats: 4, members: [{ id: 'me', name: 'Aarav', bot: false, avatar: '🧙', connected: true }], spectators: [] };
   await test('each tap on Copy link, WhatsApp and Share is reported once, by channel; nothing else is sent with it', async () => {
     const { page, ctx } = await scriptedPage(browser, { messages: [welcome({ games: list }), { t: 'state', view: null, room: lobby }] });
+    page.on('dialog', (d) => { d.accept().catch(() => {}); }); // the browser's own "leave this page?" can appear while the context is closing
     await page.addInitScript(() => { window.open = () => null; navigator.share = async () => {}; });
     await page.goto(url + '/');
     await page.waitForSelector('[data-act="whatsapp"]', { timeout: 8000 });

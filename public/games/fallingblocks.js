@@ -102,7 +102,7 @@
 
   function overlayHTML(v) {
     if (v.phase !== 'gameOver') return '';
-    const title = v.endedEarly ? 'Game ended' : v.draw ? 'A draw' : v.winner === null || v.players.length === 1 ? 'Game over' : v.me < 0 ? `${esc(v.players[v.winner].name)} wins` : v.winner === v.me ? 'You won! 🎉' : `${esc(v.players[v.winner].name)} wins`;
+    const title = v.endedEarly ? 'Game ended' : v.draw ? 'A draw' : v.winner === null || v.players.length === 1 ? 'Game over' : v.me < 0 ? `${esc(v.players[v.winner].name)} wins` : v.winner === v.me ? 'You won!' : `${esc(v.players[v.winner].name)} wins`;
     const score = v.players.map((p) => `${esc(p.name)} ${p.lines} ${p.lines === 1 ? 'row' : 'rows'}`).join(' · ');
     return `<div class="overlay" role="dialog" aria-labelledby="fb-over-title"><div class="sheet"><h2 id="fb-over-title" tabindex="-1">${title}</h2>
       <p class="hint" style="text-align:left">${score}</p>
@@ -135,7 +135,7 @@
     // Watching: every well is drawn at a readable size (the watchers pill sits above the table; see placeWatchers in app.js).
     const watching = v.me < 0;
     root.innerHTML = `<div class="wz fb${watching ? ' watching' : ''}" data-game="fallingblocks">
-      <div class="wz-top"><div class="wz-round"><b>Falling Blocks</b><span class="label"> · ${v.players.length} players · ${v.W}×${v.H} wells</span></div>
+      <div class="wz-top"><div class="wz-round"><b>Falling Blocks</b><span class="label"> · ${v.players.length} player${v.players.length === 1 ? '' : 's'} · ${v.W}×${v.H} wells</span></div>
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-fb-act="rules">Rules</button>', 'fb')}</div>
       ${seatsHTML(v)}
       <div class="fb-stage">

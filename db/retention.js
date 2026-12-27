@@ -3,6 +3,7 @@
  * Retention: removes what the stated periods no longer keep (lib/legal/privacy.md, docs/ACCOUNT_DELETION_AND_RETENTION.md).
  *
  *  - Resolved chat and player reports are deleted REPORT_MONTHS after they were resolved. Open reports are kept until resolved.
+ *  - Table challenge teams are deleted eight weeks after their week (db/tableChallenge.js).
  *  - Finished matches are purged MATCH_MONTHS after they finished. Before a match is deleted, the aggregates below are added in
  *    the same transaction, so every lifetime figure stays the same (migrations 050 and 051):
  *      player_match_archive   per player, game and keyed flag: counts, time, XP, ranked games, best per-game value, first/last game
@@ -306,6 +307,7 @@ async function purgeMatchesBatch({ batch = BATCH_MATCHES } = {}) {
  */
 async function runRetention({ maxBatches = MAX_BATCHES_PER_RUN } = {}) {
   const reports = await purgeResolvedReports();
+  await require('./tableChallenge').purgeOldChallenges(); // teams of weeks long past
   let matches = 0;
   let archivedRows = 0;
   let batches = 0;

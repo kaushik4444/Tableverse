@@ -7,15 +7,16 @@
  * six-arm board is 100 x 100 units. The square board is unchanged from before 5-6 player support. */
 (() => {
   'use strict';
+  const gi = (name, cls) => (window.TvIcons && window.TvIcons.g ? window.TvIcons.g(name, cls) : ''); // a small piece or shape (public/icons.js), decoration only
   const { esc } = window.CardTable;
 
   const SEAT = [
-    { name: 'red', hex: '#ef4444', dark: '#b91c1c', light: '#fecaca' },
-    { name: 'green', hex: '#22c55e', dark: '#15803d', light: '#bbf7d0' },
-    { name: 'yellow', hex: '#f5b301', dark: '#b45309', light: '#fde68a' },
-    { name: 'blue', hex: '#3b82f6', dark: '#1d4ed8', light: '#bfdbfe' },
-    { name: 'orange', hex: '#f97316', dark: '#c2410c', light: '#fed7aa' },
-    { name: 'purple', hex: '#a855f7', dark: '#7e22ce', light: '#e9d5ff' },
+    { name: 'red', hex: '#e23a1e', dark: '#97230f', light: '#fbd0c8' },
+    { name: 'green', hex: '#0f8a5a', dark: '#09593a', light: '#c3e6d6' },
+    { name: 'yellow', hex: '#f6b100', dark: '#8a5a00', light: '#fde9ae' },
+    { name: 'blue', hex: '#1d4ed8', dark: '#123494', light: '#c6d4f8' },
+    { name: 'orange', hex: '#f08030', dark: '#9c4408', light: '#fcdcc2' },
+    { name: 'purple', hex: '#7a4fcf', dark: '#4c2b90', light: '#dccff5' },
   ];
   // Seats used for n players. Two players sit opposite each other on the cross, as on a real board.
   const seatsFor = (n) => (n === 2 ? [0, 2] : Array.from({ length: n }, (_, i) => i));
@@ -125,16 +126,16 @@
     const sixNew = v.lastRoll && v.lastRoll.dice === 6 && v.lastRoll.no > st.roll;
     st.roll = roll;
     if (!fresh.length) return;
-    const ICON = { capture: '⚔️', home: '🏁', miss: '↪️', roll: '🎲', move: '•' };
+    const ICON = { capture: gi('blast'), home: gi('flag'), miss: gi('skip'), roll: gi('die'), move: '•' };
     window.GameFeed.add(key, fresh.map((x) => ({ id: `lt-${key}-${st.epoch}-${x.id}`, tone: x.kind === 'capture' ? 'take' : x.kind === 'home' ? 'win' : x.kind === 'miss' ? 'skip' : 'play', html: `${ICON[x.kind] || '•'} <b>${esc(x.by)}</b> ${esc(x.card)}` })));
     if (v.phase === 'gameOver') return;
     const cap = fresh.find((x) => x.kind === 'capture');
     const home = fresh.find((x) => x.kind === 'home');
-    if (cap) window.GameFeed.spotlight({ card: '<span class="ludo-spot">⚔️</span>', caption: `${esc(cap.by)} ${esc(cap.card)}`, tone: 'take', ms: 1600 });
-    else if (home) window.GameFeed.spotlight({ card: '<span class="ludo-spot">🏁</span>', caption: `${esc(home.by)} ${esc(home.card)}`, tone: 'win', ms: 1500 });
+    if (cap) window.GameFeed.spotlight({ card: `<span class="ludo-spot">${gi('blast')}</span>`, caption: `${esc(cap.by)} ${esc(cap.card)}`, tone: 'take', ms: 1600 });
+    else if (home) window.GameFeed.spotlight({ card: `<span class="ludo-spot">${gi('flag')}</span>`, caption: `${esc(home.by)} ${esc(home.card)}`, tone: 'win', ms: 1500 });
     else if (sixNew) {
       const by = v.players[v.lastRoll.by] ? esc(v.players[v.lastRoll.by].name) : 'A player';
-      window.GameFeed.spotlight({ card: dieHTML(6, false), caption: v.lastRoll.outcome === 'forfeit' ? `${by} rolled a third six — turn lost` : `${by} rolled a six!`, tone: v.lastRoll.outcome === 'forfeit' ? 'skip' : 'lay', ms: 1400 });
+      window.GameFeed.spotlight({ card: dieHTML(6, false), caption: v.lastRoll.outcome === 'forfeit' ? `${by} rolled a third six and lost the turn` : `${by} rolled a six!`, tone: v.lastRoll.outcome === 'forfeit' ? 'skip' : 'lay', ms: 1400 });
     }
   }
 
@@ -167,7 +168,7 @@
       const startSeat = G.starts.indexOf(i);
       const used = startSeat >= 0 && ALL.includes(startSeat);
       cells.push(rect(c, r, startSeat >= 0 ? (used ? SEAT[startSeat].hex : SEAT[startSeat].light) : '#f1f5f9'));
-      if (G.safe.has(i) && startSeat < 0) cells.push(`<text x="${c + 0.5}" y="${r + 0.72}" text-anchor="middle" font-size="0.62" fill="#94a3b8">★</text>`);
+      if (G.safe.has(i) && startSeat < 0) cells.push(`<text x="${c + 0.5}" y="${r + 0.72}" text-anchor="middle" font-size="0.62" fill="#8d93a8">★</text>`);
       if (startSeat >= 0) cells.push(`<text x="${c + 0.5}" y="${r + 0.72}" text-anchor="middle" font-size="0.62" fill="#fff">★</text>`);
     });
     for (let k = 0; k < 4; k++) crossLane(k).forEach(([c, r]) => cells.push(rect(c, r, ALL.includes(k) ? SEAT[k].hex : '#e2e8f0')));
@@ -217,8 +218,8 @@
       const exit = b.starts.indexOf((i + 2) % b.track.length); // the arm's tip is two squares before its start
       let out = sq(t, k >= 0 ? (used(k) ? SEAT[k].hex : '#cbd5e1') : '#ffffff');
       // the arrow at the tip of each arm points in along the home lane, towards the centre of the hexagon
-      if (exit >= 0) out += mark(t.p, '▲', used(exit) ? SEAT[exit].hex : '#94a3b8', b.size * 0.8, t.ang + 180 + 90);
-      else if (b.safe.includes(i)) out += mark(t.p, '★', k >= 0 ? '#fff' : '#94a3b8', b.size * 0.7);
+      if (exit >= 0) out += mark(t.p, '▲', used(exit) ? SEAT[exit].hex : '#8d93a8', b.size * 0.8, t.ang + 180 + 90);
+      else if (b.safe.includes(i)) out += mark(t.p, '★', k >= 0 ? '#fff' : '#8d93a8', b.size * 0.7);
       return out;
     }).join('');
     const lanes = b.lanes.map((lane, k) => lane.map((t) => sq(t, used(k) ? SEAT[k].hex : '#e2e8f0', '#fff')).join('')).join('');
@@ -292,7 +293,7 @@
   function dieHTML(d, rolling) {
     const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
     const on = new Set(PIPS[d] || []);
-    return `<div class="ludo-die ${rolling ? 'rolling' : ''} ${d ? '' : 'blank'}" role="img" aria-label="${d ? 'Dice shows ' + d : 'Dice not rolled yet'}">${d ? Array.from({ length: 9 }, (_, k) => `<span class="${on.has(k) ? 'on' : ''}"></span>`).join('') : '<b>?</b>'}</div>`;
+    return `<div class="ludo-die ${rolling ? 'rolling' : ''} ${d ? `d${d}` : 'blank'}" role="img" aria-label="${d ? 'Dice shows ' + d : 'Dice not rolled yet'}">${d ? Array.from({ length: 9 }, (_, k) => `<span class="${on.has(k) ? 'on' : ''}"></span>`).join('') : '<b>?</b>'}</div>`;
   }
 
   function statusLine(v) {
@@ -300,14 +301,14 @@
     if (v.phase === 'gameOver') return v.winner >= 0 ? `${nm(v.winner)} wins!` : 'Game over';
     if (v.phase === 'ready') return v.me >= 0 && !v.players[v.me].ready ? 'Ready to start?' : 'Waiting for the others…';
     if (busy() && v.phase !== 'gameOver') return `${nm(v.lastMove ? v.lastMove.player : v.turn)} is moving…`;
-    if (v.phase === 'rolling') return v.canRoll ? 'Your turn — roll the dice' : `${nm(v.turn)} is rolling…`;
+    if (v.phase === 'rolling') return v.canRoll ? 'Your turn: roll the dice' : `${nm(v.turn)} is rolling…`;
     if (v.phase === 'moving') return v.canMove ? (v.autoPlay ? 'Only one move: playing it' : 'Pick a glowing token') : `${nm(v.turn)} is moving…`;
     return 'Ludo';
   }
   function lastEvent(v) {
     const e = (v.log || []).slice(-1)[0];
     if (!e || v.phase === 'ready') return '';
-    const icon = e.kind === 'capture' ? '⚔️' : e.kind === 'home' ? '🏁' : e.kind === 'miss' ? '↪️' : e.kind === 'roll' ? '🎲' : '•';
+    const icon = e.kind === 'capture' ? gi('blast') : e.kind === 'home' ? gi('flag') : e.kind === 'miss' ? gi('skip') : e.kind === 'roll' ? gi('die') : '•';
     return `${icon} ${esc(e.by)} ${esc(e.card)}`;
   }
 
@@ -321,7 +322,7 @@
       if (v.phase === 'ready') action = `<button class="btn big ludo-roll" data-lt="ready" ${v.players[v.me].ready ? 'disabled' : ''}>${v.players[v.me].ready ? 'Waiting…' : 'I’m ready'}</button>`;
       else if (v.phase === 'rolling') action = `<button class="btn big ludo-roll" data-lt="roll" ${v.canRoll && !busy() ? '' : 'disabled'}>${v.canRoll ? (busy() ? 'Moving…' : 'Roll dice') : 'Waiting…'}</button>`;
     }
-    const sixes = v.sixes ? `<small>${v.sixes === 1 ? 'A six — roll again after moving' : 'Two sixes in a row — a third ends your turn'}</small>` : '';
+    const sixes = v.sixes ? `<small>${v.sixes === 1 ? 'A six: roll again after moving' : 'Two sixes in a row. A third ends your turn'}</small>` : '';
     return `<div class="ludo-dice-panel ludo-status ${v.myTurn ? 'mine' : ''}" style="--turn:${turnSeat.hex}">
       ${dieHTML(shownDie, rolling)}
       <div class="ludo-dice-copy"><b>${statusLine(v)}</b>${sixes}${lastEvent(v) ? `<small>${lastEvent(v)}</small>` : ''}</div>
@@ -336,7 +337,7 @@
       const home = p.tokens.filter((x) => x === ui.geo.finished).length;
       const active = i === v.turn && v.phase !== 'gameOver' && v.phase !== 'ready';
       const pips = [0, 1, 2, 3].map((k) => `<i class="${k < home ? 'on' : ''}"></i>`).join('');
-      return `<li data-vid="${esc(p.id)}" data-pid="${esc(p.id)}" class="ludo-player ${active ? 'active' : ''} ${i === v.me ? 'you' : ''}" style="--c:${seat.hex}"><span class="player-dot"></span><b>${i === lead && (v.phase === 'rolling' || v.phase === 'moving') ? '<span class="crown" title="In the lead">👑</span> ' : ''}${esc(p.name)}${i === v.me ? ' <small>you</small>' : ''}</b><span class="pips" title="${home} of 4 home">${pips}</span></li>`;
+      return `<li data-vid="${esc(p.id)}" data-pid="${esc(p.id)}" class="ludo-player ${active ? 'active' : ''} ${i === v.me ? 'you' : ''}" style="--c:${seat.hex}"><span class="player-dot"></span><b>${i === lead && (v.phase === 'rolling' || v.phase === 'moving') ? `<span class="crown" title="In the lead">${gi('crown')}</span> ` : ''}${esc(p.name)}${i === v.me ? ' <small>you</small>' : ''}</b><span class="pips" title="${home} of 4 home">${pips}</span></li>`;
     }).join('')}</ul>`;
   }
 
@@ -344,7 +345,7 @@
     if (v.phase !== 'gameOver') return '';
     const w = v.winner >= 0 ? esc(v.players[v.winner].name) : 'Nobody';
     const order = (v.finishedOrder || []).map((i, k) => `<li><span>${k + 1}</span>${esc(v.players[i].name)}</li>`).join('');
-    return `<div class="ludo-end"><b>${v.me === v.winner ? 'You won! 🎉' : `${w} won`}</b><ol>${order}</ol><div class="row">${ctx && ctx.isHost ? '<button class="btn" data-lt="again">Play again</button>' : '<small>The host can start a rematch.</small>'}<button class="btn ghost" data-lt="leave">Leave table</button></div></div>`;
+    return `<div class="ludo-end"><b>${v.me === v.winner ? 'You won!' : `${w} won`}</b><ol>${order}</ol><div class="row">${ctx && ctx.isHost ? '<button class="btn" data-lt="again">Play again</button>' : '<small>The host can start a rematch.</small>'}<button class="btn ghost" data-lt="leave">Leave table</button></div></div>`;
   }
 
   function render(root, v, ctx) {
@@ -356,7 +357,7 @@
     const before = new Map();
     root.querySelectorAll('.ludo-token[data-pid]').forEach((el) => before.set(el.dataset.pid, [el.style.left, el.style.top]));
     root.innerHTML = `<section class="ludo ${v.phase === 'gameOver' ? 'over' : ''}">
-      <div class="wz-top"><div class="wz-round"><b>Ludo</b><span class="label"> · ${v.players.length} players</span></div>${CardTable.toolbarSeed('<button class="btn ghost small" data-act="activityLog" aria-label="Open game log">📜 Log</button>', 'lt', 'ludo-tools')}</div>
+      <div class="wz-top"><div class="wz-round"><b>Ludo</b><span class="label"> · ${v.players.length} player${v.players.length === 1 ? '' : 's'}</span></div>${CardTable.toolbarSeed('<button class="btn ghost small" data-act="activityLog" aria-label="Open game log">Log</button>', 'lt', 'ludo-tools')}</div>
       <div class="ludo-layout">
         <div class="ludo-main">${barHTML(v)}<div class="ludo-boardwrap"><div class="ludo-board ${ui.isHex ? 'hex' : ''}" style="--n:${v.n}">${boardSVG(v)}<div class="ludo-tokens">${tokensHTML(v)}</div></div></div></div>
         <aside class="ludo-side">${playersHTML(v)}${endHTML(v, ctx)}</aside>

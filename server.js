@@ -3,6 +3,7 @@
 // checked environment on; production never reads a file. (Ops scripts that use db/pool keep their existing .env behaviour.)
 process.env.TABLEVERSE_SKIP_DOTENV = '1';
 const http = require('http');
+const zlib = require('zlib');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -80,6 +81,8 @@ const MIME = {
   '.webmanifest': 'application/manifest+json',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.webp': 'image/webp', // rendered pieces and dolls (public/pieces, public/pegs)
+  '.woff2': 'font/woff2',
   '.jpg': 'image/jpeg', // game link-preview cards (public/share)
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
@@ -335,6 +338,20 @@ function start(opts = {}) {
     res.writeHead(status);
     res.end(JSON.stringify(body));
   };
+  // the public game list is long (every rule of every game) and holds nothing personal, so it may travel compressed; other answers are
+  // not, because compressing a secret next to text somebody else chose can give the secret away
+  const sendPublicJson = (req, res, body) => {
+    res.setHeader('Vary', 'Accept-Encoding');
+    if (!/\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) return sendJson(res, 200, body);
+    zlib.gzip(JSON.stringify(body), { level: 5 }, (err, gz) => {
+      if (err) return sendJson(res, 200, body);
+      setCommonHeaders(res);
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Content-Encoding', 'gzip');
+      res.writeHead(200);
+      res.end(gz);
+    });
+  };
   // a file to save (the CSV exports): same security headers, never cached, and offered as a download
   const sendText = (res, status, contentType, filename, text) => {
     setCommonHeaders(res, contentType);
@@ -587,10 +604,11 @@ function start(opts = {}) {
       broadcastGames();
     },
     // the display name and/or avatar was changed over HTTP (profile page): same effect as the lobby's own change
-    onProfileChanged: ({ playerId, displayName, avatar, hat }) => {
+    onProfileChanged: ({ playerId, displayName, avatar, hat, outfit }) => {
       const p = players.get(playerId);
       if (!p) return;
       if (hat !== undefined) p.hat = hat || null; // the worn shop hat; shown through hatOf() wherever the player is listed
+      if (outfit !== undefined) p.outfit = outfit || null; // the same for the worn outfit
       if (displayName) p.name = displayName;
       if (avatar && isAllowedAvatar(avatar, AVATARS)) p.avatar = avatar;
       const room = rooms.get(p.room);
@@ -656,7 +674,7 @@ function start(opts = {}) {
     }
     // Public snapshot for visitors: the home page shows the game list and the table directory without a session or a socket.
     if (rel === '/api/games') {
-      return sendJson(res, 200, { ok: true, games: gameListFor(games.list()), tables: publicTables(), announcement, guestPlay: guestPolicy.guestPlayEnabled(env), guestHours: guestPolicy.guestTtlHours(env), communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags });
+      return sendPublicJson(req, res, { ok: true, games: gameListFor(games.list()), tables: publicTables(), announcement, guestPlay: guestPolicy.guestPlayEnabled(env), guestHours: guestPolicy.guestTtlHours(env), communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags });
     }
     if (rel.includes('\0')) {
       res.writeHead(400);
@@ -852,6 +870,7 @@ function start(opts = {}) {
       'friend-request': 'You have a new friend request.',
       'friend-accepted': event.by ? `${event.by} accepted your friend request.` : 'Your friend request was accepted.',
       'table-invitation': 'You have a new private-table invitation.',
+      'challenge-invite': `${event.by || 'A friend'} wants you on their table challenge team this week.`,
       'invitation-declined': 'A friend declined your table invitation. You can invite them again.',
     }[event.type];
     if (!text) return;
@@ -949,6 +968,7 @@ function start(opts = {}) {
   };
   /** The public @handle of a registered human at the table (null for bots, guests and anonymous players). */
   const usernameOf = (m) => (m.bot ? null : (players.get(m.id) || {}).username || null);
+  const outfitOf = (m) => (m.bot ? undefined : (players.get(m.id) || {}).outfit || undefined);
   const hatOf = (m) => (m.bot ? undefined : (players.get(m.id) || {}).hat || undefined); // the worn shop hat (undefined: none, so the field is left out)
   /** Smoothed round-trip time in ms of a connected human (null for bots and people who are offline or not measured yet). */
   const pingOf = (m) => { if (m.bot) return null; const q = players.get(m.id); return q && q.connected && Number.isFinite(q.pingMs) ? q.pingMs : null; };
@@ -975,10 +995,11 @@ function start(opts = {}) {
       min: def.seats.min,
       max: def.seats.max,
       seatLabels: def.seatLabel ? Array.from({ length: room.seats }, (_, i) => def.seatLabel(i, room.seats)) : null,
-      members: room.members.map((m) => ({ id: m.id, name: m.name, bot: m.bot, avatar: m.avatar, hat: hatOf(m), connected: isConnected(m), ping: pingOf(m), username: usernameOf(m), standIn: isStandIn(room, m) })),
-      spectators: room.spectators.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, hat: hatOf(s), connected: isConnected(s), ping: pingOf(s), username: usernameOf(s) })),
+      members: room.members.map((m) => ({ id: m.id, name: m.name, bot: m.bot, avatar: m.avatar, hat: hatOf(m), outfit: outfitOf(m), connected: isConnected(m), ping: pingOf(m), username: usernameOf(m), standIn: isStandIn(room, m) })),
+      spectators: room.spectators.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, hat: hatOf(s), outfit: outfitOf(s), connected: isConnected(s), ping: pingOf(s), username: usernameOf(s) })),
       outcome: room.status === 'finished' && room.outcome ? { id: room.outcome.at, winners: room.outcome.winners, sinceMs: Date.now() - room.outcome.at, playMs: room.outcome.playMs || 0, xp: room.outcome.xp || null, endedEarly: room.outcome.endedEarly === true } : null,
       votes: room.status === 'finished' && room.votes ? [...room.votes] : [], // people who want to play again
+      score: room.score ? { games: room.score.games, wins: Object.fromEntries(room.members.map((m) => [m.id, room.score.wins.get(m.id) || 0])) } : null, // tonight's games and wins, for whoever still sits here
       paused: room.status === 'playing' && !!room.paused, // a single player paused the game (pauseGame)
       deadline: room.status === 'playing' ? room.deadline : null, // epoch ms when the awaited human(s) get auto-played
       turnMs: room.status === 'playing' && room.deadline ? limitMs(room) || null : null, // the length of that turn, so clients can draw the clock as a bar
@@ -1187,7 +1208,7 @@ function start(opts = {}) {
     const list = [];
     for (const o of candidates) {
       if (o.id === q.id || pBlocked(q, o)) continue;
-      list.push({ id: o.id, name: o.name, avatar: o.avatar, ...(o.hat ? { hat: o.hat } : {}), free: !o.room });
+      list.push({ id: o.id, name: o.name, avatar: o.avatar, ...(o.hat ? { hat: o.hat } : {}), ...(o.outfit ? { outfit: o.outfit } : {}), free: !o.room });
       if (list.length >= 100) break;
     }
     // the count is everyone connected right now (guests and members of the list alike), not only the people in the chat list
@@ -1306,6 +1327,12 @@ function start(opts = {}) {
     if (endedEarly && typeof g.endEarly === 'function') g.endEarly();
     room.outcome = outcomeOf(room, g);
     if (endedEarly) room.outcome.endedEarly = true;
+    // tonight's score: games and wins at this table, over every game played at it. Kept with the table only, never stored.
+    if (!endedEarly && (room.seated || room.members).length > 1) {
+      const score = room.score || (room.score = { games: 0, wins: new Map() });
+      score.games++;
+      for (const w of room.outcome.winners) score.wins.set(w.id, (score.wins.get(w.id) || 0) + 1);
+    }
     for (const m of humans(room)) schedulePresence(m.id);
     // Persist the completed match once (the status guard in afterChange plus the per-game key make a second attempt a no-op)
     {
@@ -1935,7 +1962,7 @@ function start(opts = {}) {
         }
       }
       // mid identifies the message for reports; the server keeps the text, so a report cannot carry different content
-      pushChat(room, { mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, ...(p.hat ? { hat: p.hat } : {}), text, spec: isSpec(room, p.id), ...(reply ? { reply } : {}) });
+      pushChat(room, { mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, ...(p.hat ? { hat: p.hat } : {}), ...(p.outfit ? { outfit: p.outfit } : {}), text, spec: isSpec(room, p.id), ...(reply ? { reply } : {}) });
     },
 
     // A reaction on a table chat message or a public chat message (one tap adds it, the next takes it back). Same block rule as
@@ -2034,7 +2061,7 @@ function start(opts = {}) {
         const author = orig && players.get(orig.id);
         if (orig && !blocksPlayer(p, orig.id) && !(author && blocksPlayer(author, p.id))) reply = publicChatLib.quoteOf(orig);
       }
-      const m = pchat.add({ mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, ...(p.hat ? { hat: p.hat } : {}), text, ...(roleOf(p) === 'guest' ? { guest: true } : {}), ...(reply ? { reply } : {}) });
+      const m = pchat.add({ mid: crypto.randomUUID(), id: p.id, name: p.name, avatar: p.avatar, ...(p.hat ? { hat: p.hat } : {}), ...(p.outfit ? { outfit: p.outfit } : {}), text, ...(roleOf(p) === 'guest' ? { guest: true } : {}), ...(reply ? { reply } : {}) });
       pSendMessage(m);
     },
     ptyping(p) {
@@ -2525,6 +2552,35 @@ function start(opts = {}) {
       broadcast(room);
     },
 
+    /**
+     * Host only, lobby only: play something else with the same people. The table, its code, its chat and everybody at it stay; the
+     * seats go to the new game's usual number (never fewer than the people here) and its options start at their defaults.
+     */
+    async changeGame(p, msg) {
+      const room = hostRoom(p, 'lobby');
+      if (!room) return;
+      const def = games.get(msg.gameId);
+      if (!def) return sendError(p, 'Unknown game');
+      if (def.id === room.gameId) return;
+      if (refuseGame(p, def.id)) return;
+      if (room.starting) return sendError(p, 'The game is starting. Try again in a moment.');
+      const socketAtStart = p.ws;
+      if (await trialBlockedAtEntry(p, def.id)) return;
+      // the table may have changed while the check ran
+      if (!p.ws || p.ws !== socketAtStart || rooms.get(room.code) !== room || room.status !== 'lobby' || room.hostId !== p.id || room.starting) return;
+      if (refuseGame(p, def.id)) return;
+      const people = room.members.filter((m) => !m.bot).length;
+      if (people > def.seats.max) return sendError(p, `${def.name} seats at most ${def.seats.max}, and ${people} of you are here.`);
+      const seats = Math.max(people, def.seats.default);
+      while (room.members.length > seats) room.members.splice(room.members.map((m) => m.bot).lastIndexOf(true), 1); // bots make room, people never do
+      room.gameId = def.id;
+      room.seats = seats;
+      room.options = sanitizeOptions(def, {});
+      sys(room, `🎲 ${p.name} changed the game to ${def.name}`);
+      notifyOthers(room, p.id, `The game is now ${def.name}`);
+      broadcast(room);
+    },
+
     setSeats(p, msg) {
       const room = hostRoom(p, 'lobby');
       if (!room) return;
@@ -2797,6 +2853,7 @@ function start(opts = {}) {
           p.name = dbPlayer.display_name;
           p.avatar = dbPlayer.avatar;
           p.hat = dbPlayer.hat || null;
+          p.outfit = dbPlayer.outfit || null;
           p.username = dbPlayer.username || null;
           p.createdAt = dbPlayer.created_at;
           p.isAnonymous = Boolean(dbPlayer.is_anonymous);
@@ -2811,6 +2868,7 @@ function start(opts = {}) {
             name: dbPlayer.display_name,
             avatar: dbPlayer.avatar,
             hat: dbPlayer.hat || null,
+            outfit: dbPlayer.outfit || null,
             username: dbPlayer.username || null,
             createdAt: dbPlayer.created_at,
             isAnonymous: Boolean(dbPlayer.is_anonymous),
@@ -2888,7 +2946,7 @@ function start(opts = {}) {
     // already been handled by its close handler (or by the newer socket), so this hello stops here: no welcome, no
     // cancelled drop timer, no seat, no room change.
     const stillOwner = () => ws.readyState === 1 && !ws.revoked && p.ws === ws;
-    send(ws, { t: 'welcome', id: p.id, token: includeDebugTokens ? p.token : undefined, name: p.name, avatar: p.avatar, ...(p.hat ? { hat: p.hat } : {}), avatars: AVATARS, emotes: EMOTES, reactions: chatReactions.REACTIONS, role: roleOf(p), guestLocked: roleOf(p) === 'guest' ? guestFeatures.FEATURES.map((f) => f.key).filter((k) => !guestFeatures.allowed(k)) : [], games: gameListFor(games.list(), p), tables: publicTables(p.id), rejoin: rejoinFor(p), announcement, communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags, ...iceMsg(p.id) });
+    send(ws, { t: 'welcome', id: p.id, token: includeDebugTokens ? p.token : undefined, name: p.name, avatar: p.avatar, ...(p.hat ? { hat: p.hat } : {}), ...(p.outfit ? { outfit: p.outfit } : {}), avatars: AVATARS, emotes: EMOTES, reactions: chatReactions.REACTIONS, role: roleOf(p), guestLocked: roleOf(p) === 'guest' ? guestFeatures.FEATURES.map((f) => f.key).filter((k) => !guestFeatures.allowed(k)) : [], games: gameListFor(games.list(), p), tables: publicTables(p.id), rejoin: rejoinFor(p), announcement, communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags, ...iceMsg(p.id) });
     markActive(p, ws);
     clearTimeout(p.dropTimer);
     const room = rooms.get(p.room);

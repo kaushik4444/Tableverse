@@ -84,23 +84,21 @@ function scene(n, edit) {
     }
   });
 
-  await test('tool and event faces show their textures, and tunnel cards have an inset border', async () => {
+  await test('tool and event faces are colour coded by what they do, and tunnel cards show the tunnel', async () => {
     const { page, ctx } = await open(scene(4));
     try {
       const face = (id) => page.locator(`.hm-card[data-id="${id}"] .hm-face`);
       const style = (locator, property) => locator.evaluate((el, prop) => getComputedStyle(el)[prop], property);
-      const textures = {};
-      for (const [id, pattern] of [['b1', /^radial-gradient/], ['r1', /^repeating-linear-gradient/],
-        ['s1', /^radial-gradient/], ['c1', /^radial-gradient/]]) {
-        textures[id] = await style(face(id), 'backgroundImage');
-        assert.match(textures[id], pattern, `${id}: background uses its material's texture`);
-        assert.match(await style(face(id), 'boxShadow'), /\binset\b/, `${id}: face has an inset border`);
-        assert.notEqual(await style(face(id).locator('b'), 'textShadow'), 'none', `${id}: icon has a shadow`);
+      const lacquer = {};
+      for (const id of ['b1', 'r1', 's1', 'c1']) {
+        lacquer[id] = await style(face(id), 'backgroundColor');
+        assert.doesNotMatch(lacquer[id], /rgba\(.*, 0\)|transparent/, `${id}: the face has its own colour`);
+        assert.ok(await face(id).locator('.gi').count() >= 1, `${id}: the face shows its icon`);
       }
-      assert.equal(textures.c1, textures.b1, 'collapse and break share the sabotage texture');
-      assert.notEqual(textures.s1, textures.b1, 'scouting has a distinct texture');
-      assert.notEqual(await style(face('b1').locator('i'), 'color'), await style(face('r1').locator('i'), 'color'), 'break and repair marks differ in color');
-      assert.match(await style(face('t1'), 'boxShadow'), /\binset\b/, 'the tunnel card has a carved border');
+      assert.equal(lacquer.c1, lacquer.b1, 'collapse and break share the sabotage colour');
+      assert.notEqual(lacquer.s1, lacquer.b1, 'scouting has a distinct colour');
+      assert.notEqual(lacquer.r1, lacquer.b1, 'break and repair differ in colour');
+      assert.equal(await face('t1').locator('.hm-tile').count(), 1, 'the tunnel card shows its tunnel');
     } finally {
       await ctx.close();
     }

@@ -101,7 +101,7 @@ let incomingReq = []; let incomingInv = []; let outgoing = []; let friendList = 
   await test('a friend’s profile page shows their status and ping, a stranger’s shows neither', async () => {
     const { page, ctx } = await scriptedPage(browser, { messages: msgs });
     await page.goto(url + '/#u/bob');
-    await page.waitForFunction(() => /Friend · 🟢 Online · 38 ms · Excellent/.test((document.querySelector('.pp-conn') || {}).textContent || ''));
+    await page.waitForFunction(() => /Friend · Online · 38 ms · Excellent/.test((document.querySelector('.pp-conn') || {}).textContent || ''));
     assert.equal(await page.locator('.pp-head .tvav').evaluate((el) => el.outerHTML), await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = window.TvAvatars.svg('🦊', 'Bo', 'crown'); return d.firstElementChild.outerHTML; }));
     await page.goto(url + '/#u/cy-not-a-friend');
     await ctx.close();
@@ -143,11 +143,11 @@ let incomingReq = []; let incomingInv = []; let outgoing = []; let friendList = 
     assert.equal(await page.$('#friends-panel'), null, 'no full friends panel on home');
     assert.match(await page.textContent('.friends-strip'), /friends online|none online|Add friends/);
     const soon = await page.textContent('.coming-roadmap');
-    for (const n of ['Cup Pong', 'Secret Clues', 'Place Animal Thing', 'Pool', 'Bowling']) assert.ok(soon.includes(n), `missing roadmap game: ${n}`);
+    for (const n of ['Cup Pong', 'Secret Clues', 'Place Animal Thing', 'Pool']) assert.ok(soon.includes(n), `missing roadmap game: ${n}`);
     for (const n of ['Bingo', 'Sea Battle', 'Falling Blocks']) assert.ok(!soon.includes(n), `${n} has shipped and is not coming soon`);
     assert.equal(await page.$('.soon-card button'), null, 'coming-soon cards are not playable');
-    assert.equal(await page.locator('.soon-card').count(), 5, 'only the five planned games are listed (the shipped games are playable now)');
-    assert.deepEqual(await page.locator('.soon-card b').allTextContents(), ['Cup Pong', 'Secret Clues', 'Place Animal Thing', 'Pool', 'Bowling'], 'the rendered titles are exactly the five planned games');
+    assert.equal(await page.locator('.soon-card').count(), 4, 'only the four planned games are listed (the shipped games are playable now)');
+    assert.deepEqual(await page.locator('.soon-card b').allTextContents(), ['Cup Pong', 'Secret Clues', 'Place Animal Thing', 'Pool'], 'the rendered titles are exactly the four planned games');
     await page.click('.friends-strip [data-act="openFriendsPage"]');
     await page.waitForSelector('#friends-panel');
     assert.equal(new URL(page.url()).hash, '#friends');

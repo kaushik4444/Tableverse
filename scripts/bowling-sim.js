@@ -1,10 +1,10 @@
 'use strict';
 /**
  * Bowling calibration simulation. Plays seeded games with different kinds of player input and prints strike, spare,
- * gutter and score statistics, so the outcome model (games/bowling/model.js) can be tuned and checked.
+ * gutter and score statistics, so the pin physics (public/games/bowling-physics.js) and the hand's error (games/bowling/model.js) can be tuned and checked.
  *
  *   node scripts/bowling-sim.js            # 2000 games per profile
- *   node scripts/bowling-sim.js 10000      # more games
+ *   node scripts/bowling-sim.js 1000       # more games
  *
  * Also exports the helpers the calibration test uses. Nothing here touches the server.
  */
@@ -33,15 +33,15 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
  * error added to x, angle, power and hook; `power` is the usual roll strength, `hook` how much curve is tried.
  */
 const PROFILES = {
-  ideal: { x: 0, angle: 0, power: 0, hook: 0, p: 0.78, h: 0.35 },
-  expert: { x: 0.04, angle: 0.03, power: 0.04, hook: 0.04, p: 0.78, h: 0.35 },
-  good: { x: 0.08, angle: 0.06, power: 0.07, hook: 0.07, p: 0.75, h: 0.3 },
-  average: { x: 0.16, angle: 0.12, power: 0.12, hook: 0.1, p: 0.7, h: 0.2 },
-  novice: { x: 0.3, angle: 0.22, power: 0.2, hook: 0.2, p: 0.65, h: 0.1 },
-  wild: { x: 0.55, angle: 0.45, power: 0.3, hook: 0.5, p: 0.8, h: 0.4 },
-  hookSpam: { x: 0.12, angle: 0.1, power: 0.1, hook: 0.1, p: 0.9, h: 1 },
-  softLob: { x: 0.1, angle: 0.08, power: 0.05, hook: 0.1, p: 0.15, h: 0.3 },
-  fullPower: { x: 0.1, angle: 0.08, power: 0.03, hook: 0.1, p: 1, h: 0.3 },
+  ideal: { x: 0, angle: 0, power: 0, hook: 0, p: 0.68, h: 0.45 },
+  expert: { x: 0.03, angle: 0.025, power: 0.03, hook: 0.04, p: 0.68, h: 0.4 },
+  good: { x: 0.07, angle: 0.05, power: 0.06, hook: 0.07, p: 0.65, h: 0.3 },
+  average: { x: 0.12, angle: 0.1, power: 0.12, hook: 0.1, p: 0.6, h: 0.15 },
+  novice: { x: 0.2, angle: 0.2, power: 0.2, hook: 0.2, p: 0.55, h: 0.05 },
+  wild: { x: 0.45, angle: 0.45, power: 0.3, hook: 0.5, p: 0.7, h: 0.3 },
+  hookSpam: { x: 0.1, angle: 0.08, power: 0.1, hook: 0.1, p: 0.6, h: 0.95 },
+  softLob: { x: 0.1, angle: 0.08, power: 0.05, hook: 0.1, p: 0.05, h: 0.3 },
+  fullPower: { x: 0.1, angle: 0.08, power: 0.03, hook: 0.1, p: 1, h: 0.2 },
 };
 
 function humanInput(standing, prof, rand, side) {
@@ -121,7 +121,7 @@ function simulate(profName, games, baseSeed = 1) {
 module.exports = { PROFILES, makeRand, humanInput, playGame, simulate };
 
 if (require.main === module) {
-  const n = Math.max(1, parseInt(process.argv[2], 10) || 2000);
+  const n = Math.max(1, parseInt(process.argv[2], 10) || 100);
   const rows = Object.keys(PROFILES).map((p) => simulate(p, n));
   console.log('profile      games   avg  median  min  max  300s  strike%  gutter%  spares/frame');
   for (const r of rows) {

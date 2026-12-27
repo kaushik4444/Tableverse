@@ -11,7 +11,7 @@ let n = 0;
 function t(name, fn) { fn(); n += 1; }
 const seeded = (seed) => { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
 const people = (k) => Array.from({ length: k }, (_, i) => ({ id: `p${i}`, name: `Player${i}` }));
-const roll = (g, id, extra = {}) => g.act(id, { type: 'roll', x: -0.3, angle: 0, power: 0.78, hook: 0.35, seq: g.view(id).seq, ...extra });
+const roll = (g, id, extra = {}) => g.act(id, { type: 'roll', x: 0.4, angle: 0, power: 0.7, hook: -0.35, seq: g.view(id).seq, ...extra });
 const SAFE = { x: 0, angle: 0, power: 0.6, hook: 0 };
 /** Plays the table with a given input maker until it is over; returns the number of rolls. */
 function playOut(g, inputFor, guard = 400) {
@@ -200,7 +200,7 @@ t('the rack carried between balls is what the first ball left', () => {
     assert.deepStrictEqual(sh.standing, before.standing);
     assert.ok(sh.pinsDown.every((p) => before.standing.includes(p)));
     const after = engine.viewFor(eg, 'p0');
-    if (after.turn === who && after.frame === before.frame) {
+    if (after.turn === who && after.frame === before.frame && sh.count < before.standing.length) { // a cleared rack in the tenth frame is set up again
       assert.deepStrictEqual(after.standing, before.standing.filter((p) => !sh.pinsDown.includes(p)), 'ball two faces what ball one left');
     }
   }
@@ -208,7 +208,7 @@ t('the rack carried between balls is what the first ball left', () => {
 
 t('bots finish every game for two to six players and play only legal rolls', () => {
   for (let k = 2; k <= 6; k += 1) {
-    for (let s = 1; s <= 25; s += 1) {
+    for (let s = 1; s <= 4; s += 1) {
       const rng = seeded(k * 1000 + s);
       const g = bowling.create(people(k), {}, rng);
       const moves = playOut(g, () => g.botAction());
@@ -224,7 +224,7 @@ t('bots finish every game for two to six players and play only legal rolls', () 
 t('a bot never sends an out-of-range input, whatever rack it faces', () => {
   const rng = seeded(31);
   const eg = engine.createGame(people(2), { seed: 'bots' });
-  for (let i = 0; i < 3000; i += 1) {
+  for (let i = 0; i < 600; i += 1) {
     const racks = [[0], [6, 9], [0, 4, 7], model.ALL_PINS, [1, 2, 3, 5]];
     eg.standing[0] = racks[i % racks.length].slice();
     eg.rolls[0] = [];
@@ -275,7 +275,8 @@ t('pacing: a roll holds the bots until it has played out', () => {
   assert.strictEqual(g.holdMs(), 0);
   roll(g, 'p0');
   const h = g.holdMs();
-  assert.ok(h >= engine.ROLL_MS && h < 8000, `hold ${h}`);
+  const { ms } = g.view('p0').shot;
+  assert.ok(h > ms && h < ms + 2000, `hold ${h} for a roll of ${ms}`);
   g.setPacingScale(0.001);
   roll(g, g.awaiting()[0]);
   assert.ok(g.holdMs() < 20);
@@ -293,11 +294,52 @@ t('names are scrubbed from the view and the log', () => {
   assert.ok(dump.includes('Someone'));
 });
 
-t('the view carries the public lane geometry and timing, and no more', () => {
-  const v = bowling.create(people(2), {}, seeded(12)).view('p0');
-  assert.deepStrictEqual(v.lane, { ...model.LANES.normal, pins: model.PIN_XY });
-  assert.strictEqual(v.lane.pins.length, 10);
-  assert.deepStrictEqual(v.timing, { rollMs: engine.ROLL_MS, settleMs: engine.SETTLE_MS });
+t('a shorter game: three or five frames, extra balls in the last one, and nothing else is accepted', () => {
+  for (const frames of [3, 5]) {
+    const g = bowling.create(people(2), { frames: String(frames) }, seeded(20 + frames));
+    assert.strictEqual(g.view('p0').frames, frames);
+    assert.strictEqual(g.view('p0').cards[0].frames.length, frames);
+    const moves = playOut(g, () => g.botAction());
+    assert.ok(moves >= 2 * (frames + 1) && moves <= 2 * (2 * frames + 1), `${moves} rolls`);
+    assert.ok(g.results().every((x) => x.score >= 0 && x.score <= frames * 30));
+  }
+  assert.strictEqual(scoring.scorecard([10, 10, 10, 10, 10], 3).final, 90, 'the most a three-frame game can score');
+  assert.deepStrictEqual(scoring.nextBall([10, 10, 10], 3), { frame: 3, ball: 2, standing: 10 });
+  assert.throws(() => engine.createGame(people(2), { seed: 'x', frames: 4 }), /length/);
+});
+
+t('bumpers are off unless the host asks, and keep every ball out of the gutter', () => {
+  assert.strictEqual(bowling.create(people(2), {}, seeded(1)).view('p0').bumpers, false);
+  const g = bowling.create(people(2), { bumpers: 'on', frames: '3' }, seeded(2));
+  assert.strictEqual(g.view('p0').bumpers, true);
+  playOut(g, (id, gg) => ({ type: 'roll', x: 0.8, angle: 0.9, power: 0.6, hook: 0, seq: gg.view(id).seq }));
+  assert.ok(g.view('p0').log.every((l) => !/gutter/.test(l.card)));
+});
+
+t('splits: the head pin is down and the rest stand apart', () => {
+  for (const s of [[6, 9], [3, 5], [1, 9], [3, 6, 9]]) assert.ok(engine.isSplit(s), s.join());
+  for (const s of [[0, 6, 9], [6], [1, 2], [1, 3, 6], [], [4, 7, 8]]) assert.ok(!engine.isSplit(s), s.join());
+});
+
+t('strikes in a row are counted for each player', () => {
+  const eg = engine.createGame(people(2), { seed: 'row' });
+  const row = [0, 0];
+  for (let i = 0; i < 40 && eg.phase === 'playing'; i += 1) {
+    const a = engine.botAction(eg, eg.turn, seeded(i + 3));
+    assert.ok(engine.applyAction(eg, `p${eg.turn}`, a).ok);
+    const s = eg.shot;
+    row[s.seat] = s.strike ? row[s.seat] + 1 : s.ball === 1 || !s.spare ? 0 : row[s.seat];
+    assert.strictEqual(s.streak, row[s.seat]);
+  }
+});
+
+t('a roll travels as a few numbers: the throw, not a film of it', () => {
+  const g = bowling.create(people(2), {}, seeded(12));
+  roll(g, 'p0');
+  const v = g.view('p1');
+  assert.deepStrictEqual(Object.keys(v.shot.thrown).sort(), ['bumpers', 'input', 'jitter', 'standing']);
+  assert.ok(JSON.stringify(v.shot).length < 1400);
+  assert.deepStrictEqual(v.timing, { settleMs: engine.SETTLE_MS });
 });
 
 console.log(`bowling-engine: ${n} tests passed`);

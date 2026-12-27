@@ -1,50 +1,42 @@
-# Bowling: design (approved 2026-11-30)
+# Bowling: how it works
 
-Status: in progress. Delivered in five PRs; this file is updated as each lands.
+Built and tested. Whether players can open it is the owner's choice: the game switch in the admin console (Games tab). There is no code-level default, and a game with no switch row is open to everyone.
 
-| PR | Scope | State |
+## The game
+
+- 2 to 6 players, bots included. A full game of ten frames or a short one, and side bumpers for beginners, are table options.
+- Slide the ball to place it, then flick it up the lane. The direction is the aim, the speed of the flick is the power, and a bend in the flick makes the ball curve. "Fine aim" does the same with sliders, for keyboards and switch controls.
+- Standard ten-pin scoring (`games/bowling/scoring.js` is the only source of the rules). A tie shares the win.
+
+## One physics for both sides
+
+`public/games/bowling-physics.js` simulates the ball and the ten pins as solid bodies. The server runs it to decide a roll; the browser runs the same file to draw it. So the pins you see fall are the pins that count, and a roll travels as a few numbers.
+
+- It uses only `+ - * /` and `Math.sqrt` on simulated values, which are exact in every JavaScript engine. Do not add `Math.sin`, `Math.pow`, `Math.random` or a clock.
+- A ball in the gutter touches no pins.
+
+## Who decides what
+
+- The client sends only its throw (`x`, `angle`, `power`, `hook`) and the roll counter `seq`. It never sends pins.
+- The server checks every number (`cleanInput` in `games/bowling/model.js`), adds the small error of a real hand, stands each pin a hair off its spot, and runs the physics. The error comes from a private stream made from the match seed, seat, frame and ball: nobody can predict or re-roll a result.
+- The match seed never leaves the server. The throw as it left the hand is sent after the roll, for the replay on screen.
+- After a reconnect the last roll is not played again; the table shows how it ended.
+
+## Balance
+
+`node scripts/bowling-sim.js` plays games for typical kinds of player. Last run, 100 games each:
+
+| Player | Average score | Strikes on a full rack |
 |---|---|---|
-| B1 | Pure scoring engine (`games/bowling/scoring.js`) and tests | draft PR #511 |
-| B2 | Deterministic outcome model, simulation script, calibration tests | this PR (draft) |
-| B3 | Server game engine: turn flow, bots, timers, validation, reconnect, results | not started |
-| B4 | Client: lane, pointer swipe controls, accessible alternatives, scorecard, replay | not started |
-| B5 | Artwork, sound, registration, documentation, share image, polish | not started |
+| Ideal aim | 212 | 57% |
+| Expert | 191 | 44% |
+| Good | 168 | 28% |
+| Average | 147 | 16% |
+| Novice | 112 | 8% |
+| Wild | 78 | 7% |
 
-## Owner decisions
+Always throwing at full power (158), always with full hook (152) or always softly (129) scores less than good aim.
 
-- A deterministic, server-authoritative, swipe-driven **probability model**. No physics simulation.
-- 2 to 6 players. Human-paced bots.
-- Ties share the win (a draw for two players). No roll-off in version 1.
-- Hook control is included. One fixed **Normal** lane condition; the model keeps the lane condition as a parameter so others can be added later, but it is not a match option.
-- No fouls and no handicaps. Stats kind `none`.
-- Access is controlled from the admin console game switch by the owner. There is no migration or code-level default: a game with no switch row is enabled for everyone, so the owner switches Bowling off in the Games tab if it should not be playable yet.
+## Files
 
-## Rules (standard ten-pin)
-
-Ten frames. Frames 1 to 9 have up to two balls, and a strike ends the frame. The rack is set up again after a strike, a spare or the second ball. Frame 10 has up to three balls: a strike or a spare earns the extra ball(s). A strike scores 10 plus the next two balls, a spare 10 plus the next ball, an open frame its pins. A score that still depends on balls to come is pending and is never guessed. The maximum is 300. Each player bowls a whole frame before the next player.
-
-`games/bowling/scoring.js` is the single source of these rules. A player's game is only the list of pins knocked down by each ball; the next ball, the standing pins, the card and the marks are all worked out from that list.
-
-## Server authority (applies to B2 to B4)
-
-- The client sends only its input (lane position, angle, power, hook and the roll counter `seq`). It never sends pins.
-- The server validates every value (range, type, stale `seq`) and works out the result.
-- Each roll has its own random stream derived from a private match seed, the seat, the frame and the ball. The same input in the same state always gives the same result, so reconnects, timeouts and event order cannot change an outcome. The seed and any future outcome are never sent to a client.
-- A reconnect shows the last shot's final state. A shot is replayed only when its `seq` is new, as in Carrom.
-
-## Likely files (to be re-checked before each PR)
-
-`games/bowling/` (`scoring.js`, `model.js`, `engine.js`, `index.js`), `public/games/bowling.js` and `.css`, `games/index.js`, the client loader, marks and how-to art lists, `tests/bowling-*.test.js`, `tests/ui/bowling-ui.js`, `tests/ui/mobile-fit.js`, `scripts/bowling-sim.js`, and the docs.
-
-## Outcome model (B2)
-
-`games/bowling/model.js` decides which pins fall. It is a seeded, parametric model, not a physics simulation.
-
-- Input: `{x, angle, power, hook}` only (x, angle, hook in -1..1, power 0..1). Anything else, or a non-finite or out-of-range number, is refused (`cleanInput`). The sequence number is checked by the game engine (B3), not here.
-- Randomness: one stream per roll, derived from the private match seed, seat, frame and ball. Same arguments give the same pins; results never contain the seed.
-- Steps: input gives an entry point and slope at the head pin plus bounded noise (within 2.5 standard deviations; larger for a very fast or very slow ball and for heavy hook); outside the lane edge is a gutter ball; every standing pin the ball path touches may fall; every fallen pin may knock its neighbours along a fixed pin-action graph, with a probability that depends on pocket quality, entry angle and speed.
-- Result: `pinsDown` (sorted), `count`, `gutter`, and `fall` (pin, time in ms, which pin knocked it) so a later physics model can replace this one without changing the shape.
-- Lane: `LANES.normal` is the only lane; further conditions are further entries with different numbers (not exposed as an option).
-- `aimFor` (a skilled player's input, used by bots) and `SAFE_INPUT` (the timeout ball) live here too.
-
-Calibration (`node scripts/bowling-sim.js`, seeded; 3000 games per profile): ideal aim strikes about 47% of full racks (target 45-55%) and averages about 197; no swept input strikes above about 58% on fresh seeds. Expert 182, good 156, average 123, novice 91, wild 62. Tricks do not pay: full hook spam 131, soft lob 75, full power 154, all below honest good play. `tests/bowling-model.test.js` asserts these bands, determinism, symmetry, validation and bot-game completion.
+`games/bowling/` (`scoring.js`, `model.js`, `engine.js`, `index.js`), `public/games/bowling-physics.js`, `public/games/bowling.js` and `.css`, `public/pieces/kit/bowl-*.webp`. Tests: `tests/bowling-*.test.js`, `tests/ui/bowling-ui.js`.
