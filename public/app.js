@@ -1069,7 +1069,7 @@
     beginSignIn();
     if (S.welcomeDue) showWelcome(); else refreshReleaseAfterSignIn();
     connect();
-    if (!S.emailVerified) toast('Email verification pending. Verify your email to enter the lobby.');
+    if (!S.emailVerified) toast('Verify your email to enter the lobby.');
   }
 
   /** "Play as a guest": the server makes a temporary account and a session cookie. The page connects as that guest. */
@@ -1152,7 +1152,7 @@
       await withBusy('Sending the email…', () => postJson('/api/auth/resend-verification', { email }));
       toast('If this account needs verifying, a new link has been sent.');
     } catch (e) {
-      toast(e.message || 'Could not send the email');
+      toast(e.message || 'Could not send the email. Try again in a minute.');
     }
   }
 
@@ -1163,7 +1163,7 @@
       await withBusy('Sending the email…', () => postJson('/api/auth/forgot-password', { email }));
       toast('If this account exists, a reset link has been sent.');
     } catch (e) {
-      toast(e.message || 'Could not send reset link');
+      toast(e.message || 'Could not send the reset link. Try again in a minute.');
     }
   }
 
@@ -1548,7 +1548,7 @@
       return;
     }
     const code = hashCode();
-    openAuthSheet('login', code ? `Log in to join table ${code}.` : 'Log in to play — you will go straight where you tapped.');
+    openAuthSheet('login', code ? `Log in to join table ${code}.` : 'Log in to play. You go straight back to what you tapped.');
   }
 
   function tableJoinModeOptions(t) {
@@ -1625,7 +1625,7 @@
 
   /** `via` says how the person arrived, for the invite counter only: 'link' (a shared table link) or 'friend' (an accepted invitation). */
   function joinTable(code, mode, via) {
-    if (!S.named || !S.name) return toast('Choose your player name first');
+    if (!S.named || !S.name) return toast('Choose a player name first.');
     const msg = { t: 'join', code, name: S.name, avatar: S.avatar || undefined };
     if (mode === 'spectate') msg.spectate = true;
     if (via === 'link' || via === 'friend') msg.via = via;
@@ -1971,7 +1971,7 @@
       const name = String((document.getElementById('guestName') || {}).value || '').trim();
       const btn = e.target.querySelector('[type="submit"]');
       if (btn) btn.disabled = true;
-      try { await doPlayAsGuest(name); } catch (err) { toast(err.message || 'Could not start a guest visit'); if (btn) btn.disabled = false; }
+      try { await doPlayAsGuest(name); } catch (err) { toast(err.message || 'Could not start your guest visit. Try again.'); if (btn) btn.disabled = false; }
     }
     if (e.target.id === 'registerForm') {
       e.preventDefault();
@@ -2030,12 +2030,12 @@
     try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ }
     if (g === 'signedin') { location.replace('/'); return; }
     if (g === 'linked') { loadSnapshot(); toast(q.get('already') ? 'That Google account is already linked to this account.' : 'Google account linked. You can sign in with it too.'); return; }
-    if (g === 'error') { loadSnapshot(); toast(q.get('m') || 'Sign in with Google failed. Please try again.'); return; }
+    if (g === 'error') { loadSnapshot(); toast(q.get('m') || 'Signing in with Google did not work. Try again.'); return; }
     if (g === 'signup') {
       fetch('/api/auth/google/pending', { credentials: 'same-origin' })
         .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
         .then(({ ok, j }) => { if (ok) openGoogleSignupSheet(null, j); else toast((j && j.error) || 'This sign-in has expired. Please sign in with Google again.'); })
-        .catch(() => toast('Could not finish signing in with Google. Please try again.'));
+        .catch(() => toast('Could not finish signing in with Google. Try again.'));
     }
   }
   handleGoogleReturn();
@@ -3707,7 +3707,7 @@
     } catch (err) {
       S.avatar = previous;
       store.set('ct_avatar', previous || '');
-      toast(err.message || 'Could not save the profile picture.');
+      toast(err.message || 'Could not save the profile picture. Try again.');
     }
     render();
   }
@@ -3859,7 +3859,7 @@
           const sig = outside && outside !== document.body && !o.contains(outside) ? focusSignature(outside) : '';
           render();
           if (sig) { const again = [...document.querySelectorAll(outside.tagName)].find((b) => focusSignature(b) === sig && !b.disabled); if (again) again.focus({ preventScroll: true }); }
-        } catch (err) { toast(err.message || 'Could not clear recent tables'); }
+        } catch (err) { toast(err.message || 'Could not clear recent tables. Try again.'); }
       };
     });
   }
@@ -5186,7 +5186,7 @@
       const url = safeTableUrl();
       try {
         await navigator.clipboard.writeText(url);
-        toast(S.room.visibility === 'public' ? 'Table link copied' : 'Private code is not an access grant. Invite friends from the table.');
+        toast(S.room.visibility === 'public' ? 'Table link copied' : 'Table link copied. This table is private, so friends also need an invitation from you.');
       } catch {
         window.prompt('Copy this link:', url);
       }
