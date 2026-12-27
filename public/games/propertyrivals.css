@@ -3,8 +3,12 @@
 .pr .p-a { --pc0: var(--pa); } .pr .p-b { --pc0: var(--pb); } .pr .p-c { --pc0: var(--pc); }
 .pr .p-d { --pc0: var(--pd); } .pr .p-e { --pc0: var(--pe); } .pr .p-f { --pc0: var(--pf); }
 .pr .pr-board { display: grid; grid-template: minmax(0, 1.7fr) repeat(9, minmax(0, 1fr)) minmax(0, 1.7fr) / minmax(0, 1.7fr) repeat(9, minmax(0, 1fr)) minmax(0, 1.7fr); gap: 2px; width: min(100%, 780px, calc(100vh - 260px)); width: min(100%, 780px, calc(100dvh - 260px)); /* the board leaves room for the status and the Roll button on a short laptop screen */ contain: size layout; flex: none; overflow: hidden; aspect-ratio: 1; margin: 6px auto; padding: 2px; border-radius: 12px; background: var(--lift); }
-.pr .pr-sq { contain: layout paint; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-width: 0; overflow: hidden; border-radius: 3px; background: #fffaf0; color: var(--night); text-align: center; font-size: clamp(5.5px, 1.62vw, 12px); letter-spacing: -.01em; line-height: 1.08; }
-.pr .pr-sq b { padding: 0 1px; font-weight: 600; overflow-wrap: anywhere; }
+.pr .pr-sq { contain: layout paint; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-width: 0; overflow: hidden; border-radius: 3px; background: #fffaf0; color: var(--night); text-align: center; font-size: clamp(5.5px, calc(min(100vw, 780px, 100dvh - 260px) * .0165), 12px); letter-spacing: -.01em; line-height: 1.08; }
+.pr .pr-sq b { box-sizing: border-box; max-width: 100%; padding: 0 1px; font-weight: 600; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; } /* "Rotter-dam", not "Rotterd am" */
+.pr .pr-sq.long b { font-size: .9em; }
+.pr .pr-sq.longer b { font-size: .82em; }
+.pr .pr-sq[data-tap] { cursor: pointer; }
+.pr .pr-sq[data-tap]:hover { filter: brightness(1.06); }
 .pr .pr-sq small { opacity: .85; font-weight: 600; }
 .pr .pr-sq.corner { background: #fdeab4; }
 .pr .pr-band { display: block; width: 100%; height: 26%; min-height: 6px; flex: none; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .18); }

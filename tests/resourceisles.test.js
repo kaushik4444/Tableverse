@@ -151,6 +151,16 @@ test('a player who reaches the target on someone else\'s turn wins when their ow
 
 const withOpts = (opts, seed = 2) => E.createGame([0, 1, 2, 3].map((i) => ({ id: 'p' + i, name: 'P' + i })), opts, rng(seed));
 const zero = () => ({ timber: 0, clay: 0, wool: 0, grain: 0, stone: 0 });
+
+test('the default target is set by the board: 10 on the island, 12 on the archipelago for five or six; a chosen number wins', () => {
+  const def = require('../games/resourceisles').options.find((o) => o.key === 'points');
+  assert.equal(def.default, 'board');
+  const seats = (n) => Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i }));
+  assert.equal(E.createGame(seats(4), { points: def.default }, rng(1)).target, 10);
+  assert.equal(E.createGame(seats(6), { points: def.default }, rng(1)).target, 12);
+  assert.equal(E.createGame(seats(6), { points: '10' }, rng(1)).target, 10);
+  assert.equal(E.createGame(seats(3), { points: def.default, length: 'short' }, rng(1)).target, 8);
+});
 const cards = (over) => ({ ...zero(), ...over });
 const devs = (over) => ({ knight: 0, victory: 0, road: 0, plenty: 0, monopoly: 0, ...over });
 /** A finished setup, in the main phase, seat 0 to move, with empty hands and no development cards. */
@@ -273,6 +283,42 @@ test('year of plenty takes two cards from the bank; monopoly takes every card of
   assert.equal(g2.hand[0].wool, 6);
   assert.equal(g2.hand[1].wool + g2.hand[2].wool + g2.hand[3].wool, 0);
   assert.equal(g2.hand[3].stone, 4); // other kinds are left alone
+});
+
+test('the terms of a one-to-one offer stay with the two players, in the offer box and in the log', () => {
+  const g = mainGame();
+  g.hand[0] = cards({ wool: 1 });
+  g.hand[1] = cards({ stone: 2 });
+  assert.equal(E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 }, to: 1 }, rng(1)).ok, true);
+  const third = E.viewFor(g, 'p2');
+  assert.deepEqual(third.offer.give, {});
+  assert.match(third.playLog[third.playLog.length - 1], /made an offer to P1$/);
+  assert.ok(!JSON.stringify(third.log).includes('"give"'), 'no terms in the raw log either');
+  assert.match(E.viewFor(g, 'p1').playLog.slice(-1)[0], /offered 1 sheep for 1 stone to P1/);
+});
+
+test('a player declines an offer once; a repeat or a later accept of it is refused', () => {
+  const g = mainGame();
+  g.hand[0] = cards({ wool: 1 });
+  g.hand[1] = cards({ stone: 2 });
+  assert.equal(E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 } }, rng(1)).ok, true);
+  const id = g.offer.id;
+  assert.equal(E.applyAction(g, 'p1', { type: 'declineOffer', offer: id }, rng(1)).ok, true);
+  const logged = g.log.length;
+  assert.match(E.applyAction(g, 'p1', { type: 'declineOffer', offer: id }, rng(1)).error, /already declined/);
+  assert.equal(g.log.length, logged, 'no extra log line');
+  assert.match(E.applyAction(g, 'p1', { type: 'acceptOffer', offer: id }, rng(1)).error, /already declined/);
+});
+
+test('a bot whose turn it is answers a counter-offer made to it', () => {
+  const g = mainGame();
+  g.hand[0] = cards({ wool: 2 });
+  g.hand[1] = cards({ stone: 2 });
+  assert.equal(E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 }, to: 1 }, rng(1)).ok, true);
+  assert.equal(E.applyAction(g, 'p1', { type: 'counter', offer: g.offer.id, give: { stone: 1 }, get: { wool: 1 } }, rng(1)).ok, true);
+  assert.equal(g.offer.to, 0);
+  const move = E.botAction(g, 'p0', rng(1));
+  assert.ok(['acceptOffer', 'declineOffer'].includes(move.type), `the turn bot answers (got ${move.type})`);
 });
 
 test('a player-to-player offer is accepted by another player, cancelled by the proposer, and cleared at the end of the turn', () => {

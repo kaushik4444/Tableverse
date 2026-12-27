@@ -123,6 +123,9 @@ async function recordMatch({ matchKey, roomCode, gameId, seats, options, started
     const matchId = matchRes.rows[0].id;
 
     const paid = []; // who the coin award looks at (see db/wallet.js)
+    // Lock every seated account in id order first, the same order admin actions use, so the two cannot deadlock.
+    const seatedIds = [...new Set(participants.map((p) => p.playerId).filter(isUuid))].sort();
+    if (seatedIds.length) await client.query('SELECT id FROM players WHERE id = ANY($1::uuid[]) ORDER BY id FOR SHARE', [seatedIds]);
     for (const p of participants) {
       // The player is looked up, not trusted. FOR SHARE keeps a concurrent account deletion waiting until this match is
       // committed (the deletion then anonymises this row too); if the account is already gone the seat is stored

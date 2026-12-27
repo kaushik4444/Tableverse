@@ -110,6 +110,9 @@
   let retry = 0;
   let loginBusy = false;
   let wasMyTurn = false;
+  // After a reconnect the server may no longer have this table (a restart, or the table was closed while this device slept).
+  // It then sends no state and no 'left', so a table still on screen with no fresh state is dropped after a short wait.
+  let welcomeSeq = 0, stateSeq = 0, staleRoomTimer = null;
   let nameTimer = null;
 
   function toast(text) {
@@ -302,7 +305,11 @@
       document.removeEventListener('keydown', onKey, true);
       if (opener && opener.isConnected && opener.focus) opener.focus();
     };
-    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      if (document.getElementById('auth-overlay') || document.getElementById('modal-overlay')) return; // a sheet opened on top handles its own Escape
+      e.stopPropagation(); close();
+    };
     el.addEventListener('click', (e) => {
       if (e.target === el || e.target.closest('[data-gs="close"]')) return close();
       // Create table or How to play: leave the sheet first, then run the action. The sheet sits outside $app, so the page's action router never sees these taps.
@@ -719,6 +726,11 @@
     }
   }
 
+  /** The URL hash, decoded. A malformed escape such as "#%" gives '' instead of throwing. */
+  function safeHash() {
+    try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; }
+  }
+
   function clearClientSession() {
     S.isStaff = false;
     S.welcomeBack = null; S.welcomeFor = null; S.welcomeLoaded = undefined; // another account must not see this one's card
@@ -734,8 +746,11 @@
     S.id = null;
     S.hat = null; S.outfit = null; S.cheer = null; S.shop = { data: null, loading: false, error: '', busy: '' }; // the next account must not see this one's coins or hat
     for (const a of ['data-back', 'data-dice', 'data-pawn']) document.documentElement.removeAttribute(a); // nor its card back, dice and pawns on the tables
+    // nor a bought table colour: the next person has not bought it (applied without a render; the caller renders next)
+    if (!FREE_COLOURS.includes(themeMode())) { themeChoice = 'baize'; try { localStorage.setItem('tv_palette', 'baize'); } catch { /* applied now anyway */ } applyTheme(); }
     store.set('ct_csrf', ''); // older versions kept it in localStorage
     S.ping = null; S.page = 'home'; S.profile = null; S.account = null; S.levelUp = null; S.country = undefined; sessionGen += 1; levelRequest += 1; S.latestProgress = null; S.latestProgressUser = null; S.latestProgressRequest = 0; closeModal(); S.player = null; S.recentTables = []; // nothing of the old account stays on screen
+    S.friends = []; S.friendRequests = { incoming: [], outgoing: [] }; S.invitations = { incoming: [], outgoing: [] }; S.friendSearch = []; S.friendQuery = ''; S.socialError = ''; socialKeys = null;
     if (location.hash === '#profile') { try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ } }
   }
 
@@ -1239,7 +1254,7 @@
   }
 
   const hashCode = () => {
-    const c = decodeURIComponent(location.hash.slice(1)).toUpperCase();
+    const c = safeHash().toUpperCase();
     return /^[A-Z]{6}$/.test(c) ? c : '';
   };
   const setHash = (code) => {
@@ -1264,6 +1279,7 @@
     if (!S.ready || S.guest) return;
     let before = -1;
     let latestKeys = null;
+    const gen = sessionGen;
     if (!quiet) { S.socialLoading = true; S.socialError = ''; }
     try {
       const paths = [
@@ -1282,6 +1298,7 @@
         if (!r.ok || !data.ok) throw new Error(data.error || 'Could not load friends. Try again.');
         return data;
       }));
+      if (gen !== sessionGen) return; // signed out or switched account while this was loading
       const list = (i, key) => (results[i].paused ? [] : results[i][key] || []);
       before = (S.friendRequests.incoming || []).length + (S.invitations.incoming || []).length;
       S.friends = list(0, 'friends');
@@ -1290,9 +1307,10 @@
       S.socialError = '';
       latestKeys = [...S.friendRequests.incoming.map((r) => 'f:' + (r.id ?? r.username ?? JSON.stringify(r))), ...S.invitations.incoming.map((r) => 'i:' + (r.id ?? r.code ?? JSON.stringify(r)))];
     } catch (error) {
-      S.socialError = error.message || 'Could not load friends.';
+      if (gen === sessionGen) S.socialError = error.message || 'Could not load friends.';
     } finally {
       S.socialLoading = false;
+      if (gen !== sessionGen) return;
       const after = (S.friendRequests.incoming || []).length + (S.invitations.incoming || []).length;
       if (latestKeys) {
         const fresh = socialKeys && latestKeys.some((k) => !socialKeys.includes(k));
@@ -1308,10 +1326,12 @@
     if (S.friendQuery.length < 1) { S.friendSearch = []; render(); return; }
     S.friendSearchBusy = true;
     render();
+    const gen = sessionGen;
     try {
       const r = await fetch(`/api/me/friends/search?username=${encodeURIComponent(S.friendQuery)}`, { credentials: 'same-origin' });
       const data = await r.json();
       if (!r.ok || !data.ok) throw new Error(data.error || 'Search failed.');
+      if (gen !== sessionGen) return;
       S.friendSearch = data.players || [];
       S.socialError = '';
     } catch (error) { S.friendSearch = []; S.socialError = error.message || 'Search failed.'; } // a failed search must not leave older results on screen
@@ -1698,6 +1718,12 @@
         break;
       }
       case 'welcome': {
+        welcomeSeq += 1;
+        clearTimeout(staleRoomTimer);
+        if (S.room) {
+          const seq = welcomeSeq;
+          staleRoomTimer = setTimeout(() => { if (S.room && seq === welcomeSeq && stateSeq < seq) onMessage({ t: 'left' }); }, 8000);
+        }
         S.id = m.id;
         S.role = m.role || 'user'; // owner | admin | user | guest: decides which games are open (see gameOpenFor)
         S.isGuest = S.role === 'guest'; // the server's role decides guest reminders and the upgrade path, not an earlier sign-in
@@ -1864,6 +1890,7 @@
         if (!S.room) render();
         break;
       case 'state': {
+        stateSeq = welcomeSeq;
         const { now, ...stable } = m.room;
         const stateKey = JSON.stringify([stable, m.view]);
         const same = stateKey === S.stateKey && S.room;
@@ -1898,6 +1925,7 @@
         $app.classList.remove('gate-locked', 'ready-wait');
         voice.reset();
         S.card = null; closeModal();
+        S.rosterOpen = false; // the next table's voice list starts closed
         S.page = 'home';
         loadRecent();
         S.room = null;
@@ -2032,7 +2060,13 @@
     try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ }
     if (g === 'signedin') { location.replace('/'); return; }
     if (g === 'linked') { loadSnapshot(); toast(q.get('already') ? 'That Google account is already linked to this account.' : 'Google account linked. You can sign in with it too.'); return; }
-    if (g === 'error') { loadSnapshot(); toast(q.get('m') || 'Signing in with Google did not work. Try again.'); return; }
+    if (g === 'error') {
+      // the reason comes from the server in a one-minute cookie (never from the address, which anyone can write); read it once
+      let why = '';
+      const c = document.cookie.split('; ').find((x) => x.startsWith('tv_gerr='));
+      if (c) { try { why = decodeURIComponent(c.slice(8)); } catch { /* the standard message */ } document.cookie = 'tv_gerr=; Path=/; Max-Age=0; SameSite=Lax'; }
+      loadSnapshot(); toast(why || 'Signing in with Google did not work. Try again.'); return;
+    }
     if (g === 'signup') {
       fetch('/api/auth/google/pending', { credentials: 'same-origin' })
         .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
@@ -2656,9 +2690,11 @@
     const text = inp.value.trim();
     const key = replyKey();
     const r = S[key];
+    let sent = true;
     if (isPublicTab()) {
-      if (text && !guestLockedHere('public_chat_post')) send({ t: 'pchat', text, ...(r ? { replyTo: r.mid } : {}) });
-    } else if (text) send({ t: 'chat', text, ...(r ? { replyTo: r.mid } : {}) });
+      if (text && !guestLockedHere('public_chat_post')) sent = send({ t: 'pchat', text, ...(r ? { replyTo: r.mid } : {}) });
+    } else if (text) sent = send({ t: 'chat', text, ...(r ? { replyTo: r.mid } : {}) });
+    if (!sent) { toast('Not connected. Your message was not sent.'); return; } // keep the text so it can be sent again
     inp.value = '';
     S[key] = null;
     drawReply();
@@ -2691,14 +2727,15 @@
   /** A paused game: a "Game paused" overlay over the table. Only the single player gets Resume. */
   function paintPauseOverlay() {
     const el = document.getElementById('pauseOverlay');
-    if (!S.room || !S.room.paused || S.room.status !== 'playing') { if (el) el.remove(); return; }
+    // Only the player who paused can resume, so only they get the blocking dialog. A watcher (who could never close it, and
+    // whose Leave and chat would sit underneath) sees the paused state in the table's status instead.
+    if (!S.room || !S.room.paused || S.room.status !== 'playing' || !soloHere()) { if (el) el.remove(); return; }
     const box = el || document.createElement('div');
     if (!el) { box.id = 'pauseOverlay'; box.className = 'overlay pause-overlay'; document.body.appendChild(box); }
-    const mine = soloHere();
-    box.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Game paused" data-stop="1"><h2>Game paused</h2><p class="hint">${mine ? 'The turn clock is stopped until you resume.' : 'The game is paused. The turn clock is stopped.'}</p>${mine ? '<div class="row"><button class="btn" type="button" data-act="resumeGame">Resume game</button></div>' : ''}</div>`;
-    // an overlay on the body is outside #app's action table, so its button is wired here
-    const resume = box.querySelector('[data-act="resumeGame"]');
-    if (resume) resume.addEventListener('click', () => send({ t: 'resumeGame' }));
+    box.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Game paused" data-stop="1"><h2>Game paused</h2><p class="hint">The turn clock is stopped until you resume.</p><div class="row" style="gap:10px"><button class="btn ghost" type="button" data-act="leave">End game</button><button class="btn" type="button" data-act="resumeGame">Resume game</button></div></div>`;
+    // an overlay on the body is outside #app's action table, so its buttons are wired here
+    box.querySelector('[data-act="resumeGame"]').addEventListener('click', () => send({ t: 'resumeGame' }));
+    box.querySelector('[data-act="leave"]').addEventListener('click', () => actions.leave());
   }
   function updateWatchers() {
     const sp = (S.room && S.room.spectators) || [];
@@ -2804,7 +2841,7 @@
 
   /** Hash routes: #profile (own page) and #u/<username> (public). A 6-letter hash is still a table code. */
   function routeFromHash() {
-    const h = decodeURIComponent(location.hash.slice(1));
+    const h = safeHash();
     if (h === 'profile') return { page: 'profile' };
     if (h === 'friends') return { page: 'friends' };
     if (h === 'wardrobe') return { page: 'wardrobe' };
@@ -3035,7 +3072,7 @@
   }
 
   function shopHTML() {
-    if (S.isGuest) return '<section class="wd-shop" aria-label="Shop"><h2>Shop</h2><p class="hint">Create a free account to earn coins for the games you finish and spend them on hats, outfits, dice, pawns, card backs and more.</p></section>';
+    if (S.isGuest || S.guest) return '<section class="wd-shop" aria-label="Shop"><h2>Shop</h2><p class="hint">Create a free account to earn coins for the games you finish and spend them on hats, outfits, dice, pawns, card backs and more.</p></section>';
     const sh = S.shop, d = sh.data;
     if (!d) return `<section class="wd-shop" aria-label="Shop"><h2>Shop</h2>${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : '<p class="hint">Loading the shop…</p>'}</section>`;
     const cur = S.avatar && (S.avatars || []).includes(window.TvAvatars.baseOf(S.avatar)) ? S.avatar : (S.avatars || [])[0];
@@ -3981,13 +4018,19 @@
     if (WHATS_NEW_VERSION) postJson('/api/me/release-seen', { version: WHATS_NEW_VERSION }, false, { quiet: true }).catch(() => {});
   }
 
-  /** After sign-in the session answer is not in the login reply, so ask for it once and show the release popup if it is due. */
+  /**
+   * After sign-in the session answer is not in the login reply, so ask for it once. A first sign-in (the welcome is still due)
+   * gets the welcome, which already lists the newest release; anyone else gets the release popup if it is due.
+   */
   async function refreshReleaseAfterSignIn() {
     const gen = sessionGen; // an answer for an account that has since signed out or changed is dropped
     try {
       const out = await getJson('/api/auth/session', { quiet: true });
       if (gen !== sessionGen) return;
-      if (out && out.ok && out.authenticated) { S.releaseSeen = out.releaseSeen; showReleaseIfDue(); }
+      if (out && out.ok && out.authenticated) {
+        S.releaseSeen = out.releaseSeen;
+        if (out.welcome === true) showWelcome(); else showReleaseIfDue();
+      }
     } catch { /* the popup is optional: a failed check only means it is not shown now */ }
   }
 
@@ -4965,7 +5008,7 @@
     const badges = Array.isArray(rew.badges) ? rew.badges : [];
     const earned = coins > 0 ? `<b>+${coins} coins</b> from this game` : 'No coins from this game';
     const list = badges.length ? `<h3 class="end-badges-title">New badges</h3><ul class="end-badges">${badges.map((b) => `<li>${badgeArt(b.id)}<b>${esc(b.name)}</b> <small>${esc(b.text)} · +${Math.max(0, Math.round(Number(b.coins) || 0))} coins</small></li>`).join('')}</ul>` : '';
-    return `<section class="end-coins" aria-label="Coins and badges"><p class="end-coins-line">${earned} · you have <b>${total}</b> in total</p>${list}<button type="button" class="btn ghost small end-shop" data-act="openWardrobePage">Open the Shop</button></section>`;
+    return `<section class="end-coins" aria-label="Coins and badges"><p class="end-coins-line">${earned} · you have <b>${total}</b> in total</p>${list}<button type="button" class="btn ghost small end-shop" data-act="endShop">Open the Shop</button></section>`;
   }
 
   /** Asks for the ratings again while the game-over card is still waiting, and swaps only the card when the answer is final. */
@@ -5155,6 +5198,14 @@
     leadersGame: (el) => { S.leaders.game = el.dataset.g; loadLeaders(`[data-act="leadersGame"][data-g="${CSS.escape(el.dataset.g)}"]`); },
     leadersScope: (el) => { S.leaders.scope = ['month', 'week'].includes(el.dataset.scope) ? el.dataset.scope : 'lifetime'; loadLeaders(`[data-act="leadersScope"][data-scope="${S.leaders.scope}"]`); },
     openWardrobePage: () => { S.menuOpen = false; S.bellOpen = false; openPage('wardrobe'); },
+    // From the game-over card: the Shop only shows away from a table, so leave the finished table first. The page opens
+    // when the server confirms the leave ('left'), the same way a profile opened from a table does.
+    endShop: () => {
+      if (!S.room) { openPage('wardrobe'); return; }
+      if (!(ws && ws.readyState === 1)) { toast('Connection lost. Reconnect, then open the Shop again.'); return; }
+      S.pendingPage = { page: 'wardrobe' };
+      leaveNow();
+    },
     openFriendsPage: () => { S.menuOpen = false; S.bellOpen = false; openPage('friends'); },
     openSettings: () => { S.menuOpen = false; render(); openSettingsDialog(); },
     openWhatsNew: () => { S.menuOpen = false; openWhatsNewDialog(); },

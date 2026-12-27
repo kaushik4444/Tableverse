@@ -108,3 +108,20 @@ button.bg-sq:disabled { cursor: default; opacity: 1; }
 .bg .bg-seats .av { height: calc(var(--av) * 1.4); }
 @media (min-width: 760px) { .bg .bg-seats:not(.many) { grid-template-columns: repeat(4, minmax(0, 1fr)); } .bg .bg-seats .pseat { min-height: 0; } }
 @media (max-width: 520px) { .bg .bg-seats .av { height: calc(var(--av) * 1.4); } }
+
+/* A short laptop window (1366 x 768): the caller and everyone's progress on the left, your card and the Bingo button on the
+   right, so the whole card is on screen without scrolling. */
+@media (min-width: 900px) and (max-height: 860px) {
+  .wz.bg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; align-items: start; }
+  .wz.bg > * { grid-column: 1; }
+  .wz.bg > .wz-top { grid-column: 1 / -1; }
+  .wz.bg > .bg-ask { grid-column: 2; grid-row: 2 / span 5; }
+}
+
+/* A standard phone (390 x 844): the seats sit four across, as on a short phone, so your whole card is on screen with the
+   caller and everyone's progress above it. */
+@media (max-width: 520px) and (min-height: 701px) {
+  .bg .bg-seats, .bg .bg-seats.many { gap: 4px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bg .bg-seats .pseat, .bg .bg-seats.many .pseat { min-height: 0; padding: 6px 4px; }
+  .bg .bg-seats { --av: 30px; } .bg .bg-seats .av { width: 30px; height: 42px; }
+}

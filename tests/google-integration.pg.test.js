@@ -29,7 +29,9 @@ function browser(port) {
     async get(url, opts = {}) {
       const res = await fetch(`http://127.0.0.1:${port}${url}`, { redirect: 'manual', headers: { cookie: cookieHeader(), ...(opts.headers || {}) } });
       store(res);
-      return { status: res.status, location: res.headers.get('location'), text: res.status === 200 ? await res.text() : '' };
+      // why a sign-in failed: the server sends it in a short-lived cookie with this response, never in the address
+      const gerr = (res.headers.getSetCookie ? res.headers.getSetCookie() : []).map((l) => /^tv_gerr=([^;]*)/.exec(l)).find(Boolean);
+      return { status: res.status, location: res.headers.get('location'), reason: gerr ? decodeURIComponent(gerr[1]) : '', text: res.status === 200 ? await res.text() : '' };
     },
     async json(method, url, body, headers = {}) {
       const res = await fetch(`http://127.0.0.1:${port}${url}`, { method, redirect: 'manual', headers: { 'content-type': 'application/json', cookie: cookieHeader(), ...headers }, body: body ? JSON.stringify(body) : undefined });
@@ -122,10 +124,10 @@ const appTicketIn = (loc) => new URL(loc).searchParams.get('t');
       const atk = await googleSignIn(attacker, { sub: subB });  // the attacker's own Google account
       await victim.json('GET', '/api/auth/google/start?mode=login&client=web&remember=0'); // the victim starts a sign-in of its own
       const r = await victim.get(`/api/auth/google/ticket?t=${atk.ticket}`);
-      assert.match(decodeURIComponent(r.location || ''), /another browser/);
+      assert.match(r.reason, /another browser/);
       assert.equal(victim.jar.get('ct_session'), undefined, 'the victim is not signed in as the attacker');
       const again = await attacker.get(`/api/auth/google/ticket?t=${atk.ticket}`);
-      assert.match(decodeURIComponent(again.location || ''), /expired/, 'the ticket is single-use');
+      assert.match(again.reason, /expired/, 'the ticket is single-use');
     });
 
     await test('linking: a signed-in account with no Google identity links one from its browser; a Google account held elsewhere is refused', async () => {
@@ -146,7 +148,7 @@ const appTicketIn = (loc) => new URL(loc).searchParams.get('t');
       const s2 = await bweb.json('GET', '/api/auth/google/start?mode=link&client=web&remember=0');
       const cb2 = await fetch(`http://127.0.0.1:${srv.port}/api/auth/google/callback?code=${subC}&state=${new URL(s2.json.url).searchParams.get('state')}`, { redirect: 'manual' });
       const blocked = await bweb.get(`/api/auth/google/ticket?t=${ticketIn(await cb2.text())}`);
-      assert.match(decodeURIComponent(blocked.location || ''), /already|different|linked/i, 'a Google account held by another account is refused');
+      assert.match(blocked.reason, /already|different|linked/i, 'a Google account held by another account is refused');
       assert.equal((await q("SELECT COUNT(*)::int AS n FROM auth_identities WHERE provider = 'google' AND provider_user_id = $1", [subC]))[0].n, 1, 'still held by C only');
     });
 
@@ -157,7 +159,7 @@ const appTicketIn = (loc) => new URL(loc).searchParams.get('t');
       assert.match(a.location, /^https:\/\/playtableverse\.com\/api\/auth\/google\/app-return\?t=/);
       const other = await googleSignIn(appAtk, { sub: subB, client: 'app' });
       const r = await appWeb.get(`/api/auth/google/ticket?t=${other.ticket}`);
-      assert.match(decodeURIComponent(r.location || ''), /another browser/, 'a ticket from another WebView is refused here');
+      assert.match(r.reason, /another browser/, 'a ticket from another WebView is refused here');
       const ok = await appWeb.get(`/api/auth/google/ticket?t=${a.ticket}`);
       assert.equal(ok.location, '/?google=signedin');
       assert.ok(appWeb.jar.get('ct_session'), 'the app WebView holds the session');

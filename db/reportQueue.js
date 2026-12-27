@@ -86,7 +86,7 @@ async function listReports({ page: pg = 1, actorId = null, status = 'all' } = {}
  * changes nothing and keeps the first resolution time, so a repeated click cannot extend the retention period.
  */
 async function resolveReport({ kind, id, actorId }) {
-  const table = TABLES[kind];
+  const table = Object.prototype.hasOwnProperty.call(TABLES, kind) ? TABLES[kind] : undefined;
   if (!table) throw new ReportError('Choose a chat report or a player report.', 400);
   if (!UUID_RE.test(String(id || ''))) throw new ReportError('That report id is not valid.', 400);
   if (!UUID_RE.test(String(actorId || ''))) throw new ReportError('Only a signed-in moderator can resolve a report.', 403);

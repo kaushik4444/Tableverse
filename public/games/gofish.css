@@ -71,3 +71,22 @@
 @media (max-width: 340px) { .gf .wz-status { min-height: 58px; } } /* two lines are always reserved, so picking a rank never moves the chips */
 @media (max-width: 520px) and (min-height: 680px) { .gf .gf-ask { background: var(--paper); } }
 .gf-stock b { color: var(--night); }
+
+/* A short laptop window (1366 x 768): a little less air above your hand, so all of it is on screen. */
+@media (min-width: 900px) and (max-height: 860px) {
+  .gf .hand { padding-top: 8px; }
+  .gf .pt { --pt-min: 244px; }
+  .gf .gf-ask:has(.gf-row) { grid-template-columns: auto auto minmax(180px, 1fr); align-items: end; column-gap: 28px; } /* rank, player and the button in one row */
+}
+/* where the table is low, the count stands beside the pile, so neither touches the dolls above and below */
+@media (min-width: 900px) and (max-height: 860px), (max-width: 520px) and (min-height: 701px) {
+  .gf .gf-stock { grid-auto-flow: column; align-items: center; gap: 8px; }
+  .gf .gf-stock small { display: none; }
+  .gf .gf-stock .card { --cw: calc(var(--cw0, 62px) * .5); }
+}
+
+/* A standard phone (390 x 844): a slightly lower table and less air above your hand, so all of it is on screen. */
+@media (max-width: 520px) and (min-height: 701px) {
+  .gf .pt { --pt-min: 236px; }
+  .gf .hand { padding-top: 10px; }
+}

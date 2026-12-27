@@ -11,7 +11,7 @@
   const RES_NAME = { timber: 'Wood', clay: 'Brick', wool: 'Sheep', grain: 'Wheat', stone: 'Stone', desert: 'Desert' };
   // light and dark end of each tile, and the same pair used for the cards in hand
   const TONE = { timber: ['#4fae52', '#2a7a35'], clay: ['#ec8445', '#c45a29'], wool: ['#bde35f', '#92c23f'], grain: ['#f8cf55', '#e1a722'], stone: ['#b5bdc4', '#8a929a'], desert: ['#f2e5b6', '#decb8c'] };
-  const SEAT = ['Blue', 'Red', 'Orange', 'Black'];
+  const SEAT = ['Blue', 'Red', 'Orange', 'Black', 'Purple', 'Green'];
   const SEAT_FILL = ['#2f6fe4', '#e0382f', '#f08224', '#2b3445', '#8e44ad', '#17a589'];
   const SEAT_DARK = ['#1d4ea8', '#9e1f19', '#b35a12', '#161b26', '#6c3483', '#117a65'];
   const PIPS = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1 };

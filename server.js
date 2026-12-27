@@ -104,7 +104,7 @@ const BOT_NAMES = ['Merlin', 'Morgana', 'Gandalf', 'Circe', 'Rincewind', 'Radaga
 const MAX_ROOMS = 500;
 const DEFAULT_MAX_SPECTATORS = 20;
 const CHAT_KEEP = 60; // messages remembered per table
-const TIME_BONUS_CAP_MS = 60 * 1000; // a trade's extra time can never leave more than a minute on the clock
+const TIME_BONUS_CAP_MS = 60 * 1000; // trade moves add at most a minute to a turn in all, and never leave more than a minute on the clock
 const AVATARS = ['🧙', '🧝', '🧛', '🧞', '🦊', '🐺', '🦉', '🐉', '🦄', '🐙', '🐸', '🦁', '🐼', '🐯', '🦅', '🐲', '🦸', '🦹', '🦇', '⚡', '🔨', '🦾', '🤖', '👽', '🎬', '🍿', '🏹', '💎', '🧲', '🌟', '👑', '🥷'];
 const EMOTES = ['👍', '👏', '😂', '🤣', '😮', '😱', '😡', '🤔', '🔥', '😎', '🥳', '😜', '😭', '🙌', '💪', '🤝', '👀', '😴', '🏆', '💀', '🎉'];
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -295,7 +295,7 @@ function start(opts = {}) {
   const readJsonBody = (req) =>
     new Promise((resolve, reject) => {
       let size = 0;
-      let text = '';
+      const chunks = []; // decoded once at the end, so a character split across two chunks stays whole
       req.on('data', (chunk) => {
         size += chunk.length;
         if (size > 64 * 1024) {
@@ -303,15 +303,20 @@ function start(opts = {}) {
           req.destroy();
           return;
         }
-        text += chunk.toString('utf8');
+        chunks.push(chunk);
       });
       req.on('end', () => {
+        const text = Buffer.concat(chunks).toString('utf8');
         if (!text) return resolve({});
+        let body;
         try {
-          resolve(JSON.parse(text));
+          body = JSON.parse(text);
         } catch {
-          reject(new Error('invalid json'));
+          return reject(new Error('invalid json'));
         }
+        // every route expects an object: null, an array or a bare number is refused here instead of crashing a route
+        if (!body || typeof body !== 'object' || Array.isArray(body)) return reject(new Error('invalid json'));
+        resolve(body);
       });
       req.on('error', reject);
     });
@@ -596,12 +601,12 @@ function start(opts = {}) {
       const m = room.members.find((x) => x.id === p.id);
       if (m) {
         if (displayName && room.status !== 'playing') m.name = p.name; // a running game keeps the names it started with
-        if (avatar && AVATARS.includes(avatar)) m.avatar = p.avatar;
+        if (avatar && isAllowedAvatar(avatar, AVATARS)) m.avatar = p.avatar;
       }
       const s = room.spectators.find((x) => x.id === p.id);
       if (s) {
         if (displayName) s.name = p.name;
-        if (avatar && AVATARS.includes(avatar)) s.avatar = p.avatar;
+        if (avatar && isAllowedAvatar(avatar, AVATARS)) s.avatar = p.avatar;
       }
       broadcast(room);
     },
@@ -1298,6 +1303,7 @@ function start(opts = {}) {
    */
   function finishGame(room, g, { endedEarly = false } = {}) {
     room.status = 'finished';
+    room.paused = false; room.pausedLeft = null; // a game ended from the pause menu is no longer paused
     analytics.track('game_finished', room.gameId);
     room.votes = new Set(); // who wants to play again (the host just starts it)
     // a solo game ended early: the game itself is over too, so its table shows the finished state and no controls
@@ -1386,6 +1392,14 @@ function start(opts = {}) {
     return a.phase !== b.phase && !(a.phase === 'draw' && b.phase === 'play');
   }
 
+  /** A pause belongs to a single player. With two or more people seated nobody can resume it, so it is lifted. */
+  function unpauseIfShared(room) {
+    if (!room.paused || humans(room).length <= 1) return;
+    room.paused = false;
+    if (room.pausedLeft !== null && room.pausedLeft !== undefined) room.deadline = Date.now() + room.pausedLeft;
+    room.pausedLeft = null;
+  }
+
   /** Decide whether the server must act soon (bot turn, absent human, forced play, timeout, between rounds) and set one timer for it. */
   function schedule(room) {
     // a game whose timed call runs on its own clock (Bingo) keeps its pending call: a player's move does not push it back
@@ -1395,7 +1409,11 @@ function start(opts = {}) {
     if (shuttingDown) return; // no bot or auto-play moves while the server stops
     const g = room.game;
     if (!g || room.status !== 'playing' || g.isOver()) return;
-    if (room.paused) return; // a paused game: no bot moves and no turn clock until the single player resumes
+    if (room.paused) {
+      // Only a single player may pause. Once a second person is seated again (a rejoin), nobody could resume it, so it resumes now.
+      if (humans(room).length <= 1) return; // a paused game: no bot moves and no turn clock until the single player resumes
+      unpauseIfShared(room);
+    }
     // a game that paces its bots by seat (Sudoku) learns which seats are bots now, so a seat that a person left is paced too
     if (typeof g.syncBots === 'function') g.syncBots(room.members.filter((m) => m.bot).map((m) => m.id));
     if (!humans(room).some(isConnected)) { // nobody watching: pause (a clock-based game stops its clock too)
@@ -2111,7 +2129,7 @@ function start(opts = {}) {
       const def = games.get(msg.gameId);
       if (!def) return sendError(p, 'Unknown game');
       if (refuseGame(p, msg.gameId)) return;
-      if (msg.visibility === 'private' && guestLocked(p, 'private_tables')) return;
+      if (visibilityForNewTable(msg.visibility) === 'private' && guestLocked(p, 'private_tables')) return; // the same reading as the table gets below
       const socketAtStart = p.ws;
       if (await trialBlockedAtEntry(p, msg.gameId)) return;
       if (!p.ws || p.ws !== socketAtStart) return; // a new or ended connection must not act for the one that asked // the connection ended during the check: do not seat or create for a socket that is gone
@@ -2210,6 +2228,7 @@ function start(opts = {}) {
         if (si >= 0) room.spectators.splice(si, 1);
         reclaimSeat(room, seat, now); // back in time: the bot gives the seat back, no loss, play resumes
         syncSeatBot(room, seat);
+        unpauseIfShared(room); // a pause the remaining player set cannot be resumed by two people
         seat.avatar = p.avatar;
         p.room = room.code;
         sys(room, `🔄 ${p.name} is back and took the seat from the bot`);
@@ -2516,6 +2535,8 @@ function start(opts = {}) {
       const def = games.get(room.gameId);
       const n = msg.seats;
       if (!Number.isInteger(n) || n < def.seats.min || n > def.seats.max) return sendError(p, 'Invalid number of players');
+      // checked before any bot is removed, so a refused change leaves the table as it was
+      if (room.members.filter((m) => !m.bot).length > n) return sendError(p, 'Too many human players for that many seats');
       while (room.members.length > n) {
         const i = room.members.map((m) => m.bot).lastIndexOf(true);
         if (i < 0) return sendError(p, 'Too many human players for that many seats');
@@ -2593,6 +2614,7 @@ function start(opts = {}) {
       room.deadline = null;
       room.waiting = [];
       room.pauseUntil = 0;
+      room.paused = false; room.pausedLeft = null; // a pause from the last game never carries into a new one
       room.lastStamp = null;
       afterChange(room);
     },
@@ -2613,7 +2635,16 @@ function start(opts = {}) {
       idlePolicy.clearIdle(room, p.id); // they acted for themselves: their streak of bot turns starts again
       // a game can give the turn more time for some of its moves (a trade needs a reply): the bonus is capped so it cannot grow for ever
       const bonus = typeof room.game.extendMs === 'function' ? room.game.extendMs(msg.action) : 0;
-      if (bonus && room.deadline) room.deadline = Math.min(room.deadline + bonus, Date.now() + TIME_BONUS_CAP_MS);
+      // The bonus adds up to the cap over the whole turn (repeated trade moves cannot keep a turn alive for ever), and it never
+      // shortens a turn that has more than the cap left.
+      if (bonus && room.deadline) {
+        if (room.bonusKey !== room.waitingKey) { room.bonusKey = room.waitingKey; room.bonusGiven = 0; }
+        const give = Math.min(bonus, TIME_BONUS_CAP_MS - room.bonusGiven);
+        if (give > 0) {
+          room.bonusGiven += give;
+          room.deadline = Math.max(room.deadline, Math.min(room.deadline + give, Date.now() + TIME_BONUS_CAP_MS));
+        }
+      }
       afterChange(room);
     },
 
@@ -2626,6 +2657,8 @@ function start(opts = {}) {
       room.deadline = null;
       clearTimeout(room.timer);
       room.timer = null;
+      // a clock-based game (Falling Blocks) stops its own clock too: otherwise the resume makes up the whole pause at once
+      if (typeof room.game.pauseClock === 'function') room.game.pauseClock(Date.now());
       broadcast(room);
     },
 
@@ -2671,6 +2704,7 @@ function start(opts = {}) {
       room.game = null;
       room.status = 'lobby';
       room.deadline = null;
+      room.paused = false; room.pausedLeft = null;
       room.votes = new Set(); room.outcome = null;
       // A bot-held seat whose player left during the game is no longer theirs: free it, so they can sit down.
       room.members = room.members.filter((m) => !(m.bot && room.leftEarly && room.leftEarly.has(m.id)));
@@ -2690,7 +2724,7 @@ function start(opts = {}) {
   function applyProfile(p, msg) {
     const name = cleanName(msg.name);
     if (name) p.name = name;
-    if (AVATARS.includes(msg.avatar)) p.avatar = msg.avatar;
+    if (isAllowedAvatar(msg.avatar, AVATARS)) p.avatar = msg.avatar;
   }
 
   function hostRoom(p, status) {
@@ -3058,6 +3092,10 @@ function start(opts = {}) {
       if (msg.t === 'rtc') { if (++ws.rtcMsgs > maxRtcPerSec) return ws.close(1008, 'slow down'); } else if (++ws.msgs > maxMsgsPerSec) return ws.close(1008, 'slow down');
       lastActivityAt = Date.now();
       if (msg.t === 'hello') {
+        // One hello per socket (the client sends it once, on open). A repeated hello would re-run the session lookup and resend
+        // the full welcome, so a client could flood the shared hello queue and lock other people out of signing in.
+        if (ws.helloStarted) return;
+        ws.helloStarted = true;
         // onHello is async (database lookup): a failure must close this socket, not crash the process with an unhandled rejection
         onHello(ws, msg).catch((e) => {
           console.error('[server] hello failed:', e.message);

@@ -572,6 +572,11 @@ async function resetPassword({ token, newPassword }) {
     // Exactly one identity must change. Otherwise the throw rolls back the token use too, so no link is spent for nothing
     // and the sessions below are not revoked for a password that never changed.
     if (identity.rowCount !== 1) throw new AuthError('This reset link can no longer be used. Request a new one.', 400);
+    // any other reset link still out there for this account stops working too
+    await client.query(
+      `UPDATE auth_email_tokens SET used_at = NOW() WHERE player_id = $1 AND purpose = 'password_reset' AND used_at IS NULL`,
+      [t.player_id]
+    );
     await client.query('UPDATE auth_sessions SET revoked_at = NOW() WHERE player_id = $1 AND revoked_at IS NULL', [t.player_id]);
     await client.query('UPDATE auth_devices SET revoked_at = NOW() WHERE player_id = $1 AND revoked_at IS NULL', [t.player_id]);
     return { ok: true, playerId: t.player_id };

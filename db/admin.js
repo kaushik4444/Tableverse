@@ -333,9 +333,11 @@ async function overview({ days = 30 } = {}) {
                      COUNT(*) FILTER (WHERE role <> 'user')::int AS staff FROM players`),
     // one row per player per day in analytics_active (a keyed hash, never an account id), so a count is distinct players that day
     db.query("SELECT day::text AS day, COUNT(*)::int AS active FROM analytics_active WHERE day > (NOW() AT TIME ZONE 'UTC')::date - $1::int GROUP BY day ORDER BY day", [n]),
-    // work waiting for a person: reports (no status column yet, so recent and total) and feedback not yet read
-    db.query(`SELECT (SELECT COUNT(*) FROM chat_reports WHERE created_at > NOW() - INTERVAL '7 days')::int AS reports7d,
-                     (SELECT COUNT(*) FROM chat_reports)::int AS reports_total,
+    // work waiting for a person: chat and player reports (new in 7 days, and still open) and feedback not yet read
+    db.query(`SELECT ((SELECT COUNT(*) FROM chat_reports WHERE created_at > NOW() - INTERVAL '7 days')
+                      + (SELECT COUNT(*) FROM player_reports WHERE created_at > NOW() - INTERVAL '7 days'))::int AS reports7d,
+                     ((SELECT COUNT(*) FROM chat_reports WHERE status = 'open')
+                      + (SELECT COUNT(*) FROM player_reports WHERE status = 'open'))::int AS reports_total,
                      (SELECT COUNT(*) FROM feedback WHERE status = 'new')::int AS feedback_new,
                      (SELECT COUNT(*) FROM match_participants mp JOIN matches m ON m.id = mp.match_id WHERE mp.forfeit AND m.finished_at > NOW() - INTERVAL '7 days')::int AS forfeits7d,
                      (SELECT COUNT(*) FROM match_participants WHERE forfeit)::int AS forfeits_total`),

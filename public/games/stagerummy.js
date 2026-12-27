@@ -24,6 +24,8 @@
     return `<${tag} class="sr-card ${c.k === 'n' ? 'c' + c.c : c.k === 'w' ? 'wild' : 'skip'} ${cls}" aria-label="${esc(cardName(c) + (c.as ? ' as ' + c.as : ''))}" ${attrs}><b>${face}</b><i>${sym}</i>${as}</${tag}>`;
   }
   const nameOf = window.CardTable.playerName;
+  /** "loses" for another player, "lose" for you (the name helper says "You" for your own seat). */
+  const loses = (v, who) => `${nameOf(v, who)} ${who === v.me ? 'lose' : 'loses'}`;
 
   /** The line under the table: what just happened, in plain words. Kept for screen readers and the event log. */
   function eventText(v) {
@@ -35,7 +37,7 @@
       case 'lay': return `<b>${by} laid down stage ${e.stage}: ${esc(stageName(v, e.stage))}!</b>`;
       case 'hit': return `${by} added ${e.label ? esc(e.label) : 'a card'} to a group.`;
       case 'discard': return `${by} discarded a card.`;
-      case 'skip': return `${nameOf(v, e.who)} loses a turn (a skip card was discarded).`;
+      case 'skip': return `${loses(v, e.who)} a turn (a skip card was discarded).`;
       case 'roundEnd': return `<b>${by} went out. The round is over.</b>`;
       default: return '';
     }
@@ -46,7 +48,7 @@
     const e = v.event;
     if (!e) return '';
     if (e.type === 'lay') return `${nameOf(v, e.by)} laid down ${esc(stageName(v, e.stage))}!`;
-    if (e.type === 'skip') return `${nameOf(v, e.who)} loses a turn`;
+    if (e.type === 'skip') return `${loses(v, e.who)} a turn`;
     if (e.type === 'roundEnd') return `${nameOf(v, e.by)} went out!`;
     return '';
   }
@@ -68,7 +70,7 @@
   }
   /** The big moment for the spotlight: a skip (the Skip card shown large), a stage laid, a round over. Other moves need none. */
   function spotFor(v, e) {
-    if (e.type === 'skip') return { card: cardHTML({ k: 's' }, { cls: 'tiny' }), caption: `${nameOf(v, e.by)} played Skip · ${nameOf(v, e.who)} loses a turn`, tone: 'skip', ms: 2300 };
+    if (e.type === 'skip') return { card: cardHTML({ k: 's' }, { cls: 'tiny' }), caption: `${nameOf(v, e.by)} played Skip · ${loses(v, e.who)} a turn`, tone: 'skip', ms: 2300 };
     if (e.type === 'lay') return { caption: `${nameOf(v, e.by)} laid down stage ${e.stage}: ${esc(stageName(v, e.stage))}!`, tone: 'win', ms: 2300 };
     if (e.type === 'roundEnd') return { caption: `${nameOf(v, e.by)} went out. The round is over.`, tone: 'round', ms: 2300 };
     return null;

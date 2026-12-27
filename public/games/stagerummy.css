@@ -146,3 +146,8 @@
 @media (max-width: 520px) { .sr .sr-table { gap: 4px; } .sr .sr-seats .pseat { padding: 2px 6px; } .sr .sr-pile small { font-size: 13px; line-height: 1.1; } }
 @media (min-width: 521px) { .sr .sr-seats .av { height: calc(var(--av) * 1.4); } }
 @media (min-width: 900px) { .sr .sr-seats:not(.many) { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }
+
+/* A short laptop window (1366 x 768): the seats sit in one row of up to four, so your hand under the table stays on screen. */
+@media (min-width: 900px) and (max-height: 860px) {
+  .sr .sr-seats, .sr .sr-seats.many { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

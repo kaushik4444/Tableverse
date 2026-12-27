@@ -691,3 +691,8 @@ button.wd-hatface { padding: 0; border: 0; border-radius: 14px; background: none
 @media (max-width: 480px) { .pp-badge-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .wd-bits > * { flex: none; }
 @media (min-width: 900px) { .home > .friends-strip:has(.fs-chips) { display: flex; align-items: center; gap: 28px; padding-block: 12px; } .home > .friends-strip:has(.fs-chips) .fs-head { flex: none; gap: 28px; margin: 0; } .home > .friends-strip .fs-chips { margin: 0 0 0 auto; } }
+
+/* the account menu scrolls on a short screen instead of running under the bottom bar (Log out stays reachable) */
+.v2-top .menu { max-height: calc(100dvh - 180px); overflow-y: auto; overscroll-behavior: contain; }
+/* a short laptop window: the dolls are taller than round faces, so the Wizard table keeps enough height for the side seats to clear the trump card */
+@media (min-width: 900px) and (max-height: 860px) { .wz.wiz .pt { --pt-min: 286px; } }
