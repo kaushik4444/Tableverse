@@ -50,7 +50,7 @@
   function html(id, fallback) {
     const m = Object.hasOwn(MARKS, id) ? MARKS[id] : null; // own entries only: 'constructor' is not a game
     if (!m) return esc(fallback || '🎴');
-    // The field is a rounded square; a pictogram that runs off the edge is trimmed by CSS (.gmark { clip-path }, tv.css),
+    // The field is a rounded square; a pictogram that runs off the edge is trimmed by CSS (.gmark { clip-path }, onebox.css),
     // so the markup has no ids and every copy of an emblem is identical.
     return `<svg class="gmark" viewBox="0 0 48 48" role="img" aria-hidden="true" focusable="false"><rect width="48" height="48" rx="11" fill="${m[0]}"/>${m[1]}</svg>`;
   }

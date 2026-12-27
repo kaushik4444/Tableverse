@@ -1,6 +1,6 @@
 'use strict';
 /**
- * The app's line icons: one 24 x 24 set, 1.9 px round strokes in the current text colour (class "ico", tv.css).
+ * The app's line icons: one 24 x 24 set, 1.9 px round strokes in the current text colour (class "ico", onebox.css).
  * The chrome uses these instead of emoji, so menus, toolbars and the top bar read as one product on every platform.
  * Icons are decoration: the control that holds one always carries its own text or aria-label.
  *   window.TvIcons.svg('chat')            -> '<svg class="ico" ...>'
@@ -53,5 +53,42 @@
     const body = Object.hasOwn(P, name) ? P[name] : '';
     return `<svg class="${cls || 'ico'}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
   }
-  window.TvIcons = { svg, names: () => Object.keys(P) };
+  /* Glyphs inside a game: solid shapes in the current text colour, or one of the rendered pieces. Decoration only. */
+  const PIECE = { coin: 'coin', trophy: 'trophy', die: 'die5', star: 'turn', robber: 'chess-bp', bingo: 'bingo', gofish: 'gofish', sudoku: 'sudoku', bowling: 'bowling' };
+  const SOLID = {
+    crown: '<path d="M3 8l5 3.6L12 5l4 6.600 5-3.600-1.600 11H4.600z"/>',
+    heart: '<path d="M12 20.500C5.500 16 3 12.700 3 9.200A4.700 4.700 0 0 1 12 7a4.700 4.700 0 0 1 9 2.200c0 3.500-2.500 6.800-9 11.300z"/>',
+    book: '<path d="M4 4.500h7v15H5.500A1.500 1.500 0 0 1 4 18zM13 4.500h7V18a1.500 1.500 0 0 1-1.500 1.500H13z"/>',
+    lamp: '<path d="M9 3h6v2h1.500l1.500 4v8l-1.500 4h-9L6 17V9l1.500-4H9zm-.500 7v6h7v-6z"/>',
+    pick: '<path d="M3 9.500C7 4.500 14 3 20.500 6c-3.500-.200-6 .300-8 1.300l1.700 1.700L6 21l-3-3 8.200-8.300L10 8.500c-2.500.200-4.700.500-7 1z"/>',
+    cart: '<path d="M2 7h20l-2.500 9h-15z"/><circle cx="8" cy="19" r="2.300"/><circle cx="16" cy="19" r="2.300"/>',
+    wrench: '<path d="M20.500 6.500a5 5 0 0 1-6.700 5.800L7 19.200a2.300 2.300 0 0 1-3.300-3.300l6.900-6.800a5 5 0 0 1 5.900-6.600l-3 3 .600 2.400 2.400.600z"/>',
+    scope: '<path d="M3 13.500 13.500 8l2 4L5 17.500zM14.500 6.500l3.500-2 3 6-3.500 2zM10 16l2-1 3 6h-2.300zM9.500 16.500 7 21h2.300l1.500-3z"/>',
+    blast: '<path d="m12 2 2.200 5L19 4.500 17.500 9.500l4.500 2-4.500 2.200L19.500 19l-5-2-2.500 5-2.500-5-5 2 2-5.300L2 11.500l4.500-2L5 4.500 9.800 7z"/>',
+    hole: '<path d="M2 14c0-4 4.500-7 10-7s10 3 10 7-4.500 6-10 6-10-2-10-6zm4.500.500c0 1.700 2.500 2.500 5.500 2.500s5.500-.800 5.500-2.500S15 11.500 12 11.500 6.500 12.800 6.500 14.500z"/>',
+    rock: '<path d="m3 17 3-8 6-4 6 3 3.500 9-4 3H7z"/>',
+    cross: '<path d="M6.500 3.500 12 9l5.500-5.500 3 3L15 12l5.500 5.500-3 3L12 15l-5.500 5.500-3-3L9 12 3.500 6.500z"/>',
+    bomb: '<circle cx="10.500" cy="14" r="7.500"/><path d="m15 7 2-2.500c1-1 2.500-.500 3.500.500l-1.300 1.300c-.500-.500-1-.500-1.300-.100L16.500 8.500z"/>',
+    flag: '<path d="M5 2.500h2.500V4H20l-3 5 3 5H7.500v7.500H5z"/>',
+    arrow: '<path d="M3 9.500h9V4.500L21 12l-9 7.500v-5H3z"/>',
+    skip: '<path d="M14 4l7 6-7 6v-4H8a3 3 0 0 0 0 6h3v3.500H8A6.500 6.500 0 0 1 8 8.500h6z"/>',
+    lock: '<path d="M6.500 10V8a5.500 5.500 0 0 1 11 0v2H19v11H5V10zm3 0h5V8a2.500 2.500 0 0 0-5 0z"/>',
+    fund: '<path d="M8 3h8l-2 4c4 2 6 5 6 8.500 0 4-3 6-8 6s-8-2-8-6C4 12 6 9 10 7z"/>',
+    ask: '<path d="M7 8.500C7 5 9.300 3 12.200 3S17.500 5 17.500 8c0 3.800-3.800 4-3.800 7h-3.400c0-4.500 3.500-4.500 3.500-6.900 0-1-.700-1.700-1.700-1.700s-1.800.800-1.800 2.100zM10.200 17.500h3.600V21h-3.600z"/>',
+    tax: '<path d="M5 2.500h14V21l-2.400-1.700L14.300 21 12 19.300 9.700 21l-2.300-1.700L5 21zm3 4v2h8v-2zm0 4.500v2h8v-2z"/>',
+    cup: '<path d="M4 6h13v2h1.500a3.500 3.500 0 0 1 0 7H17a6 6 0 0 1-3 4H7a6 6 0 0 1-3-5zm13 4v3h1.300a1.500 1.500 0 0 0 0-3z"/>',
+    guard: '<path d="M5 8.500 12 3l7 5.500-1 3H6zM7 13h10v3.500a5 5 0 0 1-10 0z"/>',
+    anchor: '<path d="M10.500 8.700a3.200 3.200 0 1 1 3 0V11H17v2.500h-3.500v5c2.500-.400 4-2 4.500-4l3 .700C20 19.200 16.500 21.500 12 21.500S4 19.200 3 15.200l3-.700c.500 2 2 3.600 4.500 4v-5H7V11h3.500z"/>',
+    bulb: '<path d="M12 2.500a7 7 0 0 1 4 12.700V17H8v-1.800a7 7 0 0 1 4-12.700zM8.500 18.500h7V20l-2 2h-3l-2-2z"/>',
+    house: '<path d="M12 3.500 22 12h-3v8.500H5V12H2z"/>',
+    hotel: '<path d="M4 3h16v18h-6v-4h-4v4H4zm3.500 3.500v2.500H10V6.500zm6.500 0v2.500h2.500V6.500zM7.500 11.500V14H10v-2.500zm6.500 0V14h2.500v-2.500z"/>',
+    ticket: '<path d="M2.500 6h19v4a2 2 0 0 0 0 4v4h-19v-4a2 2 0 0 0 0-4z"/>',
+    ladder: '<path d="M6 2h2.500v3.500h7V2H18v20h-2.500v-3.500h-7V22H6zm2.500 6v2.700h7V8zm0 5.200V16h7v-2.800z"/>',
+    snake: '<path d="M8 3h7a5 5 0 0 1 0 10H9a2 2 0 0 0 0 4h11v3.500H9a5.500 5.500 0 0 1 0-11h6a1.500 1.500 0 0 0 0-3H8a2 2 0 0 1 0-3.500z"/>',
+  };
+  function g(name, cls) {
+    if (Object.hasOwn(PIECE, name)) return `<img class="gi ${cls || ''}" src="/pieces/${PIECE[name]}.webp" alt="" draggable="false">`;
+    return `<svg class="gi ${cls || ''}" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true" focusable="false">${Object.hasOwn(SOLID, name) ? SOLID[name] : ''}</svg>`;
+  }
+  window.TvIcons = { svg, g, names: () => Object.keys(P) };
 })();

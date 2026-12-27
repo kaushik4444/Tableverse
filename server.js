@@ -80,6 +80,8 @@ const MIME = {
   '.webmanifest': 'application/manifest+json',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.webp': 'image/webp', // rendered pieces and dolls (public/pieces, public/pegs)
+  '.woff2': 'font/woff2',
   '.jpg': 'image/jpeg', // game link-preview cards (public/share)
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',

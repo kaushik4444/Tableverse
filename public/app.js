@@ -3,9 +3,8 @@
   'use strict';
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  /** The Tableverse lockup (the Turns mark and the wordmark), drawn by scripts/brand/build-brand.js --inline. */
-  const BRAND_SVG = '<svg class="bm-lockup" viewBox="0 0 887 120" aria-hidden="true" focusable="false"><g class="bm-sym" transform="translate(8 8) scale(1.04)"><path transform="translate(50 50) rotate(0)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-seat)"/><path transform="translate(50 50) rotate(90)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-you)"/><path transform="translate(50 50) rotate(180)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-seat)"/><path transform="translate(50 50) rotate(270)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-seat)"/></g><g class="bm-word" transform="translate(142 92)"><path transform="scale(0.11407)" d="M329 12Q263 12 219 -3Q174 -18 151 -55Q128 -92 128 -158V-402H25V-528H135L172 -685H313V-528H460V-402H313V-192Q313 -154 329 -134Q345 -113 395 -113H460V-6Q446 -1 422 3Q397 7 372 10Q347 12 329 12Z M761 12Q712 12 669 5Q627 -2 595 -20Q564 -37 546 -68Q529 -98 529 -145Q529 -208 563 -244Q597 -281 660 -297Q723 -314 808 -319Q894 -323 997 -323V-339Q997 -370 982 -388Q966 -406 937 -414Q907 -422 863 -422Q831 -422 801 -417Q771 -412 752 -402Q733 -391 733 -373V-365H546Q545 -369 545 -372Q545 -375 545 -380Q545 -427 582 -463Q619 -499 692 -519Q765 -540 872 -540Q972 -540 1041 -522Q1110 -505 1146 -467Q1181 -428 1181 -363V-152Q1181 -135 1189 -124Q1197 -113 1214 -113H1267V-7Q1253 -1 1222 6Q1191 12 1156 12Q1107 12 1077 2Q1047 -8 1033 -26Q1018 -43 1012 -64H1004Q976 -41 938 -23Q901 -6 857 3Q813 12 761 12ZM813 -105Q836 -105 866 -110Q897 -116 927 -127Q957 -138 977 -155Q997 -173 997 -198V-228Q898 -228 835 -220Q772 -212 742 -196Q712 -179 712 -153Q712 -133 727 -122Q741 -112 765 -109Q788 -105 813 -105Z M1702 12Q1642 12 1588 -9Q1534 -30 1495 -82H1486L1472 0H1322V-725H1507V-465H1515Q1537 -491 1569 -508Q1600 -524 1636 -532Q1672 -540 1707 -540Q1785 -540 1847 -510Q1908 -480 1944 -419Q1979 -358 1979 -264Q1979 -170 1944 -109Q1908 -47 1845 -18Q1783 12 1702 12ZM1649 -126Q1696 -126 1728 -142Q1760 -158 1776 -187Q1792 -217 1792 -255V-272Q1792 -311 1776 -340Q1760 -369 1728 -385Q1697 -402 1650 -402Q1614 -402 1587 -392Q1560 -382 1542 -364Q1524 -347 1515 -322Q1506 -297 1506 -267V-260Q1506 -220 1522 -190Q1538 -160 1570 -143Q1602 -126 1649 -126Z M2077 0V-725H2262V0Z M2716 12Q2608 12 2528 -17Q2448 -46 2403 -108Q2359 -169 2359 -264Q2359 -356 2403 -418Q2446 -479 2525 -509Q2603 -540 2708 -540Q2818 -540 2895 -510Q2973 -480 3014 -420Q3055 -360 3055 -270V-227H2553Q2555 -185 2575 -158Q2595 -131 2632 -118Q2668 -106 2718 -106Q2745 -106 2770 -111Q2795 -117 2816 -127Q2836 -137 2849 -152Q2861 -167 2863 -185H3053Q3053 -140 3028 -103Q3003 -67 2958 -41Q2913 -15 2851 -2Q2789 12 2716 12ZM2553 -325H2858Q2858 -347 2847 -365Q2837 -383 2818 -395Q2798 -408 2772 -415Q2745 -422 2714 -422Q2667 -422 2633 -410Q2598 -398 2578 -376Q2558 -354 2553 -325Z M3341 0 3089 -528H3290L3391 -289Q3398 -274 3406 -252Q3415 -229 3424 -205Q3433 -182 3440 -164H3449Q3456 -182 3464 -206Q3473 -230 3482 -253Q3491 -276 3497 -291L3597 -528H3790L3538 0Z M4171 12Q4063 12 3983 -17Q3903 -46 3858 -108Q3814 -169 3814 -264Q3814 -356 3858 -418Q3901 -479 3980 -509Q4058 -540 4163 -540Q4273 -540 4350 -510Q4428 -480 4469 -420Q4510 -360 4510 -270V-227H4008Q4010 -185 4030 -158Q4050 -131 4087 -118Q4123 -106 4173 -106Q4200 -106 4225 -111Q4250 -117 4271 -127Q4291 -137 4304 -152Q4316 -167 4318 -185H4508Q4508 -140 4483 -103Q4458 -67 4413 -41Q4368 -15 4306 -2Q4244 12 4171 12ZM4008 -325H4313Q4313 -347 4302 -365Q4292 -383 4273 -395Q4253 -408 4227 -415Q4200 -422 4169 -422Q4122 -422 4088 -410Q4053 -398 4033 -376Q4013 -354 4008 -325Z M4607 0V-528H4757L4769 -438H4778Q4793 -470 4817 -493Q4842 -516 4873 -528Q4904 -540 4939 -540Q4959 -540 4978 -537Q4996 -535 5012 -528V-383H4924Q4889 -383 4864 -372Q4839 -360 4823 -341Q4807 -321 4799 -297Q4792 -272 4792 -244V0Z M5365 12Q5306 12 5250 3Q5193 -7 5148 -26Q5102 -46 5075 -77Q5048 -108 5048 -151Q5048 -155 5049 -159Q5049 -163 5050 -167H5240Q5239 -164 5239 -161Q5239 -159 5239 -157Q5239 -136 5257 -123Q5275 -110 5303 -104Q5332 -98 5366 -98Q5394 -98 5426 -101Q5457 -105 5479 -115Q5500 -125 5500 -146Q5500 -169 5472 -178Q5443 -187 5396 -192Q5348 -198 5288 -206Q5243 -212 5203 -223Q5163 -233 5132 -251Q5101 -270 5083 -298Q5066 -327 5066 -368Q5066 -416 5089 -449Q5113 -482 5155 -502Q5197 -522 5253 -531Q5309 -540 5374 -540Q5431 -540 5483 -531Q5536 -522 5577 -504Q5619 -485 5643 -457Q5667 -428 5667 -389Q5667 -385 5667 -381Q5667 -377 5666 -374H5477V-381Q5477 -398 5462 -408Q5446 -419 5422 -424Q5399 -429 5372 -429Q5361 -429 5341 -428Q5321 -428 5300 -424Q5279 -420 5264 -412Q5250 -404 5250 -389Q5250 -370 5274 -362Q5299 -353 5339 -349Q5380 -345 5427 -339Q5475 -334 5521 -325Q5568 -316 5604 -299Q5641 -281 5663 -250Q5684 -219 5684 -170Q5684 -118 5661 -83Q5637 -48 5594 -27Q5551 -6 5492 3Q5434 12 5365 12Z M6111 12Q6003 12 5923 -17Q5843 -46 5798 -108Q5754 -169 5754 -264Q5754 -356 5798 -418Q5841 -479 5920 -509Q5998 -540 6103 -540Q6213 -540 6290 -510Q6368 -480 6409 -420Q6450 -360 6450 -270V-227H5948Q5950 -185 5970 -158Q5990 -131 6027 -118Q6063 -106 6113 -106Q6140 -106 6165 -111Q6190 -117 6211 -127Q6231 -137 6244 -152Q6256 -167 6258 -185H6448Q6448 -140 6423 -103Q6398 -67 6353 -41Q6308 -15 6246 -2Q6184 12 6111 12ZM5948 -325H6253Q6253 -347 6242 -365Q6232 -383 6213 -395Q6193 -408 6167 -415Q6140 -422 6109 -422Q6062 -422 6028 -410Q5993 -398 5973 -376Q5953 -354 5948 -325Z" fill="var(--bm-seat)"/></g></svg>';
-  const BRAND_MARK = '<svg class="bm-mark" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path transform="translate(50 50) rotate(0)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-seat)"/><path transform="translate(50 50) rotate(90)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-you)"/><path transform="translate(50 50) rotate(180)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-seat)"/><path transform="translate(50 50) rotate(270)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-seat)"/></svg>';
+  /** The Tableverse lockup: the red pawn and the name in lower case (docs/BRAND.md). */
+  const BRAND = '<img src="/pieces/pawn-red.webp" alt="" width="30" height="38"><span>tableverse</span>';
   const ico = (n, c) => (window.TvIcons ? window.TvIcons.svg(n, c) : '');
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -216,8 +215,9 @@
   });
 
   const gameMeta = (id) => S.games.find((g) => g.id === id);
-  // the game's SVG mark (public/game-marks.js); the emoji icon when there is no mark
-  const gameMark = (g) => (window.GameMarks ? window.GameMarks.html(g.id, g.icon || '🎴') : esc(g.icon || '🎴'));
+  // the game's own piece, a render from public/pieces; a game without one falls back to its SVG mark (public/game-marks.js), then its icon
+  const PIECES = new Set(['bingo', 'bowling', 'carrom', 'chess', 'colorclash', 'dotsboxes', 'fallingblocks', 'fourinarow', 'gofish', 'hiddenminers', 'ludo', 'memorymatch', 'penaltyrows', 'poker', 'propertyrivals', 'resourceisles', 'seabattle', 'snakesladders', 'stagerummy', 'sudoku', 'themind', 'tictactoe', 'twentynine', 'wizard']);
+  const gameMark = (g) => (PIECES.has(g.id) ? `<img class="gpiece" src="/pieces/${g.id}.webp" alt="" width="480" height="480" loading="lazy" decoding="async">` : window.GameMarks ? window.GameMarks.html(g.id, g.icon || '') : esc(g.icon || '🎴'));
   /** The account reminder for a guest on this page (lib/guest.js decides whether it may show now); '' for everybody else. */
   const guestNudge = (ctx) => (S.isGuest && window.TvGuest ? window.TvGuest.nudgeHTML(ctx, { guest: true, hours: S.guestHours }) : '');
   const addNudge = (ctx) => {
@@ -280,8 +280,8 @@
     el.innerHTML = `
       <section class="game-sheet panel" role="dialog" aria-modal="true" aria-labelledby="gsTitle" style="--accent:${esc(g.accent || '#7b4bd0')}">
         <button class="gs-close" type="button" data-gs="close" aria-label="Close">×</button>
+        <span class="gs-art" aria-hidden="true">${gameMark(g)}</span>
         <div class="gs-head">
-          <span class="gs-art" aria-hidden="true">${gameMark(g)}</span>
           <div>
             <h2 id="gsTitle" tabindex="-1">${esc(g.name)} ${g.beta ? '<span class="beta-tag" title="Experimental: still being improved">Beta</span>' : ''}</h2>
             <p class="gs-seats">${esc(range(g.seats))}</p>
@@ -290,7 +290,7 @@
         <p class="gs-tagline">${esc(g.tagline)}</p>
         ${gameNoteFor(g, open)}
         <div class="gs-actions row">
-          <button class="btn" type="button" data-act="create" data-game="${esc(g.id)}"${open || guestLockedFor(g) ? '' : ' aria-disabled="true"'}${!open && !guestLockedFor(g) && g.access === 'admins' ? ` title="${DEV_OFF_TEXT}"` : ''}>Create table</button>
+          <button class="btn" type="button" data-act="create" data-game="${esc(g.id)}"${open || guestLockedFor(g) ? '' : ' aria-disabled="true"'}${!open && !guestLockedFor(g) && g.access === 'admins' ? ` title="${DEV_OFF_TEXT}"` : ''}>Start a table</button>
           <button class="btn ghost" type="button" data-act="rules" data-game="${esc(g.id)}">How to play</button>
         </div>
         ${g.id === 'wizard' ? `<p class="game-extra">${S.guest ? '<button type="button" class="linklike" data-act="showLogin">Log in for the offline scorecard</button>' : '<a href="/scorecard.html?game=wizard">Offline scorecard</a>'}</p>` : ''}
@@ -803,10 +803,10 @@
   function communityCardHTML(withShare = false) {
     const wa = communityHref(S.communityLink);
     const ig = instagramHref(S.instagramLink);
-    const share = withShare ? '<button type="button" class="btn ghost small community-link" data-act="shareApp">🔗 Share Tableverse with friends</button>' : '';
+    const share = withShare ? `<button type="button" class="btn ghost small community-link" data-act="shareApp">${ico('link')} Share Tableverse with friends</button>` : '';
     // No community link: no card, only the share button on its own, in the same link style.
     if (!wa && !ig) return share ? `<div class="share-app">${share}</div>` : '';
-    return `<div class="community-card" role="region" aria-label="Community links"><span class="cc-title">Community</span><div class="cc-links">${wa ? `<a class="btn ghost small community-link" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">💬 WhatsApp Community ↗</a>` : ''}${ig ? `<a class="btn ghost small community-link" href="${esc(ig)}" target="_blank" rel="noopener noreferrer">📷 Instagram ↗</a>` : ''}${share}</div></div>`;
+    return `<div class="community-card" role="region" aria-label="Community links"><span class="cc-title">Community</span><div class="cc-links">${wa ? `<a class="btn ghost small community-link" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${ico('chat')} WhatsApp Community</a>` : ''}${ig ? `<a class="btn ghost small community-link" href="${esc(ig)}" target="_blank" rel="noopener noreferrer">Instagram</a>` : ''}${share}</div></div>`;
   }
   const DEV_OFF_TEXT = 'In development and testing: currently disabled.';
   const guestLockedHere = (feature) => !!S.isGuest && Array.isArray(S.guestLocked) && S.guestLocked.includes(feature);
@@ -1376,7 +1376,7 @@
   }
 
   // ---- managed announcements (Stage 20.5). Legacy ANNOUNCEMENT text above keeps working; these are added next to it.
-  const LEVEL_ICON = { info: 'ℹ️', warning: '⚠️', success: '✅' };
+  const LEVEL_ICON = { info: 'bell', warning: 'flag', success: 'check' };
   // Guest dismissals live under their own key, `ct_ann_rev`, as `id:revision` entries. The key the earlier format used is never
   // read, so no old entry can hide a banner (whatever its text, even "2").
   const GUEST_DISMISS_KEY = 'ct_ann_rev';
@@ -1422,7 +1422,7 @@
       if (staff !== S.isStaff) { S.isStaff = staff; render(); }
     } catch { /* ignore */ }
   }
-  const bannersHTML = () => S.banners.map((b) => `<div class="notice-bar notice-${esc(b.level)}" role="status"><span><span aria-hidden="true">${LEVEL_ICON[b.level] || ''}</span> ${esc(b.message)}</span><button type="button" class="wn-close" data-act="dismissBanner" data-id="${esc(b.id)}" aria-label="Dismiss announcement">✕</button></div>`).join('');
+  const bannersHTML = () => S.banners.map((b) => `<div class="notice-bar notice-${esc(b.level)}" role="status"><span><span aria-hidden="true">${LEVEL_ICON[b.level] ? ico(LEVEL_ICON[b.level]) : ''}</span> ${esc(b.message)}</span><button type="button" class="wn-close" data-act="dismissBanner" data-id="${esc(b.id)}" aria-label="Dismiss announcement">✕</button></div>`).join('');
   async function dismissBanner(id) {
     const dismissed = S.banners.find((b) => b.id === id);
     S.banners = S.banners.filter((b) => b.id !== id);
@@ -1594,15 +1594,33 @@
     return { label: 'Join / Spectate', disabled: false, cls: '' };
   }
 
+  const LACQUER = ['#e23a1e', '#1d4ed8', '#f6b100', '#0f8a5a', '#f48fb1', '#7a4fcf', '#2ba597', '#f08030'];
+  /** A round beech table seen from above: the game in the middle, a coloured peg for every player, a dashed ring for every free seat. */
+  function roundTableHTML(g, seats, taken) {
+    const n = Math.min(seats, 8);
+    const pegs = Array.from({ length: n }, (_, k) => {
+      const a = ((-90 + (k * 360) / n) * Math.PI) / 180;
+      const at = `left:${(50 + 42 * Math.cos(a)).toFixed(1)}%;top:${(48 + 40 * Math.sin(a)).toFixed(1)}%`;
+      return k < taken ? `<b style="${at};background:${LACQUER[k]}"></b>` : `<b class="free" style="${at}"></b>`;
+    }).join('');
+    return `<span class="round" aria-hidden="true"><i></i>${gameMark(g)}${pegs}</span>`;
+  }
+  /** What a person deciding whether to sit down needs to know about an open table. */
+  function seatsLeftText(t) {
+    if (t.status === 'playing') return 'Playing now';
+    const left = t.seats - t.members;
+    return left <= 0 ? 'Table is full' : left === 1 ? 'Last seat' : `${left} seats left`;
+  }
+
   function publicTablesHTML() {
     const count = S.publicTables.length;
     if (!count) return ''; // nothing open: no empty block on the home page
     const rows = S.publicTables.map((t) => {
-      const g = gameMeta(t.gameId) || { id: t.gameId, name: t.gameId, icon: '🎴' };
+      const g = gameMeta(t.gameId) || { id: t.gameId, name: t.gameId, icon: '' };
       const action = publicTableAction(t);
-      return `<div class="public-table"><span class="public-game-icon">${gameMark(g)}</span><div class="public-table-info"><b>${esc(g.name)}</b><span>${esc(t.host)}'s table · ${t.members}/${t.seats} players <span class="seat-dots" aria-hidden="true">${Array.from({ length: Math.min(t.seats, 8) }, (_, k) => `<i class="${k < t.members ? 'on' : ''}"></i>`).join('')}</span>${t.spectators ? ` · 👁 ${t.spectators}` : ''}</span></div><button class="btn ${action.cls} small" data-act="${action.act || 'joinPublic'}" data-code="${esc(t.code)}" ${action.disabled ? 'disabled' : ''}>${action.label}</button></div>`;
+      return `<div class="public-table">${roundTableHTML(g, t.seats, t.members)}<div class="public-table-info"><b>${esc(g.name)}</b><span>${esc(t.host)}’s table, ${t.members} of ${t.seats} in</span><span class="left">${seatsLeftText(t)}${t.spectators ? `, ${t.spectators} watching` : ''}</span><button class="btn ${action.cls} small" data-act="${action.act || 'joinPublic'}" data-code="${esc(t.code)}" ${action.disabled ? 'disabled' : ''}>${action.label}</button></div></div>`;
     }).join('');
-    return `<section class="home-section public-tables-panel"><div class="row" style="justify-content:space-between;align-items:center"><div><h2 class="section">Open tables <span class="session-count">${count}</span></h2></div><button class="btn ghost small" data-act="toggleSessions" aria-expanded="${S.sessionListOpen}">${S.sessionListOpen ? 'Hide' : 'Show'}</button></div>${S.sessionListOpen ? count ? `<div class="public-tables">${rows}</div>` : emptyState('🪑', 'No open tables', 'Create a table and make it public, and it appears here for everyone.') : ''}</section>`;
+    return `<section class="home-section public-tables-panel open-tables${S.sessionListOpen ? '' : ' shut'}"><div><h2>Seats open right now</h2><button class="linklike" data-act="toggleSessions" aria-expanded="${S.sessionListOpen}">${S.sessionListOpen ? 'Hide' : `Show ${count} table${count === 1 ? '' : 's'}`}</button></div>${S.sessionListOpen ? `<div class="public-tables">${rows}</div>` : ''}</section>`;
   }
 
   /** `via` says how the person arrived, for the invite counter only: 'link' (a shared table link) or 'friend' (an accepted invitation). */
@@ -2210,7 +2228,7 @@
     const prof = C.profile;
     const stats = prof ? `<div class="pcard-stats"><div><b>${prof.played}</b><span>Games</span></div><div><b>${prof.wins}</b><span>Wins</span></div><div><b>${prof.winRate === null ? '–' : prof.winRate + '%'}</b><span>Win rate</span></div></div>${cardXpHTML(prof)}` : '';
     const sub = person.bot ? 'Bot' : person.username ? `@${esc(person.username)}` : 'Guest player';
-    const conn = !person.bot && here ? `<p class="pp-conn">📶 ${person.connected === false ? 'Disconnected' : pingBadge(person.ping, { label: true })}</p>` : '';
+    const conn = !person.bot && here ? `<p class="pp-conn">${person.connected === false ? 'Disconnected' : pingBadge(person.ping, { label: true })}</p>` : '';
     const busy = C.busy ? ' disabled' : '';
     const add = [];
     if (rel.kind === 'none') add.push(`<button type="button" class="btn"${busy} data-modal-act="cardAdd">➕ Add friend</button>`);
@@ -2226,14 +2244,14 @@
     if (here && rel.kind !== 'me' && rel.kind !== 'bot') {
       others.push(prof && prof.blockedByMe
         ? `<button type="button" class="btn ghost"${busy} data-modal-act="cardUnblock">Unblock</button>`
-        : `<button type="button" class="btn ghost"${busy} data-modal-act="cardBlock"${lockAttr('blocking')}>🚫 Block</button>`);
+        : `<button type="button" class="btn ghost"${busy} data-modal-act="cardBlock"${lockAttr('blocking')}>${ico('lock')} Block</button>`);
     }
     // A report about a registered player (their conduct, not one message): a reason menu, like the chat report's.
     if (person.username && rel.kind !== 'me' && rel.kind !== 'bot' && rel.kind !== 'guest') {
       if (C.reporting) others.push(`<div class="report-menu" role="group" aria-label="Reason for report">${REPORT_REASONS.map(([k, l]) => `<button type="button" class="mod-btn" data-modal-act="cardReportSend" data-reason="${k}">${l}</button>`).join('')}<button type="button" class="btn ghost" data-modal-act="cardReport">Cancel</button></div>`);
-      else others.push(`<button type="button" class="btn ghost"${busy} data-modal-act="cardReport" aria-expanded="false"${lockAttr('reports')}>🚩 Report player</button>`);
+      else others.push(`<button type="button" class="btn ghost"${busy} data-modal-act="cardReport" aria-expanded="false"${lockAttr('reports')}>${ico('flag')} Report player</button>`);
     }
-    if (rel.kind !== 'me' && rel.kind !== 'bot') others.push(`<button type="button" class="btn ghost" data-modal-act="cardMute">${muted.has(person.id) ? '🔔 Unmute in chat' : '🔇 Mute in chat'}</button>`);
+    if (rel.kind !== 'me' && rel.kind !== 'bot') others.push(`<button type="button" class="btn ghost" data-modal-act="cardMute">${ico('bell')} ${muted.has(person.id) ? 'Unmute in chat' : 'Mute in chat'}</button>`);
     return `<div class="pcard-head">${avatar(person, 'big')}<div><h3>${esc(person.name)}</h3><p>${sub}${person.id === S.id ? ' · you' : ''}</p>${conn}</div></div>${stats}${C.error ? `<p class="auth-msg" role="alert">${esc(C.error)}</p>` : ''}${cardRatingHTML(person)}<div class="pcard-actions">${add.join('')}${others.join('')}</div>${S.guest && rel.kind === 'none' ? '<p class="pcard-note">Log in to add friends.</p>' : ''}`;
   }
   function drawCard() {
@@ -2312,7 +2330,7 @@
     const playing = c.status === 'playing';
     const state = playing ? 'In play' : 'Waiting for players';
     const action = playing ? 'Watch' : 'Join / Spectate';
-    return `<div class="table-card" role="group" aria-label="Shared table"><div class="tc-head"><span class="public-game-icon">${gameMark(g)}</span><div><b>${esc(g.name)}</b><span class="tc-meta">${state} · ${Number(c.players) || 0}/${Number(c.seats) || 0} players${Number(c.spectators) ? ` · 👁 ${Number(c.spectators)}` : ''}</span></div></div><button type="button" class="btn small" data-act="joinSharedTable" data-code="${esc(c.code)}" data-status="${esc(c.status)}">${action}</button></div>`;
+    return `<div class="table-card" role="group" aria-label="Shared table"><div class="tc-head"><span class="public-game-icon">${gameMark(g)}</span><div><b>${esc(g.name)}</b><span class="tc-meta">${state} · ${Number(c.players) || 0}/${Number(c.seats) || 0} players${Number(c.spectators) ? ` · ${Number(c.spectators)} watching` : ''}</span></div></div><button type="button" class="btn small" data-act="joinSharedTable" data-code="${esc(c.code)}" data-status="${esc(c.status)}">${action}</button></div>`;
   }
   /** One chat message. publicTab: the public chat list, which shows reaction counts only (no names of who reacted). */
   function msgHTML(m, publicTab = false) {
@@ -2414,7 +2432,7 @@
     if (fresh) list.scrollTop = list.scrollHeight;
     else if (!focusSig && at >= 0 && list.children[at]) list.scrollTop = list.children[at].offsetTop + anchor.dy;
     else list.scrollTop = focusSig || !atBottom ? previousScrollTop : list.scrollHeight;
-    const w = S.room && S.room.spectators && S.room.spectators.length ? `👁 ${S.room.spectators.map((x) => esc(x.name)).join(', ')} watching` : '';
+    const w = S.room && S.room.spectators && S.room.spectators.length ? `${ico('eye')} ${S.room.spectators.map((x) => esc(x.name)).join(', ')} watching` : '';
     $chat.querySelector('.chat-watch').innerHTML = isPublicTab() ? esc(publicCountText()) : w;
     const pinned = $chat.querySelector('#chat-pinned');
     const card = isPublicTab() ? communityCardHTML(true) : '';
@@ -2687,8 +2705,8 @@
   function paintWatchers() {
     const sp = (S.room && S.room.spectators) || [];
     const full = isSpectator() ? `You are watching · ${sp.length} spectator${sp.length === 1 ? '' : 's'}` : `${sp.length} watching`;
-    if (watchBar()) { $watch.textContent = `👁 ${sp.length}`; $watch.setAttribute('aria-label', full); $watch.title = full; }
-    else { $watch.textContent = isSpectator() ? `👁 ${full}` : `👁 ${sp.length}`; $watch.removeAttribute('aria-label'); $watch.removeAttribute('title'); }
+    if (watchBar()) { $watch.innerHTML = `${ico('eye')} ${sp.length}`; $watch.setAttribute('aria-label', full); $watch.title = full; }
+    else { $watch.innerHTML = `${ico('eye')} ${isSpectator() ? esc(full) : sp.length}`; $watch.removeAttribute('aria-label'); $watch.removeAttribute('title'); }
   }
   /** The watchers pill sits in the page flow above the table, not fixed over it. Every game and table screen redraws
    *  $app, which removes the pill, so it is put back after each redraw. Hidden: it is taken out of the page. */
@@ -2879,12 +2897,12 @@
   }
 
   /** Wardrobe: the real picker for the characters the server allows (S.avatars). Saving goes through changeAvatar, as everywhere else. */
-  /** The Games page: every game with the player-count filter, full width (the same grid and filter as Home). */
+  /** The Games page: the whole shelf, with the group-size pegs and the search box above it. */
   function gamesPageHTML() {
     return `<main class="page games-page" id="gamespage">
-      <header class="wd-head"><h1>Games</h1><p>Pick a game, then start a table or join one.</p></header>
+      <header class="wd-head"><h1>Games</h1></header>
       <section class="home-section" id="games">
-        ${gameFilterHTML()}
+        <div class="game-filters"><div class="home-ask">${askHTML()}</div>${searchHTML()}</div>
         <div id="gameGrid">${gameGridHTML()}</div>
       </section>
     </main>`;
@@ -3026,7 +3044,7 @@
       <p class="hint">Earn ${r.game} coins for every game you finish with other people and ${r.win} more for a win, plus ${r.firstWinBonus} for your first win each day, up to ${d.dailyCap} a day (${d.earnedToday} so far today). Each badge you earn pays coins once. Games against bots alone do not count.</p>
       ${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : ''}
       <h3 class="wd-sub">Hats</h3><ul class="wd-hats">${hats}</ul>
-      <h3 class="wd-sub">Table themes</h3><p class="hint">Cream box and Green baize are free. Wearing one of these changes the colours of Tableverse on every device you sign in on.</p><ul class="wd-hats">${colours}</ul>
+      <h3 class="wd-sub">Table themes</h3><p class="hint">Sky and Butter are free. Wearing one of these changes the colours of Tableverse on every device you sign in on.</p><ul class="wd-hats">${colours}</ul>
       <h3 class="wd-sub">Card backs</h3><p class="hint">Shown on your own screen at card tables.</p><ul class="wd-hats">${backs}</ul>
     </section>`;
   }
@@ -3272,7 +3290,7 @@
 
   function historyHTML(h) {
     const windowNote = h && h.retention && h.retention.trimmed ? ` Only games from the last ${h.retention.months} months are listed. Older games are removed, but your totals still include them.` : '';
-    if (!h || !h.total) return emptyState('🕘', h && h.retention && h.retention.trimmed ? `No games in the last ${h.retention.months} months` : 'No games yet', h && h.retention && h.retention.trimmed ? 'Older games are removed, but your totals still include them. Finished games show up here with the game, the date and how it went.' : 'Finished games show up here with the game, the date and how it went.');
+    if (!h || !h.total) return emptyState(ico('history'), h && h.retention && h.retention.trimmed ? `No games in the last ${h.retention.months} months` : 'No games yet', h && h.retention && h.retention.trimmed ? 'Older games are removed, but your totals still include them. Finished games show up here with the game, the date and how it went.' : 'Finished games show up here with the game, the date and how it went.');
     const rows = h.items.map((g) => {
       const meta = statsGame(g.gameId);
       return `<li class="hist-row"><span class="hist-ico" aria-hidden="true">${gameMark(meta)}</span><span class="hist-main"><b>${esc(meta.name)}</b><small>${esc(fmtDate(g.finishedAt))} · ${g.humans} player${g.humans === 1 ? '' : 's'}${g.seats > g.humans ? ` + ${g.seats - g.humans} bot${g.seats - g.humans === 1 ? '' : 's'}` : ''}</small></span><span class="result ${g.result}">${RESULT_LABEL[g.result]}</span></li>`;
@@ -3343,8 +3361,8 @@
     const f = (S.friends || []).find((x) => String(x.username).toLowerCase() === String(username).toLowerCase());
     if (!f) return '';
     if (!f.online) return '<p class="pp-conn">Friend · offline</p>';
-    const watch = f.playing && !S.guest ? `<button type="button" class="btn ghost small" data-act="spectateFriend" data-username="${esc(username)}">👁 Spectate their table</button>` : '';
-    return `<p class="pp-conn">Friend · ${f.playing ? 'Playing ' + esc((gameMeta(f.playing) || {}).name || f.playing) : '🟢 Online'} · ${pingBadge(f.ping, { label: true })}</p>${watch}`;
+    const watch = f.playing && !S.guest ? `<button type="button" class="btn ghost small" data-act="spectateFriend" data-username="${esc(username)}">${ico('eye')} Spectate their table</button>` : '';
+    return `<p class="pp-conn">Friend · ${f.playing ? 'Playing ' + esc((gameMeta(f.playing) || {}).name || f.playing) : 'Online'} · ${pingBadge(f.ping, { label: true })}</p>${watch}`;
   }
 
   /** Block / unblock and report for another registered player's page. Signed-in viewers only; the server resolves the username. */
@@ -3352,10 +3370,10 @@
     // Unblock only for a block this viewer made; a block the other player made is theirs to lift.
     const blockBtn = d.blockedByMe
       ? '<button type="button" class="btn ghost small" data-act="playerUnblock">Unblock</button>'
-      : `<button type="button" class="btn ghost small" data-act="playerBlock"${lockAttr('blocking')}>🚫 Block</button>`;
+      : `<button type="button" class="btn ghost small" data-act="playerBlock"${lockAttr('blocking')}>${ico('lock')} Block</button>`;
     const reportPart = P.reporting
       ? `<div class="report-menu" role="group" aria-label="Reason for report">${REPORT_REASONS.map(([k, l]) => `<button type="button" class="mod-btn" data-act="playerReportSend" data-reason="${k}">${l}</button>`).join('')}<button type="button" class="btn ghost small" data-act="playerReport" aria-expanded="true">Cancel</button></div>`
-          : `<button type="button" class="btn ghost small" data-act="playerReport" aria-expanded="false"${lockAttr('reports')}>🚩 Report player</button>`;
+          : `<button type="button" class="btn ghost small" data-act="playerReport" aria-expanded="false"${lockAttr('reports')}>${ico('flag')} Report player</button>`;
     return `<div class="pp-actions">${blockBtn}${reportPart}</div>`;
   }
 
@@ -3438,17 +3456,12 @@
   const WHATS_NEW = RELEASES.length ? RELEASES[0].items.filter((w) => w.level === 'major').slice(0, 3) : [];
   const HU = window.TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial: () => pendingSocial() });
   const { socialHTML, inviteFriendsHTML, friendsStripHTML, friendsPageHTML, bellHTML, comingSoonHTML } = HU;
-  /** "Friday evening": the day and the part of it, from the player's own clock. */
-  function dayPart(d = new Date()) {
-    const h = d.getHours(), part = h < 5 ? 'night' : h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
-    return `${d.toLocaleDateString(undefined, { weekday: 'long' })} ${part}`;
-  }
   /** Friend requests + table invitations waiting for an answer (drives the menu badge and the home strip). */
   const pendingSocial = () => S.friendRequests.incoming.length + S.invitations.incoming.length;
   const hasNewNews = () => S.wnSeen !== WHATS_NEW_VERSION;
 
   function topbarHTML() {
-    const brand = `<a class="v2-brand" href="/" aria-label="Tableverse home">${BRAND_SVG}${BRAND_MARK}</a>`;
+    const brand = `<a class="v2-brand" href="/" aria-label="Tableverse home">${BRAND}</a>`;
     if (S.guest && S.signingIn) {
       const who = S.named && S.name ? S.name : 'Player';
       return `<nav class="v2-top" aria-label="Main">${brand}<div class="v2-right"><span class="v2-pill v2-me tb-signing" role="status" aria-live="polite" aria-atomic="true"><span class="sr-only">Signing in as ${esc(who)}</span>${avatar({ name: who, avatar: S.avatar })}<span class="spinner" aria-hidden="true"></span></span></div></nav>`;
@@ -3475,10 +3488,10 @@
         ${item('logoutAll', ico('lock'), 'Log out everywhere', '', 'dim')}
       </div>` : '';
     const tab = (act, label, on) => `<button type="button" data-act="${act}"${on ? ' aria-current="page"' : ''}>${label}</button>`;
-    const tabs = `<div class="v2-nav" role="group" aria-label="Sections">${tab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe' && S.page !== 'leaders' && S.page !== 'games')}${tab('goGames', 'Games', S.page === 'games')}${tab('openFriendsPage', 'Friends', S.page === 'friends')}${tab('openLeadersPage', 'Leaders', S.page === 'leaders')}${tab('openWardrobePage', 'Shop', S.page === 'wardrobe')}${tab('openProfilePage', 'Profile', S.page === 'profile')}</div>`;
-    const ICON = { goHome: 'home', goGames: 'games', openFriendsPage: 'friends', openProfilePage: 'user' };
-    const btab = (act, label, on) => `<button type="button" data-act="${act}"${on ? ' aria-current="page"' : ''}>${ico(ICON[act])}<span>${label}</span></button>`;
-    const bottom = `<nav class="v2-bar" aria-label="Sections">${btab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe' && S.page !== 'leaders' && S.page !== 'games')}${btab('goGames', 'Games', S.page === 'games')}<button type="button" class="play" data-act="goGames" aria-label="Play: choose a game"><i>${ico('play')}</i><span>Play</span></button>${btab('openFriendsPage', 'Friends', S.page === 'friends')}${btab('openProfilePage', 'Me', S.page === 'profile')}</nav>`;
+    const tabs = `<div class="v2-nav" role="group" aria-label="Sections">${tab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe' && S.page !== 'leaders' && S.page !== 'games')}${tab('goGames', 'Games', S.page === 'games')}${tab('openFriendsPage', 'Friends', S.page === 'friends')}${tab('openLeadersPage', 'Leaders', S.page === 'leaders')}${tab('openWardrobePage', 'Shop', S.page === 'wardrobe')}</div>`;
+    const PIECE = { goHome: 'board', goGames: 'die5', openFriendsPage: 'pawn-yel', openLeadersPage: 'trophy', openWardrobePage: 'coin' };
+    const btab = (act, label, on) => `<button type="button" data-act="${act}"${on ? ' aria-current="page"' : ''}><img src="/pieces/${PIECE[act]}.webp" alt="" width="34" height="34"><span>${label}</span></button>`;
+    const bottom = `<nav class="v2-bar" aria-label="Sections">${btab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe' && S.page !== 'leaders' && S.page !== 'games')}${btab('goGames', 'Games', S.page === 'games')}${btab('openFriendsPage', 'Friends', S.page === 'friends')}${btab('openLeadersPage', 'Leaders', S.page === 'leaders')}${btab('openWardrobePage', 'Shop', S.page === 'wardrobe')}</nav>`;
     return `<nav class="v2-top" aria-label="Main">${brand}${tabs}<div class="v2-right">${CardTable.chat.publicButton()}${bellHTML()}<div class="menu-wrap"><button type="button" class="v2-pill v2-me" data-act="toggleMenu" aria-haspopup="menu" aria-expanded="${S.menuOpen}" aria-label="Account menu for ${esc(name)}${S.account ? `, level ${Number(S.account.level)}` : ''}">${av}${S.account ? `<span class="v2-lv" title="Your overall level">Lv ${Number(S.account.level)}</span>` : ''}${hasNewNews() ? '<span class="tb-dot" aria-hidden="true"></span>' : ''}<span class="tb-caret" aria-hidden="true">${ico('caret')}</span></button>${menu}</div></div></nav>${bottom}`;
   }
 
@@ -3804,7 +3817,7 @@
 
   /** Settings: the choices a player makes for this device, and the list of recent tables. Account security and deletion stay on the profile's Account tab. */
   function openSettingsDialog() {
-    const appearance = () => `<div class="setting-row colours-row"><div><b>Table theme</b><small>Pick the table theme for the whole app. Cream box and Green baize are free; the others unlock in the Shop with coins.</small></div><span class="palette-grid" role="group" aria-label="Table themes">${PALETTES.map(([id, label, bg, pri]) => `${colourOpen(id) ? `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}"><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>` : `<button type="button" class="palette-btn locked" data-modal-act="openShop" data-theme="${id}" aria-label="${label}, locked. Unlock it in the Shop."><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}<small class="palette-lock">Unlock in the Shop</small></button>`}`).join('')}</span></div>`;
+    const appearance = () => `<div class="setting-row colours-row"><div><b>Table theme</b><small>Changes the colours everywhere. Sky and Butter are free; buy the others in the Shop with coins.</small></div><span class="palette-grid" role="group" aria-label="Table themes">${PALETTES.map(([id, label, bg, pri]) => `${colourOpen(id) ? `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}"><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>` : `<button type="button" class="palette-btn locked" data-modal-act="openShop" data-theme="${id}" aria-label="${label}, locked. Unlock it in the Shop."><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}<small class="palette-lock">Unlock in the Shop</small></button>`}`).join('')}</span></div>`;
     const body = () => `${appearance()}
       <div class="setting-row"><div><b>Sound effects</b><small>Card sounds, turn alerts, taps and fanfares. Saved on this device.</small></div><button type="button" class="btn ${CardTable.sound.isMuted() ? 'ghost' : ''} small" data-modal-act="toggleSound" aria-pressed="${!CardTable.sound.isMuted()}">${CardTable.sound.isMuted() ? 'Off' : 'On'}</button></div>
       <div class="setting-row"><div><b>Volume</b><small>How loud the sound effects are. Saved on this device.</small></div><input type="range" min="0" max="100" step="5" value="${CardTable.sound.volume()}" data-volume aria-label="Sound effects volume" style="width:150px"></div>
@@ -3949,8 +3962,9 @@
   const VALUE_FIELDS = ['friendSearch', 'tableInviteFriend']; // the others are driven by state (S.name, S.draftCode): only focus and cursor come back
   /** The last HTML written to the app root. A redraw with the same markup does nothing: no DOM churn, no replayed animations. */
   let lastAppHtml = null;
-  /** Colours: one of the Clubhouse palettes. Kept on this device; the page's first script applies it before paint (index.html). */
-  const PALETTES = [['boxtop', 'Cream box', '#f1ede5', '#d9432b', true], ['baize', 'Green baize', '#143f2e', '#f2b630', false], ['walnut', 'Walnut wood', '#3a2a21', '#eba83a', false], ['gabardine', 'Navy gabardine', '#1b2c4f', '#f2b630', false], ['oxblood', 'Oxblood red', '#5a1f28', '#f2c27a', false], ['sage', 'Sage mist', '#cdd6c5', '#1f5a43', true], ['slate', 'Slate grey', '#2b3338', '#e8b64a', false]];
+  /** Ground colours: [id, name, ground, second colour, light ground?]. Kept on this device; public/palette.js applies it before paint.
+   *  The ids are older than the colours: accounts own them (lib/shop.js), so they stay. */
+  const PALETTES = [['baize', 'Sky', '#a9cbeb', '#d8351a', true], ['boxtop', 'Butter', '#f9d15c', '#d8351a', true], ['walnut', 'Walnut', '#4b3125', '#f9c846', false], ['gabardine', 'Navy', '#1f2f6b', '#d8351a', false], ['oxblood', 'Oxblood', '#741c2b', '#f9c846', false], ['sage', 'Sage', '#b5d6b0', '#d8351a', true], ['slate', 'Slate', '#2c3242', '#d8351a', false]];
   let themeChoice = null; // the choice made in this visit, kept even if storage refuses to save it
   function themeMode() {
     if (themeChoice) return themeChoice;
@@ -3963,8 +3977,7 @@
     const pal = PALETTES.find((p) => p[0] === m) || PALETTES[0];
     const root = document.documentElement;
     root.setAttribute('data-palette', pal[0]);
-    // the two light palettes use the light rules already in the style sheets; the others use the dark ones
-    if (pal[4] && !(S.room)) root.setAttribute('data-theme', 'light'); else root.removeAttribute('data-theme'); // a table is dark felt in every colourway
+    if (pal[4]) root.setAttribute('data-theme', 'light'); else root.removeAttribute('data-theme'); // a table stands on the same ground as the pages
     const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', pal[2]);
     if (settingsRedraw && document.querySelector('#modal-overlay [aria-label="Settings"]')) settingsRedraw(document.activeElement);
   }
@@ -3990,49 +4003,75 @@
     if (guestLocked && window.TvGuest) return window.TvGuest.lockedLabel(g.name);
     return devOff ? `<p class="game-off" role="status">${DEV_OFF_TEXT}</p>` : '<p class="game-off" role="status">Unavailable right now.</p>';
   }
-  // The games on Home, filtered by the search text and the player-count filter (S.gameQuery, S.gameSeats).
-  // Each game is a compact tile: its icon and name. A tap opens its sheet with Create table, How to play and the details.
-  function gameTilesHTML() {
-    return S.games.filter((g) => !(g.access === 'owner' && S.role !== 'owner') && gameMatches(g)).map((g) => {
-      const open = gameOpenFor(g);
-      return `
-      <button class="game-tile${open ? '' : ' is-locked'}" type="button" data-act="gameDetail" data-game="${esc(g.id)}" style="--accent:${esc(g.accent || '#7b4bd0')}" aria-label="${esc(g.name)}, ${esc(range(g.seats))}${open ? '' : ', unavailable right now'}">
-        <span class="gt-art" aria-hidden="true">${gameMark(g)}</span>
-        <span class="gt-name">${esc(g.name)}</span>
-        <span class="gt-seats">${esc(range(g.seats))}</span>
-        ${g.beta ? '<span class="beta-tag">Beta</span>' : ''}${open ? '' : '<span class="gt-off">Unavailable</span>'}
-      </button>`;
-    }).join('');
-  }
-  // Player-count filter bands: a game is listed when its seat range overlaps the band.
-  const SEAT_BANDS = { all: null, '2': [2, 2], '34': [3, 4], '5': [5, 99] };
+  // The shelf: every game this viewer may see, in three bands. The first game of a band is shown large. A game not named here goes to the last band.
+  const BANDS = [['Cards', ['poker', 'colorclash', 'wizard', 'twentynine', 'themind', 'gofish', 'penaltyrows', 'stagerummy', 'hiddenminers']], ['Boards', ['ludo', 'chess', 'snakesladders', 'propertyrivals', 'carrom', 'seabattle', 'resourceisles', 'dotsboxes']], ['Quick ones', ['bowling', 'fourinarow', 'bingo', 'sudoku', 'fallingblocks', 'memorymatch', 'tictactoe']]];
+  const shelfGames = () => (S.games || []).filter((g) => !(g.access === 'owner' && S.role !== 'owner'));
+  /** The number of players picked with the pegs (S.gameSeats), 0 when nobody has said. */
+  const groupSize = () => Number(S.gameSeats) || 0;
+  const gameFits = (g) => !groupSize() || (g.seats.min <= groupSize() && g.seats.max >= groupSize());
   function gameMatches(g) {
     const q = String(S.gameQuery || '').trim().toLowerCase();
-    if (q && !`${g.name} ${g.tagline}`.toLowerCase().includes(q)) return false;
-    const band = SEAT_BANDS[S.gameSeats];
-    return !band || (g.seats.min <= band[1] && g.seats.max >= band[0]);
+    return !q || `${g.name} ${g.tagline}`.toLowerCase().includes(q);
   }
-  /** The search box and the player-count chips above the games. */
-  function gameFilterHTML() {
-    const chips = [['all', 'Any size'], ['2', '2 players'], ['34', '3–4 players'], ['5', '5+ players']];
-    return `<div class="game-filters"><input id="gameSearch" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off" value="${esc(S.gameQuery || '')}"><div class="game-chips" role="group" aria-label="Players">${chips.map(([k, l]) => `<button type="button" class="chip" data-act="gameFilter" data-seats="${k}" aria-pressed="${S.gameSeats === k}">${l}</button>`).join('')}</div></div>`;
+  /** One game on the shelf: its piece, name and seats. A game that cannot seat the picked group stays in its place, faded. */
+  function gameTileHTML(g, n, lead) {
+    const open = gameOpenFor(g);
+    return `
+      <button class="game-tile${lead ? ' lead' : ''}${open ? '' : ' is-locked'}" type="button" data-act="gameDetail" data-game="${esc(g.id)}" style="--n:${n}" aria-label="${esc(g.name)}, ${esc(range(g.seats))}${open ? '' : ', unavailable right now'}">
+        <span class="gt-art" aria-hidden="true">${gameMark(g)}</span>
+        <span class="gt-name">${esc(g.name)}</span>
+        <span class="gt-seats">${esc(range(g.seats))}</span>${lead ? `<span class="gt-line">${esc(g.tagline)}</span>` : ''}
+        ${g.beta ? '<span class="beta-tag">Beta</span>' : ''}${open ? '' : '<span class="gt-off">Unavailable</span>'}
+      </button>`;
   }
-  /** The grid under the filters, or the message that says why it is empty. */
+  function gameTilesHTML() {
+    const list = shelfGames().filter((g) => gameMatches(g) && gameFits(g));
+    if (!list.length) return '';
+    let n = 0;
+    if (S.gameQuery) return `<section class="band band-1" aria-label="Games found"><div class="shelf">${list.map((g) => gameTileHTML(g, n++, false)).join('')}</div></section>`;
+    const named = new Set(BANDS.flatMap((b) => b[1]));
+    return BANDS.map(([title, ids], b) => {
+      const mine = ids.map((id) => list.find((g) => g.id === id)).filter(Boolean).concat(b === BANDS.length - 1 ? list.filter((g) => !named.has(g.id)) : []);
+      return mine.length ? `<section class="band band-${b}" aria-label="${title}"><h2>${title}</h2><div class="shelf">${mine.map((g, i) => gameTileHTML(g, n++, i === 0)).join('')}</div></section>` : '';
+    }).join('');
+  }
+  /** The dolls that stand for your group: one look each (see TvAvatars for the seven digits). */
+  const PEG_LOOKS = ['0121000', '2033001', '5302010', '1250100', '3144001', '4015000', '0406010', '2347000'];
+  function askText() {
+    const n = groupSize();
+    if (!n) return 'How many of you?';
+    const fit = shelfGames().filter(gameFits).length;
+    return n === 1 ? `Just you? ${fit} games play solo, and bots fill the seats in the rest` : `${n} of you? ${fit} games fit`;
+  }
+  function askKeyText() { const n = groupSize(); return n === 1 ? 'Play solo' : n ? `Start a table for ${n}` : 'Start a table'; }
+  /** "How many of you?": eight dolls in a row. Tapping one picks that many players; the games that cannot seat them fade. */
+  function askHTML() {
+    const n = groupSize();
+    const pegs = PEG_LOOKS.map((look, i) => `<button type="button" data-act="gameFilter" data-seats="${i + 1}" class="${!n || i < n ? 'in' : ''}" aria-pressed="${n === i + 1}" aria-label="${i + 1} player${i ? 's' : ''}">${window.TvAvatars ? window.TvAvatars.svg(`${window.TvAvatars.ids[[1, 3, 0, 5, 7, 9, 6, 11][i]]}:${look}`, '') : i + 1}</button>`).join('');
+    return `<div class="ask-row"><p class="ask-q" role="status">${askText()}</p><button type="button" class="linklike" data-act="gameFilter" data-seats="all" aria-pressed="${!n}">Any</button></div><div class="pegs" role="group" aria-label="Number of players">${pegs}</div>`;
+  }
+  const searchHTML = () => `<input id="gameSearch" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off" value="${esc(S.gameQuery || '')}">`;
+  /** The shelf under the filters, or the message that says why it is empty. */
   function gameGridHTML() {
-    // Home and the Games page share one tile look; a tap opens the game's sheet (Create table, How to play, the details).
     const tiles = gameTilesHTML();
-    const filtered = !!S.gameQuery || (S.gameSeats && S.gameSeats !== 'all');
     return tiles ? `<div class="game-grid game-tiles">${tiles}</div>`
       : S.gamesFailed ? '<p class="game-off" role="status">Could not load the games. Check your connection, then reload the page.</p>'
-      : S.gamesLoaded && filtered ? '<p class="game-off" role="status">No games match. Try another search or player count.</p>'
+      : S.gamesLoaded && S.gameQuery ? '<p class="game-off" role="status">No games match. Try another name.</p>'
       : S.gamesLoaded ? '<p class="game-off" role="status">No games are open right now.</p>'
-      : loadingBlock('Loading games…') + `<div class="game-grid game-tiles skeleton" aria-hidden="true">${'<div class="game-tile sk"><i></i><b></b></div>'.repeat(8)}</div>`;
+      : loadingBlock('Loading games…') + `<div class="game-grid game-tiles skeleton" aria-hidden="true"><div class="band band-1"><div class="shelf">${'<div class="game-tile sk"><i></i><b></b></div>'.repeat(6)}</div></div></div>`;
   }
-  /** Redraws the chips and the grid only, so the search box keeps its focus while the person types. */
+  /** Redraws the shelf and the pegs in place, so the search box and the tapped doll keep their focus. */
   function drawGameFilters() {
     const grid = document.getElementById('gameGrid');
     if (grid) grid.innerHTML = gameGridHTML();
-    document.querySelectorAll('[data-act="gameFilter"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.seats === S.gameSeats)));
+    const n = groupSize();
+    document.querySelectorAll('[data-act="gameFilter"]').forEach((b) => {
+      const k = Number(b.dataset.seats) || 0;
+      b.setAttribute('aria-pressed', String(k === n));
+      if (k) b.classList.toggle('in', !n || k <= n);
+    });
+    document.querySelectorAll('.ask-q').forEach((e) => { e.textContent = askText(); });
+    document.querySelectorAll('.btn.go').forEach((e) => { e.textContent = askKeyText(); });
   }
   document.addEventListener('input', (e) => {
     if (e.target && e.target.id === 'gameSearch') { S.gameQuery = e.target.value; drawGameFilters(); }
@@ -4053,9 +4092,9 @@
       if (el && el.value !== undefined) saved[id] = { value: el.value, start: el.selectionStart, end: el.selectionEnd };
     }
     if (!S.room || S.room.status !== 'finished') S.endFlow = null;
-    if (document.body.dataset.surface !== (S.room ? 'table' : 'page')) { document.body.dataset.surface = S.room ? 'table' : 'page'; applyTheme(); } // a table is felt in every colourway (tv.css)
+    if (document.body.dataset.surface !== (S.room ? 'table' : 'page')) { document.body.dataset.surface = S.room ? 'table' : 'page'; }
     if (!S.ready && !S.guest && !S.room) {
-      paintApp('<div class="page"><div class="brand"><svg class="brand-seat" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path transform="translate(50 50) rotate(0)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-seat)"/><g class="seat-halo"><path transform="translate(50 50) rotate(90)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-you)"/></g><path transform="translate(50 50) rotate(180)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-seat)"/><path transform="translate(50 50) rotate(270)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-seat)"/></svg><h1>Tableverse</h1><p>Connecting…</p></div></div>');
+      paintApp('<div class="page"><div class="brand"><svg class="brand-seat" viewBox="0 0 92 116" aria-hidden="true" focusable="false"><g class="seat-halo"><image href="/pieces/pawn-red.webp" width="92" height="116"/></g></svg><h1>tableverse</h1><p>Setting up the table…</p></div></div>');
     } else if (!S.room && S.page === 'profile' && guestLockedHere('profiles')) paintApp(topbarHTML() + lockedPageHTML('profiles', 'See player profiles and stats.'));
     else if (!S.room && S.page === 'player' && guestLockedHere('profiles')) paintApp(topbarHTML() + lockedPageHTML('profiles', 'See player profiles and stats.'));
     else if (!S.room && S.page === 'friends' && S.isGuest) paintApp(topbarHTML() + lockedPageHTML('friends', 'Use friends and table invitations.'));
@@ -4073,6 +4112,7 @@
     if (S.isGuest && !S.room && S.page === 'friends') addNudge('friends');
     if (S.isGuest && S.room && S.room.status === 'lobby' && S.room.hostId === S.id) addNudge('create');
     updateWatchers();
+    placeTurnToken();
     paintPauseOverlay();
     if ($chat && S.chatOpen) drawChat();
     showLevelUpDialog();
@@ -4091,6 +4131,22 @@
       }
     }
   }
+
+  /** Whose turn it is, as a thing you can see move: a lacquered token slides to that player's place, and the ring on the table takes the
+   *  colour of their doll. It lives outside the app root, so a redraw does not restart it. */
+  function placeTurnToken() {
+    let tk = document.getElementById('turnToken');
+    const seat = S.room && S.room.status === 'playing' ? $app.querySelector('.pt .pseat.turn') : null;
+    if (!seat) { if (tk) tk.hidden = true; return; }
+    if (!tk) { tk = document.createElement('div'); tk.id = 'turnToken'; tk.hidden = true; tk.setAttribute('aria-hidden', 'true'); document.body.appendChild(tk); }
+    const r = (seat.querySelector('.av') || seat).getBoundingClientRect();
+    tk.classList.toggle('jump', tk.hidden); // the first time it appears it is simply there; after that it travels
+    tk.style.transform = `translate(${Math.round(r.right + window.scrollX + 6)}px, ${Math.round(r.bottom + window.scrollY - 14)}px)`;
+    tk.hidden = false;
+    const m = (S.room.members || []).find((x) => x.id === seat.dataset.pid);
+    if (m && window.TvAvatars) seat.closest('.pt').style.setProperty('--turn', window.TvAvatars.colourOf(m.avatar, m.name));
+  }
+  window.addEventListener('resize', () => placeTurnToken());
 
   /** Once per session, a signed-in player's profile tells us whether they are returning after a break. */
   function loadWelcome() {
@@ -4116,60 +4172,42 @@
     </section>`;
   }
 
-  /** The picture on Home: the games fanned like a hand of cards on the cloth. Decorative only; the grid below is the real list. */
-  const HAND = ['twentynine', 'poker', 'ludo', 'wizard', 'chess'];
-  function homeTableArt() {
-    const ids = HAND.filter((id) => S.games.some((g) => g.id === id));
-    const pick = (ids.length >= 3 ? ids : S.games.slice(0, 5).map((g) => g.id)).slice(0, 5);
-    const cards = pick.map((id, i) => `<span class="hand-card" style="--i:${i - (pick.length - 1) / 2}">${window.GameMarks ? window.GameMarks.html(id) : ''}</span>`).join('');
-    return `<div class="v2-tbl hand" aria-hidden="true">${cards}</div>`;
-  }
-  // Re-render when the screen crosses the phone breakpoint (same width as the CSS), so the friends card moves beside the table art.
-  if (typeof matchMedia === 'function') matchMedia('(max-width: 520px)').addEventListener?.('change', () => { if (S.page === 'home' || !S.page) render(); });
-
-  /** Phones show the friends card beside the table art; wider screens keep it below the welcome card. */
+  /** Home: the table and everything on it, how many of you there are, a code to join with, open seats, then the shelf of games. */
   function renderHome() {
-    const phoneRow = typeof matchMedia === 'function' && matchMedia('(max-width: 520px)').matches;
     loadWelcome();
-    // A game only the owner may play is not shown to anybody else (the server still refuses it).
-    const tiles = null; // the cards are drawn by gameGridHTML() below
-    const name = S.guest ? '' : (S.named ? S.name : '');
     const oldTables = $app.querySelector('.public-tables'); // the open-tables list keeps its place when the home page redraws
     const tablesAt = oldTables ? { x: oldTables.scrollLeft, y: oldTables.scrollTop } : null;
+    const keys = !S.guest ? `<button type="button" class="btn big go" data-act="goGames">${askKeyText()}</button>`
+      : S.guestPlay ? '<button type="button" class="btn big" data-act="playAsGuest">Play as a guest</button><button type="button" class="btn ghost big" data-act="showRegister">Create account</button>'
+      : '<button type="button" class="btn big" data-act="showRegister">Create account</button><button type="button" class="btn ghost big" data-act="showLogin">Log in</button>';
     paintApp(`
     ${topbarHTML()}
     <main class="page wide home">
-      <section class="home-hero v2h">
-        <div class="home-intro">
-          <h1>${name ? `Hi, ${esc(name)}` : 'Card and board games with friends'}</h1>
-          <p>${name ? `${esc(dayPart())}. Pick a game to host a table, or join one with a code.` : `${S.games.length > 1 ? `${S.games.length} games` : 'Games'} in your browser. Start a table, share the code, and bots fill any empty seat.`}</p>
-          ${S.guest ? `<div class="row" style="gap:8px"><button type="button" class="btn" data-act="showRegister">Create account</button><button type="button" class="btn ghost" data-act="showLogin">Log in</button>${S.guestPlay ? '<button type="button" class="btn ghost" data-act="playAsGuest">Play as a guest</button>' : ''}</div>` : ''}
+      ${S.rejoin && S.rejoin.length ? `<div class="home-notes">${rejoinBannerHTML()}</div>` : ''}
+      <section class="home-hero">
+        <img class="hero-table" src="/pieces/hero.webp" alt="" width="1600" height="1200" fetchpriority="high">
+        <div class="home-intro"><h1>Everything’s on the table</h1></div>
+        <div class="home-ask">
+          ${askHTML()}
+          <div class="ask-keys">${keys}</div>
+          <form class="join-form" id="joinForm" aria-label="Join a table">
+            <div class="join-row"><input id="code" type="text" maxlength="6" placeholder="Have a code?" aria-label="Table code" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(S.draftCode)}"><button class="btn" type="submit">Join</button></div>
+          </form>
         </div>
-        ${S.guest || !phoneRow ? homeTableArt() : `<div class="home-row">${homeTableArt()}${friendsStripHTML()}</div>`}
-        ${guestNudge('home')}
-        <form class="join-form" id="joinForm" aria-label="Join a table">
-          <label class="label" for="code">Join a table</label>
-          <div class="join-row"><input id="code" type="text" maxlength="6" placeholder="ABCDEF" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(S.draftCode)}"><button class="btn" type="submit">Join</button></div>
-          <small class="hint">Private tables open with an invitation from the host.</small>
-        </form>
       </section>
-      ${rejoinBannerHTML()}
-      ${bannersHTML()}
-      ${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}
-      ${welcomeHTML()}
-      ${phoneRow ? '' : friendsStripHTML()}
-      ${communityCardHTML() ? `<div class="home-community">${communityCardHTML()}</div>` : ''}
+      <div class="home-notes">${guestNudge('home')}${bannersHTML()}${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}${welcomeHTML()}</div>
       <div class="home-split">
         ${publicTablesHTML()}
-        <section class="home-section" id="games">
-          <h2 class="section">Games</h2>
-          ${gameFilterHTML()}
+        <section class="home-section" id="games" aria-label="Games">
+          <div class="game-filters">${searchHTML()}</div>
           <div id="gameGrid">${gameGridHTML()}</div>
         </section>
       </div>
+      ${friendsStripHTML()}
       ${comingSoonHTML()}
       ${recentTablesHTML()}
-      <footer class="home-foot">${[S.guest ? '' : '<button type="button" class="linklike" data-act="openWhatsNew">What’s new</button>', '<a class="foot-follow" href="https://www.instagram.com/playtableverse/" target="_blank" rel="noopener noreferrer">Follow @playtableverse</a>', S.privacyPublished ? '<a href="/privacy">Privacy notice</a>' : '', S.termsPublished ? '<a href="/terms">Terms</a>' : '', S.impressumPublished ? '<a href="/impressum.html">Impressum</a>' : ''].filter(Boolean).join(' · ')}</footer>
+      ${communityCardHTML() ? `<div class="home-community">${communityCardHTML()}</div>` : ''}
+      <footer class="home-foot">${[S.guest ? '' : '<button type="button" class="linklike" data-act="openWhatsNew">What’s new</button>', '<a class="foot-follow" href="https://www.instagram.com/playtableverse/" target="_blank" rel="noopener noreferrer">Follow @playtableverse</a>', S.privacyPublished ? '<a href="/privacy">Privacy notice</a>' : '', S.termsPublished ? '<a href="/terms">Terms</a>' : '', S.impressumPublished ? '<a href="/impressum.html">Impressum</a>' : ''].filter(Boolean).join('')}</footer>
     </main>`);
     const tablesNow = $app.querySelector('.public-tables');
     if (tablesNow && tablesAt) { tablesNow.scrollLeft = tablesAt.x; tablesNow.scrollTop = tablesAt.y; }
@@ -4243,7 +4281,17 @@
   }
 
   /** Seat names that are colours (Ludo, Snakes and Ladders...) are drawn in that colour; other labels (teams) keep the team tags. */
-  const SEAT_HUES = { red: '#d63c2f', green: '#24935a', yellow: '#e5a500', blue: '#2e6dd3', orange: '#e8742a', purple: '#7a4bd0', pink: '#d8437e', teal: '#138a8a', black: '#2a2a2a', white: '#8c8676' };
+  const SEAT_HUES = { red: '#e23a1e', green: '#0f8a5a', yellow: '#f6b100', blue: '#1d4ed8', orange: '#f08030', purple: '#7a4fcf', pink: '#f48fb1', teal: '#2ba597', black: '#1a1c2b', white: '#f6f4ef' };
+  /** The table filling up: a round of beech with the game on it, everybody who sat down around it, and a ring for each open seat. */
+  function lobbyTableHTML(r, g) {
+    const me = Math.max(0, r.members.findIndex((m) => m.id === S.id));
+    const pegs = Array.from({ length: r.seats }, (_, i) => {
+      const a = ((90 + ((i - me) * 360) / r.seats) * Math.PI) / 180, m = r.members[i];
+      const at = `left:${(50 + 41 * Math.cos(a)).toFixed(1)}%;top:${(52 + 36 * Math.sin(a)).toFixed(1)}%;z-index:${Math.round(3 + 2 * Math.sin(a))};--i:${i}`;
+      return m ? `<span class="lb-peg in" style="${at}">${avatar(m)}<b>${esc(m.name)}</b></span>` : `<span class="lb-peg" style="${at}"><i></i></span>`;
+    }).join('');
+    return `<div class="lb-table" aria-hidden="true"><i></i>${gameMark(g)}${pegs}</div>`;
+  }
   function renderLobby() {
     const r = S.room;
     const g = gameMeta(r.gameId) || { id: r.gameId, name: r.gameId, options: [], seats: { min: r.min, max: r.max }, icon: '🎴' };
@@ -4288,20 +4336,21 @@
     const seatStatus = `${n} of ${r.seats} seat${r.seats === 1 ? '' : 's'} filled${open > 0 ? `; empty seats become bots when the game starts` : ''}.`;
     const opts = (g.options || []).map((o) => optionHTML(o, r, isHost)).join('');
     paintApp(`
-    <main class="page lobby">
+    <main class="page lobby has-table">
       <div class="row" style="justify-content:space-between">
         <button class="btn ghost small lb-back" data-act="leave">${ico('back')}<span>Leave</span></button>
-        <h2 class="lb-title">${gameMark(g)} ${esc(g.name)}</h2>
+        <h2 class="lb-title">${esc(g.name)}</h2>
         <span class="row" style="gap:6px">${S.guest || !pendingSocial() ? '' : bellHTML()}${voiceButtonsHTML()}${CardTable.chat.button()}<button class="btn ghost small lb-rules" data-act="rules" data-game="${esc(r.gameId)}" aria-label="Rules">${ico('book')}<span>Rules</span></button></span>
       </div>
+      ${lobbyTableHTML(r, g)}
       ${spectating ? `<section class="panel"><h3>${ico('eye')} You are watching</h3><p class="hint" style="text-align:left;margin:6px 0 10px">The next game starts when the host presses Start. ${open > 0 ? 'There is an open seat if you want to play.' : 'Ask the host to free a seat if you want to play.'}</p>${open > 0 ? '<button class="btn" data-act="sit">Take a seat</button>' : ''}</section>` : ''}
       ${r.spectators && r.spectators.length ? `<details id="fold-spectators" class="spectator-list"><summary>${ico('eye')} ${r.spectators.length} watching</summary>${isHost ? `<ul class="spectator-people">${r.spectators.map((x) => `<li><span class="nm">${esc(x.name)}</span><button class="btn ghost small" data-act="kickPlayer" data-id="${esc(x.id)}" data-name="${esc(x.name)}" aria-label="Remove ${esc(x.name)} from the table" title="Remove from table">✕</button></li>`).join('')}</ul>` : `<div class="spectator-names">${r.spectators.map((x) => esc(x.name)).join(', ')}</div>`}</details>` : ''}
       <section class="panel code-card">
         <div class="label">Table code</div>
         <div class="code">${esc(r.code)}</div>
         <div class="row" style="justify-content:center">
-          <button class="btn small" data-act="copyLink">${ico('link')} Copy invite link</button>
-          ${isHost && r.visibility === 'public' ? '<button class="btn small" data-act="shareTable">Share to Public chat</button>' : ''}
+          <button class="btn ghost small" data-act="copyLink">${ico('link')} Copy invite link</button>
+          ${isHost && r.visibility === 'public' ? '<button class="btn ghost small" data-act="shareTable">Share to Public chat</button>' : ''}
           <button class="btn ghost small" data-act="whatsapp">WhatsApp</button>
           ${navigator.share ? '<button class="btn ghost small" data-act="share">Share…</button>' : ''}
         </div>
@@ -4321,7 +4370,7 @@
       ${opts ? `<details id="fold-options" class="panel fold"><summary><span class="fold-title">Game options</span><span class="fold-hint">${esc(optionsSummary(g, r))}</span></summary><div class="opts">${opts}</div>${isHost ? '' : '<p class="hint" style="margin-top:8px">Only the host can change these.</p>'}</details>` : ''}
       ${
         isHost
-          ? `<div class="start-bar"><button class="btn big" data-act="start">Start game${open > 0 ? ` <small>· ${open} bot${open === 1 ? '' : 's'} will join</small>` : ''}</button></div>`
+          ? `<div class="start-bar"><button class="btn big" data-act="start">Start game${open > 0 ? ` <small>with ${open} bot${open === 1 ? '' : 's'}</small>` : ''}</button></div>`
           : `<div class="start-bar wait"><p class="label" style="text-align:center;margin:0">Waiting for the host to start… ${esc(seatStatus)}</p></div>`
       }
     </main>`);
@@ -4393,7 +4442,7 @@
     const head = `<div class="pg-head"><button type="button" class="btn ghost small" data-act="closeGameStats">← All games</button><b>${gameMark(meta)} ${esc(meta.name)}</b></div>`;
     const st = P.data.stats;
     const g = (st.perGame || []).find((x) => x.gameId === id);
-    if (!g) return `${head}${emptyState('🃏', 'Not played yet', 'Play this game and your record and ratings show up here.')}`;
+    if (!g) return `${head}${emptyState(ico('play'), 'Not played yet', 'Play this game and your record and ratings show up here.')}`;
     const tile = (label, value, cls = '') => `<div class="stat-tile ${cls}"><span class="stat-v">${value}</span><span class="stat-l">${label}</span></div>`;
     const hist = P.gameHistory;
     const histHTML = !hist ? '<p class="hint" style="text-align:left">Loading recent games…</p>'
@@ -4427,7 +4476,7 @@
   }
 
   function statsHTML(s, interactive = true, own = false) {
-    if (!s || !s.played) return (own && s ? goalsHTML(s) : '') + progressHTML(s && s.progress, interactive) + emptyState('🃏', 'No finished games yet', 'Finish a game with friends or bots and your record shows up here. Leaving while others are still playing counts as a loss.');
+    if (!s || !s.played) return (own && s ? goalsHTML(s) : '') + progressHTML(s && s.progress, interactive) + emptyState(ico('play'), 'No finished games yet', 'Finish a game with friends or bots and your record shows up here. Leaving while others are still playing counts as a loss.');
     const fav = s.favouriteGame ? statsGame(s.favouriteGame) : null;
     const tile = (label, value, cls = '') => `<div class="stat-tile ${cls}"><span class="stat-v">${value}</span><span class="stat-l">${label}</span></div>`;
     const games = s.perGame.map((g) => {
@@ -4481,7 +4530,7 @@
         badge.setAttribute('role', 'img');
         badge.setAttribute('aria-label', `A bot is playing for ${m ? m.name : 'this player'}`);
         badge.title = `A bot is playing for ${m ? m.name : 'this player'} until they come back`;
-        badge.textContent = '🤖';
+        badge.innerHTML = '<b>bot</b>';
         (el.querySelector(':scope > .av') || el.querySelector('.sl-pname, .pr-pn > b, .ludo-player > b') || el).appendChild(badge);
       } else if (!want && has) has.remove();
     });
@@ -4729,12 +4778,12 @@
       const w = (r.outcome && r.outcome.winners) || [];
       const names = w.map((x) => (x.id === S.id ? 'You' : x.name));
       // a solo game ended early by the player: the score counts as the game ended, nobody has won
-      const text = r.outcome.endedEarly ? 'Game ended' : !names.length ? 'Game over' : names.length === 1 ? (w[0].id === S.id ? 'You won! 🎉' : `${esc(names[0])} won!`) : `${esc(names.join(' & '))} won!`;
+      const text = r.outcome.endedEarly ? 'Game ended' : !names.length ? 'Game over' : names.length === 1 ? (w[0].id === S.id ? 'You won!' : `${esc(names[0])} won!`) : `${esc(names.join(' & '))} won!`;
       // a burst of confetti for a winner, once per game (a later redraw of the same pop-up does not replay it)
       const won = w.some((x) => x.id === S.id);
       const burst = won && !f.celebrated ? confettiHTML() : '';
       if (won) f.celebrated = true;
-      $app.insertAdjacentHTML('beforeend', `<div class="end-pop" role="status" aria-live="polite">${burst}<div class="end-pop-card"><div class="end-pop-ico" aria-hidden="true">🏆</div><b>${text}</b></div></div>`);
+      $app.insertAdjacentHTML('beforeend', `<div class="end-pop" role="status" aria-live="polite">${burst}<div class="end-pop-card"><div class="end-pop-ico" aria-hidden="true"></div><b>${text}</b></div></div>`);
     }
     if (stage === 'result') {
       const spectator = isSpectator();
@@ -5028,7 +5077,7 @@
     tableVoice: () => { if (S.room && S.room.hostId === S.id) send({ t: 'tableVoice', on: S.room.voiceTable !== true }); },
     voiceSpeaker: () => voice.toggleSpeaker(),
     sound: () => { CardTable.sound.toggle(); render(); },
-    gameFilter: (el) => { S.gameSeats = el.dataset.seats; drawGameFilters(); },
+    gameFilter: (el) => { S.gameSeats = el.dataset.seats === S.gameSeats ? 'all' : el.dataset.seats; $app.classList.add('no-anim'); drawGameFilters(); if (CardTable.sound) CardTable.sound.play('place'); },
     create: (el) => {
       const game = el.dataset.game;
       const meta = gameMeta(game);
