@@ -11,6 +11,53 @@
 (function () {
   window.TV_RELEASES = [
   {
+    date: '2026-12-28',
+    items: [
+      {
+        level: 'major',
+        ico: '📅',
+        title: 'Plan a game night',
+        text: 'Pick a game, a day and a time, and ask your friends. They say if they can come, everybody gets a reminder, and the table opens by itself. Start one from the Friends page.'
+      },
+      {
+        level: 'major',
+        ico: '🏆',
+        title: 'Run a cup',
+        text: 'A knockout for four to eight friends in Chess, Carrom, Four in a Row or Bowling. Each match starts when both players are there, and the winner gets a badge.'
+      },
+      {
+        level: 'major',
+        ico: '🔔',
+        title: 'Know when it is your turn',
+        text: 'Turn on notifications in Settings and Tableverse can reach you when it is closed: your turn, a friend’s new table, invitations and plans. You choose which.'
+      },
+      {
+        level: 'major',
+        ico: '🧩',
+        title: 'A daily puzzle',
+        text: 'One Sudoku a day, the same for everybody. Keep your run of days going, see how your friends did, and share your result without giving anything away.'
+      },
+      {
+        level: 'major',
+        ico: '🎁',
+        title: 'Something new every month',
+        text: 'Each month has its own theme, a card back and a celebration that are only sold in it, and a badge for finishing 12 games. The badge never comes back.'
+      },
+      {
+        level: 'minor',
+        ico: '🔗',
+        title: 'Invite links open at the table',
+        text: 'A friend without an account can sit down from your link as a guest, with tips for their first game, where guest play is on.'
+      },
+      {
+        level: 'minor',
+        ico: '⚡',
+        title: 'Less to download',
+        text: 'Signed-in players no longer fetch the whole game list on every visit.'
+      }
+    ]
+  },
+  {
     date: '2026-12-27',
     items: [
       {

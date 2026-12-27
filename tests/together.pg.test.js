@@ -136,7 +136,7 @@ const RFC = { p256dh: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTB
       assert.equal((await post('ann', 'cups/through', { id: c.id, username: m.b })).status, 409);
       k = (await post('ann', 'cups/through', { id: c.id, username: m.a })).json.cups[0];
       assert.deepEqual([k.status, k.winner], ['done', m.a]);
-      assert.equal(await cups.winsOf(P[nameOf(m.a)].id), 1);
+      assert.equal((await require('../db/tallies').getTallies(P[nameOf(m.a)].id)).cupsWon, 1);
       assert.equal(await cups.result(c.id, 2, 0, P[nameOf(m.b)].id), null);
     });
     await test('an account that goes takes its places with it, and the cup can still be finished', async () => {

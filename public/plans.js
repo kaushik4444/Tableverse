@@ -112,7 +112,7 @@ window.TVPlans = function TVPlans({ S, esc, gameMeta }) {
     if (old && !sameKey(old, key)) await old.unsubscribe();
     return (await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) })).toJSON();
   }
-  const KINDS = [['turn', 'It’s your turn', 'When a game waits for you and you are not looking.'], ['friends', 'A friend opened a table', 'At most once every few hours for each friend.'], ['invites', 'Invitations and plans', 'Friend requests, table invitations, game nights and cups.']];
+  const KINDS = [['turn', 'It’s your turn', 'When a game waits for you and you are not looking.'], ['friends', 'A friend opened a table', 'At most once every three hours.'], ['invites', 'Invitations and plans', 'Friend requests, table invitations, game nights and cups.']];
   /** The rows in Settings, or nothing where notifications cannot work. */
   function settingsHTML() {
     const n = S.notify;

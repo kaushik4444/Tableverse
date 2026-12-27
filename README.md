@@ -89,7 +89,11 @@ On the branch `redesign/one-box`. Review guide: [docs/redesign/README.md](docs/r
 - **Faster start.** On a slow phone (1.6 Mbit, a quarter of the processor speed) the first picture is up in 1.0 s instead of 2.9 s and the home table in 3.6 s instead of 6.1 s. Everything that waits for the server shows the same small animation.
 - **Tablets.** Bigger boards where there is room.
 
-To deploy: migrations 052, 053 and 054 are additive and run at startup.
+- **Plans with friends.** Game nights (a game, a day and a time; a reminder; the table opens by itself) and cups (a knockout for four to eight in Chess, Carrom, Four in a Row or Bowling).
+- **Notifications.** Your turn, a friend's new table, invitations and plans, each with its own switch. Off until the owner sets the push keys; see [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md).
+- **Daily puzzle and seasons.** The same Sudoku for everybody each day, with a streak and a result to share; a theme, a badge and two Shop items for every month.
+
+To deploy: migrations 052 to 058 are additive and run at startup. For notifications, run `npm run push:keys` once and put its three lines in the server's environment.
 
 ## Released 2026-12-27
 

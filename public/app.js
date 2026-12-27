@@ -80,6 +80,7 @@
     friendRequests: { incoming: [], outgoing: [] },
     invitations: { incoming: [], outgoing: [] },
     socialLoading: false,
+    season: null, // this month: its theme and the games finished in it
     plans: null, // game nights and cups, from GET /api/me/plans
     notify: null, // notifications: { key, prefs, on } (on: this device gets them)
     daily: null, // the daily puzzle, from GET /api/me/daily (a visitor gets only its number and difficulty, from GET /api/games)
@@ -764,7 +765,7 @@
     // requests of the previous session must not hold the loading veil into the next sign-in
     reqVeilOwned = false; reqPending.clear(); clearTimeout(reqVeilTimer); reqVeilTimer = null;
     colourEquip = Promise.resolve(); colourEquipPending = 0; // queued colour picks of the previous account are not sent
-    S.banners = []; S.challenge = null; S.daily = null; setPlans(null); S.notify = null;
+    S.banners = []; S.challenge = null; S.daily = null; S.season = null; setPlans(null); S.notify = null;
     S.token = '';
     S.csrf = '';
     S.emailVerified = false;
@@ -1366,7 +1367,9 @@
   async function loadDaily() {
     const gen = sessionGen;
     const data = await fetch('/api/me/daily', { credentials: 'same-origin' }).then((r) => r.json()).catch(() => null);
-    if (gen === sessionGen && data && data.ok) setDaily(data.daily);
+    if (gen !== sessionGen || !data || !data.ok) return;
+    if (data.season && JSON.stringify(data.season) !== JSON.stringify(S.season)) { S.season = data.season; if (!S.room) render(); }
+    setDaily(data.daily);
   }
   function setDaily(next) {
     if (!next || JSON.stringify(next) === JSON.stringify(S.daily)) return;
@@ -3300,7 +3303,7 @@
       const face = kind === 'colour' ? `<div class="wd-hatface">${preview}</div>` // a theme is shown by its swatch: trying it would repaint the whole app
         : `<button type="button" class="wd-hatface" data-act="shopTry" data-kind="${kind}" data-item="${esc(it.id)}" aria-pressed="${trying[kind] === it.id}" aria-label="${kind === 'cheer' ? 'Play' : 'Try'} ${esc(it.name)}">${preview}</button>`;
       const save = !it.owned && d.coins < it.price;
-      return `<li class="wd-hat ${worn ? 'on' : ''}" data-kind="${kind}">${face}<b>${esc(it.name)}</b><span class="wd-price">${it.owned ? (worn ? 'Wearing' : 'Owned') : price(it)}</span>${it.owned ? ownBtn(kind, it) : save ? saveBtn(it) : buyBtn(it)}</li>`;
+      return `<li class="wd-hat ${worn ? 'on' : ''}" data-kind="${kind}">${face}<b>${esc(it.name)}</b><span class="wd-price">${it.owned ? (worn ? 'Wearing' : 'Owned') : price(it)}</span>${it.month && !it.owned ? '<span class="wd-month">This month only</span>' : ''}${it.owned ? ownBtn(kind, it) : save ? saveBtn(it) : buyBtn(it)}</li>`;
     };
     const short = (id) => esc(id.slice(id.indexOf('-') + 1));
     const swatch = (c) => { const p = PALETTES.find((x) => 'colour-' + x[0] === c.id); return p ? `<span class="wd-sw" style="--a:${p[2]};--b:${p[3]}" aria-hidden="true"></span>` : null; };
@@ -3329,6 +3332,9 @@
     const ends = wk ? new Date(d.weekly.until).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) : '';
     const shelfOf = wk && SHELVES.find((s) => s[0] === wk.kind);
     const week = wk ? `<button type="button" class="wd-week" data-act="${wk.kind === 'colour' ? 'shopJump' : 'shopTry'}" data-kind="${wk.kind}" data-item="${esc(wk.id)}"><span class="wd-week-art">${shelfOf[4](wk) || ''}</span><span><b>This week: ${esc(wk.name)}</b><span>${wk.owned ? 'You already own it' : `${d.weekly.price} coins instead of ${d.weekly.was}`}, until ${esc(ends)}</span></span></button>` : '';
+    // this month's theme and the things that are only sold in it
+    const sn = d.season, monthly = sn ? SHELVES.flatMap(([kind, , , items, preview]) => items.filter((it) => it.month && it.id.endsWith('-' + sn.id)).map((it) => `<button type="button" class="wd-month-item" data-act="shopTry" data-kind="${kind}" data-item="${esc(it.id)}">${preview(it)}<b>${esc(it.name)}</b></button>`)) : [];
+    const month = monthly.length ? `<section class="wd-season" aria-label="This month"><img src="/seasons/${esc(sn.id)}.webp" alt="" width="96" height="96"><div><h3>${esc(sn.name)}</h3><p>Only this month, until ${esc(new Date(Date.parse(sn.endsAt) - 1).toLocaleDateString([], { day: 'numeric', month: 'long', timeZone: 'UTC' }))}.</p></div><div class="wd-month-items">${monthly.join('')}</div></section>` : '';
     const jumps = [...(sets ? [['set', 'Sets']] : []), ...SHELVES].map(([k, title]) => `<button type="button" class="chip" data-act="shopJump" data-kind="${k}">${title}</button>`).join('');
     // the fitting room: your doll and your things, with whatever you are trying
     const on = (k) => trying[k] || wornOf[k] || undefined;
@@ -3343,7 +3349,7 @@
       <div class="wd-shop-head"><h2>Shop</h2><span class="wd-coins" role="status" aria-label="${d.coins} coins"><i class="wd-coin" aria-hidden="true"></i><b>${d.coins}</b> coins</span></div>
       <p class="hint">Earn ${r.game} coins for every game you finish with other people and ${r.win} more for a win, plus ${r.firstWinBonus} for your first win each day, up to ${d.dailyCap} a day (${d.earnedToday} so far today). Each badge you earn pays coins once. Games against bots alone do not count.</p>
       ${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : ''}
-      <div class="wd-floor">${fit}<div class="wd-shelves">${week}<nav class="wd-jumps" aria-label="Shelves">${jumps}</nav>
+      <div class="wd-floor">${fit}<div class="wd-shelves">${week}${month}<nav class="wd-jumps" aria-label="Shelves">${jumps}</nav>
       ${goalHTML}<div class="wd-view" role="group" aria-label="Show">${[['all', 'Everything'], ['can', 'I can buy'], ['mine', 'Mine']].map(([k, label]) => `<button type="button" class="chip" data-act="shopView" data-kind="${k}" aria-pressed="${view === k}">${label}</button>`).join('')}</div>
       ${sets && view === 'all' ? `<section class="wd-shelf" id="shelf-set" aria-label="Sets"><h3 class="wd-sub">Sets</h3><p class="hint">A fifth off, and you only pay for what you do not own yet.</p><ul class="wd-sets">${sets}</ul></section>` : ''}
       ${SHELVES.filter((s) => s[3].some(shown)).map(shelf).join('') || `<p class="wd-empty" role="status">${view === 'mine' ? 'Nothing here yet. The first thing you buy shows up on this shelf.' : 'Nothing fits your coins yet. Finish a game with friends to earn some, or pick something to save up for.'}</p>`}</div></div>
@@ -3661,12 +3667,12 @@
 
   /** Badges on your own profile. The server works them out from your record (lib/achievements.js); this only draws them. */
   const badgeArt = (id) => (/^[a-z0-9-]+$/.test(id || '') ? `<img class="badge-art" src="/badges/${id}.webp" alt="" width="88" height="88" loading="lazy">` : '');
-  const BADGE_GROUPS = [['Playing', 'Playing'], ['Winning', 'Winning'], ['Exploring', 'Exploring the box'], ['Together', 'Together'], ['Daily', 'Day after day'], ['Levels', 'Levels']];
+  const BADGE_GROUPS = [['Playing', 'Playing'], ['Winning', 'Winning'], ['Exploring', 'Exploring the box'], ['Together', 'Together'], ['Daily', 'Day after day'], ['Seasons', 'Seasons'], ['Levels', 'Levels']];
   function badgesHTML(list) {
     if (!Array.isArray(list) || !list.length) return '';
     const got = list.filter((a) => a.earned).length;
     const next = list.filter((a) => !a.earned && a.have > 0).sort((a, b) => b.have / b.need - a.have / a.need)[0];
-    const item = (a) => `<li class="pp-badge ${a.earned ? 'on' : ''}">${badgeArt(a.id)}<b>${esc(a.name)}</b><span class="pp-badge-text">${esc(a.text)}</span>${a.earned ? '<span class="pp-badge-state">Earned</span>' : `<span class="pp-badge-state">${a.have} of ${a.need}</span><span class="pp-badge-bar" aria-hidden="true"><i style="width:${Math.round((a.have / a.need) * 100)}%"></i></span>`}</li>`;
+    const item = (a) => `<li class="pp-badge ${a.earned ? 'on' : ''}">${badgeArt(a.art || a.id)}<b>${esc(a.name)}</b><span class="pp-badge-text">${esc(a.text)}</span>${a.earned ? '<span class="pp-badge-state">Earned</span>' : `<span class="pp-badge-state">${a.have} of ${a.need}</span><span class="pp-badge-bar" aria-hidden="true"><i style="width:${Math.round((a.have / a.need) * 100)}%"></i></span>`}</li>`;
     const known = BADGE_GROUPS.map(([g]) => g);
     const groups = [...BADGE_GROUPS, ...[...new Set(list.map((a) => a.group))].filter((g) => !known.includes(g)).map((g) => [g, g])];
     const shelves = groups.map(([g, title]) => { const l = list.filter((a) => a.group === g); return l.length ? `<h3 class="pp-badge-group">${esc(title)}</h3><ul class="pp-badge-list">${l.map(item).join('')}</ul>` : ''; }).join('');
@@ -4617,6 +4623,7 @@
       ${plans.cardHTML()}
       ${together.dailyCardHTML()}
       ${challenge.cardHTML()}
+      ${together.seasonHTML()}
       ${friendsUp ? friendsStripHTML() : ''}
       <div class="home-split">
         ${publicTablesHTML()}
@@ -5186,12 +5193,12 @@
   /** A short burst of falling pieces for the winner (CSS only; off for reduced motion). Spread by index, so it looks the same each time. */
   const CHEER_PAWNS = ['red', 'blue', 'yel', 'grn', 'pur', 'org'];
   function confettiHTML(cheer, count = 36) {
-    const kind = /^cheer-(stars|cards|pawns|coins)$/.test(cheer || '') ? cheer : '';
+    const kind = /^cheer-[a-z]+$/.test(cheer || '') ? cheer : '';
     const pieces = Array.from({ length: kind ? 26 : count }, (_, i) => {
       const x = (i * 37) % 100;
       const d = ((i * 53) % 90) / 100;
       const dx = ((i * 29) % 60) - 30;
-      const r = kind === 'cheer-pawns' ? ((i * 97) % 80) - 40 : ((i * 97) % 720) - 360;
+      const r = kind && !/stars|cards|coins/.test(kind) ? ((i * 97) % 80) - 40 : ((i * 97) % 720) - 360;
       return `<i style="--x:${x}%;--d:${d.toFixed(2)}s;--dx:${dx}px;--r:${r}deg;--c:${CONFETTI_COLORS[i % CONFETTI_COLORS.length]};--p:var(--pawn-${CHEER_PAWNS[i % CHEER_PAWNS.length]})"></i>`;
     }).join('');
     return `<div class="confetti ${kind}" aria-hidden="true">${pieces}</div>`;
@@ -5326,7 +5333,7 @@
     const badges = Array.isArray(rew.badges) ? rew.badges : [];
     const earned = coins > 0 ? `<b>+${coins} coins</b> from this game` : 'No coins from this game';
     const team = Number(rew.team) > 0 ? `<p class="end-team">Your team finished the table challenge: <b>+${Math.round(Number(rew.team))} coins</b></p>` : '';
-    const list = badges.length ? `<h3 class="end-badges-title">New badges</h3><ul class="end-badges">${badges.map((b) => `<li>${badgeArt(b.id)}<b>${esc(b.name)}</b> <small>${esc(b.text)} · +${Math.max(0, Math.round(Number(b.coins) || 0))} coins</small></li>`).join('')}</ul>` : '';
+    const list = badges.length ? `<h3 class="end-badges-title">New badges</h3><ul class="end-badges">${badges.map((b) => `<li>${badgeArt(b.art || b.id)}<b>${esc(b.name)}</b> <small>${esc(b.text)} · +${Math.max(0, Math.round(Number(b.coins) || 0))} coins</small></li>`).join('')}</ul>` : '';
     return `<section class="end-coins" aria-label="Coins and badges"><p class="end-coins-line">${earned} · you have <b>${total}</b> in total</p>${team}${list}<button type="button" class="btn ghost small end-shop" data-act="endShop">Open the Shop</button></section>`;
   }
 

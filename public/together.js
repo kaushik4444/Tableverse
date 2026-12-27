@@ -42,5 +42,14 @@ window.TVTogether = function TVTogether({ S, esc }) {
     return `Tableverse daily puzzle ${d.number} (${LEVEL[d.difficulty]})\n${hearts} ${d.mine.solved ? clock(d.mine.seconds) : 'not solved'}${d.streak > 1 ? `\n${days(d.streak)} in a row` : ''}`;
   }
 
-  return { dailyCardHTML, dailyEndHTML, shareText, clock };
+  /** This month's theme in one row: the badge it gives and how far along you are. */
+  function seasonHTML() {
+    const s = S.season;
+    if (!s || S.guest || S.isGuest) return '';
+    const left = Math.max(1, Math.ceil((Date.parse(s.endsAt) - Date.now()) / 86400000)), done = s.games >= s.need;
+    return `<section class="home-section challenge season" aria-label="This month"><img src="/badges/season-${esc(s.id)}.webp" alt="" width="88" height="88" loading="lazy"><div class="dl-text"><div class="ch-head"><h2 class="section">${esc(s.name)}</h2><span class="hint">${left === 1 ? 'Last day' : `${days(left)} left`}</span></div>
+      <p class="ch-text">${done ? 'This month’s badge is yours. It will not come back.' : `Finish ${s.need} games this month for a badge that never comes back.`}</p>${done ? '' : `<div class="sn-bar"><progress max="${s.need}" value="${Math.min(s.games, s.need)}" aria-label="Games this month"></progress><span>${s.games} of ${s.need}</span></div>`}<button type="button" class="linklike" data-act="openWardrobePage">See what the Shop has this month</button></div></section>`;
+  }
+
+  return { seasonHTML, dailyCardHTML, dailyEndHTML, shareText, clock };
 };

@@ -139,7 +139,6 @@ async function callOff(playerId, id) {
   return { gameId: r.rows[0].game_id, playerIds: people };
 }
 
-const winsOf = async (playerId) => (db.hasDatabase() ? (await db.query('SELECT COUNT(*)::int AS n FROM cups WHERE winner_id = $1', [playerId])).rows[0].n : 0);
 const purgeStale = async (now = Date.now()) => (await db.query("DELETE FROM cups WHERE status <> 'done' AND created_at < $1", [new Date(now - 14 * DAY)])).rowCount;
 
-module.exports = { MAX_OPEN, cupsOf, open, answer, begin, nextFor, result, walkover, callOff, winsOf, purgeStale };
+module.exports = { MAX_OPEN, cupsOf, open, answer, begin, nextFor, result, walkover, callOff, purgeStale };
