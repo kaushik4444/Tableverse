@@ -3923,13 +3923,19 @@
     if (WHATS_NEW_VERSION) postJson('/api/me/release-seen', { version: WHATS_NEW_VERSION }, false, { quiet: true }).catch(() => {});
   }
 
-  /** After sign-in the session answer is not in the login reply, so ask for it once and show the release popup if it is due. */
+  /**
+   * After sign-in the session answer is not in the login reply, so ask for it once. A first sign-in (the welcome is still due)
+   * gets the welcome, which already lists the newest release; anyone else gets the release popup if it is due.
+   */
   async function refreshReleaseAfterSignIn() {
     const gen = sessionGen; // an answer for an account that has since signed out or changed is dropped
     try {
       const out = await getJson('/api/auth/session', { quiet: true });
       if (gen !== sessionGen) return;
-      if (out && out.ok && out.authenticated) { S.releaseSeen = out.releaseSeen; showReleaseIfDue(); }
+      if (out && out.ok && out.authenticated) {
+        S.releaseSeen = out.releaseSeen;
+        if (out.welcome === true) showWelcome(); else showReleaseIfDue();
+      }
     } catch { /* the popup is optional: a failed check only means it is not shown now */ }
   }
 
