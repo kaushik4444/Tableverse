@@ -1,29 +1,29 @@
 /* Carrom (public/games/carrom.js). The board is an SVG in the server's unit square, so it scales with the table. */
 .cb-seats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-.cb-seat { display: flex; align-items: center; gap: 8px; flex: 1 1 140px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line, #e5e7eb); }
-.cb-seat.turn { border-color: #a16207; box-shadow: 0 0 0 2px rgba(161, 98, 7, .2); }
-.cb-seat.won { background: rgba(161, 98, 7, .12); }
-.cb-colour { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #5b3f22; flex: 0 0 auto; }
-.cb-colour.w { background: #f7f1e3; }
-.cb-colour.b { background: #2b2521; }
+.cb-seat { flex: 1 1 140px; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px; border: 0; border-radius: 14px; background: var(--paper); color: var(--night); transition: background-color .25s ease; }
+.cb-seat.turn { background: var(--yellow); }
+.cb-seat.won { background: var(--yellow); }
+.cb-colour { width: 20px; height: 20px; border-radius: 50%; flex: 0 0 auto; background: radial-gradient(circle at 34% 26%, color-mix(in srgb, var(--c) 55%, #fff) 0 8%, var(--c) 42%, color-mix(in srgb, var(--c) 78%, #000) 100%); }
+.cb-colour.w { --c: #ece0c8; }
+.cb-colour.b { --c: #23253a; }
 .cb-who { display: flex; flex-direction: column; min-width: 0; }
-.cb-who small { opacity: .7; }
+.cb-who small { color: var(--soft); } .cb-seat.turn small { color: var(--night); }
 
 .cb-board-wrap { display: flex; justify-content: center; flex: none; width: 100%; }
 .cb-svg { flex: none; width: min(100%, 520px); height: auto; aspect-ratio: 1; display: block; overflow: visible; touch-action: none; user-select: none; }
-.cb-frame { fill: url(#cb-wood); stroke: #2c180a; stroke-width: 0.005; }
-.cb-cushion { fill: none; stroke: #3a2010; stroke-width: 0.012; }
+.cb-frame { fill: url(#cb-wood); stroke: #9a6a38; stroke-width: 0.005; }
+.cb-cushion { fill: none; stroke: #9a6a38; stroke-width: 0.012; }
 .cb-board { fill: url(#cb-surface); }
 .cb-bar-outer { fill: none; stroke: #8a4f2a; stroke-width: 0.004; stroke-linecap: round; }
-.cb-base-dot { fill: #d9684f; stroke: #a8402b; stroke-width: 0.003; }
+.cb-base-dot { fill: #e23a1e; stroke: #97230f; stroke-width: 0.003; }
 .cb-base-ring { fill: none; stroke: #8a4f2a; stroke-width: 0.004; }
 .cb-diag { stroke: #8a4f2a; stroke-width: 0.0035; stroke-linecap: round; opacity: .85; }
 .cb-diag-head { fill: #8a4f2a; opacity: .85; }
 .cb-diag-ring { fill: #e8c996; stroke: #8a4f2a; stroke-width: 0.003; }
 .cb-centre { fill: none; stroke: #8a5a3b; stroke-width: 0.006; opacity: .85; }
 .cb-centre-inner { fill: none; stroke: #8a5a3b; stroke-width: 0.0035; opacity: .8; }
-.cb-star { fill: #c4573f; stroke: #8a3b2a; stroke-width: 0.003; opacity: .85; }
-.cb-hub { fill: #c4573f; stroke: #8a3b2a; stroke-width: 0.003; }
+.cb-star { fill: #e23a1e; stroke: #97230f; stroke-width: 0.003; opacity: .85; }
+.cb-hub { fill: #e23a1e; stroke: #97230f; stroke-width: 0.003; }
 .cb-cap { fill: url(#cb-copper); stroke: #5e2c12; stroke-width: 0.004; stroke-linejoin: round; }
 .cb-pocket { fill: url(#cb-pocket-g); }
 .cb-pocket-mesh { fill: url(#cb-mesh); }
@@ -51,19 +51,19 @@
 
 /* score pills */
 .cb-score { display: flex; justify-content: center; gap: 10px; margin: 0 0 10px; }
-.cb-pill { display: flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 999px; background: rgba(0, 0, 0, .28); border: 1px solid var(--panel-line, rgba(255,255,255,.1)); min-width: 128px; justify-content: center; }
+.cb-pill { display: flex; align-items: center; gap: 8px; padding: 6px 18px; border-radius: 999px; background: var(--paper); color: var(--night); --ink: var(--night); --muted: var(--soft); --hot: var(--night); --lift: var(--paper-2); --line: var(--paper-line); min-width: 128px; justify-content: center; }
 .cb-pill b { font-size: 22px; font-variant-numeric: tabular-nums; line-height: 1; }
-.cb-pill small { opacity: .7; }
-.cb-pill.queen { border-color: #e0442f; }
+.cb-pill small { color: var(--muted); }
+.cb-pill.queen { background: var(--red); color: #fff; --muted: #fff; }
 .cb-pill .cb-colour { width: 20px; height: 20px; }
 
 /* the striker's track under the board */
 .cb-slider { position: relative; height: 54px; margin: 12px auto 0; width: min(calc(100% - 28px), 460px); touch-action: none; user-select: none; cursor: grab; }
 .cb-slider.off { opacity: .45; cursor: default; pointer-events: none; }
-.cb-track { position: absolute; left: 0; right: 0; top: 8px; bottom: 8px; border-radius: 999px; background: linear-gradient(180deg, #f3d9ab, #e2b982); box-shadow: inset 0 3px 6px rgba(74, 42, 20, .45), 0 0 0 4px #4a2a14, 0 0 0 7px #bd6a35; }
-.cb-end { position: absolute; top: 50%; left: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: #d9684f; box-shadow: 0 0 0 3px #f3d9ab, 0 0 0 4.5px #8a4f2a; }
+.cb-track { position: absolute; left: 0; right: 0; top: 8px; bottom: 8px; border-radius: 999px; background: var(--beech); box-shadow: inset 0 3px 0 rgba(122, 78, 34, .35), 0 5px 0 var(--beech-edge); }
+.cb-end { position: absolute; top: 50%; left: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--beech-edge); }
 .cb-end.r { left: auto; right: 0; margin-right: -13px; }
-.cb-thumb { position: absolute; top: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; background: radial-gradient(circle at 42% 38%, #fff2b8 0 16%, #e2b84a 20%, #3a2a8a 22% 50%, #5a46b8 52%, #e2b84a 56% 62%, #44349a 64% 86%, #e2b84a 90%, #8a6a1c); box-shadow: 0 4px 8px rgba(0, 0, 0, .5), 0 0 0 2px #3a2a0a; pointer-events: none; }
+.cb-thumb { position: absolute; top: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; background: radial-gradient(circle, #fff 0 16%, #e23a1e 17% 62%, #fff 63% 72%, #97230f 73%); box-shadow: 0 5px 0 rgba(22, 24, 43, .3); }
 .cb-slider:focus-visible { outline: 2px solid var(--gold, #fbbf24); outline-offset: 6px; border-radius: 999px; }
 
 /* aim ring */
@@ -79,7 +79,7 @@
 .carrom-game { box-sizing: border-box; height: 100vh; height: 100dvh; min-height: min-content; display: flex; flex-direction: column; gap: 6px; padding: calc(6px + env(safe-area-inset-top)) 10px calc(6px + env(safe-area-inset-bottom)); overflow: hidden; }
 .carrom-game > * { flex: none; }
 /* Keep the SVG's intrinsic size out of the table's minimum height calculation. */
-.carrom-game .cb-board-wrap { flex: 1 1 0; min-height: 120px; contain: size; align-items: center; /* when the screen is short, the board leaves side space: a felt glow there instead of the page's near-black */ background: radial-gradient(closest-side, rgba(52, 120, 84, .34), rgba(20, 54, 38, .16) 70%, transparent); }
+.carrom-game .cb-board-wrap { flex: 1 1 0; min-height: 120px; contain: size; align-items: center; /* when the screen is short, the board leaves side space: a felt glow there instead of the page's near-black */ }
 .carrom-game .cb-svg { width: auto; max-width: 100%; height: 100%; max-height: 100%; }
 /* Reserve the usual text space so the board stays steady between turns, and grow if the text wraps further. */
 .carrom-game .cb-controls { min-height: 3.6em; }

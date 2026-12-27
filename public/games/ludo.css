@@ -1,5 +1,5 @@
 /* Tableverse Ludo: one SVG board, glossy tokens and a single compact turn bar. */
-.ludo { --panel-bg: var(--panel, #11261e); width: min(100%, 1040px); min-width: 0; margin-inline: auto; padding-inline: 8px; display: grid; gap: 10px; color: var(--ink, #eef5f0); }
+.ludo { --panel-bg: var(--paper); width: min(100%, 1040px); min-width: 0; margin-inline: auto; padding-inline: 8px; display: grid; gap: 10px; color: var(--ink, #eef5f0); }
 .ludo-tools { display: flex; justify-content: flex-end; align-items: center; gap: 6px; flex-wrap: wrap; }
 .ludo-tools .btn { min-width: 44px; min-height: 44px; }
 
@@ -8,37 +8,32 @@
 .ludo-side { display: grid; gap: 12px; min-width: 0; }
 
 /* turn bar: die, status, one action */
-.ludo-dice-panel { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--panel-line, rgba(255, 255, 255, .14)); border-left: 5px solid var(--turn, #888); border-radius: 14px; background: var(--panel-bg); line-height: 1.35; }
-.ludo-dice-panel.mine { box-shadow: 0 0 0 2px var(--turn, #f5b301); background: linear-gradient(90deg, var(--turn, #f5b301), var(--panel-bg) 70%); }
-@supports (color: color-mix(in srgb, red 50%, blue)) { .ludo-dice-panel.mine { box-shadow: 0 0 0 2px color-mix(in srgb, var(--turn, #f5b301) 40%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--turn, #f5b301) 16%, var(--panel-bg)), var(--panel-bg) 70%); } }
+.ludo-dice-panel { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 18px; background: var(--paper); color: var(--night); --muted: var(--soft); line-height: 1.3; }
+.ludo-dice-panel.mine { background: var(--yellow); --muted: var(--night); }
 .ludo-dice-copy { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
-.ludo-dice-copy b { font-size: 15px; }
-.ludo-dice-copy small { font-size: 12px; color: var(--muted, #9db3a7); }
+.ludo-dice-copy b { font-size: 18px; }
+.ludo-dice-copy small { font-size: 15px; color: var(--muted); }
 .ludo-roll { min-height: 48px; min-width: 128px; touch-action: manipulation; }
 
 /* die with pips */
-.ludo-die { width: 52px; height: 52px; padding: 7px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); place-items: center; border-radius: 14px; background: linear-gradient(145deg, #fff, #e6ebe8); box-shadow: 0 3px 8px rgba(0, 0, 0, .35), inset 0 -2px 3px rgba(0, 0, 0, .12); touch-action: manipulation; }
-.ludo-die span { width: 80%; height: 80%; border-radius: 50%; }
-.ludo-die span.on { background: radial-gradient(circle at 35% 30%, #4b5563, #111827); }
-.ludo-die.blank b { grid-area: 2 / 2; font-size: 22px; color: #64748b; }
+.ludo-die { width: 64px; height: 64px; background: url(/pieces/die5.webp) center / 124% no-repeat; touch-action: manipulation; }
+.ludo-die span { display: none; }
+.ludo-die span.on { display: none; }
+.ludo-die.blank b { position: absolute; clip-path: inset(50%); }
 .ludo-die.rolling { animation: ludo-roll .55s cubic-bezier(.3, .7, .4, 1); }
 @keyframes ludo-roll { 0% { transform: rotate(-200deg) scale(.7); } 60% { transform: rotate(18deg) scale(1.12); } 100% { transform: none; } }
 
 /* board */
 /* softer corners, and a toned-down colour grade for the whole board (board and tokens) */
-.ludo-board { position: relative; width: 100%; max-width: min(100%, 78vh, 680px); margin-inline: auto; aspect-ratio: 1; border-radius: 22px; background: #fff; box-shadow: 0 10px 34px rgba(0, 0, 0, .45), 0 0 0 5px rgba(255, 255, 255, .92); filter: saturate(.86); }
+.ludo-board { position: relative; width: calc(100% - 20px); max-width: min(100% - 20px, 78vh, 680px); margin: 12px auto 24px; aspect-ratio: 1; border-radius: 22px; background: #fff; box-shadow: 0 0 0 10px #dba465, 0 18px 0 2px var(--beech-edge), 0 34px 28px rgba(22, 24, 43, .2); }
 .ludo-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 18px; }
 .ludo-tokens { position: absolute; inset: 0; pointer-events: none; }
 
 /* tokens: glossy coins that glide between squares */
-.ludo-token { --c: #ef4444; --d: #b91c1c; --l: #fecaca; pointer-events: auto; position: absolute; width: 3.3%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; transform: translate(-50%, -50%); cursor: default; background: radial-gradient(circle at 34% 28%, var(--l) 0 10%, var(--c) 46%, var(--d) 100%); box-shadow: 0 0 0 .2em rgba(255, 255, 255, .98), 0 0 0 .42em var(--d), 0 .45em .7em rgba(0, 0, 0, .5), inset 0 -.2em .35em rgba(0, 0, 0, .3), inset 0 .15em .2em rgba(255, 255, 255, .55); transition: left .36s ease-in-out, top .36s ease-in-out, transform .2s; z-index: 2; }
-.ludo-token i { position: absolute; inset: 24%; border-radius: 50%; background: radial-gradient(circle at 40% 35%, rgba(255, 255, 255, .85), rgba(255, 255, 255, .2) 70%); box-shadow: inset 0 0 0 .1em rgba(255, 255, 255, .55); }
-.ludo-token.red { --c: #ef4444; --d: #991b1b; --l: #fecaca; }
-.ludo-token.green { --c: #22c55e; --d: #166534; --l: #bbf7d0; }
-.ludo-token.yellow { --c: #f5b301; --d: #a16207; --l: #fef3c7; }
-.ludo-token.blue { --c: #3b82f6; --d: #1e40af; --l: #bfdbfe; }
-.ludo-token.orange { --c: #f97316; --d: #c2410c; --l: #fed7aa; }
-.ludo-token.purple { --c: #a855f7; --d: #7e22ce; --l: #e9d5ff; }
+.ludo-token { pointer-events: auto; position: absolute; width: 4.4%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; transform: translate(-50%, -50%); cursor: default; background: none; transition: left .3s var(--move), top .3s var(--move); }
+/* the pawn stands on its square: its foot is in the middle of the token, its head rises above it */
+.ludo-token i { position: absolute; left: 50%; bottom: -34%; width: 205%; aspect-ratio: 4 / 5; translate: -50% 0; background: url(/pieces/pawn-red.webp) center bottom / contain no-repeat; pointer-events: none; }
+.ludo-token.green i { background-image: url(/pieces/pawn-grn.webp); } .ludo-token.yellow i { background-image: url(/pieces/pawn-yel.webp); } .ludo-token.blue i { background-image: url(/pieces/pawn-blue.webp); } .ludo-token.orange i { background-image: url(/pieces/pawn-org.webp); } .ludo-token.purple i { background-image: url(/pieces/pawn-pur.webp); }
 /* six-arm board: 78 squares around the ring, so the tokens are smaller than on the cross */
 .ludo-board.hex .ludo-token { width: 2.15%; }
 .ludo-board.hex .ludo-token.stacked { width: 1.7%; }
@@ -47,36 +42,36 @@
 .ludo-token.legal::after { content: ''; position: absolute; inset: -18px; border-radius: 50%; }
 /* move buttons under the hexagon board: full-size touch targets for each legal token */
 /* white badge, dark seat-coloured text: the dark shades all pass 4.5:1 on white, unlike white text on yellow or green */
-.ludo-home-count { position: absolute; z-index: 4; width: 5.6%; aspect-ratio: 1; transform: translate(-50%, -50%); display: grid; place-items: center; border-radius: 50%; background: #fff; color: var(--d); border: 2px solid var(--c); font-size: clamp(9px, 2.2vw, 13px); font-weight: 700; pointer-events: none; }
+.ludo-home-count { position: absolute; z-index: 4; width: 5.6%; aspect-ratio: 1; transform: translate(-50%, -50%); display: grid; place-items: center; border-radius: 50%; background: #fff; color: var(--d); border: 2px solid var(--c); font-size: clamp(9px, 2.2vw, 13px); font-weight: 600; pointer-events: none; }
 .ludo-pick { min-height: 44px; min-width: 44px; }
 .ludo-token.stacked { width: 2.6%; }
 .ludo-token.done { width: 2.2%; opacity: .95; }
 .ludo-token:disabled { opacity: 1; }
 .ludo-token.legal { cursor: pointer; z-index: 6; touch-action: manipulation; }
-.ludo-token.legal::before { content: ''; position: absolute; inset: -22%; border-radius: 50%; border: .2em solid #fff; }
+.ludo-token.legal::before { content: ''; position: absolute; inset: -46%; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .16em var(--night); }
 .ludo-token.legal:hover { transform: translate(-50%, -50%) scale(1.14); }
-.ludo-token:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.ludo-token:focus-visible { outline: 3px solid var(--night); outline-offset: 5px; }
 /* the active player's home blinks to show whose turn it is; legal tokens get a plain white ring, no glow */
 .ludo-turn-home { animation: ludo-home-blink 1s steps(2, start) infinite; }
 @keyframes ludo-home-blink { 50% { opacity: .15; } }
 
 /* players */
 .ludo-players { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.ludo-player { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 8px 10px; border: 1px solid var(--panel-line, rgba(255, 255, 255, .14)); border-radius: 12px; background: var(--panel-bg); min-width: 0; }
-.ludo-player.active { border-color: var(--c); box-shadow: 0 0 0 1px var(--c); }
-.player-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgba(255, 255, 255, .25); }
-.ludo-player b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ludo-player { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 10px 14px; border-radius: 14px; background: var(--paper); color: var(--night); min-width: 0; --muted: var(--soft); --lift: #d3dae5; }
+.ludo-player.active { background: var(--yellow); --muted: var(--night); --lift: rgba(22, 24, 43, .22); }
+.player-dot { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 34% 26%, color-mix(in srgb, var(--c) 55%, #fff) 0 8%, var(--c) 42%, color-mix(in srgb, var(--c) 78%, #000) 100%); }
+.ludo-player b { min-width: 0; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ludo-player b small { color: var(--muted, #9db3a7); font-weight: 500; margin-left: 4px; }
 .pips { display: inline-flex; gap: 3px; }
-.pips i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .18); }
+.pips i { width: 10px; height: 10px; border-radius: 50%; background: var(--lift); }
 .pips i.on { background: var(--c); }
 
 /* result */
-.ludo-end { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--panel-line, rgba(255, 255, 255, .14)); border-radius: 14px; background: var(--panel-bg); text-align: center; }
-.ludo-end b { font-size: 18px; }
+.ludo-end { display: grid; gap: 12px; padding: 20px; border-radius: 20px; background: var(--paper); color: var(--night); --lift: var(--paper-2); text-align: center; }
+.ludo-end b { font-size: 24px; }
 .ludo-end ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; text-align: left; }
 .ludo-end li { display: flex; gap: 8px; align-items: center; }
-.ludo-end li span { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(255, 255, 255, .12); font-size: 12px; }
+.ludo-end li span { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--lift); font-size: 12px; }
 .ludo-end .row { justify-content: center; flex-wrap: wrap; gap: 8px; }
 
 @media (max-width: 760px) {
@@ -89,15 +84,15 @@
   .ludo-dice-panel { order: 2; }
   /* one row: die, status, action; one row of four player chips */
   .ludo-dice-panel { grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; padding: 8px 10px; }
-  .ludo-die { width: 44px; height: 44px; padding: 6px; border-radius: 12px; }
+  .ludo-die { width: 54px; height: 54px; }
   .ludo-roll { min-width: 104px; width: auto; min-height: 44px; padding-inline: 14px; }
-  .ludo-dice-copy b { font-size: 14px; }
+  .ludo-dice-copy b { font-size: 16px; }
   .ludo-players { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; }
   .ludo-player { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; gap: 2px 6px; padding: 6px 8px; }
   .ludo-player .pips { grid-column: 1 / -1; }
-  .ludo-player b { font-size: 12px; }
+  .ludo-player b { font-size: 15px; }
   .ludo-player b small { display: none; }
-  .ludo-board { max-width: min(100%, calc(100dvh - 270px)); box-shadow: 0 6px 22px rgba(0, 0, 0, .4), 0 0 0 3px rgba(255, 255, 255, .92); }
+  .ludo-board { max-width: min(100% - 20px, calc(100dvh - 285px));  }
 }
 @media (prefers-reduced-motion: reduce) {
   .ludo-token, .ludo-die.rolling, .ludo-turn-home { animation: none; transition: none; }
@@ -113,3 +108,5 @@
 .ludo-boardwrap { position: relative; }
 .ludo-spot { font-size: 46px; line-height: 1; }
 .gf-spot .ludo-die { width: 64px; height: 64px; }
+.ludo-die.d1 { background-image: url(/pieces/die1.webp); } .ludo-die.d2 { background-image: url(/pieces/die2.webp); } .ludo-die.d3 { background-image: url(/pieces/die3.webp); } .ludo-die.d4 { background-image: url(/pieces/die4.webp); } .ludo-die.d5 { background-image: url(/pieces/die5.webp); } .ludo-die.d6 { background-image: url(/pieces/die6.webp); }
+@media (max-width: 900px) { .ludo-player b small { display: none; } }

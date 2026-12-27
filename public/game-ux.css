@@ -1,3 +1,4 @@
+@layer ux { /* structure; onebox.css wins over this sheet */
 /* Shared game UX polish: consistent controls, status hierarchy and small-screen ergonomics. */
 .game-status-announcer { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
 
@@ -8,7 +9,7 @@
 .wz-top .btn { min-width: 40px; min-height: 40px; }
 .wz-status { line-height: 1.35; }
 .wz-status > span { min-width: 0; }
-.wz-status.mine { border: 1px solid rgba(242, 193, 78, .42); }
+.wz-status.mine { border: 1px solid var(--line); }
 .wz-status:not(.mine) { border: 1px solid var(--panel-line); }
 .bidbox, .pk-raise, .pk-result, .tm-ready, .tm-starvote { box-sizing: border-box; }
 .bidbtn, .suitbtn, .pk-size, .pk-step, .pk-btns .btn, .tm-actions .btn { min-height: 44px; }
@@ -172,7 +173,7 @@ button:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--g
 .gs-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; text-align: left; }
 
 /* Beta tag on a game card: an experimental game still being fixed (owner ticks Beta in the Games tab) */
-.beta-tag { display: inline-block; vertical-align: middle; margin-left: 4px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #5b3a00; background: #fbbf24; }
+.beta-tag { display: inline-block; vertical-align: middle; margin-left: 4px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; ; color: #5b3a00; background: #fbbf24; }
 /* the table's voice switch: green when voice is on at this table, red when it is off (same colours as the mic and speaker buttons) */
 /* The theme files restyle .btn.ghost at the same specificity, so these states are written one level deeper (and cover hover)
    to show the red/green state in both appearances. */
@@ -195,7 +196,7 @@ button:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--g
 .vr-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .vr-wrap .voice-roster.in-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; align-items: stretch; gap: 2px; min-width: 200px; max-width: min(280px, calc(100vw - 24px)); padding: 6px; border: 1px solid var(--panel-line); border-radius: 14px; background: var(--menu-bg); color: var(--ink); box-shadow: 0 18px 50px rgba(0, 0, 0, .55); overflow: visible; }
 .vr-wrap .voice-roster.in-pop[hidden] { display: none; }
-.vr-row { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; min-width: 0; height: 26px; padding: 0 3px 0 9px; border-radius: 999px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16); transition: box-shadow .15s ease, border-color .15s ease, opacity .15s ease; }
+.vr-row { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; min-width: 0; height: 26px; padding: 0 3px 0 9px; border-radius: 999px; background: var(--lift); border: 1px solid var(--line); transition: box-shadow .15s ease, border-color .15s ease, opacity .15s ease; }
 .vr-wrap .voice-roster.in-pop .vr-row { width: 100%; height: auto; min-height: 34px; padding: 4px 6px 4px 10px; border-radius: 10px; justify-content: space-between; }
 .vr-row.out { opacity: .55; }
 .vr-row.speaking { border-color: #43c07a; box-shadow: 0 0 0 2px rgba(67, 192, 122, .45); }
@@ -207,3 +208,5 @@ button:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--g
 .vr-mic.on, .vr-spk.on { color: #43c07a; background: rgba(67, 192, 122, .18); }
 .vr-mic.off, .vr-spk.off { color: #ff8a7a; background: rgba(255, 138, 122, .18); }
 #app:has(.vr-wrap) [data-voice]::before, #app:has(.vr-wrap) [data-voice]::after, #app:has(#voiceRoster:not([hidden])) [data-voice]::before, #app:has(#voiceRoster:not([hidden])) [data-voice]::after { content: none; display: none; }
+
+} /* @layer ux */

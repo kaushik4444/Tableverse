@@ -1,6 +1,7 @@
 /* Snakes and Ladders table renderer. The rules and the board layout come from games/snakesladders/engine.js (the view carries them). */
 (() => {
   'use strict';
+  const gi = (name, cls) => (window.TvIcons && window.TvIcons.g ? window.TvIcons.g(name, cls) : ''); // a small piece or shape (public/icons.js), decoration only
   const { esc } = window.CardTable;
   const STEP_MS = 480, JUMP_MS = 1400; // slow enough to count every square; the server waits for the same times (games/snakesladders/engine.js)
   /** shown[i] is where player i's token is drawn right now; it walks square by square towards the real position. */
@@ -29,7 +30,7 @@
     let out = '';
     for (let n = 100; n >= 1; n--) {
       const r = Math.floor((n - 1) / 10), c0 = (n - 1) % 10, c = r % 2 ? 9 - c0 : c0;
-      out += `<div class="sl-sq ${(r + c) % 2 ? 'alt' : ''} ${n === 100 ? 'goal' : ''}" style="grid-row:${10 - r};grid-column:${c + 1}"><i>${n === 100 ? '🏁' : n}</i></div>`;
+      out += `<div class="sl-sq ${(r + c) % 2 ? 'alt' : ''} ${n === 100 ? 'goal' : ''}" style="grid-row:${10 - r};grid-column:${c + 1}"><i>${n === 100 ? gi('flag') : n}</i></div>`;
     }
     return out;
   }
@@ -132,15 +133,15 @@
 
   function feedback(v) {
     const last = (v.log || []).slice(-1)[0];
-    if (ui.animating && v.lastRoll) return `<div class="sl-feedback" role="status"><span>🎲</span><b>${esc(v.players[v.lastRoll.by].name)} rolled a ${v.lastRoll.dice}…</b></div>`;
-    if (!last) return '<div class="sl-feedback start"><span>🎲</span><b>Roll to start. First to square 100 wins.</b></div>';
-    const icon = { ladder: '🪜', snake: '🐍', miss: '↪️', win: '🏆' }[last.kind] || '🎲';
+    if (ui.animating && v.lastRoll) return `<div class="sl-feedback" role="status"><span>${gi('die')}</span><b>${esc(v.players[v.lastRoll.by].name)} rolled a ${v.lastRoll.dice}…</b></div>`;
+    if (!last) return `<div class="sl-feedback start"><span>${gi('die')}</span><b>Roll to start. First to square 100 wins.</b></div>`;
+    const icon = gi({ ladder: 'ladder', snake: 'snake', miss: 'skip', win: 'trophy' }[last.kind] || 'die');
     return `<div class="sl-feedback ${esc(last.kind || '')}" role="status"><span>${icon}</span><b>${esc(last.by)} ${esc(last.card)}</b></div>`;
   }
 
   function players(v) {
     const lead = window.CardTable.pt.leaderOf(v.players.length, (k) => shownPos(v, k)) ;
-    return `<ol class="sl-players">${v.players.map((p, i) => `<li data-vid="${esc(p.id)}" data-pid="${esc(p.id)}" class="${i === v.turn && v.phase !== 'gameOver' ? 'on' : ''} ${i === v.me ? 'you' : ''}"><span class="sl-dot ${p.color}" aria-hidden="true"></span><span class="sl-pname">${i === lead && v.phase !== 'gameOver' ? '<span class="crown" title="In the lead">👑</span> ' : ''}${esc(p.name)}${i === v.me ? ' <small>(you)</small>' : ''}</span><span class="sl-pos">${p.pos ? 'Square ' + p.pos : 'Start'}</span></li>`).join('')}</ol>`;
+    return `<ol class="sl-players">${v.players.map((p, i) => `<li data-vid="${esc(p.id)}" data-pid="${esc(p.id)}" class="${i === v.turn && v.phase !== 'gameOver' ? 'on' : ''} ${i === v.me ? 'you' : ''}"><span class="sl-dot ${p.color}" aria-hidden="true"></span><span class="sl-pname">${i === lead && v.phase !== 'gameOver' ? `<span class="crown" title="In the lead">${gi('crown')}</span> ` : ''}${esc(p.name)}${i === v.me ? ' <small>(you)</small>' : ''}</span><span class="sl-pos">${p.pos ? 'Square ' + p.pos : 'Start'}</span></li>`).join('')}</ol>`;
   }
 
   function panel(v, tumble) {
@@ -151,8 +152,8 @@
 
   function overlay(v) {
     if (v.phase !== 'gameOver' || ui.animating) return '';
-    const rows = (v.placings || []).map((i, k) => `<li class="${i === v.winner ? 'win' : ''}"><span>${k === 0 ? '🏆 ' : (k + 1) + '. '}<b>${esc(v.players[i].name)}${i === v.me ? ' (you)' : ''}</b></span><span>${v.players[i].pos === 100 ? 'Finished' : 'Square ' + (v.players[i].pos || 'start')}</span></li>`).join('');
-    const title = v.me >= 0 ? (v.winner === v.me ? 'You won! 🎉' : 'Game over') : 'Game over';
+    const rows = (v.placings || []).map((i, k) => `<li class="${i === v.winner ? 'win' : ''}"><span>${k === 0 ? gi('trophy') + ' ' : (k + 1) + '. '}<b>${esc(v.players[i].name)}${i === v.me ? ' (you)' : ''}</b></span><span>${v.players[i].pos === 100 ? 'Finished' : 'Square ' + (v.players[i].pos || 'start')}</span></li>`).join('');
+    const title = v.me >= 0 ? (v.winner === v.me ? 'You won!' : 'Game over') : 'Game over';
     return `<div class="overlay"><div class="sheet"><h2>${title}</h2><p class="hint" style="text-align:left">${esc(v.players[v.winner].name)} reached square 100 first.</p>
       <ol class="sl-final">${rows}</ol>
       <div class="row" style="margin-top:12px">${ui.ctx.isHost ? '<button class="btn" data-sl="again">Play again</button>' : '<span class="hint">Waiting for the host to start another game</span>'}<button class="btn ghost" data-sl="leave">Leave table</button></div></div></div>`;

@@ -2,6 +2,7 @@
  * (pick a rank, pick a player). Shares table.css and the seat/table helpers with the other card games. Styles in gofish.css. */
 (() => {
   'use strict';
+  const gi = (name, cls) => (window.TvIcons && window.TvIcons.g ? window.TvIcons.g(name, cls) : ''); // a small piece or shape (public/icons.js), decoration only
   const { esc, pt } = window.CardTable;
 
   // Same 4-colour suits as the other card games (the suit-R/Y/G/B classes live in table.css).
@@ -19,7 +20,7 @@
     const s = SUITS[c.suit];
     return `<${tag} class="card ${s.cls} ${cls}" aria-label="${esc(c.rank + ' of ' + s.name)}" ${attrs}><span class="rk">${esc(c.rank)}<i>${s.sym}</i></span><span class="pip">${s.sym}</span><span class="rk br">${esc(c.rank)}<i>${s.sym}</i></span></${tag}>`;
   }
-  const backHTML = (cls = '') => `<div class="card back ${cls}" aria-hidden="true"><span class="pip">🐟</span></div>`;
+  const backHTML = (cls = '') => `<div class="card back ${cls}" aria-hidden="true"><span class="pip"></span></div>`;
   const nameOf = window.CardTable.playerName;
 
   /** What just happened, in words. Only public facts (and, for the player who fished, the card they drew). */
@@ -30,7 +31,7 @@
     const by = nameOf(v, e.by);
     const you = e.by === v.me;
     const to = e.target !== undefined ? (e.target === v.me ? 'you' : nameOf(v, e.target)) : '';
-    const bookText = e.books && e.books.length ? ` 📚 ${e.books.map(word).join(', ')} complete!` : '';
+    const bookText = e.books && e.books.length ? ` ${e.books.map(word).join(', ')} complete!` : '';
     switch (e.type) {
       case 'take': return `${by} asked ${to} for ${word(e.rank)} and got <b>${e.count}</b>.${bookText}`;
       case 'fish': {
@@ -68,7 +69,7 @@
       window.GameFeed.add(key, [{ id: `gf-${key}-${st.epoch}-${e.seq}`, tone, html: text }]);
       const mine = e.by === v.me || e.target === v.me;
       if (e.type !== 'over' && (book || (e.type === 'take' && mine))) {
-        window.GameFeed.spotlight({ card: `<span class="gf-spot-ico">${book ? '📚' : '🎣'}</span>`, caption: text, tone, ms: 1800 });
+        window.GameFeed.spotlight({ card: `<span class="gf-spot-ico">${gi('gofish')}</span>`, caption: text, tone, ms: 1800 });
       }
     }
   }
@@ -89,8 +90,8 @@
     const backs = Array.from({ length: Math.min(p.cards, 5) }, () => '<i></i>').join('');
     const books = p.books.length ? `<div class="gf-books" title="${p.books.length} book${p.books.length === 1 ? '' : 's'}">${p.books.map((r) => `<span>${esc(r)}</span>`).join('')}</div>` : '';
     const lead = pt.leaderOf(v.players.length, (k) => v.players[k].bookCount) === i && v.phase === 'playing';
-    const sub = `${p.cards} card${p.cards === 1 ? '' : 's'} · 📚 ${p.bookCount}`;
-    const html = pt.seatHTML({ pid: p.id, name: p.name, avatar: pt.avatarOf(ctx.room, p.id), sub, turn: i === v.turn && v.phase === 'playing', me: i === v.me, extra: `<div class="gf-backs">${backs}</div>`, under: books, badges: lead ? '<span class="bdg l" title="Most books so far">👑 Lead</span>' : '' });
+    const sub = `${p.cards} card${p.cards === 1 ? '' : 's'}${p.bookCount ? `, ${p.bookCount} book${p.bookCount === 1 ? '' : 's'}` : ''}`;
+    const html = pt.seatHTML({ pid: p.id, name: p.name, avatar: pt.avatarOf(ctx.room, p.id), sub, turn: i === v.turn && v.phase === 'playing', me: i === v.me, extra: `<div class="gf-backs">${backs}</div>`, under: books, badges: lead ? '<span class="bdg l" title="Most books so far">Lead</span>' : '' });
     return askable ? html.replace('class="pseat', `data-gf-seat="${esc(p.id)}" class="pseat gf-askable ${ui.target === p.id ? 'gf-picked' : ''}`) : html;
   }
 
@@ -155,8 +156,8 @@
   function overlayHTML(v) {
     if (v.phase !== 'gameOver') return '';
     const rows = v.players.map((p, i) => ({ p, i })).sort((a, b) => b.p.bookCount - a.p.bookCount)
-      .map(({ p, i }) => `<li class="${v.winners.includes(i) ? 'win' : ''}"><span>${v.winners.includes(i) ? '🏆 ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${p.bookCount} book${p.bookCount === 1 ? '' : 's'}</span></li>`).join('');
-    const title = v.me >= 0 ? (v.winners.includes(v.me) ? (v.winners.length > 1 ? 'You share the win! 🎉' : 'You won! 🎉') : 'Game over') : 'Game over';
+      .map(({ p, i }) => `<li class="${v.winners.includes(i) ? 'win' : ''}"><span>${v.winners.includes(i) ? gi('trophy') + ' ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${p.bookCount} book${p.bookCount === 1 ? '' : 's'}</span></li>`).join('');
+    const title = v.me >= 0 ? (v.winners.includes(v.me) ? (v.winners.length > 1 ? 'You share the win!' : 'You won!') : 'Game over') : 'Game over';
     return `<div class="overlay"><div class="sheet"><h2>${title}</h2>
       <p class="hint" style="text-align:left">${v.winners.length > 1 ? 'Equal books share the win.' : `${esc(v.players[v.winners[0]].name)} made the most books.`}</p>
       <ul class="gf-final">${rows}</ul>

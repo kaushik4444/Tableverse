@@ -5,6 +5,7 @@
  * panel, feed, sounds, results overlay); styles in sudoku.css. */
 (() => {
   'use strict';
+  const gi = (name, cls) => (window.TvIcons && window.TvIcons.g ? window.TvIcons.g(name, cls) : ''); // a small piece or shape (public/icons.js), decoration only
   const { esc, pt } = window.CardTable;
   const ui = { ctx: null, latest: null, root: null, sel: -1, refocus: false, feeds: new Map(), prev: null, solo: null, soloState: 'idle' };
   const DIFFICULTY = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
@@ -27,7 +28,7 @@
     if (e.lost) return; // nobody filled the grid: the result sheet says so, and nothing is announced
     const text = `${nameOf(v, e.winner)} filled the grid in ${plural(e.seconds, 'second')}!`;
     window.GameFeed.add(key, [{ id: `su-${key}-${st.epoch}-${e.seq}`, tone: 'win', html: text }]);
-    window.GameFeed.spotlight({ card: '<span class="su-spot-ico">🔢</span>', caption: text, tone: 'win', ms: 1800 });
+    window.GameFeed.spotlight({ card: `<span class="su-spot-ico">${gi('sudoku')}</span>`, caption: text, tone: 'win', ms: 1800 });
   }
 
   function guidance(v) {
@@ -46,8 +47,8 @@
     const lead = v.phase === 'playing' ? pt.leaderOf(v.players.length, (k) => (v.players[k].out ? -1 : v.players[k].right), 1) : -1;
     return `<ul class="su-prog" aria-label="Right squares and lives in each grid">${v.players.map((p, i) => {
       const pct = p.total ? Math.round((p.right / p.total) * 100) : 0;
-      const tag = p.done ? '<span class="su-tag" title="Filled the grid" aria-label="Filled the grid">🏆</span>'
-        : i === lead ? '<span class="su-tag" title="Furthest ahead" aria-label="Furthest ahead">👑</span>' : '';
+      const tag = p.done ? '<span class="su-tag" title="Filled the grid" aria-label="Filled the grid">' + gi('trophy') + '</span>'
+        : i === lead ? '<span class="su-tag" title="Furthest ahead" aria-label="Furthest ahead">' + gi('crown') + '</span>' : '';
       const life = `<span class="su-lives" aria-label="${p.lives} of ${v.maxLives} lives left">${hearts(p.lives, v.maxLives)}</span>`;
       return `<li class="${i === v.me ? 'me' : ''}${p.done ? ' done' : ''}${p.out ? ' out' : ''}"><span class="su-who">${tag}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b>${p.bot ? '<small> · bot</small>' : ''} ${life}</span>`
         + `<span class="su-bar" role="img" aria-label="${p.right} of ${p.total} right"><i style="width:${pct}%"></i></span><span class="su-count">${p.out ? 'out' : `${p.right}/${p.total}`}</span></li>`;
@@ -143,7 +144,7 @@
       hint = `The first grid with every number right wins. It took ${plural(e.seconds || 0, 'second')}.`;
     }
     const order = v.players.map((p, i) => ({ p, i })).sort((a, b) => (b.i === v.winner) - (a.i === v.winner) || b.p.right - a.p.right);
-    const rows = order.map(({ p, i }) => `<li class="${i === v.winner ? 'win' : ''}"><span>${i === v.winner ? '🏆 ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${p.right}/${p.total} right</span></li>`).join('');
+    const rows = order.map(({ p, i }) => `<li class="${i === v.winner ? 'win' : ''}"><span>${i === v.winner ? gi('trophy') + ' ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${p.right}/${p.total} right</span></li>`).join('');
     const again = ui.ctx.isHost ? '<button class="btn" data-su="again">Play again</button>' : '<span class="hint">Waiting for the host to start another game</span>';
     return `<div class="overlay"><div class="sheet"><h2>${title}</h2>
       <p class="hint" style="text-align:left">${hint}</p>

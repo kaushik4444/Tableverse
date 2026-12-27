@@ -1,12 +1,13 @@
 /* Mind table renderer: a shared pile, everybody's card counts, and your own sorted hand. Styles in themind.css. */
 (() => {
   'use strict';
+  const gi = (name, cls) => (window.TvIcons && window.TvIcons.g ? window.TvIcons.g(name, cls) : ''); // a small piece or shape (public/icons.js), decoration only
   const { esc, toast, pt } = window.CardTable;
   const ui = { ctx: null, latest: null, seq: null, shake: 0, flash: '', key: '', scores: false, keys: false };
 
   const tone = (n) => (n <= 33 ? 'lo' : n <= 66 ? 'mid' : 'hi');
   const numCard = (n, cls = '', attrs = '') => `<div class="tmc ${tone(n)} ${cls}" ${attrs}><span class="n">${n}</span></div>`;
-  const heart = (full) => `<span class="tm-heart ${full ? '' : 'lost'}">${full ? '❤️' : '🖤'}</span>`;
+  const heart = (full) => `<span class="tm-heart ${full ? '' : 'lost'}">${gi('heart')}</span>`;
 
   function eventText(v) {
     const e = v.event;
@@ -15,11 +16,11 @@
     switch (e.type) {
       case 'play': return `${nm(e.by)} played <b>${e.card}</b>`;
       case 'mistake': return `<b class="neg">Too early!</b> ${nm(e.by)} played <b>${e.card}</b> but ${e.discards.map((d) => `${nm(d.player)} held <b>${d.card}</b>`).join(', ')}. Lost a life.`;
-      case 'star': return `⭐ Throwing star: ${e.discards.map((d) => `${nm(d.player)} <b>${d.card}</b>`).join(', ')}`;
-      case 'starPropose': return `⭐ ${nm(e.by)} suggests a throwing star`;
+      case 'star': return `${gi('star')} Throwing star: ${e.discards.map((d) => `${nm(d.player)} <b>${d.card}</b>`).join(', ')}`;
+      case 'starPropose': return `${gi('star')} ${nm(e.by)} suggests a throwing star`;
       case 'starCancel': return `${nm(e.by)} cancelled the throwing star`;
-      case 'starResume': return '✅ Everyone agreed to continue';
-      case 'cleared': return `Level ${e.level} cleared!${e.bonus && e.bonus.life ? ' +1 life' : ''}${e.bonus && e.bonus.star ? ' +1 ⭐' : ''}`;
+      case 'starResume': return 'Everyone agreed to continue';
+      case 'cleared': return `Level ${e.level} cleared!${e.bonus && e.bonus.life ? ' +1 life' : ''}${e.bonus && e.bonus.star ? ' +1 throwing star' : ''}`;
       case 'level': return `Level ${e.level}: play your cards in ascending order`;
       case 'won': return 'You did it!';
       case 'lost': return 'Out of lives';
@@ -41,7 +42,7 @@
     const p = v.players[i];
     const backs = Array.from({ length: Math.min(p.cards, 6) }, () => '<i></i>').join('');
     const more = p.cards > 6 ? `<em>+${p.cards - 6}</em>` : '';
-    const status = v.phase === 'ready' || v.phase === 'levelEnd' ? (p.ready ? 'ready ✓' : 'not ready') : p.voted ? '⭐ agrees' : p.cards ? `${p.cards} card${p.cards === 1 ? '' : 's'}` : 'done ✓';
+    const status = v.phase === 'ready' || v.phase === 'levelEnd' ? (p.ready ? 'ready' : 'not ready') : p.voted ? 'agrees' : p.cards ? `${p.cards} card${p.cards === 1 ? '' : 's'}` : 'done';
     const myDiscards = v.discarded.filter((d) => d.player === i);
     const under = myDiscards.length ? `<div class="tm-seat-disc">${myDiscards.map((d) => `<span class="tm-prev ${d.why === 'mistake' ? 'bad' : 'star'}">${d.card}</span>`).join('')}</div>` : '';
     let lastPlayed = null;
@@ -80,25 +81,25 @@
       const lvl = v.nextLevel;
       const bon = v.upcomingBonus;
       const note = bon.life || bon.star ? `<p class="hint">Clear level ${lvl} to earn ${bon.life ? 'a life' : ''}${bon.life && bon.star ? ' and ' : ''}${bon.star ? 'a throwing star' : ''}.</p>` : '';
-      const intro = v.phase === 'levelEnd' ? `<h3>Level ${v.level} cleared ${v.clearedBonus && (v.clearedBonus.life || v.clearedBonus.star) ? '🎉 ' + (v.clearedBonus.life ? '+1 ❤️ ' : '') + (v.clearedBonus.star ? '+1 ⭐' : '') : '🎉'}</h3>` : '<h3>Get ready</h3>';
+      const intro = v.phase === 'levelEnd' ? `<h3>Level ${v.level} cleared ${v.clearedBonus && (v.clearedBonus.life || v.clearedBonus.star) ? (v.clearedBonus.life ? `<br>+1 ${gi('heart')} ` : '') + (v.clearedBonus.star ? ` +1 ${gi('star')}` : '') : ''}</h3>` : '<h3>Get ready</h3>';
       return `<div class="tm-ready panel">${intro}<p>Level <b>${lvl}</b> of ${v.maxLevel}: ${lvl} card${lvl === 1 ? '' : 's'} each. Focus, and do not talk about your numbers.</p>${note}
         <button class="btn big" data-tm="ready" ${me.ready ? 'disabled' : ''}>${me.ready ? 'Waiting for the others…' : 'Ready'}</button></div>`;
     }
     if (v.phase !== 'playing') return '';
     const low = v.hand[0];
     if (v.waitingAfterStar) {
-      const msg = `⭐ Everyone discarded their lowest card. ${v.waitingAfterStarCount} player${v.waitingAfterStarCount === 1 ? '' : 's'} still need to continue.`;
+      const msg = `${gi('star')} Everyone discarded their lowest card. ${v.waitingAfterStarCount} player${v.waitingAfterStarCount === 1 ? '' : 's'} still need to continue.`;
       return `<div class="tm-starvote"><span>${msg}</span>${v.canResume ? '<button class="btn small" data-tm="resumeAfterStar">Continue</button>' : '<span class="hint">Waiting for others…</span>'}</div>`;
     }
     const star = v.options.shurikens
       ? v.starPending && v.players[v.me] && !v.players[v.me].voted && v.hand.length
-        ? `<div class="tm-starvote"><span>⭐ Everyone agrees to discard their lowest card. Do you agree?</span><button class="btn small" data-tm="star">Agree</button><button class="btn ghost small" data-tm="cancelStar">No</button></div>`
+        ? `<div class="tm-starvote"><span>${gi('star')} Everyone agrees to discard their lowest card. Do you agree?</span><button class="btn small" data-tm="star">Agree</button><button class="btn ghost small" data-tm="cancelStar">No</button></div>`
         : v.starPending && v.players[v.me].voted
-          ? `<div class="tm-starvote"><span>⭐ Waiting for the others to agree…</span><button class="btn ghost small" data-tm="cancelStar">Cancel</button></div>`
+          ? `<div class="tm-starvote"><span>${gi('star')} Waiting for the others to agree…</span><button class="btn ghost small" data-tm="cancelStar">Cancel</button></div>`
           : ''
       : '';
     return `${star}<div class="tm-actions"><button class="btn tm-play" data-tm="play" ${low === undefined ? 'disabled' : ''}>${low === undefined ? 'No cards left' : `Play ${low}`}</button>
-      <button class="btn ghost tm-star" data-tm="star" ${v.canStar && !v.starPending ? '' : 'disabled'} aria-label="Propose a throwing star">⭐ ${v.stars}</button></div>`;
+      <button class="btn ghost tm-star" data-tm="star" ${v.canStar && !v.starPending ? '' : 'disabled'} aria-label="Propose a throwing star">${gi('star')} ${v.stars}</button></div>`;
   }
 
   function overlayHTML(v) {
@@ -108,7 +109,7 @@
     if (v.phase !== 'gameOver') return '';
     const hands = v.finalHands && v.finalHands.some((h) => h.length)
       ? `<h3 style="margin:12px 0 6px">What was left</h3><ul class="tm-final">${v.finalHands.map((h, i) => `<li><b>${esc(v.players[i].name)}</b> ${h.length ? h.map((c) => `<span class="tm-prev ${tone(c)}">${c}</span>`).join('') : '<span class="hint">nothing</span>'}</li>`).join('')}</ul>` : '';
-    return `<div class="overlay"><div class="sheet"><h2>${v.won ? 'You made it! 🎉' : 'Out of lives 💔'}</h2>
+    return `<div class="overlay"><div class="sheet"><h2>${v.won ? 'You made it!' : 'Out of lives'}</h2>
       <p>${v.won ? `All ${v.maxLevel} levels cleared together.` : `You got through ${v.stats.cleared} level${v.stats.cleared === 1 ? '' : 's'} and reached level ${v.level}.`}</p>${statsHTML(v)}${hands}
       <div class="row" style="margin-top:12px">${ui.ctx.isHost ? '<button class="btn" data-tm="again">Play again</button>' : '<span class="hint">Waiting for the host to start another game</span>'}<button class="btn ghost" data-tm="leave">Leave table</button></div></div></div>`;
   }
@@ -177,7 +178,7 @@
     reactToEvent(v);
     const z = sizes(v);
     const lives = Array.from({ length: Math.max(v.startLives, v.lives) }, (_, i) => heart(i < v.lives)).join('');
-    const stars = v.options.shurikens ? `<span class="tm-stars" title="Throwing stars">⭐ ${v.stars}</span>` : '';
+    const stars = v.options.shurikens ? `<span class="tm-stars" title="Throwing stars">${gi('star')} ${v.stars}</span>` : '';
     const dots = Array.from({ length: v.maxLevel }, (_, i) => `<i class="${i + 1 < (v.phase === 'levelEnd' ? v.level + 1 : v.level) ? 'done' : i + 1 === v.level ? 'cur' : ''}"></i>`).join('');
     const text = eventText(v);
     const handEl = root.querySelector('.tm-hand');

@@ -1,61 +1,44 @@
 /* Stage 10: goal line, scoreboard with laid groups, piles, hand. Builds on table.css (panels, status bar, overlay). */
-.sr .sr-card { display: grid; place-items: center; position: relative; width: 100%; aspect-ratio: 3 / 4; padding: 0; border-radius: 8px; border: 2px solid rgba(0, 0, 0, .25); background: #fff; color: #fff; font: inherit; line-height: 1; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
-.sr .sr-card b { font-size: clamp(15px, 4.8vw, 24px); font-weight: 800; }
-.sr .sr-card i { position: absolute; left: 3px; top: 2px; font-style: normal; font-size: 11px; }
-.sr .sr-card u { position: absolute; right: 3px; bottom: 2px; font-size: 10px; text-decoration: none; opacity: .9; }
-/* the card face is cream paper; its colour sits in a band across the top and in the number and symbols */
-.sr .sr-card { --cc: #6b5a3a; background: linear-gradient(170deg, #fffdf6 0%, #f3ead3 100%); color: var(--cc); border-color: var(--cc); overflow: hidden; }
-.sr .sr-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 17%; background: var(--cc); }
-.sr .sr-card b { position: relative; margin-top: 12%; font-family: var(--display, inherit); }
-.sr .sr-card i { color: #fffdf6; text-shadow: 0 0 2px rgba(0, 0, 0, .45); z-index: 1; } /* the corner symbol sits on the coloured band, so it is light */
-.sr .sr-card u { color: var(--cc); }
-.sr .sr-card.cY i, .sr .sr-card.wild i { color: #2b1d4a; text-shadow: none; } /* light bands: a dark symbol */
-.sr .sr-card.cR { --cc: #b8322b; }
-.sr .sr-card.cB { --cc: #2857b0; }
-.sr .sr-card.cG { --cc: #1d7a43; }
-.sr .sr-card.cY { --cc: #c48d0c; }
-.sr .sr-card.cY::before { background: #e8b923; }
-.sr .sr-card.cY b, .sr .sr-card.cY u { color: #6e4a00; } /* the yellow band stays; the ranks on the cream face are darker to read at small sizes */
-.sr .sr-card.wild { color: #2b1d4a; background: linear-gradient(#fffdf6, #fffdf6) padding-box, linear-gradient(135deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff, #b76bff) border-box; border: 3px solid transparent; }
-.sr .sr-card.wild::before { background: linear-gradient(90deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff, #b76bff); }
-.sr .sr-card.skip { --cc: #2b2f3d; color: #2b2f3d; background: repeating-linear-gradient(-45deg, #d9d2bd 0 7px, #efe8d4 7px 14px); border-color: #2b2f3d; }
-.sr .sr-card.skip::before { background: #2b2f3d; }
-.sr .sr-card.skip b { color: #b8322b; }
+.sr .sr-card { --cc: var(--night); display: grid; place-items: center; position: relative; width: 100%; aspect-ratio: 3 / 4; padding: 0; border: 0; border-radius: 9px; background: var(--cc); color: #fff; font: inherit; line-height: 1; overflow: hidden; box-shadow: inset 0 0 0 3px var(--card), 0 3px 0 var(--card-edge), 0 6px 8px rgba(22, 24, 43, .2); }
+.sr .sr-card b { font-size: clamp(20px, 6vw, 30px); font-weight: 600; }
+.sr .sr-card i { position: absolute; left: 7px; top: 6px; font-style: normal; font-size: 13px; }
+.sr .sr-card u { position: absolute; right: 7px; bottom: 6px; font-size: 12px; text-decoration: none; }
+.sr .sr-card.cR { --cc: #d8351a; } .sr .sr-card.cB { --cc: #1d4ed8; } .sr .sr-card.cG { --cc: #0f7a50; } .sr .sr-card.cY { --cc: #f6b100; color: var(--night); }
+.sr .sr-card.wild { background: conic-gradient(from 45deg, #e23a1e 0 25%, #f6b100 0 50%, #0f8a5a 0 75%, #1d4ed8 0 100%); text-shadow: 0 0 5px #16182b, 0 0 2px #16182b; }
 .sr .sr-card.mini b { margin-top: 0; }
-.sr .sr-card.mini::before { height: 22%; }
 
 /* every player's stage shows on their own seat; the boxes below reserve their height so nothing jumps when cards change */
-.sr .sr-card.mini { width: 28px; aspect-ratio: 3 / 4; }
-.sr .sr-card.mini b { font-size: 13px; }
+.sr .sr-card.mini { width: 28px; aspect-ratio: 3 / 4; border-radius: 6px; box-shadow: inset 0 0 0 2px var(--card), 0 1px 0 var(--card-edge); }
+.sr .sr-card.mini b { font-size: 15px; }
 .sr .sr-card.mini i, .sr .sr-card.mini u { display: none; }
-.sr .sr-goal { box-sizing: border-box; min-height: 40px; margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--panel-line); font-weight: 700; font-size: 14px; }
+.sr .sr-goal { box-sizing: border-box; min-height: 40px; margin: 8px 0 0; padding: 8px 12px; border-radius: 14px; background: var(--paper); color: var(--night); font-weight: 600; font-size: 16px; }
 .sr .sr-laid { display: grid; gap: 4px; margin-top: 4px; }
-.sr .sr-group { display: grid; gap: 2px; padding: 4px 6px; border-radius: 8px; background: rgba(0, 0, 0, .18); border: 2px solid transparent; color: inherit; font: inherit; text-align: left; }
-.sr .sr-group.hit { cursor: pointer; border-color: var(--gold, #f2c14e); min-height: 44px; }
+.sr .sr-group { display: grid; gap: 2px; padding: 4px 6px; border-radius: 8px; background: var(--lift); border: 2px solid transparent; color: inherit; font: inherit; text-align: left; }
+.sr .sr-group.hit { cursor: pointer; background: var(--yellow); min-height: 44px; }
 .sr .sr-group.hit:focus-visible, .sr .sr-hand .sr-card:focus-visible { outline: 3px solid var(--gold, #f2c14e); outline-offset: 2px; }
-.sr .sr-glabel { font-size: 11px; opacity: .85; }
+.sr .sr-glabel { font-size: 13px; }
 .sr .sr-gcards { display: flex; flex-wrap: wrap; gap: 2px; }
 .sr .sr-piles { display: flex; justify-content: center; gap: 18px; margin-top: 8px; }
 .sr .sr-pile { display: grid; justify-items: center; gap: 4px; width: 56px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-.sr .sr-pile:disabled { cursor: default; opacity: .7; }
-.sr .sr-pile:not(:disabled) .sr-card, .sr .sr-pile:not(:disabled) .sr-back { box-shadow: 0 0 0 3px var(--gold, #f2c14e); }
-.sr .sr-back, .sr .sr-empty { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; border: 2px solid rgba(255, 255, 255, .6); background: repeating-linear-gradient(45deg, #2a6f66 0 5px, #348c80 5px 10px); font-size: 22px; }
-.sr .sr-empty { background: transparent; border-style: dashed; }
-.sr .sr-pile small { font-size: 11px; opacity: .85; white-space: nowrap; }
-.sr .sr-event { box-sizing: border-box; min-height: 36px; margin: 8px 0 0; padding: 6px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--panel-line); font-size: 13px; text-align: center; overflow-wrap: anywhere; }
+.sr .sr-pile:disabled { cursor: default; }
+.sr .sr-pile:not(:disabled) .sr-card, .sr .sr-pile:not(:disabled) .sr-back { box-shadow: 0 0 0 4px var(--yellow); }
+.sr .sr-back, .sr .sr-empty { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; border-radius: 9px; background: var(--tv-back); box-shadow: 0 3px 0 var(--card-edge); font-size: 22px; }
+.sr .sr-empty { background: rgba(22, 24, 43, .1); box-shadow: none; }
+.sr .sr-pile small { font-size: 14px; white-space: nowrap; }
+.sr .sr-event { box-sizing: border-box; min-height: 36px; margin: 8px 0 0; padding: 6px 12px; border-radius: 12px; background: var(--panel); font-size: 15px; text-align: center; overflow-wrap: anywhere; }
 .sr .sr-trays { display: grid; gap: 8px; margin-top: 8px; }
 .sr .sr-tray { display: grid; gap: 4px; }
-.sr .sr-tray.done .sr-tlabel { color: #7fe0a0; }
-.sr .sr-tlabel { font-size: 12px; opacity: .9; }
+.sr .sr-tray.done .sr-tlabel { color: var(--good); }
+.sr .sr-tlabel { font-size: 15px; }
 .sr .sr-tcards { display: flex; flex-wrap: wrap; gap: 3px; min-height: 28px; }
 .sr .sr-tcards .sr-card { cursor: pointer; min-width: 44px; }
 .sr .sr-hand { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; margin-top: 10px; }
 .sr .sr-hand .sr-card { cursor: pointer; min-height: 56px; }
-.sr .sr-hand .sr-card.sel { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--gold, #f2c14e), 0 6px 12px rgba(0, 0, 0, .35); }
+.sr .sr-hand .sr-card.sel { transform: translateY(-6px); box-shadow: inset 0 0 0 3px var(--card), 0 0 0 4px var(--yellow); }
 .sr .sr-actions { display: flex; justify-content: center; margin-top: 8px; }
 .sr .sr-final { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
-.sr .sr-final li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .06); }
-.sr .sr-final li.win { background: rgba(242, 193, 78, .2); }
+.sr .sr-final li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--lift); }
+.sr .sr-final li.win { background: var(--sun); }
 @media (max-width: 520px) and (max-height: 700px) {
   .sr .sr-goal { margin-top: 4px; padding: 4px 10px; font-size: 13px; }
   .sr .sr-piles { gap: 12px; margin-top: 4px; }
@@ -70,25 +53,25 @@
 /* the seats: two columns at every width, so four players take two rows of cards on a phone; you are first */
 .sr .sr-seats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 /* each seat has a reserved box: a laid group or the "not down" line fills it, and it never changes height */
-.sr .sr-seats .pseat { box-sizing: border-box; min-height: 132px; }
+.sr .sr-seats .pseat { box-sizing: border-box; min-height: 132px; padding: 8px; border-radius: 18px; background: var(--paper); color: var(--night); --ink: var(--night); --muted: var(--soft); --hot: var(--night); --lift: var(--paper-2); --line: var(--paper-line); }
 .sr .sr-seats .pseat > .sr-laid { min-height: 52px; }
 .sr .sr-seats.many { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .sr .sr-seats.many .pseat { min-height: 104px; }
 .sr .sr-seats.many .pseat > .sr-laid { min-height: 40px; }
-.sr .sr-seats.many .av { width: 30px; height: 30px; }
+.sr .sr-seats.many .av { --av: 30px; height: 37px; }
 .sr .sr-table { overflow-x: clip; }
 .sr .sr-table .sr-laid { display: grid; gap: 3px; margin-top: 4px; width: min(180px, 24vw); }
 .sr .sr-table .sr-laid .sr-group { padding: 3px 5px; }
 .sr .sr-table .sr-laid .sr-group.hit { min-height: 36px; }
-.sr .sr-table .sr-nolay { font-size: 11px; opacity: .7; text-align: center; }
+.sr .sr-table .sr-nolay { font-size: 14px; color: var(--muted); text-align: center; }
 .sr .sr-table .sr-gcards .sr-card.mini { width: 24px; }
 /* a short message that floats over the centre of the table when a stage is laid, a turn is lost or a round ends */
-.sr .sr-float { position: absolute; left: 50%; top: -40px; transform: translateX(-50%); z-index: 2; white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis; padding: 5px 14px; border-radius: 999px; background: rgba(7, 21, 16, .9); border: 1px solid var(--gold, #f2c14e); color: var(--ink, #f0fdf4); font-weight: 700; font-size: 13px; pointer-events: none; animation: srFloat 2.6s ease-out forwards; }
+.sr .sr-float { position: absolute; left: 50%; top: -40px; transform: translateX(-50%); z-index: 2; white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis; padding: 5px 14px; border-radius: 999px; background: var(--night); color: var(--ink, #f0fdf4); font-weight: 600; font-size: 13px; pointer-events: none; animation: srFloat 2.6s ease-out forwards; }
 @keyframes srFloat { 0% { opacity: 0; transform: translate(-50%, 10px); } 12% { opacity: 1; transform: translate(-50%, 0); } 78% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -14px); } }
 .sr .sr-tip { margin: 0; font-size: 12px; opacity: .85; }
-.sr .sr-drawn-ov { z-index: 30; cursor: pointer; background: rgba(0, 0, 0, .45); }
-.sr .sr-drawn-sq { width: min(230px, 72vw); aspect-ratio: 1 / 1; box-sizing: border-box; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 14px; border-radius: 18px; background: var(--menu-bg, rgba(7, 21, 16, .96)); color: var(--ink); border: 1px solid var(--gold, #f2c14e); color: var(--ink, #f0fdf4); text-align: center; }
-.sr .sr-drawn-sq .label { font-weight: 700; font-size: 14px; }
+.sr .sr-drawn-ov { z-index: 30; cursor: pointer; background: var(--lift); }
+.sr .sr-drawn-sq { width: min(230px, 72vw); aspect-ratio: 1 / 1; box-sizing: border-box; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 14px; border-radius: 18px; background: var(--paper); color: var(--night); color: var(--ink, #f0fdf4); text-align: center; }
+.sr .sr-drawn-sq .label { font-weight: 600; font-size: 14px; }
 .sr .sr-drawn-sq .sr-card { width: 92px; }
 .sr .sr-drawn-sq small { font-size: 11px; opacity: .75; }
 .sr .sr-piles { position: relative; }
@@ -126,15 +109,15 @@
   .sr .wz-status { min-height: 34px; }
   .sr .sr-table .sr-laid { width: 27vw; }
   .sr .sr-table .sr-gcards .sr-card.mini { width: 19px; }
-  .sr .sr-table .sr-glabel { font-size: 10px; }
-  .sr .sr-table .plate span { font-size: 10px; line-height: 1.2; }
+  .sr .sr-table .sr-glabel { font-size: 12px; }
+  .sr .sr-table .plate span { font-size: 13px; line-height: 1.2; }
 }
 /* short phones (360x640): tighter seats so the piles, every seat and the hand all fit above the fold */
 @media (max-width: 520px) and (max-height: 700px) {
   .sr .sr-seats.many { max-height: 180px; }
   .sr .sr-table { gap: 6px; }
   .sr .sr-seats { gap: 4px; }
-  .sr .sr-seats .av { width: 30px; height: 30px; }
+  .sr .sr-seats .av { --av: 30px; height: 37px; }
   .sr .sr-seats .sr-laid { margin-top: 2px; }
   .sr .sr-seats .sr-laid .sr-group { padding: 2px 4px; }
   /* expanded laid groups scroll inside the seat region, so the hand always stays on the screen */
@@ -150,11 +133,16 @@
   .sr .sr-wide { display: none; }
   .sr .sr-seats .pseat, .sr .sr-seats.many .pseat { min-height: 0; padding-block: 4px; }
   .sr .sr-seats .pseat > .sr-laid, .sr .sr-seats.many .pseat > .sr-laid { min-height: 0; }
-  .sr .sr-seats .sr-nolay { white-space: nowrap; font-size: 11px; margin: 0; }
-  .sr .sr-seats .av { width: 28px; height: 28px; }
-  .sr .sr-seats.many .av { width: 24px; height: 24px; }
+  .sr .sr-seats .sr-nolay { white-space: nowrap; font-size: 14px; margin: 0; }
+  .sr .sr-seats .av { --av: 28px; height: 34px; }
+  .sr .sr-seats.many .av { --av: 24px; height: 29px; }
   .sr .sr-seats .pseat { row-gap: 2px; }
   .sr .sr-seats:not(.many) { max-height: none; overflow: visible; }
   .sr .sr-hand { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
   .sr .sr-hand .sr-card { min-height: 52px; aspect-ratio: 3 / 4; font-size: 18px; }
 }
+.sr .sr-seats .pseat .plate { background: none; box-shadow: none; color: inherit; } .sr .sr-seats .pseat.turn { background: var(--yellow); --muted: var(--night); } .sr .sr-seats .pseat.turn .plate span { color: var(--night); }
+.sr .sr-pile { justify-items: stretch; } .sr .sr-pile small { text-align: center; margin-inline: -20px; } .sr .sr-piles { gap: 44px; } .sr .sr-event { background: none; } @media (max-width: 520px) { .sr .sr-goal { font-size: 15px; padding: 6px 12px; } .sr .sr-seats .pseat { padding: 4px 6px; border-radius: 14px; } .sr .sr-hand { gap: 5px; } .sr .sr-hand .sr-card { min-height: 48px; } .sr .badges:empty { display: none; } } .sr .sr-seats .pseat .plate, .sr .sr-seats .pseat .av { margin-top: 0; }
+@media (max-width: 520px) { .sr .sr-table { gap: 4px; } .sr .sr-seats .pseat { padding: 2px 6px; } .sr .sr-pile small { font-size: 13px; line-height: 1.1; } }
+@media (min-width: 521px) { .sr .sr-seats .av { height: calc(var(--av) * 1.4); } }
+@media (min-width: 900px) { .sr .sr-seats:not(.many) { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }

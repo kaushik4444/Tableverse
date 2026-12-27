@@ -150,7 +150,7 @@
   function overlayHTML(v) {
     if (v.phase !== 'gameOver' || ui.anim) return '';
     const mine = v.me >= 0 && v.winners && v.winners.includes(v.me);
-    const title = v.draw ? 'A draw' : mine ? (v.winners.length > 1 ? 'You share the win! 🎳' : 'You won! 🎳') : `${esc(v.winners.map((i) => v.players[i].name).join(' and '))} won`;
+    const title = v.draw ? 'A draw' : mine ? (v.winners.length > 1 ? 'You share the win!' : 'You won!') : `${esc(v.winners.map((i) => v.players[i].name).join(' and '))} won`;
     return `<div class="overlay"><div class="sheet"><h2>${title}</h2>
       <p class="hint" style="text-align:left">${esc(endText(v))}.</p>
       <div class="row" style="margin-top:12px">${ui.ctx.isHost ? '<button class="btn" data-bw-act="again">Play again</button>' : '<span class="hint">Waiting for the host to start another game</span>'}<button class="btn ghost" data-bw-act="leave">Leave table</button></div>

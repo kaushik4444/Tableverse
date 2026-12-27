@@ -1,6 +1,7 @@
 /* Poker (Texas Hold'em) table renderer. Uses the shared oval table from table-ui.js; styles in poker.css. */
 (() => {
   'use strict';
+  const gi = (name, cls) => (window.TvIcons && window.TvIcons.g ? window.TvIcons.g(name, cls) : ''); // a small piece or shape (public/icons.js), decoration only
   const { esc, toast, pt } = window.CardTable;
 
   const SUIT = {
@@ -61,7 +62,7 @@
     else sub = fmt(p.chips);
     const lead = v.phase !== 'gameOver' && pt.leaderOf(v.players.length, (k) => (v.players[k].out ? 0 : v.players[k].chips + v.players[k].bet)) === i && v.players.filter((q) => !q.out).length > 2; // chip leader (not shown heads-up: it is obvious)
     const badges =
-      (lead ? '<span class="bdg l" title="Chip leader">👑 Lead</span>' : '') + (inHandNow && i === v.sbIdx ? '<span class="bdg b" title="Small blind">SB</span>' : '') + (inHandNow && i === v.bbIdx ? '<span class="bdg b" title="Big blind">BB</span>' : '');
+      (lead ? '<span class="bdg l" title="Chip leader">Lead</span>' : '') + (inHandNow && i === v.sbIdx ? '<span class="bdg b" title="Small blind">SB</span>' : '') + (inHandNow && i === v.bbIdx ? '<span class="bdg b" title="Big blind">BB</span>' : '');
     let extra = '';
     let under = '';
     if (p.inHand && !p.folded && i !== v.me) {
@@ -92,7 +93,10 @@
       center: centerHTML(v, z),
       card: (i) => {
         const p = v.players[i];
-        return p.bet > 0 && v.phase === 'betting' ? { html: `<div class="pk-bet"><i class="pk-coin"></i>${fmt(p.bet)}</div>` } : null;
+        // a bet in front of a seat at the far side would lie on the pot: it sits a little to the side instead
+        const n = v.players.length, rel = (i - Math.max(0, v.me) + n) % n, side = Math.sign(2 * rel - n) || 1;
+        const shift = -Math.cos((2 * Math.PI * rel) / n) > 0.5 ? side * (2 * rel === n ? 1 : 0.5) : 0;
+        return p.bet > 0 && v.phase === 'betting' ? { html: `<div class="pk-bet" style="--shift:${shift}"><i class="pk-coin"></i>${fmt(p.bet)}</div>` } : null;
       },
     });
   }
@@ -190,10 +194,10 @@
     if (ui.ranks) return ranksHTML();
     if (v.phase === 'gameOver') {
       const rows = v.standings
-        .map((s) => `<li><span>${s.rank === 1 ? '🏆' : s.rank + '.'}</span><span>${esc(v.players[s.player].name)}</span><span class="pts">${fmt(s.chips)}</span></li>`)
+        .map((s) => `<li><span>${s.rank === 1 ? gi('trophy') : s.rank + '.'}</span><span>${esc(v.players[s.player].name)}</span><span class="pts">${fmt(s.chips)}</span></li>`)
         .join('');
       const champ = v.standings[0].player;
-      const title = v.me === champ ? 'You won! 🎉' : `${esc(v.players[champ].name)} wins!`;
+      const title = v.me === champ ? 'You won!' : `${esc(v.players[champ].name)} wins!`;
       return `<div class="overlay"><div class="sheet"><h2>${title}</h2><ol class="podium">${rows}</ol>
         <div class="row">${ui.ctx.isHost ? '<button class="btn" data-pk="again">Play again</button>' : '<span class="hint">Waiting for the host to start another game</span>'}
         </div></div></div>`;

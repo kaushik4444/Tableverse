@@ -1,6 +1,7 @@
 /* 29 table renderer. Shares table.css with Wizard. */
 (() => {
   'use strict';
+  const gi = (name, cls) => (window.TvIcons && window.TvIcons.g ? window.TvIcons.g(name, cls) : ''); // a small piece or shape (public/icons.js), decoration only
   const { esc, toast, pt } = window.CardTable;
 
   // 4-colour suits: the CSS classes suit-R/Y/G/B are shared with Wizard.
@@ -79,7 +80,7 @@
 
   function trumpHTML(v) {
     if (v.trumpSuit) return `<div><span class="label">Trump${v.trumpRevealed ? '' : ' · secret'}</span><div>${suitPill(v.trumpSuit)}</div></div>`;
-    if (v.trumpSet) return '<div><span class="label">Trump</span><div><b>🔒 Hidden</b></div></div>';
+    if (v.trumpSet) return '<div><span class="label">Trump</span><div><b>Hidden</b></div></div>';
     return '<div><span class="label">Trump</span><div><b>Not chosen</b></div></div>';
   }
 
@@ -90,9 +91,9 @@
     const sr = (text) => `<span class="sr-only">${text}</span>`;
     if (v.trumpSuit) {
       const s = SUITS[v.trumpSuit];
-      return `<span class="label">Trump</span>${visible(`<span class="pill ${s.cls}"><b>${s.sym}</b></span>${v.trumpRevealed ? '' : '<small>🔒</small>'}`)}${sr(`: ${s.name}${v.trumpRevealed ? '' : ', secret'}`)}`;
+      return `<span class="label">Trump</span>${visible(`<span class="pill ${s.cls}"><b>${s.sym}</b></span>${v.trumpRevealed ? '' : `<small>${gi('lock')}</small>`}`)}${sr(`: ${s.name}${v.trumpRevealed ? '' : ', secret'}`)}`;
     }
-    if (v.trumpSet) return `<span class="label">Trump</span>${visible('<b>🔒</b>')}${sr(': chosen, hidden')}`;
+    if (v.trumpSet) return `<span class="label">Trump</span>${visible(`<b>${gi('lock')}</b>`)}${sr(': chosen, hidden')}`;
     return `<span class="label">Trump</span>${visible('<b>–</b>')}${sr(': not chosen yet')}`;
   }
 
@@ -101,9 +102,9 @@
     const us = mine, them = 1 - mine;
     const bid = v.highBidder >= 0 && v.phase !== 'bidding' ? `<span class="bidinfo">Bid ${v.highBid}${bidNote(v)} by ${esc(v.players[v.highBidder].name)}</span>` : '';
     return `<div class="t29-strip">
-      <div class="tbox us"><span class="label">${v.teamScore[us] > v.teamScore[them] ? '👑 ' : ''}${usName(v)}</span><b>${v.teamScore[us]}</b><small>game pts · hand ${v.handPoints[us]}</small></div>
+      <div class="tbox us"><span class="label">${v.teamScore[us] > v.teamScore[them] ? `<span class="crown">${gi('crown')}</span> ` : ''}${usName(v)}</span><b>${v.teamScore[us]}</b><small>this hand ${v.handPoints[us]}</small></div>
       ${bid}
-      <div class="tbox them"><span class="label">${v.teamScore[them] > v.teamScore[us] ? '👑 ' : ''}${themName(v)}</span><b>${v.teamScore[them]}</b><small>game pts · hand ${v.handPoints[them]}</small></div>
+      <div class="tbox them"><span class="label">${v.teamScore[them] > v.teamScore[us] ? `<span class="crown">${gi('crown')}</span> ` : ''}${themName(v)}</span><b>${v.teamScore[them]}</b><small>this hand ${v.handPoints[them]}</small></div>
     </div>`;
   }
 
@@ -119,7 +120,7 @@
     let h;
     // The trump part is its own span: on phones the strip or bid box shows the trump, so the corner keeps only the bid (table.css).
     if (v.trumpSuit) h = `<span class="t29-corner-trump">Trump${v.trumpRevealed ? '' : ' (secret)'}<br>${suitPill(v.trumpSuit)}</span>`;
-    else if (v.trumpSet) h = '<span class="t29-corner-trump">Trump<br><b>🔒 hidden</b></span>';
+    else if (v.trumpSet) h = '<span class="t29-corner-trump">Trump<br><b>hidden</b></span>';
     else h = v.phase === 'bidding' ? 'Bidding…' : 'Choosing trump…';
     if (v.highBidder >= 0 && v.phase !== 'bidding') h += `<br>Bid <b>${v.highBid}</b>${bidNote(v)} · ${esc(v.players[v.highBidder].name)}`;
     return `<div class="cap">${h}</div>`;
@@ -223,7 +224,7 @@
         ${window.CardTable.readyBox(ui.ctx, { title: 'Ready for the next hand?', cls: 'in-sheet' })}${result}</div></div>`;
     }
     const won = v.winnerTeam === mine;
-    const title = v.me < 0 ? `${v.winnerTeam === 0 ? 'Team A' : 'Team B'} won!` : won ? 'Your team won! 🎉' : 'Your team lost';
+    const title = v.me < 0 ? `${v.winnerTeam === 0 ? 'Team A' : 'Team B'} won!` : won ? 'Your team won!' : 'Your team lost';
     return `<div class="overlay"><div class="sheet"><h2>${title}</h2>${result}
       <div class="row">${ui.ctx.isHost ? '<button class="btn" data-t9="again">Play again</button>' : '<span class="hint">Waiting for the host to start another game</span>'}
       <button class="btn ghost" data-t9="scores">Full scoreboard</button></div></div></div>`;

@@ -3,6 +3,7 @@
  * other card games. Styles in colorclash.css. */
 (() => {
   'use strict';
+  const gi = (name, cls) => (window.TvIcons && window.TvIcons.g ? window.TvIcons.g(name, cls) : ''); // a small piece or shape (public/icons.js), decoration only
   const { esc, pt } = window.CardTable;
 
   // A shape beside every colour, so the cards can be told apart without colour.
@@ -95,8 +96,8 @@
     const p = v.players[i];
     const backs = Array.from({ length: Math.min(p.cards, 6) }, () => '<i></i>').join('');
     const lead = pt.leaderOf(v.players.length, (k) => v.players[k].score) === i && v.phase === 'playing';
-    const badges = [p.cards === 1 ? '<span class="bdg cc-last" title="One card left">1 card</span>' : '', lead ? '<span class="bdg l" title="Leading">★</span>' : ''].join('');
-    const sub = `${p.cards} card${p.cards === 1 ? '' : 's'}${v.target ? ` · ${p.score} pts` : ''}`;
+    const badges = [p.cards === 1 ? '<span class="bdg cc-last" title="One card left">1 card</span>' : '', lead ? '<span class="bdg l" title="Leading">Lead</span>' : ''].join('');
+    const sub = `${p.cards} card${p.cards === 1 ? '' : 's'}${v.target && p.score ? `, ${p.score} pts` : ''}`;
     return pt.seatHTML({ pid: p.id, name: p.name, avatar: pt.avatarOf(ctx.room, p.id), sub, turn: i === v.turn && v.phase === 'playing', me: i === v.me, extra: `<div class="cc-backs">${backs}</div>`, badges });
   }
 
@@ -150,11 +151,11 @@
   function overlayHTML(v) {
     if (summaryKeyOf(v) !== ui.summaryKey) return ''; // the summary waits a moment after the last move
     const r = v.roundResult;
-    const rows = (list) => list.map(({ p, i }) => `<li class="${v.winners.includes(i) ? 'win' : ''}"><span>${v.winners.includes(i) ? '🏆 ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${r && r.gains[i] ? `+${r.gains[i]} · ` : ''}${p.score} pts</span></li>`).join('');
+    const rows = (list) => list.map(({ p, i }) => `<li class="${v.winners.includes(i) ? 'win' : ''}"><span>${v.winners.includes(i) ? gi('trophy') + ' ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${r && r.gains[i] ? `+${r.gains[i]} · ` : ''}${p.score} pts</span></li>`).join('');
     const sorted = v.players.map((p, i) => ({ p, i })).sort((a, b) => b.p.score - a.p.score);
     if (v.phase === 'gameOver') {
       ui.seenRound = null; // the next match starts with no dismissed round, so its first summary shows
-      const title = v.me >= 0 ? (v.winners.includes(v.me) ? (v.winners.length > 1 ? 'You share the win! 🎉' : 'You won! 🎉') : 'Game over') : 'Game over';
+      const title = v.me >= 0 ? (v.winners.includes(v.me) ? (v.winners.length > 1 ? 'You share the win!' : 'You won!') : 'Game over') : 'Game over';
       const who = v.winners.map((i) => esc(v.players[i].name)).join(' and ');
       return `<div class="overlay"><div class="sheet"><h2>${title}</h2>
         <p class="hint" style="text-align:left">${who} ${v.winners.length > 1 ? 'share' : 'has'} the highest score.</p>

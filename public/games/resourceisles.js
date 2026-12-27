@@ -3,6 +3,7 @@
  * (view.legal), so the table only asks it. Styles are in resourceisles.css. */
 (() => {
   'use strict';
+  const gi = (name, cls) => (window.TvIcons && window.TvIcons.g ? window.TvIcons.g(name, cls) : ''); // a small piece or shape (public/icons.js), decoration only
   const { esc } = window.CardTable;
   const ui = { root: null, ctx: null, v: null, mode: null, tray: null, cards: null, owedKey: null, trade: { give: 'clay', get: 'timber' }, seq: null, glowSeq: null, rollSeq: null, resultSeen: null, offer: null, counter: null, pick: null, logOpen: false };
   const blankSide = () => Object.fromEntries(RES.map((r) => [r, 0]));
@@ -123,13 +124,12 @@
     return `<div class="ri-seats">${v.players.map((p, i) => {
       const label = seatLabel(v, i);
       const face = (pt && pt.avatarOf && pt.avatarOf(ui.ctx.room, p.id)) || ([...p.name][0] || '?').toUpperCase();
-      const bg = (pt && pt.avatarColor && pt.avatarColor(p.name)) || '#555';
       // .pseat + a direct .av child: the page marks stand-in bots and speaking voice players on these
       return `<div class="pseat ri-seat s${i} ${i === v.me ? 'me' : ''} ${i === v.turn && v.phase !== 'gameOver' ? 'turn' : ''} ${v.winner === i ? 'won' : ''}" data-pid="${esc(p.id)}" role="group"
         aria-label="${esc(p.name)}, ${SEAT[i]}: ${p.vp} points, ${p.cards} cards, longest road ${p.road}${p.longest ? ' (holds the longest road)' : ''}">
         <span class="ri-vpbadge" aria-hidden="true">${p.vp}</span>
-        <span class="av" style="--av:26px;--avbg:${bg}" aria-hidden="true"><span class="face">${esc(face)}</span></span>
-        <span class="ri-tab">${lead === i ? '<span class="crown" aria-hidden="true">👑</span>' : ''}<b>${nameOf(v, i)}</b></span>
+        <span class="av" aria-hidden="true">${window.TvAvatars ? `<span class="face char">${window.TvAvatars.svg(face, p.name)}</span>` : `<span class="face">${esc(face)}</span>`}</span>
+        <span class="ri-tab">${lead === i ? `<span class="crown" aria-hidden="true">${gi('crown')}</span>` : ''}<b>${nameOf(v, i)}</b></span>
         <span class="ri-body">
           <span class="ri-stat" title="Cards in hand">${glyph('cards', 'ri-glyph sm')}<b>${p.cards}</b></span>
           <span class="ri-stat ${p.longest ? 'gold' : ''}" title="Longest road">${glyph('road', 'ri-glyph sm')}<b>${p.road}</b></span>
@@ -415,7 +415,7 @@
     const key = v.event ? v.event.seq : null;
     const settled = ui.resultSeen === key;
     if (ui.ctx.resultVisible !== false) ui.resultSeen = key;
-    const title = v.winner === null ? 'No winner' : v.me < 0 ? `${esc(v.players[v.winner].name)} wins` : v.winner === v.me ? 'You won! 🎉' : `${esc(v.players[v.winner].name)} wins`;
+    const title = v.winner === null ? 'No winner' : v.me < 0 ? `${esc(v.players[v.winner].name)} wins` : v.winner === v.me ? 'You won!' : `${esc(v.players[v.winner].name)} wins`;
     const score = v.players.map((p, i) => `<li class="${v.winner === i ? 'win' : ''}"><span class="ri-dot" style="background:${SEAT_FILL[i]}"></span><span>${esc(p.name)}</span><b>${p.vp}</b></li>`).join('');
     return `<div class="overlay${settled ? ' settled' : ''}"><div class="sheet"><h2>${title}</h2>
       <ul class="ri-final">${score}</ul>
@@ -463,10 +463,10 @@
     let text = '', tone = 'play', spot = null;
     if (e.type === 'roll') {
       text = `${who} rolled ${e.sum}`;
-      if (e.sum === 7) { tone = 'take'; spot = ['🦹', `${text}: the robber moves`]; }
+      if (e.sum === 7) { tone = 'take'; spot = [gi('robber'), `${text}: the robber moves`]; }
     } else if (e.type === 'build') {
       text = `${who} built ${PIECE_WORD[e.piece] || 'something'}`;
-      if (e.piece === 'city') { tone = 'lay'; spot = ['🏙️', text]; }
+      if (e.piece === 'city') { tone = 'lay'; spot = [gi('house'), text]; }
     } else if (e.type === 'robber') {
       text = e.victim === null || e.victim === undefined ? `${who} moved the robber` : `${who} moved the robber and took a card from ${nm(e.victim)}`;
       tone = 'take';
@@ -482,7 +482,7 @@
     } else if (e.type === 'over') {
       const w = v.winner;
       text = w === null || w === undefined ? 'The game ended with no winner' : `${nm(w)} won the island`;
-      tone = 'win'; spot = ['🏆', text];
+      tone = 'win'; spot = [gi('trophy'), text];
     }
     if (!text) return;
     if (spot) window.GameFeed.spotlight({ card: `<span class="ri-spot">${spot[0]}</span>`, caption: spot[1], tone, ms: 1600 });
