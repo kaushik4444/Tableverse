@@ -318,6 +318,12 @@ html:not([data-theme="light"]) .chip[aria-pressed="true"] { background: var(--ye
 .ch-invites { display: grid; } .ch-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--paper-2); }
 .ch-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
 .ch-pickline { text-align: left; } .ch-pick { display: grid; gap: 4px; max-height: 46dvh; overflow-y: auto; } .ch-pick label { min-height: 56px; padding: 4px 10px; border-radius: 12px; cursor: pointer; } .ch-pick label:has(:checked) { background: var(--paper-2); } .ch-pick input { width: 22px; height: 22px; flex: none; }
+/* the daily puzzle: nine boxes of a grid that turn to beech when the day is solved */
+.daily { display: flex; gap: 22px; align-items: center; } .dl-text { flex: 1; min-width: 0; } .dl-friends { margin-top: 4px; }
+.dl-grid { flex: none; display: grid; grid-template-columns: repeat(3, 34px); grid-auto-rows: 34px; gap: 2px; padding: 5px; border-radius: 12px; background: var(--night); }
+.dl-grid i { display: grid; place-items: center; background: #fff; font: 600 20px/1 var(--font); color: var(--night); } .dl-grid i:first-child { border-radius: 8px 0 0; } .dl-grid i:nth-child(3) { border-radius: 0 8px 0 0; } .dl-grid i:nth-child(7) { border-radius: 0 0 0 8px; } .dl-grid i:last-child { border-radius: 0 0 8px; }
+.dl-grid.done i { background: var(--beech); } .dl-end { margin: 14px 0; } .dl-end p { margin: 0 0 10px; text-align: left; }
+@media (max-width: 480px) { .daily { align-items: flex-start; gap: 16px; } .dl-grid { grid-template-columns: repeat(3, 24px); grid-auto-rows: 24px; } .dl-grid i { font-size: 15px; } }
 .friends-strip { padding: 18px 20px; border: 0; border-radius: 18px; background: var(--paper); }
 .fs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .fs-title { min-height: 44px; padding: 0; border: 0; background: none; text-align: left; color: inherit; } .fs-title .section { font-size: 22px; } .fs-title .hint { display: block; text-align: left; font-size: 16px; }

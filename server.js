@@ -11,6 +11,8 @@ const { WebSocketServer } = require('ws');
 const { createCloseCounter } = require('./lib/closeCounter');
 const { seatPlayers, arrangeMembers, shuffleMembers } = require('./lib/seatOrder');
 const games = require('./games');
+const daily = require('./lib/dailyPuzzle');
+const dbDaily = require('./db/daily');
 const pacing = require('./games/pacing');
 const dbPool = require('./db/pool');
 const { prepareDatabase } = require('./db/startup');
@@ -543,6 +545,7 @@ function start(opts = {}) {
     players.delete(playerId);
     return storedChatScrub;
   };
+  const dailyShelf = daily.createShelf(); // the daily puzzles people have open or left half done
   const authRoutes = createAuthRoutes({
     env,
     googleVerifier: opts.googleVerifier || null, // tests only: a verifier with a local key instead of Google's
@@ -576,6 +579,7 @@ function start(opts = {}) {
       },
       onEvent: (event) => (event.type === 'friend-removed' ? onFriendRemoved(event.playerId, event.friendId) : notifyAccount(event.playerId, event)),
     },
+    togetherContext: { dailyOpen: (id) => dailyShelf.get(id) },
     onSignedOut: closeSignedOutSockets,
     // a guest's e-mail link was used: the same player is now an account, so the live session is no longer a guest for game gates
     // A guest's account was confirmed (from the e-mail link, in any browser): the live player and every open socket of it
@@ -674,7 +678,7 @@ function start(opts = {}) {
     }
     // Public snapshot for visitors: the home page shows the game list and the table directory without a session or a socket.
     if (rel === '/api/games') {
-      return sendPublicJson(req, res, { ok: true, gamesV: gamesVersion, games: gameListFor(games.list()), tables: publicTables(), announcement, guestPlay: guestPolicy.guestPlayEnabled(env), guestHours: guestPolicy.guestTtlHours(env), communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags });
+      return sendPublicJson(req, res, { ok: true, gamesV: gamesVersion, games: gameListFor(games.list()), tables: publicTables(), daily: daily.puzzleOf(), announcement, guestPlay: guestPolicy.guestPlayEnabled(env), guestHours: guestPolicy.guestTtlHours(env), communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags });
     }
     if (rel.includes('\0')) {
       res.writeHead(400);
@@ -994,6 +998,7 @@ function start(opts = {}) {
       gameId: room.gameId,
       hostId: room.hostId,
       status: room.status,
+      ...(room.daily ? { daily: room.daily } : {}), // the daily puzzle's date, number and difficulty
       options: room.options,
       visibility: room.visibility,
       seats: room.seats,
@@ -1325,6 +1330,17 @@ function start(opts = {}) {
    * The game is over (or ended early by a solo player, endedEarly): the table shows the finished game, the play time stops, the
    * result is saved once, and the XP each seat earned is attached to the outcome. Shared by a natural finish and a solo end.
    */
+  /** A daily puzzle is over: its result is saved, and then the player is told how the day stands (their streak and their friends' times). */
+  function finishDaily(room, g) {
+    const id = room.hostId, day = room.daily.day, v = g.view(id);
+    const solved = v.winner === v.me;
+    dailyShelf.drop(id);
+    const seconds = solved ? v.event.seconds : Math.max(1, Math.round((Date.now() - room.startedAt) / 1000));
+    dbDaily.saveResult(id, day, { solved, seconds, mistakes: v.mistakes }).then(() => dbDaily.dailyState(id)).then((state) => {
+      const p = players.get(id);
+      if (p) send(p.ws, { t: 'daily', daily: { ...state, ...(state.mine || state.day !== day ? {} : { mine: { solved, seconds, mistakes: v.mistakes } }) } });
+    }).catch((e) => console.error('[server] daily puzzle result not saved:', e.message));
+  }
   function finishGame(room, g, { endedEarly = false } = {}) {
     room.status = 'finished';
     room.paused = false; room.pausedLeft = null; // a game ended from the pause menu is no longer paused
@@ -1333,6 +1349,7 @@ function start(opts = {}) {
     // a solo game ended early: the game itself is over too, so its table shows the finished state and no controls
     if (endedEarly && typeof g.endEarly === 'function') g.endEarly();
     room.outcome = outcomeOf(room, g);
+    if (room.daily && !endedEarly) finishDaily(room, g);
     if (endedEarly) room.outcome.endedEarly = true;
     // tonight's score: games and wins at this table, over every game played at it. Kept with the table only, never stored.
     if (!endedEarly && (room.seated || room.members).length > 1) {
@@ -1646,6 +1663,7 @@ function start(opts = {}) {
     }
     const i = room.members.findIndex((m) => m.id === p.id);
     if (i < 0) return;
+    if (room.daily && room.status === 'playing') return destroyRoom(room); // the grid waits in dailyShelf; no bot plays it on
     // Already gave up this seat (a bot plays it): the leave was counted once, so leaving again changes nothing.
     if (room.status === 'playing' && room.members[i].bot) return broadcast(room);
     const wasHost = room.hostId === p.id;
@@ -2155,7 +2173,7 @@ function start(opts = {}) {
       }, ({ id }) => writeUnblock(p, id));
     },
 
-    async create(p, msg) {
+    async create(p, msg, prepare = null) { // prepare: set by the server's own commands (the daily puzzle), never by a message
       const def = games.get(msg.gameId);
       if (!def) return sendError(p, 'Unknown game');
       if (refuseGame(p, msg.gameId)) return;
@@ -2195,9 +2213,10 @@ function start(opts = {}) {
         pauseUntil: 0,
         lastStamp: null,
       };
+      if (prepare) prepare(room);
       rooms.set(room.code, room);
       addMember(room, p);
-      broadcast(room);
+      if (!prepare) broadcast(room);
       sendChatLog(p, room);
     },
 
@@ -2334,7 +2353,7 @@ function start(opts = {}) {
       const room = rooms.get(p.room);
       // a repeated End game (sent before the finished table arrived, or after the game ended on its own) changes nothing
       if (msg && msg.endGame === true && room && room.seats === 1 && (room.status !== 'playing' || (room.game && room.game.isOver()))) return;
-      if (msg && msg.endGame === true && room && room.status === 'playing' && room.seats === 1 && room.game && !room.game.isOver()) {
+      if (msg && msg.endGame === true && room && !room.daily && room.status === 'playing' && room.seats === 1 && room.game && !room.game.isOver()) {
         const hs = humans(room);
         if (hs.length === 1 && hs[0].id === p.id) {
           try { finishGame(room, room.game, { endedEarly: true }); } catch (e) { console.error('[server] Error ending a solo game early:', e.message); }
@@ -2605,6 +2624,28 @@ function start(opts = {}) {
       broadcast(room);
     },
 
+    /** Today's puzzle: a one-seat Sudoku table with the day's numbers, or the player's own grid as they left it. */
+    async daily(p) {
+      const socket = p.ws;
+      const left = dailyShelf.get(p.id);
+      const puzzle = daily.puzzleOf(left ? left.day : undefined);
+      const done = left ? null : await dbDaily.resultOf(p.id, puzzle.day).catch(() => null);
+      if (!p.ws || p.ws !== socket) return;
+      if (done) return send(p.ws, { t: 'daily', daily: await dbDaily.dailyState(p.id) });
+      const here = rooms.get(p.room);
+      if (here && here.daily && here.status === 'playing') return broadcast(here); // it is on the screen already
+      const before = p.room;
+      await handlers.create(p, { gameId: 'sudoku' }, (room) => {
+        room.visibility = 'private'; // one seat, and nobody can be invited to it
+        room.daily = puzzle;
+        room.seats = 1;
+        room.options = { ...room.options, difficulty: puzzle.difficulty };
+      });
+      const room = rooms.get(p.room);
+      if (!room || p.room === before || !room.daily || room.hostId !== p.id) return; // refused: the reason was sent
+      await handlers.start(p);
+      if (rooms.get(room.code) === room && room.status === 'lobby') { leaveByChoice(p); send(p.ws, { t: 'left' }); } // it could not start: no half-made table stays behind
+    },
     async start(p) {
       const room = hostRoom(p, 'lobby');
       if (!room) return;
@@ -2644,7 +2685,9 @@ function start(opts = {}) {
       // An arrangement the host made (or a shuffle they asked for) is kept: the option does not shuffle it again
       const seats = seatPlayers(room.members, { shuffle: Boolean(room.options && room.options.shuffleSeats) && !room.seatsArranged, offered });
       room.seatsArranged = false;
-      room.game = def.create(seats, room.options, Math.random);
+      const left = room.daily ? dailyShelf.get(p.id) : null;
+      room.game = left ? left.game : def.create(seats, room.options, room.daily ? daily.rngOf(room.daily.day) : Math.random);
+      if (room.daily) dailyShelf.put(p.id, room.daily.day, room.game);
       // The member in each seat, in game order. Results are indexed by seat, so they are matched to people through this list.
       room.seated = seats.map((s) => room.members.find((m) => m.id === s.id)).filter(Boolean);
       // Who is a registered account, decided once at the start: a leaver becomes a bot seat, and a player may be evicted
@@ -2665,7 +2708,7 @@ function start(opts = {}) {
       for (const m of room.seated) if (!m.bot && isConnected(m)) startPlay(room, m.id, room.startedAt);
       room.leftEarly = new Set();
       room.idleTurns = new Map();
-      if (!def.ownReadyUp) readyGate.startGate(room); // the first round waits until everybody has pressed Ready (a game with its own ready step does not)
+      if (!def.ownReadyUp && !room.daily) readyGate.startGate(room); // the first round waits until everybody has pressed Ready (a game with its own ready step does not)
       room.forfeits = new Set();
       room.finalForfeits = new Set();
       room.leaveCounts = new Map();
@@ -2754,6 +2797,7 @@ function start(opts = {}) {
       const room = hostRoom(p, 'finished');
       if (!room) return;
       if (refuseGame(p, room.gameId)) return;
+      room.daily = null; // another round at this table is an ordinary Sudoku
       // Anyone who lost access to a private table while the game was running leaves now, before the next round forms.
       await enforceAccess(room);
       if (refuseGame(p, room.gameId)) return; // it may have been switched off while the access check ran

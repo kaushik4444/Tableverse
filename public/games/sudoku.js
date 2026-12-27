@@ -134,7 +134,7 @@
       hint = 'You ended this game before the grid was filled.';
     } else if (v.winner < 0) {
       title = v.solo ? 'Out of lives: game over' : 'Everybody is out of lives';
-      hint = `You made ${v.maxLives} mistakes. ${v.solo ? 'Try again' : 'Nobody filled the grid'}, and the answer is filled in gold on your grid.`;
+      hint = `You made ${v.maxLives} mistakes. ${ui.ctx.room && ui.ctx.room.daily ? 'That was today’s try' : v.solo ? 'Try again' : 'Nobody filled the grid'}, and the answer is filled in gold on your grid.`;
     } else if (v.solo) {
       // alone there is no opponent: the end is Game over, and the time is the result
       title = 'Game over';
@@ -199,7 +199,7 @@
     root.innerHTML = `
     <div class="wz su">
       <div class="wz-top">
-        <div class="wz-round"><b>Sudoku</b><span class="label"> · ${DIFFICULTY[v.options.difficulty] || ''} · ${v.empties} to fill</span></div>
+        <div class="wz-round"><b>${ctx.room && ctx.room.daily ? `Daily puzzle ${ctx.room.daily.number}` : 'Sudoku'}</b><span class="label"> · ${DIFFICULTY[v.options.difficulty] || ''} · ${v.empties} to fill</span></div>
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-su="rules">Rules</button>', 'su')}
       </div>
       ${progressHTML(v)}

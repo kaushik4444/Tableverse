@@ -80,6 +80,7 @@
     friendRequests: { incoming: [], outgoing: [] },
     invitations: { incoming: [], outgoing: [] },
     socialLoading: false,
+    daily: null, // the daily puzzle, from GET /api/me/daily (a visitor gets only its number and difficulty, from GET /api/games)
     challenge: null, // this week's table challenge, from GET /api/me/challenge
     socialError: '',
     socialNotice: '',
@@ -219,7 +220,7 @@
     },
     // Shared toolbar seed: sound, chat, reactions, game-specific controls, then leave.
     // A solo game is ended, not left: its button says so (the score counts as the game ended)
-    toolbarSeed: (midHTML, leaveKey, cls) => { const solo = window.CardTable.soloGame(); return `<div class="${cls || 'row'}" data-table-tools${cls ? '' : ' style="gap:6px"'}>${window.CardTable.sound.button()}${window.CardTable.chat.button()}<button class="btn ghost small" data-act="emotes" aria-label="Send a reaction">${ico('smile')}</button>${midHTML}${solo ? '<button class="btn ghost small" data-act="leave" aria-label="End game">End game</button>' : `<button class="btn ghost small" data-act="leave" aria-label="Leave table">${ico('close')}</button>`}</div>`; },
+    toolbarSeed: (midHTML, leaveKey, cls) => { const solo = window.CardTable.soloGame(); return `<div class="${cls || 'row'}" data-table-tools${cls ? '' : ' style="gap:6px"'}>${window.CardTable.sound.button()}${window.CardTable.chat.button()}<button class="btn ghost small" data-act="emotes" aria-label="Send a reaction">${ico('smile')}</button>${midHTML}${solo ? (S.room.daily ? '<button class="btn ghost small" data-act="leave" aria-label="Leave, your grid is kept">Leave</button>' : '<button class="btn ghost small" data-act="leave" aria-label="End game">End game</button>') : `<button class="btn ghost small" data-act="leave" aria-label="Leave table">${ico('close')}</button>`}</div>`; },
   });
 
   const gameMeta = (id) => S.games.find((g) => g.id === id);
@@ -761,7 +762,7 @@
     // requests of the previous session must not hold the loading veil into the next sign-in
     reqVeilOwned = false; reqPending.clear(); clearTimeout(reqVeilTimer); reqVeilTimer = null;
     colourEquip = Promise.resolve(); colourEquipPending = 0; // queued colour picks of the previous account are not sent
-    S.banners = []; S.challenge = null;
+    S.banners = []; S.challenge = null; S.daily = null;
     S.token = '';
     S.csrf = '';
     S.emailVerified = false;
@@ -1316,6 +1317,7 @@
     const gen = sessionGen;
     if (!quiet) { S.socialLoading = true; S.socialError = ''; }
     loadChallenge();
+    loadDaily();
     try {
       const paths = [
       '/api/me/friends',
@@ -1354,6 +1356,17 @@
       }
       if (!S.room || S.room.status === 'lobby' || after !== before) render(); // in a running game only redraw when the bell count changed
     }
+  }
+
+  async function loadDaily() {
+    const gen = sessionGen;
+    const data = await fetch('/api/me/daily', { credentials: 'same-origin' }).then((r) => r.json()).catch(() => null);
+    if (gen === sessionGen && data && data.ok) setDaily(data.daily);
+  }
+  function setDaily(next) {
+    if (!next || JSON.stringify(next) === JSON.stringify(S.daily)) return;
+    S.daily = next;
+    if (!S.room || (S.room.daily && S.room.status === 'finished')) render();
   }
 
   /** The weekly challenge loads beside the friends list and never holds it up; without an answer its card is simply not shown. */
@@ -1620,6 +1633,7 @@
         if (Number(out.guestHours) > 0) S.guestHours = Number(out.guestHours);
         syncGuestOption();
         S.publicTables = out.tables || [];
+        if (S.guest) S.daily = out.daily || null;
         S.communityLink = typeof out.communityLink === 'string' ? out.communityLink : '';
         S.instagramLink = typeof out.instagramLink === 'string' ? out.instagramLink : '';
         S.announcement = typeof out.announcement === 'string' ? out.announcement : '';
@@ -1950,6 +1964,9 @@
         break;
       case 'notice':
         toast(m.text);
+        break;
+      case 'daily':
+        setDaily(m.daily);
         break;
       case 'socialNotice':
         S.socialNotice = m.text || 'You have a new friends update.';
@@ -3679,6 +3696,7 @@
   const RELEASES = Array.isArray(window.TV_RELEASES) ? window.TV_RELEASES : [];
   const WHATS_NEW_VERSION = RELEASES.length ? RELEASES[0].date : '';
   const challenge = window.TVChallenge({ S, esc });
+  const together = window.TVTogether({ S, esc });
   const HU = window.TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial: () => pendingSocial(), challenge });
   const { socialHTML, inviteFriendsHTML, friendsStripHTML, friendsPageHTML, bellHTML, comingSoonHTML } = HU;
   /** Friend requests + table invitations waiting for an answer (drives the menu badge and the home strip). */
@@ -4477,6 +4495,7 @@
         </div>
       </section>
       <div class="home-notes">${guestNudge('home')}${bannersHTML()}${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}${welcomeHTML()}</div>
+      ${together.dailyCardHTML()}
       ${challenge.cardHTML()}
       ${friendsUp ? friendsStripHTML() : ''}
       <div class="home-split">
@@ -4956,7 +4975,8 @@
       act: (action) => { if (isSpectator()) { toast('You are watching this table'); return; } const g = gateInfo(); if (!(g && g.seated && !g.youReady)) send({ t: 'act', action }); },
       ready: () => send({ t: 'ready' }), // this seat is ready for the next round (or the first)
       // a game that redraws its own table (Sudoku does, between app renders) calls this, so the Ready bar and the board lock come back with it
-      refreshReady: () => placeReady(),
+      // a game redrew its own table: the Ready bar goes back, and at the end the shared result (its actions, the XP card) with it
+      refreshReady: () => { if (S.room && S.room.status === 'finished') { if (!$app.classList.contains('endhold') && !$app.querySelector('.end-actions')) endFlow('', true); } else placeReady(); },
       leave: () => (soloGame() ? send({ t: 'leave', endGame: true }) : requestLeave()), // a solo game's button ends it
       rematch: () => send({ t: 'rematch' }),
       showRules: () => showRules(S.room.gameId),
@@ -5084,7 +5104,8 @@
       const voters = humans.filter((m) => m.id !== r.hostId).length;
       const votes = (r.votes || []).filter((id) => id !== r.hostId).length;
       const mine = (r.votes || []).includes(S.id);
-      const again = isHost ? '<button class="btn" type="button" data-act="endAgain">Play again</button>'
+      const again = r.daily ? (S.daily && S.daily.mine && S.daily.day === r.daily.day ? '<button class="btn" type="button" data-act="dailyShare">Share your result</button>' : '')
+        : isHost ? '<button class="btn" type="button" data-act="endAgain">Play again</button>'
         : spectator ? ''
         : `<button class="btn${mine ? ' ghost' : ''}" type="button" data-act="endVote">${mine ? 'Voted ✓ (tap to undo)' : 'Vote to play again'}</button>`;
       const count = voters ? `<span class="hint end-votes">${isHost ? 'Players who want another game' : 'Votes to play again'}: <b>${votes}/${voters}</b></span>` : '';
@@ -5119,6 +5140,7 @@
       const sheetNow = $app.querySelector('.overlay .sheet') || $app.querySelector('.ludo-end');
       const winners = r.outcome.endedEarly || r.members.length < 2 ? [] : (r.outcome.winners || []).map((w) => r.members.find((m) => m.id === w.id)).filter(Boolean).slice(0, 4);
       if (sheetNow && winners.length && winners.length < r.members.length && !sheetNow.querySelector('.end-stars')) sheetNow.insertAdjacentHTML('afterbegin', `<div class="end-stars" aria-hidden="true">${winners.map((m) => `<span>${avatar(m)}</span>`).join('')}</div>`);
+      if (r.daily) { const row = $app.querySelector('.end-actions-wrap'); if (row) row.insertAdjacentHTML('beforebegin', together.dailyEndHTML()); }
       const tonight = scoreHTML(r, 2), actionsRow = $app.querySelector('.end-actions-wrap');
       if (tonight && !$app.querySelector('.tonight')) { if (actionsRow) actionsRow.insertAdjacentHTML('beforebegin', tonight); else if (sheetNow) sheetNow.insertAdjacentHTML('beforeend', tonight); }
       const xpRows = (r.outcome && r.outcome.xp) || [];
@@ -5505,6 +5527,14 @@
         await loadSocial({ quiet: true });
         joinAcceptedInvitation({ ...(known || {}), ...(out.invitation || {}), status: (out.invitation && out.invitation.status) || 'accepted' });
       } catch (error) { hideBusy(); S.socialError = error.message || 'Could not accept invitation.'; render(); }
+    },
+    dailyPlay: () => gateLogin(() => send({ t: 'daily' })),
+    dailyShare: async () => {
+      const text = together.shareText(), url = `${location.origin}/`;
+      if (navigator.share) {
+        try { await navigator.share({ title: 'Tableverse', text, url }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+      }
+      try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Result copied. Paste it anywhere.'); } catch { toast('Could not copy your result on this device.'); }
     },
     challengeInvite: () => openModal('Pick your team', challenge.pickHTML(), (o) => {
       const form = o.querySelector('#challengeForm');

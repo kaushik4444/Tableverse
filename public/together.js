@@ -1,0 +1,46 @@
+/* What brings people back to the table: the daily puzzle card on Home and its result at the end of the game.
+ * Markup only; app.js owns the state (S.daily, from GET /api/me/daily) and sends the requests. */
+'use strict';
+window.TVTogether = function TVTogether({ S, esc }) {
+  const face = (key) => (window.TvAvatars ? window.TvAvatars.svg(key || '🧙', '') : '');
+  const LEVEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+  const clock = (s) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}` : String(Math.floor(s / 60))) + `:${String(s % 60).padStart(2, '0')}`;
+  const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
+
+  /** The start of today's grid as nine boxes: beech for a solved day, paper until then. Decoration; the words beside it say the same. */
+  const gridHTML = (d) => `<div class="dl-grid${d.mine && d.mine.solved ? ' done' : ''}" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<i>${d.mine && d.mine.solved ? i + 1 : (i + d.number) % 3 === 0 ? ((i * 4 + d.number) % 9) + 1 : ''}</i>`).join('')}</div>`;
+  const resultText = (m) => (m.solved ? `Solved in ${clock(m.seconds)}${m.mistakes ? `, ${m.mistakes} ${m.mistakes === 1 ? 'mistake' : 'mistakes'}` : ', no mistakes'}` : 'Not solved today');
+  const streakText = (d) => (d.streak > 0 ? `${days(d.streak)} in a row${d.best > d.streak ? `, best ${d.best}` : ''}` : '');
+
+  const friendsHTML = (d) => (d.friends && d.friends.length ? `<ul class="ch-team dl-friends" aria-label="Your friends today">${d.friends.map((f) => `<li><span class="social-avatar">${face(f.avatar)}</span><span><b>${esc(f.name)}</b><small>${f.solved ? clock(f.seconds) : 'Not solved'}</small></span></li>`).join('')}</ul>` : '');
+
+  function dailyCardHTML() {
+    const d = S.daily;
+    const g = (S.games || []).find((x) => x.id === 'sudoku');
+    if (!d || !g || g.enabled === false) return '';
+    const key = d.mine ? '<button type="button" class="btn ghost small" data-act="dailyShare">Share your result</button>'
+      : `<button type="button" class="btn" data-act="dailyPlay">${d.open ? 'Go on with your grid' : 'Play today’s puzzle'}</button>`;
+    const line = d.mine ? resultText(d.mine) : d.open ? 'Your grid is waiting, and the clock is still running.' : 'One Sudoku a day, the same for everybody.';
+    const streak = streakText(d);
+    return `<section class="home-section challenge daily" aria-label="Daily puzzle">${gridHTML(d)}
+      <div class="dl-text"><div class="ch-head"><h2 class="section">Daily puzzle ${d.number}</h2><span class="hint">${LEVEL[d.difficulty] || ''}</span></div>
+      <p class="ch-text">${line}${d.mine && streak ? '.' : ''}${streak ? ` <b>${streak}.</b>` : ''}</p>${d.mine ? friendsHTML(d) : ''}<div class="ch-keys">${key}</div></div></section>`;
+  }
+
+  /** The end of a daily puzzle, in the game's own result sheet: the streak, the friends, and what comes next. */
+  function dailyEndHTML() {
+    const d = S.daily;
+    if (!d || !d.mine) return '<div class="dl-end"><p class="hint">Saving your result…</p></div>';
+    const streak = streakText(d);
+    return `<div class="dl-end"><p><b>${resultText(d.mine)}</b>${streak ? `<br>${streak}` : ''}</p>${friendsHTML(d)}<p class="hint">The next puzzle comes at midnight UTC.</p></div>`;
+  }
+
+  /** What is shared: no numbers from the grid, so nobody's puzzle is spoiled. */
+  function shareText() {
+    const d = S.daily;
+    const hearts = d.mine.solved ? '🟩'.repeat(3 - Math.min(3, d.mine.mistakes)) + '🟥'.repeat(Math.min(3, d.mine.mistakes)) : '🟥🟥🟥';
+    return `Tableverse daily puzzle ${d.number} (${LEVEL[d.difficulty]})\n${hearts} ${d.mine.solved ? clock(d.mine.seconds) : 'not solved'}${d.streak > 1 ? `\n${days(d.streak)} in a row` : ''}`;
+  }
+
+  return { dailyCardHTML, dailyEndHTML, shareText, clock };
+};
