@@ -135,7 +135,7 @@
     else if (home) window.GameFeed.spotlight({ card: `<span class="ludo-spot">${gi('flag')}</span>`, caption: `${esc(home.by)} ${esc(home.card)}`, tone: 'win', ms: 1500 });
     else if (sixNew) {
       const by = v.players[v.lastRoll.by] ? esc(v.players[v.lastRoll.by].name) : 'A player';
-      window.GameFeed.spotlight({ card: dieHTML(6, false), caption: v.lastRoll.outcome === 'forfeit' ? `${by} rolled a third six — turn lost` : `${by} rolled a six!`, tone: v.lastRoll.outcome === 'forfeit' ? 'skip' : 'lay', ms: 1400 });
+      window.GameFeed.spotlight({ card: dieHTML(6, false), caption: v.lastRoll.outcome === 'forfeit' ? `${by} rolled a third six and lost the turn` : `${by} rolled a six!`, tone: v.lastRoll.outcome === 'forfeit' ? 'skip' : 'lay', ms: 1400 });
     }
   }
 

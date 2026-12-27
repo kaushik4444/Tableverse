@@ -36,6 +36,21 @@ const four = [{ name: 'Aarav' }, { name: 'Bo' }, { name: 'Charlotte' }, { name: 
     await ctx.close();
   });
 
+  await test('with reduced motion, a reaction and a toast stay readable instead of vanishing at once', async () => {
+    const { page, ctx } = await scriptedPage(browser, { messages: tableMessages('penaltyrows', four) });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(url + '/');
+    await page.waitForSelector('.prt', { timeout: 8000 });
+    await page.evaluate(() => {
+      window.__push({ t: 'emote', id: 'spec1', e: '👏', spectator: true, name: 'Eve' });
+      const el = document.createElement('div'); el.className = 'toast'; el.textContent = 'Saved'; document.getElementById('toasts').appendChild(el);
+    });
+    await page.waitForSelector('.emote-pop', { timeout: 3000 });
+    await page.waitForTimeout(700);
+    for (const sel of ['.emote-pop', '.toast']) assert.equal(await page.evaluate((s) => getComputedStyle(document.querySelector(s)).opacity, sel), '1', sel);
+    await ctx.close();
+  });
+
   await server.close(); await browser.close();
   console.log(`\nreaction name UI: ${passed} passed, ${failed} failed`);
   if (failed) process.exit(1);

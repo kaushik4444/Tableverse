@@ -49,7 +49,7 @@
 .ludo-token:disabled { opacity: 1; }
 .ludo-token.legal { cursor: pointer; z-index: 6; touch-action: manipulation; }
 .ludo-token.legal::before { content: ''; position: absolute; inset: -46%; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .16em var(--night); }
-.ludo-token.legal:hover { transform: translate(-50%, -50%) scale(1.14); }
+@media (hover: hover) { .ludo-token.legal:hover { transform: translate(-50%, -50%) scale(1.14); } }
 .ludo-token:focus-visible { outline: 3px solid var(--night); outline-offset: 5px; }
 /* the active player's home blinks to show whose turn it is; legal tokens get a plain white ring, no glow */
 .ludo-turn-home { animation: ludo-home-blink 1s steps(2, start) infinite; }
