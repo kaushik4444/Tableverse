@@ -6,7 +6,7 @@
  */
 (function () {
   const A = (window.CardTable = window.CardTable || {}).howtoArt = window.CardTable.howtoArt || {};
-  const C = { ink: '#0c1f17', felt: '#14402e', line: 'rgba(240,253,244,.55)', gold: '#fbbf24', mint: '#86efac', red: '#f87171', blue: '#60a5fa', green: '#34d399', yellow: '#facc15', paper: '#f8f5ec', dark: '#1f2937', wood: '#c8985a', woodDark: '#8a5a2b' };
+  const C = { ink: '#16182B', felt: '#EDC38F', line: 'rgba(22,24,43,.45)', gold: '#D8351A', mint: '#0F7A50', red: '#E23A1E', blue: '#1D4ED8', green: '#0F8A5A', yellow: '#F6B100', paper: '#FFFFFF', dark: '#16182B', wood: '#D59E61', woodDark: '#9A6A38' };
   const svg = (w, h, inner, cls = '') => `<svg class="ht-svg ${cls}" viewBox="0 0 ${w} ${h}" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
   const T = (x, y, s, size = 16, fill = C.ink, extra = '') => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="middle" dominant-baseline="central" font-family="system-ui,sans-serif" font-weight="700" ${extra}>${s}</text>`;
   const arrow = (x1, y1, x2, y2, col = C.gold) => {
@@ -99,43 +99,43 @@
     if (hl) { const [x, y] = pos(hl); g += `<circle cx="${x}" cy="${y}" r="10" fill="${C.blue}" stroke="#fff" stroke-width="3"/>`; }
     return svg(320, 10 * s + 8, g);
   };
-  A.snakesladders = pick([() => svg(320, 110, `${die(130, 55, 4)}${arrow(168, 55, 208, 55)}<circle cx="236" cy="55" r="15" fill="${C.blue}" stroke="#fff" stroke-width="3"/>`), () => snl(36), () => svg(320, 110, `${die(100, 55, 6)}${die(160, 55, 6)}${T(222, 55, '+ 🎲', 26, '#fff')}`), () => snl(100), () => snl(100)]);
+  A.snakesladders = pick([() => svg(320, 110, `${die(130, 55, 4)}${arrow(168, 55, 208, 55)}<circle cx="236" cy="55" r="15" fill="${C.blue}" stroke="#fff" stroke-width="3"/>`), () => snl(36), () => svg(320, 110, `${die(100, 55, 6)}${die(160, 55, 6)}${T(222, 55, '+ 🎲', 26, C.ink)}`), () => snl(100), () => snl(100)]);
 
   // ---------------------------------------------------------------- card games
-  const SU = { s: ['♠', C.ink], h: ['♥', '#dc2626'], d: ['♦', '#dc2626'], c: ['♣', C.ink] };
+  const SU = { s: ['♠', C.ink], h: ['♥', '#E23A1E'], d: ['♦', '#E23A1E'], c: ['♣', C.ink] };
   const pc = (r, s) => [r + SU[s][0], SU[s][1]];
   const felt = (inner, h = 130) => svg(320, h, `<rect x="6" y="6" width="308" height="${h - 12}" rx="22" fill="${C.felt}" stroke="rgba(255,255,255,.12)"/>${inner}`);
   A.wizard = pick([
     () => felt(fan([pc('W', 's'), pc('13', 'h'), pc('7', 'c'), pc('J', 'd')].map((f, k) => (k === 0 ? ['W', C.gold] : k === 3 ? ['J', '#9ca3af'] : f)))),
-    () => felt(card(120, 65, '♥', '#dc2626', { sub: 'K' }) + card(200, 65, '♠', C.gold, { w: 56, bg: C.ink, sub: 'trump' })),
-    () => felt(fan([pc('4', 'h'), pc('9', 'c'), pc('Q', 'd')]) + T(160, 22, 'I predict 2', 14, '#fff')),
+    () => felt(card(120, 65, '♥', '#E23A1E', { sub: 'K' }) + card(200, 65, '♠', C.gold, { w: 56, bg: C.ink, sub: 'trump' })),
+    () => felt(fan([pc('4', 'h'), pc('9', 'c'), pc('Q', 'd')]) + T(160, 22, 'I predict 2', 14, C.ink)),
     () => felt(card(100, 65, '5', C.ink, { sub: '♠' }) + card(160, 65, '9', C.ink, { sub: '♠' }) + card(220, 65, 'W', C.gold) + arrow(235, 100, 250, 40)),
-    () => felt(T(160, 55, '20 + 10 per trick', 18, '#fff') + T(160, 82, 'wrong guess: −10 each', 14, C.mint)),
+    () => felt(T(160, 55, '20 + 10 per trick', 18, C.ink) + T(160, 82, 'wrong guess: −10 each', 14, C.mint)),
   ]);
   A.twentynine = pick([
     () => felt(fan([pc('J', 's'), pc('9', 's'), pc('A', 's'), pc('10', 's')])),
     () => felt(fan([pc('J', 'h'), pc('9', 'h'), pc('A', 'h'), pc('10', 'h')]) + T(160, 22, '3 · 2 · 1 · 1', 14, C.gold)),
-    () => felt(T(160, 40, 'Bid 16', 26, '#fff') + T(160, 82, '4 cards, then 4 more', 14, C.mint)),
+    () => felt(T(160, 40, 'Bid 16', 26, C.ink) + T(160, 82, '4 cards, then 4 more', 14, C.mint)),
     () => felt(card(160, 65, '♠', C.ink, { sub: 'trump', w: 52, h: 70, bg: C.gold })),
     () => felt(fan([pc('A', 'c'), pc('10', 'c'), pc('K', 'c')]) + arrow(160, 118, 160, 100)),
-    () => felt(card(120, 65, 'K', '#dc2626', { sub: '♥' }) + card(200, 65, 'Q', '#dc2626', { sub: '♥' }) + T(160, 24, 'Declare K–Q (+4)', 14, C.gold)),
+    () => felt(card(120, 65, 'K', '#E23A1E', { sub: '♥' }) + card(200, 65, 'Q', '#E23A1E', { sub: '♥' }) + T(160, 24, 'Declare K–Q (+4)', 14, C.gold)),
   ]);
   A.poker = pick([
     () => felt(fan([pc('A', 's'), pc('K', 's')], 66, 56) + T(160, 20, 'your hand', 12, C.mint)),
-    () => felt(`<circle cx="120" cy="65" r="20" fill="${C.blue}"/>${T(120, 65, 'SB', 14, '#fff')}<circle cx="200" cy="65" r="20" fill="${C.red}"/>${T(200, 65, 'BB', 14, '#fff')}`),
+    () => felt(`<circle cx="120" cy="65" r="20" fill="${C.blue}"/>${T(120, 65, 'SB', 14, C.ink)}<circle cx="200" cy="65" r="20" fill="${C.red}"/>${T(200, 65, 'BB', 14, C.ink)}`),
     () => felt(fan([pc('10', 'h'), pc('J', 'h'), pc('Q', 'h'), pc('2', 'c'), pc('7', 's')].slice(0, 5), 66, 52)),
     () => felt(T(160, 65, 'ALL IN', 28, C.gold)),
     () => felt(fan([pc('A', 'h'), pc('K', 'h'), pc('Q', 'h'), pc('J', 'h'), pc('10', 'h')], 66, 52)),
-    () => felt(T(160, 48, 'Pair · Two pair · Trips', 14, '#fff') + T(160, 78, 'Straight · Flush · Full house', 14, '#fff')),
-    () => felt(T(160, 65, '🏆', 44, '#fff')),
+    () => felt(T(160, 48, 'Pair · Two pair · Trips', 14, C.ink) + T(160, 78, 'Straight · Flush · Full house', 14, C.ink)),
+    () => felt(T(160, 65, '🏆', 44, C.ink)),
   ]);
   A.themind = pick([
     () => felt(card(100, 65, '12', C.ink, { bg: '#e0f2fe' }) + card(160, 65, '47', C.ink, { bg: '#e0f2fe' }) + card(220, 65, '83', C.ink, { bg: '#e0f2fe' })),
-    () => felt(T(160, 65, '🤫', 48, '#fff')),
+    () => felt(T(160, 65, '🤫', 48, C.ink)),
     () => felt(card(110, 65, '47', C.ink, { bg: '#fee2e2' }) + card(190, 65, '12', C.ink, { bg: '#e0f2fe' }) + T(160, 18, 'out of order', 12, C.red)),
     () => felt(T(160, 65, '⭐', 52, C.gold)),
-    () => felt(T(160, 50, 'Level 3', 22, '#fff') + T(160, 86, '❤️ ❤️ ❤️', 22, '#fff')),
-    () => felt(T(160, 65, '🏆', 44, '#fff')),
+    () => felt(T(160, 50, 'Level 3', 22, C.ink) + T(160, 86, '❤️ ❤️ ❤️', 22, C.ink)),
+    () => felt(T(160, 65, '🏆', 44, C.ink)),
   ]);
   // ---------------------------------------------------------------- bingo
   const bingoCard = (x0, y0, cell, marked, lineRow) => {
@@ -151,10 +151,10 @@
     return g;
   };
   A.bingo = pick([
-    () => felt(bingoCard(60, 14, 24, [4, 19, 33, 52, 70], 0) + T(160, 138, 'A full line wins', 15, '#fff'), 150),
+    () => felt(bingoCard(60, 14, 24, [4, 19, 33, 52, 70], 0) + T(160, 138, 'A full line wins', 15, C.ink), 150),
     () => felt(`<circle cx="160" cy="62" r="34" fill="${C.paper}"/>` + T(160, 52, 'B', 11, '#9a3412') + T(160, 74, '4', 24, C.ink)
-      + arrow(200, 62, 236, 62) + bingoCard(244, 36, 13, [4], undefined) + T(160, 128, 'Mark it once it is called', 14, '#fff'), 140),
-    () => felt(T(160, 60, 'BINGO!', 38, C.gold) + T(160, 98, 'Shout it when your line is full', 15, '#fff'), 130),
+      + arrow(200, 62, 236, 62) + bingoCard(244, 36, 13, [4], undefined) + T(160, 128, 'Mark it once it is called', 14, C.ink), 140),
+    () => felt(T(160, 60, 'BINGO!', 38, C.gold) + T(160, 98, 'Shout it when your line is full', 15, C.ink), 130),
   ]);
   // Sudoku: a 9x9 grid with thicker lines between the boxes; the picture shows givens, the player's right and wrong numbers
   const PUZZLE = '530070000600195000098000060800060003400803001700020006060000280000419005000080079';
@@ -182,20 +182,20 @@
       if (k === 2) return { n: 7, wrong: true };
       if (k === 3) return { n: ANSWER[k] };
       return null;
-    }), 115, 10, 10) + T(160, 102, 'Red is wrong, gold is yours', 9, '#fff')),
-    () => felt(sudokuGrid(Array.from({ length: 81 }, (_, k) => ({ n: ANSWER[k], given: PUZZLE[k] !== '0' })), 115, 10, 10) + T(160, 102, '🏆', 16, '#fff')),
+    }), 115, 10, 10) + T(160, 102, 'Red is wrong, gold is yours', 9, C.ink)),
+    () => felt(sudokuGrid(Array.from({ length: 81 }, (_, k) => ({ n: ANSWER[k], given: PUZZLE[k] !== '0' })), 115, 10, 10) + T(160, 102, '🏆', 16, C.ink)),
   ]);
 
   // Dots and Boxes: a 3x3 box grid of dots; a line, a closed box that keeps the turn, and the boxes each seat won
   const DB = { x0: 115, y0: 10, cell: 30, n: 3 };
   const dbDots = () => { let o = ''; for (let r = 0; r <= DB.n; r++) for (let c = 0; c <= DB.n; c++) o += `<circle cx="${DB.x0 + c * DB.cell}" cy="${DB.y0 + r * DB.cell}" r="2.6" fill="#fff"/>`; return o; };
-  const dbH = (r, c, col = '#74b9ff') => `<line x1="${DB.x0 + c * DB.cell}" y1="${DB.y0 + r * DB.cell}" x2="${DB.x0 + (c + 1) * DB.cell}" y2="${DB.y0 + r * DB.cell}" stroke="${col}" stroke-width="5" stroke-linecap="round"/>`;
-  const dbV = (r, c, col = '#74b9ff') => `<line x1="${DB.x0 + c * DB.cell}" y1="${DB.y0 + r * DB.cell}" x2="${DB.x0 + c * DB.cell}" y2="${DB.y0 + (r + 1) * DB.cell}" stroke="${col}" stroke-width="5" stroke-linecap="round"/>`;
+  const dbH = (r, c, col = '#1D4ED8') => `<line x1="${DB.x0 + c * DB.cell}" y1="${DB.y0 + r * DB.cell}" x2="${DB.x0 + (c + 1) * DB.cell}" y2="${DB.y0 + r * DB.cell}" stroke="${col}" stroke-width="5" stroke-linecap="round"/>`;
+  const dbV = (r, c, col = '#1D4ED8') => `<line x1="${DB.x0 + c * DB.cell}" y1="${DB.y0 + r * DB.cell}" x2="${DB.x0 + c * DB.cell}" y2="${DB.y0 + (r + 1) * DB.cell}" stroke="${col}" stroke-width="5" stroke-linecap="round"/>`;
   const dbBox = (r, c, col, letter) => `<rect x="${DB.x0 + c * DB.cell + 3}" y="${DB.y0 + r * DB.cell + 3}" width="${DB.cell - 6}" height="${DB.cell - 6}" rx="3" fill="${col}" opacity=".4"/>` + T(DB.x0 + c * DB.cell + DB.cell / 2, DB.y0 + r * DB.cell + DB.cell / 2, letter, 13, col);
   A.dotsboxes = pick([
-    () => felt(dbDots() + dbH(0, 0) + T(160, 116, 'Draw a line between two dots', 10, '#fff')),
-    () => felt(dbDots() + dbH(0, 0) + dbV(0, 0) + dbH(1, 0) + dbV(0, 1) + dbBox(0, 0, '#74b9ff', 'B') + dbH(1, 1, '#ff7675') + dbV(1, 2, '#ff7675') + T(160, 116, 'A closed box is yours: move again', 10, '#fff')),
-    () => felt(dbDots() + dbBox(0, 0, '#74b9ff', 'B') + dbBox(0, 1, '#ff7675', 'R') + dbBox(1, 0, '#74b9ff', 'B') + T(160, 116, 'The most boxes wins', 10, '#fff')),
+    () => felt(dbDots() + dbH(0, 0) + T(160, 116, 'Draw a line between two dots', 10, C.ink)),
+    () => felt(dbDots() + dbH(0, 0) + dbV(0, 0) + dbH(1, 0) + dbV(0, 1) + dbBox(0, 0, '#1D4ED8', 'B') + dbH(1, 1, '#E23A1E') + dbV(1, 2, '#E23A1E') + T(160, 116, 'A closed box is yours: move again', 10, C.ink)),
+    () => felt(dbDots() + dbBox(0, 0, '#1D4ED8', 'B') + dbBox(0, 1, '#E23A1E', 'R') + dbBox(1, 0, '#1D4ED8', 'B') + T(160, 116, 'The most boxes wins', 10, C.ink)),
   ]);
 
   // Sea Battle: a sea of squares, a hit and a miss, and a sunk ship
@@ -203,9 +203,9 @@
   const sbCell = (c, r, fill, mark = '') => `<rect x="${SB.x0 + c * SB.cell}" y="${SB.y0 + r * SB.cell}" width="${SB.cell - 2}" height="${SB.cell - 2}" rx="2" fill="${fill}"/>${mark}`;
   const sbSea = (f) => { let o = ''; for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) o += f(c, r); return o; };
   A.seabattle = pick([
-    () => felt(sbSea((c, r) => sbCell(c, r, 'rgba(56,189,248,.25)')) + [0, 1, 2].map((i) => sbCell(1 + i, 2, '#94a3b8')).join('') + T(160, 116, 'Hide your ships and fire at the other sea', 10, '#fff')),
-    () => felt(sbSea((c, r) => sbCell(c, r, 'rgba(56,189,248,.25)')) + sbCell(2, 2, '#ef4444', T(SB.x0 + 2 * SB.cell + SB.cell / 2 - 1, SB.y0 + 2 * SB.cell + SB.cell / 2, '✕', 9, '#fff')) + sbCell(4, 4, 'rgba(255,255,255,.7)') + T(160, 116, 'A hit is red, a miss is white', 10, '#fff')),
-    () => felt(sbSea((c, r) => sbCell(c, r, 'rgba(56,189,248,.25)')) + [0, 1].map((i) => sbCell(1 + i, 1, '#7f1d1d')).join('') + T(160, 116, 'A sunk ship is shown to everyone', 10, '#fff')),
+    () => felt(sbSea((c, r) => sbCell(c, r, 'rgba(56,189,248,.25)')) + [0, 1, 2].map((i) => sbCell(1 + i, 2, '#94a3b8')).join('') + T(160, 116, 'Hide your ships and fire at the other sea', 10, C.ink)),
+    () => felt(sbSea((c, r) => sbCell(c, r, 'rgba(56,189,248,.25)')) + sbCell(2, 2, '#E23A1E', T(SB.x0 + 2 * SB.cell + SB.cell / 2 - 1, SB.y0 + 2 * SB.cell + SB.cell / 2, '✕', 9, C.ink)) + sbCell(4, 4, 'rgba(255,255,255,.7)') + T(160, 116, 'A hit is red, a miss is white', 10, C.ink)),
+    () => felt(sbSea((c, r) => sbCell(c, r, 'rgba(56,189,248,.25)')) + [0, 1].map((i) => sbCell(1 + i, 1, '#7f1d1d')).join('') + T(160, 116, 'A sunk ship is shown to everyone', 10, C.ink)),
   ]);
   // Memory Match: face-down cards; two turned over, a matched pair in a seat colour, and the most pairs at the end
   const MM = { w: 40, h: 46, gap: 8 };
@@ -216,20 +216,20 @@
   const mmGrid = (cells) => cells.map((cell, i) => (cell ? mmCard(i % 4, Math.floor(i / 4), cell.face, cell.fill, cell.ink, cell.opacity) : '')).join('');
   const facedown = () => Array.from({ length: 8 }, () => ({ face: null }));
   A.memorymatch = pick([
-    () => felt(mmGrid(facedown().map((c, i) => (i === 1 || i === 6 ? { face: '⭐', fill: '#f8fafc' } : c))) + T(160, 122, 'Turn two cards over to find a pair', 10, '#fff')),
-    () => felt(mmGrid(facedown().map((c, i) => (i === 1 || i === 6 ? { face: '⭐', fill: '#74b9ff' } : i === 0 ? { face: '🍎', fill: '#ff7675' } : c))) + T(160, 122, 'A pair is yours: play again', 10, '#fff')),
-    () => felt(mmGrid(Array.from({ length: 8 }, (_, i) => ({ face: ['⭐', '🍎', '🌙', '🍀'][i % 4], fill: i < 4 ? '#74b9ff' : '#ff7675', opacity: 0.8 }))) + T(160, 122, '🏆 The most pairs wins', 10, '#fff')),
+    () => felt(mmGrid(facedown().map((c, i) => (i === 1 || i === 6 ? { face: '⭐', fill: '#f8fafc' } : c))) + T(160, 122, 'Turn two cards over to find a pair', 10, C.ink)),
+    () => felt(mmGrid(facedown().map((c, i) => (i === 1 || i === 6 ? { face: '⭐', fill: '#1D4ED8' } : i === 0 ? { face: '🍎', fill: '#E23A1E' } : c))) + T(160, 122, 'A pair is yours: play again', 10, C.ink)),
+    () => felt(mmGrid(Array.from({ length: 8 }, (_, i) => ({ face: ['⭐', '🍎', '🌙', '🍀'][i % 4], fill: i < 4 ? '#1D4ED8' : '#E23A1E', opacity: 0.8 }))) + T(160, 122, '🏆 The most pairs wins', 10, C.ink)),
   ]);
 
   // Bowling: a lane seen from above, the pins at the far end, the swipe that rolls the ball and the scorecard marks
   const lane = (inner) => felt(`<rect x="124" y="12" width="72" height="116" rx="4" fill="#d9a964"/><rect x="116" y="12" width="8" height="116" fill="#3b3f46"/><rect x="196" y="12" width="8" height="116" fill="#3b3f46"/>${inner}`, 140);
   const rack = (n = 10, cx = 160, y0 = 24) => { const pts = [[0, 0], [-6, 8], [6, 8], [-12, 16], [0, 16], [12, 16], [-18, 24], [-6, 24], [6, 24], [18, 24]].slice(0, n); return pts.map(([dx, dy]) => `<ellipse cx="${cx + dx}" cy="${y0 + 24 - dy}" rx="2.6" ry="3.4" fill="#fff" stroke="#6b7280" stroke-width=".6"/>`).join(''); };
   A.bowling = pick([
-    () => lane(rack() + '<circle cx="160" cy="112" r="6" fill="#164e63"/>' + T(262, 70, 'Ten frames', 11, '#fff') + T(262, 86, 'two balls each', 9, '#fff')),
-    () => lane(rack() + '<circle cx="160" cy="112" r="6" fill="#164e63"/>' + arrow(160, 104, 160, 56) + T(262, 70, 'Swipe forward', 11, '#fff') + T(262, 86, 'to roll', 11, '#fff')),
-    () => felt(T(160, 40, 'X   /   7', 30, '#fff') + T(160, 82, 'Strike: 10 + next two balls', 11, '#fff') + T(160, 100, 'Spare: 10 + next ball', 11, '#fff'), 130),
-    () => lane(rack() + '<path d="M150 112 C 140 80, 150 60, 166 44" fill="none" stroke="#0e7490" stroke-width="2.5" stroke-dasharray="4 3"/><circle cx="150" cy="112" r="6" fill="#164e63"/>' + T(262, 70, 'Curve the swipe', 11, '#fff') + T(262, 86, 'for hook', 11, '#fff')),
-    () => felt(T(160, 50, '🎳', 30) + T(160, 90, 'Highest total wins', 12, '#fff') + T(160, 108, 'a tie shares the win', 10, '#fff'), 130),
+    () => lane(rack() + '<circle cx="160" cy="112" r="6" fill="#1D4ED8"/>' + T(262, 70, 'Ten frames', 11, C.ink) + T(262, 86, 'two balls each', 9, C.ink)),
+    () => lane(rack() + '<circle cx="160" cy="112" r="6" fill="#1D4ED8"/>' + arrow(160, 104, 160, 56) + T(262, 70, 'Swipe forward', 11, C.ink) + T(262, 86, 'to roll', 11, C.ink)),
+    () => felt(T(160, 40, 'X   /   7', 30, C.ink) + T(160, 82, 'Strike: 10 + next two balls', 11, C.ink) + T(160, 100, 'Spare: 10 + next ball', 11, C.ink), 130),
+    () => lane(rack() + '<path d="M150 112 C 140 80, 150 60, 166 44" fill="none" stroke="#D8351A" stroke-width="2.5" stroke-dasharray="4 3"/><circle cx="150" cy="112" r="6" fill="#1D4ED8"/>' + T(262, 70, 'Curve the swipe', 11, C.ink) + T(262, 86, 'for hook', 11, C.ink)),
+    () => felt(T(160, 50, '🎳', 30) + T(160, 90, 'Highest total wins', 12, C.ink) + T(160, 108, 'a tie shares the win', 10, C.ink), 130),
   ]);
 
   // Resource Isles: a few hexes of land on the sea, a settlement, a road and a city in the seat colours
@@ -237,78 +237,78 @@
   const hexAt = (cx, cy, fill) => `<polygon points="${hexPts(cx, cy)}" fill="${fill}" stroke="#fff8e7" stroke-width="2"/>`;
   const island = () => hexAt(120, 60, '#3f7d3a') + hexAt(154, 80, '#e9b949') + hexAt(120, 100, '#a7d26a') + hexAt(154, 120, '#9aa3ab');
   A.resourceisles = pick([
-    () => felt(island() + '<circle cx="120" cy="38" r="6" fill="#2563eb"/>' + T(160, 150, 'Settle on a corner of two lands', 10, '#fff'), 170),
-    () => felt(island() + '<line x1="120" y1="38" x2="154" y2="58" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>' + T(160, 150, 'Roads join your settlements', 10, '#fff'), 170),
-    () => felt(island() + '<rect x="148" y="70" width="12" height="12" rx="2" fill="#ea580c"/>' + T(160, 150, '🌾 Cities score two points', 10, '#fff'), 170),
+    () => felt(island() + '<circle cx="120" cy="38" r="6" fill="#1D4ED8"/>' + T(160, 150, 'Settle on a corner of two lands', 10, C.ink), 170),
+    () => felt(island() + '<line x1="120" y1="38" x2="154" y2="58" stroke="#E23A1E" stroke-width="5" stroke-linecap="round"/>' + T(160, 150, 'Roads join your settlements', 10, C.ink), 170),
+    () => felt(island() + '<rect x="148" y="70" width="12" height="12" rx="2" fill="#ea580c"/>' + T(160, 150, '🌾 Cities score two points', 10, C.ink), 170),
     // card 3: build costs, a road between two settlements
-    () => felt(island() + '<line x1="120" y1="38" x2="154" y2="58" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/><circle cx="120" cy="38" r="6" fill="#2563eb"/><circle cx="154" cy="58" r="6" fill="#2563eb"/>' + T(160, 150, 'Road: wood + brick', 11, '#fff'), 170),
+    () => felt(island() + '<line x1="120" y1="38" x2="154" y2="58" stroke="#E23A1E" stroke-width="5" stroke-linecap="round"/><circle cx="120" cy="38" r="6" fill="#1D4ED8"/><circle cx="154" cy="58" r="6" fill="#1D4ED8"/>' + T(160, 150, 'Road: wood + brick', 11, C.ink), 170),
     // card 4: development cards, bought with sheep, wheat and stone
-    () => felt(fan([['?', C.ink], ['?', C.ink], ['?', C.ink]], 60, 46) + T(160, 150, 'Buy: 🐑 🌾 🪨', 11, '#fff'), 170),
+    () => felt(fan([['?', C.ink], ['?', C.ink], ['?', C.ink]], 60, 46) + T(160, 150, 'Buy: 🐑 🌾 🪨', 11, C.ink), 170),
     // card 5: three knights give the largest army
-    () => felt(fan([['⚔️', C.ink], ['⚔️', C.ink], ['⚔️', C.ink]], 60, 46) + T(160, 150, 'Three knights: largest army +2', 11, '#fff'), 170),
+    () => felt(fan([['⚔️', C.ink], ['⚔️', C.ink], ['⚔️', C.ink]], 60, 46) + T(160, 150, 'Three knights: largest army +2', 11, C.ink), 170),
     // card 6: bank trade, four cards for one
-    () => felt(card(96, 62, '4', C.ink, { sub: 'same' }) + arrow(128, 62, 186, 62) + card(218, 62, '1', C.ink, { sub: 'any' }) + T(160, 150, 'Bank trade: four for one', 11, '#fff'), 170),
+    () => felt(card(96, 62, '4', C.ink, { sub: 'same' }) + arrow(128, 62, 186, 62) + card(218, 62, '1', C.ink, { sub: 'any' }) + T(160, 150, 'Bank trade: four for one', 11, C.ink), 170),
     // card 7: the bank's stock of 19 of each kind
-    () => felt(T(160, 62, '🏦  19 of each', 20, '#fff') + T(160, 150, 'Short bank: nobody gets that kind', 11, C.mint), 170),
+    () => felt(T(160, 62, '🏦  19 of each', 20, C.ink) + T(160, 150, 'Short bank: nobody gets that kind', 11, C.mint), 170),
     // card 8: what scores points
-    () => felt([['Settlement', '1'], ['City', '2'], ['Longest road', '2'], ['Largest army', '2'], ['Victory card', '1']].map(([a, b], k) => T(120, 34 + k * 18, a, 12, '#fff') + T(214, 34 + k * 18, b, 12, C.gold)).join('') + T(160, 150, 'First to the points target', 11, C.mint), 170),
+    () => felt([['Settlement', '1'], ['City', '2'], ['Longest road', '2'], ['Largest army', '2'], ['Victory card', '1']].map(([a, b], k) => T(120, 34 + k * 18, a, 12, C.ink) + T(214, 34 + k * 18, b, 12, C.gold)).join('') + T(160, 150, 'First to the points target', 11, C.mint), 170),
   ]);
 
   A.gofish = pick([
     () => felt(fan([pc('7', 's'), pc('7', 'h'), pc('3', 'c'), pc('J', 'd'), pc('9', 's')], 66, 44)),
-    () => felt(T(160, 55, 'Ask for 7s', 20, '#fff') + arrow(110, 90, 210, 90)),
-    () => felt(T(160, 65, '🐟', 48, '#fff')),
+    () => felt(T(160, 55, 'Ask for 7s', 20, C.ink) + arrow(110, 90, 210, 90)),
+    () => felt(T(160, 65, '🐟', 48, C.ink)),
     () => felt(fan([pc('7', 's'), pc('7', 'h'), pc('7', 'd'), pc('7', 'c')], 66, 44) + T(160, 20, '📚 7s complete!', 12, C.gold)),
-    () => felt(T(160, 65, 'sit out', 22, '#fff')),
-    () => felt(T(160, 65, '🏆', 44, '#fff')),
+    () => felt(T(160, 65, 'sit out', 22, C.ink)),
+    () => felt(T(160, 65, '🏆', 44, C.ink)),
   ]);
-  const CC = { r: '#ef4444', b: '#3b82f6', g: '#22c55e', y: '#eab308' };
+  const CC = { r: '#E23A1E', b: '#3b82f6', g: '#22c55e', y: '#eab308' };
   const cc = (x, face, k, rot = 0) => card(x, 65, face, '#fff', { bg: CC[k], rot, w: 44, h: 62 });
   A.colorclash = pick([
     () => felt(cc(100, '7', 'r', -6) + cc(160, '2', 'b') + cc(220, '9', 'g', 6)),
     () => felt(cc(120, '5', 'r') + arrow(150, 65, 175, 65) + cc(210, '8', 'r')),
     () => felt(cc(100, '⊘', 'g') + cc(160, '⇄', 'b') + cc(220, '+2', 'y')),
-    () => felt(T(160, 65, 'One card left!', 16, '#fff')),
-    () => felt(T(160, 55, 'winner scores other hands', 18, '#fff') + T(160, 85, 'highest total wins', 14, C.mint)),
-    () => felt(T(160, 65, '🏆', 44, '#fff')),
+    () => felt(T(160, 65, 'One card left!', 16, C.ink)),
+    () => felt(T(160, 55, 'winner scores other hands', 18, C.ink) + T(160, 85, 'highest total wins', 14, C.mint)),
+    () => felt(T(160, 65, '🏆', 44, C.ink)),
   ]);
   A.stagerummy = pick([
-    () => felt(T(160, 65, 'Stage 1 → 10', 26, '#fff')),
-    () => felt(card(60, 65, '8', '#dc2626', { sub: '●', w: 34, h: 48 }) + card(98, 65, '8', C.ink, { sub: '■', w: 34, h: 48 }) + card(136, 65, '8', C.ink, { sub: '▲', w: 34, h: 48 }) + [4, 5, 6, 7].map((n, k) => card(190 + k * 34, 65, n, '#fff', { bg: C.blue, w: 34, h: 48 })).join('') + T(98, 108, 'set', 12, C.mint) + T(253, 108, 'run', 12, C.mint), 130),
-    () => felt(T(160, 50, 'draw one', 18, '#fff') + T(160, 82, 'discard one', 18, C.gold)),
+    () => felt(T(160, 65, 'Stage 1 → 10', 26, C.ink)),
+    () => felt(card(60, 65, '8', '#E23A1E', { sub: '●', w: 34, h: 48 }) + card(98, 65, '8', C.ink, { sub: '■', w: 34, h: 48 }) + card(136, 65, '8', C.ink, { sub: '▲', w: 34, h: 48 }) + [4, 5, 6, 7].map((n, k) => card(190 + k * 34, 65, n, '#fff', { bg: C.blue, w: 34, h: 48 })).join('') + T(98, 108, 'set', 12, C.mint) + T(253, 108, 'run', 12, C.mint), 130),
+    () => felt(T(160, 50, 'draw one', 18, C.ink) + T(160, 82, 'discard one', 18, C.gold)),
     () => felt(card(160, 65, '⊘', '#fff', { bg: C.red, w: 48, h: 66 })),
-    () => felt(T(160, 65, 'out of cards = out!', 20, '#fff')),
-    () => felt(T(160, 65, '10 stages', 24, '#fff')),
-    () => felt(T(160, 65, '🏆', 44, '#fff')),
+    () => felt(T(160, 65, 'out of cards = out!', 20, C.ink)),
+    () => felt(T(160, 65, '10 stages', 24, C.ink)),
+    () => felt(T(160, 65, '🏆', 44, C.ink)),
   ]);
   const penRows = (rows, hand, extra = '') => felt(rows.map((row, r) => row.map((n, c) => card(46 + c * 34, 22 + r * 26, n, C.ink, { w: 30, h: 22 })).join('')).join('') + hand.map((h, k) => card(230 + (k % 2) * 40, 40 + Math.floor(k / 2) * 52, h[0], h[1], { w: 34, h: 46 })).join('') + extra, 130);
   A.penaltyrows = pick([
-    () => felt(T(160, 65, 'fewest 💣 wins', 22, '#fff')),
+    () => felt(T(160, 65, 'fewest 💣 wins', 22, C.ink)),
     () => penRows([[12, 15], [31], [48, 50], [77, 80]], [[23, C.ink], [58, C.ink], [64, C.ink]]),
     () => penRows([[12, 15, 19], [31], [48, 50], [77, 80, 83]], [[23, C.ink]], arrow(176, 52, 214, 52)),
     () => felt(card(120, 65, '4', C.ink) + T(210, 65, 'fits no row: take one', 12, C.gold)),
-    () => felt(T(160, 65, '6th card takes the row', 18, '#fff')),
-    () => felt(T(160, 65, '🏆', 44, '#fff')),
+    () => felt(T(160, 65, '6th card takes the row', 18, C.ink)),
+    () => felt(T(160, 65, '🏆', 44, C.ink)),
     null, // card 6 (the scoring and pace options) has a real picture
     // card 7: the bomb marker next to a row, showing odd or even
     () => penRows([[12, 15], [31], [48, 50], [77, 80]], [], '<circle cx="19" cy="48" r="11" fill="' + C.gold + '"/>' + T(19, 48, 'odd', 7, C.ink) + T(262, 22, 'Parity bomb', 12, C.gold)),
   ]);
   A.hiddenminers = pick([
-    () => felt(T(160, 65, '⛏️  🕳️', 38, '#fff')),
-    () => svg(320, 130, `<rect x="6" y="6" width="308" height="118" rx="20" fill="#3b2a1d"/>${[0, 1, 2, 3, 4].map((c) => `<rect x="${44 + c * 46}" y="42" width="40" height="46" rx="6" fill="${c === 4 ? C.gold : '#7c5a3a'}"/>`).join('')}${T(266, 65, '🪙', 26, '#fff')}`),
+    () => felt(T(160, 65, '⛏️  🕳️', 38, C.ink)),
+    () => svg(320, 130, `<rect x="6" y="6" width="308" height="118" rx="20" fill="#3b2a1d"/>${[0, 1, 2, 3, 4].map((c) => `<rect x="${44 + c * 46}" y="42" width="40" height="46" rx="6" fill="${c === 4 ? C.gold : '#7c5a3a'}"/>`).join('')}${T(266, 65, '🪙', 26, C.ink)}`),
     () => felt(fan([['⛏️', C.ink], ['🔭', C.ink], ['💥', C.red]], 66, 56)),
-    () => felt(T(160, 65, '⛏️ ✖ broken', 22, '#fff')),
-    () => felt(T(160, 65, '3 rounds', 26, '#fff')),
-    () => felt(T(160, 65, 'move log', 24, '#fff')),
-    () => felt(T(160, 65, '🏆', 44, '#fff')),
+    () => felt(T(160, 65, '⛏️ ✖ broken', 22, C.ink)),
+    () => felt(T(160, 65, '3 rounds', 26, C.ink)),
+    () => felt(T(160, 65, 'move log', 24, C.ink)),
+    () => felt(T(160, 65, '🏆', 44, C.ink)),
   ]);
   A.propertyrivals = pick([
-    () => svg(320, 150, `<rect x="30" y="8" width="260" height="134" rx="14" fill="${C.felt}"/>${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${42 + i * 30}" y="16" width="26" height="26" rx="4" fill="${[C.red, C.blue, C.green, C.yellow][i % 4]}"/><rect x="${42 + i * 30}" y="108" width="26" height="26" rx="4" fill="${[C.blue, C.yellow, C.red, C.green][i % 4]}"/>`).join('')}${T(160, 75, '🎲', 36, '#fff')}`),
-    () => felt(T(160, 50, 'Buy it', 22, '#fff') + T(160, 86, 'others pay you rent', 14, C.mint)),
-    () => felt(T(160, 65, '🏠 → 🏨', 32, '#fff')),
+    () => svg(320, 150, `<rect x="30" y="8" width="260" height="134" rx="14" fill="${C.felt}"/>${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${42 + i * 30}" y="16" width="26" height="26" rx="4" fill="${[C.red, C.blue, C.green, C.yellow][i % 4]}"/><rect x="${42 + i * 30}" y="108" width="26" height="26" rx="4" fill="${[C.blue, C.yellow, C.red, C.green][i % 4]}"/>`).join('')}${T(160, 75, '🎲', 36, C.ink)}`),
+    () => felt(T(160, 50, 'Buy it', 22, C.ink) + T(160, 86, 'others pay you rent', 14, C.mint)),
+    () => felt(T(160, 65, '🏠 → 🏨', 32, C.ink)),
     () => felt(card(110, 65, '❓', C.ink, { bg: C.gold }) + card(210, 65, '💰', C.ink, { bg: C.paper })),
-    () => felt(T(160, 65, 'mortgage for cash', 20, '#fff')),
-    () => felt(T(160, 65, '💸 → 💀', 26, '#fff')),
+    () => felt(T(160, 65, 'mortgage for cash', 20, C.ink)),
+    () => felt(T(160, 65, '💸 → 💀', 26, C.ink)),
   ]);
   // Real-footage pictures (public/howto/<game>/<card>.jpg, listed in howto/index.js) replace the drawn picture wherever one exists.
   const photoOf = (game, i) => (((window.CardTable.howtoImages || {})[game] || []).includes(i)
@@ -319,15 +319,15 @@
   const fbWell = (inner) => `<rect x="${FB.x0 - 3}" y="${FB.y0 - 3}" width="${10 * FB.cell + 4}" height="${10 * FB.cell + 4}" rx="4" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>${inner}`;
   const fbPics = [
 
-    () => felt(fbWell([[3, 0], [4, 0], [5, 0], [4, 1]].map(([c, r]) => fbCell(c, r, '#a29bfe')).join('') + [[3, 8], [4, 8], [5, 8], [4, 9]].map(([c, r]) => fbCell(c, r, '#a29bfe', 0.3)).join('') + T(160, 116, 'Drop a block where it fits', 10, '#fff'))),
-    () => felt(fbWell([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((c) => fbCell(c, 9, '#55efc4')).join('') + [0, 1].map((c) => fbCell(c, 8, '#fdcb6e')).join('') + T(160, 116, 'A full row clears', 10, '#fff'))),
-    () => felt(fbWell([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((c) => (c === 5 ? '' : fbCell(c, 9, '#636e72'))).join('') + T(160, 116, 'Two rows at once send garbage', 10, '#fff'))),
+    () => felt(fbWell([[3, 0], [4, 0], [5, 0], [4, 1]].map(([c, r]) => fbCell(c, r, '#7A4FCF')).join('') + [[3, 8], [4, 8], [5, 8], [4, 9]].map(([c, r]) => fbCell(c, r, '#7A4FCF', 0.3)).join('') + T(160, 116, 'Drop a block where it fits', 10, C.ink))),
+    () => felt(fbWell([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((c) => fbCell(c, 9, '#0F8A5A')).join('') + [0, 1].map((c) => fbCell(c, 8, '#F6B100')).join('') + T(160, 116, 'A full row clears', 10, C.ink))),
+    () => felt(fbWell([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((c) => (c === 5 ? '' : fbCell(c, 9, '#6b7080'))).join('') + T(160, 116, 'Two rows at once send garbage', 10, C.ink))),
   ];
   // a stack that has reached the top of the well: grey rows up to the top, with the top row marked red
-  const fbTop = () => felt(fbWell([0, 1, 2, 3].flatMap((r) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((c) => (c === 4 && r === 0 ? '' : fbCell(c, r, '#636e72')))).join('') + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((c) => (c === 4 ? '' : fbCell(c, 0, '#d63031', 0.9))).join('') + T(160, 116, 'Stack at the top: out', 10, '#fff')));
+  const fbTop = () => felt(fbWell([0, 1, 2, 3].flatMap((r) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((c) => (c === 4 && r === 0 ? '' : fbCell(c, r, '#6b7080')))).join('') + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((c) => (c === 4 ? '' : fbCell(c, 0, '#E23A1E', 0.9))).join('') + T(160, 116, 'Stack at the top: out', 10, C.ink)));
   // one picture per rule card: the well and dropping, clearing, topping out, then garbage and bot speed
   // card 6: bots fall at the same speed as the player's well
-  const fbBots = () => felt(fbWell([[4, 1], [5, 1], [4, 2], [5, 2]].map(([c, r]) => fbCell(c, r, '#fdcb6e')).join('') + [1, 2, 3, 4].map((c) => fbCell(c, 8, '#a29bfe')).join('') + T(160, 116, 'Bots fall at your speed', 10, '#fff')));
+  const fbBots = () => felt(fbWell([[4, 1], [5, 1], [4, 2], [5, 2]].map(([c, r]) => fbCell(c, r, '#F6B100')).join('') + [1, 2, 3, 4].map((c) => fbCell(c, 8, '#7A4FCF')).join('') + T(160, 116, 'Bots fall at your speed', 10, C.ink)));
   A.fallingblocks = pick([fbPics[0], fbPics[0], fbPics[1], fbTop, fbPics[2], null, fbBots]);
   for (const game of Object.keys(window.CardTable.howtoImages || {})) {
     const drawn = A[game];

@@ -1,0 +1,58 @@
+'use strict';
+/**
+ * Retakes every how-to-play picture (public/howto/<game>/<card>.jpg) with scripts/howto-shot.js, then rewrites the index.
+ * Run it after a change to how the tables look:  node scripts/howto-all.js [gameId ...]      (needs Playwright, as the UI tests do)
+ *
+ * SHOTS lists, for each game, how many engine moves are played before the picture of each card, in card order.
+ * 'over' plays to the end of the game and leaves out the result sheet. An object adds flags for howto-shot.js.
+ */
+const { execFile, execFileSync } = require('node:child_process');
+const path = require('node:path');
+
+const solo = (steps) => ({ steps, seats: 1 });
+const SHOTS = {
+  bingo: [0, 8, 20, 'over', 30],
+  bowling: [0, 1, 3, 8, 'over'],
+  carrom: [0, 1, 4, 8, 12, 16],
+  chess: [0, 8, 20, 34],
+  colorclash: [0, 5, 11, 17, 24, 32],
+  dotsboxes: [0, 14, 22, 'over'],
+  fallingblocks: [2, solo(8), 20, 34, 50, 70, 90],
+  fourinarow: [0, 'over', 10],
+  gofish: [0, 6, 13, 24, 34, 'over'],
+  hiddenminers: [0, 8, 14, 20, 28, 34, 40],
+  ludo: [4, 24, 60, 110, 170],
+  memorymatch: [0, solo(6), 9, 16, 'over'],
+  penaltyrows: [0, 4, 16, 24, 32, 44, 52, 60],
+  poker: [0, 2, 8, 14, 22, 30, 38],
+  propertyrivals: [0, 12, 40, 70, 110, 160],
+  resourceisles: [0, 8, 24, 40, 60, 80, 100, 130, 170],
+  seabattle: [0, 12, 40, 60, 90],
+  snakesladders: [0, 14, 24, 36, 52],
+  stagerummy: [0, 14, 24, 36, 48, 66, 90],
+  sudoku: [0, solo(8), 14, 20, solo(28), 40],
+  themind: [0, 3, 4, 5, 12, 14],
+  tictactoe: [0, 'over', { steps: 'over', seed: 1 }],
+  twentynine: [0, 6, 14, 24, 32, 44, 60],
+  wizard: [0, 9, 19, 34, 62],
+};
+
+const want = process.argv.slice(2);
+const jobs = Object.entries(SHOTS).filter(([id]) => !want.length || want.includes(id)).flatMap(([id, cards]) => cards.map((c, i) => {
+  const { steps, seats, seed = 3 } = typeof c === 'object' ? c : { steps: c };
+  return [id, String(steps === 'over' ? 5000 : steps), path.join(__dirname, '..', 'public', 'howto', id, `${i}.jpg`), String(seed),
+    ...(steps === 'over' ? ['--no-sheet'] : []), ...(seats ? [`--seats=${seats}`] : [])];
+}));
+let failed = 0;
+const next = () => new Promise((done) => {
+  const job = jobs.shift();
+  if (!job) return done();
+  execFile(process.execPath, [path.join(__dirname, 'howto-shot.js'), ...job], (err, out, errOut) => {
+    if (err) { failed++; console.error(errOut.trim()); } else console.log(out.trim().replace(/ -> .*\/howto\//, ' -> '));
+    next().then(done);
+  });
+});
+Promise.all(Array.from({ length: Number(process.env.JOBS) || 6 }, next)).then(() => {
+  execFileSync(process.execPath, [path.join(__dirname, 'howto-index.js')], { stdio: 'inherit' });
+  if (failed) { console.error(`${failed} pictures failed`); process.exit(1); }
+});
