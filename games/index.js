@@ -28,6 +28,15 @@ const registry = {
 };
 
 const ruleTitles = require('./ruleTitles');
+const { BOT_OPTION, withSkill } = require('./botSkill');
+
+// Every game whose bots decide something offers the bot skill, and its random source carries the host's choice.
+const NO_CHOICES = new Set(['bingo', 'snakesladders']);
+for (const [id, game] of Object.entries(registry)) {
+  if (NO_CHOICES.has(id)) continue;
+  registry[id] = { ...game, options: [...game.options, BOT_OPTION], create: (players, options, rng) => game.create(players, options, withSkill(rng, options && options.bots)) };
+}
+
 
 module.exports = {
   get: (id) => (typeof id === 'string' && Object.hasOwn(registry, id) ? registry[id] : null),

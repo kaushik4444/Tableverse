@@ -15,7 +15,6 @@
     C: { sym: '♣', name: 'Clubs', cls: 'suit-K' },
   };
   const ui = { selected: null, queuedCard: null, bid: null, scores: false, shownKey: null, timer: null, prevTrick: new Set(), ctx: null, latest: null, hand: 0, prevPhase: null };
-  const POINTS = { J: 3, 9: 2, A: 1, 10: 1 };
 
   const courtPip = (c, s) => { const art = window.CardTable.pt.courtHTML(c.rank, c.suit); return art || `<span class="pip">${s.sym}</span>`; };
   function cardHTML(c, { tag = 'div', cls = '', attrs = '' } = {}) {

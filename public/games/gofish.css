@@ -91,3 +91,4 @@
   .gf .pt { --pt-min: 236px; }
   .gf .hand { padding-top: 10px; }
 }
+@media (min-width: 521px) and (max-width: 899px) and (min-height: 900px) { .gf .pt { --pt-min: 440px; } } /* a standing tablet has room for a deeper table */

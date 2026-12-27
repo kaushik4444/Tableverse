@@ -32,7 +32,8 @@
   <link rel="stylesheet" href="/game-feed.css">
 </head>
 <body data-surface="page">
-  <div id="app"></div>
+  <!-- what app.js draws first while it connects, already here so the page is never blank -->
+  <div id="app"><div class="page"><div class="brand"><svg class="tv-mark brand-seat" viewBox="0 0 100 100" width="40" height="40" aria-hidden="true" focusable="false"><g class="s"><rect x="33" y="3" width="34" height="15" rx="7.5"/><rect x="3" y="33" width="15" height="34" rx="7.5"/><rect x="82" y="33" width="15" height="34" rx="7.5"/></g><rect class="y seat-halo" x="33" y="82" width="34" height="15" rx="7.5"/><circle class="t2" cx="50" cy="51.5" r="28.5"/><circle class="t" cx="50" cy="49.5" r="28.5"/><g transform="rotate(14 50 49.500)"><rect class="c" x="40" y="36" width="20" height="27" rx="4"/><circle class="d" cx="50" cy="49.5" r="4.6"/></g></svg><h1>tableverse</h1><span class="hop" aria-hidden="true"><i></i><i></i><i></i></span><p>Setting up the table…</p></div></div></div>
   <!-- the live region stays in the page; a region that is hidden when it appears is often not announced -->
   <div id="liveStatus" role="status" aria-live="polite"><div id="banner" hidden>Reconnecting…</div></div>
   <div id="toasts" aria-live="polite"></div>
@@ -41,6 +42,7 @@
   <script src="/sound.js" defer></script>
   <script src="/motion.js" defer></script>
   <script src="/home-ui.js" defer></script>
+  <script src="/challenge.js" defer></script>
   <script src="/voice.js" defer></script>
   <script src="/whats-new-data.js" defer></script>
   <script src="/google-signin.js" defer></script>
@@ -49,6 +51,7 @@
   <script src="/app.js" defer></script>
   <script src="/table-ui.js" defer></script>
   <script src="/feed.js" defer></script>
+  <script src="/coach.js" defer></script>
   <script src="/wizard-cards.js" defer></script>
   <script src="/countries.js" defer></script>
   <script src="/password-policy.js" defer></script>

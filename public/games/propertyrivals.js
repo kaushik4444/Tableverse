@@ -44,7 +44,6 @@
     });
     if (Object.keys(ui.plans).length && !ui.stepTimer) ui.stepTimer = setInterval(stepTokens, 60);
   }
-  let tickAt = 0;
   function stepTokens() {
     if (!ui.root || !ui.root.isConnected) { clearInterval(ui.stepTimer); ui.stepTimer = null; ui.plans = {}; return; }
     const now = Date.now(); let changed = false;

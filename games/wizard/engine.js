@@ -345,12 +345,12 @@ function botAction(g, playerId) {
       // In a Foresight round the dealer cannot see their own card, so the bot does not count it either: it counts the cards it can see.
       const visible = foresightActive(g) ? g.players.filter((_, i) => i !== idx).flatMap((o) => o.hand) : p.hand;
       for (const c of visible) if (c.type === 'num') counts[c.suit]++;
-      const suit = slips(g.rng) ? pickOne(g.rng, SUITS) : SUITS.reduce((a, b) => (counts[b] > counts[a] ? b : a), SUITS[Math.floor(g.rng() * 4)]);
+      const suit = SUITS.reduce((a, b) => (counts[b] > counts[a] ? b : a), SUITS[Math.floor(g.rng() * 4)]);
       return { type: 'chooseTrump', suit };
     }
     case 'bidding': {
-      // a slip: a random bid from 0 to the round's cards
-      let amount = slips(g.rng) ? Math.floor(g.rng() * (g.round + 1)) : foresightActive(g) ? foresightBid(g, idx) : estimateBid(g, p);
+      let amount = foresightActive(g) ? foresightBid(g, idx) : estimateBid(g, p);
+      if (slips(g.rng)) amount = Math.max(0, Math.min(g.round, amount + (g.rng() < 0.5 ? -1 : 1))); // a slip: one trick out
       if (amount === forbiddenBid(g)) amount = amount + 1 <= g.round ? amount + 1 : amount - 1;
       return { type: 'bid', amount };
     }
@@ -369,8 +369,8 @@ function botAction(g, playerId) {
         if (needWin) pick = winners.length ? winners[0] : losers[0];
         else pick = losers.length ? losers[losers.length - 1] : winners[0];
       }
-      // a slip: any legal card
-      if (slips(g.rng)) pick = pickOne(g.rng, legal);
+      // a slip: the card just above or below the one it meant to play
+      if (legal.length > 1 && slips(g.rng)) { const row = legal.slice().sort(byStr), k = row.indexOf(pick); pick = pickOne(g.rng, [row[k - 1], row[k + 1]].filter(Boolean)); }
       return { type: 'play', cardId: pick.id };
     }
     default:

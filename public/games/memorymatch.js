@@ -6,7 +6,6 @@
   const ui = { ctx: null, v: null, root: null, seq: null, resultSeen: null, hold: null, holdTimer: null };
   const HOLD_MS = 1200; // how long a missed pair stays face up before it is turned back
   const COLOURS = ['Blue', 'Red', 'Green', 'Gold'];
-  const nameOf = window.CardTable.playerName;
 
   /* The server deals 32 plain symbols; each is shown as a toy from the box (public/pieces/toys/). An unknown symbol is shown as it is. */
   const TOYS = { '🍎': ['chef', 'Chef hat'], '🍐': ['top', 'Top hat'], '🍊': ['wizard', 'Wizard hat'], '🍋': ['crown', 'Crown'], '🍉': ['mushroom', 'Mushroom cap'], '🍇': ['propeller', 'Propeller cap'], '🍓': ['pirate', 'Pirate hat'], '🍒': ['viking', 'Viking helmet'], '🍑': ['party', 'Party hat'], '🥝': ['headphones', 'Headphones'], '🌽': ['house', 'House'], '🥕': ['knight', 'Chess knight'], '🍄': ['ship', 'Ship'], '🌵': ['snake', 'Snake and ladder'], '🌻': ['chips', 'Poker chips'], '🍀': ['pins', 'Bowling pins'], '🌙': ['bingo', 'Bingo balls'], '⭐': ['trophy', 'Trophy'], '🐸': ['coin', 'Coin'], '🦋': ['cat', 'Cat'], '🐢': ['rocket', 'Rocket'], '🐙': ['die', 'Red die'], '🦊': ['ears', 'Bunny ears'], '🐝': ['leaf', 'Leaf cap'], '🌸': ['star', 'Star'], '🍍': ['royal', 'Royal pawn'], '🥥': ['nightdie', 'Black die'], '🍆': ['pawn', 'Green pawn'], '🥦': ['cap', 'Blue cap'], '🍅': ['antenna', 'Robot antenna'], '🐞': ['hardhat', 'Hard hat'], '🐠': ['token', 'Turn token'] };

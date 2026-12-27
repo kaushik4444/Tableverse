@@ -49,6 +49,8 @@ All brand assets are generated: `node scripts/brand/build-brand.js` writes the S
 
 The How to play pictures are photographs of the real tables. After a change to how a table looks, run `node scripts/howto-all.js` (all games) or `node scripts/howto-all.js ludo chess`.
 
+The pictures that chats show for a shared game (`public/share/<game>.jpg`) come from `scripts/brand/share-cards.js`; run it after a new game, piece or game line.
+
 ## Rules
 - Keep clear space of one seat's length around the mark.
 - Do not recolour the table or the card, turn the mark, or put it on a photograph. Your seat is always the one at the bottom.

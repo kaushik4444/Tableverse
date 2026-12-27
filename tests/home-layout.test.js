@@ -48,6 +48,7 @@ const inOrder = [...included.entries()].filter(([k]) => k !== 'renderHome')
   .map(([k, v]) => ({ v, at: source.indexOf(v) }))
   .sort((a, b) => a.at - b.at)
   .map((x) => x.v);
+const challengeCard = fs.readFileSync(require.resolve('../public/challenge.js'), 'utf8'); // the weekly table challenge, drawn on the home page
 const renderer = inOrder.join('') + included.get('renderHome');
 let passed = 0;
 function test(name, fn) {
@@ -91,6 +92,7 @@ function home({ old = null, tables = true, guest = false, games = [] } = {}) {
     sessionGen: 0, levelRequest: 0, welcomeAsked: 0, welcomeAccepted: 0, trackRequest: () => {}, DEV_OFF_TEXT: 'In development', // module state the renderer reads; this test signs nobody in
   };
   vm.createContext(context);
+  vm.runInContext(challengeCard, context);
   vm.runInContext(renderer, context);
   return { app, context, writes, render: () => context.renderHome(), get list() { return list; }, get calls() { return calls; } };
 }

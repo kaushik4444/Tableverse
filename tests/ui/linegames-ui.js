@@ -171,7 +171,7 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
   await test('every game renderer plays sounds (the trick games through the shared hook in app.js)', async () => {
     const fs = require('fs'); const path = require('path');
     const dir = path.join(__dirname, '../../public/games');
-    for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.js'))) {
+    for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.js') && n !== 'bowling-physics.js')) {
       const src = fs.readFileSync(path.join(dir, f), 'utf8');
       assert.match(src, /sound|snd\./, `${f} uses sound`);
     }

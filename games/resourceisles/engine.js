@@ -1,4 +1,5 @@
 'use strict';
+const { choose } = require('../botSkill');
 /**
  * Resource Isles, for three or four players: settle an archipelago of hexes, gather resources from the numbers rolled, build roads,
  * settlements and cities, and be first to reach the target number of points.
@@ -28,7 +29,6 @@ const NUMBER_TOKENS = [2, 3, 3, 4, 4, 5, 5, 6, 6, 8, 8, 9, 9, 10, 10, 11, 11, 12
 // dots under a number: how often it comes up (a 6 or 8 is the most useful)
 const PIPS = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1 };
 const HARBOR_TYPES = ['any', 'any', 'any', 'any', ...RESOURCES];
-const HARBOR_COUNT = HARBOR_TYPES.length;
 // the larger archipelago for five and six players: 37 hexes (36 lands and a desert), 36 number tokens, 12 harbours
 const BIG_TILE_BAG = [
   ...Array(8).fill('timber'), ...Array(8).fill('wool'), ...Array(8).fill('grain'), ...Array(6).fill('clay'), ...Array(6).fill('stone'), DESERT,
@@ -1022,6 +1022,29 @@ function timeoutAction(g, playerId, rng) {
   return botAction(g, playerId, rng);
 }
 
+/** What a corner is worth to a seat: how often its lands pay, more for goods the seat does not get yet, and a little for a harbour. */
+function spotValue(g, seat, v) {
+  const got = new Set();
+  g.vertOwner.forEach((o, x) => { if (o && o.seat === seat) for (const i of g.board.verts[x].hexes) got.add(g.board.hexes[i].res); });
+  let s = 0;
+  for (const res of new Set(g.board.verts[v].hexes.map((i) => g.board.hexes[i].res))) if (res !== DESERT) s += got.has(res) ? 0.5 : 2;
+  for (const i of g.board.verts[v].hexes) s += PIPS[g.board.hexes[i].num] || 0;
+  return s + (g.board.harbors.some((h) => h.verts.includes(v)) ? 0.8 : 0);
+}
+/** What a road is worth: the best free corner it reaches, counted less for each road still needed to get there. */
+function roadValue(g, seat, edge, from = null) {
+  const step = (e, v) => (g.board.edges[e].a === v ? g.board.edges[e].b : g.board.edges[e].a);
+  const { a, b } = g.board.edges[edge];
+  const reached = (v) => g.board.verts[v].edges.some((e) => g.edgeOwner[e] === seat) || (g.vertOwner[v] && g.vertOwner[v].seat === seat);
+  let best = 0;
+  for (const end of from === null ? [a, b].filter((v) => !reached(v)) : [step(edge, from)]) {
+    if (g.vertOwner[end] && g.vertOwner[end].seat !== seat) continue; // somebody else's town closes the way
+    if (canSettle(g, end)) best = Math.max(best, spotValue(g, seat, end));
+    for (const e of g.board.verts[end].edges) if (e !== edge && g.edgeOwner[e] === null) { const w = step(e, end); if (canSettle(g, w)) best = Math.max(best, spotValue(g, seat, w) * 0.7); }
+  }
+  return best;
+}
+
 function botAction(g, playerId, rng) {
   const seat = seatOf(g, playerId);
   // an offer made to this bot is answered first, also a counter-offer made to the turn player (it was left open until the turn ended)
@@ -1032,16 +1055,16 @@ function botAction(g, playerId, rng) {
     case 'setup': {
       if (g.setupVertex === null) {
         const spots = g.board.verts.map((_, v) => v).filter((v) => canSettle(g, v));
-        return { type: 'setupSettlement', vertex: best(spots, pips) };
+        return { type: 'setupSettlement', vertex: choose(rng, spots, (v) => spotValue(g, seat, v)) };
       }
       const edges = g.board.verts[g.setupVertex].edges.filter((e) => g.edgeOwner[e] === null);
-      return { type: 'setupRoad', edge: edges[Math.floor(rng() * edges.length)] };
+      return { type: 'setupRoad', edge: choose(rng, edges, (e) => roadValue(g, seat, e, g.setupVertex)) };
     }
     case 'roll':
       if (!g.devPlayed && g.devHand[seat].knight) return { type: 'playDev', card: 'knight' };
       return { type: 'roll' };
     case 'free':
-      return { type: 'buildRoad', edge: legalFor(g, seat).road[0] };
+      return { type: 'buildRoad', edge: choose(rng, legalFor(g, seat).road, (e) => roadValue(g, seat, e)) };
     case 'discard': {
       const cards = emptyHand();
       const h = { ...g.hand[seat] };
@@ -1054,20 +1077,24 @@ function botAction(g, playerId, rng) {
     }
     case 'robber': {
       const hexes = g.board.hexes.map((_, i) => i).filter((i) => i !== g.robber);
-      const hex = best(hexes, (i) => (PIPS[g.board.hexes[i].num] || 0) - 3 * g.board.hexes[i].verts.filter((v) => g.vertOwner[v] && g.vertOwner[v].seat === seat).length);
+      // where it costs the others most, the leaders above all, and never on the bot's own land if it can be helped
+      const hurt = (i) => (PIPS[g.board.hexes[i].num] || 0) * g.board.hexes[i].verts.reduce((n, v) => { const o = g.vertOwner[v]; return !o ? n : o.seat === seat ? n - 20 : n + (o.city ? 2 : 1) * (1 + publicVpOf(g, o.seat) / 5); }, 0);
+      const hex = choose(rng, hexes, hurt);
       return { type: 'robber', hex };
     }
     case 'steal': {
-      // the player with the most cards on that land, as a bot would pick
+      // the player who is furthest ahead on that land, then the one with the most cards
       const victims = victimsOf(g, seat, g.robber);
-      return { type: 'steal', victim: best(victims, (o) => total(g.hand[o])) };
+      return { type: 'steal', victim: best(victims, (o) => (total(g.hand[o]) ? 10 : 0) + publicVpOf(g, o) + total(g.hand[o]) / 20) };
     }
     case 'main': {
       const legal = legalFor(g, seat);
-      if (legal.city.length && canAfford(g, seat, COST.city)) return { type: 'buildCity', vertex: best(legal.city, pips) };
-      if (legal.settle.length && canAfford(g, seat, COST.settlement)) return { type: 'buildSettlement', vertex: best(legal.settle, pips) };
-      if (legal.road.length && canAfford(g, seat, COST.road) && countOf(g, seat).roads < g.pieces.road) {
-        return { type: 'buildRoad', edge: legal.road[Math.floor(rng() * legal.road.length)] };
+      if (legal.city.length && canAfford(g, seat, COST.city)) return { type: 'buildCity', vertex: choose(rng, legal.city, pips) };
+      if (legal.settle.length && canAfford(g, seat, COST.settlement)) return { type: 'buildSettlement', vertex: choose(rng, legal.settle, (v) => spotValue(g, seat, v)) };
+      // a road is for reaching a corner: with one in reach already, timber and clay are kept for the town, unless the hand is getting full
+      if (legal.road.length && canAfford(g, seat, COST.road) && countOf(g, seat).roads < g.pieces.road && (!legal.settle.length || total(g.hand[seat]) > 7)) {
+        const edge = choose(rng, legal.road, (e) => roadValue(g, seat, e));
+        if (roadValue(g, seat, edge) > 0 || total(g.hand[seat]) > 5) return { type: 'buildRoad', edge };
       }
       // development cards: buy one when the cards allow, then play the ones that help (one per turn)
       if (g.deck.length && canAfford(g, seat, DEV_COST)) return { type: 'buyDev' };

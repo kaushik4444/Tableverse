@@ -14,7 +14,7 @@ const KIT = [
   ...['b', 'r', 'o', 'k', 'p', 'g'].flatMap((k) => [`set-${k}`, `city-${k}`]),
   ...['timber', 'clay', 'wool', 'grain', 'stone'].map((k) => `res-${k}`),
   ...['Carrier', 'Battleship', 'Cruiser', 'Submarine', 'Destroyer'].map((k) => `ship-${k}`),
-  'lamp', 'pick', 'cart', 'gold', 'heart', 'tstar', 'house', 'hotel', 'robber', 'bomb', 'ball',
+  'lamp', 'pick', 'cart', 'gold', 'heart', 'tstar', 'house', 'hotel', 'robber', 'bomb', 'bowl-pins', 'bowl-balls',
 ];
 
 test('every piece of the kit is there, and no other', () => {

@@ -1,5 +1,5 @@
 'use strict';
-// The how-to-play cards (every game) and the Lamplight top-bar tabs, in a real browser.
+// The how-to-play cards (every game) and the top-bar tabs, in a real browser.
 const assert = require('node:assert/strict');
 const { serve, scriptedPage, loadPlaywright, tableMessages, sessionOk, welcome, closeOpenContexts } = require('./harness');
 const { chromium } = loadPlaywright();

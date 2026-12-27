@@ -82,7 +82,14 @@ On the branch `redesign/one-box`. Review guide: [docs/redesign/README.md](docs/r
 - **Shop and badges.** Hats, outfits, dice, pawns, card backs, tabletops, win celebrations, sets and a weekly offer, all to try on first; 31 badges.
 - **Admin console.** A read-only **Shop & badges** tab shows sales, coins and badges (see [docs/ADMIN.md](docs/ADMIN.md)).
 
-To deploy: migrations 052 and 053 are additive and run at startup.
+- **A first game with a hand to hold.** Short tips point at what to press during your first game of each kind, and **Play the bots** in a game's sheet starts a practice table at once.
+- **Weekly table challenge.** Pick a team of friends, reach the week's goal together and everybody who played at least two of its games gets 60 coins.
+- **Bots.** Easy, Fair or Sharp, picked by the host. They remember, plan and block; the weaker ones make believable mistakes.
+- **Bowling, rebuilt.** Real pin physics, the same on the server and on your screen. Still opened by the owner in the admin console.
+- **Faster start.** On a slow phone (1.6 Mbit, a quarter of the processor speed) the first picture is up in 1.0 s instead of 2.9 s and the home table in 3.6 s instead of 6.1 s. Everything that waits for the server shows the same small animation.
+- **Tablets.** Bigger boards where there is room.
+
+To deploy: migrations 052, 053 and 054 are additive and run at startup.
 
 ## Released 2026-12-27
 

@@ -28,3 +28,4 @@
   .mm .mm-seat { padding: 6px 8px; }
   .mm .mm-board { width: min(100%, 330px); margin: 6px auto 12px; gap: 5px; padding: 10px; }
 }
+@media (min-width: 700px) and (min-height: 900px) { .mm .mm-board { width: min(100%, 660px, calc(100dvh - 380px)); gap: 10px; } } /* a tablet has room for a bigger board */

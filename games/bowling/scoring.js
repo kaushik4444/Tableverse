@@ -24,6 +24,9 @@ const STRIKE = 'X';
 const SPARE = '/';
 const MISS = '-';
 
+/** Tables may choose a shorter game: the last frame, whichever it is, plays like the tenth. */
+const LENGTHS = [3, 5, 10];
+
 const isCount = (n) => Number.isInteger(n) && n >= 0 && n <= PINS;
 
 /**
@@ -33,18 +36,18 @@ const isCount = (n) => Number.isInteger(n) && n >= 0 && n <= PINS;
  * { frames: [{ rolls: [..] }] (one entry per frame that has a ball, the last possibly unfinished),
  *   next: { frame, ball, standing } | null (null when the game is complete), complete }
  */
-function walk(rolls) {
+function walk(rolls, total = FRAMES) {
   if (!Array.isArray(rolls)) throw new Error('rolls must be a list');
   const frames = [];
   let i = 0;
-  for (let f = 1; f <= FRAMES; f++) {
+  for (let f = 1; f <= total; f++) {
     if (i >= rolls.length) return { frames, next: { frame: f, ball: 1, standing: PINS }, complete: false };
     const a = rolls[i++];
     if (!isCount(a)) throw new Error('illegal roll');
     const frame = { rolls: [a] };
     frames.push(frame);
 
-    if (f < FRAMES) {
+    if (f < total) {
       if (a === PINS) continue; // a strike ends the frame
       if (i >= rolls.length) return { frames, next: { frame: f, ball: 2, standing: PINS - a }, complete: false };
       const b = rolls[i++];
@@ -53,7 +56,7 @@ function walk(rolls) {
       continue;
     }
 
-    // frame 10: two balls, and a third after a strike or a spare
+    // the last frame: two balls, and a third after a strike or a spare
     if (i >= rolls.length) return { frames, next: { frame: f, ball: 2, standing: a === PINS ? PINS : PINS - a }, complete: false };
     const b = rolls[i++];
     if (!isCount(b)) throw new Error('illegal roll');
@@ -77,20 +80,20 @@ function walk(rolls) {
 }
 
 /** Which ball is next and how many pins are standing for it: { frame, ball, standing }, or null when the game is complete. */
-function nextBall(rolls) {
-  return walk(rolls).next;
+function nextBall(rolls, total) {
+  return walk(rolls, total).next;
 }
 
 /** Whether the game has had all its balls. */
-function isComplete(rolls) {
-  return walk(rolls).complete;
+function isComplete(rolls, total) {
+  return walk(rolls, total).complete;
 }
 
 /** True when `pins` is a legal result for the next ball. Never throws. */
-function isLegalRoll(rolls, pins) {
+function isLegalRoll(rolls, pins, total) {
   try {
     if (!isCount(pins)) return false;
-    const n = walk(rolls).next;
+    const n = walk(rolls, total).next;
     return !!n && pins <= n.standing;
   } catch (e) {
     return false;
@@ -98,13 +101,13 @@ function isLegalRoll(rolls, pins) {
 }
 
 /** The rolls with one more ball added. Returns a new list (the argument is never changed) and throws on an illegal roll. */
-function addRoll(rolls, pins) {
-  if (!isLegalRoll(rolls, pins)) throw new Error('illegal roll');
+function addRoll(rolls, pins, total) {
+  if (!isLegalRoll(rolls, pins, total)) throw new Error('illegal roll');
   return [...rolls, pins];
 }
 
 /**
- * The scorecard: one entry per frame (always ten).
+ * The scorecard: one entry per frame of the game.
  *   rolls   the balls thrown in that frame
  *   marks   what a card shows for them: 'X', '/', '-', or the number of pins as a string
  *   score   the running total up to and including this frame, or null while a bonus is still to be thrown
@@ -112,14 +115,14 @@ function addRoll(rolls, pins) {
  * total is the running total so far (the last score that is known, 0 before any frame is known); final is the finished
  * game's score, or null while the game is on.
  */
-function scorecard(rolls) {
-  const w = walk(rolls);
+function scorecard(rolls, total = FRAMES) {
+  const w = walk(rolls, total);
   const flat = rolls;
   const frames = [];
   let at = 0; // index into rolls of this frame's first ball
   let running = 0;
   let known = true;
-  for (let f = 1; f <= FRAMES; f++) {
+  for (let f = 1; f <= total; f++) {
     const fr = w.frames[f - 1];
     if (!fr) {
       frames.push({ rolls: [], marks: [], score: null, done: false });
@@ -128,7 +131,7 @@ function scorecard(rolls) {
     const r = fr.rolls;
     let score = null;
     let done;
-    if (f < FRAMES) {
+    if (f < total) {
       done = r[0] === PINS || r.length === 2;
       if (r[0] === PINS) {
         if (at + 2 < flat.length) score = PINS + flat[at + 1] + flat[at + 2];
@@ -143,10 +146,10 @@ function scorecard(rolls) {
     }
     if (score !== null && known) {
       running += score;
-      frames.push({ rolls: r.slice(), marks: marksFor(f, r), score: running, done });
+      frames.push({ rolls: r.slice(), marks: marksFor(f, r, total), score: running, done });
     } else {
       known = false;
-      frames.push({ rolls: r.slice(), marks: marksFor(f, r), score: null, done });
+      frames.push({ rolls: r.slice(), marks: marksFor(f, r, total), score: null, done });
     }
   }
   const lastKnown = frames.filter((x) => x.score !== null).pop();
@@ -159,14 +162,14 @@ function scorecard(rolls) {
 }
 
 /** The marks on a scorecard for one frame's balls. */
-function marksFor(frame, r) {
-  if (frame < FRAMES) {
+function marksFor(frame, r, total) {
+  if (frame < total) {
     if (r[0] === PINS) return [STRIKE];
     const out = [pinMark(r[0])];
     if (r.length > 1) out.push(r[0] + r[1] === PINS ? SPARE : pinMark(r[1]));
     return out;
   }
-  // frame 10: a ball that clears the rack is X when the rack was full and new, / when it finished a rack already started
+  // the last frame: a ball that clears the rack is X when the rack was full and new, / when it finished a rack already started
   const out = [];
   let standing = PINS; // pins standing before this ball
   let fresh = true;    // the rack is new (set up again), nothing knocked yet
@@ -189,8 +192,8 @@ function pinMark(n) {
 }
 
 /** A player's total so far (running, never a guess): the score of the last frame whose score is known. */
-function totalSoFar(rolls) {
-  return scorecard(rolls).total;
+function totalSoFar(rolls, total) {
+  return scorecard(rolls, total).total;
 }
 
 /**
@@ -204,6 +207,6 @@ function winnersOf(scores) {
 }
 
 module.exports = {
-  FRAMES, PINS, MAX_SCORE, STRIKE, SPARE, MISS,
+  FRAMES, LENGTHS, PINS, MAX_SCORE, STRIKE, SPARE, MISS,
   nextBall, isComplete, isLegalRoll, addRoll, scorecard, totalSoFar, winnersOf,
 };

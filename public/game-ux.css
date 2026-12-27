@@ -62,7 +62,6 @@ button:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--g
   .plate { max-width: 76px; }
 }
 
-
 /* Secondary reference material stays below the live play area, collapsed by default. */
 .game-supporting-details { display: grid; gap: 8px; margin: 14px 0 22px; }
 
@@ -121,7 +120,6 @@ button:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--g
   .wz .btn, .ludo .btn, .tm .btn, .bidbtn, .suitbtn, .pk-size, .pk-step, .wz-status, .tm-status, .ludo-dice-panel, .hand .card, .tm-hand .tcard { transition: none; }
   .wz .btn:active, .ludo .btn:active, .tm .btn:active { transform: none; }
 }
-
 
 /* A long game name never runs under the toolbar buttons. */
 .wz-top .wz-round { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

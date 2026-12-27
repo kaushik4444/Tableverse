@@ -26,7 +26,6 @@
   const svgToDisp = (X, Y) => [X, 1 - Y];
 
   const colourLabel = (c) => (c === 'w' ? 'White' : 'Black');
-  const seatOf = (v, seat) => v.players[seat];
 
   function remember(v) {
     for (const d of v.board) ui.known.set(d.id, { kind: d.kind, colour: d.colour, r: d.r });

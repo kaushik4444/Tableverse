@@ -1,5 +1,5 @@
 'use strict';
-const { slips, pickOne } = require('../botSkill');
+const { choose } = require('../botSkill');
 /**
  * Chess for two players. Rules live in rules.js; this file turns them into a table game: who plays White, what each
  * player may see, which actions are legal now, the end of the game and a simple bot.
@@ -153,17 +153,11 @@ function scoreMove(g, m) {
   return score;
 }
 
-/** The bot looks one move ahead and at the best reply to it. It still slips now and then (games/botSkill.js), so it can be beaten. */
+/** The bot looks one move ahead and at the best reply to it. How often it takes a lesser move depends on its skill (games/botSkill.js). */
 function botAction(g) {
   const legal = rules.legalMoves(g.pos);
   if (legal.length === 0) return { type: 'resign' };
-  // a slip: a random legal move, so the bot can hang a piece
-  if (slips(g.rng)) { const m = pickOne(g.rng, legal); return { type: 'move', from: m.from, to: m.to, promo: m.promo || null }; }
-  let best = null, bestScore = -Infinity;
-  for (const m of legal) {
-    const score = scoreMove(g, m) + g.rng() * 0.25;
-    if (score > bestScore) { bestScore = score; best = m; }
-  }
+  const best = choose(g.rng, legal, (m) => scoreMove(g, m) + g.rng() * 0.25);
   return { type: 'move', from: best.from, to: best.to, promo: best.promo || null };
 }
 

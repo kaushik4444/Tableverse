@@ -6,10 +6,7 @@
 html { background: var(--bg); }
 body { margin: 0; min-height: 100vh; color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; padding-bottom: env(safe-area-inset-bottom); }
 .ad-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-.ad-brand { color: var(--text); text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
-.ad-brand b { font-weight: 700; }
-.ad-brand .ad-mark { width: 24px; height: 24px; flex: none; display: block; }
-.ad-brand span { color: var(--accent); font-weight: 600; margin-left: 6px; }
+
 .ad-who { color: var(--muted); font-size: 13px; }
 .ad-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 10px 16px; border-bottom: 1px solid var(--line); -webkit-overflow-scrolling: touch; mask-image: linear-gradient(90deg, #000 88%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); } /* phone: the fade shows there are more tabs to the right */
 @media (min-width: 720px) { .ad-tabs { flex-wrap: wrap; overflow-x: visible; mask-image: none; -webkit-mask-image: none; } } /* wide screens: every tab is visible, wrapped onto rows */
@@ -98,8 +95,6 @@ section.ad-card + section.ad-card { margin-top: 16px; }
 .ad-sortbtn:hover, .ad-sortbtn:focus-visible { text-decoration: underline; }
 
 /* Game marks in the admin console: the same tile as the home page (public/game-marks.js) */
-.ad-game { display: inline-flex; vertical-align: middle; }
-.ad-game .gmark { width: 1.6em; height: 1.6em; }
 
 /* Games & Features tab: one tile per game, the home screen's tile look (mark tilted, name, quiet controls underneath) */
 .ad-gtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px; }
@@ -141,11 +136,9 @@ html[data-palette] .ad-main :is(input[type="checkbox"], input[type="radio"]) { m
 /* the name block of a player row reads from the left, not spread across the row */
 @media (max-width: 640px) { .ad-t.stack td[data-l="Player"] { display: block; } .ad-t.stack td[data-l="Player"]::before { content: none; } }
 
-/* Loading: a visible spinner with the word, so a slow answer never looks like an empty page (motion off when asked) */
+/* Loading: the hopping pegs with the word, so a slow answer never looks like an empty page (motion off when asked) */
 .ad-loading { display: flex; align-items: center; gap: 10px; min-height: 44px; }
-.ad-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--muted); animation: ad-spin 0.9s linear infinite; flex: none; }
-@keyframes ad-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .ad-spin { animation-duration: 3s; } }
+.ad-loading .hop { font-size: 18px; }
 .ad-brand-game { text-decoration: none; display: inline-flex; align-items: center; }
 .ad-admin-tag { color: var(--muted); font-weight: 600; margin-left: 8px; font-size: 14px; }
 .ad-brand-game { gap: 8px; } .ad-brand-game b { font: 600 22px var(--font); color: inherit; }

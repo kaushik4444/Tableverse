@@ -34,3 +34,4 @@
   .db .db-seat { padding: 6px 8px; }
   .db .db-board { width: min(calc(100% - 60px), 270px); margin: 28px auto 40px; }
 }
+@media (min-width: 700px) and (min-height: 900px) { .db .db-board { width: min(calc(100% - 64px), 640px, calc(100dvh - 420px)); } } /* a tablet has room for a bigger board */

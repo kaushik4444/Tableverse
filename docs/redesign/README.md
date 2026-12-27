@@ -62,9 +62,10 @@ Automated checks: `npm run build`, `npm test`, `npm run test:ui`. Android: `npx 
 | How to play | All pictures retaken with `scripts/howto-all.js`; Bowling has pictures for the first time |
 | Removed | `tv.css`, `refresh.css` and the Archivo fonts (no longer loaded anywhere) |
 | New for players | Change the game without leaving the table, tonight's score, Pick for us, tabletops, saving up for an item |
-| Rules | Not changed |
-| Server | One new message, `changeGame`; one new room field, `score`; one new staff route, `GET /api/admin/economy` |
-| Saved data | Two additive migrations, 052 and 053 |
+| Later additions | First-game tips and Play the bots, weekly table challenge, bot skill, Bowling rebuilt on real pin physics, one loading animation everywhere, bigger boards on tablets, share pictures for every game |
+| Rules | Not changed, except how Bowling decides a roll (scoring is the same) |
+| Server | One new message, `changeGame`; one new room field, `score`; one new staff route, `GET /api/admin/economy`; the challenge routes under `/api/me/challenge` |
+| Saved data | Three additive migrations, 052, 053 and 054 |
 
 ## Tests changed
 

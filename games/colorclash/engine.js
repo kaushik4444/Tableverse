@@ -1,5 +1,5 @@
 'use strict';
-const { slips, pickOne } = require('../botSkill');
+const { choose } = require('../botSkill');
 /**
  * Color Clash: the rules only (no sockets, no timers). An original shedding game for 2-8 players.
  *
@@ -241,9 +241,8 @@ function botAction(g, playerId) {
   if (!fits.length) return g.drawn ? { type: 'pass' } : { type: 'draw' };
   const next = step(g, who);
   const threat = g.hands[next].length <= 2;
-  const score = (c) => (c.k === 'wild' || c.k === 'take4' ? (threat ? 25 : -5) : c.k === 'n' ? c.v : threat && c.k !== 'flip' ? 40 : 18) + g.rng();
-  // a slip: any card that fits, not the one it would like best
-  const card = slips(g.rng) ? pickOne(g.rng, fits) : fits.slice().sort((a, b) => score(b) - score(a))[0];
+  const score = (c) => (c.k === 'wild' || c.k === 'take4' ? (threat ? 25 : -5) : c.k === 'n' ? c.v : threat && c.k !== 'flip' ? 40 : 18) + (c.c ? hand.filter((x) => x.c === c.c).length * 1.5 : 0) + g.rng(); // a colour it holds plenty of keeps its next turn open
+  const card = choose(g.rng, fits, score);
   const action = { type: 'play', card: card.id };
   if (card.k === 'wild' || card.k === 'take4') {
     const count = (col) => hand.filter((c) => c.c === col).length;

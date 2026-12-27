@@ -5,6 +5,7 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   /** The Tableverse lockup: the red pawn and the name in lower case (docs/BRAND.md). */
   // the mark, "Your Seat": the table from above, with your seat in the colour of the main key (the same drawing as scripts/brand/build-brand.js)
+  const HOP = '<span class="hop" aria-hidden="true"><i></i><i></i><i></i></span>'; // the waiting pegs
   const MARK = '<svg class="tv-mark" viewBox="0 0 100 100" width="40" height="40" aria-hidden="true" focusable="false"><g class="s"><rect x="33" y="3" width="34" height="15" rx="7.5"/><rect x="3" y="33" width="15" height="34" rx="7.5"/><rect x="82" y="33" width="15" height="34" rx="7.5"/></g><rect class="y seat-halo" x="33" y="82" width="34" height="15" rx="7.5"/><circle class="t2" cx="50" cy="51.5" r="28.5"/><circle class="t" cx="50" cy="49.5" r="28.5"/><g transform="rotate(14 50 49.500)"><rect class="c" x="40" y="36" width="20" height="27" rx="4"/><circle class="d" cx="50" cy="49.5" r="4.6"/></g></svg>';
   const BRAND = MARK + '<span>tableverse</span>';
   const ico = (n, c) => (window.TvIcons ? window.TvIcons.svg(n, c) : '');
@@ -79,6 +80,7 @@
     friendRequests: { incoming: [], outgoing: [] },
     invitations: { incoming: [], outgoing: [] },
     socialLoading: false,
+    challenge: null, // this week's table challenge, from GET /api/me/challenge
     socialError: '',
     socialNotice: '',
     friendSearch: [],
@@ -298,6 +300,7 @@
         <div class="gs-actions row">
           <button class="btn" type="button" data-act="create" data-game="${esc(g.id)}"${open || guestLockedFor(g) ? '' : ' aria-disabled="true"'}${!open && !guestLockedFor(g) && g.access === 'admins' ? ` title="${DEV_OFF_TEXT}"` : ''}>Start a table</button>
           <button class="btn ghost" type="button" data-act="rules" data-game="${esc(g.id)}">How to play</button>
+          ${open && g.seats.max > 1 && (g.options || []).some((o) => o.key === 'bots') ? `<button class="btn ghost" type="button" data-act="learn" data-game="${esc(g.id)}">Play the bots</button>` : ''}
         </div>
         ${g.id === 'wizard' ? `<p class="game-extra">${S.guest ? '<button type="button" class="linklike" data-act="showLogin">Log in for the offline scorecard</button>' : '<a href="/scorecard.html?game=wizard">Offline scorecard</a>'}</p>` : ''}
       </section>`;
@@ -315,13 +318,30 @@
     el.addEventListener('click', (e) => {
       if (e.target === el || e.target.closest('[data-gs="close"]')) return close();
       // Create table or How to play: leave the sheet first, then run the action. The sheet sits outside $app, so the page's action router never sees these taps.
-      const act = e.target.closest('[data-act="create"], [data-act="rules"]');
+      const act = e.target.closest('[data-act="create"], [data-act="rules"], [data-act="learn"]');
       if (act) { close(); if (!act.disabled) actions[act.dataset.act](act, e); }
     });
     inerted.forEach((n) => n.setAttribute('inert', ''));
     document.addEventListener('keydown', onKey, true);
     document.body.appendChild(el);
     el.querySelector('h2').focus();
+  }
+  /** The tips of the first game: only for a seated player in a running game, and not while something else is in front. */
+  function syncCoach() {
+    if (!window.TvCoach) return;
+    const r = S.room, g = gateInfo();
+    window.TvCoach.sync(r && r.gameId, S.view, Boolean(r && r.status === 'playing' && !isSpectator() && !howtoOpen && !r.paused && !(g && g.seated && !g.youReady)));
+  }
+  /** "Play the bots": a table of your own that starts at once with easy bots, and tips instead of the rule cards. */
+  let learning = '';
+  function startLearning(r) {
+    if (!learning || !r || r.gameId !== learning || r.status !== 'lobby' || r.hostId !== S.id) return;
+    learning = '';
+    store.set(`tv_howto_${r.gameId}`, '1');
+    if (window.TvCoach) window.TvCoach.start(r.gameId);
+    if (r.members.length > 1) return; // somebody sat down already: it is an ordinary table now
+    if (r.options && 'bots' in r.options) send({ t: 'setOptions', options: { ...r.options, bots: 'easy' } });
+    send({ t: 'start' });
   }
   function showRules(gameId, opts = {}) {
     const g = gameMeta(gameId);
@@ -339,6 +359,7 @@
       inerted.forEach((n) => n.removeAttribute('inert'));
       el.remove();
       howtoOpen = null;
+      syncCoach();
       store.set(`tv_howto_${gameId}`, '1');
       // A redraw can replace the opener while the dialog is open.
       const back = opener && opener.isConnected && opener.focus ? opener
@@ -403,11 +424,12 @@
     const r = S.room;
     if (!r || r.status !== 'playing' || isSpectator() || howtoOpen || store.get('tv_howto_all') || store.get(`tv_howto_${r.gameId}`)) return;
     store.set(`tv_howto_${r.gameId}`, '1'); // decided once: a closed or skipped card is not shown again
+    if (window.TvCoach) window.TvCoach.start(r.gameId); // and the tips of the first game follow (public/coach.js)
     showRules(r.gameId, { auto: true });
   }
 
   // ------------------------------------------------------------ auth + connection
-  // Every click that waits on the server puts up a spinner that blocks all other taps until the answer arrives.
+  // Every click that waits on the server puts up the hopping pegs that blocks all other taps until the answer arrives.
   // Socket messages (table actions) clear it when the server answers; HTTP actions use withBusy().
   const BUSY_LABELS = {
     join: 'Joining table…', create: 'Creating your table…', start: 'Starting the game…', rematch: 'Setting up another game…', sit: 'Taking your seat…', leave: 'Leaving…',
@@ -419,7 +441,7 @@
   const BUSY_MOD = new Set(['block', 'unblock', 'report']); // answered with a 'notice' or 'blocks' message instead of a new table state
   let busyTimer = null;
   let busyKind = '';
-  let httpBusy = 0; // HTTP actions in flight: socket messages must not take their spinner away
+  let httpBusy = 0; // HTTP actions in flight: socket messages must not take their wait card away
   let httpBusyEpoch = 0;
   let busyFocus = null;
   const inerted = [];
@@ -428,14 +450,14 @@
     if (!el) {
       el = document.createElement('div');
       el.id = 'busyBlock'; el.className = 'busy-block'; el.setAttribute('role', 'alert'); el.setAttribute('aria-live', 'assertive');
-      el.innerHTML = '<div class="busy-card"><span class="busy-spin" aria-hidden="true"></span><b></b></div>';
+      el.innerHTML = `<div class="busy-card">${HOP}<b></b></div>`;
       document.body.appendChild(el);
     }
     el.querySelector('b').textContent = label;
     busyKind = kind;
-    // Nothing behind the spinner can be tapped, tabbed to or typed into: the app, open dialogs, the chat panel.
+    // Nothing behind the wait card can be tapped, tabbed to or typed into: the app, open dialogs, the chat panel.
     // Chat block/report act in place on the open chat, which keeps keyboard focus on the button the person used, so they
-    // get the spinner (taps are blocked) but are not made inert.
+    // get the wait card (taps are blocked) but are not made inert.
     if (!inerted.length && !BUSY_MOD.has(kind)) {
       busyFocus = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
       for (const n of document.body.children) {
@@ -469,7 +491,7 @@
     if (busyFocus && busyFocus.isConnected) { try { busyFocus.focus({ preventScroll: true }); } catch { /* ignore */ } }
     busyFocus = null;
   }
-  /** Run an HTTP action behind the spinner. Always clears it, whether the action worked or threw. */
+  /** Run an HTTP action behind the wait card. Always clears it, whether the action worked or threw. */
   async function withBusy(label, fn) {
     const epoch = httpBusyEpoch;
     httpBusy++;
@@ -739,7 +761,7 @@
     // requests of the previous session must not hold the loading veil into the next sign-in
     reqVeilOwned = false; reqPending.clear(); clearTimeout(reqVeilTimer); reqVeilTimer = null;
     colourEquip = Promise.resolve(); colourEquipPending = 0; // queued colour picks of the previous account are not sent
-    S.banners = [];
+    S.banners = []; S.challenge = null;
     S.token = '';
     S.csrf = '';
     S.emailVerified = false;
@@ -1283,6 +1305,7 @@
     let latestKeys = null;
     const gen = sessionGen;
     if (!quiet) { S.socialLoading = true; S.socialError = ''; }
+    loadChallenge();
     try {
       const paths = [
       '/api/me/friends',
@@ -1321,6 +1344,28 @@
       }
       if (!S.room || S.room.status === 'lobby' || after !== before) render(); // in a running game only redraw when the bell count changed
     }
+  }
+
+  /** The weekly challenge loads beside the friends list and never holds it up; without an answer its card is simply not shown. */
+  async function loadChallenge() {
+    const gen = sessionGen;
+    const data = S.isGuest ? null : await fetch('/api/me/challenge', { credentials: 'same-origin' }).then((r) => r.json()).catch(() => null);
+    if (gen === sessionGen) setChallenge(data && data.ok ? data.challenge : null);
+  }
+  function setChallenge(next) {
+    if (JSON.stringify(next) === JSON.stringify(S.challenge)) return;
+    const was = S.challenge && S.challenge.team;
+    S.challenge = next;
+    if (was && !was.done && next && next.team && next.team.done) toast('Your team finished this week’s table challenge.');
+    if (!S.room) render();
+  }
+  async function challengePost(path, body, success, label) {
+    await withBusy(label, async () => {
+      try {
+        setChallenge((await postJson(`/api/me/challenge/${path}`, body)).challenge);
+        if (success) toast(success);
+      } catch (error) { toast(error.message || 'Could not update the challenge.'); loadChallenge(); }
+    });
   }
 
   async function searchFriends(query) {
@@ -1900,6 +1945,7 @@
         prevRoom = S.room;
         S.room = m.room;
         S.view = m.view;
+        startLearning(m.room);
         // the game context changes its session only when a view from a new connection, or a new table, arrives
         const newSession = viewConnection !== connectionId || !prevRoom || prevRoom.code !== m.room.code;
         viewConnection = connectionId;
@@ -2263,7 +2309,7 @@
     if (!person) return '<p class="hint">This player is no longer at the table.</p>';
     C.last = person;
     // Show the whole card at once: while the numbers are loading, nothing else appears, so the dialog does not change in steps.
-    if (C.loading) return `<div class="pcard-loading" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span> Loading profile…</div>`;
+    if (C.loading) return `<div class="pcard-loading" role="status" aria-live="polite">${HOP} Loading profile…</div>`;
     const rel = relationTo(person);
     const here = Boolean(roomPerson(C.pid));
     const prof = C.profile;
@@ -2821,7 +2867,11 @@
 
   // ------------------------------------------------------------ profile pages
   const emptyState = (icon, title, text) => `<div class="empty"><span class="empty-ico" aria-hidden="true">${icon}</span><b>${esc(title)}</b><p>${esc(text)}</p></div>`;
-  const loadingBlock = (text = 'Loading…') => `<div class="loading" role="status"><span class="spinner" aria-hidden="true"></span>${esc(text)}</div>`;
+  /** Three pegs hopping along a rail: the one waiting sign of the site (styles: onebox.css, "waiting"). */
+  const loadingBlock = (text = 'Loading…') => `<div class="loading" role="status">${HOP}<span>${esc(text)}</span></div>`;
+  /** The shape of what is coming, drawn in plain bars, under the waiting line: `rows` rows of a face, a name and a number. */
+  const skeletonRows = (rows, text) => `${loadingBlock(text)}<ul class="sk-rows" aria-hidden="true">${'<li><i></i><b></b><s></s></li>'.repeat(rows)}</ul>`;
+  const skeletonPage = (text) => `<div class="sk-page"><div class="sk-head" aria-hidden="true"><i></i><span><b></b><b></b></span></div>${loadingBlock(text)}<div class="sk-tiles" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>`;
   const errorBlock = (text, retryAct) => `<div class="error-block" role="alert"><p>${esc(text)}</p>${retryAct ? `<button type="button" class="btn ghost small" data-act="${retryAct}">Try again</button>` : ''}</div>`;
   const RESULT_LABEL = { won: 'Won', lost: 'Lost', draw: 'Draw', left: 'Left (not counted)', forfeit: 'Left (counts as a loss)', unscored: 'Solo run (no result)' };
 
@@ -2923,8 +2973,8 @@
     const seg = (scope, label) => `<button type="button" class="seg-btn" data-act="leadersScope" data-scope="${scope}" aria-pressed="${L.scope === scope}">${label}</button>`;
     const d = L.data;
     let body;
-    if (!cur) body = '<p class="hint">Games are loading.</p>';
-    else if (!d) body = '<p class="hint" role="status">Loading ratings…</p>';
+    if (!cur) body = loadingBlock('Loading games…');
+    else if (!d) body = skeletonRows(6, 'Loading ratings…');
     else if (d.failed) body = `<p class="hint" role="status">${d.paused ? 'Ratings are paused right now.' : 'Could not load the ratings. Try again in a moment.'}</p>`;
     else if (d.enabled === false) body = '<p class="hint" role="status">Ratings are paused right now.</p>';
     else if (!(d.board || []).length) body = `<p class="hint" role="status">Nobody has ${week ? 3 : 5} rated ${esc(cur.name)} games ${week ? 'this week' : month ? 'this month' : 'yet'}. Be the first: play, then switch the boards on in your profile.</p>`;
@@ -3077,7 +3127,7 @@
   function shopHTML() {
     if (S.isGuest || S.guest) return '<section class="wd-shop" aria-label="Shop"><h2>Shop</h2><p class="hint">Create a free account to earn coins for the games you finish and spend them on hats, outfits, dice, pawns, card backs and more.</p></section>';
     const sh = S.shop, d = sh.data;
-    if (!d) return `<section class="wd-shop" aria-label="Shop"><h2>Shop</h2>${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : '<p class="hint">Loading the shop…</p>'}</section>`;
+    if (!d) return `<section class="wd-shop" aria-label="Shop"><h2>Shop</h2>${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : `${loadingBlock('Loading the shop…')}<div class="sk-shop" aria-hidden="true">${'<i></i>'.repeat(8)}</div>`}</section>`;
     const cur = S.avatar && (S.avatars || []).includes(window.TvAvatars.baseOf(S.avatar)) ? S.avatar : (S.avatars || [])[0];
     const wear = d.wear || {}, trying = sh.trying || {};
     const wornOf = { ...wear, hat: d.equipped || null };
@@ -3447,7 +3497,7 @@
   function blockedHTML() {
     const list = S.blocked;
     const head = `<div class="setting-row"><div><b>Blocked players</b><small>You will not see their table chat, and you will not hear each other in table voice. You cannot invite each other. You can still share a table. They are not told. Unblocking restores chat and voice.</small></div></div>`;
-    if (!list) return `${head}<p class="hint" style="text-align:left">Loading…</p>`;
+    if (!list) return head + skeletonRows(2, 'Loading…');
     if (!list.length) return `${head}<p class="hint" style="text-align:left">You have not blocked anyone.</p>`;
     const rows = list.map((b) => `<div class="setting-row"><div><b>${esc(b.name || 'Player')}</b></div><button type="button" class="btn ghost small" data-act="unblock" data-id="${esc(b.id)}" aria-label="Unblock ${esc(b.name || 'player')}">Unblock</button></div>`).join('');
     return `${head}${rows}`;
@@ -3470,7 +3520,7 @@
   function renderProfilePage() {
     const P = S.profile || { loading: true };
     let inner;
-    if (P.loading) inner = loadingBlock('Loading your profile…');
+    if (P.loading) inner = skeletonPage('Loading your profile…');
     else if (P.error) inner = errorBlock(P.error, 'reloadProfile');
     else {
       const me = P.data.profile;
@@ -3521,7 +3571,7 @@
   function renderPlayerPage() {
     const P = S.player || { loading: true };
     let inner;
-    if (P.loading) inner = loadingBlock('Loading profile…');
+    if (P.loading) inner = skeletonPage('Loading profile…');
     else if (P.error) inner = errorBlock(P.error);
     else {
       const d = P.data;
@@ -3594,18 +3644,18 @@
   // Release history lives in public/whats-new-data.js. The home page shows the newest release's first three items.
   const RELEASES = Array.isArray(window.TV_RELEASES) ? window.TV_RELEASES : [];
   const WHATS_NEW_VERSION = RELEASES.length ? RELEASES[0].date : '';
-  const WHATS_NEW = RELEASES.length ? RELEASES[0].items.filter((w) => w.level === 'major').slice(0, 3) : [];
-  const HU = window.TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial: () => pendingSocial() });
+  const challenge = window.TVChallenge({ S, esc });
+  const HU = window.TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial: () => pendingSocial(), challenge });
   const { socialHTML, inviteFriendsHTML, friendsStripHTML, friendsPageHTML, bellHTML, comingSoonHTML } = HU;
   /** Friend requests + table invitations waiting for an answer (drives the menu badge and the home strip). */
-  const pendingSocial = () => S.friendRequests.incoming.length + S.invitations.incoming.length;
+  const pendingSocial = () => S.friendRequests.incoming.length + S.invitations.incoming.length + ((S.challenge && S.challenge.invites) || []).length;
   const hasNewNews = () => S.wnSeen !== WHATS_NEW_VERSION;
 
   function topbarHTML() {
     const brand = `<a class="v2-brand" href="/" aria-label="Tableverse home">${BRAND}</a>`;
     if (S.guest && S.signingIn) {
       const who = S.named && S.name ? S.name : 'Player';
-      return `<nav class="v2-top" aria-label="Main">${brand}<div class="v2-right"><span class="v2-pill v2-me tb-signing" role="status" aria-live="polite" aria-atomic="true"><span class="sr-only">Signing in as ${esc(who)}</span>${avatar({ name: who, avatar: S.avatar })}<span class="spinner" aria-hidden="true"></span></span></div></nav>`;
+      return `<nav class="v2-top" aria-label="Main">${brand}<div class="v2-right"><span class="v2-pill v2-me tb-signing" role="status" aria-live="polite" aria-atomic="true"><span class="sr-only">Signing in as ${esc(who)}</span>${avatar({ name: who, avatar: S.avatar })}${HOP}</span></div></nav>`;
     }
     if (S.guest) {
       return `<nav class="v2-top v2-top-guest" aria-label="Main">${brand}<div class="v2-right"><button type="button" class="v2-btn alt small" data-act="openFeedback">Feedback</button><button type="button" class="v2-btn alt small" data-act="showLogin">Log in</button><button type="button" class="v2-btn small" data-act="showRegister">Sign up</button></div></nav>`;
@@ -4080,8 +4130,20 @@
   }
 
   /** Every date, newest first. Major updates are shown; minor updates are behind "Show minor updates" (voice items only when voice chat is on). */
+  let historyLoaded = false;
   function openVersionHistoryDialog() {
-    const body = RELEASES.map(releaseSectionHTML).join('');
+    if (!historyLoaded) { // the older dates are a file of their own: every other visit does without them
+      openModal('Version history', loadingBlock('Loading the history…'));
+      const dialog = document.getElementById('modal-overlay');
+      const script = document.createElement('script');
+      const show = () => { if (dialog.isConnected) openVersionHistoryDialog(); };
+      script.src = '/whats-new-history.js';
+      script.onload = () => { historyLoaded = true; show(); };
+      script.onerror = () => { script.remove(); if (dialog.isConnected) openModal('Version history', '<p class="hint">The history could not be loaded. Check your connection and try again.</p>'); };
+      document.body.appendChild(script);
+      return;
+    }
+    const body = window.TV_RELEASES.map(releaseSectionHTML).join('');
     openModal('Version history', body || '<p class="hint">No releases yet.</p>', (o) => {
       // focus starts on the close button; Tab and Shift+Tab move through the dialog's controls (the minor-update disclosures
       // included) and wrap at the ends, so focus never reaches the page behind
@@ -4277,7 +4339,7 @@
     if (!S.room || S.room.status !== 'finished') S.endFlow = null;
     if (document.body.dataset.surface !== (S.room ? 'table' : 'page')) { document.body.dataset.surface = S.room ? 'table' : 'page'; }
     if (!S.ready && !S.guest && !S.room) {
-      paintApp('<div class="page"><div class="brand">' + MARK.replace('tv-mark', 'tv-mark brand-seat') + '<h1>tableverse</h1><p>Setting up the table…</p></div></div>');
+      paintApp('<div class="page"><div class="brand">' + MARK.replace('tv-mark', 'tv-mark brand-seat') + `<h1>tableverse</h1>${HOP}<p>Setting up the table…</p></div></div>`);
     } else if (!S.room && S.page === 'profile' && guestLockedHere('profiles')) paintApp(topbarHTML() + lockedPageHTML('profiles', 'See player profiles and stats.'));
     else if (!S.room && S.page === 'player' && guestLockedHere('profiles')) paintApp(topbarHTML() + lockedPageHTML('profiles', 'See player profiles and stats.'));
     else if (!S.room && S.page === 'friends' && S.isGuest) paintApp(topbarHTML() + lockedPageHTML('friends', 'Use friends and table invitations.'));
@@ -4297,6 +4359,7 @@
     updateWatchers();
     placeTurnToken();
     paintPauseOverlay();
+    if (!S.room || S.room.status !== 'playing') syncCoach();
     if ($chat && S.chatOpen) drawChat();
     showLevelUpDialog();
     for (const id of openFolds) { const d = document.getElementById(id); if (d && d.tagName === 'DETAILS') d.open = true; }
@@ -4369,7 +4432,7 @@
     <main class="page wide home">
       ${S.rejoin && S.rejoin.length ? `<div class="home-notes">${rejoinBannerHTML()}</div>` : ''}
       <section class="home-hero">
-        <img class="hero-table" src="/pieces/hero.webp" alt="" width="1600" height="1200" fetchpriority="high">
+        <img class="hero-table" src="/pieces/hero-1200.webp" srcset="/pieces/hero-800.webp 800w, /pieces/hero-1200.webp 1200w, /pieces/hero.webp 2000w" sizes="(max-width: 640px) 80vw, 67vw" alt="" width="1600" height="1200" fetchpriority="high">
         <div class="home-intro"><h1><span>Your friends.</span> <span>Your games.</span> <span>One table.</span></h1>${!S.guest && S.named && S.name ? `<p class="home-hi">Hi ${esc(S.name)}, what are we playing?</p>` : ''}</div>
         <div class="home-ask">
           ${askHTML()}
@@ -4380,6 +4443,7 @@
         </div>
       </section>
       <div class="home-notes">${guestNudge('home')}${bannersHTML()}${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}${welcomeHTML()}</div>
+      ${challenge.cardHTML()}
       ${friendsUp ? friendsStripHTML() : ''}
       <div class="home-split">
         ${publicTablesHTML()}
@@ -4479,6 +4543,8 @@
   }
   function renderLobby() {
     const r = S.room;
+    // the game's files arrive while people sit down, so pressing Start opens the table at once
+    if (window.TvGames) setTimeout(() => { if (S.room && S.room.gameId === r.gameId) window.TvGames.ensure(r.gameId).catch(() => {}); }, 600);
     const g = gameMeta(r.gameId) || { id: r.gameId, name: r.gameId, options: [], seats: { min: r.min, max: r.max }, icon: '🎴' };
     const isHost = r.hostId === S.id;
     const n = r.members.length;
@@ -4585,7 +4651,7 @@
     const b = P.ratingBoard && P.ratingBoard.game === P.game ? P.ratingBoard : null;
     const month = P.ratingScope === 'month';
     const seg = (scope, label) => `<button type="button" class="seg-btn" data-act="ratingScope" data-scope="${scope}" aria-pressed="${month === (scope === 'month')}">${label}</button>`;
-    const rows = !b ? '<p class="hint" style="text-align:left">Loading ratings…</p>'
+    const rows = !b ? skeletonRows(4, 'Loading ratings…')
       : b.failed ? '<p class="hint" style="text-align:left">Could not load the ratings. Try again in a moment.</p>'
       : (b.board || []).length ? `<ol class="board-list">${b.board.map((r, i) => `<li class="${S.username && r.username === S.username ? 'me' : ''}"><span class="bl-rank">${i + 1}</span><span class="bl-name">${esc(r.displayName)}</span><b class="bl-val">${r.rating}</b><small class="bl-sub">${r.ratedGames} games</small></li>`).join('')}</ol>`
       : `<p class="hint" style="text-align:left">Nobody has 5 rated ${esc(meta.name)} games ${month ? 'this month' : 'yet'}.</p>`;
@@ -4632,7 +4698,7 @@
     if (!g) return `${head}${emptyState(ico('play'), 'Not played yet', 'Play this game and your record and ratings show up here.')}`;
     const tile = (label, value, cls = '') => `<div class="stat-tile ${cls}"><span class="stat-v">${value}</span><span class="stat-l">${label}</span></div>`;
     const hist = P.gameHistory;
-    const histHTML = !hist ? '<p class="hint" style="text-align:left">Loading recent games…</p>'
+    const histHTML = !hist ? skeletonRows(4, 'Loading recent games…')
       : hist.failed ? '<p class="hint" style="text-align:left">Could not load this game’s history. Try again in a moment.</p>'
       : historyHTML({ ...hist, pages: 1 });
     return `${head}
@@ -4823,7 +4889,9 @@
     const unavailable = '<div class="page"><p>This game is not available in your browser version. Reload the page.</p></div>';
     // games load the first time their table opens (public/game-loader.js); draw the table again once the script is in
     if (window.TvGames && window.TvGames.knows(gameId) && !window.TvGames.isLoaded(gameId)) {
-      paintApp('<div class="page load-die"><div class="hd-mini" aria-hidden="true"><i style="grid-area:1/1"></i><i style="grid-area:2/2"></i><i style="grid-area:3/3"></i></div><p class="hint">Loading the game…</p></div>');
+      // the game's own piece on the table, the waiting pegs, and one of its rules to read meanwhile
+      const g = gameMeta(gameId), tip = g && g.rules && g.rules.length ? g.rules[Math.floor(Math.random() * g.rules.length)] : '';
+      paintApp(`<div class="page load-game" role="status"><span class="lg-piece" aria-hidden="true">${gameMark(g || { id: gameId, icon: "" })}</span>${HOP}<p class="lg-line">Loading the game…</p>${tip ? `<p class="lg-tip">${esc(tip)}</p>` : ''}</div>`);
       // a callback only draws if this table is still on screen with its view
       const tableCode = S.room.code;
       const stillHere = () => S.room && S.room.code === tableCode && S.room.gameId === gameId && S.view;
@@ -4883,6 +4951,7 @@
     }
     updateTimer();
     autoHowTo();
+    syncCoach();
   }
 
   // ------------------------------------------------------------ end of a game
@@ -5073,8 +5142,9 @@
     const total = Math.max(0, Math.round(Number(rew.total) || 0));
     const badges = Array.isArray(rew.badges) ? rew.badges : [];
     const earned = coins > 0 ? `<b>+${coins} coins</b> from this game` : 'No coins from this game';
+    const team = Number(rew.team) > 0 ? `<p class="end-team">Your team finished the table challenge: <b>+${Math.round(Number(rew.team))} coins</b></p>` : '';
     const list = badges.length ? `<h3 class="end-badges-title">New badges</h3><ul class="end-badges">${badges.map((b) => `<li>${badgeArt(b.id)}<b>${esc(b.name)}</b> <small>${esc(b.text)} · +${Math.max(0, Math.round(Number(b.coins) || 0))} coins</small></li>`).join('')}</ul>` : '';
-    return `<section class="end-coins" aria-label="Coins and badges"><p class="end-coins-line">${earned} · you have <b>${total}</b> in total</p>${list}<button type="button" class="btn ghost small end-shop" data-act="endShop">Open the Shop</button></section>`;
+    return `<section class="end-coins" aria-label="Coins and badges"><p class="end-coins-line">${earned} · you have <b>${total}</b> in total</p>${team}${list}<button type="button" class="btn ghost small end-shop" data-act="endShop">Open the Shop</button></section>`;
   }
 
   /** Asks for the ratings again while the game-over card is still waiting, and swaps only the card when the answer is final. */
@@ -5316,6 +5386,7 @@
       // New tables are public by default. The host can make the table private from the table screen (Make private).
       send({ t: 'create', gameId: game, visibility: 'public', name: S.name || undefined, avatar: S.avatar || undefined });
     },
+    learn: (el) => { if (authed()) learning = el.dataset.game; actions.create(el); },
     toggleVisibility: () => {
       const cur = S.room && S.room.visibility;
       if (cur === 'public' && guestLockedHere('private_tables')) return openAuthSheet('register', GUEST_LOCK_TEXT.private_tables);
@@ -5400,6 +5471,29 @@
         await loadSocial({ quiet: true });
         joinAcceptedInvitation({ ...(known || {}), ...(out.invitation || {}), status: (out.invitation && out.invitation.status) || 'accepted' });
       } catch (error) { hideBusy(); S.socialError = error.message || 'Could not accept invitation.'; render(); }
+    },
+    challengeInvite: () => openModal('Pick your team', challenge.pickHTML(), (o) => {
+      const form = o.querySelector('#challengeForm');
+      if (!form) return;
+      const picked = () => [...form.querySelectorAll('[name="friend"]:checked')].map((b) => b.value);
+      form.addEventListener('change', () => {
+        const n = picked().length, full = n >= Number(form.dataset.room);
+        form.querySelectorAll('[name="friend"]').forEach((b) => { b.disabled = full && !b.checked; });
+        form.querySelector('[type="submit"]').disabled = !n;
+      });
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const usernames = picked();
+        if (!usernames.length) return;
+        closeModal();
+        challengePost('invite', { usernames }, usernames.length === 1 ? 'Invitation sent.' : 'Invitations sent.', 'Asking your friends…');
+      });
+    }),
+    challengeJoin: (el) => challengePost('join', { id: el.dataset.id }, 'You are on the team.', 'Joining the team…'),
+    challengeDecline: (el) => challengePost('decline', { id: el.dataset.id }, '', 'Declining…'),
+    challengeLeave: () => {
+      modalActions.challengeLeaveYes = () => { closeModal(); challengePost('leave', {}, 'You left the team.', 'Leaving the team…'); };
+      openModal('Leave the team?', '<p class="hint" style="text-align:left">Your games stay with the team. You can join another team this week, but the coins are paid once a week.</p><div class="row" style="gap:10px;margin-top:14px"><button type="button" class="btn" data-modal-act="challengeLeaveYes">Leave the team</button><button type="button" class="btn ghost" data-modal-close>Stay</button></div>');
     },
     declineInvitation: (el) => socialPost('/api/me/table-invitations/decline', { invitationId: el.dataset.id }, undefined, 'Declining…'),
     revokeInvitation: (el) => socialPost('/api/me/table-invitations/revoke', { invitationId: el.dataset.id }, undefined, 'Revoking…'),

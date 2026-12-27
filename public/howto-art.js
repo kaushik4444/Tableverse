@@ -226,9 +226,9 @@
   const rack = (n = 10, cx = 160, y0 = 24) => { const pts = [[0, 0], [-6, 8], [6, 8], [-12, 16], [0, 16], [12, 16], [-18, 24], [-6, 24], [6, 24], [18, 24]].slice(0, n); return pts.map(([dx, dy]) => `<ellipse cx="${cx + dx}" cy="${y0 + 24 - dy}" rx="2.6" ry="3.4" fill="#fff" stroke="#6b7280" stroke-width=".6"/>`).join(''); };
   A.bowling = pick([
     () => lane(rack() + '<circle cx="160" cy="112" r="6" fill="#1D4ED8"/>' + T(262, 70, 'Ten frames', 11, C.ink) + T(262, 86, 'two balls each', 9, C.ink)),
-    () => lane(rack() + '<circle cx="160" cy="112" r="6" fill="#1D4ED8"/>' + arrow(160, 104, 160, 56) + T(262, 70, 'Swipe forward', 11, C.ink) + T(262, 86, 'to roll', 11, C.ink)),
+    () => lane(rack() + '<circle cx="160" cy="112" r="6" fill="#1D4ED8"/>' + arrow(160, 104, 160, 56) + T(262, 70, 'Flick forward', 11, C.ink) + T(262, 86, 'to roll', 11, C.ink)),
     () => felt(T(160, 40, 'X   /   7', 30, C.ink) + T(160, 82, 'Strike: 10 + next two balls', 11, C.ink) + T(160, 100, 'Spare: 10 + next ball', 11, C.ink), 130),
-    () => lane(rack() + '<path d="M150 112 C 140 80, 150 60, 166 44" fill="none" stroke="#D8351A" stroke-width="2.5" stroke-dasharray="4 3"/><circle cx="150" cy="112" r="6" fill="#1D4ED8"/>' + T(262, 70, 'Curve the swipe', 11, C.ink) + T(262, 86, 'for hook', 11, C.ink)),
+    () => lane(rack() + '<path d="M150 112 C 140 80, 150 60, 166 44" fill="none" stroke="#D8351A" stroke-width="2.5" stroke-dasharray="4 3"/><circle cx="150" cy="112" r="6" fill="#1D4ED8"/>' + T(262, 70, 'Curve the flick', 11, C.ink) + T(262, 86, 'for hook', 11, C.ink)),
     () => felt(T(160, 50, '🎳', 30) + T(160, 90, 'Highest total wins', 12, C.ink) + T(160, 108, 'a tie shares the win', 10, C.ink), 130),
   ]);
 

@@ -65,6 +65,8 @@ async function gameRewards(playerId, matchKey) {
     [playerId, String(matchKey || '')]
   );
   const coinsThisMatch = earned.rows[0].n;
+  // the weekly table challenge pays while the match is saved, so its row is as old as the end of the match
+  const team = (await db.query("SELECT COALESCE(SUM(l.delta), 0)::int AS n FROM coin_ledger l JOIN matches m ON m.match_key = $2 WHERE l.player_id = $1 AND l.reason = 'team' AND l.created_at BETWEEN m.finished_at AND m.finished_at + INTERVAL '5 minutes'", [playerId, matchKey || null])).rows[0].n;
   let paid = [];
   try {
     const [stats, progress, tallies] = await Promise.all([getPlayerProfile(playerId), getProgress(playerId), getTallies(playerId)]);
@@ -72,9 +74,9 @@ async function gameRewards(playerId, matchKey) {
     paid = await claimBadgeCoins(playerId, ids);
   } catch { paid = []; /* the badges are paid the next time the shop opens */ }
   const end = paid.length ? await readState((sql, p) => db.query(sql, p), playerId) : start;
-  if (coinsThisMatch <= 0 && !paid.length) return { coins: 0, total: end.coins, badges: [] };
+  if (coinsThisMatch <= 0 && !paid.length) return { coins: 0, total: end.coins, badges: [], team };
   const names = new Map(BADGES.map((d) => [d.id, d]));
-  return { coins: coinsThisMatch, total: end.coins, badges: paid.map((id) => names.get(id)).filter(Boolean).map((d) => ({ id: d.id, name: d.name, text: d.text, coins: d.coins })) };
+  return { coins: coinsThisMatch, total: end.coins, team, badges: paid.map((id) => names.get(id)).filter(Boolean).map((d) => ({ id: d.id, name: d.name, text: d.text, coins: d.coins })) };
 }
 
 const listOf = (items, owned, now) => items.map((i) => { const price = priceOf(i, now); return { ...i, price, ...(price < i.price ? { was: i.price } : {}), owned: owned.includes(i.id) }; });

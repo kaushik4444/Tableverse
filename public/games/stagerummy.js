@@ -135,7 +135,6 @@
   }
 
   /** Whether a player has completed their stage. At game over the stage has already moved on, so the last round's record decides. */
-  function stageDone(v, i, p) { return v.phase === 'gameOver' ? !!(v.lastRound && v.lastRound.laid[i]) : !!p.laid; }
 
   /** One player's seat: name, stage, cards in hand, points, and the groups they have laid down. */
   // the stage a player is shown on: at game over, the one the last round ended on (the same one the completed mark describes)

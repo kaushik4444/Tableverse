@@ -98,7 +98,6 @@
   .ludo-token, .ludo-die.rolling, .ludo-turn-home { animation: none; transition: none; }
 }
 
-
 /* A token that is walking hops from square to square */
 .ludo-token.moved { z-index: 7; animation: ludo-hop .4s ease-out infinite; }
 @keyframes ludo-hop { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 45% { transform: translate(-50%, -66%) scale(1.22); } }

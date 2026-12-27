@@ -255,13 +255,13 @@ function botAction(g, playerId) {
     const a = g.auction; const s = sq(a.sq);
     const ceiling = Math.min(p.cash - 100, Math.floor(s.price * (worthBuying(g, who, a.sq) ? 1.1 : 0.7)));
     const next = a.high + Math.max(10, Math.round(s.price / 20 / 10) * 10);
-    // a slip: bids the next step whatever it is worth, while it has the cash
-    if (slips(g.rng)) return p.cash >= next ? { type: 'bid', amount: next } : { type: 'passBid' };
-    return next <= ceiling ? { type: 'bid', amount: next } : { type: 'passBid' };
+    return next <= (slips(g.rng) ? Math.min(p.cash - 50, ceiling * 1.3) : ceiling) ? { type: 'bid', amount: next } : { type: 'passBid' };
   }
   if (g.phase === 'trade' && g.trade && g.trade.to === who) {
-    const t = g.trade; const val = (list) => list.reduce((x, k) => x + sq(k).price, 0);
-    return { type: val(t.give) + t.giveCash >= (val(t.get) + t.getCash) * 1.2 ? 'acceptTrade' : 'declineTrade' };
+    // a city that finishes somebody's group is worth far more than its price to the one who gets it
+    const t = g.trade, ends = (k, seat, list) => sq(k).type === 'city' && B.groupSquares(sq(k).group).every((x) => g.land[x].owner === seat || list.includes(x));
+    const val = (list, to) => list.reduce((x, k) => x + sq(k).price * (ends(k, to, list) ? 2.2 : 1), 0);
+    return { type: val(t.give, who) + t.giveCash >= (val(t.get, t.from) + t.getCash) * 1.15 ? 'acceptTrade' : 'declineTrade' };
   }
   if (who !== g.turn) return null;
   if (g.phase === 'roll') {
@@ -273,8 +273,7 @@ function botAction(g, playerId) {
   }
   if (g.phase === 'buy') {
     const worth = worthBuying(g, who, p.pos);
-    // a slip: it leaves a square it should buy, or buys one it should leave (only if it has the cash)
-    const buy = slips(g.rng) ? !worth && p.cash >= sq(p.pos).price : worth;
+    const buy = slips(g.rng, 'blind') ? !worth && p.cash >= sq(p.pos).price + 50 : worth; // a slip: it leaves a square it should buy, or stretches for one
     return { type: buy ? 'buy' : 'decline' };
   }
   if (g.phase === 'debt') {

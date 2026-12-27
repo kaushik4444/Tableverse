@@ -3,6 +3,7 @@
 // checked environment on; production never reads a file. (Ops scripts that use db/pool keep their existing .env behaviour.)
 process.env.TABLEVERSE_SKIP_DOTENV = '1';
 const http = require('http');
+const zlib = require('zlib');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -337,6 +338,20 @@ function start(opts = {}) {
     res.writeHead(status);
     res.end(JSON.stringify(body));
   };
+  // the public game list is long (every rule of every game) and holds nothing personal, so it may travel compressed; other answers are
+  // not, because compressing a secret next to text somebody else chose can give the secret away
+  const sendPublicJson = (req, res, body) => {
+    res.setHeader('Vary', 'Accept-Encoding');
+    if (!/\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) return sendJson(res, 200, body);
+    zlib.gzip(JSON.stringify(body), { level: 5 }, (err, gz) => {
+      if (err) return sendJson(res, 200, body);
+      setCommonHeaders(res);
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Content-Encoding', 'gzip');
+      res.writeHead(200);
+      res.end(gz);
+    });
+  };
   // a file to save (the CSV exports): same security headers, never cached, and offered as a download
   const sendText = (res, status, contentType, filename, text) => {
     setCommonHeaders(res, contentType);
@@ -659,7 +674,7 @@ function start(opts = {}) {
     }
     // Public snapshot for visitors: the home page shows the game list and the table directory without a session or a socket.
     if (rel === '/api/games') {
-      return sendJson(res, 200, { ok: true, games: gameListFor(games.list()), tables: publicTables(), announcement, guestPlay: guestPolicy.guestPlayEnabled(env), guestHours: guestPolicy.guestTtlHours(env), communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags });
+      return sendPublicJson(req, res, { ok: true, games: gameListFor(games.list()), tables: publicTables(), announcement, guestPlay: guestPolicy.guestPlayEnabled(env), guestHours: guestPolicy.guestTtlHours(env), communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags });
     }
     if (rel.includes('\0')) {
       res.writeHead(400);
@@ -855,6 +870,7 @@ function start(opts = {}) {
       'friend-request': 'You have a new friend request.',
       'friend-accepted': event.by ? `${event.by} accepted your friend request.` : 'Your friend request was accepted.',
       'table-invitation': 'You have a new private-table invitation.',
+      'challenge-invite': `${event.by || 'A friend'} wants you on their table challenge team this week.`,
       'invitation-declined': 'A friend declined your table invitation. You can invite them again.',
     }[event.type];
     if (!text) return;

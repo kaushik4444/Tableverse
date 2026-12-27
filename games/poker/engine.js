@@ -1,5 +1,5 @@
 'use strict';
-const { slips, pickOne } = require('../botSkill');
+const { slips, pickOne, skillOf } = require('../botSkill');
 /**
  * Texas Hold'em, pure rules (no sockets, no timers). 2-8 players, chips, blinds that can rise, side pots.
  * Actions: {type:'fold'} {type:'check'} {type:'call'} {type:'raise', to} {type:'allin'} {type:'continue'}
@@ -12,7 +12,6 @@ const RANK_PLURAL = { 2: 'Twos', 3: 'Threes', 4: 'Fours', 5: 'Fives', 6: 'Sixes'
 const LEVELS = [[10, 20], [15, 30], [25, 50], [50, 100], [75, 150], [100, 200], [150, 300], [200, 400], [300, 600], [500, 1000], [1000, 2000], [2000, 4000]];
 const START_LEVEL = { 1000: 0, 2000: 0, 5000: 2 };
 const HANDS_PER_LEVEL = { fixed: 0, slow: 10, normal: 6, fast: 3 };
-const CATEGORY = ['High card', 'Pair', 'Two pair', 'Three of a kind', 'Straight', 'Flush', 'Full house', 'Four of a kind', 'Straight flush'];
 
 function buildDeck() {
   const d = [];
@@ -577,7 +576,7 @@ function botAction(g, playerId) {
   const pot = potOf(g);
   const r = g.rng;
   let s = g.street === 'preflop' ? preflopStrength(p.hole) : postflopStrength(g, p);
-  s = Math.max(0, Math.min(1, s + (r() - 0.5) * 0.14));
+  s = Math.max(0, Math.min(1, s + (r() - 0.5) * 0.18 * skillOf(r).hand));
   const bb = blindsOf(g)[1];
   const raiseTo = (want) => {
     if (!p.raiseOk || p.chips <= toCall) return toCall > 0 ? { type: 'call' } : { type: 'check' };
@@ -586,11 +585,10 @@ function botAction(g, playerId) {
     const final = Math.min(maxTo(p), Math.max(minTo(g, p), to));
     return final >= maxTo(p) ? { type: 'allin' } : { type: 'raise', to: final };
   };
-  // a slip: a random one of the plays a careless player makes (fold, call or check, or a small raise), so chips still move
-  // and a game between bots still ends: a table that only calls and checks would never bust anyone
+  // a careless turn: a call it should not make or a small raise. Chips still move, so a game between bots still ends. A strong hand is never folded.
   if (slips(r)) {
     const small = raiseTo(g.currentBet + Math.max(bb * 2, pot * 0.5));
-    return pickOne(r, toCall > 0 ? [{ type: 'fold' }, { type: 'call' }, small] : [{ type: 'check' }, small]);
+    return pickOne(r, toCall > 0 ? (s > 0.5 ? [{ type: 'call' }, small] : toCall <= p.chips * 0.2 ? [{ type: 'fold' }, { type: 'call' }, small] : [{ type: 'fold' }]) : [{ type: 'check' }, small]);
   }
   if (toCall <= 0) {
     if (s > 0.82) return raiseTo(g.currentBet + Math.max(bb * 2, pot * (0.6 + r() * 0.5)));

@@ -11,6 +11,8 @@
   };
   // files that have a stylesheet of their own (wizard and twentynine style themselves inside table.css)
   const HAS_CSS = new Set(['poker', 'themind', 'ludo', 'gofish', 'colorclash', 'hiddenminers', 'propertyrivals', 'penaltyrows', 'stagerummy', 'linegames', 'chess', 'carrom', 'snakesladders', 'bingo', 'fallingblocks', 'sudoku', 'dotsboxes', 'seabattle', 'memorymatch', 'resourceisles', 'bowling']);
+  // scripts a game needs before its own (the pin physics, which the server runs too)
+  const FIRST = { bowling: ['bowling-physics'] };
   const loading = {};   // file -> promise while its script and stylesheet load (cleared on failure, so it can retry)
   const loaded = {};    // file -> true once both the script and the stylesheet have loaded
   const scripts = {};   // file -> promise for its script tag; kept after success so a retry never runs the script twice
@@ -31,13 +33,15 @@
     }
     // the script runs once per page: a retry after a stylesheet failure waits for the same script, it does not add another
     if (!scripts[file]) {
-      scripts[file] = new Promise((resolve, reject) => {
+      const addScript = (name) => new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = `/games/${file}.js`;
+        script.src = `/games/${name}.js`;
         script.onload = () => resolve();
-        script.onerror = () => { script.remove(); delete scripts[file]; reject(new Error(`js ${file}`)); };
+        script.onerror = () => { script.remove(); delete scripts[file]; reject(new Error(`js ${name}`)); };
         document.body.appendChild(script);
       });
+      const first = FIRST[file];
+      scripts[file] = first ? Promise.all(first.map(addScript)).then(() => addScript(file)) : addScript(file);
     }
     parts.push(scripts[file]);
     return Promise.all(parts);

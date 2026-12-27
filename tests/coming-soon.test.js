@@ -42,6 +42,8 @@ assert.match(html, /original artwork and presentation/);
 const releaseSource = fs.readFileSync(require.resolve('../public/whats-new-data.js'), 'utf8');
 const sandbox = { window: {} };
 vm.runInNewContext(releaseSource, sandbox);
+assert.ok(sandbox.window.TV_RELEASES.length <= 3, 'every page loads this file: older dates belong in whats-new-history.js');
+vm.runInNewContext(fs.readFileSync(require.resolve('../public/whats-new-history.js'), 'utf8'), sandbox);
 const releases = sandbox.window.TV_RELEASES;
 assert.ok(Array.isArray(releases) && releases.length >= 3, 'the release history keeps every date (newest first)');
 // Releases are grouped by date, newest first. Each item is major or minor, and only player-facing items are listed.

@@ -98,9 +98,9 @@
     : `<p class="ad-muted">${esc(empty)}</p>`;
   // game rows from the analytics carry internal ids: show the names players see
   const gameRows = (rows) => (rows || []).map((r) => ({ ...r, name: gname(r.name) }));
-  // One wait look for every view: a spinner and a word, never a bare line of text or an empty panel.
-  const LOADING = '<p class="ad-muted ad-loading" data-loading role="status"><span class="ad-spin" aria-hidden="true"></span> Loading…</p>';
-  const WAIT = '<p class="ad-muted ad-loading" role="status"><span class="ad-spin" aria-hidden="true"></span> Loading…</p>';
+  // One wait look for every view: the hopping pegs and a word, never a bare line of text or an empty panel.
+  const LOADING = '<p class="ad-muted ad-loading" data-loading role="status"><span class="hop" aria-hidden="true"><i></i><i></i><i></i></span> Loading…</p>';
+  const WAIT = '<p class="ad-muted ad-loading" role="status"><span class="hop" aria-hidden="true"><i></i><i></i><i></i></span> Loading…</p>';
   // A view that is re-asked in place (paging, search, sort, a new filter) shows the wait instead of the old rows
   const busyMain = () => { if (!main.querySelector('[data-loading]')) main.innerHTML = LOADING; };
   const spark = (values, label) => { const max = Math.max(...values, 1); return `<div class="ad-spark" role="img" aria-label="${esc(label)}">${values.map((v) => `<i style="height:${Math.round((v / max) * 100)}%" title="${v}"></i>`).join('')}</div>`; };
@@ -560,14 +560,14 @@
     if (gen !== state.gen) return;
     const num = (n) => Number(n).toLocaleString('en-GB');
     const tile = (n, l) => `<div class="ad-card"><b>${esc(num(n))}</b><small>${esc(l)}</small></div>`;
-    const earned = o.earned.games + o.earned.firstWin + o.earned.badges;
+    const earned = o.earned.games + o.earned.firstWin + o.earned.badges + (o.earned.teams || 0);
     const draw = (k) => {
       const items = o.items.filter((i) => !k || i.kind === k);
       const unsold = items.filter((i) => !i.total);
       main.innerHTML = `<h2>Shop &amp; badges <small class="ad-muted">last ${rangeLabel(o.days)}</small></h2>
         <div class="ad-row" role="group" aria-label="Range" style="margin-bottom:12px">${RANGES.map((d) => `<button class="ad-btn ${d === o.days ? 'primary' : ''}" data-sd="${d}" aria-pressed="${d === o.days}">${rangeLabel(d)}</button>`).join('')}</div>
         <div class="ad-grid">${tile(earned, 'coins earned')}${tile(o.spent, 'coins spent')}${tile(o.buyers, 'players who bought something')}${tile(o.held.coins, 'coins held now, all players')}${tile(o.held.players, 'players with coins')}</div>
-        <h3>Where coins come from</h3>${bars([{ name: 'Finished games and wins', total: o.earned.games }, { name: 'First win of the day', total: o.earned.firstWin }, { name: 'Badges', total: o.earned.badges }].filter((r) => r.total), 'No coins were earned in this range.')}
+        <h3>Where coins come from</h3>${bars([{ name: 'Finished games and wins', total: o.earned.games }, { name: 'First win of the day', total: o.earned.firstWin }, { name: 'Badges', total: o.earned.badges }, { name: 'Weekly table challenge', total: o.earned.teams || 0 }].filter((r) => r.total), 'No coins were earned in this range.')}
         <h3>What sells</h3>
         <div class="ad-row" style="margin-bottom:12px"><label>Kind <select id="shopKind"><option value="">Everything</option>${Object.entries(KIND_NAMES).map(([id, n]) => `<option value="${id}"${id === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
         <div class="ad-scroll"><table class="ad-t stack"><thead><tr><th>Item</th><th>Kind</th><th>Price</th><th>Sold in range</th><th>Coins in range</th><th>Sold in all</th><th>Worn now</th></tr></thead><tbody>${items.filter((i) => i.total).map((i) => `<tr><td data-l="Item">${esc(i.name)}</td><td data-l="Kind">${KIND_NAMES[i.kind] || esc(i.kind)}</td><td data-l="Price">${i.price}</td><td data-l="Sold in range">${i.sold}</td><td data-l="Coins in range">${num(i.coins)}</td><td data-l="Sold in all">${i.total}</td><td data-l="Worn now">${i.worn}</td></tr>`).join('') || '<tr><td colspan="7">Nothing has been sold yet.</td></tr>'}</tbody></table></div>

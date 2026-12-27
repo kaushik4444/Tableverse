@@ -17,7 +17,6 @@
 .bidbox .t29-mini-trump { display: none; } /* the chooser's copy shows only on short phones, where the status line is hidden (game-ux.css) */
 .pill { display: inline-flex; gap: 4px; align-items: center; padding: 1px 8px; border-radius: 999px; color: #fff; background: var(--c); }
 
-
 .hint { color: var(--muted); font-size: 13px; text-align: center; }
 
 .wz-status { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; padding: 6px 12px; border-radius: 12px; background: var(--panel); font-size: 15px; }
@@ -65,7 +64,6 @@ button.card { cursor: pointer; }
 .pop { animation: pop .28s ease-out; }
 @keyframes pop { from { transform: translateY(40px) scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pop { animation: none; } .card { transition: none; } }
-
 
 /* ---- foresight + hidden card */
 .chip .fs { --cw: 30px; position: absolute; right: 6px; top: 6px; }
@@ -401,7 +399,6 @@ li .standin { margin-left: 6px; vertical-align: middle; flex: 0 0 auto; font-siz
 /* Reactions: the emote bar wraps on a phone (21 emoji), and a spectator's reaction is labelled with their name. */
 .emote-bar { flex-wrap: wrap; justify-content: center; max-width: min(92vw, 360px); }
 .emote-tag { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; font: 600 12px/1.2 var(--sans); padding: 3px 8px; border-radius: 999px; background: rgba(10, 13, 43, .85); color: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
-
 
 /* Wizard and Twenty-Nine: on taller phones a seat keeps its box when a plate gains its third line (status) */
 @media (max-width: 520px) and (min-height: 701px) { .wz.wiz .pt-seat .plate, .wz.t29 .pt-seat .plate { box-sizing: border-box; height: 50px; justify-content: flex-start; } } /* phones only: short phones have no room for the taller seats, and desktops would clip the status line, so they keep the small move */

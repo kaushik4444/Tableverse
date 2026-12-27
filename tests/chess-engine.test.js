@@ -14,7 +14,8 @@ const sq = (n) => { const f = n.charCodeAt(0) - 97, r = Number(n[1]) - 1; return
 const mv = (from, to, promo) => ({ type: 'move', from: sq(from), to: sq(to), promo: promo || null });
 
 test('registry includes chess as a two-seat game with the colour option', () => {
-  assert.equal(games.get('chess'), plugin, 'chess is registered in games/index.js');
+  assert.equal(games.get('chess').rules, plugin.rules, 'chess is registered in games/index.js');
+  assert.deepEqual(games.get('chess').options.map((o) => o.key), [...plugin.options.map((o) => o.key), 'bots'], 'with its own options and the bot skill');
   assert.ok(games.list().some((g) => g.id === 'chess'), 'chess is listed for the lobby');
   assert.equal(plugin.id, 'chess');
   assert.deepEqual(plugin.seats, { min: 2, max: 2, default: 2 });

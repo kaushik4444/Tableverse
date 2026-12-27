@@ -60,3 +60,5 @@
 @keyframes lg-rise { from { transform: translateY(10px) scale(.98); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .lg *, .lg .overlay, .lg .overlay .sheet { animation: none !important; transition: none !important; } }
 .lg .lg-board { margin-bottom: 24px; }
+/* a tablet or a tall window has room for a bigger board */
+@media (min-width: 700px) and (min-height: 900px) { .lg .lg-board { width: min(100%, 680px, calc(100dvh - 420px)); } }

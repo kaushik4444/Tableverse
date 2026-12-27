@@ -8,7 +8,6 @@
   const COLOURS = ['Blue', 'Red', 'Green', 'Gold'];
   const PAWNS = ['blue', 'red', 'grn', 'yel']; // the owner's pawn stands in a box they closed
   const MARKS = ['B', 'R', 'G', 'Y']; // Green and Gold need different marks, so a box's owner is readable in a four-player game
-  const nameOf = window.CardTable.playerName;
 
   function guidance(v) {
     if (v.phase === 'gameOver') {

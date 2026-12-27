@@ -1,5 +1,5 @@
 'use strict';
-const { slips, pickOne } = require('../botSkill');
+const { slips, choose } = require('../botSkill');
 /**
  * Dots and Boxes (2 to 4 players), rules only: no sockets, no timers.
  *
@@ -111,19 +111,29 @@ function threeSidedAfter(g, i) {
   return g.lines[i].boxes.filter((b) => g.sides[b] === 2).length;
 }
 
-/** Take a completed box if there is one; otherwise draw a line that does not leave a box with three sides; otherwise the line that gives away fewest boxes. */
+/** How many boxes the next player could take, one after another, once line i is drawn. */
+function givesAway(g, i) {
+  const sides = g.sides.slice(), drawn = g.drawn.slice();
+  let taken = 0;
+  const draw = (k) => { drawn[k] = true; for (const b of g.lines[k].boxes) if (++sides[b] === 4) taken++; };
+  draw(i);
+  for (let more = true; more;) {
+    const k = g.lines.findIndex((l, n) => !drawn[n] && l.boxes.some((b) => sides[b] === 3));
+    more = k >= 0;
+    if (more) draw(k);
+  }
+  return taken;
+}
+
+/** Take a completed box if it sees one; otherwise the line that gives the next player the fewest boxes, counting the whole chain it opens. */
 function botAction(g, playerId, rng = g.rng) {
   const open = [];
   for (let i = 0; i < g.lines.length; i++) if (!g.drawn[i]) open.push(i);
-  // a slip: the bot draws any open line, so it can miss a box it could have taken
-  if (slips(rng)) return { type: 'line', index: pickOne(rng, open) };
   const completing = open.filter((i) => g.lines[i].boxes.some((b) => g.sides[b] === 3));
-  if (completing.length) return { type: 'line', index: completing[0] };
-  const safe = open.filter((i) => threeSidedAfter(g, i) === 0);
-  const pool = safe.length ? safe : open;
-  const best = Math.min(...pool.map((i) => threeSidedAfter(g, i)));
-  const choices = pool.filter((i) => threeSidedAfter(g, i) === best);
-  return { type: 'line', index: choices[Math.floor(rng() * choices.length)] };
+  if (completing.length && !slips(rng, 'blind')) return { type: 'line', index: completing[0] };
+  const safe = open.filter((i) => threeSidedAfter(g, i) === 0 && !completing.includes(i));
+  if (safe.length) return { type: 'line', index: slips(rng, 'blind') ? choose(rng, open, () => 0) : safe[Math.floor(rng() * safe.length)] };
+  return { type: 'line', index: choose(rng, open, (i) => -givesAway(g, i)) };
 }
 
 /** What a player sees: the whole board is public, so every seat sees the same state. */

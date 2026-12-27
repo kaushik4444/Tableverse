@@ -46,7 +46,6 @@
 .hm-cell.spot, .hm-cell.cave { cursor: pointer; outline: 2px solid var(--gold, #f2c14e); outline-offset: -2px; }
 .hm-cell.cave { outline-color: #ee6a55; }
 
-.hm-event { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
 /* The move log: four lines, always reserved, so the board and the hand below never move when a move is added */
 .hm-log { list-style: none; margin: 0; padding: 6px 10px; box-sizing: border-box; height: 104px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; border-radius: 12px; background: var(--lift); font-size: 13px; color: var(--muted); }
 .hm-log li { flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .7; }
@@ -119,7 +118,7 @@
 .hm-tool { display: inline-grid; place-items: center; padding: 4px 6px; font-size: 17px; background: rgba(255, 255, 255, .62); color: var(--night); } .hm-tool.broken { background: var(--red); color: #fff; filter: none; } .hm-tool.fixable { outline: 0; background: var(--yellow); color: var(--night); }
 .hm-board { gap: 2px; padding: 8px; border-radius: 18px; background: #6b4226; box-shadow: 0 0 0 7px var(--beech), 0 14px 0 2px var(--beech-edge); margin: 8px 7px 16px; width: min(calc(100% - 14px), 880px); } .hm-cell { background: #7d5030; border-radius: 6px; }
 .hm-cell.start, .hm-cell.spot, .hm-cell.cave { outline: 3px solid var(--yellow); outline-offset: -3px; } .hm-cell.cave { outline-color: var(--red); } .hm-flag { color: #fff; } .hm-cell.goal, .hm-cell.goal.is-rock { background: #23253a; color: #fff; } .hm-cell.goal.is-gold { background: var(--yellow); } .hm-q { color: #fff; }
-.hm-log, .hm-legend, .hm-event { font-size: 15px; } .hm-log { height: 112px; background: var(--paper); color: var(--night); border-radius: 16px; } .hm-log li { opacity: 1; color: var(--soft); } .hm-log li.hm-last { color: var(--night); } .hm-log .hm-r { font-size: 13px; color: var(--soft); }
+.hm-log, .hm-legend { font-size: 15px; } .hm-log { height: 112px; background: var(--paper); color: var(--night); border-radius: 16px; } .hm-log li { opacity: 1; color: var(--soft); } .hm-log li.hm-last { color: var(--night); } .hm-log .hm-r { font-size: 13px; color: var(--soft); }
 .hm-card { padding: 5px; border: 0; background: var(--card); color: var(--night); box-shadow: 0 4px 0 var(--card-edge), 0 8px 10px rgba(22, 24, 43, .2); } .hm-card small { font-size: 13px; } .hm-card .hm-face:has(.hm-tile) { box-shadow: none; } .hm-card .hm-face b { text-shadow: none; }
 .hm-card .hm-face.hm-bad { background: #ffd9cf; color: var(--bad); box-shadow: none; } .hm-card .hm-face.hm-good { background: #cfeadb; color: var(--good); box-shadow: none; } .hm-card .hm-face.hm-util { background: #1d4ed8; color: #fff; box-shadow: none; } .hm-card .hm-face.hm-bad i, .hm-card .hm-face.hm-good i { color: #fff; font-size: 17px; }
 .hm-card.playable { box-shadow: 0 0 0 3px var(--yellow), 0 6px 0 var(--card-edge); } .hm-card.dim { filter: none; opacity: .62; } .hm-card.sel { box-shadow: 0 0 0 5px var(--yellow); }

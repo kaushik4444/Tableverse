@@ -25,7 +25,7 @@ for (const id of ['penaltyrows', 'stagerummy', 'themind']) {
 const OLD = /Take 5|Stage Rummy|The Mind|Phase 10|6 nimmt/i;
 const ALLOWED = new Set(['docs/GAME_NAMES.md']);
 // Release history (What's New, changelog) keeps the names each release shipped with, so those two files are not checked.
-const HISTORY = new Set(['CHANGELOG.md', 'public/whats-new-data.js', 'docs/archive/PROGRESS.md']);
+const HISTORY = new Set(['CHANGELOG.md', 'public/whats-new-data.js', 'public/whats-new-history.js', 'docs/archive/PROGRESS.md']);
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (['node_modules', '.git', 'tests', 'package-lock.json'].includes(e.name)) continue;

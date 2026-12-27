@@ -135,7 +135,7 @@
     // Watching: every well is drawn at a readable size (the watchers pill sits above the table; see placeWatchers in app.js).
     const watching = v.me < 0;
     root.innerHTML = `<div class="wz fb${watching ? ' watching' : ''}" data-game="fallingblocks">
-      <div class="wz-top"><div class="wz-round"><b>Falling Blocks</b><span class="label"> · ${v.players.length} players · ${v.W}×${v.H} wells</span></div>
+      <div class="wz-top"><div class="wz-round"><b>Falling Blocks</b><span class="label"> · ${v.players.length} player${v.players.length === 1 ? '' : 's'} · ${v.W}×${v.H} wells</span></div>
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-fb-act="rules">Rules</button>', 'fb')}</div>
       ${seatsHTML(v)}
       <div class="fb-stage">

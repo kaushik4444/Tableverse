@@ -47,8 +47,6 @@
   .cb-board-wrap { margin: 0 -8px; }
 }
 
-
-
 /* score pills */
 .cb-score { display: flex; justify-content: center; gap: 10px; margin: 0 0 10px; }
 .cb-pill { display: flex; align-items: center; gap: 8px; padding: 6px 18px; border-radius: 999px; background: var(--paper); color: var(--night); --ink: var(--night); --muted: var(--soft); --hot: var(--night); --lift: var(--paper-2); --line: var(--paper-line); min-width: 128px; justify-content: center; }
