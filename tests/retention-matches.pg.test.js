@@ -201,6 +201,41 @@ const monthsAgo = (m) => { const d = new Date(Date.now() - m * 30 * DAY); d.setU
       assert.equal((await q('SELECT COUNT(*)::int AS n FROM players WHERE id = $1', [eve]))[0].n, 0);
       assert.equal(JSON.stringify(await matches.getPlayerStats(ann)), annBefore);
     });
+
+    await test('after the purge, deleting an account that played rated matches does not stop rating new matches', async () => {
+      const zed = await mk('zed');
+      await record(new Date(), [P(cat, 0, { isWinner: true }), P(zed, 1)]);
+      assert.equal((await ratings.rebuildRatingsIncremental()).mode, 'incremental');
+      await db.withTransaction((c) => account.removePlayerTx(c, zed, { allowOwner: false })); // zed's rated seat loses its account
+      await record(new Date(), [P(cat, 0, { isWinner: true }), P(dan, 1)]);
+      const catBefore = (await q("SELECT rating FROM player_ratings WHERE player_id = $1 AND game_id = 'chess' AND scope = 'lifetime'", [cat]))[0].rating;
+      const r = await ratings.rebuildRatingsIncremental(); // refused (RatingsRefused) before the fix
+      assert.equal(r.mode, 'forward');
+      assert.equal(r.matches, 1);
+      assert.equal((await q('SELECT COUNT(*)::int AS n FROM matches WHERE NOT rating_processed'))[0].n, 0);
+      const catAfter = (await q("SELECT rating FROM player_ratings WHERE player_id = $1 AND game_id = 'chess' AND scope = 'lifetime'", [cat]))[0].rating;
+      assert.ok(Number(catAfter) > Number(catBefore), 'the winner gained from the new match');
+      // later matches keep being rated (forward until zed's match leaves the incremental check's one-day window)
+      await record(new Date(), [P(dan, 0, { isWinner: true }), P(cat, 1)]);
+      assert.equal((await ratings.rebuildRatingsIncremental()).matches, 1);
+      assert.equal((await q('SELECT COUNT(*)::int AS n FROM matches WHERE NOT rating_processed'))[0].n, 0);
+    });
+
+    await test('after the purge, a match saved after a later one was already rated is still rated', async () => {
+      await record(new Date(), [P(ann, 0, { isWinner: true }), P(dan, 1)]);
+      assert.equal((await ratings.rebuildRatingsIncremental()).matches, 1);
+      // saved late: it finished before the match that was just rated (a retry, a slow commit, a second server)
+      const late = new Date(Date.now() - 45000);
+      await record(late, [P(bob, 0, { isWinner: true }), P(cat, 1)]);
+      const r = await ratings.rebuildRatingsIncremental(); // refused before the fix, and every rebuild after it too
+      assert.equal(r.mode, 'forward');
+      assert.equal(r.matches, 1);
+      assert.equal((await q('SELECT COUNT(*)::int AS n FROM matches WHERE NOT rating_processed'))[0].n, 0);
+      const [m] = await q('SELECT id, rated FROM matches WHERE finished_at = $1', [late]);
+      assert.equal(m.rated, true);
+      assert.equal((await q('SELECT COUNT(*)::int AS n FROM rating_events WHERE match_id = $1 AND player_id = $2', [m.id, bob]))[0].n > 0, true, 'bob has a rating change for it');
+      assert.equal((await ratings.rebuildRatingsIncremental()).matches, 0, 'nothing left waiting');
+    });
   } finally {
     await t.drop();
   }
