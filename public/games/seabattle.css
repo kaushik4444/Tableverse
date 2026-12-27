@@ -12,8 +12,8 @@
 .sb .sb-boards { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 6px; }
 .sb .sb-board { display: flex; flex-direction: column; align-items: center; }
 /* placing: the chooser and the controls sit under the sea, so the sea is smaller to fit a phone screen */
-.sb[data-placing="1"] .sb-grid { width: min(84vw, 380px, 36vh); }
-.sb .sb-grid { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 2px; width: min(86vw, 300px); aspect-ratio: 1; padding: 4px; box-sizing: border-box; background: rgba(0, 0, 0, .25); border-radius: 10px; }
+.sb[data-placing="1"] .sb-grid { width: min(92vw, 420px, 46vh); }
+.sb .sb-grid { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 2px; width: min(92vw, 360px); aspect-ratio: 1; padding: 4px; box-sizing: border-box; background: rgba(0, 0, 0, .25); border-radius: 10px; }
 .sb .sb-cell { display: block; min-width: 0; min-height: 0; border: 0; padding: 0; margin: 0; border-radius: 3px; background: var(--sb-sea); position: relative; }
 .sb .sb-cell.open { cursor: pointer; }
 .sb .sb-cell:disabled { cursor: default; }
@@ -66,7 +66,7 @@
 /* while the battle is on, my fleet is a small sea that stays in view under the attack sea (beside it on a wide screen): no switching */
 .sb .sb-board.mine .sb-grid { width: min(42vw, 160px); gap: 1px; padding: 2px; border-radius: 6px; }
 /* the placing sea is drawn with .sb-board.mine too, so it needs this longer selector to keep its size; 270 px keeps each square at 24 px or more */
-.sb .sb-board.mine .sb-grid.placing { width: min(86vw, 340px, max(36vh, 270px)); }
+.sb .sb-board.mine .sb-grid.placing { width: min(92vw, 420px, max(46vh, 270px)); } /* about 34 px squares on a 390 x 844 phone */
 .sb .sb-board.mine .sb-cell { border-radius: 1px; }
 .sb .sb-board.mine .sb-hull { margin: 1px; }
 .sb .sb-board.mine .sb-cell.hit::after, .sb .sb-board.mine .sb-cell.sunk::after, .sb .sb-board.mine .sb-cell.miss::after, .sb .sb-board.mine .sb-cell.fresh::before { font-size: 9px; }
@@ -74,8 +74,9 @@
 .sb .sb-controls .btn:disabled { opacity: .45; }
 @media (min-width: 700px) {
   .sb .sb-boards { flex-direction: row; justify-content: center; align-items: flex-start; gap: 28px; }
-  .sb .sb-grid { width: min(38vw, 320px); }
-  .sb .sb-board.mine .sb-grid { width: min(20vw, 190px); }
+  /* a wide screen: the attack sea uses the room (about 44 px squares on a 1366 x 768 laptop), the fleet beside it */
+  .sb .sb-grid { width: min(40vw, 440px, 60vh); }
+  .sb .sb-board.mine .sb-grid { width: min(22vw, 240px, 34vh); }
 }
 @media (max-height: 700px) {
   .sb .sb-grid { width: min(86vw, 280px); }

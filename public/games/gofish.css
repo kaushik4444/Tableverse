@@ -65,3 +65,14 @@
 /* the last lines of what happened float over the foot of the table (shared feed) */
 .gf .gf-tablewrap { position: relative; }
 .gf-spot-ico { font-size: 44px; line-height: 1; }
+
+/* A short laptop window (1366 x 768): a little less air above your hand, so all of it is on screen. */
+@media (min-width: 900px) and (max-height: 860px) {
+  .gf .hand { padding-top: 8px; }
+}
+
+/* A standard phone (390 x 844): a slightly lower table and less air above your hand, so all of it is on screen. */
+@media (max-width: 520px) and (min-height: 701px) {
+  .gf .pt { --pt-min: 222px; }
+  .gf .hand { padding-top: 10px; }
+}
