@@ -424,6 +424,8 @@ button.fs-chip:hover { background: var(--paper-2); }
 .auth-form { gap: 12px; } .auth-form .label { color: var(--night); }
 .auth-msg { padding: 12px 14px; border: 0; border-radius: var(--r-in); background: #ffe3c2; color: var(--night); font: 500 16px/1.4 var(--font); }
 .auth-policy-hint { padding: 12px 14px; border: 0; border-radius: var(--r-in); background: var(--paper-2); color: var(--night); font-size: 15px; } .auth-policy-hint.optional { background: #cdebd6; color: var(--night); }
+.invite-sheet { text-align: center; } .invite-sheet .invite-table { display: grid; place-items: center; margin: 4px 0 10px; } .invite-sheet .round > b.free { border-color: var(--beech-edge); }
+.invite-sheet .invite-line { margin: 4px 0 16px; } .invite-sheet .auth-form { text-align: left; } .invite-sheet .invite-name { font-weight: 700; } .invite-sheet > .linklike { margin-top: 10px; min-height: 44px; }
 .auth-sheet .auth-guest { width: 100%; } .auth-links .btn { font-size: 16px; } .auth-legal a { color: var(--night); }
 .check-row { font-size: 16px; }
 .auth-sheet > .row:first-child { flex-wrap: nowrap; justify-content: space-between; }

@@ -1130,14 +1130,24 @@
     const out = await withBusy('Starting your guest visit…', () => postJson('/api/auth/guest', { displayName: name || undefined, avatar: S.avatar || undefined }));
     finishGuestSignIn(out);
   }
-  function openGuestSheet(msg = '') {
+  /** Somebody without an account opened a table link: who is asking, which game, and one button that sits them down as a guest.
+   *  Returns false when that is not possible (guest play is off, the table is private or gone, the game needs an account): they log in instead. */
+  let inviteSit = ''; // the table a new guest chose to sit at: joined without another question once connected
+  function openInviteSheet(code) {
+    const t = tableByCode(code), g = t && gameMeta(t.gameId);
+    if (!S.guestPlay || S.isGuest || !g || !signedOutSees(g)) return false;
+    const watch = t.status === 'playing' || t.members >= t.seats;
+    openGuestSheet('', window.TvGuest.inviteSheetHTML({ host: t.host, game: g.name, table: roundTableHTML(g, t.seats, t.members), seats: seatsLeftText(t), watch, code }));
+    return true;
+  }
+  function openGuestSheet(msg = '', html = '') {
     // the control that started this (even through the login sheet) gets focus back when the guest sheet closes
     const origin = authOpener || document.activeElement;
     closeOverlay();
     const overlay = document.createElement('div');
     overlay.id = 'auth-overlay';
     overlay.className = 'overlay';
-    overlay.innerHTML = window.TvGuest.guestSheetHTML({ hours: S.guestHours }) + (msg ? `<p class="auth-msg" role="status">${esc(msg)}</p>` : '');
+    overlay.innerHTML = (html || window.TvGuest.guestSheetHTML({ hours: S.guestHours })) + (msg ? `<p class="auth-msg" role="status">${esc(msg)}</p>` : '');
     overlay.addEventListener('click', (e) => { if (e.target === overlay) closeOverlay(); });
     // Tab stays inside the sheet, as in the other dialogs
     overlay.addEventListener('keydown', (e) => {
@@ -1225,7 +1235,7 @@
       connectionId += 1;
       retry = 0;
       $banner.hidden = true;
-      send({ t: 'hello' });
+      { const kept = keptGames(); send({ t: 'hello', ...(kept ? { gamesV: kept.v } : {}) }); }
     };
     ws.onmessage = (e) => {
       if (sock !== ws) return;
@@ -1576,6 +1586,27 @@
     if (html) sheet.insertAdjacentHTML('beforeend', html);
   }
 
+  /* The rules and options of the games are long and change only with a release, so the page keeps the last list it was sent with its version.
+   * It names that version when it connects, and the server then sends only each game's switches (see gamesFor in server.js). */
+  let gamesKept = null;
+  function keptGames() {
+    if (!gamesKept) { try { const k = JSON.parse(localStorage.getItem('tv_games') || 'null'); if (k && typeof k.v === 'string' && Array.isArray(k.list) && k.list.length) gamesKept = k; } catch { /* ask for the whole list */ } }
+    return gamesKept;
+  }
+  function takeGames(m) {
+    if (Array.isArray(m.games)) {
+      if (typeof m.gamesV === 'string' && !(gamesKept && gamesKept.v === m.gamesV)) {
+        gamesKept = { v: m.gamesV, list: m.games };
+        try { localStorage.setItem('tv_games', JSON.stringify(gamesKept)); } catch { /* storage is full or off: kept until the page closes */ }
+      }
+      return m.games;
+    }
+    const kept = keptGames();
+    if (!Array.isArray(m.gameSwitches) || !kept || kept.v !== m.gamesV) return S.games || [];
+    const byId = new Map(kept.list.map((g) => [g.id, g]));
+    return m.gameSwitches.filter(([id]) => byId.has(id)).map(([id, access, enabled, beta]) => ({ ...byId.get(id), access, enabled, beta }));
+  }
+
   async function loadSnapshot() {
     S.guest = true;
     S.rejoin = []; // a stale "your game is waiting" banner must not survive into guest browsing
@@ -1583,7 +1614,7 @@
       const r = await fetch('/api/games', { credentials: 'same-origin' });
       const out = await r.json();
       if (out && out.ok) {
-        S.games = out.games || [];
+        S.games = takeGames(out);
         S.gamesLoaded = true; S.gamesFailed = false;
         S.guestPlay = out.guestPlay === true;
         if (Number(out.guestHours) > 0) S.guestHours = Number(out.guestHours);
@@ -1748,7 +1779,7 @@
       }
       case 'games': {
         // the owner switched a game on or off: the home page and the create buttons update at once
-        S.games = m.games;
+        S.games = takeGames(m);
         S.gamesLoaded = true; S.gamesFailed = false;
         render();
         break;
@@ -1788,7 +1819,7 @@
         S.token = '';
         S.guest = false;
         refreshLevel(); // detect levels only after welcome confirms the signed-in account
-        S.games = m.games;
+        S.games = takeGames(m);
         S.gamesLoaded = true; S.gamesFailed = false;
         S.publicTables = m.tables || [];
         S.rejoin = m.rejoin || [];
@@ -1821,9 +1852,11 @@
           try { fn(); } catch { /* a stale action must not break the session */ }
         }
         const code = hashCode();
+        const sitAt = inviteSit; inviteSit = '';
         if (code && !S.room && !queue.length) {
           const t = tableByCode(code);
-          askJoinMode(code, t, 'link'); // arrived through a table link (#CODE)
+          if (sitAt === code) joinTable(code, t && (t.status === 'playing' || t.members >= t.seats) ? 'spectate' : 'join', 'link'); // the invitation sheet already asked
+          else askJoinMode(code, t, 'link'); // arrived through a table link (#CODE)
         }
         break;
       }
@@ -2049,7 +2082,8 @@
       const name = String((document.getElementById('guestName') || {}).value || '').trim();
       const btn = e.target.querySelector('[type="submit"]');
       if (btn) btn.disabled = true;
-      try { await doPlayAsGuest(name); } catch (err) { toast(err.message || 'Could not start your guest visit. Try again.'); if (btn) btn.disabled = false; }
+      inviteSit = e.target.dataset.code || '';
+      try { await doPlayAsGuest(name); } catch (err) { inviteSit = ''; toast(err.message || 'Could not start your guest visit. Try again.'); if (btn) btn.disabled = false; }
     }
     if (e.target.id === 'registerForm') {
       e.preventDefault();
@@ -2160,7 +2194,7 @@
       if (['player', 'games', 'leaders'].includes(routeFromHash().page)) applyRoute(); // public pages open on a fresh visit too
       if (hashCode()) {
         const code = hashCode();
-        openAuthSheet('login', `Log in to join table ${code}.`);
+        if (!openInviteSheet(code)) openAuthSheet('login', `Log in to join table ${code}.`);
       }
       return;
     }

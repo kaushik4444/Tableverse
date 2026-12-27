@@ -416,7 +416,7 @@ function start(opts = {}) {
     p.roleUnverified = unverified === true; // set when the stored role could not be read back (fail closed)
     // the browser keeps the role it was given at the welcome: send the new role and the games it may now play
     send(p.ws, { t: 'role', role: roleOf(p) });
-    send(p.ws, { t: 'games', games: gameListFor(games.list(), p) });
+    send(p.ws, { t: 'games', ...gamesFor(p.ws, p) });
   };
   const closeSignedOutSockets = ({ playerId, token, tokenHash, exceptToken, replaced }) => {
     for (const ws of wss.clients) {
@@ -674,7 +674,7 @@ function start(opts = {}) {
     }
     // Public snapshot for visitors: the home page shows the game list and the table directory without a session or a socket.
     if (rel === '/api/games') {
-      return sendPublicJson(req, res, { ok: true, games: gameListFor(games.list()), tables: publicTables(), announcement, guestPlay: guestPolicy.guestPlayEnabled(env), guestHours: guestPolicy.guestTtlHours(env), communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags });
+      return sendPublicJson(req, res, { ok: true, gamesV: gamesVersion, games: gameListFor(games.list()), tables: publicTables(), announcement, guestPlay: guestPolicy.guestPlayEnabled(env), guestHours: guestPolicy.guestTtlHours(env), communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags });
     }
     if (rel.includes('\0')) {
       res.writeHead(400);
@@ -780,6 +780,13 @@ function start(opts = {}) {
    * The game list for this viewer: `access` (the owner's mode for the game) and `enabled` (may this viewer play it now).
    * Without a viewer (the public /api/games call) `enabled` means open to everybody.
    */
+  // The rules and options of every game are about 77 KB and change only with a release. A page that still has them (it names their version in
+  // its hello) gets just each game's switches, in menu order: [id, access, enabled, beta]. Any other page gets the whole list, as always.
+  const gamesVersion = crypto.createHash('sha256').update(JSON.stringify(games.list())).digest('base64url').slice(0, 12);
+  const gamesFor = (ws, p) => {
+    const games_ = gameListFor(games.list(), p || undefined);
+    return ws && ws.gamesHave === gamesVersion ? { gamesV: gamesVersion, gameSwitches: games_.map((g) => [g.id, g.access, g.enabled, g.beta]) } : { gamesV: gamesVersion, games: games_ };
+  };
   const gameListFor = (list, p) => gameFlags.withFlags(list, p ? roleOf(p) : undefined);
   const sendGuestLocked = (p, gameId, tableCode) => send(p.ws, { t: 'error', code: 'guest_locked', gameId, tableCode, message: 'Create a free account to play this game.' });
   /** Account-only for guests, always (not a switch): reporting. Sends the account prompt; true when refused. */
@@ -1019,7 +1026,7 @@ function start(opts = {}) {
   // Sends the game list (with each game's switch) to every connected socket when a switch changes.
   function broadcastGames() {
     // Each socket gets the list for its own player (a guest and a registered player may see different locks).
-    for (const ws of wss.clients) send(ws, { t: 'games', games: gameListFor(games.list(), ws.player || undefined) });
+    for (const ws of wss.clients) send(ws, { t: 'games', ...gamesFor(ws, ws.player) });
   }
 
   function publicTables() {
@@ -2818,6 +2825,7 @@ function start(opts = {}) {
   );
 
   async function handleHello(ws, msg) {
+    ws.gamesHave = typeof msg.gamesV === 'string' ? msg.gamesV.slice(0, 24) : null;
     if (ws.readyState !== 1 || ws.revoked) return; // the socket closed or was revoked while waiting in the queue
 
     // Only the HttpOnly session cookie on the upgrade request authenticates a socket. A token sent inside a message is not
@@ -2946,7 +2954,7 @@ function start(opts = {}) {
     // already been handled by its close handler (or by the newer socket), so this hello stops here: no welcome, no
     // cancelled drop timer, no seat, no room change.
     const stillOwner = () => ws.readyState === 1 && !ws.revoked && p.ws === ws;
-    send(ws, { t: 'welcome', id: p.id, token: includeDebugTokens ? p.token : undefined, name: p.name, avatar: p.avatar, ...(p.hat ? { hat: p.hat } : {}), ...(p.outfit ? { outfit: p.outfit } : {}), avatars: AVATARS, emotes: EMOTES, reactions: chatReactions.REACTIONS, role: roleOf(p), guestLocked: roleOf(p) === 'guest' ? guestFeatures.FEATURES.map((f) => f.key).filter((k) => !guestFeatures.allowed(k)) : [], games: gameListFor(games.list(), p), tables: publicTables(p.id), rejoin: rejoinFor(p), announcement, communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags, ...iceMsg(p.id) });
+    send(ws, { t: 'welcome', id: p.id, token: includeDebugTokens ? p.token : undefined, name: p.name, avatar: p.avatar, ...(p.hat ? { hat: p.hat } : {}), ...(p.outfit ? { outfit: p.outfit } : {}), avatars: AVATARS, emotes: EMOTES, reactions: chatReactions.REACTIONS, role: roleOf(p), guestLocked: roleOf(p) === 'guest' ? guestFeatures.FEATURES.map((f) => f.key).filter((k) => !guestFeatures.allowed(k)) : [], ...gamesFor(ws, p), tables: publicTables(p.id), rejoin: rejoinFor(p), announcement, communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags, ...iceMsg(p.id) });
     markActive(p, ws);
     clearTimeout(p.dropTimer);
     const room = rooms.get(p.room);
