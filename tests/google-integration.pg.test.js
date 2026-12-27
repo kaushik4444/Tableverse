@@ -126,6 +126,11 @@ const appTicketIn = (loc) => new URL(loc).searchParams.get('t');
       const r = await victim.get(`/api/auth/google/ticket?t=${atk.ticket}`);
       assert.match(r.reason, /another browser/);
       assert.equal(victim.jar.get('ct_session'), undefined, 'the victim is not signed in as the attacker');
+      // a refused try does not use the ticket up (so a leaked address cannot spoil a real sign-in); it still works only once,
+      // and only in the browser that started it
+      const own = await attacker.get(`/api/auth/google/ticket?t=${atk.ticket}`);
+      assert.equal(own.reason, '', 'the browser that started it still redeems it');
+      assert.ok(attacker.jar.get('ct_session'), 'the attacker is signed in to their own account, in their own browser');
       const again = await attacker.get(`/api/auth/google/ticket?t=${atk.ticket}`);
       assert.match(again.reason, /expired/, 'the ticket is single-use');
     });
