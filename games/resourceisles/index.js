@@ -33,7 +33,7 @@ module.exports = {
     'Points: each settlement is one, each city two, the longest road of five or more is two, the largest army is two, and each victory card is one. Be first to the points target on your turn. If nobody can place another piece or buy a card, the most points wins.',
   ],
   seats: { min: 3, max: 6, default: 4 },
-  seatLabel: (i) => ['Blue', 'Red', 'Orange', 'Black'][i],
+  seatLabel: (i) => ['Blue', 'Red', 'Orange', 'Black', 'Purple', 'Green'][i], // six seats, matching the six piece colours
   stats: { kind: 'none', bestLabel: null, bestOf: null },
   options: [POINTS, HAND_LIMIT, TIME_LIMIT_OPTION],
   create(players, options, rng) {

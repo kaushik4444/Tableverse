@@ -342,7 +342,9 @@ function botAction(g, playerId) {
   switch (g.phase) {
     case 'chooseTrump': {
       const counts = { R: 0, Y: 0, G: 0, B: 0 };
-      for (const c of p.hand) if (c.type === 'num') counts[c.suit]++;
+      // In a Foresight round the dealer cannot see their own card, so the bot does not count it either: it counts the cards it can see.
+      const visible = foresightActive(g) ? g.players.filter((_, i) => i !== idx).flatMap((o) => o.hand) : p.hand;
+      for (const c of visible) if (c.type === 'num') counts[c.suit]++;
       const suit = slips(g.rng) ? pickOne(g.rng, SUITS) : SUITS.reduce((a, b) => (counts[b] > counts[a] ? b : a), SUITS[Math.floor(g.rng() * 4)]);
       return { type: 'chooseTrump', suit };
     }
