@@ -3,7 +3,8 @@ const engine = require('./engine');
 const { scrubDeep } = require('../scrub');
 const { TIME_LIMIT_OPTION } = require('../common');
 
-const POINTS = { key: 'points', type: 'select', label: 'Points to win', default: '10', choices: [
+const POINTS = { key: 'points', type: 'select', label: 'Points to win', default: 'board', choices: [
+  { value: 'board', label: 'Set by the board', desc: '10 points on the island for up to four players, 12 on the bigger archipelago for five or six.' },
   { value: '8', label: '8 points', desc: 'A short island: eight points win.' },
   { value: '10', label: '10 points', desc: 'The standard game.' },
   { value: '12', label: '12 points', desc: 'A longer game.' },

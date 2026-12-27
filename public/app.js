@@ -2036,7 +2036,13 @@
     try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ }
     if (g === 'signedin') { location.replace('/'); return; }
     if (g === 'linked') { loadSnapshot(); toast(q.get('already') ? 'That Google account is already linked to this account.' : 'Google account linked. You can sign in with it too.'); return; }
-    if (g === 'error') { loadSnapshot(); toast(q.get('m') || 'Sign in with Google failed. Please try again.'); return; }
+    if (g === 'error') {
+      // the reason comes from the server in a one-minute cookie (never from the address, which anyone can write); read it once
+      let why = '';
+      const c = document.cookie.split('; ').find((x) => x.startsWith('tv_gerr='));
+      if (c) { try { why = decodeURIComponent(c.slice(8)); } catch { /* the standard message */ } document.cookie = 'tv_gerr=; Path=/; Max-Age=0; SameSite=Lax'; }
+      loadSnapshot(); toast(why || 'Sign in with Google failed. Please try again.'); return;
+    }
     if (g === 'signup') {
       fetch('/api/auth/google/pending', { credentials: 'same-origin' })
         .then((r) => r.json().then((j) => ({ ok: r.ok, j })))

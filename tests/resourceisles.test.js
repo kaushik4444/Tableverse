@@ -151,6 +151,16 @@ test('a player who reaches the target on someone else\'s turn wins when their ow
 
 const withOpts = (opts, seed = 2) => E.createGame([0, 1, 2, 3].map((i) => ({ id: 'p' + i, name: 'P' + i })), opts, rng(seed));
 const zero = () => ({ timber: 0, clay: 0, wool: 0, grain: 0, stone: 0 });
+
+test('the default target is set by the board: 10 on the island, 12 on the archipelago for five or six; a chosen number wins', () => {
+  const def = require('../games/resourceisles').options.find((o) => o.key === 'points');
+  assert.equal(def.default, 'board');
+  const seats = (n) => Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i }));
+  assert.equal(E.createGame(seats(4), { points: def.default }, rng(1)).target, 10);
+  assert.equal(E.createGame(seats(6), { points: def.default }, rng(1)).target, 12);
+  assert.equal(E.createGame(seats(6), { points: '10' }, rng(1)).target, 10);
+  assert.equal(E.createGame(seats(3), { points: def.default, length: 'short' }, rng(1)).target, 8);
+});
 const cards = (over) => ({ ...zero(), ...over });
 const devs = (over) => ({ knight: 0, victory: 0, road: 0, plenty: 0, monopoly: 0, ...over });
 /** A finished setup, in the main phase, seat 0 to move, with empty hands and no development cards. */
