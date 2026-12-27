@@ -10,6 +10,35 @@
 (function () {
   window.TV_RELEASES = [
   {
+    date: '2026-12-27',
+    items: [
+      {
+        level: 'major',
+        ico: '🎁',
+        title: 'A whole new look',
+        text: 'Every game now comes from one box of wooden pieces. The tables, cards, boards, characters and sounds are all new. Your coins, hats, friends and history are as you left them.'
+      },
+      {
+        level: 'major',
+        ico: '🎯',
+        title: 'See whose turn it is',
+        text: 'A token travels to the player whose turn it is, and their character grows.'
+      },
+      {
+        level: 'major',
+        ico: '👥',
+        title: 'Find a game for your group',
+        text: 'On the home page, choose how many of you there are. Only games for that many players stay on the page.'
+      },
+      {
+        level: 'minor',
+        ico: '📖',
+        title: 'New How to play pictures',
+        text: 'The pictures show the new tables, and Bowling has pictures too.'
+      }
+    ]
+  },
+  {
     date: '2026-12-26',
     items: [
       {
