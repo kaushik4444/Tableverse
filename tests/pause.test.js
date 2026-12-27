@@ -67,6 +67,30 @@ function client(port, token) {
       assert.equal(/paused/i.test(host.errors[host.errors.length - 1]), false, 'the pause no longer blocks moves');
     });
 
+    await test('a pause stops a clock-based game too: the falling block does not make up the pause on resume', async () => {
+      const fb = await mk('Blocks');
+      fb.send({ t: 'create', gameId: 'fallingblocks', visibility: 'public' });
+      await until(() => fb.room && fb.room.members.some((m) => m.id === fb.id), 'blocks table created');
+      fb.send({ t: 'start' });
+      await until(() => fb.view && fb.view.myTurn && fb.view.players[0].piece, 'a block is waiting', 15000);
+      fb.send({ t: 'ready' });
+      await until(() => !fb.room.gate || (fb.room.gate.ready || []).includes(fb.id), 'ready');
+      fb.send({ t: 'act', action: { type: 'left', piece: fb.view.players[0].pieces } }); // the first block waits for a move before it falls
+      await until(() => fb.view.players[0].piece && fb.view.players[0].piece.y >= 1, 'the block is falling', 5000);
+      fb.send({ t: 'pauseGame' });
+      await until(() => fb.room.paused === true, 'blocks paused');
+      await sleep(150);
+      const before = fb.view.players[0];
+      await sleep(4000); // several fall steps' worth of time
+      fb.send({ t: 'resumeGame' });
+      await until(() => fb.room.paused === false, 'blocks resumed');
+      await sleep(300);
+      const after = fb.view.players[0];
+      assert.equal(after.pieces, before.pieces, 'the block did not lock on resume');
+      assert.ok(after.piece.y - before.piece.y <= 1, `the block fell ${after.piece.y - before.piece.y} rows at once`);
+      fb.ws.close();
+    });
+
     await test('a table with two people cannot be paused', async () => {
       const h2 = await mk('Host2'); const g2 = await mk('Guest2');
       h2.send({ t: 'create', gameId: 'wizard', visibility: 'public' });

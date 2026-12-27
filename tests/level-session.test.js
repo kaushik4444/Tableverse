@@ -15,6 +15,7 @@ function client() {
     levelRequest: 0, // the newest refresh counter lives at app scope (`let levelRequest` next to refreshLevel), so the sandbox needs its own
     welcomeAsked: 0, welcomeAccepted: 0, // welcome-back ordering counters, also app scope
     welcomeSeq: 0, stateSeq: 0, staleRoomTimer: null, socialKeys: null, // the stale-table check and the friends refresh, also app scope
+    FREE_COLOURS: ['boxtop', 'baize'], themeMode: () => 'baize', themeChoice: null, applyTheme() {}, // the logout colour reset
     store: { get: (key) => values.get(key) ?? null, set: (key, value) => values.set(key, value) },
     location: { hash: '' },
     document: { documentElement: { removeAttribute: () => {} } }, // clearClientSession drops the previous account's card back

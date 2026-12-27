@@ -287,6 +287,30 @@ test('the terms of a one-to-one offer stay with the two players, in the offer bo
   assert.match(E.viewFor(g, 'p1').playLog.slice(-1)[0], /offered 1 sheep for 1 stone to P1/);
 });
 
+test('a player declines an offer once; a repeat or a later accept of it is refused', () => {
+  const g = mainGame();
+  g.hand[0] = cards({ wool: 1 });
+  g.hand[1] = cards({ stone: 2 });
+  assert.equal(E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 } }, rng(1)).ok, true);
+  const id = g.offer.id;
+  assert.equal(E.applyAction(g, 'p1', { type: 'declineOffer', offer: id }, rng(1)).ok, true);
+  const logged = g.log.length;
+  assert.match(E.applyAction(g, 'p1', { type: 'declineOffer', offer: id }, rng(1)).error, /already declined/);
+  assert.equal(g.log.length, logged, 'no extra log line');
+  assert.match(E.applyAction(g, 'p1', { type: 'acceptOffer', offer: id }, rng(1)).error, /already declined/);
+});
+
+test('a bot whose turn it is answers a counter-offer made to it', () => {
+  const g = mainGame();
+  g.hand[0] = cards({ wool: 2 });
+  g.hand[1] = cards({ stone: 2 });
+  assert.equal(E.applyAction(g, 'p0', { type: 'propose', give: { wool: 1 }, get: { stone: 1 }, to: 1 }, rng(1)).ok, true);
+  assert.equal(E.applyAction(g, 'p1', { type: 'counter', offer: g.offer.id, give: { stone: 1 }, get: { wool: 1 } }, rng(1)).ok, true);
+  assert.equal(g.offer.to, 0);
+  const move = E.botAction(g, 'p0', rng(1));
+  assert.ok(['acceptOffer', 'declineOffer'].includes(move.type), `the turn bot answers (got ${move.type})`);
+});
+
 test('a player-to-player offer is accepted by another player, cancelled by the proposer, and cleared at the end of the turn', () => {
   const g = mainGame();
   g.hand[0] = cards({ wool: 1 });

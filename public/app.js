@@ -300,7 +300,11 @@
       document.removeEventListener('keydown', onKey, true);
       if (opener && opener.isConnected && opener.focus) opener.focus();
     };
-    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      if (document.getElementById('auth-overlay') || document.getElementById('modal-overlay')) return; // a sheet opened on top handles its own Escape
+      e.stopPropagation(); close();
+    };
     el.addEventListener('click', (e) => {
       if (e.target === el || e.target.closest('[data-gs="close"]')) return close();
       // Create table or How to play: leave the sheet first, then run the action. The sheet sits outside $app, so the page's action router never sees these taps.
@@ -737,6 +741,8 @@
     S.id = null;
     S.hat = null; S.shop = { data: null, loading: false, error: '', busy: '' }; // the next account must not see this one's coins or hat
     document.documentElement.removeAttribute('data-back'); // nor its card back on the tables
+    // nor a bought table colour: the next person has not bought it (applied without a render; the caller renders next)
+    if (!FREE_COLOURS.includes(themeMode())) { themeChoice = 'baize'; try { localStorage.setItem('tv_palette', 'baize'); } catch { /* applied now anyway */ } applyTheme(); }
     store.set('ct_csrf', ''); // older versions kept it in localStorage
     S.ping = null; S.page = 'home'; S.profile = null; S.account = null; S.levelUp = null; S.country = undefined; sessionGen += 1; levelRequest += 1; S.latestProgress = null; S.latestProgressUser = null; S.latestProgressRequest = 0; closeModal(); S.player = null; S.recentTables = []; // nothing of the old account stays on screen
     S.friends = []; S.friendRequests = { incoming: [], outgoing: [] }; S.invitations = { incoming: [], outgoing: [] }; S.friendSearch = []; S.friendQuery = ''; S.socialError = ''; socialKeys = null;
@@ -1895,6 +1901,7 @@
         $app.classList.remove('gate-locked', 'ready-wait');
         voice.reset();
         S.card = null; closeModal();
+        S.rosterOpen = false; // the next table's voice list starts closed
         S.page = 'home';
         loadRecent();
         S.room = null;
@@ -2687,14 +2694,15 @@
   /** A paused game: a "Game paused" overlay over the table. Only the single player gets Resume. */
   function paintPauseOverlay() {
     const el = document.getElementById('pauseOverlay');
-    if (!S.room || !S.room.paused || S.room.status !== 'playing') { if (el) el.remove(); return; }
+    // Only the player who paused can resume, so only they get the blocking dialog. A watcher (who could never close it, and
+    // whose Leave and chat would sit underneath) sees the paused state in the table's status instead.
+    if (!S.room || !S.room.paused || S.room.status !== 'playing' || !soloHere()) { if (el) el.remove(); return; }
     const box = el || document.createElement('div');
     if (!el) { box.id = 'pauseOverlay'; box.className = 'overlay pause-overlay'; document.body.appendChild(box); }
-    const mine = soloHere();
-    box.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Game paused" data-stop="1"><h2>Game paused</h2><p class="hint">${mine ? 'The turn clock is stopped until you resume.' : 'The game is paused. The turn clock is stopped.'}</p>${mine ? '<div class="row"><button class="btn" type="button" data-act="resumeGame">Resume game</button></div>' : ''}</div>`;
-    // an overlay on the body is outside #app's action table, so its button is wired here
-    const resume = box.querySelector('[data-act="resumeGame"]');
-    if (resume) resume.addEventListener('click', () => send({ t: 'resumeGame' }));
+    box.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Game paused" data-stop="1"><h2>Game paused</h2><p class="hint">The turn clock is stopped until you resume.</p><div class="row" style="gap:10px"><button class="btn ghost" type="button" data-act="leave">End game</button><button class="btn" type="button" data-act="resumeGame">Resume game</button></div></div>`;
+    // an overlay on the body is outside #app's action table, so its buttons are wired here
+    box.querySelector('[data-act="resumeGame"]').addEventListener('click', () => send({ t: 'resumeGame' }));
+    box.querySelector('[data-act="leave"]').addEventListener('click', () => actions.leave());
   }
   function updateWatchers() {
     const sp = (S.room && S.room.spectators) || [];
@@ -3024,7 +3032,7 @@
   }
 
   function shopHTML() {
-    if (S.isGuest) return '<section class="wd-shop" aria-label="Shop"><h2>Shop</h2><p class="hint">Create a free account to earn coins for the games you finish and spend them on hats, colours and card backs.</p></section>';
+    if (S.isGuest || S.guest) return '<section class="wd-shop" aria-label="Shop"><h2>Shop</h2><p class="hint">Create a free account to earn coins for the games you finish and spend them on hats, colours and card backs.</p></section>';
     const sh = S.shop, d = sh.data;
     if (!d) return `<section class="wd-shop" aria-label="Shop"><h2>Shop</h2>${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : '<p class="hint">Loading the shop…</p>'}</section>`;
     const cur = S.avatar && (S.avatars || []).includes(window.TvAvatars.baseOf(S.avatar)) ? S.avatar : (S.avatars || [])[0];
@@ -4847,7 +4855,7 @@
     const badges = Array.isArray(rew.badges) ? rew.badges : [];
     const earned = coins > 0 ? `<b>+${coins} coins</b> from this game` : 'No coins from this game';
     const list = badges.length ? `<h3 class="end-badges-title">New badges</h3><ul class="end-badges">${badges.map((b) => `<li><b>${esc(b.name)}</b> <small>${esc(b.text)} · +${Math.max(0, Math.round(Number(b.coins) || 0))} coins</small></li>`).join('')}</ul>` : '';
-    return `<section class="end-coins" aria-label="Coins and badges"><p class="end-coins-line">${earned} · you have <b>${total}</b> in total</p>${list}<button type="button" class="btn ghost small end-shop" data-act="openWardrobePage">Open the Shop</button></section>`;
+    return `<section class="end-coins" aria-label="Coins and badges"><p class="end-coins-line">${earned} · you have <b>${total}</b> in total</p>${list}<button type="button" class="btn ghost small end-shop" data-act="endShop">Open the Shop</button></section>`;
   }
 
   /** Asks for the ratings again while the game-over card is still waiting, and swaps only the card when the answer is final. */
@@ -5033,6 +5041,14 @@
     leadersGame: (el) => { S.leaders.game = el.dataset.g; loadLeaders(`[data-act="leadersGame"][data-g="${CSS.escape(el.dataset.g)}"]`); },
     leadersScope: (el) => { S.leaders.scope = ['month', 'week'].includes(el.dataset.scope) ? el.dataset.scope : 'lifetime'; loadLeaders(`[data-act="leadersScope"][data-scope="${S.leaders.scope}"]`); },
     openWardrobePage: () => { S.menuOpen = false; S.bellOpen = false; openPage('wardrobe'); },
+    // From the game-over card: the Shop only shows away from a table, so leave the finished table first. The page opens
+    // when the server confirms the leave ('left'), the same way a profile opened from a table does.
+    endShop: () => {
+      if (!S.room) { openPage('wardrobe'); return; }
+      if (!(ws && ws.readyState === 1)) { toast('Connection lost. Reconnect, then open the Shop again.'); return; }
+      S.pendingPage = { page: 'wardrobe' };
+      leaveNow();
+    },
     openFriendsPage: () => { S.menuOpen = false; S.bellOpen = false; openPage('friends'); },
     openSettings: () => { S.menuOpen = false; render(); openSettingsDialog(); },
     openWhatsNew: () => { S.menuOpen = false; openWhatsNewDialog(); },

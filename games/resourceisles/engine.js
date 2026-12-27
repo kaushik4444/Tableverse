@@ -629,11 +629,13 @@ function declineOffer(g, seat, offerId) {
   if (seat === g.offer.seat) return fail('Withdraw your own offer instead');
   if (g.offer.to !== null && g.offer.to !== seat) return fail('That offer is for another player');
   if (offerId !== g.offer.id) return fail('That offer has changed. Look at its new terms first');
+  // once per offer: a repeat would only fill the log (pushing the offer out of it) and add trade time to the turn
+  if (g.offer.declined.includes(seat)) return fail('You have already declined this offer');
   const from = g.offer.seat;
   note(g, seat, 'decline', 0, { from });
   emit(g, 'decline', seat, { from });
   if (g.offer.to === seat) g.offer = null;
-  else if (!g.offer.declined.includes(seat)) g.offer.declined.push(seat);
+  else g.offer.declined.push(seat);
   return { ok: true };
 }
 
@@ -644,6 +646,7 @@ function acceptOffer(g, seat, offerId) {
   if (g.offer.to !== null && g.offer.to !== seat) return fail('That offer is for another player');
   // the accept names the offer it answers, so a replaced offer is never swapped on its old terms
   if (offerId !== g.offer.id) return fail('That offer has changed. Look at its new terms first');
+  if (g.offer.declined.includes(seat)) return fail('You have already declined this offer'); // as the screen shows it
   const { give, get } = g.offer;
   const proposer = g.offer.seat;
   if (!canAfford(g, proposer, give)) { g.offer = null; return fail('The offer is no longer possible'); }
@@ -1021,7 +1024,8 @@ function timeoutAction(g, playerId, rng) {
 
 function botAction(g, playerId, rng) {
   const seat = seatOf(g, playerId);
-  if (g.phase === 'main' && g.offer && g.offer.to === seat && seat !== g.turn) return botOfferReply(g, seat);
+  // an offer made to this bot is answered first, also a counter-offer made to the turn player (it was left open until the turn ended)
+  if (g.phase === 'main' && g.offer && g.offer.to === seat) return botOfferReply(g, seat);
   const pips = (v) => g.board.verts[v].hexes.reduce((n, i) => n + (PIPS[g.board.hexes[i].num] || 0), 0);
   const best = (list, score) => list.reduce((b, x) => (b === null || score(x) > score(b) ? x : b), null);
   switch (g.phase) {

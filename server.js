@@ -102,7 +102,7 @@ const BOT_NAMES = ['Merlin', 'Morgana', 'Gandalf', 'Circe', 'Rincewind', 'Radaga
 const MAX_ROOMS = 500;
 const DEFAULT_MAX_SPECTATORS = 20;
 const CHAT_KEEP = 60; // messages remembered per table
-const TIME_BONUS_CAP_MS = 60 * 1000; // a trade's extra time can never leave more than a minute on the clock
+const TIME_BONUS_CAP_MS = 60 * 1000; // trade moves add at most a minute to a turn in all, and never leave more than a minute on the clock
 const AVATARS = ['🧙', '🧝', '🧛', '🧞', '🦊', '🐺', '🦉', '🐉', '🦄', '🐙', '🐸', '🦁', '🐼', '🐯', '🦅', '🐲', '🦸', '🦹', '🦇', '⚡', '🔨', '🦾', '🤖', '👽', '🎬', '🍿', '🏹', '💎', '🧲', '🌟', '👑', '🥷'];
 const EMOTES = ['👍', '👏', '😂', '🤣', '😮', '😱', '😡', '🤔', '🔥', '😎', '🥳', '😜', '😭', '🙌', '💪', '🤝', '👀', '😴', '🏆', '💀', '🎉'];
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -598,12 +598,12 @@ function start(opts = {}) {
       const m = room.members.find((x) => x.id === p.id);
       if (m) {
         if (displayName && room.status !== 'playing') m.name = p.name; // a running game keeps the names it started with
-        if (avatar && AVATARS.includes(avatar)) m.avatar = p.avatar;
+        if (avatar && isAllowedAvatar(avatar, AVATARS)) m.avatar = p.avatar;
       }
       const s = room.spectators.find((x) => x.id === p.id);
       if (s) {
         if (displayName) s.name = p.name;
-        if (avatar && AVATARS.includes(avatar)) s.avatar = p.avatar;
+        if (avatar && isAllowedAvatar(avatar, AVATARS)) s.avatar = p.avatar;
       }
       broadcast(room);
     },
@@ -1299,6 +1299,7 @@ function start(opts = {}) {
    */
   function finishGame(room, g, { endedEarly = false } = {}) {
     room.status = 'finished';
+    room.paused = false; room.pausedLeft = null; // a game ended from the pause menu is no longer paused
     analytics.track('game_finished', room.gameId);
     room.votes = new Set(); // who wants to play again (the host just starts it)
     // a solo game ended early: the game itself is over too, so its table shows the finished state and no controls
@@ -2630,7 +2631,16 @@ function start(opts = {}) {
       idlePolicy.clearIdle(room, p.id); // they acted for themselves: their streak of bot turns starts again
       // a game can give the turn more time for some of its moves (a trade needs a reply): the bonus is capped so it cannot grow for ever
       const bonus = typeof room.game.extendMs === 'function' ? room.game.extendMs(msg.action) : 0;
-      if (bonus && room.deadline) room.deadline = Math.min(room.deadline + bonus, Date.now() + TIME_BONUS_CAP_MS);
+      // The bonus adds up to the cap over the whole turn (repeated trade moves cannot keep a turn alive for ever), and it never
+      // shortens a turn that has more than the cap left.
+      if (bonus && room.deadline) {
+        if (room.bonusKey !== room.waitingKey) { room.bonusKey = room.waitingKey; room.bonusGiven = 0; }
+        const give = Math.min(bonus, TIME_BONUS_CAP_MS - room.bonusGiven);
+        if (give > 0) {
+          room.bonusGiven += give;
+          room.deadline = Math.max(room.deadline, Math.min(room.deadline + give, Date.now() + TIME_BONUS_CAP_MS));
+        }
+      }
       afterChange(room);
     },
 
@@ -2643,6 +2653,8 @@ function start(opts = {}) {
       room.deadline = null;
       clearTimeout(room.timer);
       room.timer = null;
+      // a clock-based game (Falling Blocks) stops its own clock too: otherwise the resume makes up the whole pause at once
+      if (typeof room.game.pauseClock === 'function') room.game.pauseClock(Date.now());
       broadcast(room);
     },
 
@@ -2708,7 +2720,7 @@ function start(opts = {}) {
   function applyProfile(p, msg) {
     const name = cleanName(msg.name);
     if (name) p.name = name;
-    if (AVATARS.includes(msg.avatar)) p.avatar = msg.avatar;
+    if (isAllowedAvatar(msg.avatar, AVATARS)) p.avatar = msg.avatar;
   }
 
   function hostRoom(p, status) {
