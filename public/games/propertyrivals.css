@@ -129,8 +129,8 @@
   .pr .pr-side { display: flex; flex-direction: column; gap: 6px; grid-column: 2; grid-row: 2; align-self: stretch; min-width: 0; min-height: 0; overflow-y: auto; }
 }
 .pr :is(.pr-tok, .pr-chip, .pr-turntok).p-b { background-image: var(--pawn-blue); } .pr :is(.pr-tok, .pr-chip, .pr-turntok).p-c { background-image: var(--pawn-yel); } .pr :is(.pr-tok, .pr-chip, .pr-turntok).p-d { background-image: var(--pawn-grn); } .pr :is(.pr-tok, .pr-chip, .pr-turntok).p-e { background-image: var(--pawn-pur); } .pr :is(.pr-tok, .pr-chip, .pr-turntok).p-f { background-image: var(--pawn-org); }
-.pr .pr-board { padding: 8px; border-radius: 18px; background: url(/pieces/beech.webp) center / cover; box-shadow: 0 10px 0 var(--beech-edge), 0 24px 26px rgba(22, 24, 43, .18); }
+.pr .pr-board { padding: 8px; border-radius: 18px; background: var(--top-art) center / cover; box-shadow: 0 10px 0 var(--beech-edge), 0 24px 26px rgba(22, 24, 43, .18); }
 .pr .pr-sq .gi { color: #1d4ed8; } .pr .pr-houses .gi { width: 1em; height: 1em; color: #0f7a50; }
 .pr .pr-pick { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; border: 0; background: var(--paper-2); color: var(--night); } .pr .pr-pick.on { background: var(--yellow); } .pr .pr-pick .pr-chip { width: 24px; height: 30px; }
 @media (max-width: 520px) and (max-height: 700px) { .pr .pr-board { margin: 0 auto 10px; padding: 6px; } .pr .pr-actions { margin: 2px 0; } .pr .pr-players { margin: 2px 0; } .pr .pr-players li { padding: 3px 8px; } }
-.pr .pr-center { background: url(/pieces/beech.webp) center / 900px; color: var(--night); --on: var(--night); --muted: #4a3520; } .pr .pr-sq b { hyphens: auto; overflow-wrap: break-word; }
+.pr .pr-center { background: var(--top-art) center / 900px; color: var(--night); --on: var(--night); --muted: #4a3520; } .pr .pr-sq b { hyphens: auto; overflow-wrap: break-word; }

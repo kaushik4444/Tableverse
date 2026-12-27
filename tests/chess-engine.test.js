@@ -177,6 +177,21 @@ test('bot: prefers taking a queen over a pawn', () => {
   assert.deepEqual(a, { type: 'move', from: sq('g1'), to: sq('d1'), promo: null });
 });
 
+test('bot: mates in one when it can, does not hang its queen, and does not stalemate a won game', () => {
+  const R = require('../games/chess/rules');
+  const at = (fen) => { const g = E.createGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], {}, () => 0); g.pos = R.fromFEN(fen); g.rng = () => 0.99; return g; };
+  let g = at('6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1');
+  let a = E.botAction(g);
+  assert.deepEqual([a.from, a.to], [0, 56], 'the back-rank mate');
+  g = at('4k3/8/2p5/3p4/8/8/3Q4/4K3 w - - 0 1');
+  a = E.botAction(g);
+  assert.notEqual(a.to, 35, 'the pawn on d5 is protected, so the queen does not take it');
+  g = at('k7/8/1K6/8/8/8/8/2Q5 w - - 0 1');
+  a = E.botAction(g);
+  const next = R.apply(g.pos, R.legalMoves(g.pos).find((m) => m.from === a.from && m.to === a.to));
+  assert.ok(R.inCheck(next) || R.legalMoves(next).length, 'never a stalemate when ahead');
+});
+
 test('a full bot-vs-bot game always reaches a result', () => {
   const rng = mulberry32(42);
   const g = E.createGame(two, { colour: 'host' }, rng);

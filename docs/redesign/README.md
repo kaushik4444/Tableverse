@@ -34,7 +34,7 @@ Open http://localhost:3000 and:
 1. **Home** at desktop, 820 px, 390 px and 320 px. Tap a peg under "How many of you?": only games for that many players stay.
 2. **Play as a guest**, tap a game, **Start a table**, then start with bots. Watch the turn token travel around the table. Try Poker, Ludo, Chess and Mystic Tricks.
 3. **Landscape phone** (667 × 375): the top bar and the More menu fit.
-4. **Settings → Table theme**: Sky and Butter are free; the other five unlock in the Shop.
+4. **Settings → Table theme**: Baize, Sky and Butter are free; the other five unlock in the Shop.
 5. **How to play**: the pictures are photographs of the new tables.
 6. **Sound on**: knocks, cards, wins.
 7. **Keyboard**: every control shows a focus ring. **Reduced motion** in the system settings turns the movement off.
@@ -46,7 +46,7 @@ Automated checks: `npm run build`, `npm test`, `npm run test:ui`. Android: `npx 
 
 | Area | Now |
 |---|---|
-| Identity | Red pawn mark, Jost wordmark, sky ground; every icon, splash and share card regenerated |
+| Identity | "Your Seat" mark, Jost wordmark, baize ground, the caption "Your friends. Your games. One table."; every icon, splash and share card regenerated |
 | Styles | `public/onebox.css` holds the design; it is loaded unlayered, after `style.css`, `table.css` and `game-ux.css` (each in a cascade layer), and each game has its own stylesheet after it |
 | Pieces and players | Rendered wooden pieces (`public/pieces/`) and peg dolls (`public/pegs/`) replace the emblems and the drawn characters |
 | Home, game sheet, lobby, sign-in, profile, shop, leaders, friends, settings, admin, mail pages, scorecard | New layout |
@@ -56,7 +56,10 @@ Automated checks: `npm run build`, `npm test`, `npm run test:ui`. Android: `npx 
 | Sound | All 42 cues rebuilt from two wooden instruments; names unchanged |
 | How to play | All pictures retaken with `scripts/howto-all.js`; Bowling has pictures for the first time |
 | Removed | `tv.css`, `refresh.css` and the Archivo fonts (no longer loaded anywhere) |
-| Rules, server, saved data | Not changed |
+| New for players | Change the game without leaving the table, tonight's score, Pick for us, tabletops, saving up for an item |
+| Rules | Not changed |
+| Server | One new message, `changeGame`; one new room field, `score` |
+| Saved data | Two additive migrations, 052 and 053 |
 
 ## Tests changed
 

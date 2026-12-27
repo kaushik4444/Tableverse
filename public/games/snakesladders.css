@@ -4,7 +4,7 @@
 .sl-feedback.ladder { background: #cdebd6; }
 .sl-feedback.snake { background: #fbd3ca; }
 .sl-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 280px); gap: 18px; align-items: start; }
-.sl-play { min-width: 0; padding: clamp(8px, 1.6vw, 16px); border-radius: 26px; margin-bottom: 12px; background: url(/pieces/beech.webp) center / cover; box-shadow: 0 10px 0 var(--beech-edge), 0 24px 26px rgba(22, 24, 43, .18); }
+.sl-play { min-width: 0; padding: clamp(8px, 1.6vw, 16px); border-radius: 26px; margin-bottom: 12px; background: var(--top-art) center / cover; box-shadow: 0 10px 0 var(--beech-edge), 0 24px 26px rgba(22, 24, 43, .18); }
 .sl-board-wrap { width: 100%; max-width: min(640px, max(300px, calc(100vh - 260px)));
  max-width: min(640px, max(300px, calc(100dvh - 260px))); margin: auto; padding-bottom: 9%; }
 .sl-board { position: relative; aspect-ratio: 1; border-radius: 10px; background: #fff; }
@@ -14,19 +14,21 @@
 .sl-sq.goal { background: var(--yellow); }
 .sl-sq i { position: absolute; z-index: 2; left: 3px; top: 1px; font-style: normal; font-size: clamp(9px, 2.4vw, 13px); font-weight: 600; color: #4a4e63; line-height: 1.2; }
 .sl-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.sl-ladder { fill: none; stroke: #a4672c; stroke-width: 1; stroke-linecap: round; opacity: .92; }
-.sl-snake { filter: drop-shadow(0 1.2px 1.2px rgba(0, 0, 0, .4)); }
-.sl-snake .body { fill: var(--snake); stroke: var(--snake-dk); stroke-width: .5; stroke-linejoin: round; }
-.sl-snake .sheen { fill: none; stroke: #fff; stroke-width: .4; stroke-linecap: round; opacity: .22; }
-.sl-snake .head { fill: var(--snake); stroke: var(--snake-dk); stroke-width: .5; stroke-linejoin: round; }
-.sl-snake .mouth { fill: none; stroke: #1a0a0a; stroke-width: .3; stroke-linecap: round; }
-.sl-snake .eye { fill: #fffdf4; stroke: #0b0b0b; stroke-width: .3; }
-.sl-snake .pupil { fill: #0b0b0b; }
-.sl-snake .shine { fill: #fff; }
-.sl-snake .brow { fill: none; stroke: #0b0b0b; stroke-width: .75; stroke-linecap: round; }
-.sl-s1 { --snake: #0f8a5a; --snake-dk: #075237; --snake-hi: #ffe08a; }
-.sl-s2 { --snake: #e23a1e; --snake-dk: #7f1c0b; --snake-hi: #ffe08a; }
-.sl-s3 { --snake: #7a4fcf; --snake-dk: #402481; --snake-hi: #ffe08a; }
+/* ladders: beech rails and painted rungs; snakes: turned wood with painted rings (both drawn in snakesladders.js) */
+.sl-art { filter: drop-shadow(0 .7px .5px rgba(60, 34, 12, .38)); }
+.sl-ladder path, .sl-snake :is(.rings, .sheen, .tongue) { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.sl-ladder .rail-dk { stroke: #7c4a1f; stroke-width: 1.35; } .sl-ladder .rail { stroke: #d99a55; stroke-width: .95; } .sl-ladder .rail-hi { stroke: #f7cf9b; stroke-width: .28; transform: translate(-.18px, -.18px); }
+.sl-ladder .rung-dk { stroke: var(--rung-dk); stroke-width: 1.05; } .sl-ladder .rung { stroke: var(--rung); stroke-width: .7; }
+.sl-ladder.l1 { --rung: #e23a1e; --rung-dk: #97230f; } .sl-ladder.l2 { --rung: #1d4ed8; --rung-dk: #12338f; } .sl-ladder.l3 { --rung: #0f8a5a; --rung-dk: #075237; }
+.sl-snake .body, .sl-snake .head { fill: var(--snake); stroke: var(--snake-dk); stroke-width: .38; stroke-linejoin: round; }
+.sl-snake .rings { stroke: var(--snake-hi); stroke-width: .85; stroke-linecap: butt; }
+.sl-snake .sheen { stroke: #fff; stroke-width: .5; opacity: .42; } .sl-snake .shine { fill: #fff; opacity: .45; }
+.sl-snake .tongue { stroke: #c4200a; stroke-width: .42; }
+.sl-snake .eye { fill: #fff; stroke: var(--snake-dk); stroke-width: .22; } .sl-snake .pupil { fill: #16182b; }
+.sl-s1 { --snake: #0f8a5a; --snake-dk: #07492f; --snake-hi: #f6b100; }
+.sl-s2 { --snake: #e23a1e; --snake-dk: #7f1c0b; --snake-hi: #fff3e4; }
+.sl-s3 { --snake: #7a4fcf; --snake-dk: #402481; --snake-hi: #f48fb1; }
+.sl-s4 { --snake: #1d4ed8; --snake-dk: #10307f; --snake-hi: #f6b100; }
 .sl-token { position: absolute; z-index: 3; width: 5.6%; aspect-ratio: 1; transform: translate(-50%, -50%); transition: left .42s ease-in-out, top .42s ease-in-out; }
 .sl-token::after { content: ''; position: absolute; left: 50%; bottom: -26%; width: 200%; aspect-ratio: 4 / 5; translate: -50% 0; background: var(--pawn-red) center bottom / contain no-repeat; pointer-events: none; }
 .sl-token.hop { animation: sl-hop .48s ease-out; }

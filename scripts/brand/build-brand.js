@@ -6,8 +6,8 @@
  *   node scripts/brand/build-brand.js --png      also the PNG/ICO exports (needs `playwright` resolvable, e.g. `npm i -g playwright`;
  *                                                set TV_CHROME to a Chromium binary if Playwright's own browser is missing)
  *
- * The mark is the pawn from the box: red lacquer, a beech collar. Icons, splash screens and the share card use the rendered piece
- * (pawn.png, next to this file); SVG files, which must stay small and flat, use the drawn one below. The wordmark is Jost 600, outlined
+ * The mark is "Your Seat": a round table from above with four seats, and yours in yellow. Icons, splash screens and the share card use the
+ * rendered one (seat.png, next to this file); SVG files, which must stay small and flat, use the drawn one below. The wordmark is Jost 600, outlined
  * (wordmark.json), so no font is loaded.
  */
 const fs = require('node:fs');
@@ -18,17 +18,17 @@ const PUB = path.join(ROOT, 'public');
 const RES = path.join(ROOT, 'android', 'app', 'src', 'main', 'res');
 const WORD = require('./wordmark.json');
 
-const C = { sky: '#A9CBEB', red: '#E23A1E', beech: '#EDC38F', ink: '#16182B', paper: '#FFFFFF' };
-const PAWN = 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, 'pawn.png')).toString('base64');
+const C = { baize: '#2D5A47', green: '#1F6B4C', cream: '#FBF4E2', yellow: '#F9C846', red: '#D8351A', beech: '#EDC38F', edge: '#9A6A38', ink: '#16182B', paper: '#FFFFFF' };
+const SEAT = 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, 'seat.png')).toString('base64');
 
-/** The drawn pawn on a 100 x 100 grid: body, collar, head. */
-function mark(body, collar) {
-  return `<path d="M41.500 44H58.500C59 60 66 69 72 74 76 77 77 81 75.500 87 74 92 62 94.500 50 94.500S26 92 24.500 87C23 81 24 77 28 74 34 69 41 60 41.500 44Z" fill="${body}"/><ellipse cx="50" cy="42.800" rx="14.500" ry="5" fill="${collar}"/><circle cx="50" cy="27.500" r="16" fill="${body}"/>`.replace(/(\d\.\d)00/g, '$1');
+/** "Your Seat" on a 100 x 100 grid: the table from above, three seats, and yours at the bottom in its own colour. */
+function mark(seats, you = C.yellow) {
+  return `<g fill="${seats}"><rect x="33" y="3" width="34" height="15" rx="7.5"/><rect x="3" y="33" width="15" height="34" rx="7.5"/><rect x="82" y="33" width="15" height="34" rx="7.5"/></g><rect x="33" y="82" width="34" height="15" rx="7.5" fill="${you}"/><circle cx="50" cy="51.5" r="28.5" fill="${C.edge}"/><circle cx="50" cy="49.5" r="28.5" fill="${C.beech}"/><g transform="rotate(14 50 49.5)"><rect x="40" y="36" width="20" height="27" rx="4" fill="#fff"/><circle cx="50" cy="49.5" r="4.6" fill="${C.red}"/></g>`;
 }
-/** The one-colour pawn: the collar is a gap, so it still reads. */
-const mono = (c) => `<path d="M42 50H58C59.500 62 66 69 72 74 76 77 77 81 75.500 87 74 92 62 94.500 50 94.500S26 92 24.500 87C23 81 24 77 28 74 34 69 40.500 62 42 50Z" fill="${c}"/><circle cx="50" cy="27.500" r="16.500" fill="${c}"/>`.replace(/(\d\.\d)00/g, '$1');
-/** The rendered pawn, for PNG exports. */
-const piece = () => `<image href="${PAWN}" width="100" height="100"/>`;
+/** The one-colour mark: the card is a gap in the table, and your seat is a ring, so it still reads. */
+const mono = (c) => `<g fill="${c}"><rect x="33" y="3" width="34" height="15" rx="7.5"/><rect x="3" y="33" width="15" height="34" rx="7.5"/><rect x="82" y="33" width="15" height="34" rx="7.5"/><path fill-rule="evenodd" d="M50 21.500A28.500 28.500 0 1 1 49.990 21.500ZM40 40V59A4 4 0 0 0 44 63H56A4 4 0 0 0 60 59V40A4 4 0 0 0 56 36H44A4 4 0 0 0 40 40Z"/></g><rect x="35.500" y="84.500" width="29" height="10" rx="5" fill="none" stroke="${c}" stroke-width="5"/>`.replace(/(\.\d*?)0+(?=\D)/g, '$1');
+/** The rendered mark, for PNG exports. */
+const piece = () => `<image href="${SEAT}" width="100" height="100"/>`;
 /** The wordmark, scaled so its x-height is `xh` units, baseline at y = 0. Returns [svg group, width]. */
 function word(fill, xh) {
   const k = xh / WORD.xh;
@@ -46,26 +46,27 @@ function lockupS(pawn, ink, bg) {
   const [g, ww] = word(ink, 60); const W = ww + 40; const H = 330;
   return svg(W, H, `${bg ? `<rect width="100%" height="100%" fill="${bg}"/>` : ''}<g transform="translate(${(W - 200) / 2} 10) scale(2)">${pawn}</g><g transform="translate(20 300)">${g}</g>`);
 }
-/** App icon: a sky square, the pawn at 78% (inside Android's and iOS's safe zones). */
-function appIcon({ rounded = true, size = 1024, markScale = 0.86, art = mark(C.red, C.beech) } = {}) {
+/** App icon: a baize square, the mark at 78% (inside Android's and iOS's safe zones). */
+function appIcon({ rounded = true, size = 1024, markScale = 0.86, art = mark(C.cream) } = {}) {
   const m = size * markScale; const o = (size - m) / 2;
-  return svg(size, size, `<rect width="${size}" height="${size}" ${rounded ? `rx="${size * 0.225}"` : ''} fill="${C.sky}"/><g transform="translate(${o} ${o - size * 0.03}) scale(${m / 100})">${art}</g>`);
+  return svg(size, size, `<rect width="${size}" height="${size}" ${rounded ? `rx="${size * 0.225}"` : ''} fill="${C.baize}"/><g transform="translate(${o} ${o}) scale(${m / 100})">${art}</g>`);
 }
-/** Favicon: the pawn fills the square, so it survives 16 px. */
+/** Favicon: the mark fills the square, so it survives 16 px. */
 function favicon() {
-  return svg(64, 64, `<rect width="64" height="64" rx="14" fill="${C.sky}"/><g transform="translate(-4 -5) scale(.72)">${mark(C.red, C.beech)}</g>`);
+  return svg(64, 64, `<rect width="64" height="64" rx="14" fill="${C.baize}"/><g transform="translate(4 4) scale(.56)">${mark(C.cream)}</g>`);
 }
 
 const files = {
-  'brand/symbol.svg': svg(100, 100, mark(C.red, C.beech)),
+  'brand/symbol.svg': svg(100, 100, mark(C.green)),
+  'brand/symbol-on-dark.svg': svg(100, 100, mark(C.cream)),
   'brand/symbol-mono-white.svg': svg(100, 100, mono(C.paper)),
   'brand/symbol-mono-ink.svg': svg(100, 100, mono(C.ink)),
   'brand/app-icon.svg': appIcon(),
   'brand/favicon.svg': favicon(),
-  'brand/lockup-horizontal-on-dark.svg': lockupH(mark(C.red, C.beech), C.paper),
-  'brand/lockup-horizontal-on-light.svg': lockupH(mark(C.red, C.beech), C.ink),
-  'brand/lockup-stacked-on-dark.svg': lockupS(mark(C.red, C.beech), C.paper),
-  'brand/lockup-stacked-on-light.svg': lockupS(mark(C.red, C.beech), C.ink),
+  'brand/lockup-horizontal-on-dark.svg': lockupH(mark(C.cream), C.paper),
+  'brand/lockup-horizontal-on-light.svg': lockupH(mark(C.green), C.ink),
+  'brand/lockup-stacked-on-dark.svg': lockupS(mark(C.cream), C.paper),
+  'brand/lockup-stacked-on-light.svg': lockupS(mark(C.green), C.ink),
   'icon.svg': appIcon(),
 };
 for (const [f, body] of Object.entries(files)) fs.writeFileSync(path.join(PUB, f), body);
@@ -74,13 +75,13 @@ console.log('SVGs written:', Object.keys(files).length);
 /** The share card (1200 x 630): the table from Home, the name, and one line. */
 function shareCard() {
   const hero = 'data:image/webp;base64,' + fs.readFileSync(path.join(PUB, 'pieces', 'hero.webp')).toString('base64');
-  const [g] = word(C.ink, 50);
-  return svg(1200, 630, `<rect width="1200" height="630" fill="${C.sky}"/><image href="${hero}" x="470" y="20" width="800" height="600"/><g transform="translate(64 250)">${g}</g><g font-family="Jost" font-weight="500" font-size="38" fill="${C.ink}"><text x="66" y="336">Board and card games</text><text x="66" y="384">with your friends</text></g>`);
+  const [g] = word(C.cream, 44);
+  return svg(1200, 630, `<rect width="1200" height="630" fill="${C.baize}"/><image href="${hero}" x="510" y="40" width="760" height="570"/><g transform="translate(64 268)">${g}</g><g font-family="Jost" font-weight="500" font-size="38" fill="${C.cream}"><text x="66" y="352">Your friends.</text><text x="66" y="400">Your games.</text><text x="66" y="448">One table.</text></g><g transform="translate(62 92) scale(.96)">${piece()}</g>`);
 }
-/** Splash: sky with the pawn centred at a fixed share of the short side. */
+/** Splash: baize with the mark centred at a fixed share of the short side. */
 function splash(w, h) {
   const m = Math.min(w, h) * 0.42;
-  return svg(w, h, `<rect width="${w}" height="${h}" fill="${C.sky}"/><g transform="translate(${(w - m) / 2} ${(h - m) / 2}) scale(${m / 100})">${piece()}</g>`);
+  return svg(w, h, `<rect width="${w}" height="${h}" fill="${C.baize}"/><g transform="translate(${(w - m) / 2} ${(h - m) / 2}) scale(${m / 100})">${piece()}</g>`);
 }
 
 if (process.argv.includes('--png')) {
@@ -130,9 +131,9 @@ if (process.argv.includes('--png')) {
     for (const [d, k] of Object.entries(dens)) {
       const n = Math.round(48 * k); const f = Math.round(108 * k);
       await png(appIcon({ size: n, rounded: true, art: piece() }), n, n, path.join(RES, `mipmap-${d}`, 'ic_launcher.png'), true);
-      await png(svg(n, n, `<circle cx="${n / 2}" cy="${n / 2}" r="${n / 2}" fill="${C.sky}"/><g transform="translate(${n * 0.12} ${n * 0.1}) scale(${n * 0.76 / 100})">${piece()}</g>`), n, n, path.join(RES, `mipmap-${d}`, 'ic_launcher_round.png'), true);
-      // the adaptive icon's safe zone is the centre 66 of 108 dp: the pawn, 82% of its own square, sits inside 68
-      await png(svg(f, f, `<g transform="translate(${f * 20 / 108} ${f * 18 / 108}) scale(${f * 68 / 108 / 100})">${piece()}</g>`), f, f, path.join(RES, `mipmap-${d}`, 'ic_launcher_foreground.png'), true);
+      await png(svg(n, n, `<circle cx="${n / 2}" cy="${n / 2}" r="${n / 2}" fill="${C.baize}"/><g transform="translate(${n * 0.12} ${n * 0.12}) scale(${n * 0.76 / 100})">${piece()}</g>`), n, n, path.join(RES, `mipmap-${d}`, 'ic_launcher_round.png'), true);
+      // the adaptive icon's safe zone is the centre 66 of 108 dp: the mark sits inside 68
+      await png(svg(f, f, `<g transform="translate(${f * 20 / 108} ${f * 20 / 108}) scale(${f * 68 / 108 / 100})">${piece()}</g>`), f, f, path.join(RES, `mipmap-${d}`, 'ic_launcher_foreground.png'), true);
     }
     const port = { mdpi: [320, 480], hdpi: [480, 800], xhdpi: [720, 1280], xxhdpi: [960, 1600], xxxhdpi: [1280, 1920] };
     for (const [d, [w, h]] of Object.entries(port)) {

@@ -123,10 +123,10 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     await ctx.close();
   });
 
-  await test('Colours: Sky is the default, the saved palette is applied before the page shows, and the choice is kept', async () => {
+  await test('Colours: Baize is the default, the saved palette is applied before the page shows, and the choice is kept', async () => {
     const { page, ctx } = await open();
-    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'baize', 'Sky by default (its id is still baize)');
-    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(169, 203, 235)', 'the Sky ground');
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'baize', 'Baize by default');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(45, 90, 71)', 'the Baize ground');
     await page.evaluate(() => { localStorage.setItem('tv_palette', 'boxtop'); });
     await page.reload(); await page.waitForSelector('.game-grid > *');
     assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'boxtop', 'the saved choice is applied');
@@ -135,12 +135,12 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     await ctx.close();
   });
 
-  await test('Colours live in Settings: all seven are shown, the two free ones apply at once and stay, the bought ones are locked until owned', async () => {
+  await test('Colours live in Settings: all eight are shown, the three free ones apply at once and stay, the bought ones are locked until owned', async () => {
     const { page, ctx } = await open();
     await page.click('.v2-me');
     await page.click('[data-act="openSettings"]');
     await page.waitForSelector('#modal-overlay [data-theme="walnut"]');
-    assert.equal(await page.locator('#modal-overlay .palette-btn').count(), 7);
+    assert.equal(await page.locator('#modal-overlay .palette-btn').count(), 8);
     assert.equal(await page.locator('#modal-overlay [data-modal-act="openShop"][data-theme="walnut"]').count(), 1, 'a colour that is not owned links to the Shop');
     assert.equal(await page.locator('#modal-overlay [data-modal-act="setTheme"][data-theme="walnut"]').count(), 0, 'a colour that is not owned cannot be chosen');
     assert.equal(await page.locator('#modal-overlay [data-modal-act="openShop"][data-theme="sage"]').count(), 1, 'sage is locked and links to the Shop');
@@ -150,8 +150,10 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     assert.equal(await page.evaluate(() => localStorage.getItem('tv_palette')), 'boxtop', 'kept on this device');
     assert.equal(await page.$eval('#modal-overlay [data-theme="boxtop"]', (b) => b.getAttribute('aria-pressed')), 'true', 'the chosen button is marked');
     assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'light', 'a light palette uses the light rules');
-    await page.click('#modal-overlay [data-theme="baize"]');
+    await page.click('#modal-overlay [data-theme="sky"]');
     assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'light', 'Sky is a light ground too');
+    await page.click('#modal-overlay [data-theme="baize"]');
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), null, 'Baize is a dark ground');
     await page.evaluate(() => { localStorage.removeItem('tv_palette'); });
     await ctx.close();
   });
@@ -186,7 +188,7 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     for (const path of ['/reset-password.html', '/verify-email.html']) {
       await page.goto(u2 + path);
       assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'baize', path + ' ignored the palette');
-      assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(169, 203, 235)', path + ' has the wrong ground');
+      assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(45, 90, 71)', path + ' has the wrong ground');
     }
     await ctx.close();
     s2.close();

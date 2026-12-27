@@ -13,7 +13,7 @@
 .bw-table tr.won { background: var(--yellow); }
 
 .bw-lane-wrap { display: flex; justify-content: center; flex: none; width: 100%; }
-.bw-svg { flex: none; height: clamp(190px, calc(100dvh - 450px), 460px); width: auto; max-width: 100%; aspect-ratio: 60 / 215; display: block; background: #23253a; border-radius: 14px; box-shadow: 0 10px 0 var(--beech-edge), 0 24px 26px rgba(22, 24, 43, .18); margin-bottom: 14px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.bw-svg { flex: none; height: clamp(190px, calc(100dvh - 450px), 460px); width: auto; max-width: 100%; aspect-ratio: 60 / 165; display: block; background: #23253a; border-radius: 14px; box-shadow: 0 10px 0 var(--beech-edge), 0 24px 26px rgba(22, 24, 43, .18); margin-bottom: 14px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .bw-gutter { fill: #23253a; }
 .bw-lane { fill: #edc38f; }
 .bw-boards line { stroke: #c98f50; stroke-width: .25; opacity: .6; }
@@ -24,6 +24,7 @@
 .bw-pin-neck { fill: #fffdf8; stroke: #a7adbd; stroke-width: .35; }
 .bw-pin-stripe { fill: #e23a1e; }
 .bw-pin { transition: opacity .25s, transform .25s; transform-box: fill-box; transform-origin: center; }
+.bw-pin-shade { fill: rgba(60, 34, 12, .28); }
 .bw-pin.down { opacity: .12; }
 .bw-ball { fill: #1d4ed8; stroke: #123494; stroke-width: .6; }
 .bw-ball.mine { cursor: ew-resize; stroke: #fff; stroke-width: 1; }

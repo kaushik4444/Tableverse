@@ -8,6 +8,10 @@
   const COLOURS = ['Blue', 'Red', 'Green', 'Gold'];
   const nameOf = window.CardTable.playerName;
 
+  /* The server deals 32 plain symbols; each is shown as a toy from the box (public/pieces/toys/). An unknown symbol is shown as it is. */
+  const TOYS = { '🍎': ['chef', 'Chef hat'], '🍐': ['top', 'Top hat'], '🍊': ['wizard', 'Wizard hat'], '🍋': ['crown', 'Crown'], '🍉': ['mushroom', 'Mushroom cap'], '🍇': ['propeller', 'Propeller cap'], '🍓': ['pirate', 'Pirate hat'], '🍒': ['viking', 'Viking helmet'], '🍑': ['party', 'Party hat'], '🥝': ['headphones', 'Headphones'], '🌽': ['house', 'House'], '🥕': ['knight', 'Chess knight'], '🍄': ['ship', 'Ship'], '🌵': ['snake', 'Snake and ladder'], '🌻': ['chips', 'Poker chips'], '🍀': ['pins', 'Bowling pins'], '🌙': ['bingo', 'Bingo balls'], '⭐': ['trophy', 'Trophy'], '🐸': ['coin', 'Coin'], '🦋': ['cat', 'Cat'], '🐢': ['rocket', 'Rocket'], '🐙': ['die', 'Red die'], '🦊': ['ears', 'Bunny ears'], '🐝': ['leaf', 'Leaf cap'], '🌸': ['star', 'Star'], '🍍': ['royal', 'Royal pawn'], '🥥': ['nightdie', 'Black die'], '🍆': ['pawn', 'Green pawn'], '🥦': ['cap', 'Blue cap'], '🍅': ['antenna', 'Robot antenna'], '🐞': ['hardhat', 'Hard hat'], '🐠': ['token', 'Turn token'] };
+  const toyName = (s) => (TOYS[s] ? TOYS[s][1] : s);
+  const toy = (s) => (TOYS[s] ? `<img class="mm-toy" src="/pieces/toys/${TOYS[s][0]}.webp" alt="" width="150" height="150" decoding="async">` : esc(s));
   function guidance(v) {
     if (v.phase === 'gameOver') {
       if (v.endedEarly) return 'Game ended';
@@ -16,8 +20,8 @@
     }
     if (v.me < 0) return `Watching: ${esc(v.players[v.turn].name)} to move`;
     if (!v.myTurn) return `${esc(v.players[v.turn].name)} is thinking…`;
-    if (v.pending !== null) return `You turned over ${esc(v.board[v.pending].symbol)}. Now turn over a second card`;
-    if (v.event && v.event.type === 'match' && v.event.by === v.me) return `A pair of ${esc(v.event.symbol)}! Play again`;
+    if (v.pending !== null) return `You turned over: ${esc(toyName(v.board[v.pending].symbol).toLowerCase())}. Now turn over a second card`;
+    if (v.event && v.event.type === 'match' && v.event.by === v.me) return `A pair: ${esc(toyName(v.event.symbol).toLowerCase())}. Play again`;
     if (v.solo) return `Your move: turn over a card · ${v.turns} ${v.turns === 1 ? 'turn' : 'turns'} so far`;
     return 'Your move: turn over a card';
   }
@@ -30,19 +34,19 @@
   function boardHTML(v) {
     const cards = v.board.map((c, k) => {
       const r = Math.floor(k / v.cols) + 1, col = (k % v.cols) + 1;
-      if (c.owner !== null) return `<span class="mm-card matched s${c.owner}" aria-label="Row ${r}, column ${col}, ${esc(c.symbol)}, pair of ${esc(v.players[c.owner].name)}">${esc(c.symbol)}</span>`;
+      if (c.owner !== null) return `<span class="mm-card matched s${c.owner}" aria-label="Row ${r}, column ${col}, ${esc(toyName(c.symbol))}, pair of ${esc(v.players[c.owner].name)}">${toy(c.symbol)}</span>`;
       if (c.symbol !== null) {
         const cls = ['mm-card', 'up', v.last === k ? 'last' : ''].filter(Boolean).join(' ');
-        const label = `Row ${r}, column ${col}, ${esc(c.symbol)}, face up`;
-        if (v.myTurn && v.pending !== k) return `<button type="button" class="${cls}" data-card="${k}" aria-label="${label}">${esc(c.symbol)}</button>`;
-        return `<span class="${cls}" aria-label="${label}">${esc(c.symbol)}</span>`;
+        const label = `Row ${r}, column ${col}, ${esc(toyName(c.symbol))}, face up`;
+        if (v.myTurn && v.pending !== k) return `<button type="button" class="${cls}" data-card="${k}" aria-label="${label}">${toy(c.symbol)}</button>`;
+        return `<span class="${cls}" aria-label="${label}">${toy(c.symbol)}</span>`;
       }
       if (ui.hold && (k === ui.hold.a || k === ui.hold.b)) {
         const sym = k === ui.hold.a ? ui.hold.sa : ui.hold.sb;
-        return `<span class="mm-card up" aria-label="Row ${r}, column ${col}, ${esc(sym)}, face up for a moment">${esc(sym)}</span>`;
+        return `<span class="mm-card up" aria-label="Row ${r}, column ${col}, ${esc(toyName(sym))}, face up for a moment">${toy(sym)}</span>`;
       }
       const can = v.myTurn && v.pending !== k;
-      return `<button type="button" class="mm-card down" data-card="${k}" aria-label="Row ${r}, column ${col}, face down" ${can ? '' : 'disabled'}><span class="mm-back" aria-hidden="true">✦</span></button>`;
+      return `<button type="button" class="mm-card down" data-card="${k}" aria-label="Row ${r}, column ${col}, face down" ${can ? '' : 'disabled'}><span class="mm-back" aria-hidden="true"></span></button>`;
     }).join('');
     return `<div class="mm-board" style="--cols:${v.cols}" role="group" aria-label="Memory Match cards">${cards}</div>`;
   }

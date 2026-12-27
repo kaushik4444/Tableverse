@@ -38,7 +38,7 @@ const { DEFS } = require('../lib/achievements');
 assert.ok(DEFS.every((d) => Number.isInteger(d.coins) && d.coins > 0 && d.coins <= 100), 'every badge pays a sane number of coins');
 
 // outfits, dice, pawns and celebrations: drawn from files, so every item for sale must have its art
-const { OUTFITS, DICE, PAWNS, CHEERS, SETS, setPrice, weekly, priceOf } = require('../lib/shop');
+const { TOPS, OUTFITS, DICE, PAWNS, CHEERS, SETS, setPrice, weekly, priceOf } = require('../lib/shop');
 const has = (f) => assert.ok(fs.existsSync(__dirname + '/../public/' + f), f + ' is missing');
 const css = fs.readFileSync(__dirname + '/../public/onebox.css', 'utf8');
 assert.deepStrictEqual(win.TvAvatars.outfits.slice().sort(), OUTFITS.map((o) => o.id).sort(), 'public/avatars.js draws exactly the outfits for sale');
@@ -48,6 +48,7 @@ assert.strictEqual(win.TvAvatars.svg('🧙', 'x', null, 'wear-nope"><b>'), win.T
 for (const d of DICE) { for (let n = 1; n <= 6; n++) has(`pieces/die-${d.id.slice(5)}${n}.webp`); assert.ok(css.includes(`[data-dice="${d.id.slice(5)}"]`), d.id); }
 for (const p of PAWNS) { for (const c of ['red', 'blue', 'grn', 'yel', 'org', 'pur']) has(`pieces/pawn-${p.id.slice(5)}-${c}.webp`); assert.ok(css.includes(`[data-pawn="${p.id.slice(5)}"]`), p.id); }
 for (const b of BACKS) assert.ok(css.includes(`[data-back="${b.id.slice(5)}"]`), b.id + ' has a pattern');
+for (const o of TOPS) { has(`pieces/${o.id}.webp`); assert.ok(css.includes(`[data-top="${o.id.slice(4)}"]`), o.id); }
 for (const c of CHEERS) assert.ok(css.includes(`.${c.id} i`), c.id + ' is drawn');
 assert.ok([...ITEM_BY_ID.values()].every((i) => Number.isInteger(i.price) && i.price > 0 && i.id.length <= 24));
 assert.strictEqual(ITEM_BY_ID.size, Object.values(KINDS).reduce((n, k) => n + k.list.length, 0), 'no id is used twice');

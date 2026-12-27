@@ -11,7 +11,7 @@
 .db .db-who small { color: var(--soft); font-size: 15px; } .db .db-seat:is(.turn, .won) small { color: var(--night); }
 .db .db-board { position: relative; width: min(calc(100% - 64px), 380px); aspect-ratio: 1; margin: 34px auto 44px; } /* 18px below: the bottom row's 44px tap bands reach 22px under the board, so the status line stays clear of them on short phones */
 @media (min-width: 700px) { .db .db-board { width: min(calc(100% - 64px), 460px); } }
-.db .db-board::before { content: ''; position: absolute; inset: -26px; border-radius: 26px; background: url(/pieces/beech.webp) center / cover; box-shadow: 0 10px 0 var(--beech-edge), 0 24px 26px rgba(22, 24, 43, .18); }
+.db .db-board::before { content: ''; position: absolute; inset: -26px; border-radius: 26px; background: var(--top-art) center / cover; box-shadow: 0 10px 0 var(--beech-edge), 0 24px 26px rgba(22, 24, 43, .18); }
 .db .db-dot { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; --c: #23253a; background: radial-gradient(circle at 34% 26%, color-mix(in srgb, var(--c) 55%, #fff) 0 8%, var(--c) 42%, color-mix(in srgb, var(--c) 78%, #000) 100%); box-shadow: 0 2px 0 rgba(74, 46, 18, .45); pointer-events: none; z-index: 2; }
 .db .db-box { position: absolute; display: grid; place-items: center; box-sizing: border-box; background: color-mix(in srgb, var(--c) 72%, #fff); color: var(--night); font: 600 clamp(14px, 4vw, 20px) var(--font); border-radius: 4px; pointer-events: none; }
 .db .db-line { position: absolute; border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; }

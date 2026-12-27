@@ -1,5 +1,5 @@
 /* Admin console (Stage 20.5). Mobile first; no external resources. */
-:root { --felt-1: #a9cbeb; --felt-2: #a9cbeb; --bg: #a9cbeb; --surface: #fff; --line: #dfe4ee; --text: #16182b; --muted: #4a5168; --accent: #d8351a; --accent-ink: #fff; --chart: #1d4ed8; --warn: #7a4d00; --ok: #0f7a50; --bad: #b3261e; --radius: 18px; --serif: 'Jost', system-ui, sans-serif; --sans: 'Jost', system-ui, sans-serif; color-scheme: light; }
+:root { --felt-1: #c9dccf; --felt-2: #c9dccf; --bg: #c9dccf; --surface: #fff; --line: #dfe4ee; --text: #16182b; --muted: #4a5168; --accent: #d8351a; --accent-ink: #fff; --chart: #1d4ed8; --warn: #7a4d00; --ok: #0f7a50; --bad: #b3261e; --radius: 18px; --serif: 'Jost', system-ui, sans-serif; --sans: 'Jost', system-ui, sans-serif; color-scheme: light; }
 @font-face { font-family: 'Jost'; src: url('/fonts/jost.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 /* The console uses the game's sky, paper and lacquer (public/onebox.css) in one theme, so it reads as part of the same product. */
 * { box-sizing: border-box; }

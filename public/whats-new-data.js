@@ -16,7 +16,25 @@
         level: 'major',
         ico: '🎁',
         title: 'A whole new look',
-        text: 'Every game now comes from one box of wooden pieces. The tables, cards, boards, characters and sounds are all new. Your coins, hats, friends and history are as you left them.'
+        text: 'Every game now comes from one box of wooden pieces, on the green baize you know. The tables, cards, boards, characters and sounds are all new, and every king, queen and jack has a face. Your coins, hats, friends and history are as you left them.'
+      },
+      {
+        level: 'major',
+        ico: '🎲',
+        title: 'Change the game, keep the table',
+        text: 'The host can switch to another game in the lobby, and everybody stays. Tonight counts who has won what since you sat down, over every game you play at that table.'
+      },
+      {
+        level: 'minor',
+        ico: '🤔',
+        title: 'Pick for us',
+        text: 'Cannot decide? Say how many of you there are and Tableverse suggests a game that fits.'
+      },
+      {
+        level: 'minor',
+        ico: '🪵',
+        title: 'Tabletops, and saving up',
+        text: 'Play on birch, cherry, blue lacquer, terrazzo or marble. Pick something to save up for and see how many coins are left to go.'
       },
       {
         level: 'major',

@@ -16,9 +16,10 @@
   const word = (r) => WORDS[r] || r + 's';
   const ui = { ctx: null, latest: null, rank: null, target: null, seq: null, feeds: new Map(), prevHand: null, scores: false, turnKey: '', box: null };
 
+  const courtPip = (c, s) => { const art = window.CardTable.pt.courtHTML(c.rank, c.suit); return art || `<span class="pip">${s.sym}</span>`; };
   function cardHTML(c, cls = '', attrs = '', tag = 'div') {
     const s = SUITS[c.suit];
-    return `<${tag} class="card ${s.cls} ${cls}" aria-label="${esc(c.rank + ' of ' + s.name)}" ${attrs}><span class="rk">${esc(c.rank)}<i>${s.sym}</i></span><span class="pip">${s.sym}</span><span class="rk br">${esc(c.rank)}<i>${s.sym}</i></span></${tag}>`;
+    return `<${tag} class="card ${s.cls} ${cls}" aria-label="${esc(c.rank + ' of ' + s.name)}" ${attrs}><span class="rk">${esc(c.rank)}<i>${s.sym}</i></span>${courtPip(c, s)}<span class="rk br">${esc(c.rank)}<i>${s.sym}</i></span></${tag}>`;
   }
   const backHTML = (cls = '') => `<div class="card back ${cls}" aria-hidden="true"><span class="pip"></span></div>`;
   const nameOf = window.CardTable.playerName;

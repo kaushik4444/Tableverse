@@ -20,7 +20,7 @@
   function cardHTML(c, cls = '') {
     const r = c.r || RANKS[c.rank - 2];
     const s = SUIT[c.suit];
-    return `<div class="pkc ${s.cls} ${cls}" aria-label="${esc(rankLabel(r) + ' of ' + s.name)}"><span class="r">${rankLabel(r)}</span><span class="s">${s.sym}</span></div>`;
+    return `<div class="pkc ${s.cls} ${cls}" aria-label="${esc(rankLabel(r) + ' of ' + s.name)}"><span class="r">${rankLabel(r)}</span><span class="s">${s.sym}</span>${pt.courtHTML(r, c.suit)}</div>`;
   }
   const backHTML = (cls = '') => `<div class="pkc back ${cls}" aria-hidden="true"></div>`;
 
@@ -70,7 +70,7 @@
       else extra = `<span class="pk-hole">${backHTML('mini')}${backHTML('mini')}</span>`;
     }
     if (winAmt) under += `<div class="pk-won">+${fmt(winAmt)}</div>`;
-    else if (p.last && v.phase === 'betting') under += `<div class="pk-act ${/^(All-in)/.test(p.last) ? 'allin' : /^Fold/.test(p.last) ? 'fold' : ''}">${esc(p.last)}</div>`;
+    else if (p.last && v.phase === 'betting') under += `<div class="pk-act ${/^(All-in)/.test(p.last) ? 'allin' : /^Fold/.test(p.last) ? 'fold' : ''}"><span class="pk-full">${esc(p.last)}</span>${p.bet > 0 ? `<span class="pk-short" aria-hidden="true">${esc(p.last.replace(/( to)?\s*[\d,.]+$/, ''))}<i class="pk-coin"></i>${fmt(p.bet)}</span>` : ''}</div>`;
     const html = pt.seatHTML({ pid: p.id, name: p.name, avatar: pt.avatarOf(ctx.room, p.id), sub, turn, dealer: inHandNow && i === v.dealer, me: i === v.me, extra, badges, under });
     return `<div class="pk-s ${p.folded ? 'pk-fold' : ''} ${p.out ? 'pk-out' : ''} ${winAmt ? 'pk-win' : ''}">${html}</div>`;
   }

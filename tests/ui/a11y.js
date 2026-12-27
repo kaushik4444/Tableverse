@@ -62,6 +62,9 @@ function scan() {
       if (cs.backgroundImage !== 'none') return null;
       const c = parse(cs.backgroundColor);
       if (c && c.a > 0) { layers.unshift(c); if (c.a >= 1) break; }
+      // the middle of a round table is printed on the table top, which is drawn by a sibling: measured against the colour of its wood
+      const top = node.classList.contains('pt-center') && node.parentElement.querySelector('.pt-felt');
+      if (top) { layers.unshift(parse(getComputedStyle(top).backgroundColor)); break; }
     }
     if (!layers.length || layers[0].a < 1) layers.unshift({ r: 255, g: 255, b: 255, a: 1 }); // page default is white when nothing is opaque
     return layers.reduce((acc, l) => over(l, acc), { r: 0, g: 0, b: 0, a: 1 });

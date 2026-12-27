@@ -1,9 +1,9 @@
 /* Colours: applies the saved ground colour before the first paint (loaded in <head>; the page's CSP does not allow inline scripts).
-   The list and the settings control live in app.js; keep the ids here in step with PALETTES there. 'baize' (Sky) is the default:
+   The list and the settings control live in app.js; keep the ids here in step with PALETTES there. 'baize' is the default:
    the ids are older than the colours, and they stay because accounts own them. The light grounds carry data-theme="light". */
 (function () {
-  var ids = ['boxtop', 'baize', 'walnut', 'gabardine', 'oxblood', 'sage', 'slate'];
-  var light = { boxtop: 1, baize: 1, sage: 1 };
+  var ids = ['baize', 'sky', 'boxtop', 'walnut', 'gabardine', 'oxblood', 'sage', 'slate'];
+  var light = { boxtop: 1, sky: 1, sage: 1 };
   var root = document.documentElement;
   var p = 'baize';
   try { var saved = localStorage.getItem('tv_palette'); if (ids.indexOf(saved) >= 0) p = saved; } catch (e) { /* no storage: the default */ }

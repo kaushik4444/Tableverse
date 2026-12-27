@@ -51,7 +51,8 @@ function mkState() {
       assert.match(await page.locator('.wd-shop .hint').first().textContent(), /first win each day/);
     });
     await run('a hat that costs more than the balance cannot be bought; an affordable one can', async () => {
-      assert.equal(await page.locator('[data-act="shopBuy"][data-item="crown"]').isDisabled(), true);
+      assert.equal(await page.locator('[data-act="shopBuy"][data-item="crown"]').count(), 0);
+      assert.equal(await page.locator('.wd-hat [data-act="shopSave"][data-item="crown"]').count(), 1, 'it can be saved for instead');
       await page.click('[data-act="shopBuy"][data-item="beanie"]');
       await page.waitForFunction(() => document.querySelector('.wd-coins b')?.textContent === '90', null, { timeout: 5000 });
       assert.match(await card('beanie').locator('.wd-price').textContent(), /Owned/);
@@ -93,9 +94,14 @@ function mkState() {
       assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'baize', 'the free default is shown, not the colour the account no longer wears');
     });
     await run("the server's refusal is shown, and the balance does not change", async () => {
-      st.coins = 10; // changed on the server behind the page's back
-      await page.evaluate(() => { document.querySelector('[data-act="shopBuy"][data-item="chef"]').disabled = false; }); // the page still thinks it can afford it
-      await page.click('[data-act="shopBuy"][data-item="chef"]');
+      // the page still thinks it can afford it: the balance changes on the server behind its back
+      st.coins = 150;
+      await page.evaluate(() => { location.hash = '#home'; });
+      await page.waitForFunction(() => !document.querySelector('.wd-hats'));
+      await page.evaluate(() => { location.hash = '#wardrobe'; });
+      await page.waitForFunction(() => document.querySelector('.wd-coins b')?.textContent === '150');
+      st.coins = 10;
+      await page.click('.wd-hat [data-act="shopBuy"][data-item="chef"]');
       await page.waitForSelector('.wd-shop .hint.err', { timeout: 5000 });
       assert.match(await page.locator('.wd-shop .hint.err').textContent(), /more coins/);
     });
@@ -163,7 +169,7 @@ function mkState() {
       const L = require('../../lib/shop');
       const own = ['chef'], worn = { hat: null }; let purse = 400; const sent = [];
       const at = Date.UTC(2026, 11, 29), list = (items) => items.map((i) => { const price = L.priceOf(i, at); return { ...i, price, ...(price < i.price ? { was: i.price } : {}), owned: own.includes(i.id) }; });
-      const full = () => ({ ok: true, coins: purse, equipped: worn.hat, wear: { ...worn }, earnedToday: 0, dailyCap: 100, hats: list(L.HATS), colours: list(L.COLOURS), backs: list(L.BACKS), outfits: list(L.OUTFITS), dice: list(L.DICE), pawns: list(L.PAWNS), cheers: list(L.CHEERS),
+      const full = () => ({ ok: true, coins: purse, equipped: worn.hat, wear: { ...worn }, earnedToday: 0, dailyCap: 100, hats: list(L.HATS), colours: list(L.COLOURS), backs: list(L.BACKS), outfits: list(L.OUTFITS), dice: list(L.DICE), pawns: list(L.PAWNS), cheers: list(L.CHEERS), tops: list(L.TOPS),
         sets: L.SETS.map((x) => { const p = L.setPrice(x, own); return { ...x, price: p.price, was: p.was, left: p.missing.length, owned: !p.missing.length }; }), weekly: L.weekly(at) });
       const s = await serve({
         'GET /api/auth/session': () => sessionOk({ welcome: false }), 'GET /api/me/shop': full,

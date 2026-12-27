@@ -11,8 +11,8 @@
 (() => {
   'use strict';
   const { esc } = window.CardTable;
-  const W = 60, H = 215, CX = 30, SP = 12; // the lane in SVG units (about one unit per inch): centre, and one pin spacing
-  const HEAD_Y = 62, BALL_Y = 196, FOUL_Y = 206;
+  const W = 60, H = 165, CX = 30, SP = 12; // the lane in SVG units (about one unit per inch): centre, and one pin spacing
+  const HEAD_Y = 62, BALL_Y = 146, FOUL_Y = 156;
   const CANCEL_PX = 24;          // a swipe shorter than this is a cancel
   const MIN_POWER = 0.1;
   const FULL_SWIPE = 0.5;        // a swipe this fraction of the lane's height is full power
@@ -55,12 +55,12 @@
     const boards = [];
     for (let i = 1; i < 10; i++) { const x = 9.25 + (41.5 * i) / 10; boards.push(`<line x1="${f(x)}" y1="0" x2="${f(x)}" y2="${FOUL_Y}"/>`); }
     const arrows = [];
-    for (let i = 0; i < 7; i++) { const x = 9.25 + (41.5 * (i + 1.5)) / 10 + (i - 3) * 0.0; const y = 150 - (3 - Math.abs(i - 3)) * 7; arrows.push(`<path d="M${f(x)} ${y - 6} l2.2 6 h-4.4 z"/>`); }
+    for (let i = 0; i < 7; i++) { const x = 9.25 + (41.5 * (i + 1.5)) / 10 + (i - 3) * 0.0; const y = 116 - (3 - Math.abs(i - 3)) * 7; arrows.push(`<path d="M${f(x)} ${y - 6} l2.2 6 h-4.4 z"/>`); }
     const pins = v.lane.pins.map((_, i) => {
       const [x, y] = pinXY(v, i);
       const up = standing.includes(i) && !downs.has(i);
-      return `<g class="bw-pin${up ? '' : ' down'}" data-pin="${i}" transform="translate(${f(x)} ${f(y)})"><ellipse class="bw-pin-body" rx="2.6" ry="3.6"/><circle class="bw-pin-neck" cy="-3" r="1.5"/><rect class="bw-pin-stripe" x="-2" y="-2.2" width="4" height="0.9" rx="0.4"/></g>`;
-    }).join('');
+      return `<g class="bw-pin${up ? '' : ' down'}" data-pin="${i}" transform="translate(${f(x)} ${f(y)})"><ellipse class="bw-pin-shade" cx="1.2" cy="0.6" rx="3.4" ry="1.5"/><image href="/pieces/pin.webp" x="-3.1" y="-16" width="6.2" height="17.5"/></g>`;
+    }).reverse().join(''); // the back row first, so the head pin stands in front
     const ballX = px(ui.aim.x * v.lane.half);
     const live = !ui.anim && v.phase === 'playing' && v.myTurn;
     return `<svg class="bw-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="The bowling lane, pins at the far end" preserveAspectRatio="xMidYMid meet">

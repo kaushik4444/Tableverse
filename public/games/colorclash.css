@@ -33,7 +33,7 @@
 .cc-game .cc-land { animation: cc-land .32s cubic-bezier(.2, .8, .3, 1) both; }
 @keyframes cc-land { from { transform: translateY(-26px) rotate(-8deg) scale(1.12); opacity: .6; } to { transform: none; opacity: 1; } }
 
-.cc-game .cc-event { margin: 6px 0 0; max-width: 340px; line-height: 1.3; color: var(--night); font-size: 16px; font-weight: 600; }
+.cc-game .cc-event { margin: 6px 0 0; max-width: 340px; line-height: 1.3; color: var(--on); font-size: 16px; font-weight: 600; }
 .cc-game .cc-backs { display: flex; gap: 2px; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); }
 .cc-game .cc-backs i { width: 9px; height: 13px; border-radius: 2px; background: var(--tv-back); border: 1px solid var(--line); }
 .cc-game .bdg.cc-last { background: #e0533f; color: #fff; animation: cc-blink 1s ease-in-out 4 alternate; }

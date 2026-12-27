@@ -120,6 +120,8 @@
 
   window.CardTable = window.CardTable || {};
   window.CardTable.TRICK_HOLD_MS = TRICK.show + TRICK.sweep;
+  /** The picture of a king, queen or jack (public/cards/, one doll per card); nothing for the other ranks. */
+  const courtHTML = (rank, suit) => (/^[KQJ]$/.test(rank) && /^[SHDC]$/.test(suit) ? `<img class="court" src="/cards/${rank}${suit}.webp" alt="" width="226" height="360" decoding="async">` : '');
   /** Index of the single player strictly ahead on `score(i)` (at least `min`), or -1 when it is tied or nobody has scored. */
   function leaderOf(n, score, min = 1) {
     let best = -Infinity, at = -1, tie = false;
@@ -149,7 +151,7 @@
   return html + '<div class="row" style="margin-top:8px"><button class="btn ghost" data-act="leave">Leave table</button></div>';
 }
 window.CardTable.readyBox = readyBox;
-  window.CardTable.pt = { trickHold, layout, seatHTML, tableHTML, avatarOf, avatarColor, leaderOf };
+  window.CardTable.pt = { trickHold, layout, seatHTML, tableHTML, avatarOf, avatarColor, leaderOf, courtHTML };
   /** A player's name as HTML for the table text: "You" for the viewer, the name (escaped), or "Someone" when the seat is empty. */
   window.CardTable.playerName = (v, i) => (i === v.me ? 'You' : (v.players[i] ? esc(v.players[i].name) : 'Someone'));
 })();

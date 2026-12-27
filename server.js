@@ -983,6 +983,7 @@ function start(opts = {}) {
       spectators: room.spectators.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, hat: hatOf(s), outfit: outfitOf(s), connected: isConnected(s), ping: pingOf(s), username: usernameOf(s) })),
       outcome: room.status === 'finished' && room.outcome ? { id: room.outcome.at, winners: room.outcome.winners, sinceMs: Date.now() - room.outcome.at, playMs: room.outcome.playMs || 0, xp: room.outcome.xp || null, endedEarly: room.outcome.endedEarly === true } : null,
       votes: room.status === 'finished' && room.votes ? [...room.votes] : [], // people who want to play again
+      score: room.score ? { games: room.score.games, wins: Object.fromEntries(room.members.map((m) => [m.id, room.score.wins.get(m.id) || 0])) } : null, // tonight's games and wins, for whoever still sits here
       paused: room.status === 'playing' && !!room.paused, // a single player paused the game (pauseGame)
       deadline: room.status === 'playing' ? room.deadline : null, // epoch ms when the awaited human(s) get auto-played
       turnMs: room.status === 'playing' && room.deadline ? limitMs(room) || null : null, // the length of that turn, so clients can draw the clock as a bar
@@ -1310,6 +1311,12 @@ function start(opts = {}) {
     if (endedEarly && typeof g.endEarly === 'function') g.endEarly();
     room.outcome = outcomeOf(room, g);
     if (endedEarly) room.outcome.endedEarly = true;
+    // tonight's score: games and wins at this table, over every game played at it. Kept with the table only, never stored.
+    if (!endedEarly && (room.seated || room.members).length > 1) {
+      const score = room.score || (room.score = { games: 0, wins: new Map() });
+      score.games++;
+      for (const w of room.outcome.winners) score.wins.set(w.id, (score.wins.get(w.id) || 0) + 1);
+    }
     for (const m of humans(room)) schedulePresence(m.id);
     // Persist the completed match once (the status guard in afterChange plus the per-game key make a second attempt a no-op)
     {
@@ -2526,6 +2533,35 @@ function start(opts = {}) {
       if (!room) return;
       room.members.splice(0, room.members.length, ...shuffleMembers(room.members));
       room.seatsArranged = true;
+      broadcast(room);
+    },
+
+    /**
+     * Host only, lobby only: play something else with the same people. The table, its code, its chat and everybody at it stay; the
+     * seats go to the new game's usual number (never fewer than the people here) and its options start at their defaults.
+     */
+    async changeGame(p, msg) {
+      const room = hostRoom(p, 'lobby');
+      if (!room) return;
+      const def = games.get(msg.gameId);
+      if (!def) return sendError(p, 'Unknown game');
+      if (def.id === room.gameId) return;
+      if (refuseGame(p, def.id)) return;
+      if (room.starting) return sendError(p, 'The game is starting. Try again in a moment.');
+      const socketAtStart = p.ws;
+      if (await trialBlockedAtEntry(p, def.id)) return;
+      // the table may have changed while the check ran
+      if (!p.ws || p.ws !== socketAtStart || rooms.get(room.code) !== room || room.status !== 'lobby' || room.hostId !== p.id || room.starting) return;
+      if (refuseGame(p, def.id)) return;
+      const people = room.members.filter((m) => !m.bot).length;
+      if (people > def.seats.max) return sendError(p, `${def.name} seats at most ${def.seats.max}, and ${people} of you are here.`);
+      const seats = Math.max(people, def.seats.default);
+      while (room.members.length > seats) room.members.splice(room.members.map((m) => m.bot).lastIndexOf(true), 1); // bots make room, people never do
+      room.gameId = def.id;
+      room.seats = seats;
+      room.options = sanitizeOptions(def, {});
+      sys(room, `🎲 ${p.name} changed the game to ${def.name}`);
+      notifyOthers(room, p.id, `The game is now ${def.name}`);
       broadcast(room);
     },
 

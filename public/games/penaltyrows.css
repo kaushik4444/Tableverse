@@ -10,7 +10,7 @@
 .prt .pr-tabs [aria-selected="true"] { background: var(--night); color: #fff; }
 
 /* the table: a wooden board with a light grain */
-.prt .pr-table { position: relative; padding: 12px 12px 14px; margin-bottom: 16px; border-radius: 26px; background: url(/pieces/beech.webp) center / cover; box-shadow: 0 10px 0 var(--beech-edge), 0 24px 26px rgba(22, 24, 43, .18); }
+.prt .pr-table { position: relative; padding: 12px 12px 14px; margin-bottom: 16px; border-radius: 26px; background: var(--top-art) center / cover; box-shadow: 0 10px 0 var(--beech-edge), 0 24px 26px rgba(22, 24, 43, .18); }
 .prt .pr-strip {
   display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 8px; min-height: 82px;
   padding: 8px; margin-bottom: 8px; border-radius: 16px; background: rgba(255, 246, 230, .45);

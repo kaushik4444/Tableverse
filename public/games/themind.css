@@ -29,7 +29,7 @@
 @keyframes tm-bad { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
 @media (prefers-reduced-motion: reduce) { .tmc.pop, .tmc.bad { animation: none; } }
 
-.tm-pile { --ink: var(--night); --muted: #4a3520; flex: 1; min-height: 190px; display: grid; align-content: center; justify-items: center; gap: 8px; margin-bottom: 14px; padding: 12px; border-radius: 28px; color: var(--night); background: url(/pieces/beech.webp) center / cover; box-shadow: 0 10px 0 var(--beech-edge), 0 24px 26px rgba(22, 24, 43, .18); }
+.tm-pile { --ink: var(--night); --muted: #4a3520; flex: 1; min-height: 190px; display: grid; align-content: center; justify-items: center; gap: 8px; margin-bottom: 14px; padding: 12px; border-radius: 28px; color: var(--night); background: var(--top-art) center / cover; box-shadow: 0 10px 0 var(--beech-edge), 0 24px 26px rgba(22, 24, 43, .18); }
 .tm-pile.shake { box-shadow: 0 10px 0 var(--red-edge); }
 .tm-trail { display: flex; gap: 5px; min-height: 26px; flex-wrap: wrap; justify-content: center; }
 .tm-prev { display: inline-grid; place-items: center; min-width: 30px; height: 26px; padding: 0 6px; border-radius: 8px; font: 600 13px var(--sans); color: #fff; font-variant-numeric: tabular-nums; opacity: .85; }

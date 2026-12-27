@@ -35,73 +35,48 @@
     return out;
   }
 
-  function ladderSVG(a, b) {
+  /** A wooden ladder: two rails with a lit edge, and painted rungs. */
+  function ladderSVG(a, b, i) {
     const p = centre(a), q = centre(b);
     const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1;
-    const nx = (-dy / len) * 1.5, ny = (dx / len) * 1.5;
-    const rungs = Math.max(2, Math.round(len / 6));
-    let d = `M${p.x + nx},${p.y + ny}L${q.x + nx},${q.y + ny}M${p.x - nx},${p.y - ny}L${q.x - nx},${q.y - ny}`;
-    for (let i = 1; i < rungs; i++) { const t = i / rungs; const x = p.x + dx * t, y = p.y + dy * t; d += `M${x + nx},${y + ny}L${x - nx},${y - ny}`; }
-    return `<path class="sl-ladder" d="${d}"/>`;
+    const ux = dx / len, uy = dy / len, nx = -uy * 1.9, ny = ux * 1.9, over = 1.6; // the rails run a little past the first and last rung
+    const n = Math.max(2, Math.round(len / 5)), r = (v) => v.toFixed(2);
+    const rail = (s) => `M${r(p.x + nx * s - ux * over)},${r(p.y + ny * s - uy * over)}L${r(q.x + nx * s + ux * over)},${r(q.y + ny * s + uy * over)}`;
+    let rungs = '';
+    for (let k = 0; k <= n; k++) { const t = k / n, x = p.x + dx * t, y = p.y + dy * t; rungs += `M${r(x + nx)},${r(y + ny)}L${r(x - nx)},${r(y - ny)}`; }
+    const rails = rail(1) + rail(-1);
+    return `<g class="sl-ladder ${['l1', 'l2', 'l3'][i % 3]}"><path class="rung-dk" d="${rungs}"/><path class="rung" d="${rungs}"/><path class="rail-dk" d="${rails}"/><path class="rail" d="${rails}"/><path class="rail-hi" d="${rails}"/></g>`;
   }
-  /* A snake, drawn like the reference art: a thick outlined body with a pale zigzag along its edges, the neck hooked over so
-     the head is seen from the side, facing the middle of the board. The head sits on the square where the snake starts
-     (the higher square). */
+  /* A turned wooden snake, like the one on Home: a round lacquered body with painted rings, thin at the tail, and a round head
+     seen from above with two eyes. The head sits on the square where the snake starts (the higher square), the tail on the
+     square it slides to. */
   function snakeSVG(head, tail, i) {
     const p = centre(head), q = centre(tail);
     const dx = p.x - q.x, dy = p.y - q.y, len = Math.hypot(dx, dy) || 1;
     const ux = dx / len, uy = dy / len, nx = -uy, ny = ux; // u: tail to head, n: its normal
-    const dir = p.x < 50 ? 1 : -1; // the head looks towards the middle of the board, so it never leaves the board
-    const waves = Math.max(1.5, len / 30) + (i % 2) * 0.5, amp = Math.min(2.8, 1 + len / 24); // each snake gets its own coil
-    const at = (t) => { // the body's S-bend, t 0 at the tail
-      const bend = Math.sin(t * waves * 2 * Math.PI) * amp * (1 - 0.5 * t);
-      return { x: q.x + dx * t + nx * bend, y: q.y + dy * t + ny * bend };
-    };
-    // the body follows the bend up to the neck, then a curve takes it up and over so the head ends level, facing dir
-    const tb = 1 - Math.min(len * 0.5, 7) / len;
-    const P0 = at(tb), A0 = at(tb - 0.01), E = { x: p.x, y: p.y };
-    let t0x = P0.x - A0.x, t0y = P0.y - A0.y;
-    const t0l = Math.hypot(t0x, t0y) || 1; t0x /= t0l; t0y /= t0l;
-    const h = Math.hypot(E.x - P0.x, E.y - P0.y) || 1;
-    const c1 = { x: P0.x + t0x * h * 0.5, y: P0.y + t0y * h * 0.5 }, c2 = { x: E.x - dir * h * 0.55, y: E.y };
-    const N0 = Math.max(14, Math.round(len * tb * 1.6)), M = 22;
-    const C = [];
-    for (let k = 0; k <= N0; k++) C.push(at(tb * k / N0));
-    for (let k = 1; k <= M; k++) {
-      const u = k / M, v = 1 - u;
-      C.push({ x: v * v * v * P0.x + 3 * v * v * u * c1.x + 3 * v * u * u * c2.x + u * u * u * E.x, y: v * v * v * P0.y + 3 * v * v * u * c1.y + 3 * v * u * u * c2.y + u * u * u * E.y });
-    }
-    const N = C.length - 1;
-    const cum = [0];
-    for (let k = 1; k <= N; k++) cum.push(cum[k - 1] + Math.hypot(C[k].x - C[k - 1].x, C[k].y - C[k - 1].y));
-    const L = [], R = [], T = [];
-    for (let k = 0; k <= N; k++) {
-      const A = C[Math.max(0, k - 1)], B = C[Math.min(N, k + 1)];
-      const tx = B.x - A.x, ty = B.y - A.y, tl = Math.hypot(tx, ty) || 1;
-      const ex = -ty / tl, ey = tx / tl, w = 0.25 + 1.0 * Math.pow(cum[k] / cum[N], 0.7); // slim tail, a thick neck
-      L.push([C[k].x + ex * w, C[k].y + ey * w]); R.push([C[k].x - ex * w, C[k].y - ey * w]);
-      T.push({ ex, ey, w });
-    }
-    const f = (pt) => `${pt[0].toFixed(2)},${pt[1].toFixed(2)}`;
-    const body = `M${C[0].x.toFixed(2)},${C[0].y.toFixed(2)}L${L.map(f).join('L')}L${R.slice().reverse().map(f).join('L')}Z`;
-    const kEnd = N - 3;
+    const waves = Math.max(1, Math.round(len / 20)) / 2 + 0.5, amp = Math.min(3.6, 1.4 + len / 18) * (i % 2 ? -1 : 1);
+    const at = (t) => { const bend = Math.sin(t * waves * 2 * Math.PI) * amp * Math.min(1, (1 - t) * 4, 0.35 + t * 4); return [q.x + dx * t + nx * bend, q.y + dy * t + ny * bend]; };
+    const N = Math.max(28, Math.round(len * 1.6)), C = Array.from({ length: N + 1 }, (_, k) => at(k / N));
+    const w = (k) => 0.35 + 1.45 * Math.min(1, Math.pow(k / N, 0.55) * 1.15); // half the body's width: a thin tail that fills out soon
+    const side = (k, s) => { const A = C[Math.max(0, k - 1)], B = C[Math.min(N, k + 1)], tx = B[0] - A[0], ty = B[1] - A[1], l = Math.hypot(tx, ty) || 1; return [C[k][0] - (ty / l) * w(k) * s, C[k][1] + (tx / l) * w(k) * s]; };
+    const pt = (a) => `${a[0].toFixed(2)},${a[1].toFixed(2)}`;
+    const L = [], R = [];
+    for (let k = 0; k <= N; k++) { L.push(pt(side(k, 1))); R.push(pt(side(k, -1))); }
+    const body = `M${L.join('L')}L${R.reverse().join('L')}Z`;
+    let rings = '';
+    const step = Math.max(3, Math.round(N / Math.max(3, len / 5.5)));
+    for (let k = step; k < N - 3; k += step) { const a = side(k, 0.93), b = side(k, -0.93); rings += `M${pt(a)}L${pt(b)}`; }
+    // the lit side is always the upper left, whichever way the body runs
     let sheen = '';
-    for (let k = Math.round(N * 0.12); k < kEnd; k++) sheen += `M${(C[k].x - T[k].ex * T[k].w * 0.62).toFixed(2)},${(C[k].y - T[k].ey * T[k].w * 0.62).toFixed(2)}L${(C[k + 1].x - T[k + 1].ex * T[k + 1].w * 0.62).toFixed(2)},${(C[k + 1].y - T[k + 1].ey * T[k + 1].w * 0.62).toFixed(2)}`;
-    // the head in profile, at E, facing dir (fx runs forward, fy up): a slim head with a pointed snout, one big eye, a slanted
-    // brow so it looks a little furious, and a plain mouth line
-    const F = (fx, fy) => `${(E.x + dir * fx).toFixed(2)},${(E.y - fy).toFixed(2)}`;
-    const headPath = `M${F(-0.6, 1.2)}Q${F(0.6, 1.7)} ${F(1.8, 1.2)}Q${F(3.0, 0.8)} ${F(3.7, 0.1)}Q${F(3.9, -0.15)} ${F(3.6, -0.45)}L${F(2.0, -0.8)}Q${F(0.8, -1.25)} ${F(-0.6, -1.1)}Z`;
-    const [ecx, ecy] = F(1.6, 0.4).split(','), [pcx, pcy] = F(1.8, 0.34).split(','), [scx, scy] = F(1.7, 0.55).split(',');
-    const eye = `<circle class="eye" cx="${ecx}" cy="${ecy}" r="0.5"/><circle class="pupil" cx="${pcx}" cy="${pcy}" r="0.26"/><circle class="shine" cx="${scx}" cy="${scy}" r="0.1"/>`;
-    const brow = `<path class="brow" d="M${F(0.9, 1.15)}L${F(2.3, 0.55)}"/>`;
-    const mouth = `<path class="mouth" d="M${F(3.65, -0.12)}Q${F(2.4, -0.45)} ${F(1.0, -0.4)}"/>`;
-    const hue = ['sl-s1', 'sl-s2', 'sl-s3'][i % 3];
-    return `<g class="sl-snake ${hue}"><path class="body" d="${body}"/><path class="sheen" d="${sheen}"/>`
-      + `<path class="head" d="${headPath}"/>${mouth}${eye}${brow}</g>`;
+    for (let k = Math.round(N * 0.1); k <= N - 3; k++) { const a = side(k, 0.5), b = side(k, -0.5), c = a[0] + a[1] < b[0] + b[1] ? a : b; sheen += `${sheen ? 'L' : 'M'}${pt(c)}`; }
+    const e = C[N - 2], hx = p.x - e[0], hy = p.y - e[1], ang = (Math.atan2(hy, hx) * 180) / Math.PI;
+    const face = `<g transform="translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) rotate(${ang.toFixed(1)})"><path class="tongue" d="M3 0H5.2M5.1 0L6.2 -.7M5.1 0L6.2 .7"/><ellipse class="head" cx=".6" rx="3.1" ry="2.55"/><ellipse class="shine" cx="-.2" cy="-1.1" rx="1.3" ry=".5"/>`
+      + '<circle class="eye" cx="1.5" cy="-1.35" r=".95"/><circle class="eye" cx="1.5" cy="1.35" r=".95"/><circle class="pupil" cx="1.8" cy="-1.35" r=".48"/><circle class="pupil" cx="1.8" cy="1.35" r=".48"/></g>';
+    return `<g class="sl-snake ${['sl-s1', 'sl-s2', 'sl-s3', 'sl-s4'][i % 4]}"><path class="body" d="${body}"/><path class="rings" d="${rings}"/><path class="sheen" d="${sheen}"/>${face}</g>`;
   }
 
   function board(v) {
-    const lad = Object.entries(v.ladders).map(([a, b]) => ladderSVG(+a, +b)).join('');
+    const lad = Object.entries(v.ladders).map(([a, b], i) => ladderSVG(+a, +b, i)).join('');
     const snk = Object.entries(v.snakes).map(([a, b], i) => snakeSVG(+a, +b, i)).join('');
     const pos = (i) => shownPos(v, i);
     const at = new Map();

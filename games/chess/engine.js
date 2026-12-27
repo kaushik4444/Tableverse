@@ -117,7 +117,43 @@ function finish(g, st, eventType) {
   if (eventType) g.event = { seq: ++g.seq, type: eventType, over: true };
 }
 
-/** A simple bot: take the most valuable piece it can, prefer checks and queen promotions, break ties at random. */
+const worth = (letter) => (letter ? rules.VALUE[letter.toUpperCase()] || 0 : 0);
+const colourOf = (letter) => (letter === letter.toUpperCase() ? 'w' : 'b');
+const fromCentre = (k) => Math.abs((k >> 3) - 3.5) + Math.abs((k & 7) - 3.5);
+const apart = (a, b) => Math.max(Math.abs((a >> 3) - (b >> 3)), Math.abs((a & 7) - (b & 7)));
+
+/**
+ * How good a move is for the side playing it, in pawns: what it takes, less the worst the other side can do in reply. A piece that is
+ * protected only costs the difference. Checkmate decides; a stalemate or a repeated position is worth nothing to the side ahead.
+ */
+function scoreMove(g, m) {
+  const me = g.pos.turn, them = me === 'w' ? 'b' : 'w', next = rules.apply(g.pos, m), replies = rules.legalMoves(next);
+  let mine = 0, theirs = 0;
+  for (const c of next.board) if (c) { if (colourOf(c) === me) mine += worth(c); else theirs += worth(c); }
+  const lead = mine - theirs, check = rules.inCheck(next);
+  if (!replies.length) return check ? 1000 : -lead;
+  let danger = 0;
+  for (const r of replies) {
+    let loss = r.promo === 'Q' ? 8 : 0;
+    if (r.captured) loss += rules.attacked(next.board, r.to >> 3, r.to & 7, me) ? Math.max(0, worth(r.captured) - worth(next.board[r.from])) : worth(r.captured);
+    danger = Math.max(danger, loss);
+    if (danger < 500) { const after = rules.apply(next, r); if (rules.inCheck(after) && !rules.legalMoves(after).length) danger = 500; } // walking into mate in one
+  }
+  let score = lead - danger + (check ? 0.2 : 0);
+  const piece = g.pos.board[m.from].toUpperCase();
+  if (piece === 'P') score += 0.06 * (me === 'w' ? (m.to >> 3) - 1 : 6 - (m.to >> 3));
+  if ((piece === 'N' || piece === 'B') && (m.from >> 3) === (me === 'w' ? 0 : 7)) score += 0.3;
+  if (piece !== 'K' && piece !== 'Q') score += (fromCentre(m.from) - fromCentre(m.to)) * 0.04;
+  // a won ending: drive the other king to the edge, bring the own king near, and leave it fewer squares
+  if (theirs <= 6 && lead >= 3) {
+    const k = rules.kingCell(next.board, them);
+    score += fromCentre(k) * 0.15 - apart(k, rules.kingCell(next.board, me)) * 0.12 - replies.length * 0.03;
+  }
+  if (lead > 1 && g.reps[rules.keyOf(next)]) score -= 2;
+  return score;
+}
+
+/** The bot looks one move ahead and at the best reply to it. It still slips now and then (games/botSkill.js), so it can be beaten. */
 function botAction(g) {
   const legal = rules.legalMoves(g.pos);
   if (legal.length === 0) return { type: 'resign' };
@@ -125,9 +161,7 @@ function botAction(g) {
   if (slips(g.rng)) { const m = pickOne(g.rng, legal); return { type: 'move', from: m.from, to: m.to, promo: m.promo || null }; }
   let best = null, bestScore = -Infinity;
   for (const m of legal) {
-    let score = (m.captured ? rules.VALUE[m.captured.toUpperCase()] * 10 : 0) + (m.promo === 'Q' ? 9 : 0);
-    if (rules.inCheck(rules.apply(g.pos, m))) score += 2;
-    score += g.rng() * 0.5;
+    const score = scoreMove(g, m) + g.rng() * 0.25;
     if (score > bestScore) { bestScore = score; best = m; }
   }
   return { type: 'move', from: best.from, to: best.to, promo: best.promo || null };

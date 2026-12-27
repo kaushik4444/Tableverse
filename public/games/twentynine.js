@@ -17,10 +17,11 @@
   const ui = { selected: null, queuedCard: null, bid: null, scores: false, shownKey: null, timer: null, prevTrick: new Set(), ctx: null, latest: null, hand: 0, prevPhase: null };
   const POINTS = { J: 3, 9: 2, A: 1, 10: 1 };
 
+  const courtPip = (c, s) => { const art = window.CardTable.pt.courtHTML(c.rank, c.suit); return art || `<span class="pip">${s.sym}</span>`; };
   function cardHTML(c, { tag = 'div', cls = '', attrs = '' } = {}) {
     const s = SUITS[c.suit];
     const pts = c.pts ? `<span class="cpts" title="${c.pts} point${c.pts > 1 ? 's' : ''}">${c.pts}</span>` : '';
-    return `<${tag} class="card ${s.cls} ${cls}" aria-label="${esc(c.rank + ' of ' + s.name)}${c.pts ? ', ' + c.pts + ' points' : ''}" ${attrs}><span class="rk">${esc(c.rank)}<i>${s.sym}</i></span><span class="pip">${s.sym}</span>${pts}<span class="rk br">${esc(c.rank)}<i>${s.sym}</i></span></${tag}>`;
+    return `<${tag} class="card ${s.cls} ${cls}" aria-label="${esc(c.rank + ' of ' + s.name)}${c.pts ? ', ' + c.pts + ' points' : ''}" ${attrs}><span class="rk">${esc(c.rank)}<i>${s.sym}</i></span>${courtPip(c, s)}${pts}<span class="rk br">${esc(c.rank)}<i>${s.sym}</i></span></${tag}>`;
   }
   const suitPill = (s) => `<span class="pill ${SUITS[s].cls}"><b>${SUITS[s].sym}</b> ${SUITS[s].name}</span>`;
   const teamOf = (i) => i % 2;
