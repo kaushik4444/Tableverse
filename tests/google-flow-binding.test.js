@@ -118,7 +118,29 @@ const call = async (handle, method, url, cookie) => {
     const res = await call(web, 'GET', `/api/auth/google/callback?error=access_denied&state=${s.state}`, null);
     const r = await call(web, 'GET', `/api/auth/google/ticket?t=${ticketIn(res)}`, `ct_gflow=${s.bind}`);
     assert.match(reasonOf(r), /cancelled/);
-    assert.match(cookiesOf(r).join(';'), /ct_gflow=; Path=\/api\/auth\/google; Max-Age=0/, 'the binding cookie is cleared');
+    assert.doesNotMatch(cookiesOf(r).join(';'), /ct_gflow=;/, 'the binding cookie stays for another sign-in in this browser');
+  });
+
+  await test('a ticket opened in another browser is not used up: the browser that started it still signs in', async () => {
+    const s = await start(web);
+    const t = ticketIn(await call(web, 'GET', `/api/auth/google/callback?error=access_denied&state=${s.state}`, null));
+    const other = await call(web, 'GET', `/api/auth/google/ticket?t=${t}`, 'ct_gflow=someone-else');
+    assert.match(reasonOf(other), /another browser/);
+    const mine = await call(web, 'GET', `/api/auth/google/ticket?t=${t}`, `ct_gflow=${s.bind}`);
+    assert.match(reasonOf(mine), /cancelled/, 'the real browser still gets its result');
+    const again = await call(web, 'GET', `/api/auth/google/ticket?t=${t}`, `ct_gflow=${s.bind}`);
+    assert.match(reasonOf(again), /expired/, 'and the ticket works once');
+  });
+
+  await test('two sign-ins started in the same browser both finish', async () => {
+    const first = await start(web);
+    const res2 = await call(web, 'GET', '/api/auth/google/start?mode=login&client=web&remember=0', `ct_gflow=${first.bind}`);
+    assert.equal(cookieValue(res2, 'ct_gflow'), first.bind, 'the browser keeps its binding');
+    const second = new URL(res2.body.url).searchParams.get('state');
+    const t1 = ticketIn(await call(web, 'GET', `/api/auth/google/callback?error=access_denied&state=${first.state}`, null));
+    const t2 = ticketIn(await call(web, 'GET', `/api/auth/google/callback?error=access_denied&state=${second}`, null));
+    assert.match(reasonOf(await call(web, 'GET', `/api/auth/google/ticket?t=${t2}`, `ct_gflow=${first.bind}`)), /cancelled/);
+    assert.match(reasonOf(await call(web, 'GET', `/api/auth/google/ticket?t=${t1}`, `ct_gflow=${first.bind}`)), /cancelled/, 'the first tab is not refused');
   });
 
   await test('the Android app: its callback returns a verified App Link to the app-return page, never a custom scheme', async () => {
