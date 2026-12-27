@@ -84,6 +84,8 @@ html[data-palette] .v2-nav :focus-visible { outline-color: var(--v-ink); }
 /* ---- menu, bell, chat button, palette picker (restyled app chrome) ---- */
 .v2-me { cursor: pointer; }
 .menu { background: var(--v-paper); color: var(--v-ink); border: var(--v-line); border-radius: 20px; box-shadow: var(--v-shadow); }
+/* the account menu scrolls on a short phone instead of running under the bottom bar (Log out stays reachable) */
+.v2-top .menu { max-height: calc(100dvh - 180px); overflow-y: auto; overscroll-behavior: contain; }
 .menu .menu-item { color: var(--v-ink); font-weight: 700; }
 .menu .menu-item:hover { background: var(--v-paper-2); }
 .menu small, .menu .menu-who small { color: var(--v-soft); }

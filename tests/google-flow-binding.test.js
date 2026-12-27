@@ -28,6 +28,7 @@ function fakeRes() {
 }
 const cookiesOf = (res) => [].concat(res.getHeader('set-cookie') || []);
 const cookieValue = (res, name) => { for (const line of cookiesOf(res)) { const m = new RegExp('^' + name + '=([^;]*)').exec(line); if (m) return m[1]; } return null; };
+const reasonOf = (res) => decodeURIComponent(cookieValue(res, 'tv_gerr') || ''); // why it failed: a short-lived cookie, not the address
 const ticketIn = (res) => { const m = /\/api\/auth\/google\/ticket\?t=([A-Za-z0-9_-]+)/.exec(res.html || ''); return m ? m[1] : null; };
 let passed = 0;
 async function test(name, fn) {
@@ -84,10 +85,10 @@ const call = async (handle, method, url, cookie) => {
     const before = verifiers.length;
     const again = await call(web, 'GET', `/api/auth/google/callback?code=c1&state=${s.state}`);
     assert.equal(verifiers.length, before, 'a reused state does not reach the exchange');
-    assert.match(decodeURIComponent(again.location || ''), /expired/);
+    assert.match(reasonOf(again), /expired/);
     const junk = await call(web, 'GET', '/api/auth/google/callback?code=c2&state=../../etc');
     assert.equal(verifiers.length, before, 'a malformed state never reaches the store');
-    assert.match(decodeURIComponent(junk.location || ''), /expired/);
+    assert.match(reasonOf(junk), /expired/);
   });
 
   await test('login CSRF: a ticket won in an attacker browser is refused in the victim browser', async () => {
@@ -100,7 +101,8 @@ const call = async (handle, method, url, cookie) => {
     // the victim's browser (holding its own binding cookie) is sent to the attacker's ticket
     const redeemed = await call(web, 'GET', `/api/auth/google/ticket?t=${attackerTicket}`, `ct_gflow=${victim.bind}`);
     assert.doesNotMatch(cookiesOf(redeemed).join(';'), /ct_session=[^;]+/, 'no session is set');
-    assert.match(decodeURIComponent(redeemed.location || ''), /another browser/);
+    assert.match(reasonOf(redeemed), /another browser/);
+    assert.equal(redeemed.location, '/?google=error', 'the address carries no words (a link made by anyone else cannot set the message)');
   });
 
   await test('a ticket redeemed with no binding cookie signs nobody in', async () => {
@@ -108,15 +110,37 @@ const call = async (handle, method, url, cookie) => {
     const res = await call(web, 'GET', `/api/auth/google/callback?error=access_denied&state=${s.state}`, null);
     const t = ticketIn(res);
     const r = await call(web, 'GET', `/api/auth/google/ticket?t=${t}`, null);
-    assert.match(decodeURIComponent(r.location || ''), /another browser/);
+    assert.match(reasonOf(r), /another browser/);
   });
 
   await test('the same browser that started the flow redeems its ticket (a cancelled sign-in reports that and nothing more)', async () => {
     const s = await start(web);
     const res = await call(web, 'GET', `/api/auth/google/callback?error=access_denied&state=${s.state}`, null);
     const r = await call(web, 'GET', `/api/auth/google/ticket?t=${ticketIn(res)}`, `ct_gflow=${s.bind}`);
-    assert.match(decodeURIComponent(r.location || ''), /cancelled/);
-    assert.match(cookiesOf(r).join(';'), /ct_gflow=; Path=\/api\/auth\/google; Max-Age=0/, 'the binding cookie is cleared');
+    assert.match(reasonOf(r), /cancelled/);
+    assert.doesNotMatch(cookiesOf(r).join(';'), /ct_gflow=;/, 'the binding cookie stays for another sign-in in this browser');
+  });
+
+  await test('a ticket opened in another browser is not used up: the browser that started it still signs in', async () => {
+    const s = await start(web);
+    const t = ticketIn(await call(web, 'GET', `/api/auth/google/callback?error=access_denied&state=${s.state}`, null));
+    const other = await call(web, 'GET', `/api/auth/google/ticket?t=${t}`, 'ct_gflow=someone-else');
+    assert.match(reasonOf(other), /another browser/);
+    const mine = await call(web, 'GET', `/api/auth/google/ticket?t=${t}`, `ct_gflow=${s.bind}`);
+    assert.match(reasonOf(mine), /cancelled/, 'the real browser still gets its result');
+    const again = await call(web, 'GET', `/api/auth/google/ticket?t=${t}`, `ct_gflow=${s.bind}`);
+    assert.match(reasonOf(again), /expired/, 'and the ticket works once');
+  });
+
+  await test('two sign-ins started in the same browser both finish', async () => {
+    const first = await start(web);
+    const res2 = await call(web, 'GET', '/api/auth/google/start?mode=login&client=web&remember=0', `ct_gflow=${first.bind}`);
+    assert.equal(cookieValue(res2, 'ct_gflow'), first.bind, 'the browser keeps its binding');
+    const second = new URL(res2.body.url).searchParams.get('state');
+    const t1 = ticketIn(await call(web, 'GET', `/api/auth/google/callback?error=access_denied&state=${first.state}`, null));
+    const t2 = ticketIn(await call(web, 'GET', `/api/auth/google/callback?error=access_denied&state=${second}`, null));
+    assert.match(reasonOf(await call(web, 'GET', `/api/auth/google/ticket?t=${t2}`, `ct_gflow=${first.bind}`)), /cancelled/);
+    assert.match(reasonOf(await call(web, 'GET', `/api/auth/google/ticket?t=${t1}`, `ct_gflow=${first.bind}`)), /cancelled/, 'the first tab is not refused');
   });
 
   await test('the Android app: its callback returns a verified App Link to the app-return page, never a custom scheme', async () => {
@@ -135,7 +159,7 @@ const call = async (handle, method, url, cookie) => {
     const res = await call(appOn, 'GET', `/api/auth/google/callback?error=access_denied&state=${s.state}`, null);
     const t = new URL(res.location).searchParams.get('t');
     const ok = await call(appOn, 'GET', `/api/auth/google/ticket?t=${t}`, `ct_gflow=${s.bind}`);
-    assert.match(decodeURIComponent(ok.location || ''), /cancelled/);
+    assert.match(reasonOf(ok), /cancelled/);
   });
 
   await test('the app return page is served and the App Link file lists the release fingerprint', async () => {

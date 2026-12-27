@@ -112,7 +112,8 @@ function startHand(g) {
 function bidTarget(g) {
   if (g.highBidder < 0) return null;
   if (!g.options.marriageBid || g.marriageTeam < 0) return g.highBid;
-  return g.marriageTeam === team(g.highBidder) ? Math.max(MIN_BID, g.highBid - 4) : g.highBid + 4;
+  // capped at the highest bid: only 29 points exist, so a target above 28 could never be made
+  return g.marriageTeam === team(g.highBidder) ? Math.max(MIN_BID, g.highBid - 4) : Math.min(MAX_BID, g.highBid + 4);
 }
 
 function minBid(g) {

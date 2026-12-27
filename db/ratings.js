@@ -136,11 +136,12 @@ async function rebuildRatings() {
  * processed one, or a processed match in the window would not replay to what is stored. Nothing is written before those checks.
  */
 async function incrementalInTx(client) {
+  // A guest seat is never rated, so a guest account that expires and is deleted changes no stored rating: it is left out here.
   // Deletion clears the participant ID and cascades that player's rating rows. Other players' rows may still
   // include the old match, even outside the replay window. Pair-limited matches also contribute to pair history.
   const invalidated = await client.query(
     `SELECT 1 FROM match_participants mp JOIN matches m ON m.id = mp.match_id
-      WHERE mp.player_id IS NULL AND NOT mp.is_bot AND NOT mp.deletion_applied AND m.rating_processed
+      WHERE mp.player_id IS NULL AND NOT mp.is_bot AND NOT mp.is_guest AND NOT mp.deletion_applied AND m.rating_processed
         AND (m.rated OR m.unrated_reason = $1)
       LIMIT 1`,
     [REASON.PAIR_LIMIT],
@@ -251,15 +252,70 @@ async function incrementalInTx(client) {
 }
 
 /**
- * Brings the rating tables up to date after matches are committed. Incremental when it can be trusted, otherwise a full replay.
- * Both run under the advisory lock, one at a time.
+ * After a retention purge the stored ratings are the record, and a full replay is refused. When the incremental check cannot be
+ * trusted then (an account deleted after the purge, or a match saved after a later one was already rated), the waiting matches
+ * are rated forward from the stored ratings instead, in finish order, as if they came after everything already rated. The
+ * deleted seats are marked as applied, so the next rebuild is incremental again. Without this every later rebuild would be
+ * refused and the leaderboards would stop for good.
+ */
+async function forwardInTx(client) {
+  // the stored ratings already reflect every deletion so far: the next incremental rebuild need not replay those seats
+  await client.query('UPDATE match_participants SET deletion_applied = TRUE WHERE player_id IS NULL AND NOT is_bot AND NOT deletion_applied');
+  const pending = await client.query('SELECT id, finished_at FROM matches WHERE NOT rating_processed ORDER BY finished_at, id');
+  if (!pending.rows.length) return { mode: 'forward', matches: 0, ratings: 0, events: 0 };
+  const pendingIds = new Set(pending.rows.map((r) => r.id));
+  const oldest = new Date(pending.rows[0].finished_at).getTime();
+  const dayStart = new Date(oldest); dayStart.setUTCHours(0, 0, 0, 0);
+  const since = new Date(Math.min(oldest - DAY_MS, dayStart.getTime()));
+  // rating events left on a waiting match by an earlier replay are replaced, so the insert below cannot keep stale rows
+  await client.query('DELETE FROM rating_events WHERE match_id = ANY($1::uuid[])', [[...pendingIds]]);
+  const recent = await loadMatches(client, { since });
+  const waiting = recent.filter((m) => pendingIds.has(m.id));
+  const players = [...new Set(waiting.flatMap((m) => m.participants.map((p) => p.playerId)).filter(Boolean))];
+  const [current, dayRows] = await Promise.all([
+    client.query('SELECT player_id, game_id, scope, rating, rated_games FROM player_ratings WHERE player_id = ANY($1::uuid[])', [players]),
+    client.query(
+      `SELECT e.match_id, e.player_id, e.game_id, e.scope, e.delta, m.finished_at
+         FROM rating_events e JOIN matches m ON m.id = e.match_id
+        WHERE m.finished_at >= $1 AND e.player_id = ANY($2::uuid[])`,
+      [new Date(dayStart.getTime()), players],
+    ),
+  ]);
+  const seed = seedForWindow({ current: current.rows.map((r) => ({ playerId: r.player_id, gameId: r.game_id, scope: r.scope, rating: Number(r.rating), ratedGames: r.rated_games })) });
+  const dayTotals = seedDayTotals(dayRows.rows.map((r) => ({ playerId: r.player_id, gameId: r.game_id, scope: r.scope, delta: Number(r.delta), finishedMs: new Date(r.finished_at).getTime(), matchId: r.match_id })));
+  const pairTimes = pairHistory(recent.filter((m) => !pendingIds.has(m.id)));
+  const { results, ratings } = replay(waiting, { forfeitRecordedSince: await forfeitRecordedSince(client), teamsRecorded: false, seed, dayTotals, pairTimes });
+  const events = results.flatMap((r) => r.events.map((e) => ({ ...e, matchId: r.id, gameId: r.gameId })));
+  await insertChunks(
+    client,
+    'INSERT INTO rating_events (match_id, player_id, game_id, scope, delta, rating_before, rating_after) VALUES __VALUES__ ON CONFLICT (match_id, player_id, game_id, scope) DO NOTHING',
+    (e) => [e.matchId, e.playerId, e.gameId, e.scope, e.delta, e.before, e.after],
+    events,
+  );
+  await insertChunks(
+    client,
+    'INSERT INTO player_ratings (player_id, game_id, scope, rating, rated_games) VALUES __VALUES__ ON CONFLICT (player_id, game_id, scope) DO UPDATE SET rating = EXCLUDED.rating, rated_games = EXCLUDED.rated_games, updated_at = NOW()',
+    (r) => [r.playerId, r.gameId, r.scope, r.rating, r.ratedGames],
+    ratings,
+  );
+  for (const r of results) {
+    await client.query('UPDATE matches SET rated = $2, unrated_reason = $3, rating_processed = TRUE WHERE id = $1', [r.id, r.rated, r.reason]);
+  }
+  return { mode: 'forward', matches: results.length, ratings: ratings.length, events: events.length };
+}
+
+/**
+ * Brings the rating tables up to date after matches are committed. Incremental when it can be trusted, otherwise a full replay,
+ * or after a retention purge (when a full replay is refused) a forward rating of the waiting matches. All run under the
+ * advisory lock, one at a time.
  */
 async function rebuildRatingsIncremental() {
   return db.withTransaction(async (client) => {
     await client.query('SELECT pg_advisory_xact_lock($1)', [LOCK_KEY]);
     const done = await incrementalInTx(client);
     if (done) return done;
-    return fullRebuildInTx(client); // refuses (RatingsRefused) once a purge has run: the stored ratings are kept
+    if (await purgeHasRun(client)) return forwardInTx(client); // a full replay would be refused: the stored ratings are the record
+    return fullRebuildInTx(client);
   });
 }
 

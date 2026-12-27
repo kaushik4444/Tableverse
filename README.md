@@ -70,6 +70,22 @@ Tableverse is open to players, with all twenty-two games available.
 - **Blocking**: a block hides the other player's table chat and voice, and stops invitations between you. A block never removes anyone from a table, so you can still share one.
 - Cookie-based auth (`HttpOnly` session cookie), CSRF double-submit protection, rate limits, one active session per account.
 
+## Released 2026-12-27
+
+Player-facing changes in this release. The in-app What's new lists the same items.
+
+- **Google sign-in.** Starting Google sign-in twice in one browser (another tab, a second click) now finishes both attempts. A sign-in link opened in another browser is refused without using up your sign-in.
+- **Card games.** The hand and move buttons stay on screen on phones.
+- **Sea Battle.** The grids are larger on phones and laptops.
+- **Property Rivals.** Tap a square on the board to open its card. Property names no longer break mid-word.
+- **Memory Match.** The default board is 6 × 6. You can still choose 4 × 4 or 4 × 6.
+- **Games page.** Shows the same game tiles as home.
+- **First email sign-in.** Shows the welcome, not the release notes.
+- **Bingo.** Shows the right number of called numbers when the count is missing.
+- **Stage 10.** The message reads "You lose a turn".
+
+For developers: the retention purge no longer stops when an account is deleted during a batch, and rating matches are kept after a purge (details in `CHANGELOG.md`).
+
 ## Released 2026-12-26
 
 Player-facing changes in this release. The in-app What's new lists the same items.

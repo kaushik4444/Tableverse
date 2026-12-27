@@ -48,6 +48,8 @@ The flow uses **PKCE (S256)** and a **single-use, validated state**, and it is *
    - **Link:** attaches the verified subject to the signed-in account. A subject held by another account, or a second identity on this account, is refused.
    - **Errors:** redirect to `/?google=error&m=…` with a plain message.
 
+A second Google sign-in started in the same browser (another tab, a second click) does not replace the browser's binding while it is still valid, so the first ticket still matches its own binding. Each ticket is checked against its binding before it is used, so a ticket opened in another browser is refused without spending the real sign-in.
+
 Why the callback does not sign anyone in: the callback runs in whichever browser Google returns to. Signing in there would let a crafted link sign a victim in as someone else (login CSRF). The ticket only has meaning in the browser that holds the matching `ct_gflow`.
 
 ## Android App Links
