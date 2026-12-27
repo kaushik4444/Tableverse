@@ -1,4 +1,4 @@
-/* Small synthesized sound effects (Web Audio, no audio files). Mute is remembered per browser. */
+/* The sound of wooden pieces on a wooden table, synthesized (Web Audio, no audio files). Mute is remembered per browser. */
 (() => {
   'use strict';
   let ctx = null;
@@ -84,108 +84,96 @@
     s.stop(t + dur + 0.03);
   }
 
+  /** Wood on wood: a very short burst of noise rung through a narrow filter. Low is a table, high is a small peg. */
+  function knock(freq, t0, { vol = 0.8, dur = 0.09, q = 9 } = {}) {
+    const a = ac();
+    if (!a) return;
+    const n = Math.floor(a.sampleRate * dur);
+    const buf = a.createBuffer(1, n, a.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (n * 0.16));
+    const s = a.createBufferSource();
+    const f = a.createBiquadFilter();
+    const g = a.createGain();
+    f.type = 'bandpass';
+    f.frequency.value = freq * (0.97 + Math.random() * 0.06); // no two knocks are the same
+    f.Q.value = q;
+    g.gain.value = vol * 5; // the narrow filter keeps only a sliver of the noise
+    s.buffer = buf;
+    s.connect(f).connect(g).connect(out(a));
+    s.start(a.currentTime + t0);
+  }
+  /** A tuned wooden bar (like a marimba): the note, its bright overtone that dies at once, and the mallet. */
+  function bar(freq, t0, { vol = 0.2, dur = 0.34 } = {}) {
+    tone(freq, t0, dur, { type: 'sine', vol });
+    tone(freq * 3.93, t0, dur * 0.22, { type: 'sine', vol: vol * 0.3 });
+    knock(freq * 2, t0, { vol: vol * 0.3, dur: 0.04, q: 4 });
+  }
+  // the bars, in one scale (C major pentatonic), so any two cues that overlap still agree
+  const D4 = 293.66, G4 = 392, A4 = 440, C5 = 523.25, D5 = 587.33, E5 = 659.25, G5 = 783.99, A5 = 880, C6 = 1046.5;
+  const run = (notes, step, opts) => notes.forEach((f, i) => bar(f, i * step, opts));
+  const hit = (power) => Math.min(1, Math.max(0.15, power / 1.2));
+
   const SOUNDS = {
-    // refined tactile card play: crisp tactile swish with warm wood/felt thud
-    card: () => {
-      swish(0, 0.09, { vol: 0.28, f0: 3200, f1: 1100, q: 0.8 });
-      tone(110, 0.015, 0.09, { type: 'sine', vol: 0.22, slide: 0.45 });
-      tone(65, 0.03, 0.06, { type: 'triangle', vol: 0.15 });
-    },
-    // deal: smooth riffle cascade
-    deal: () => {
-      for (let i = 0; i < 5; i++) {
-        swish(i * 0.06, 0.06, { vol: 0.22, f0: 4000, f1: 1500, q: 0.9 });
-        tone(140 + i * 15, i * 0.06 + 0.02, 0.05, { type: 'sine', vol: 0.08 });
-      }
-    },
-    // collect: graceful sweep into winner's pile
-    collect: () => {
-      swish(0, 0.28, { vol: 0.32, f0: 800, f1: 2800, q: 0.75 });
-      tone(261.63, 0.02, 0.15, { type: 'triangle', vol: 0.08, slide: 1.5 });
-      tone(329.63, 0.08, 0.18, { type: 'triangle', vol: 0.08, slide: 1.4 });
-    },
-    // a mark set on a square: a soft wooden tap
-    place: () => {
-      tone(720, 0, 0.07, { type: 'sine', vol: 0.12, slide: 0.8 });
-      tone(120, 0.005, 0.09, { type: 'sine', vol: 0.22, slide: 0.5 });
-    },
-    // a disc dropped into a column: the fall (a short swish, at the start) and the landing (a thud and a small bounce)
-    fall: () => swish(0, 0.2, { vol: 0.14, f0: 2400, f1: 700, q: 0.9 }),
-    land: () => {
-      tone(160, 0, 0.1, { type: 'sine', vol: 0.26, slide: 0.45 });
-      tone(210, 0.12, 0.05, { type: 'sine', vol: 0.1, slide: 0.6 });
-    },
-    chat: () => { tone(523.25, 0, 0.06, { type: 'sine', vol: 0.1 }); tone(659.25, 0.05, 0.08, { type: 'sine', vol: 0.1 }); },
-    tick: () => tone(587.33, 0, 0.05, { type: 'sine', vol: 0.08 }),
-    turn: () => { tone(523.25, 0, 0.12, { type: 'triangle', vol: 0.15 }); tone(659.25, 0.1, 0.18, { type: 'triangle', vol: 0.18 }); tone(783.99, 0.2, 0.25, { type: 'triangle', vol: 0.22 }); },
-    win: () => {
-      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.08, 0.25, { type: 'triangle', vol: 0.18 }));
-    },
-    lose: () => tone(220, 0, 0.25, { type: 'triangle', vol: 0.15, slide: 0.6 }),
-    round: () => { tone(392, 0, 0.15, { type: 'triangle', vol: 0.15 }); tone(523.25, 0.12, 0.25, { type: 'triangle', vol: 0.18 }); },
-    fanfare: () => {
-      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.12, 0.35, { type: 'triangle', vol: 0.2 }));
-      tone(1046.5, 0.5, 0.6, { type: 'sine', vol: 0.18, slide: 1.05 });
-    },
-    emote: () => tone(783.99, 0, 0.1, { type: 'sine', vol: 0.12, slide: 1.3 }),
-    // a game starts: a rising, open chord (softer than the turn cue)
-    start: () => { tone(392, 0, 0.14, { type: 'sine', vol: 0.14 }); tone(523.25, 0.1, 0.14, { type: 'sine', vol: 0.14 }); tone(659.25, 0.2, 0.26, { type: 'sine', vol: 0.16 }); },
-    // someone sits down at your table, or leaves it
-    join: () => { tone(659.25, 0, 0.1, { type: 'sine', vol: 0.12 }); tone(880, 0.07, 0.16, { type: 'sine', vol: 0.12 }); },
-    leave: () => tone(440, 0, 0.14, { type: 'sine', vol: 0.1, slide: 0.7 }),
-    // a friend request or table invitation arrives
-    notify: () => { tone(987.77, 0, 0.09, { type: 'sine', vol: 0.12 }); tone(1318.5, 0.09, 0.18, { type: 'sine', vol: 0.1 }); },
-    // a soft tap on one of the app's own buttons
-    tap: () => { swish(0, 0.03, { vol: 0.07, f0: 4200, f1: 2200, q: 1.1 }); tone(1500, 0, 0.02, { type: 'triangle', vol: 0.03 }); },
-    // a hat bought: two bright coins, the second higher
-    coin: () => { tone(1318.5, 0, 0.07, { type: 'triangle', vol: 0.12 }); tone(1975.5, 0.07, 0.16, { type: 'triangle', vol: 0.12 }); },
-    // a check in chess: two short, high taps
-    check: () => { tone(830.61, 0, 0.09, { type: 'triangle', vol: 0.14 }); tone(830.61, 0.12, 0.09, { type: 'triangle', vol: 0.14 }); },
-    // dice thrown: a quick rattle of clicks, then the die lands
+    // a card: the paper, then the table under it
+    card: () => { swish(0, 0.08, { vol: 0.2, f0: 3400, f1: 1300, q: 0.8 }); knock(240, 0.05, { vol: 0.55, dur: 0.07, q: 5 }); },
+    deal: () => { for (let i = 0; i < 5; i++) { swish(i * 0.06, 0.05, { vol: 0.16, f0: 4000, f1: 1700, q: 0.9 }); knock(230 + i * 14, i * 0.06 + 0.035, { vol: 0.26, dur: 0.05, q: 5 }); } },
+    // a trick swept to its winner
+    collect: () => { swish(0, 0.26, { vol: 0.24, f0: 900, f1: 2600, q: 0.75 }); knock(300, 0.24, { vol: 0.6, q: 6 }); knock(420, 0.31, { vol: 0.35, q: 7 }); },
+    // a piece set down
+    place: () => { knock(520, 0, { vol: 0.95, q: 9 }); knock(190, 0.006, { vol: 0.5, dur: 0.1, q: 5 }); },
+    // a disc dropped into a column: the fall, then the landing and a small bounce
+    fall: () => swish(0, 0.2, { vol: 0.1, f0: 2400, f1: 700, q: 0.9 }),
+    land: () => { knock(360, 0, { vol: 1, q: 8 }); knock(430, 0.11, { vol: 0.4, dur: 0.06, q: 8 }); knock(470, 0.17, { vol: 0.18, dur: 0.05, q: 8 }); },
+    chat: () => { knock(900, 0, { vol: 0.5, dur: 0.05 }); knock(1150, 0.07, { vol: 0.45, dur: 0.05 }); },
+    tick: () => knock(1300, 0, { vol: 0.45, dur: 0.045, q: 12 }),
+    // your turn: the token knocks twice on your side of the table, then one clear note
+    turn: () => { knock(330, 0, { vol: 0.9, q: 7 }); knock(330, 0.12, { vol: 0.9, q: 7 }); bar(G5, 0.25, { vol: 0.2, dur: 0.4 }); },
+    win: () => run([C5, E5, G5, C6], 0.09, { vol: 0.19, dur: 0.36 }),
+    lose: () => run([A4, G4, D4], 0.13, { vol: 0.15, dur: 0.34 }),
+    round: () => run([G4, C5], 0.13, { vol: 0.18 }),
+    fanfare: () => { run([C5, E5, G5, A5, C6], 0.1, { vol: 0.19, dur: 0.4 }); bar(G5, 0.62, { vol: 0.15, dur: 0.7 }); bar(C6, 0.62, { vol: 0.18, dur: 0.7 }); knock(200, 0.62, { vol: 0.8, dur: 0.14, q: 5 }); },
+    emote: () => { bar(E5, 0, { vol: 0.12, dur: 0.14 }); bar(A5, 0.06, { vol: 0.12, dur: 0.18 }); },
+    // a game starts: the lid of the box, then the notes go up
+    start: () => { knock(170, 0, { vol: 0.9, dur: 0.12, q: 4 }); [C5, E5, G5].forEach((f, i) => bar(f, 0.12 + i * 0.1, { vol: 0.15 })); },
+    // someone takes a chair, or leaves it
+    join: () => { knock(260, 0, { vol: 0.8, q: 6 }); bar(D5, 0.09, { vol: 0.14, dur: 0.24 }); },
+    leave: () => { knock(300, 0, { vol: 0.6, q: 6 }); knock(210, 0.1, { vol: 0.5, q: 6 }); },
+    // a friend request or table invitation: somebody at the door
+    notify: () => { [0, 0.11, 0.22].forEach((t) => knock(640, t, { vol: 0.8, q: 10 })); bar(E5, 0.34, { vol: 0.12, dur: 0.3 }); },
+    // the app's own buttons
+    tap: () => knock(980, 0, { vol: 0.3, dur: 0.035, q: 7 }),
+    coin: () => { knock(1700, 0, { vol: 0.6, dur: 0.06, q: 16 }); bar(C6, 0.06, { vol: 0.14, dur: 0.26 }); },
+    check: () => { knock(760, 0, { vol: 0.95, q: 10 }); knock(760, 0.13, { vol: 0.95, q: 10 }); },
+    // a die: rattles in the hand, then tumbles to a stop, each bounce lower and closer together
     dice: () => {
-      for (let i = 0; i < 6; i++) {
-        swish(i * 0.045, 0.04, { vol: 0.16 + (i % 2) * 0.05, f0: 5200 - i * 300, f1: 2600, q: 1.2 });
-        tone(900 + (i % 3) * 140, i * 0.045, 0.03, { type: 'triangle', vol: 0.04 });
-      }
-      tone(140, 0.28, 0.1, { type: 'sine', vol: 0.16, slide: 0.6 });
+      for (let i = 0; i < 5; i++) knock(1250 + (i % 3) * 210, i * 0.045, { vol: 0.42, dur: 0.045, q: 10 });
+      [0.27, 0.37, 0.44, 0.49].forEach((t, i) => knock(620 - i * 60, t, { vol: 0.95 - i * 0.2, dur: 0.07, q: 8 }));
     },
-    // poker chips: a few soft clinks
-    chip: () => { [0, 0.05, 0.1].forEach((t, i) => { tone(2000 + i * 220, t, 0.05, { type: 'triangle', vol: 0.06 }); swish(t, 0.03, { vol: 0.1, f0: 6000, f1: 3800, q: 1.5 }); }); },
-    allin: () => { for (let i = 0; i < 7; i++) { const t = i * 0.05; tone(1800 + (i % 3) * 260, t, 0.05, { type: 'triangle', vol: 0.05 }); swish(t, 0.03, { vol: 0.09, f0: 6000, f1: 3800, q: 1.5 }); } tone(140, 0.3, 0.3, { type: 'sine', vol: 0.15, slide: 0.6 }); },
-    fold: () => swish(0, 0.14, { vol: 0.18, f0: 3200, f1: 900, q: 0.7 }),
+    chip: () => [0, 0.05, 0.1].forEach((t, i) => knock(1900 + i * 240, t, { vol: 0.5, dur: 0.05, q: 14 })),
+    allin: () => { for (let i = 0; i < 9; i++) knock(1750 + (i % 4) * 230, i * 0.045, { vol: 0.42, dur: 0.05, q: 14 }); knock(200, 0.42, { vol: 0.9, dur: 0.12, q: 5 }); },
+    fold: () => { swish(0, 0.12, { vol: 0.14, f0: 3200, f1: 1000, q: 0.7 }); knock(210, 0.1, { vol: 0.35, dur: 0.07, q: 5 }); },
     // carrom: `power` is the impact speed, 0 to about 2; harder impacts are louder and a little brighter
-    clack: (power = 0.5) => {
-      const k = Math.min(1, Math.max(0.15, power / 1.2));
-      tone(1500 + 900 * k, 0, 0.05, { type: 'triangle', vol: 0.05 + 0.16 * k, slide: 0.6 });
-      tone(420, 0, 0.035, { type: 'sine', vol: 0.04 + 0.1 * k });
-    },
-    rail: (power = 0.5) => {
-      const k = Math.min(1, Math.max(0.15, power / 1.2));
-      tone(150, 0, 0.07, { type: 'sine', vol: 0.06 + 0.16 * k, slide: 0.55 });
-      swish(0, 0.05, { vol: 0.04 + 0.08 * k, f0: 1500, f1: 600, q: 0.8 });
-    },
-    pocket: () => {
-      tone(190, 0, 0.12, { type: 'sine', vol: 0.2, slide: 0.45 });
-      swish(0.02, 0.1, { vol: 0.1, f0: 1200, f1: 400, q: 0.8 });
-      tone(95, 0.1, 0.09, { type: 'triangle', vol: 0.14 });
-    },
+    clack: (power = 0.5) => { const k = hit(power); knock(1050 + 750 * k, 0, { vol: 0.25 + 0.75 * k, dur: 0.05, q: 9 }); },
+    rail: (power = 0.5) => { const k = hit(power); knock(270 + 90 * k, 0, { vol: 0.25 + 0.7 * k, dur: 0.09, q: 6 }); },
+    pocket: () => { knock(330, 0, { vol: 0.8, q: 6 }); knock(240, 0.09, { vol: 0.6, q: 6 }); knock(180, 0.17, { vol: 0.5, dur: 0.12, q: 5 }); },
     // Sea Battle: a shot that falls into the water, a hit, and a ship going down
-    splash: () => { swish(0, 0.32, { vol: 0.16, f0: 2600, f1: 500, q: 0.8 }); tone(900, 0.12, 0.12, { type: 'sine', vol: 0.06, slide: 0.5 }); },
-    // Bowling: the ball rumbling down the lane, the pins crashing, and a rising run for a strike
-    rumble: () => { noise(0, 0.9, 0.07, 120); tone(62, 0, 0.9, { type: 'sine', vol: 0.12, slide: 1.25 }); },
-    crash: () => { noise(0, 0.4, 0.2, 900); [0, 0.04, 0.09, 0.15].forEach((t, i) => tone(1100 + i * 260, t, 0.05, { type: 'triangle', vol: 0.09 })); tone(110, 0, 0.18, { type: 'sine', vol: 0.18, slide: 0.5 }); },
-    strike: () => { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.12 + i * 0.07, 0.14, { type: 'triangle', vol: 0.12 })); },
-    boom: () => { noise(0, 0.28, 0.22, 200); tone(120, 0, 0.3, { type: 'sine', vol: 0.22, slide: 0.4 }); },
-    sink: () => { tone(160, 0, 0.9, { type: 'sawtooth', vol: 0.08, slide: 0.25 }); noise(0.15, 0.7, 0.12, 120); },
+    splash: () => { swish(0, 0.32, { vol: 0.16, f0: 2600, f1: 500, q: 0.8 }); knock(420, 0, { vol: 0.3, q: 6 }); },
+    boom: () => { knock(150, 0, { vol: 1, dur: 0.22, q: 3 }); noise(0, 0.16, 0.1, 300); [0.08, 0.13, 0.2].forEach((t, i) => knock(700 + i * 180, t, { vol: 0.4, dur: 0.05 })); },
+    sink: () => { [0, 0.14, 0.3, 0.5].forEach((t, i) => knock(420 - i * 75, t, { vol: 0.8 - i * 0.12, dur: 0.12, q: 6 })); swish(0.45, 0.5, { vol: 0.12, f0: 1200, f1: 250, q: 0.8 }); },
+    // Bowling: the ball on the boards, the pins, and a run for a strike
+    rumble: () => { noise(0, 0.9, 0.05, 120); for (let i = 0; i < 9; i++) knock(130 + i * 5, i * 0.1, { vol: 0.32, dur: 0.12, q: 3 }); },
+    crash: () => { for (let i = 0; i < 9; i++) knock(620 + ((i * 7) % 9) * 95, i * 0.032 + (i > 5 ? 0.05 : 0), { vol: 0.85 - i * 0.06, dur: 0.08, q: 8 }); knock(170, 0, { vol: 0.8, dur: 0.14, q: 4 }); },
+    strike: () => [C5, E5, G5, C6].forEach((f, i) => bar(f, 0.16 + i * 0.07, { vol: 0.16, dur: 0.26 })),
     // Falling Blocks: a piece locking, junk rows arriving, a row cleared
-    lock: () => { tone(260, 0, 0.07, { type: 'triangle', vol: 0.16, slide: 0.6 }); swish(0, 0.05, { vol: 0.08, f0: 1400, f1: 500, q: 1 }); },
-    garbage: () => { noise(0, 0.35, 0.2, 80); tone(90, 0, 0.35, { type: 'square', vol: 0.06, slide: 0.7 }); },
-    clear: () => { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.05, 0.16, { type: 'triangle', vol: 0.12 })); },
+    lock: () => { knock(430, 0, { vol: 0.8, dur: 0.07, q: 7 }); },
+    garbage: () => [0, 0.05, 0.1, 0.15].forEach((t, i) => knock(210 - i * 12, t, { vol: 0.75, dur: 0.1, q: 4 })),
+    clear: () => run([C5, D5, G5, C6], 0.05, { vol: 0.13, dur: 0.2 }),
     // Memory Match: a pair found, and two cards that do not match
-    match: () => { tone(1046.5, 0, 0.12, { type: 'sine', vol: 0.12 }); tone(1568, 0.07, 0.18, { type: 'sine', vol: 0.1 }); },
-    // any action the server refuses: a soft falling pair, quieter than a turn cue
-    refuse: () => { tone(330, 0, 0.09, { type: 'triangle', vol: 0.1 }); tone(262, 0.08, 0.12, { type: 'triangle', vol: 0.08 }); },
-    mismatch: () => { tone(196, 0, 0.14, { type: 'square', vol: 0.06, slide: 0.9 }); tone(174.6, 0.16, 0.16, { type: 'square', vol: 0.05, slide: 0.9 }); },
+    match: () => { bar(G5, 0, { vol: 0.16, dur: 0.2 }); bar(C6, 0.08, { vol: 0.16, dur: 0.3 }); },
+    mismatch: () => { knock(300, 0, { vol: 0.6, q: 6 }); knock(230, 0.13, { vol: 0.6, q: 6 }); },
+    // any action the server refuses: two dull knocks
+    refuse: () => { knock(210, 0, { vol: 0.75, dur: 0.08, q: 5 }); knock(170, 0.09, { vol: 0.75, dur: 0.1, q: 5 }); },
   };
 
   const SVG = (inner) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
