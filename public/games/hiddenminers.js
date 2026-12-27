@@ -112,7 +112,7 @@
     const gold = e.goldIndex !== undefined && e.goldIndex >= 0;
     const tone = e.type === 'over' || e.type === 'roundEnd' || gold ? 'win' : e.type === 'break' || e.type === 'collapse' ? 'take' : e.type === 'repair' ? 'lay' : 'play';
     const big = (face) => `<span style="font-size:44px;line-height:1" aria-hidden="true">${face}</span>`;
-    if (opened.length) window.GameFeed.spotlight({ card: big(gi(gold ? 'coin' : 'rock')), caption: gold ? 'The gold chamber is open!' : 'That chamber holds only rock', tone: gold ? 'win' : 'skip', ms: 2300 });
+    if (opened.length) window.GameFeed.spotlight({ card: big(gi(gold ? 'nugget' : 'rock')), caption: gold ? 'The gold chamber is open!' : 'That chamber holds only rock', tone: gold ? 'win' : 'skip', ms: 2300 });
     else if (e.type === 'collapse') window.GameFeed.spotlight({ card: big(gi('blast')), caption: text, tone: 'take', ms: 2200 });
     else if ((e.type === 'break' || e.type === 'repair') && e.target === v.me && e.by !== v.me) window.GameFeed.spotlight({ card: big(TOOLS[e.tool].icon), caption: text, tone: e.type === 'break' ? 'take' : 'lay', ms: 2200 });
   }
@@ -175,8 +175,8 @@
         html += `<${cave ? 'button type="button" data-hm="cave" data-x="' + x + '" data-y="' + y + '"' : 'div role="img"'} class="hm-cell ${t.start ? 'start' : ''} ${cave ? 'cave' : ''}" aria-label="Column ${x + 1}, row ${y + 1}: ${t.start ? 'Start of the tunnel' : esc(describeTile(t.mask, t.cut))}${cave ? '. Collapse this piece' : ''}">${tileSVG(t.mask, t.cut)}${t.start ? `<span class="hm-flag">${gi('pick')}</span>` : ''}</${cave ? 'button' : 'div'}>`;
       } else if (q) {
         const seen = v.scouts.find((s) => s.goal === q.i);
-        const face = q.revealed ? (q.gold ? `<span class="hm-gold">${gi('coin')}</span>` : `<span class="hm-rock">${gi('rock')}</span>`) : '<span class="hm-q">?</span>';
-        const hint = !q.revealed && seen ? `<span class="hm-seen" title="You scouted this chamber">${gi(seen.gold ? 'coin' : 'rock')}</span>` : '';
+        const face = q.revealed ? (q.gold ? `<span class="hm-gold">${gi('nugget')}</span>` : `<span class="hm-rock">${gi('rock')}</span>`) : '<span class="hm-q">?</span>';
+        const hint = !q.revealed && seen ? `<span class="hm-seen" title="You scouted this chamber">${gi(seen.gold ? 'nugget' : 'rock')}</span>` : '';
         const word = q.revealed ? (q.gold ? 'gold' : 'plain rock') : seen ? `unopened, you scouted ${seen.gold ? 'gold' : 'plain rock'}` : 'unopened';
         html += `<${scoutable ? 'button type="button" data-hm="goal" data-i="' + q.i + '"' : 'div role="img"'} class="hm-cell goal ${q.revealed ? (q.gold ? 'is-gold' : 'is-rock') : ''} ${scoutable ? 'cave' : ''}" aria-label="Chamber ${q.i + 1}: ${word}">${face}${hint}</${scoutable ? 'button' : 'div'}>`;
       } else if (spots.has(k)) {

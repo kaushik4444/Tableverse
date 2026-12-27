@@ -70,6 +70,20 @@ Tableverse is open to players, with all twenty-two games available.
 - **Blocking**: a block hides the other player's table chat and voice, and stops invitations between you. A block never removes anyone from a table, so you can still share one.
 - Cookie-based auth (`HttpOnly` session cookie), CSRF double-submit protection, rate limits, one active session per account.
 
+## Unreleased: the "One Box" redesign
+
+On the branch `redesign/one-box`. Review guide: [docs/redesign/README.md](docs/redesign/README.md); brand: [docs/BRAND.md](docs/BRAND.md). Game rules are unchanged.
+
+- **A new look.** Beech tables, lacquered pieces and peg-doll players on a plain coloured ground, with new sounds, icons and How to play pictures.
+- **Characters.** Four expressions, six skin colours, ten hairstyles, eight hair colours, beards, glasses and shirts, with **Surprise me** to pick for you. Saved looks are kept.
+- **Pieces of their own.** Mystic Tricks has dark illustrated cards; Go Fish, Sea Battle, Property Rivals, Resource Isles, Hidden Miners, Falling Blocks and others have their own pieces, which move once when they arrive. Reduced motion turns movement off.
+- **Table themes.** Baize (default), Sky and Butter are free; Walnut, Navy, Oxblood, Sage and Slate are bought in the Shop.
+- **At the table.** The host can change the game without anybody leaving, Tonight counts who has won what, and **Pick for us** suggests a game that seats the group.
+- **Shop and badges.** Hats, outfits, dice, pawns, card backs, tabletops, win celebrations, sets and a weekly offer, all to try on first; 31 badges.
+- **Admin console.** A read-only **Shop & badges** tab shows sales, coins and badges (see [docs/ADMIN.md](docs/ADMIN.md)).
+
+To deploy: migrations 052 and 053 are additive and run at startup.
+
 ## Released 2026-12-27
 
 Player-facing changes in this release. The in-app What's new lists the same items.

@@ -28,7 +28,7 @@
 
   function cardHTML(c, cls = '', attrs = '', tag = 'div') {
     const shape = c.c === 'W' ? '' : `<i>${COLOURS[c.c].shape}</i>`;
-    return `<${tag} class="card cc cc-${c.c} cc-k-${c.k} ${cls}" aria-label="${esc(label(c))}" ${attrs}><span class="rk">${esc(corner(c))}${shape}</span><span class="pip">${esc(corner(c))}</span><span class="rk br">${esc(corner(c))}${shape}</span></${tag}>`;
+    return `<${tag} class="card cc cc-${c.c} cc-k-${c.k} ${cls}" aria-label="${esc(label(c))}" ${attrs}><span class="rk">${esc(corner(c))}${shape}</span><span class="pip">${c.k === 'n' ? esc(corner(c)) : window.TvIcons.g(c.k)}</span><span class="rk br">${esc(corner(c))}${shape}</span></${tag}>`;
   }
   const backHTML = (cls = '') => '<div class="card back cc-back ' + cls + '" aria-hidden="true"><span class="pip">CC</span></div>';
   const nameOf = window.CardTable.playerName;

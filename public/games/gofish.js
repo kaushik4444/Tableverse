@@ -16,10 +16,11 @@
   const word = (r) => WORDS[r] || r + 's';
   const ui = { ctx: null, latest: null, rank: null, target: null, seq: null, feeds: new Map(), prevHand: null, scores: false, turnKey: '', box: null };
 
-  const courtPip = (c, s) => { const art = window.CardTable.pt.courtHTML(c.rank, c.suit); return art || `<span class="pip">${s.sym}</span>`; };
+  // thirteen sea creatures, one a rank, so the four cards of a book are the same animal
+  const creature = (rank) => `<img class="gf-sea" src="/pieces/kit/sea-${esc(rank)}.webp" alt="" draggable="false" decoding="async">`;
   function cardHTML(c, cls = '', attrs = '', tag = 'div') {
     const s = SUITS[c.suit];
-    return `<${tag} class="card ${s.cls} ${cls}" aria-label="${esc(c.rank + ' of ' + s.name)}" ${attrs}><span class="rk">${esc(c.rank)}<i>${s.sym}</i></span>${courtPip(c, s)}<span class="rk br">${esc(c.rank)}<i>${s.sym}</i></span></${tag}>`;
+    return `<${tag} class="card ${s.cls} ${cls}" aria-label="${esc(c.rank + ' of ' + s.name)}" ${attrs}><span class="rk">${esc(c.rank)}<i>${s.sym}</i></span>${creature(c.rank)}</${tag}>`;
   }
   const backHTML = (cls = '') => `<div class="card back ${cls}" aria-hidden="true"><span class="pip"></span></div>`;
   const nameOf = window.CardTable.playerName;
@@ -89,7 +90,7 @@
     const p = v.players[i];
     const askable = v.myTurn && v.targets.includes(p.id);
     const backs = Array.from({ length: Math.min(p.cards, 5) }, () => '<i></i>').join('');
-    const books = p.books.length ? `<div class="gf-books" title="${p.books.length} book${p.books.length === 1 ? '' : 's'}">${p.books.map((r) => `<span>${esc(r)}</span>`).join('')}</div>` : '';
+    const books = p.books.length ? `<div class="gf-books" title="${p.books.length} book${p.books.length === 1 ? '' : 's'}">${p.books.map((r) => `<span>${creature(r)}${esc(r)}</span>`).join('')}</div>` : '';
     const lead = pt.leaderOf(v.players.length, (k) => v.players[k].bookCount) === i && v.phase === 'playing';
     const sub = `${p.cards} card${p.cards === 1 ? '' : 's'}${p.bookCount ? `, ${p.bookCount} book${p.bookCount === 1 ? '' : 's'}` : ''}`;
     const html = pt.seatHTML({ pid: p.id, name: p.name, avatar: pt.avatarOf(ctx.room, p.id), sub, turn: i === v.turn && v.phase === 'playing', me: i === v.me, extra: `<div class="gf-backs">${backs}</div>`, under: books, badges: lead ? '<span class="bdg l" title="Most books so far">Lead</span>' : '' });
@@ -145,7 +146,7 @@
     if (v.phase !== 'playing' || v.me < 0 || !v.myTurn) return '';
     if (v.canDraw) return '<div class="gf-ask"><button class="btn big" data-gf="draw">Draw a card</button></div>';
     const count = (r) => v.hand.filter((c) => c.rank === r).length;
-    const ranks = v.askRanks.map((r) => `<button type="button" class="gf-chip ${ui.rank === r ? 'on' : ''}" data-gf="rank" data-rank="${esc(r)}" aria-pressed="${ui.rank === r}">${esc(r)}<small>×${count(r)}</small></button>`).join('');
+    const ranks = v.askRanks.map((r) => `<button type="button" class="gf-chip ${ui.rank === r ? 'on' : ''}" data-gf="rank" data-rank="${esc(r)}" aria-pressed="${ui.rank === r}">${creature(r)}${esc(r)}<small>×${count(r)}</small></button>`).join('');
     const targets = v.targets.map((id) => { const p = v.players.find((x) => x.id === id); return `<button type="button" class="gf-chip wide ${ui.target === id ? 'on' : ''}" data-gf="target" data-id="${esc(id)}" aria-pressed="${ui.target === id}">${esc(p.name)}<small>${p.cards} card${p.cards === 1 ? '' : 's'}</small></button>`; }).join('');
     const ready = ui.rank && ui.target;
     const label = ready ? `Ask ${esc(v.players.find((p) => p.id === ui.target).name)} for ${word(ui.rank)}` : 'Pick a rank and a player';

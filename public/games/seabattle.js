@@ -93,59 +93,11 @@
   }
 
   /**
-   * Top-down art for each ship, drawn bow to the right in units of one square (x along the ship, y across it).
-   * A vertical ship reuses the same drawing, turned by a reflection matrix, so the art is written once.
+   * Each ship is a turned toy boat seen from above (/pieces/kit/ship-*.webp), bow to the right, in units of one square.
+   * A vertical ship reuses the same picture, turned by a reflection matrix, so there is one picture a ship.
    */
-  const STEEL = { edge: '#1f2937', gun: '#111827', glass: '#0b1220', rail: 'rgba(255,255,255,.55)' };
-  const PAL = {
-    Carrier: ['#9aa7b6', '#5f6d7e', '#323b47'], Battleship: ['#a7b2c0', '#6f7d8e', '#b9c3cf'], Cruiser: ['#9fb3c6', '#6a7f94', '#c0cbd8'],
-    Submarine: ['#5c7088', '#2f4155', '#4a6079'], Destroyer: ['#b4c0cd', '#7b8a9b', '#d0d8e1'],
-  };
-  /** Hull outline with a pointed bow at the right, inset from the top and bottom edges by `y0` (the beam is 1 - 2 * y0). */
-  const outline = (L, y0, bow) => `M0.1 ${y0} L${L - bow} ${y0 - 0.02} L${L} 0.5 L${L - bow} ${1 - y0 + 0.02} L0.1 ${1 - y0} Q0 0.5 0.1 ${y0} Z`;
-  /** The shared body of every ship: shaded steel hull, lit bow, waterline shadow, deck panel, plank seams and a rail. */
-  const body = (name, L, y0, bow, deckX0, deckX1, deckY) => {
-    const [top, bot, deck] = PAL[name];
-    const id = `sbg${name}`;
-    const seams = [];
-    for (let x = deckX0 + 0.35; x < deckX1 - 0.1; x += 0.35) seams.push(`M${x.toFixed(2)} ${deckY} V${(1 - deckY).toFixed(2)}`);
-    return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset=".5" stop-color="${bot}"/><stop offset="1" stop-color="${top}" stop-opacity=".85"/></linearGradient></defs>
-      <path d="${outline(L, y0, bow)}" fill="url(#${id})" stroke="${STEEL.edge}" stroke-width="0.045" stroke-linejoin="round"/>
-      <path d="M${L - bow - 0.2} ${y0 + 0.04} L${L - 0.08} 0.5 L${L - bow - 0.2} ${1 - y0 - 0.04}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="0.035" stroke-linecap="round"/>
-      <path d="M0.3 ${deckY} L${deckX1} ${deckY} L${deckX1} ${1 - deckY} L0.3 ${1 - deckY} Z" fill="${deck}" stroke="rgba(0,0,0,.35)" stroke-width="0.02"/>
-      <path d="${seams.join(' ')}" stroke="rgba(0,0,0,.18)" stroke-width="0.015" fill="none"/>
-      <path d="M0.22 ${y0 + 0.05} L${L - bow - 0.1} ${y0 + 0.03} M0.22 ${1 - y0 - 0.05} L${L - bow - 0.1} ${1 - y0 - 0.03}" stroke="${STEEL.rail}" stroke-width="0.02" stroke-dasharray="0.05 0.05"/>`;
-  };
-  const turret = (x, y, s = 1) => `<g class="gun"><circle cx="${x}" cy="${y}" r="${0.2 * s}" fill="#374151" stroke="${STEEL.gun}" stroke-width="0.03"/><rect x="${x}" y="${y - 0.1 * s}" width="${0.55 * s}" height="0.06" fill="${STEEL.gun}"/><rect x="${x}" y="${y + 0.04 * s}" width="${0.55 * s}" height="0.06" fill="${STEEL.gun}"/><circle cx="${x - 0.04}" cy="${y - 0.05}" r="${0.07 * s}" fill="rgba(255,255,255,.35)"/></g>`;
-  const single = (x, y) => `<g class="gun"><circle cx="${x}" cy="${y}" r="0.16" fill="#374151" stroke="${STEEL.gun}" stroke-width="0.03"/><rect x="${x}" y="${y - 0.035}" width="0.42" height="0.07" fill="${STEEL.gun}"/></g>`;
-  const jet = (x, y) => `<path class="jet" d="M${x + 0.34} ${y} L${x + 0.05} ${y - 0.05} L${x - 0.22} ${y - 0.34} L${x - 0.12} ${y - 0.34} L${x - 0.03} ${y - 0.08} L${x - 0.32} ${y - 0.08} L${x - 0.32} ${y + 0.08} L${x - 0.03} ${y + 0.08} L${x - 0.12} ${y + 0.34} L${x - 0.22} ${y + 0.34} L${x + 0.05} ${y + 0.05} Z" fill="#e5e7eb" stroke="${STEEL.edge}" stroke-width="0.025" stroke-linejoin="round"/>`;
-  const wake = (L) => `<path d="M0.02 0.38 Q-0.2 0.5 0.02 0.62" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="0.05" stroke-linecap="round"/>`;
-  const SHIP_ART = {
-    Carrier: (L) => `${body('Carrier', L, 0.16, 0.5, 0.3, L - 0.55, 0.24)}
-      <path d="M0.45 0.5 H${L - 0.9}" stroke="#fde68a" stroke-width="0.035" stroke-dasharray="0.2 0.14"/>
-      <path d="M0.4 0.3 H${L - 0.7} M0.4 0.7 H${L - 0.7}" stroke="rgba(255,255,255,.45)" stroke-width="0.015"/>
-      ${jet(1.1, 0.5)}${jet(2.2, 0.5)}${jet(3.3, 0.5)}
-      <rect class="island" x="${L - 1.5}" y="0.62" width="0.6" height="0.2" rx="0.04" fill="#475569" stroke="${STEEL.edge}" stroke-width="0.025"/>
-      <circle cx="${L - 1.1}" cy="0.72" r="0.06" fill="#fca5a5"/><path d="M${L - 1.3} 0.62 V0.5" stroke="${STEEL.edge}" stroke-width="0.03"/>${wake(L)}`,
-    Battleship: (L) => `${body('Battleship', L, 0.17, 0.45, 0.3, L - 0.5, 0.25)}
-      <rect x="1.5" y="0.38" width="0.75" height="0.24" rx="0.06" fill="#d1d9e2" stroke="${STEEL.edge}" stroke-width="0.03"/>
-      <rect x="1.75" y="0.44" width="0.22" height="0.12" rx="0.03" fill="${STEEL.glass}"/><path d="M1.9 0.38 V0.2" stroke="${STEEL.edge}" stroke-width="0.04"/>
-      ${turret(0.55, 0.5)}${turret(1.0, 0.5, .85)}${turret(L - 1.15, 0.5)}${wake(L)}`,
-    Cruiser: (L) => `${body('Cruiser', L, 0.2, 0.4, 0.3, L - 0.45, 0.28)}
-      <rect x="1.0" y="0.4" width="0.6" height="0.2" rx="0.05" fill="#e2e8f0" stroke="${STEEL.edge}" stroke-width="0.03"/>
-      <rect x="1.25" y="0.45" width="0.18" height="0.1" rx="0.02" fill="${STEEL.glass}"/>
-      ${single(0.5, 0.5)}${turret(L - 1.0, 0.5, .9)}${wake(L)}`,
-    Submarine: (L) => `<defs><linearGradient id="sbgSubmarine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b819a"/><stop offset=".5" stop-color="#2b3b4e"/><stop offset="1" stop-color="#4d6178"/></linearGradient></defs>
-      <path d="M0.15 0.32 L${L - 0.35} 0.32 Q${L} 0.5 ${L - 0.35} 0.68 L0.15 0.68 Q-0.02 0.5 0.15 0.32 Z" fill="url(#sbgSubmarine)" stroke="${STEEL.edge}" stroke-width="0.045"/>
-      <path d="M0.3 0.5 H${L - 0.4}" stroke="rgba(255,255,255,.22)" stroke-width="0.02"/>
-      <rect x="0.95" y="0.4" width="0.6" height="0.2" rx="0.1" fill="#5b7088" stroke="${STEEL.edge}" stroke-width="0.03"/>
-      <circle cx="1.1" cy="0.5" r="0.045" fill="${STEEL.glass}"/><path d="M1.42 0.4 V0.16 H1.52" stroke="${STEEL.edge}" stroke-width="0.04" fill="none"/>
-      <circle cx="${L - 0.7}" cy="0.5" r="0.07" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="0.02"/>${wake(L)}`,
-    Destroyer: (L) => `${body('Destroyer', L, 0.26, 0.35, 0.3, L - 0.4, 0.33)}
-      <rect x="0.45" y="0.42" width="0.45" height="0.16" rx="0.04" fill="#f1f5f9" stroke="${STEEL.edge}" stroke-width="0.03"/>
-      <circle cx="0.62" cy="0.5" r="0.045" fill="#64748b"/>
-      ${single(L - 0.8, 0.5)}${wake(L)}`,
-  };
+  const shipArt = (name) => (L) => `<image href="/pieces/kit/ship-${name}.webp" x="0.06" y="0.14" width="${L - 0.12}" height="0.72" preserveAspectRatio="none"/>`;
+  const SHIP_ART = Object.fromEntries(NAMES.map((n) => [n, shipArt(n)]));
   /**
    * The same ship broken apart: the drawing is cut along a jagged line, the halves drift apart and tilt, and scorch marks,
    * flames and smoke sit on the break. Cut and effects are in the ship's own units, so a vertical ship is turned with it.

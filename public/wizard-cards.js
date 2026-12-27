@@ -1,7 +1,7 @@
-/* The Wizard deck, printed the way every other card in the box is: thick white board, one flat lacquer colour a suit,
- * a big number and one emblem. The four suits also differ by shape, so colour is never the only cue:
+/* The Mystic Tricks deck: a dark card for each of four peoples, with a turned figure lit from behind.
  *   R Humans  a shield      Y Dwarves  a hammer      G Elves  a leaf      B Giants  a mountain
- * The Mystic is a pointed hat with a star, the Fool a cap with three bells. The back is the one the player chose.
+ * The figure grows grander with the number (1-5, 6-10, 11-13), and the emblem under the number means colour is never the only cue.
+ * The Mystic and the Fool have pictures of their own. The back is the one the player chose.
  */
 (() => {
   'use strict';
@@ -39,7 +39,7 @@
     const special = c.type === 'wizard' ? ['Mystic', 'Z'] : c.type === 'jester' ? ['Fool', 'N'] : null;
     const name = special ? special[0] : `${SUITS[c.suit].one} ${c.rank}`;
     const corner = (at) => `<span class="wc-rk ${at}">${special ? special[1] : c.rank}${special ? '' : use('wz-' + c.suit, 'em')}</span>`;
-    return `<${tag} class="card wc ${special ? c.type : 'suit-' + c.suit} ${cls}" aria-label="${esc(name)}" ${attrs}>${corner('tl')}${use(special ? 'wz-' + c.type : 'wz-' + c.suit, 'big')}<span class="wc-banner">${esc(special ? special[0] : SUITS[c.suit].name)}</span>${corner('br')}</${tag}>`;
+    return `<${tag} class="card wc ${special ? c.type : 'suit-' + c.suit} ${cls}" aria-label="${esc(name)}" ${attrs}><img class="wc-art" src="/cards/mystic/${special ? c.type : c.suit + (c.rank > 10 ? 3 : c.rank > 5 ? 2 : 1)}.webp" alt="" draggable="false" decoding="async">${corner('tl')}<span class="wc-banner">${esc(special ? special[0] : SUITS[c.suit].name)}</span></${tag}>`;
   }
 
   const suitIcon = (s, cls = 'sico') => use('wz-' + s, cls);

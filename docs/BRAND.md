@@ -29,9 +29,13 @@ One family, Jost (SIL OFL, in `public/fonts/`, licence in `public/fonts/OFL.txt`
 - No glow, no gradient washes, no emoji as icons. Interface icons are line icons (`public/icons.js`, `TvIcons.svg(name)`).
 - Each game is shown by a piece from its own box (`public/pieces/<game>.webp`). The admin console keeps the line emblems of `public/game-marks.js`.
 - Text that stands on a beech table is always night, whichever ground is chosen: the table is light in every palette.
-- Kings, queens and jacks are peg dolls (`public/cards/`), used by Poker, Go Fish and 29.
+- Kings, queens and jacks are peg dolls (`public/cards/`), used by Poker and 29. Go Fish has a sea creature for each rank instead.
+- The Mystic Tricks deck (`public/cards/mystic/`) is the one dark deck: a figure lit from behind on a wall in its suit's colour. The number and the emblem are the light tint of that colour (`--sc` in `public/table.css`).
+- Every game's small pieces are in `public/pieces/kit/`, rendered with the same light as the rest. In code: `TvIcons.g('lamp')` for a piece that is named in `PIECE` (`public/icons.js`).
+- **Motion:** a piece moves once, when it arrives, and says what happened: a house drops, a line is drawn, a chess piece slides. `public/motion.js` finds what is new; the movements are in the "motion" part of `public/onebox.css`. Nothing moves with reduced motion.
 - Tabletops from the Shop change `--top-art`, `--beech` and `--beech-edge` (`[data-top]` in `public/onebox.css`). Every top is light, because the words on a table are night.
 - Sounds are two instruments, a knock on wood and a wooden bar (`public/sound.js`).
+- Every round table has a ring in the ground's colour, so the table belongs to the theme. The main key is yellow on dark grounds and red on light ones.
 - Palettes (Shop items, the ids are older than the colours): Baize `baize` (default), Sky `sky` and Butter `boxtop` are free; Walnut `walnut`, Navy `gabardine`, Oxblood `oxblood`, Sage `sage`, Slate `slate`. Tokens are at the top of `public/onebox.css`; the browser's theme colour is in `PALETTES` in `public/app.js`.
 
 ## Files

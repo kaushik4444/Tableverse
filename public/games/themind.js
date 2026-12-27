@@ -16,8 +16,8 @@
     switch (e.type) {
       case 'play': return `${nm(e.by)} played <b>${e.card}</b>`;
       case 'mistake': return `<b class="neg">Too early!</b> ${nm(e.by)} played <b>${e.card}</b> but ${e.discards.map((d) => `${nm(d.player)} held <b>${d.card}</b>`).join(', ')}. Lost a life.`;
-      case 'star': return `${gi('star')} Throwing star: ${e.discards.map((d) => `${nm(d.player)} <b>${d.card}</b>`).join(', ')}`;
-      case 'starPropose': return `${gi('star')} ${nm(e.by)} suggests a throwing star`;
+      case 'star': return `${gi('throwstar')} Throwing star: ${e.discards.map((d) => `${nm(d.player)} <b>${d.card}</b>`).join(', ')}`;
+      case 'starPropose': return `${gi('throwstar')} ${nm(e.by)} suggests a throwing star`;
       case 'starCancel': return `${nm(e.by)} cancelled the throwing star`;
       case 'starResume': return 'Everyone agreed to continue';
       case 'cleared': return `Level ${e.level} cleared!${e.bonus && e.bonus.life ? ' +1 life' : ''}${e.bonus && e.bonus.star ? ' +1 throwing star' : ''}`;
@@ -81,25 +81,25 @@
       const lvl = v.nextLevel;
       const bon = v.upcomingBonus;
       const note = bon.life || bon.star ? `<p class="hint">Clear level ${lvl} to earn ${bon.life ? 'a life' : ''}${bon.life && bon.star ? ' and ' : ''}${bon.star ? 'a throwing star' : ''}.</p>` : '';
-      const intro = v.phase === 'levelEnd' ? `<h3>Level ${v.level} cleared ${v.clearedBonus && (v.clearedBonus.life || v.clearedBonus.star) ? (v.clearedBonus.life ? `<br>+1 ${gi('heart')} ` : '') + (v.clearedBonus.star ? ` +1 ${gi('star')}` : '') : ''}</h3>` : '<h3>Get ready</h3>';
+      const intro = v.phase === 'levelEnd' ? `<h3>Level ${v.level} cleared ${v.clearedBonus && (v.clearedBonus.life || v.clearedBonus.star) ? (v.clearedBonus.life ? `<br>+1 ${gi('heart')} ` : '') + (v.clearedBonus.star ? ` +1 ${gi('throwstar')}` : '') : ''}</h3>` : '<h3>Get ready</h3>';
       return `<div class="tm-ready panel">${intro}<p>Level <b>${lvl}</b> of ${v.maxLevel}: ${lvl} card${lvl === 1 ? '' : 's'} each. Focus, and do not talk about your numbers.</p>${note}
         <button class="btn big" data-tm="ready" ${me.ready ? 'disabled' : ''}>${me.ready ? 'Waiting for the others…' : 'Ready'}</button></div>`;
     }
     if (v.phase !== 'playing') return '';
     const low = v.hand[0];
     if (v.waitingAfterStar) {
-      const msg = `${gi('star')} Everyone discarded their lowest card. ${v.waitingAfterStarCount} player${v.waitingAfterStarCount === 1 ? '' : 's'} still need to continue.`;
+      const msg = `${gi('throwstar')} Everyone discarded their lowest card. ${v.waitingAfterStarCount} player${v.waitingAfterStarCount === 1 ? '' : 's'} still need to continue.`;
       return `<div class="tm-starvote"><span>${msg}</span>${v.canResume ? '<button class="btn small" data-tm="resumeAfterStar">Continue</button>' : '<span class="hint">Waiting for others…</span>'}</div>`;
     }
     const star = v.options.shurikens
       ? v.starPending && v.players[v.me] && !v.players[v.me].voted && v.hand.length
-        ? `<div class="tm-starvote"><span>${gi('star')} Everyone agrees to discard their lowest card. Do you agree?</span><button class="btn small" data-tm="star">Agree</button><button class="btn ghost small" data-tm="cancelStar">No</button></div>`
+        ? `<div class="tm-starvote"><span>${gi('throwstar')} Everyone agrees to discard their lowest card. Do you agree?</span><button class="btn small" data-tm="star">Agree</button><button class="btn ghost small" data-tm="cancelStar">No</button></div>`
         : v.starPending && v.players[v.me].voted
-          ? `<div class="tm-starvote"><span>${gi('star')} Waiting for the others to agree…</span><button class="btn ghost small" data-tm="cancelStar">Cancel</button></div>`
+          ? `<div class="tm-starvote"><span>${gi('throwstar')} Waiting for the others to agree…</span><button class="btn ghost small" data-tm="cancelStar">Cancel</button></div>`
           : ''
       : '';
     return `${star}<div class="tm-actions"><button class="btn tm-play" data-tm="play" ${low === undefined ? 'disabled' : ''}>${low === undefined ? 'No cards left' : `Play ${low}`}</button>
-      <button class="btn ghost tm-star" data-tm="star" ${v.canStar && !v.starPending ? '' : 'disabled'} aria-label="Propose a throwing star">${gi('star')} ${v.stars}</button></div>`;
+      <button class="btn ghost tm-star" data-tm="star" ${v.canStar && !v.starPending ? '' : 'disabled'} aria-label="Propose a throwing star">${gi('throwstar')} ${v.stars}</button></div>`;
   }
 
   function overlayHTML(v) {
@@ -178,7 +178,7 @@
     reactToEvent(v);
     const z = sizes(v);
     const lives = Array.from({ length: Math.max(v.startLives, v.lives) }, (_, i) => heart(i < v.lives)).join('');
-    const stars = v.options.shurikens ? `<span class="tm-stars" title="Throwing stars">${gi('star')} ${v.stars}</span>` : '';
+    const stars = v.options.shurikens ? `<span class="tm-stars" title="Throwing stars">${gi('throwstar')} ${v.stars}</span>` : '';
     const dots = Array.from({ length: v.maxLevel }, (_, i) => `<i class="${i + 1 < (v.phase === 'levelEnd' ? v.level + 1 : v.level) ? 'done' : i + 1 === v.level ? 'cur' : ''}"></i>`).join('');
     const text = eventText(v);
     const handEl = root.querySelector('.tm-hand');

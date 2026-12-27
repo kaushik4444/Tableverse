@@ -249,7 +249,7 @@
     if (bombs.action && bombs.action.row === k) tags.push(`<span class="pr-tag pr-tag-parity" title="Parity bomb: only ${bombs.action.even ? 'even' : 'odd'} cards may go into this row">${bombs.action.even ? 'Even' : 'Odd'}</span>`);
     if (bombs.cow && bombs.cow.row === k) tags.push('<span class="pr-tag pr-tag-hop" title="Hopping bomb: it jumps when a card lands on this row or the row is taken">Hop</span>');
     const inner = `<span class="pr-rowhead"><span class="label">Row ${k + 1}</span>${tags.join('')}</span><span class="pr-cards" style="--cols:${cols}">${slots}</span>`
-      + `<span class="pr-pile" role="img" aria-label="${points} penalty point${points === 1 ? '' : 's'}" title="Penalty points on this row"><span class="pr-pile-n" aria-hidden="true">${points <= 3 ? (starsOf(points) || '0') : `${gi('bomb')}${points}`}</span></span>${callout}`;
+      + `<span class="pr-pile" role="img" aria-label="${points} penalty point${points === 1 ? '' : 's'}" title="Penalty points on this row"><span class="pr-pile-n" aria-hidden="true">${points <= 3 ? (starsOf(points) || '0') : `${gi('fuse')}${points}`}</span></span>${callout}`;
     return taking
       ? `<button type="button" class="pr-row take" data-pr="take" data-row="${k}" aria-label="${esc('Take ' + label)}">${inner}</button>`
       : `<div class="pr-row ${full ? 'full' : ''}${collected ? ' collected' : ''}" role="group" aria-label="${esc(label)}">${inner}</div>`;

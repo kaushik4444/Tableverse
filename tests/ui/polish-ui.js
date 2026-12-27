@@ -130,7 +130,7 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     await page.evaluate(() => { localStorage.setItem('tv_palette', 'boxtop'); });
     await page.reload(); await page.waitForSelector('.game-grid > *');
     assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-palette')), 'boxtop', 'the saved choice is applied');
-    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(249, 209, 92)', 'the Butter ground');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(251, 232, 176)', 'the Butter ground');
     await page.evaluate(() => { localStorage.removeItem('tv_palette'); });
     await ctx.close();
   });

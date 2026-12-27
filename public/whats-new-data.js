@@ -20,9 +20,39 @@
       },
       {
         level: 'major',
+        ico: '🧑',
+        title: 'New characters',
+        text: 'Every character has been made again, with real hair, beards, glasses and expressions. There are more hairstyles and hair colours to choose from, and Surprise me picks a look for you. The look you saved is kept.'
+      },
+      {
+        level: 'major',
+        ico: '🧙',
+        title: 'Mystic Tricks has its dark cards back',
+        text: 'Humans, Dwarves, Elves and Giants are now figures that grow grander as the number rises, and the Mystic and the Fool have pictures of their own.'
+      },
+      {
+        level: 'major',
+        ico: '🐙',
+        title: 'Every game has its own pieces',
+        text: 'Thirteen sea creatures in Go Fish, toy boats in Sea Battle, houses and hotels in Property Rivals, goods and buildings in Resource Isles, tools and gold in Hidden Miners, and more. New pieces drop, slide or pop into place when they are played.'
+      },
+      {
+        level: 'major',
         ico: '🎲',
         title: 'Change the game, keep the table',
         text: 'The host can switch to another game in the lobby, and everybody stays. Tonight counts who has won what since you sat down, over every game you play at that table.'
+      },
+      {
+        level: 'minor',
+        ico: '🎨',
+        title: 'Clearer table themes',
+        text: 'All eight themes have better colours. Every round table carries a ring in the colour of your theme, and your turn stands out on each of them.'
+      },
+      {
+        level: 'minor',
+        ico: '💻',
+        title: 'Your hand fits on a laptop',
+        text: 'Card tables, Poker and Resource Isles show your hand and your buttons without scrolling on a laptop. In Resource Isles the actions now sit beside the island.'
       },
       {
         level: 'minor',

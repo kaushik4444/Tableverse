@@ -18,7 +18,7 @@
   const stageName = (v, stage) => (v.stageNames && v.stageNames[stage - 1]) || `Stage ${stage}`;
 
   function cardHTML(c, { cls = '', attrs = '', tag = 'div' } = {}) {
-    const face = c.k === 'w' ? '★' : c.k === 's' ? '⊘' : c.v;
+    const face = c.k === 'w' ? window.TvIcons.g('wild') : c.k === 's' ? window.TvIcons.g('stop') : c.v;
     const sym = c.k === 'n' ? COL[c.c].sym : '';
     const as = c.as ? `<u>${c.as}</u>` : '';
     return `<${tag} class="sr-card ${c.k === 'n' ? 'c' + c.c : c.k === 'w' ? 'wild' : 'skip'} ${cls}" aria-label="${esc(cardName(c) + (c.as ? ' as ' + c.as : ''))}" ${attrs}><b>${face}</b><i>${sym}</i>${as}</${tag}>`;

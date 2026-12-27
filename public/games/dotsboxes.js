@@ -6,6 +6,7 @@
   const { esc } = window.CardTable;
   const ui = { ctx: null, v: null, seq: null, resultSeen: null };
   const COLOURS = ['Blue', 'Red', 'Green', 'Gold'];
+  const PAWNS = ['blue', 'red', 'grn', 'yel']; // the owner's pawn stands in a box they closed
   const MARKS = ['B', 'R', 'G', 'Y']; // Green and Gold need different marks, so a box's owner is readable in a four-player game
   const nameOf = window.CardTable.playerName;
 
@@ -34,7 +35,7 @@
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
       const k = r * n + c, owner = v.owner[k];
       if (owner === null) continue;
-      boxes.push(`<span class="db-box s${owner}" style="left:${pct(c)};top:${pct(r)};width:${frac};height:${frac}" aria-hidden="true">${esc(MARKS[owner])}</span>`);
+      boxes.push(`<span class="db-box s${owner}" style="left:${pct(c)};top:${pct(r)};width:${frac};height:${frac}" aria-hidden="true"><img src="/pieces/pawn-${PAWNS[owner]}.webp" alt="" draggable="false">${esc(MARKS[owner])}</span>`);
     }
     const lines = v.lines.map((l, i) => {
       const style = l.kind === 'h' ? `left:${pct(l.c)};top:${pct(l.r)};width:${frac}` : `left:${pct(l.c)};top:${pct(l.r)};height:${frac}`;

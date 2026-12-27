@@ -115,3 +115,7 @@
 @media (min-width: 900px) and (min-height: 760px) { .wz.pk .pt { --pt-min: 430px; } }
 .pk-bet { translate: calc(var(--shift, 0) * clamp(62px, 22vw, 106px)); }
 .pk-pot b { color: var(--night); }
+/* a wide but short screen (a laptop): the bet sizes and the buttons share one row, and the table gives them room */
+@media (min-width: 900px) { .pk-actions:has(.pk-raise) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 16px; } }
+@media (min-width: 900px) and (max-height: 860px) { .wz.pk .pt { --pt-min: 320px; } .pk .pk-hand { margin-top: 4px; } .pk .pk-hand .pkc { --w: 58px; } }
+@media (min-width: 900px) and (min-height: 861px) and (max-height: 960px) { .wz.pk .pt { --pt-min: 396px; } }

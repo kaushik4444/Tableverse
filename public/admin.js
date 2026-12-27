@@ -552,6 +552,37 @@
     if (state.me.isOwner) await gameSwitches(switches);
   }
 
+  // Shop and badges: what coins are earned for, what sells, what is worn, which badges are reached. Totals only.
+  const KIND_NAMES = { hat: 'Hat', outfit: 'Outfit', colour: 'Table theme', top: 'Tabletop', back: 'Card back', dice: 'Dice', pawn: 'Pawns', cheer: 'Win celebration' };
+  async function shopTab(days = 30, kind = '') {
+    const gen = state.gen;
+    const o = await api(`/api/admin/economy?days=${days}`);
+    if (gen !== state.gen) return;
+    const num = (n) => Number(n).toLocaleString('en-GB');
+    const tile = (n, l) => `<div class="ad-card"><b>${esc(num(n))}</b><small>${esc(l)}</small></div>`;
+    const earned = o.earned.games + o.earned.firstWin + o.earned.badges;
+    const draw = (k) => {
+      const items = o.items.filter((i) => !k || i.kind === k);
+      const unsold = items.filter((i) => !i.total);
+      main.innerHTML = `<h2>Shop &amp; badges <small class="ad-muted">last ${rangeLabel(o.days)}</small></h2>
+        <div class="ad-row" role="group" aria-label="Range" style="margin-bottom:12px">${RANGES.map((d) => `<button class="ad-btn ${d === o.days ? 'primary' : ''}" data-sd="${d}" aria-pressed="${d === o.days}">${rangeLabel(d)}</button>`).join('')}</div>
+        <div class="ad-grid">${tile(earned, 'coins earned')}${tile(o.spent, 'coins spent')}${tile(o.buyers, 'players who bought something')}${tile(o.held.coins, 'coins held now, all players')}${tile(o.held.players, 'players with coins')}</div>
+        <h3>Where coins come from</h3>${bars([{ name: 'Finished games and wins', total: o.earned.games }, { name: 'First win of the day', total: o.earned.firstWin }, { name: 'Badges', total: o.earned.badges }].filter((r) => r.total), 'No coins were earned in this range.')}
+        <h3>What sells</h3>
+        <div class="ad-row" style="margin-bottom:12px"><label>Kind <select id="shopKind"><option value="">Everything</option>${Object.entries(KIND_NAMES).map(([id, n]) => `<option value="${id}"${id === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
+        <div class="ad-scroll"><table class="ad-t stack"><thead><tr><th>Item</th><th>Kind</th><th>Price</th><th>Sold in range</th><th>Coins in range</th><th>Sold in all</th><th>Worn now</th></tr></thead><tbody>${items.filter((i) => i.total).map((i) => `<tr><td data-l="Item">${esc(i.name)}</td><td data-l="Kind">${KIND_NAMES[i.kind] || esc(i.kind)}</td><td data-l="Price">${i.price}</td><td data-l="Sold in range">${i.sold}</td><td data-l="Coins in range">${num(i.coins)}</td><td data-l="Sold in all">${i.total}</td><td data-l="Worn now">${i.worn}</td></tr>`).join('') || '<tr><td colspan="7">Nothing has been sold yet.</td></tr>'}</tbody></table></div>
+        ${unsold.length ? `<p class="ad-muted"><b>Never bought (${unsold.length}):</b> ${unsold.map((i) => esc(i.name)).join(', ')}.</p>` : ''}
+        <h3>Badges</h3><p class="ad-muted">Players who have been paid for each badge. A badge is paid when its owner next opens the Shop or finishes a game.</p>
+        ${bars(o.badges.filter((b) => b.players).map((b) => ({ name: b.name, total: b.players })), 'No badge has been paid yet.')}
+        ${o.badges.some((b) => !b.players) ? `<p class="ad-muted"><b>Not reached yet:</b> ${o.badges.filter((b) => !b.players).map((b) => esc(`${b.name} (${b.text})`)).join(', ')}.</p>` : ''}
+        <p class="ad-muted">Totals only; no player is named. Guests cannot earn or spend coins.</p>`;
+      main.querySelectorAll('[data-sd]').forEach((b) => { b.onclick = () => { state.gen += 1; renderView('shop', () => shopTab(Number(b.dataset.sd), k)); }; });
+      const pick = document.getElementById('shopKind');
+      pick.onchange = () => { draw(pick.value); document.getElementById('shopKind').focus(); };
+    };
+    draw(kind);
+  }
+
   // Site features (owner and admins): switches that apply to every game. Off is the default, and the server decides.
   async function featuresSection(gen) {
     let o;
@@ -1193,7 +1224,7 @@
     });
   }
 
-  const views = { guests: () => guestsTab(), overview: () => overview(), insights: () => insights(), games: () => gamesTab(), players: () => players(), users: () => users(), feedback: () => feedback(), reports: () => reports(), announcements, health, logs: async (f) => { const g = state.gen; await logs(f); if (state.me.isOwner && g === state.gen) await renderHistory(); }, audit: () => audit(), email: () => emailTab() };
+  const views = { guests: () => guestsTab(), overview: () => overview(), insights: () => insights(), games: () => gamesTab(), shop: () => shopTab(), players: () => players(), users: () => users(), feedback: () => feedback(), reports: () => reports(), announcements, health, logs: async (f) => { const g = state.gen; await logs(f); if (state.me.isOwner && g === state.gen) await renderHistory(); }, audit: () => audit(), email: () => emailTab() };
   const SLOW_MS = 12000; // how long a view may load before the panel offers a retry
   let loadingTimer;
   function renderView(tab, render) {

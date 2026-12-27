@@ -3195,27 +3195,28 @@
   /** The character picker and the look editor: they live on the Profile page (segregation: the Shop is for coins). Saving goes through the avatar actions. */
   const LOOK_KEYS = ['skin', 'hair', 'style', 'shirt', 'glasses', 'beard', 'mouth'];
   function lookEditorHTML(parts) {
-    const A = window.TvAvatars;
+    const A = window.TvAvatars, base = A.baseOf(S.avatar);
     const groups = [
-      ['skin', 'Skin', A.skins.map((c, i) => [i, 'Skin tone ' + (i + 1), c])],
-      ['style', 'Hair style', ['Short', 'Bob', 'Curls', 'Long', 'Bun', 'Side-swept'].map((n, i) => [i, n, null])],
-      ['hair', 'Hair colour', A.hairs.map((c, i) => [i, 'Hair colour ' + (i + 1), c])],
-      ['shirt', 'Shirt', A.shirts.map((c, i) => [i, 'Shirt colour ' + (i + 1), c])],
-      ['glasses', 'Glasses', [[0, 'No glasses', null], [1, 'Glasses', null]]],
-      ['beard', 'Beard', [[0, 'No beard', null], [1, 'Beard', null]]],
-      ['mouth', 'Mouth', [[0, 'Closed mouth', null], [1, 'Open mouth', null]]],
+      ['mouth', 'Face', ['Smile', 'Laugh', 'Wink', 'Content']],
+      ['skin', 'Skin', A.skins.map((c, i) => ['Skin tone ' + (i + 1), c])],
+      ['style', 'Hair style', ['Short', 'Bob', 'Curls', 'Long', 'Bun', 'Quiff', 'Afro', 'Two buns', 'Plaits', 'Shaved']],
+      ['hair', 'Hair colour', ['Dark brown', 'Chestnut', 'Blonde', 'Black', 'Ginger', 'Silver', 'Pink', 'Blue'].map((n, i) => [n + ' hair', A.hairs[i]])],
+      ['beard', 'Beard', ['No beard', 'Full beard', 'Moustache', 'Goatee']],
+      ['glasses', 'Glasses', ['No glasses', 'Round glasses', 'Square glasses', 'Sunglasses']],
+      ['shirt', 'Shirt', A.shirts.map((c, i) => ['Shirt colour ' + (i + 1), c])],
     ];
     const rows = groups.map(([key, label, opts]) => {
-      const now = parts[LOOK_KEYS.indexOf(key)];
-      const buttons = opts.map(([v, name, sw]) => {
-        const isOn = now === v;
-        const style = sw ? ' style="--sw:' + sw + '"' : '';
-        const inner = sw ? '<span class="look-sw" aria-hidden="true"></span>' : esc(name);
-        return '<button type="button" class="look-opt' + (isOn ? ' on' : '') + '" data-act="lookPart" data-part="' + key + '" data-v="' + v + '" aria-pressed="' + isOn + '" aria-label="' + esc(name) + '" title="' + esc(name) + '"' + style + '>' + inner + '</button>';
+      const at = LOOK_KEYS.indexOf(key);
+      const buttons = opts.map((o, v) => {
+        const [name, sw] = Array.isArray(o) ? o : [o, null];
+        const isOn = parts[at] === v;
+        // colours are swatches; everything else is tried on this player's own character
+        const inner = sw ? '<span class="look-sw" aria-hidden="true"></span>' : '<span class="look-face" aria-hidden="true">' + A.svg(A.encodeLook(base, parts.map((x, i) => (i === at ? v : x))), '') + '</span>';
+        return '<button type="button" class="look-opt' + (isOn ? ' on' : '') + '" data-act="lookPart" data-part="' + key + '" data-v="' + v + '" aria-pressed="' + isOn + '" aria-label="' + esc(name) + '" title="' + esc(name) + '"' + (sw ? ' style="--sw:' + sw + '"' : '') + '>' + inner + '</button>';
       }).join('');
       return '<fieldset class="look-group"><legend>' + label + '</legend><div class="look-opts">' + buttons + '</div></fieldset>';
     }).join('');
-    return '<section class="look-editor" aria-label="Customise your character"><h3>Customise your character</h3><p class="hint">Your look is saved with your character and shows at every table and in chat.</p>' + rows + '</section>';
+    return '<section class="look-editor" aria-label="Customise your character"><div class="look-head"><h3>Customise your character</h3><button type="button" class="btn ghost small" data-act="lookRandom">Surprise me</button></div><p class="hint">Your look is saved with your character and shows at every table and in chat.</p>' + rows + '</section>';
   }
   function characterPickerHTML() {
     const A = window.TvAvatars;
@@ -4110,7 +4111,7 @@
   let lastAppHtml = null;
   /** Ground colours: [id, name, ground, second colour, light ground?]. Kept on this device; public/palette.js applies it before paint.
    *  The ids are older than the colours: accounts own them (lib/shop.js), so they stay. */
-  const PALETTES = [['baize', 'Baize', '#2d5a47', '#f9c846', false], ['sky', 'Sky', '#a9cbeb', '#d8351a', true], ['boxtop', 'Butter', '#f9d15c', '#d8351a', true], ['walnut', 'Walnut', '#4b3125', '#f9c846', false], ['gabardine', 'Navy', '#1f2f6b', '#d8351a', false], ['oxblood', 'Oxblood', '#741c2b', '#f9c846', false], ['sage', 'Sage', '#b5d6b0', '#d8351a', true], ['slate', 'Slate', '#2c3242', '#d8351a', false]];
+  const PALETTES = [['baize', 'Baize', '#2d5a47', '#f9c846', false], ['sky', 'Sky', '#9fc8ec', '#d8351a', true], ['boxtop', 'Butter', '#fbe8b0', '#d8351a', true], ['walnut', 'Walnut', '#5a382a', '#f9c846', false], ['gabardine', 'Navy', '#23377c', '#f9c846', false], ['oxblood', 'Oxblood', '#7c1f30', '#f9c846', false], ['sage', 'Sage', '#aed0ab', '#d8351a', true], ['slate', 'Slate', '#333c4f', '#f9c846', false]];
   let themeChoice = null; // the choice made in this visit, kept even if storage refuses to save it
   function themeMode() {
     if (themeChoice) return themeChoice;
@@ -4182,7 +4183,7 @@
     }).join('');
   }
   /** The dolls that stand for your group: one look each (see TvAvatars for the seven digits). */
-  const PEG_LOOKS = ['0121000', '2033001', '5302010', '1250100', '3144001', '4015000', '0406010', '2347000'];
+  const PEG_LOOKS = ['1450000', '2311001', '3393010', '0202100', '5344000', '4315001', '0526113', '2367000'];
   function askText() {
     const n = groupSize();
     if (!n) return 'How many of you?';
@@ -5141,6 +5142,16 @@
       parts[idx] = Number(el.dataset.v);
       const next = A.encodeLook(base, parts);
       if (next) await changeAvatar(next);
+    },
+    lookRandom: async () => {
+      const A = window.TvAvatars, base = A && S.avatar && A.baseOf(S.avatar);
+      if (!base) return;
+      const any = (n) => Math.floor(Math.random() * n);
+      const parts = A.lookMax.map(any);
+      if (any(2)) parts[4] = 0; // glasses on half of them, a beard on a third
+      if (any(3)) parts[5] = 0;
+      await changeAvatar(A.encodeLook(base, parts));
+      document.querySelector('[data-act="lookRandom"]')?.focus({ preventScroll: true });
     },
     avatar: async (el) => {
       S.avatarOpen = false;

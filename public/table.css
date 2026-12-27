@@ -216,12 +216,12 @@ button.card { cursor: pointer; }
 
 /* The Wizard deck (wizard-cards.js) */
 .card.wc { position: relative; padding: 0; overflow: hidden; }
-.wc.suit-R { --sc: #d8351a; } .wc.suit-Y { --sc: #8a5a00; --em: #f6b100; } .wc.suit-G { --sc: #0f7a50; } .wc.suit-B { --sc: #1d4ed8; } .wc.wizard { --sc: #5a35a8; } .wc.jester { --sc: #16182b; }
-.wc .big { position: absolute; left: 50%; top: 50%; width: 56%; aspect-ratio: 1; transform: translate(-50%, -50%); color: var(--em, var(--sc)); }
-.wc-rk { position: absolute; top: 4%; left: 7%; z-index: 1; display: grid; justify-items: center; gap: 1px; font: 600 calc(var(--cw) * .28)/1 var(--font); letter-spacing: -.04em; color: var(--sc); }
-.wc-rk .em { width: calc(var(--cw) * .17); height: calc(var(--cw) * .17); color: var(--em, var(--sc)); }
-.wc-rk.br { top: auto; left: auto; bottom: 4%; right: 7%; transform: rotate(180deg); }
-.wc-banner { position: absolute; inset: auto 0 7%; text-align: center; font: 600 max(7px, calc(var(--cw) * .13))/1 var(--font); color: var(--sc); } .wc:not(.wizard, .jester) .wc-banner { display: none; }
+.wc.suit-R { --sc: #ff9a85; --wall: #2a0709; } .wc.suit-Y { --sc: #ffcb52; --wall: #2b1c07; } .wc.suit-G { --sc: #6fe3a6; --wall: #06231a; } .wc.suit-B { --sc: #94c1ff; --wall: #0a1a40; } .wc.wizard { --sc: #d3bcff; --wall: #1b0d3c; } .wc.jester { --sc: #ffc08a; --wall: #2a1410; }
+.card.wc:not(.back)::before { content: ''; position: absolute; inset: calc(var(--cw) * .035); z-index: 1; border: max(1px, calc(var(--cw) * .016)) solid var(--sc); border-radius: calc(var(--cw) * .07); opacity: .7; pointer-events: none; }
+.wc-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+.wc-rk { position: absolute; top: 6%; left: 9%; z-index: 2; display: grid; justify-items: center; gap: 1px; font: 600 calc(var(--cw) * .28)/1 var(--font); letter-spacing: -.04em; color: var(--sc); }
+.wc-rk .em { width: calc(var(--cw) * .17); height: calc(var(--cw) * .17); color: var(--sc); }
+.wc-banner { display: none; }
 
 .sico { width: 1.15em; height: 1.15em; vertical-align: -.2em; }
 .pill .sico { color: inherit; }

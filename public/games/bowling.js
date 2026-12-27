@@ -64,6 +64,7 @@
     const ballX = px(ui.aim.x * v.lane.half);
     const live = !ui.anim && v.phase === 'playing' && v.myTurn;
     return `<svg class="bw-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="The bowling lane, pins at the far end" preserveAspectRatio="xMidYMid meet">
+      <defs><pattern id="bw-ball-art" width="1" height="1" patternContentUnits="objectBoundingBox"><image href="/pieces/kit/ball.webp" width="1" height="1"/></pattern></defs>
       <rect class="bw-gutter" x="4.75" y="0" width="50.5" height="${FOUL_Y}"/>
       <rect class="bw-lane" x="9.25" y="0" width="41.5" height="${FOUL_Y}"/>
       <g class="bw-boards">${boards.join('')}</g>

@@ -172,4 +172,4 @@ html[data-palette] .ad-main select { appearance: none; padding-right: 38px; back
 @media (max-width: 640px) { .ad-t.stack td { align-items: center; } .ad-t.stack td > :is(h2, h3, b) { text-align: right; } }
 @media (min-width: 1280px) { .ad-tabs { gap: 5px; } .ad-tabs button { padding: 0 11px; } .ad-tabs .ad-sep { margin-inline: 2px; } }
 @media (max-width: 640px) { .ad-t.stack td[data-l="Feature"] { display: block; } .ad-t.stack td[data-l="Feature"]::before { content: none; } .ad-t.stack td[data-l="Feature"] b { display: block; text-align: left; } }
-html[data-palette] .ad-main .ad-row + div b, html[data-palette] .ad-main .ad-card p b { display: inline; font-size: inherit; }
+html[data-palette] .ad-main .ad-row + div:not(.ad-grid) b, html[data-palette] .ad-main .ad-card p b { display: inline; font-size: inherit; }

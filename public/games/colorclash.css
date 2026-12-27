@@ -101,4 +101,5 @@
 @media (max-width: 520px) and (min-height: 701px) { .cc-game .plate span { white-space: normal; line-height: 1.1; } }
 @media (min-width: 900px) and (min-height: 760px) { .cc-game .pt { --pt-min: 390px; } }
 @media (max-width: 520px) and (min-height: 680px) and (max-height: 779px) { .cc-game .pt { --pt-min: 330px; } }
-.cc-game .cc-stock b { color: var(--night); }
+.cc-game .cc-stock b { color: var(--night); margin-top: 6px; }
+@media (min-width: 900px) { .cc-game .pt-center { display: flex; align-items: center; gap: 28px; max-width: none; } } /* a wide table has room beside the piles, not above and below them */

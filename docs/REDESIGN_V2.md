@@ -1,5 +1,6 @@
 # Tableverse 2.0 redesign: audit, migration plan and status
 
+
 > Superseded by the "One Box" redesign (2026-12-27): `public/onebox.css` replaces `v2.css` and `lamplight.css`, and the brand is
 > described in `docs/BRAND.md`. This file is kept as the history of the 2.0 work.
 

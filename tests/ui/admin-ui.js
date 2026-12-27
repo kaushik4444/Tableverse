@@ -34,7 +34,12 @@ const gamesFixture = (days) => ({ ok: true, days, games: [
 const tablesFixture = (before) => (before
   ? { ok: true, tables: [{ id: '22222222-2222-4222-8222-222222222222', roomCode: 'XYZ789', gameId: 'poker', seats: 2, humans: 2, bots: 0, startedAt: '2026-11-16T10:00:00.000Z', finishedAt: '2026-11-16T11:00:00.000Z', completed: false }], nextCursor: null }
   : { ok: true, tables: [{ id: '11111111-1111-4111-8111-111111111111', roomCode: 'ABC123', gameId: 'wizard', seats: 4, humans: 3, bots: 1, startedAt: '2026-11-17T10:00:00.000Z', finishedAt: '2026-11-17T10:30:00.000Z', completed: true }], nextCursor: '2026-11-17T10:30:00.000Z|11111111-1111-4111-8111-111111111111' });
+const economyFixture = (days) => ({ ok: true, days, earned: { games: 1200, firstWin: 90, badges: 150 }, spent: 480, buyers: 4, held: { coins: 960, players: 7 },
+  items: [{ id: 'chef', name: 'Chef hat', kind: 'hat', price: 120, sold: 3, coins: 360, total: 5, worn: 2 }, { id: 'top-marble', name: EVIL, kind: 'top', price: 260, sold: 0, coins: 0, total: 1, worn: 1 }, { id: 'viking', name: 'Viking helmet', kind: 'hat', price: 200, sold: 0, coins: 0, total: 0, worn: 0 }],
+  badges: [{ id: 'first-game', name: 'Pull up a chair', text: 'Finish your first game', players: 6 }, { id: 'games-500', name: 'Pillar of the table', text: 'Finish 500 games', players: 0 }] });
 const api = (role) => ({
+  'GET /api/admin/economy?days=30': () => economyFixture(30),
+  'GET /api/admin/economy?days=7': () => economyFixture(7),
   'GET /api/admin/matches': ({ url }) => tablesFixture(url.searchParams.get('before')),
   'GET /api/admin/games?days=30': () => gamesFixture(30),
   'GET /api/admin/games?days=7': () => gamesFixture(7),
@@ -97,6 +102,19 @@ const api = (role) => ({
   };
   const tab = (p, name) => p.click(`[data-tab="${name}"]`);
 
+  await test('Shop and badges: totals, what sells, a filter by kind, a range, escaped names, and no sideways scroll on a phone', async () => {
+    const s = await open('admin', { width: 360, height: 740 }); await tab(s.page, 'shop'); await s.page.waitForSelector('#shopKind');
+    const text = () => s.page.textContent('#adMain');
+    assert.match(await text(), /1,440\s*coins earned/); assert.match(await text(), /Never bought \(1\):\s*Viking helmet/); assert.match(await text(), /Not reached yet:\s*Pillar of the table/);
+    assert.equal(await s.page.locator('#adMain .ad-t tbody tr').count(), 2, 'one row for each item that has sold');
+    assert.equal(await s.page.evaluate(() => window.__xss), undefined, 'names are escaped');
+    await s.page.selectOption('#shopKind', 'hat');
+    assert.equal(await s.page.locator('#adMain .ad-t tbody tr').count(), 1);
+    await s.page.click('[data-sd="7"]'); await s.page.waitForSelector('[data-sd="7"][aria-pressed="true"]');
+    assert.equal(await s.page.inputValue('#shopKind'), 'hat', 'the filter is kept when the range changes');
+    assert.ok(await s.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
+    await s.close();
+  });
   await test('table pages retry the same cursor and preserve existing rows', async () => {
     const s = await open('admin');
     let attempts = 0; const cursors = [];

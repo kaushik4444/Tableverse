@@ -51,14 +51,19 @@ Automated checks: `npm run build`, `npm test`, `npm run test:ui`. Android: `npx 
 | Pieces and players | Rendered wooden pieces (`public/pieces/`) and peg dolls (`public/pegs/`) replace the emblems and the drawn characters |
 | Home, game sheet, lobby, sign-in, profile, shop, leaders, friends, settings, admin, mail pages, scorecard | New layout |
 | Table frame and all 24 boards | Redrawn |
+| Characters | Made again from separate layers (face, beard, hair, glasses, shirt); more hairstyles and colours; "Surprise me" |
+| Mystic Tricks | Dark illustrated cards again, a figure for each people in three ranks |
+| Pieces | 60 small pieces for 12 games in `public/pieces/kit/` |
+| Themes | Eight grounds retuned; a ring in the theme's colour on every round table |
+| Admin | A read-only "Shop & badges" tab |
 | Turn signal | New: a token travels to the player whose turn it is, and their peg grows |
-| Motion | Cards and pieces move from where they came; loops that only decorated are gone |
+| Motion | Cards and pieces move from where they came, and a new piece moves once when it arrives (`public/motion.js`); loops that only decorated are gone |
 | Sound | All 42 cues rebuilt from two wooden instruments; names unchanged |
 | How to play | All pictures retaken with `scripts/howto-all.js`; Bowling has pictures for the first time |
 | Removed | `tv.css`, `refresh.css` and the Archivo fonts (no longer loaded anywhere) |
 | New for players | Change the game without leaving the table, tonight's score, Pick for us, tabletops, saving up for an item |
 | Rules | Not changed |
-| Server | One new message, `changeGame`; one new room field, `score` |
+| Server | One new message, `changeGame`; one new room field, `score`; one new staff route, `GET /api/admin/economy` |
 | Saved data | Two additive migrations, 052 and 053 |
 
 ## Tests changed
@@ -69,4 +74,4 @@ Tests that pinned the old look were updated with the same intent: colours, class
 Hats, outfits, dice sets, pawn sets and badges are rendered with the same camera and materials as the first pieces, then saved as WebP:
 `public/pegs/hat-<id>.webp`, `public/pegs/wear-<name>.webp` (one layer over the body, under the head), `public/pieces/die-<name><1-6>.webp`,
 `public/pieces/pawn-<name>-<colour>.webp` and `public/badges/<badge id>.webp`. Dice and pawns are read through CSS variables (`--die1`, `--pawn-red`),
-so a worn set replaces them everywhere. `tests/coins.test.js` and `tests/achievements.test.js` fail when an item for sale or a badge has no picture.
+so a worn set replaces them everywhere. `tests/coins.test.js`, `tests/achievements.test.js`, `tests/look.test.js` and `tests/game-art.test.js` fail when an item for sale or a badge has no picture.
