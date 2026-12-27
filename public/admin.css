@@ -1,9 +1,10 @@
 /* Admin console (Stage 20.5). Mobile first; no external resources. */
-:root { --felt-1: #143626; --felt-2: #08150e; --bg: #08150e; --surface: rgba(255,246,222,.045); --line: rgba(255,240,205,.13); --text: #f4eddc; --muted: #aab6a2; --accent: #e6ab4a; --accent-ink: #2a1a05; --chart: #34d399; --warn: #fbbf24; --ok: #34d399; --bad: #f87171; --radius: 16px; --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; --sans: system-ui, -apple-system, "Segoe UI", sans-serif; color-scheme: dark; } /* the same heading font as the player app (public/refresh.css, the token that wins in the cascade) */
-/* The console follows the game's felt-and-gold look (public/style.css) in one theme, so it reads as part of the same product. */
+:root { --felt-1: #a9cbeb; --felt-2: #a9cbeb; --bg: #a9cbeb; --surface: #fff; --line: #dfe4ee; --text: #16182b; --muted: #4a5168; --accent: #d8351a; --accent-ink: #fff; --chart: #1d4ed8; --warn: #7a4d00; --ok: #0f7a50; --bad: #b3261e; --radius: 18px; --serif: 'Jost', system-ui, sans-serif; --sans: 'Jost', system-ui, sans-serif; color-scheme: light; }
+@font-face { font-family: 'Jost'; src: url('/fonts/jost.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+/* The console uses the game's sky, paper and lacquer (public/onebox.css) in one theme, so it reads as part of the same product. */
 * { box-sizing: border-box; }
 html { background: var(--bg); }
-body { margin: 0; min-height: 100vh; background: radial-gradient(1000px 600px at 15% -10%, rgba(16,185,129,.22), transparent 60%), radial-gradient(900px 600px at 95% 15%, rgba(59,130,246,.18), transparent 60%), linear-gradient(180deg, #0d231b, var(--bg) 85%) fixed; color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; padding-bottom: env(safe-area-inset-bottom); }
+body { margin: 0; min-height: 100vh; color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; padding-bottom: env(safe-area-inset-bottom); }
 .ad-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .ad-brand { color: var(--text); text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
 .ad-brand b { font-weight: 700; }
@@ -14,7 +15,7 @@ body { margin: 0; min-height: 100vh; background: radial-gradient(1000px 600px at
 @media (min-width: 720px) { .ad-tabs { flex-wrap: wrap; overflow-x: visible; mask-image: none; -webkit-mask-image: none; } } /* wide screens: every tab is visible, wrapped onto rows */
 .ad-tabs .ad-sep { flex: none; width: 1px; align-self: stretch; margin: 6px 4px; background: var(--line); } /* divides the three groups: now, people, site */
 .ad-tabs button { flex: none; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; cursor: pointer; }
-.ad-tabs button[aria-selected="true"] { background: linear-gradient(135deg, #ffd978, #ffb13d); border-color: transparent; color: var(--accent-ink); font-weight: 700; }
+.ad-tabs button[aria-selected="true"] { background: var(--accent); border-color: transparent; color: var(--accent-ink); font-weight: 700; }
 .ad-main { padding: 16px; max-width: 1000px; margin: 0 auto; }
 .ad-muted { color: var(--muted); }
 h1, h2, h3 { font-family: var(--serif); font-weight: 800; letter-spacing: -.02em; }
@@ -38,7 +39,7 @@ table.ad-t { width: 100%; border-collapse: collapse; font-size: 14px; }
 .ad-t tr.ad-flag td { font-weight: 600; }
 .ad-list { display: grid; gap: 10px; }
 button.ad-btn, .ad-btn { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
-.ad-btn.primary { background: linear-gradient(135deg, #ffd978, #ffb13d); border-color: transparent; color: var(--accent-ink); font-weight: 700; }
+.ad-btn.primary { background: var(--accent); border-color: transparent; color: var(--accent-ink); font-weight: 700; }
 .ad-btn.danger { color: var(--bad); }
 .ad-btn:disabled { opacity: .5; cursor: default; }
 .ad-form { display: grid; gap: 10px; margin-bottom: 20px; }
@@ -116,64 +117,29 @@ section.ad-card + section.ad-card { margin-top: 16px; }
 .ad-gmoves { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .ad-gfoot { margin: auto 0 0; font-size: 12px; }
 
-/* ---- one look with the game (public/style.css): the same background, panels, gold buttons and fields ---------------
-   These rules come last so they replace the console's own versions above. Markup is unchanged. */
-:root {
-  --panel: rgba(255, 255, 255, .04);
-  --panel-line: rgba(255, 255, 255, .09);
-  --ink: var(--text);
-  --gold: var(--accent);
-  --gold-ink: var(--accent-ink);
-  --danger: var(--bad);
-}
-body {
-  background:
-    radial-gradient(1000px 600px at 15% -10%, rgba(16, 185, 129, .22), transparent 60%),
-    radial-gradient(900px 600px at 95% 15%, rgba(59, 130, 246, .18), transparent 60%),
-    linear-gradient(180deg, #0d231b, var(--felt-2) 85%) fixed;
-}
-.ad-card, .ad-preview, .ad-t.stack tr {
-  background: linear-gradient(160deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .03));
-  border: 1px solid var(--panel-line);
-  border-radius: 20px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
-}
-.ad-tabs button { border: 1px solid var(--panel-line); background: rgba(255, 255, 255, .05); }
-.ad-tabs button[aria-selected="true"] { box-shadow: 0 6px 18px rgba(255, 177, 61, .28); }
-button.ad-btn, .ad-btn {
-  border: 1px solid var(--panel-line); background: rgba(255, 255, 255, .05); color: var(--text);
-  transition: transform .08s, filter .15s, background .15s;
-}
-.ad-btn:hover:not(:disabled):not(.primary) { background: rgba(255, 255, 255, .1); }
-.ad-btn:active:not(:disabled) { transform: scale(.97); }
-.ad-btn.primary {
-  background: linear-gradient(135deg, #ffd978, #ffb13d); color: var(--gold-ink); border: 0;
-  box-shadow: 0 6px 18px rgba(255, 177, 61, .28);
-}
-.ad-btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
-.ad-form input, .ad-form select, .ad-form textarea, .ad-search input, .ad-search select {
-  background: rgba(6, 16, 10, .55); border: 1px solid var(--panel-line); border-radius: 12px; min-height: 44px;
-}
-.ad-pill { background: rgba(255, 255, 255, .04); }
+/* ---- One Box: sky ground, white paper, ink text, one red key (public/onebox.css). Markup is unchanged. */
+:root { --panel: #fff; --panel-line: var(--line); --ink: var(--text); --gold: var(--accent); --gold-ink: var(--accent-ink); --danger: var(--bad); }
+html[data-palette] { color-scheme: light; }
+html[data-palette] body { background: var(--ground); color: var(--on); font-family: var(--font); }
+html[data-palette] .ad-top, html[data-palette] .ad-tabs { border-bottom: 0; }
+html[data-palette] :is(.ad-brand, .ad-who, .ad-brand span, .ad-admin-tag) { color: var(--on); }
+html[data-palette] .ad-tabs button { border: 0; border-radius: 12px; background: var(--paper); color: var(--night); font-weight: 500; box-shadow: 0 3px 0 var(--ground-edge); }
+html[data-palette] .ad-tabs button[aria-selected="true"] { background: var(--night); color: #fff; font-weight: 500; }
+html[data-palette] .ad-tabs .ad-sep { background: var(--on); opacity: .35; }
+html[data-palette] .ad-main { --text: var(--night); --muted: var(--soft); --surface: var(--paper-2); --line: var(--paper-line); --ink: var(--night); --panel-line: var(--paper-line); background: var(--paper); color: var(--night); border: 0; border-radius: 22px; box-shadow: 0 6px 0 var(--ground-edge); }
+html[data-palette] .ad-main :is(h1, h2, h3) { font-family: var(--font); font-weight: 600; letter-spacing: -.02em; color: var(--night); }
+html[data-palette] .ad-main h2 { font-size: 26px; }
+html[data-palette] .ad-card b { font-family: var(--font); font-weight: 600; }
+.ad-card, .ad-preview, .ad-t.stack tr { background: var(--paper-2); border: 0; border-radius: 16px; box-shadow: none; }
+html[data-palette] .ad-main .ad-btn, .ad-btn { border: 0; border-radius: 12px; background: var(--paper-2); color: var(--night); font-weight: 500; box-shadow: 0 3px 0 var(--paper-line); }
+html[data-palette] .ad-main .ad-btn.primary, .ad-btn.primary { background: var(--red); color: #fff; box-shadow: 0 3px 0 var(--red-edge); }
+html[data-palette] .ad-main .ad-card .ad-btn:not(.primary) { background: var(--paper); }
+.ad-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+html[data-palette] .ad-main :is(input, select, textarea) { min-height: 44px; background: #fff; color: var(--night); border: 2px solid var(--paper-line); border-radius: 12px; }
+html[data-palette] .ad-main :is(input[type="checkbox"], input[type="radio"]) { min-height: 0; accent-color: var(--red); }
+.ad-pill { background: var(--paper-2); }
 /* the name block of a player row reads from the left, not spread across the row */
 @media (max-width: 640px) { .ad-t.stack td[data-l="Player"] { display: block; } .ad-t.stack td[data-l="Player"]::before { content: none; } }
-
-/* Clubhouse look (Phase 5): the colourway ground, a cream paper work area. Only colours and shapes; layout, ids and behaviour are unchanged. */
-html[data-palette] { color-scheme: light; }
-html[data-palette] body { background: var(--v-ground) !important; color: var(--v-on-ground); font-family: var(--v-text); }
-html[data-palette] .ad-top, html[data-palette] .ad-tabs { border-bottom: 0; }
-html[data-palette] .ad-brand, html[data-palette] .ad-who { color: var(--v-on-ground); }
-html[data-palette] .ad-brand span { color: var(--v-on-ground); opacity: .75; }
-html[data-palette] .ad-tabs button { border: 3px solid var(--v-ink); background: var(--v-paper); color: var(--v-ink); font-weight: 800; box-shadow: 2px 2px 0 var(--v-ink); }
-html[data-palette] .ad-tabs button[aria-selected="true"] { background: var(--v-ink); color: var(--v-paper); }
-html[data-palette] .ad-tabs .ad-sep { background: var(--v-on-ground); opacity: .35; }
-html[data-palette] .ad-main { --text: var(--v-ink); --muted: #5a5244; --surface: rgba(29, 26, 20, .05); --line: rgba(29, 26, 20, .22); --chart: #2d6a4f; --accent: #a52f18; --accent-ink: #fff7e6; --ok: #1f7a4d; --bad: #b3261e; --warn: #8a5a00; color-scheme: light; background: var(--v-paper); color: var(--v-ink); border: 3px solid var(--v-ink); border-radius: 22px; box-shadow: 5px 5px 0 var(--v-ink); padding: 20px 18px; margin: 16px auto 40px; }
-html[data-palette] .ad-main h1, html[data-palette] .ad-main h2, html[data-palette] .ad-main h3 { font-family: var(--v-display); font-weight: 400; letter-spacing: 0; color: var(--v-ink); }
-html[data-palette] .ad-main h2 { font-size: 26px; }
-html[data-palette] .ad-card b { font-family: var(--v-display); font-weight: 400; letter-spacing: 0; }
-html[data-palette] .ad-card { border: 3px solid var(--v-ink); border-radius: 16px; background: var(--v-paper-2); }
-html[data-palette] .ad-main .ad-btn, html[data-palette] .ad-main button.ad-btn { border: 3px solid var(--v-ink); background: var(--v-paper); color: var(--v-ink); font-weight: 800; box-shadow: 2px 2px 0 var(--v-ink); }
-html[data-palette] .ad-main input, html[data-palette] .ad-main select, html[data-palette] .ad-main textarea { background: #fff; color: #1d1a14; border: 2px solid var(--v-ink); border-radius: 10px; }
 
 /* Loading: a visible spinner with the word, so a slow answer never looks like an empty page (motion off when asked) */
 .ad-loading { display: flex; align-items: center; gap: 10px; min-height: 44px; }
@@ -182,3 +148,4 @@ html[data-palette] .ad-main input, html[data-palette] .ad-main select, html[data
 @media (prefers-reduced-motion: reduce) { .ad-spin { animation-duration: 3s; } }
 .ad-brand-game { text-decoration: none; display: inline-flex; align-items: center; }
 .ad-admin-tag { color: var(--muted); font-weight: 600; margin-left: 8px; font-size: 14px; }
+.ad-brand-game { gap: 8px; } .ad-brand-game b { font: 600 22px var(--font); color: inherit; }
