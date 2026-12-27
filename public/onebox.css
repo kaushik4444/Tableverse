@@ -601,7 +601,6 @@ table.score { font-size: 16px; } table.score :is(th, td) { border-color: var(--l
 :is(.reset-form, .resend-form) input { min-height: 50px; padding: 0 16px; border: 2px solid transparent; border-radius: 14px; background: var(--paper-2); color: var(--night); font: 500 17px var(--font); }
 @media (max-width: 520px) { .wz.wiz .wz-trump .label { display: none; } .wz.wiz .wz-top:not(:has(.vc-btn)) > .wz-round { flex: none; } .wz.wiz .wz-top:not(:has(.vc-btn)) > .wz-trump { min-width: 0; padding: 4px; background: none; } }
 .score-badge { left: auto; right: calc(100% - 6px); top: 34%; bottom: auto; transform: none; min-width: 0; padding: 1px 7px; border-radius: 9px; font: 600 14px/1.35 var(--font); } /* beside the doll, so the face stays clear */
-.auth-msg-slot:empty { min-height: 16px; }
 /* narrow phones: the share buttons wrap, and the lobby pegs shrink with their table */
 @media (max-width: 560px) { .lobby .panel.code-card > .row { flex-wrap: wrap; } .lobby .panel.code-card > .row .btn { flex: 1 1 auto; padding-inline: 14px; } }
 @media (max-width: 380px) { .lb-table { width: 78%; } .lb-peg .v2-av { width: 42px; height: 60px; } .lb-peg i { margin-top: 36px; width: 40px; height: 20px; } }
