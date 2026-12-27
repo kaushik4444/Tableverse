@@ -65,6 +65,60 @@
         ico: '📖',
         title: 'New How to play pictures',
         text: 'The pictures show the new tables, and Bowling has pictures too.'
+      },
+      {
+        level: 'minor',
+        ico: '🔐',
+        title: 'Google sign-in is more reliable',
+        text: 'Starting Google sign-in twice in one browser, in another tab or with a second click, now finishes both attempts. A sign-in link opened in another browser no longer uses up your sign-in.'
+      },
+      {
+        level: 'minor',
+        ico: '🃏',
+        title: 'Your hand stays on screen',
+        text: 'In card games your hand and move buttons stay visible on phones.'
+      },
+      {
+        level: 'minor',
+        ico: '🚢',
+        title: 'Bigger Sea Battle grids',
+        text: 'The Sea Battle grids are larger on phones and laptops.'
+      },
+      {
+        level: 'minor',
+        ico: '🏠',
+        title: 'Property Rivals card on tap',
+        text: 'Tap a square on the board to open its card. Property names no longer break mid-word.'
+      },
+      {
+        level: 'minor',
+        ico: '🧩',
+        title: 'Memory Match starts 6 × 6',
+        text: 'The default Memory Match board is 6 × 6. You can still pick 4 × 4 or 4 × 6.'
+      },
+      {
+        level: 'minor',
+        ico: '🎯',
+        title: 'Games page matches home',
+        text: 'The Games page shows the same game tiles as the home page.'
+      },
+      {
+        level: 'minor',
+        ico: '👋',
+        title: 'Welcome on your first email sign-in',
+        text: 'Your first email sign-in shows the welcome, not the release notes.'
+      },
+      {
+        level: 'minor',
+        ico: '🎱',
+        title: 'Bingo call count',
+        text: 'Bingo shows the right number of called numbers, even when the count is missing.'
+      },
+      {
+        level: 'minor',
+        ico: '⚠️',
+        title: 'Stage 10 wording',
+        text: 'The Stage 10 message now reads "You lose a turn", with the grammar corrected.'
       }
     ]
   },
