@@ -15,12 +15,15 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
   const browser = await chromium.launch();
 
   await test('the Create table buttons line up across the first row of game cards', async () => {
-    // the seat showcase is on Home
+    // the hand of game cards is on Home
     const home = await scriptedPage(browser, { viewport: { width: 1280, height: 800 }, messages: [welcome({ games: games.list() })] });
     await home.page.goto(url + '/');
     await home.page.waitForSelector('.game-tile', { timeout: 10000 });
     await home.page.waitForTimeout(600);
-    assert.deepEqual(await home.page.locator('.v2-seat').evaluateAll((seats) => seats.map((seat) => getComputedStyle(seat).animationName)), Array(6).fill('none'));
+    // the hand of game cards in the hero holds still: no entrance animation replays when Home redraws
+    const hand = await home.page.locator('.hand-card').evaluateAll((cards) => cards.map((card) => getComputedStyle(card).animationName));
+    assert.ok(hand.length >= 3, 'the hero shows the games as a hand of cards');
+    assert.deepEqual(hand, Array(hand.length).fill('none'));
     await home.ctx.close();
     // the Games page shows the same tiles as Home
     const { page, ctx } = await scriptedPage(browser, { viewport: { width: 1280, height: 800 }, messages: [welcome({ games: games.list() })] });

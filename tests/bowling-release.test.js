@@ -32,7 +32,7 @@ t('artwork, share image, mark and sounds exist', () => {
     i += 2 + jpg.readUInt16BE(i + 2);
   }
   assert.deepStrictEqual(size, [1200, 630]);
-  assert.match(read('public/game-marks.js'), /bowling: \['#0e7490'/);
+  assert.match(read('public/game-marks.js'), /bowling: \['#[0-9a-f]{6}'/); // Bowling has its own emblem
   assert.match(read('public/howto-art.js'), /A\.bowling = pick/);
   for (const s of ['rumble', 'crash', 'strike']) assert.match(read('public/sound.js'), new RegExp(`\\b${s}: \\(\\)`));
 });

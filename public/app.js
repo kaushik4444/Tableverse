@@ -3,6 +3,10 @@
   'use strict';
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /** The Tableverse lockup (the Turns mark and the wordmark), drawn by scripts/brand/build-brand.js --inline. */
+  const BRAND_SVG = '<svg class="bm-lockup" viewBox="0 0 887 120" aria-hidden="true" focusable="false"><g class="bm-sym" transform="translate(8 8) scale(1.04)"><path transform="translate(50 50) rotate(0)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-seat)"/><path transform="translate(50 50) rotate(90)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-you)"/><path transform="translate(50 50) rotate(180)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-seat)"/><path transform="translate(50 50) rotate(270)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-seat)"/></g><g class="bm-word" transform="translate(142 92)"><path transform="scale(0.11407)" d="M329 12Q263 12 219 -3Q174 -18 151 -55Q128 -92 128 -158V-402H25V-528H135L172 -685H313V-528H460V-402H313V-192Q313 -154 329 -134Q345 -113 395 -113H460V-6Q446 -1 422 3Q397 7 372 10Q347 12 329 12Z M761 12Q712 12 669 5Q627 -2 595 -20Q564 -37 546 -68Q529 -98 529 -145Q529 -208 563 -244Q597 -281 660 -297Q723 -314 808 -319Q894 -323 997 -323V-339Q997 -370 982 -388Q966 -406 937 -414Q907 -422 863 -422Q831 -422 801 -417Q771 -412 752 -402Q733 -391 733 -373V-365H546Q545 -369 545 -372Q545 -375 545 -380Q545 -427 582 -463Q619 -499 692 -519Q765 -540 872 -540Q972 -540 1041 -522Q1110 -505 1146 -467Q1181 -428 1181 -363V-152Q1181 -135 1189 -124Q1197 -113 1214 -113H1267V-7Q1253 -1 1222 6Q1191 12 1156 12Q1107 12 1077 2Q1047 -8 1033 -26Q1018 -43 1012 -64H1004Q976 -41 938 -23Q901 -6 857 3Q813 12 761 12ZM813 -105Q836 -105 866 -110Q897 -116 927 -127Q957 -138 977 -155Q997 -173 997 -198V-228Q898 -228 835 -220Q772 -212 742 -196Q712 -179 712 -153Q712 -133 727 -122Q741 -112 765 -109Q788 -105 813 -105Z M1702 12Q1642 12 1588 -9Q1534 -30 1495 -82H1486L1472 0H1322V-725H1507V-465H1515Q1537 -491 1569 -508Q1600 -524 1636 -532Q1672 -540 1707 -540Q1785 -540 1847 -510Q1908 -480 1944 -419Q1979 -358 1979 -264Q1979 -170 1944 -109Q1908 -47 1845 -18Q1783 12 1702 12ZM1649 -126Q1696 -126 1728 -142Q1760 -158 1776 -187Q1792 -217 1792 -255V-272Q1792 -311 1776 -340Q1760 -369 1728 -385Q1697 -402 1650 -402Q1614 -402 1587 -392Q1560 -382 1542 -364Q1524 -347 1515 -322Q1506 -297 1506 -267V-260Q1506 -220 1522 -190Q1538 -160 1570 -143Q1602 -126 1649 -126Z M2077 0V-725H2262V0Z M2716 12Q2608 12 2528 -17Q2448 -46 2403 -108Q2359 -169 2359 -264Q2359 -356 2403 -418Q2446 -479 2525 -509Q2603 -540 2708 -540Q2818 -540 2895 -510Q2973 -480 3014 -420Q3055 -360 3055 -270V-227H2553Q2555 -185 2575 -158Q2595 -131 2632 -118Q2668 -106 2718 -106Q2745 -106 2770 -111Q2795 -117 2816 -127Q2836 -137 2849 -152Q2861 -167 2863 -185H3053Q3053 -140 3028 -103Q3003 -67 2958 -41Q2913 -15 2851 -2Q2789 12 2716 12ZM2553 -325H2858Q2858 -347 2847 -365Q2837 -383 2818 -395Q2798 -408 2772 -415Q2745 -422 2714 -422Q2667 -422 2633 -410Q2598 -398 2578 -376Q2558 -354 2553 -325Z M3341 0 3089 -528H3290L3391 -289Q3398 -274 3406 -252Q3415 -229 3424 -205Q3433 -182 3440 -164H3449Q3456 -182 3464 -206Q3473 -230 3482 -253Q3491 -276 3497 -291L3597 -528H3790L3538 0Z M4171 12Q4063 12 3983 -17Q3903 -46 3858 -108Q3814 -169 3814 -264Q3814 -356 3858 -418Q3901 -479 3980 -509Q4058 -540 4163 -540Q4273 -540 4350 -510Q4428 -480 4469 -420Q4510 -360 4510 -270V-227H4008Q4010 -185 4030 -158Q4050 -131 4087 -118Q4123 -106 4173 -106Q4200 -106 4225 -111Q4250 -117 4271 -127Q4291 -137 4304 -152Q4316 -167 4318 -185H4508Q4508 -140 4483 -103Q4458 -67 4413 -41Q4368 -15 4306 -2Q4244 12 4171 12ZM4008 -325H4313Q4313 -347 4302 -365Q4292 -383 4273 -395Q4253 -408 4227 -415Q4200 -422 4169 -422Q4122 -422 4088 -410Q4053 -398 4033 -376Q4013 -354 4008 -325Z M4607 0V-528H4757L4769 -438H4778Q4793 -470 4817 -493Q4842 -516 4873 -528Q4904 -540 4939 -540Q4959 -540 4978 -537Q4996 -535 5012 -528V-383H4924Q4889 -383 4864 -372Q4839 -360 4823 -341Q4807 -321 4799 -297Q4792 -272 4792 -244V0Z M5365 12Q5306 12 5250 3Q5193 -7 5148 -26Q5102 -46 5075 -77Q5048 -108 5048 -151Q5048 -155 5049 -159Q5049 -163 5050 -167H5240Q5239 -164 5239 -161Q5239 -159 5239 -157Q5239 -136 5257 -123Q5275 -110 5303 -104Q5332 -98 5366 -98Q5394 -98 5426 -101Q5457 -105 5479 -115Q5500 -125 5500 -146Q5500 -169 5472 -178Q5443 -187 5396 -192Q5348 -198 5288 -206Q5243 -212 5203 -223Q5163 -233 5132 -251Q5101 -270 5083 -298Q5066 -327 5066 -368Q5066 -416 5089 -449Q5113 -482 5155 -502Q5197 -522 5253 -531Q5309 -540 5374 -540Q5431 -540 5483 -531Q5536 -522 5577 -504Q5619 -485 5643 -457Q5667 -428 5667 -389Q5667 -385 5667 -381Q5667 -377 5666 -374H5477V-381Q5477 -398 5462 -408Q5446 -419 5422 -424Q5399 -429 5372 -429Q5361 -429 5341 -428Q5321 -428 5300 -424Q5279 -420 5264 -412Q5250 -404 5250 -389Q5250 -370 5274 -362Q5299 -353 5339 -349Q5380 -345 5427 -339Q5475 -334 5521 -325Q5568 -316 5604 -299Q5641 -281 5663 -250Q5684 -219 5684 -170Q5684 -118 5661 -83Q5637 -48 5594 -27Q5551 -6 5492 3Q5434 12 5365 12Z M6111 12Q6003 12 5923 -17Q5843 -46 5798 -108Q5754 -169 5754 -264Q5754 -356 5798 -418Q5841 -479 5920 -509Q5998 -540 6103 -540Q6213 -540 6290 -510Q6368 -480 6409 -420Q6450 -360 6450 -270V-227H5948Q5950 -185 5970 -158Q5990 -131 6027 -118Q6063 -106 6113 -106Q6140 -106 6165 -111Q6190 -117 6211 -127Q6231 -137 6244 -152Q6256 -167 6258 -185H6448Q6448 -140 6423 -103Q6398 -67 6353 -41Q6308 -15 6246 -2Q6184 12 6111 12ZM5948 -325H6253Q6253 -347 6242 -365Q6232 -383 6213 -395Q6193 -408 6167 -415Q6140 -422 6109 -422Q6062 -422 6028 -410Q5993 -398 5973 -376Q5953 -354 5948 -325Z" fill="var(--bm-seat)"/></g></svg>';
+  const BRAND_MARK = '<svg class="bm-mark" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path transform="translate(50 50) rotate(0)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-seat)"/><path transform="translate(50 50) rotate(90)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-you)"/><path transform="translate(50 50) rotate(180)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-seat)"/><path transform="translate(50 50) rotate(270)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-seat)"/></svg>';
+  const ico = (n, c) => (window.TvIcons ? window.TvIcons.svg(n, c) : '');
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
@@ -202,13 +206,13 @@
     register: (id, p) => { plugins[id] = p; },
     announceStatus,
     chat: {
-      button: () => `<button class="btn ghost small chat-btn" data-act="chat" aria-label="Open chat">💬<span class="cb" ${S.unread + S.punread ? '' : 'hidden'}>${S.unread + S.punread}</span></button>`,
+      button: () => `<button class="btn ghost small chat-btn" data-act="chat" aria-label="Open chat">${ico('chat')}<span class="cb" ${S.unread + S.punread ? '' : 'hidden'}>${S.unread + S.punread}</span></button>`,
       /** The public chat button in the top bar: opens the panel on Public chat. Its badge counts public messages only. */
-      publicButton: () => `<button type="button" class="btn ghost small tb-chat chat-btn" data-act="chat" data-tab="public" aria-label="Public chat${S.punread ? `, ${S.punread} unread` : ''}" title="Public chat"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18"/></svg><span class="cb" ${S.punread ? '' : 'hidden'}>${S.punread}</span></button>`,
+      publicButton: () => `<button type="button" class="btn ghost small tb-chat chat-btn" data-act="chat" data-tab="public" aria-label="Public chat${S.punread ? `, ${S.punread} unread` : ''}" title="Public chat">${ico('globe')}<span class="cb" ${S.punread ? '' : 'hidden'}>${S.punread}</span></button>`,
     },
     // Shared toolbar seed: sound, chat, reactions, game-specific controls, then leave.
     // A solo game is ended, not left: its button says so (the score counts as the game ended)
-    toolbarSeed: (midHTML, leaveKey, cls) => { const solo = window.CardTable.soloGame(); return `<div class="${cls || 'row'}" data-table-tools${cls ? '' : ' style="gap:6px"'}>${window.CardTable.sound.button()}${window.CardTable.chat.button()}<button class="btn ghost small" data-act="emotes" aria-label="Send a reaction">😀</button>${midHTML}${solo ? '<button class="btn ghost small" data-act="leave" aria-label="End game">End game</button>' : '<button class="btn ghost small" data-act="leave" aria-label="Leave table">✕</button>'}</div>`; },
+    toolbarSeed: (midHTML, leaveKey, cls) => { const solo = window.CardTable.soloGame(); return `<div class="${cls || 'row'}" data-table-tools${cls ? '' : ' style="gap:6px"'}>${window.CardTable.sound.button()}${window.CardTable.chat.button()}<button class="btn ghost small" data-act="emotes" aria-label="Send a reaction">${ico('smile')}</button>${midHTML}${solo ? '<button class="btn ghost small" data-act="leave" aria-label="End game">End game</button>' : `<button class="btn ghost small" data-act="leave" aria-label="Leave table">${ico('close')}</button>`}</div>`; },
   });
 
   const gameMeta = (id) => S.games.find((g) => g.id === id);
@@ -3444,7 +3448,7 @@
   const hasNewNews = () => S.wnSeen !== WHATS_NEW_VERSION;
 
   function topbarHTML() {
-    const brand = '<a class="v2-brand" href="/" aria-label="Tableverse home"><svg class="bm-sym" viewBox="0 0 132 132" aria-hidden="true" focusable="false"><g transform="translate(6 6)"><rect x="-17" y="-8" width="34" height="16" rx="8" transform="translate(60 60) rotate(0) translate(0 -46)" fill="var(--bm-seat)" stroke="var(--bm-ink)" stroke-width="5"/><rect x="-17" y="-8" width="34" height="16" rx="8" transform="translate(60 60) rotate(90) translate(0 -46)" fill="var(--bm-seat)" stroke="var(--bm-ink)" stroke-width="5"/><rect x="-17" y="-8" width="34" height="16" rx="8" transform="translate(60 60) rotate(180) translate(0 -46)" fill="var(--bm-seat)" stroke="var(--bm-ink)" stroke-width="5"/><rect x="-17" y="-8" width="34" height="16" rx="8" transform="translate(60 60) rotate(270) translate(0 -46)" fill="var(--bm-seat)" stroke="var(--bm-ink)" stroke-width="5"/><circle cx="60" cy="60" r="27" fill="#e2b04a" stroke="var(--bm-ink)" stroke-width="5"/><g transform="rotate(-14 60 60)"><rect x="48" y="43" width="24" height="34" rx="5" fill="#f4ecd8" stroke="#1f1a14" stroke-width="4.5"/><circle cx="60" cy="60" r="4.6" fill="var(--bm-seat)"/></g></g></svg><svg class="bm-word" viewBox="0 0 459 108" aria-hidden="true" focusable="false"><g transform="translate(0 76)"><path d="M27.5 -0.6000000000000001Q27.5 0.6000000000000001 19.1 0.6000000000000001Q9.1 0.2 9.1 -0.7000000000000001V-36.1H4.0Q2.0 -36.1 2.0 -43.0Q2.0 -44.800000000000004 2.35 -47.400000000000006Q2.7 -50.0 3.8000000000000003 -50.0H9.1V-58.800000000000004Q9.1 -60.800000000000004 17.55 -60.800000000000004Q26.0 -60.800000000000004 26.0 -59.2V-52.800000000000004L26.1 -50.0H34.6Q36.300000000000004 -50.0 36.300000000000004 -43.0Q36.300000000000004 -36.0 34.6 -36.0H27.5Z M48.60000000000001 -36.300000000000004Q45.800000000000004 -41.300000000000004 45.800000000000004 -44.45Q45.800000000000004 -47.6 47.50000000000001 -48.5Q53.2 -51.0 63.150000000000006 -51.0Q73.10000000000001 -51.0 77.20000000000002 -46.35Q81.30000000000001 -41.7 81.30000000000001 -32.6V-16.8H84.70000000000002Q86.4 -16.8 87.35000000000001 -14.8Q88.30000000000001 -12.8 88.30000000000001 -9.3Q88.30000000000001 -5.800000000000001 86.55000000000001 -2.4000000000000004Q84.80000000000001 1.0 81.80000000000001 1.0Q76.4 1.0 73.10000000000001 -1.9000000000000001Q71.60000000000001 -3.1 70.80000000000001 -4.800000000000001Q66.2 1.0 56.5 1.0Q49.2 1.0 44.2 -4.2Q39.2 -9.4 39.2 -16.5Q39.2 -32.800000000000004 58.7 -32.800000000000004H64.2V-33.800000000000004Q64.2 -36.4 63.35000000000001 -37.15Q62.50000000000001 -37.9 59.400000000000006 -37.9Q55.60000000000001 -37.9 48.60000000000001 -36.300000000000004ZM56.60000000000001 -17.900000000000002Q56.60000000000001 -15.700000000000001 57.80000000000001 -14.55Q59.00000000000001 -13.4 60.85000000000001 -13.4Q62.7 -13.4 64.2 -14.9V-22.6H61.400000000000006Q56.60000000000001 -22.6 56.60000000000001 -17.900000000000002Z M95.5 -69.7Q95.5 -70.9 104.15 -70.9Q112.8 -70.9 112.8 -69.60000000000001V-50.2Q117.1 -51.0 118.9 -51.0Q139.9 -51.0 139.9 -26.900000000000002Q139.9 -13.5 133.45 -6.25Q127.0 1.0 115.15 1.0Q103.3 1.0 95.5 -4.3ZM116.1 -35.4Q114.4 -35.4 112.8 -34.300000000000004V-15.200000000000001Q114.2 -14.600000000000001 115.75 -14.600000000000001Q117.3 -14.600000000000001 118.9 -15.8Q121.7 -17.8 121.7 -25.1Q121.7 -35.4 116.1 -35.4Z M166.2 -0.8Q166.2 0.1 156.0 0.1Q148.0 0.0 148.0 -0.7000000000000001V-68.8Q148.0 -70.3 157.7 -70.3Q166.2 -70.0 166.2 -69.3Z M214.0 -2.7Q207.7 1.0 197.79999999999998 1.0Q187.89999999999998 1.0 181.09999999999997 -5.75Q174.29999999999998 -12.5 174.29999999999998 -24.45Q174.29999999999998 -36.4 180.84999999999997 -43.7Q187.39999999999998 -51.0 197.39999999999998 -51.0Q207.39999999999998 -51.0 212.84999999999997 -45.900000000000006Q218.29999999999998 -40.800000000000004 218.29999999999998 -33.5Q218.29999999999998 -17.3 199.7 -17.3H192.79999999999998Q192.79999999999998 -14.3 194.45 -13.15Q196.1 -12.0 199.29999999999998 -12.0Q206.29999999999998 -12.0 212.6 -15.200000000000001Q212.7 -15.3 213.5 -13.8Q215.89999999999998 -9.5 215.89999999999998 -6.55Q215.89999999999998 -3.6 214.0 -2.7ZM201.5 -31.6Q201.5 -35.800000000000004 197.39999999999998 -35.800000000000004Q195.5 -35.800000000000004 194.14999999999998 -34.650000000000006Q192.79999999999998 -33.5 192.79999999999998 -31.3V-28.200000000000003H198.2Q201.5 -28.200000000000003 201.5 -31.6Z" fill="var(--bm-a)"/><path d="M221.89999999999998 -49.7Q221.6 -50.5 231.25 -50.5Q240.89999999999998 -50.5 240.89999999999998 -50.0L248.1 -16.0L253.5 -49.5Q253.79999999999998 -50.400000000000006 263.4 -50.400000000000006Q273.09999999999997 -50.400000000000006 272.79999999999995 -49.6L258.7 -0.7000000000000001Q258.0 0.30000000000000004 246.8 0.30000000000000004Q235.6 0.30000000000000004 234.79999999999998 -1.2000000000000002Z M316.7 -2.7Q310.4 1.0 300.5 1.0Q290.59999999999997 1.0 283.79999999999995 -5.75Q277.0 -12.5 277.0 -24.45Q277.0 -36.4 283.54999999999995 -43.7Q290.09999999999997 -51.0 300.09999999999997 -51.0Q310.09999999999997 -51.0 315.54999999999995 -45.900000000000006Q321.0 -40.800000000000004 321.0 -33.5Q321.0 -17.3 302.4 -17.3H295.5Q295.5 -14.3 297.15 -13.15Q298.79999999999995 -12.0 302.0 -12.0Q309.0 -12.0 315.29999999999995 -15.200000000000001Q315.4 -15.3 316.2 -13.8Q318.59999999999997 -9.5 318.59999999999997 -6.55Q318.59999999999997 -3.6 316.7 -2.7ZM304.2 -31.6Q304.2 -35.800000000000004 300.09999999999997 -35.800000000000004Q298.2 -35.800000000000004 296.85 -34.650000000000006Q295.5 -33.5 295.5 -31.3V-28.200000000000003H300.9Q304.2 -28.200000000000003 304.2 -31.6Z M350.4 -0.1Q350.4 0.6000000000000001 341.3 0.6000000000000001Q332.2 0.4 332.2 -0.2V-33.4H329.5Q327.9 -33.4 326.95 -35.35Q326.0 -37.300000000000004 326.0 -40.2Q326.0 -51.0 332.4 -51.0Q336.9 -51.0 339.9 -48.25Q342.9 -45.5 342.9 -42.0Q345.0 -46.1 348.55 -48.55Q352.1 -51.0 355.8 -51.0Q361.6 -51.0 362.8 -48.0Q363.1 -47.2 363.1 -45.650000000000006Q363.1 -44.1 362.15 -40.1Q361.2 -36.1 360.2 -34.3Q359.2 -32.5 359.0 -32.5Q358.8 -32.5 357.15 -33.25Q355.5 -34.0 354.2 -34.0Q350.4 -34.0 350.4 -28.0Z M371.20000000000005 -18.0Q379.3 -13.100000000000001 384.0 -13.100000000000001Q387.0 -13.100000000000001 387.0 -15.200000000000001Q387.0 -16.7 381.8 -19.1Q369.3 -24.200000000000003 369.3 -35.800000000000004Q369.3 -43.2 374.70000000000005 -47.1Q380.1 -51.0 387.65000000000003 -51.0Q395.20000000000005 -51.0 400.45000000000005 -49.400000000000006Q405.70000000000005 -47.800000000000004 405.70000000000005 -45.2Q405.70000000000005 -43.0 403.55000000000007 -39.400000000000006Q401.40000000000003 -35.800000000000004 400.6 -35.5Q396.3 -37.9 391.3 -37.9Q388.6 -37.9 388.6 -36.0Q388.6 -34.800000000000004 389.65000000000003 -33.95Q390.70000000000005 -33.1 393.5 -31.85Q396.3 -30.6 398.15 -29.6Q400.0 -28.6 402.3 -26.8Q407.1 -23.0 407.1 -16.900000000000002Q407.1 -8.9 401.8 -3.95Q396.5 1.0 385.8 1.0Q378.70000000000005 1.0 372.90000000000003 -1.4000000000000001Q367.1 -3.8000000000000003 367.1 -8.0Q367.1 -10.8 368.45000000000005 -13.9Q369.8 -17.0 371.20000000000005 -18.0Z M452.90000000000003 -2.7Q446.6 1.0 436.70000000000005 1.0Q426.8 1.0 420.0 -5.75Q413.20000000000005 -12.5 413.20000000000005 -24.45Q413.20000000000005 -36.4 419.75 -43.7Q426.3 -51.0 436.3 -51.0Q446.3 -51.0 451.75 -45.900000000000006Q457.20000000000005 -40.800000000000004 457.20000000000005 -33.5Q457.20000000000005 -17.3 438.6 -17.3H431.70000000000005Q431.70000000000005 -14.3 433.35 -13.15Q435.0 -12.0 438.20000000000005 -12.0Q445.20000000000005 -12.0 451.5 -15.200000000000001Q451.6 -15.3 452.40000000000003 -13.8Q454.8 -9.5 454.8 -6.55Q454.8 -3.6 452.90000000000003 -2.7ZM440.40000000000003 -31.6Q440.40000000000003 -35.800000000000004 436.3 -35.800000000000004Q434.40000000000003 -35.800000000000004 433.05000000000007 -34.650000000000006Q431.70000000000005 -33.5 431.70000000000005 -31.3V-28.200000000000003H437.1Q440.40000000000003 -28.200000000000003 440.40000000000003 -31.6Z" fill="var(--bm-b)"/></g></svg></a>';
+    const brand = `<a class="v2-brand" href="/" aria-label="Tableverse home">${BRAND_SVG}${BRAND_MARK}</a>`;
     if (S.guest && S.signingIn) {
       const who = S.named && S.name ? S.name : 'Player';
       return `<nav class="v2-top" aria-label="Main">${brand}<div class="v2-right"><span class="v2-pill v2-me tb-signing" role="status" aria-live="polite" aria-atomic="true"><span class="sr-only">Signing in as ${esc(who)}</span>${avatar({ name: who, avatar: S.avatar })}<span class="spinner" aria-hidden="true"></span></span></div></nav>`;
@@ -3456,29 +3460,26 @@
     const av = avatar({ id: S.id, name, avatar: S.avatar });
     const item = (act, icon, label, extra = '', cls = '') => `<button type="button" role="menuitem" class="menu-item ${cls}" data-act="${act}"><span class="mi-ico" aria-hidden="true">${icon}</span><span class="mi-label">${label}</span>${extra}</button>`;
     const menu = S.menuOpen ? `<div class="menu" role="menu" aria-label="Account">
-        <div class="menu-head">${av}<div class="menu-who"><b>${esc(name)}</b>${S.username ? `<small>@${esc(S.username)}</small>` : ''}${S.today ? `<small class="goal">${S.today.done ? '🎯 Daily goal done' : `🎯 Today: ${Number(S.today.games)} of ${Number(S.today.goal)} games`}</small>` : ''}</div></div>
-        ${item('openProfilePage', '👤', 'Profile and history')}
-        ${item('openFriendsPage', '👥', 'Friends')}
-        ${item('openLeadersPage', '🏆', 'Leaders')}
-        ${item('openWardrobePage', '🛍️', 'Shop')}
-        ${item('openSettings', '⚙️', 'Settings')}
-        ${item('openWhatsNew', '🎉', 'What’s new', hasNewNews() ? '<span class="mi-new">New</span>' : '')}
-        ${item('openVersionHistory', '📜', 'Version history')}
-        ${item('openFeedback', '💬', 'Send feedback')}
-        ${S.isStaff ? item('openAdmin', '🛠️', 'Admin console') : ''}
+        <div class="menu-head">${av}<div class="menu-who"><b>${esc(name)}</b>${S.username ? `<small>@${esc(S.username)}</small>` : ''}${S.today ? `<small class="goal">${ico('target')} ${S.today.done ? 'Daily goal done' : `Today: ${Number(S.today.games)} of ${Number(S.today.goal)} games`}</small>` : ''}</div></div>
+        ${item('openProfilePage', ico('user'), 'Profile and history')}
+        ${item('openFriendsPage', ico('friends'), 'Friends')}
+        ${item('openLeadersPage', ico('trophy'), 'Leaders')}
+        ${item('openWardrobePage', ico('bag'), 'Shop')}
+        ${item('openSettings', ico('gear'), 'Settings')}
+        ${item('openWhatsNew', ico('sparkle'), 'What’s new', hasNewNews() ? '<span class="mi-new">New</span>' : '')}
+        ${item('openVersionHistory', ico('history'), 'Version history')}
+        ${item('openFeedback', ico('feedback'), 'Send feedback')}
+        ${S.isStaff ? item('openAdmin', ico('tools'), 'Admin console') : ''}
         <div class="menu-sep" role="separator"></div>
-        ${item('logout', '🚪', 'Log out')}
-        ${item('logoutAll', '🔒', 'Log out everywhere', '', 'dim')}
+        ${item('logout', ico('logout'), 'Log out')}
+        ${item('logoutAll', ico('lock'), 'Log out everywhere', '', 'dim')}
       </div>` : '';
     const tab = (act, label, on) => `<button type="button" data-act="${act}"${on ? ' aria-current="page"' : ''}>${label}</button>`;
     const tabs = `<div class="v2-nav" role="group" aria-label="Sections">${tab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe' && S.page !== 'leaders' && S.page !== 'games')}${tab('goGames', 'Games', S.page === 'games')}${tab('openFriendsPage', 'Friends', S.page === 'friends')}${tab('openLeadersPage', 'Leaders', S.page === 'leaders')}${tab('openWardrobePage', 'Shop', S.page === 'wardrobe')}${tab('openProfilePage', 'Profile', S.page === 'profile')}</div>`;
-    const ICON = {
-      goHome: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>', goGames: '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
-      openFriendsPage: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14c2.6 0 4.5 1.8 4.5 4.5"/>', openProfilePage: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
-    };
-    const btab = (act, label, on) => `<button type="button" data-act="${act}"${on ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[act]}</svg><span>${label}</span></button>`;
-    const bottom = `<nav class="v2-bar" aria-label="Sections">${btab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe' && S.page !== 'leaders' && S.page !== 'games')}${btab('goGames', 'Games', S.page === 'games')}<button type="button" class="play" data-act="goGames" aria-label="Play: choose a game"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></i><span>Play</span></button>${btab('openFriendsPage', 'Friends', S.page === 'friends')}${btab('openProfilePage', 'Me', S.page === 'profile')}</nav>`;
-    return `<nav class="v2-top" aria-label="Main">${brand}${tabs}<div class="v2-right">${CardTable.chat.publicButton()}${bellHTML()}<div class="menu-wrap"><button type="button" class="v2-pill v2-me" data-act="toggleMenu" aria-haspopup="menu" aria-expanded="${S.menuOpen}" aria-label="Account menu for ${esc(name)}${S.account ? `, level ${Number(S.account.level)}` : ''}">${av}${S.account ? `<span class="v2-lv" title="Your overall level">Lv ${Number(S.account.level)}</span>` : ''}${hasNewNews() ? '<span class="tb-dot" aria-hidden="true"></span>' : ''}<span class="tb-caret" aria-hidden="true">▾</span></button>${menu}</div></div></nav>${bottom}`;
+    const ICON = { goHome: 'home', goGames: 'games', openFriendsPage: 'friends', openProfilePage: 'user' };
+    const btab = (act, label, on) => `<button type="button" data-act="${act}"${on ? ' aria-current="page"' : ''}>${ico(ICON[act])}<span>${label}</span></button>`;
+    const bottom = `<nav class="v2-bar" aria-label="Sections">${btab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe' && S.page !== 'leaders' && S.page !== 'games')}${btab('goGames', 'Games', S.page === 'games')}<button type="button" class="play" data-act="goGames" aria-label="Play: choose a game"><i>${ico('play')}</i><span>Play</span></button>${btab('openFriendsPage', 'Friends', S.page === 'friends')}${btab('openProfilePage', 'Me', S.page === 'profile')}</nav>`;
+    return `<nav class="v2-top" aria-label="Main">${brand}${tabs}<div class="v2-right">${CardTable.chat.publicButton()}${bellHTML()}<div class="menu-wrap"><button type="button" class="v2-pill v2-me" data-act="toggleMenu" aria-haspopup="menu" aria-expanded="${S.menuOpen}" aria-label="Account menu for ${esc(name)}${S.account ? `, level ${Number(S.account.level)}` : ''}">${av}${S.account ? `<span class="v2-lv" title="Your overall level">Lv ${Number(S.account.level)}</span>` : ''}${hasNewNews() ? '<span class="tb-dot" aria-hidden="true"></span>' : ''}<span class="tb-caret" aria-hidden="true">${ico('caret')}</span></button>${menu}</div></div></nav>${bottom}`;
   }
 
   /**
@@ -3499,7 +3500,7 @@
     if (S.room && !extras.some(isRules)) {
       const rb = document.createElement('button');
       rb.type = 'button'; rb.className = 'btn ghost small'; rb.dataset.act = 'rules'; rb.dataset.game = S.room.gameId;
-      rb.setAttribute('aria-label', 'How to play'); rb.textContent = '📖 How to play';
+      rb.setAttribute('aria-label', 'How to play'); rb.innerHTML = `${ico('book')}<span>How to play</span>`;
       // Space on a focused button must not reach the document-level Space shortcuts (Mind plays a card on Space)
       rb.addEventListener('keydown', (e) => { if (e.code === 'Space') e.stopPropagation(); });
       extras.push(rb);
@@ -3507,21 +3508,21 @@
     // The host of an open public table can post it to Public chat from a running game too (the lobby card has the same button)
     if (S.room && S.room.visibility === 'public' && S.room.hostId === S.id && !S.guest && !extras.some((b) => b.dataset.act === 'shareTable')) {
       const sb = document.createElement('button');
-      sb.type = 'button'; sb.className = 'btn ghost small'; sb.dataset.act = 'shareTable'; sb.setAttribute('aria-label', 'Share this table to Public chat'); sb.textContent = '📣 Share to Public chat';
+      sb.type = 'button'; sb.className = 'btn ghost small'; sb.dataset.act = 'shareTable'; sb.setAttribute('aria-label', 'Share this table to Public chat'); sb.innerHTML = `${ico('share')}<span>Share to Public chat</span>`;
       extras.push(sb);
     }
     // Go Fish has no log: it would show what other players asked for
     // A game with its own Log button (Resource Isles) keeps that one, so the menu shows one Log
     if (!bar.closest('.gf') && !extras.some((b) => b.dataset.act === 'activityLog' || /^\W*Log\s*$/.test((b.textContent || '').trim()))) {
       const log = document.createElement('button');
-      log.type = 'button'; log.className = 'btn ghost small'; log.dataset.act = 'activityLog'; log.setAttribute('aria-label', 'Open game log'); log.textContent = '📜 Log';
+      log.type = 'button'; log.className = 'btn ghost small'; log.dataset.act = 'activityLog'; log.setAttribute('aria-label', 'Open game log'); log.innerHTML = `${ico('list')}<span>Log</span>`;
       extras.push(log);
     }
     // One label and one order in every game: a game's own Rules button says How to play, and the items run in the same order
     // (the game's figures, How to play, the log). Game settings is added after these, as the last item.
     extras.forEach((b) => {
       if (isRules(b)) b.dataset.toolbarRules = '';
-      if ((b.textContent || '').trim() === 'Rules') { b.textContent = '📖 How to play'; b.setAttribute('aria-label', 'How to play'); }
+      if ((b.textContent || '').trim() === 'Rules') { b.innerHTML = `${ico('book')}<span>How to play</span>`; b.setAttribute('aria-label', 'How to play'); }
     });
     const menuRank = (b) => (/^(Scores|Stats|Chips)$/i.test((b.textContent || '').trim()) ? 0
       : b.dataset.act === 'rules' || /how to play/i.test(b.textContent || '') ? 1
@@ -3529,7 +3530,7 @@
     extras.sort((a, b) => menuRank(a) - menuRank(b)); // stable: equal ranks keep their order
     const wrap = document.createElement('div');
     wrap.className = 'tb-more-wrap';
-    wrap.innerHTML = `<button type="button" class="btn ghost small tb-more-btn" data-act="toggleTools" aria-haspopup="true" aria-expanded="${!!S.toolsOpen}" aria-label="More options">⋯</button><div class="tb-pop" role="group" aria-label="More options" ${S.toolsOpen ? '' : 'hidden'}></div>`;
+    wrap.innerHTML = `<button type="button" class="btn ghost small tb-more-btn" data-act="toggleTools" aria-haspopup="true" aria-expanded="${!!S.toolsOpen}" aria-label="More options">${ico('more')}</button><div class="tb-pop" role="group" aria-label="More options" ${S.toolsOpen ? '' : 'hidden'}></div>`;
     const pop = wrap.querySelector('.tb-pop');
     extras.forEach((b) => pop.appendChild(b));
     const vc = document.createElement('span'); vc.innerHTML = voiceButtonsHTML(); // microphone and speaker
@@ -3949,7 +3950,7 @@
   /** The last HTML written to the app root. A redraw with the same markup does nothing: no DOM churn, no replayed animations. */
   let lastAppHtml = null;
   /** Colours: one of the Clubhouse palettes. Kept on this device; the page's first script applies it before paint (index.html). */
-  const PALETTES = [['boxtop', 'Cream box', '#efe5cf', '#b83a20', true], ['baize', 'Green baize', '#2d5a47', '#e2b04a', false], ['walnut', 'Walnut wood', '#4a3126', '#e9a93d', false], ['gabardine', 'Navy gabardine', '#25365c', '#f0c05a', false], ['oxblood', 'Oxblood red', '#6e2630', '#f0c987', false], ['sage', 'Sage mist', '#a8bba0', '#b83a20', true], ['slate', 'Slate grey', '#3b464d', '#e8b64a', false]];
+  const PALETTES = [['boxtop', 'Cream box', '#f1ede5', '#d9432b', true], ['baize', 'Green baize', '#143f2e', '#f2b630', false], ['walnut', 'Walnut wood', '#3a2a21', '#eba83a', false], ['gabardine', 'Navy gabardine', '#1b2c4f', '#f2b630', false], ['oxblood', 'Oxblood red', '#5a1f28', '#f2c27a', false], ['sage', 'Sage mist', '#cdd6c5', '#1f5a43', true], ['slate', 'Slate grey', '#2b3338', '#e8b64a', false]];
   let themeChoice = null; // the choice made in this visit, kept even if storage refuses to save it
   function themeMode() {
     if (themeChoice) return themeChoice;
@@ -4052,9 +4053,9 @@
       if (el && el.value !== undefined) saved[id] = { value: el.value, start: el.selectionStart, end: el.selectionEnd };
     }
     if (!S.room || S.room.status !== 'finished') S.endFlow = null;
-    if (document.body.dataset.surface !== (S.room ? 'table' : 'page')) { document.body.dataset.surface = S.room ? 'table' : 'page'; applyTheme(); } // a table is felt in every colourway (v2.css)
+    if (document.body.dataset.surface !== (S.room ? 'table' : 'page')) { document.body.dataset.surface = S.room ? 'table' : 'page'; applyTheme(); } // a table is felt in every colourway (tv.css)
     if (!S.ready && !S.guest && !S.room) {
-      paintApp('<div class="page"><div class="brand"><svg class="brand-seat" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><ellipse cx="128" cy="126" rx="84" ry="58" fill="#153228" stroke="#86efac" stroke-opacity=".65" stroke-width="5"/><circle cx="128" cy="32" r="21" fill="#86efac"/><circle cx="24" cy="126" r="21" fill="#86efac"/><circle cx="232" cy="126" r="21" fill="#86efac"/><circle class="seat-halo" cx="128" cy="216" r="27" fill="#fbbf24" fill-opacity=".25"/><circle cx="128" cy="216" r="27" fill="#fbbf24"/></svg><h1>Tableverse</h1><p>Connecting…</p></div></div>');
+      paintApp('<div class="page"><div class="brand"><svg class="brand-seat" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path transform="translate(50 50) rotate(0)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-seat)"/><g class="seat-halo"><path transform="translate(50 50) rotate(90)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-you)"/></g><path transform="translate(50 50) rotate(180)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-seat)"/><path transform="translate(50 50) rotate(270)" d="M0 7L40 7A40 40 0 0 1 0 47Z" fill="var(--bm-seat)"/></svg><h1>Tableverse</h1><p>Connecting…</p></div></div>');
     } else if (!S.room && S.page === 'profile' && guestLockedHere('profiles')) paintApp(topbarHTML() + lockedPageHTML('profiles', 'See player profiles and stats.'));
     else if (!S.room && S.page === 'player' && guestLockedHere('profiles')) paintApp(topbarHTML() + lockedPageHTML('profiles', 'See player profiles and stats.'));
     else if (!S.room && S.page === 'friends' && S.isGuest) paintApp(topbarHTML() + lockedPageHTML('friends', 'Use friends and table invitations.'));
@@ -4115,10 +4116,13 @@
     </section>`;
   }
 
-  /** The round-table picture on Home: a felt table with a deck and chips, and characters in the seats. Decorative only. */
+  /** The picture on Home: the games fanned like a hand of cards on the cloth. Decorative only; the grid below is the real list. */
+  const HAND = ['twentynine', 'poker', 'ludo', 'wizard', 'chess'];
   function homeTableArt() {
-    const seats = ['🧙', '🦊', '🐉', '🧝', '🦉', '🐼'].map((k, i) => `<span class="v2-seat s${i}">${window.TvAvatars ? window.TvAvatars.svg(k, '') : ''}</span>`).join('');
-    return `<div class="v2-tbl" aria-hidden="true"><div class="v2-felt"><svg class="v2-deck" viewBox="0 0 120 100"><g stroke="#1f1a14" stroke-width="4" stroke-linejoin="round" fill="#fffdf7"><rect x="10" y="22" width="52" height="68" rx="9" transform="rotate(-14 36 56)"/><rect x="58" y="20" width="52" height="68" rx="9" transform="rotate(12 84 54)"/><rect x="34" y="12" width="52" height="68" rx="9"/></g><path d="M60 58c-13-9-15-16-10-21 4-3 9-1 10 3 1-4 6-6 10-3 5 5 3 12-10 21z" fill="#b83a20" stroke="#1f1a14" stroke-width="3.5"/></svg><i class="v2-chip1"></i><i class="v2-chip2"></i><i class="v2-chip3"></i></div>${seats}</div>`;
+    const ids = HAND.filter((id) => S.games.some((g) => g.id === id));
+    const pick = (ids.length >= 3 ? ids : S.games.slice(0, 5).map((g) => g.id)).slice(0, 5);
+    const cards = pick.map((id, i) => `<span class="hand-card" style="--i:${i - (pick.length - 1) / 2}">${window.GameMarks ? window.GameMarks.html(id) : ''}</span>`).join('');
+    return `<div class="v2-tbl hand" aria-hidden="true">${cards}</div>`;
   }
   // Re-render when the screen crosses the phone breakpoint (same width as the CSS), so the friends card moves beside the table art.
   if (typeof matchMedia === 'function') matchMedia('(max-width: 520px)').addEventListener?.('change', () => { if (S.page === 'home' || !S.page) render(); });
@@ -4137,15 +4141,14 @@
     <main class="page wide home">
       <section class="home-hero v2h">
         <div class="home-intro">
-          ${name && !S.guest ? `<small class="eyebrow">${dayPart()}</small>` : ''}
-          <h1>${name ? `Hi, ${esc(name)}` : 'Your friends. Your games. One table.'}</h1>
-          <p>${name ? 'Pick a game to host a table, or join one with a code.' : 'Play card and board games with friends in your browser. Bots can fill any empty seat.'}</p>
+          <h1>${name ? `Hi, ${esc(name)}` : 'Card and board games with friends'}</h1>
+          <p>${name ? `${esc(dayPart())}. Pick a game to host a table, or join one with a code.` : `${S.games.length > 1 ? `${S.games.length} games` : 'Games'} in your browser. Start a table, share the code, and bots fill any empty seat.`}</p>
           ${S.guest ? `<div class="row" style="gap:8px"><button type="button" class="btn" data-act="showRegister">Create account</button><button type="button" class="btn ghost" data-act="showLogin">Log in</button>${S.guestPlay ? '<button type="button" class="btn ghost" data-act="playAsGuest">Play as a guest</button>' : ''}</div>` : ''}
         </div>
         ${S.guest || !phoneRow ? homeTableArt() : `<div class="home-row">${homeTableArt()}${friendsStripHTML()}</div>`}
         ${guestNudge('home')}
         <form class="join-form" id="joinForm" aria-label="Join a table">
-          <label class="label" for="code">Have a table code?</label>
+          <label class="label" for="code">Join a table</label>
           <div class="join-row"><input id="code" type="text" maxlength="6" placeholder="ABCDEF" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(S.draftCode)}"><button class="btn" type="submit">Join</button></div>
           <small class="hint">Private tables open with an invitation from the host.</small>
         </form>
@@ -4228,7 +4231,7 @@
     // Game settings live in the ⋯ menu (top right), not in the top bar. The menu item is a plain button with the summary.
     const pop = $app.querySelector('.tb-pop');
     if (pop) {
-      chip.className = 'btn ghost small gs-chip gs-menu-item'; chip.textContent = '⚙ Game settings';
+      chip.className = 'btn ghost small gs-chip gs-menu-item'; chip.innerHTML = `${ico('gear')}<span>Game settings</span>`;
       const sub = document.createElement('small'); sub.className = 'gs-menu-sum'; sub.textContent = summary;
       chip.appendChild(sub); pop.appendChild(chip); return;
     }
@@ -4239,6 +4242,8 @@
     else { chip.classList.add('gs-float'); $app.prepend(chip); }
   }
 
+  /** Seat names that are colours (Ludo, Snakes and Ladders...) are drawn in that colour; other labels (teams) keep the team tags. */
+  const SEAT_HUES = { red: '#d63c2f', green: '#24935a', yellow: '#e5a500', blue: '#2e6dd3', orange: '#e8742a', purple: '#7a4bd0', pink: '#d8437e', teal: '#138a8a', black: '#2a2a2a', white: '#8c8676' };
   function renderLobby() {
     const r = S.room;
     const g = gameMeta(r.gameId) || { id: r.gameId, name: r.gameId, options: [], seats: { min: r.min, max: r.max }, icon: '🎴' };
@@ -4249,7 +4254,9 @@
     const seats = [];
     for (let i = 0; i < r.seats; i++) {
       const m = r.members[i];
-      const label = r.seatLabels ? `<span class="tag team t${i % 2}">${esc(r.seatLabels[i])}</span>` : '';
+      const seatName = r.seatLabels ? String(r.seatLabels[i]) : '';
+      const hue = SEAT_HUES[seatName.toLowerCase()];
+      const label = r.seatLabels ? (hue ? `<span class="tag seat-hue" style="--hue:${hue}">${esc(seatName)}</span>` : `<span class="tag team t${i % 2}">${esc(seatName)}</span>`) : '';
       if (m) {
         seats.push(`
       <li class="seat" data-vid="${esc(m.id)}">
@@ -4258,9 +4265,9 @@
         ${label}
         ${m.id === r.hostId ? '<span class="tag host">host</span>' : ''}
         <span class="dot ${m.connected ? '' : 'off'}" title="${m.connected ? 'online' : 'offline'}"></span>
-        ${isHost && r.members.length > 1 ? `<button class="btn ghost small seat-swap${S.seatPick === m.id ? ' picked' : ''}" data-act="pickSeat" data-vid="${esc(m.id)}" aria-pressed="${S.seatPick === m.id}" aria-label="Swap the seat of ${esc(m.name)}">⇄</button>` : ''}
+        ${isHost && r.members.length > 1 ? `<button class="btn ghost small seat-swap${S.seatPick === m.id ? ' picked' : ''}" data-act="pickSeat" data-vid="${esc(m.id)}" aria-pressed="${S.seatPick === m.id}" aria-label="Swap the seat of ${esc(m.name)}">${ico('swap')}</button>` : ''}
         ${isHost && m.bot ? `<button class="btn ghost small" data-act="removeBot" data-id="${esc(m.id)}" aria-label="Remove ${esc(m.name)}">✕</button>` : ''}
-        ${isHost && !m.bot && m.id !== S.id ? `<span class="seat-actions"><button class="btn ghost small" data-act="makeHost" data-id="${esc(m.id)}" data-name="${esc(m.name)}" aria-label="Make ${esc(m.name)} the host" title="Make host">👑</button><button class="btn ghost small" data-act="kickPlayer" data-id="${esc(m.id)}" data-name="${esc(m.name)}" aria-label="Remove ${esc(m.name)} from the table" title="Remove from table">✕</button></span>` : ''}
+        ${isHost && !m.bot && m.id !== S.id ? `<span class="seat-actions"><button class="btn ghost small" data-act="makeHost" data-id="${esc(m.id)}" data-name="${esc(m.name)}" aria-label="Make ${esc(m.name)} the host" title="Make host">${ico('crown')}</button><button class="btn ghost small" data-act="kickPlayer" data-id="${esc(m.id)}" data-name="${esc(m.name)}" aria-label="Remove ${esc(m.name)} from the table" title="Remove from table">✕</button></span>` : ''}
       </li>`);
       } else {
         seats.push(`<li class="seat empty"><span class="avatar ghost">?</span><span class="nm">Open seat</span>${label}</li>`);
@@ -4283,22 +4290,22 @@
     paintApp(`
     <main class="page lobby">
       <div class="row" style="justify-content:space-between">
-        <button class="btn ghost small" data-act="leave">← Leave</button>
-        <h2>${gameMark(g)} ${esc(g.name)}</h2>
-        <span class="row" style="gap:6px">${S.guest || !pendingSocial() ? '' : bellHTML()}${voiceButtonsHTML()}${CardTable.chat.button()}<button class="btn ghost small" data-act="rules" data-game="${esc(r.gameId)}">Rules</button></span>
+        <button class="btn ghost small lb-back" data-act="leave">${ico('back')}<span>Leave</span></button>
+        <h2 class="lb-title">${gameMark(g)} ${esc(g.name)}</h2>
+        <span class="row" style="gap:6px">${S.guest || !pendingSocial() ? '' : bellHTML()}${voiceButtonsHTML()}${CardTable.chat.button()}<button class="btn ghost small lb-rules" data-act="rules" data-game="${esc(r.gameId)}" aria-label="Rules">${ico('book')}<span>Rules</span></button></span>
       </div>
-      ${spectating ? `<section class="panel"><h3>👁 You are watching</h3><p class="hint" style="text-align:left;margin:6px 0 10px">The next game starts when the host presses Start. ${open > 0 ? 'There is an open seat if you want to play.' : 'Ask the host to free a seat if you want to play.'}</p>${open > 0 ? '<button class="btn" data-act="sit">Take a seat</button>' : ''}</section>` : ''}
-      ${r.spectators && r.spectators.length ? `<details id="fold-spectators" class="spectator-list"><summary>👁 ${r.spectators.length} watching</summary>${isHost ? `<ul class="spectator-people">${r.spectators.map((x) => `<li><span class="nm">${esc(x.name)}</span><button class="btn ghost small" data-act="kickPlayer" data-id="${esc(x.id)}" data-name="${esc(x.name)}" aria-label="Remove ${esc(x.name)} from the table" title="Remove from table">✕</button></li>`).join('')}</ul>` : `<div class="spectator-names">${r.spectators.map((x) => esc(x.name)).join(', ')}</div>`}</details>` : ''}
+      ${spectating ? `<section class="panel"><h3>${ico('eye')} You are watching</h3><p class="hint" style="text-align:left;margin:6px 0 10px">The next game starts when the host presses Start. ${open > 0 ? 'There is an open seat if you want to play.' : 'Ask the host to free a seat if you want to play.'}</p>${open > 0 ? '<button class="btn" data-act="sit">Take a seat</button>' : ''}</section>` : ''}
+      ${r.spectators && r.spectators.length ? `<details id="fold-spectators" class="spectator-list"><summary>${ico('eye')} ${r.spectators.length} watching</summary>${isHost ? `<ul class="spectator-people">${r.spectators.map((x) => `<li><span class="nm">${esc(x.name)}</span><button class="btn ghost small" data-act="kickPlayer" data-id="${esc(x.id)}" data-name="${esc(x.name)}" aria-label="Remove ${esc(x.name)} from the table" title="Remove from table">✕</button></li>`).join('')}</ul>` : `<div class="spectator-names">${r.spectators.map((x) => esc(x.name)).join(', ')}</div>`}</details>` : ''}
       <section class="panel code-card">
         <div class="label">Table code</div>
         <div class="code">${esc(r.code)}</div>
         <div class="row" style="justify-content:center">
-          <button class="btn small" data-act="copyLink">Copy invite link</button>
+          <button class="btn small" data-act="copyLink">${ico('link')} Copy invite link</button>
           ${isHost && r.visibility === 'public' ? '<button class="btn small" data-act="shareTable">Share to Public chat</button>' : ''}
           <button class="btn ghost small" data-act="whatsapp">WhatsApp</button>
           ${navigator.share ? '<button class="btn ghost small" data-act="share">Share…</button>' : ''}
         </div>
-        ${isHost ? `<div class="visibility-control">${guestLockedHere('private_tables') ? '<p class="guest-lock-note" role="note">🔒 Private tables need a free account. Tap Private to create one.</p>' : ''}<span class="visibility-status ${r.visibility === 'public' ? 'public' : 'private'}" title="${r.visibility === 'public' ? 'Anyone can find this table in Open tables.' : 'Only friends with an accepted invitation can join.'}">${r.visibility === 'public' ? '🌐 Public table' : '🔒 Private table'}</span><button class="btn ghost small" data-act="toggleVisibility">${r.visibility === 'public' ? 'Make private' : 'Make public'}</button></div>` : ''}
+        ${isHost ? `<div class="visibility-control">${guestLockedHere('private_tables') ? `<p class="guest-lock-note" role="note">${ico('lock')} Private tables need a free account. Tap Private to create one.</p>` : ''}<span class="visibility-status ${r.visibility === 'public' ? 'public' : 'private'}" title="${r.visibility === 'public' ? 'Anyone can find this table in Open tables.' : 'Only friends with an accepted invitation can join.'}">${r.visibility === 'public' ? `${ico('globe')} Public table` : `${ico('lock')} Private table`}</span><button class="btn ghost small" data-act="toggleVisibility">${r.visibility === 'public' ? 'Make private' : 'Make public'}</button></div>` : ''}
         ${inviteFriendsHTML()}
       </section>
       <section class="panel">
@@ -4308,7 +4315,7 @@
         </div>
         <p class="hint seat-status" id="seat-why" style="text-align:left;margin:8px 0 0">${esc([seatStatus, lessWhy, moreWhy].filter(Boolean).join(' '))}</p>
         <ul class="seats">${seats.join('')}</ul>
-        ${isHost && n >= 2 ? `<div class="row seat-tools" style="justify-content:space-between"><button class="btn ghost small" data-act="shuffleSeats">🔀 Shuffle seats</button><span class="hint">${S.seatPick ? 'Now tap the seat to swap with (tap ⇄ again to cancel).' : 'Tap ⇄ on two players to swap their seats.'}</span></div>` : ''}
+        ${isHost && n >= 2 ? `<div class="row seat-tools" style="justify-content:space-between"><button class="btn ghost small" data-act="shuffleSeats">${ico('shuffle')} Shuffle seats</button><span class="hint">${S.seatPick ? 'Now tap the seat to swap with (tap the swap button again to cancel).' : 'Tap the swap button on two players to swap their seats.'}</span></div>` : ''}
         ${isHost && open > 0 ? `<div class="row" style="margin-top:12px"><button class="btn ghost small" data-act="addBot">+ Add a bot</button><button class="btn ghost small" data-act="fillBots">Fill ${open} open seat${open === 1 ? '' : 's'} with bots</button></div>` : ''}
       </section>
       ${opts ? `<details id="fold-options" class="panel fold"><summary><span class="fold-title">Game options</span><span class="fold-hint">${esc(optionsSummary(g, r))}</span></summary><div class="opts">${opts}</div>${isHost ? '' : '<p class="hint" style="margin-top:8px">Only the host can change these.</p>'}</details>` : ''}

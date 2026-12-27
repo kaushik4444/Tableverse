@@ -17,7 +17,8 @@ const games = require('../../games');
 
 const PLAYERS = [{ name: 'Aarav' }, { name: 'Bea' }, { name: 'Chen' }, { name: 'Dara' }];
 // shared app chrome, and the game's own tabs and sheets, which a watcher may use
-const CHROME = /^(👁|💬|😀|⋯|✕|Hands|Table|Scores|Log|Menu|Chat|Recent moves)/;
+// table chrome a spectator may use; icon buttons are matched by their accessible name
+const CHROME = /^(👁|💬|😀|⋯|✕|Hands|Table|Scores|Log|Menu|Chat|Open chat|Public chat|Send a reaction|More options|Leave table|You are watching|Recent moves)/;
 
 function watcherMessages(id) {
   const def = games.get(id);
@@ -62,7 +63,7 @@ function watcherMessages(id) {
           const board = boardEl ? boardEl.getBoundingClientRect() : null;
           // the pill sits inside the table's top bar, which is the first block: that is not an overlap, only a pill over the game area is
           const overlap = !!(pr && board && !boardEl.contains(pill) && pr.top < board.bottom && pr.bottom > board.top && pr.left < board.right && pr.right > board.left);
-          const label = (b) => (b.textContent || b.getAttribute('aria-label') || b.value || '').trim();
+          const label = (b) => (b.getAttribute('aria-label') || b.textContent || b.value || '').trim();
           const enabledActions = [...new Set([...app.querySelectorAll('button, input[type=button]')]
             .filter((b) => b.offsetParent && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && !chrome.test(label(b)))
             .map(label).filter(Boolean))];
