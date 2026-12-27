@@ -246,19 +246,24 @@ async function purgeMatchesBatch({ batch = BATCH_MATCHES } = {}) {
     }]));
     const ids = picked.rows.map((r) => r.id);
 
-    const parts = await client.query(
+    const readSeats = async () => (await client.query(
       `SELECT mp.match_id, mp.player_id, mp.seat, mp.score, mp.place, mp.is_winner, mp.is_draw, mp.is_bot, mp.left_early, mp.forfeit, mp.seconds_played
          FROM match_participants mp WHERE mp.match_id = ANY($1::uuid[])`,
       [ids],
-    );
-    const rows = parts.rows.map((r) => ({
+    )).rows.map((r) => ({
       matchId: r.match_id, playerId: r.player_id, seat: r.seat, score: r.score, place: r.place, isWinner: r.is_winner, isDraw: r.is_draw,
       isBot: r.is_bot, leftEarly: r.left_early, forfeit: r.forfeit, secondsPlayed: r.seconds_played,
     }));
+    let rows = await readSeats();
 
     // Lock the accounts whose totals are written, in id order (the order recordMatch and account deletion use)
     const accounts = [...new Set(rows.filter((r) => r.playerId).map((r) => r.playerId))].sort();
-    if (accounts.length) await client.query('SELECT id FROM players WHERE id = ANY($1::uuid[]) ORDER BY id FOR SHARE', [accounts]);
+    if (accounts.length) {
+      const locked = await client.query('SELECT id FROM players WHERE id = ANY($1::uuid[]) ORDER BY id FOR SHARE', [accounts]);
+      // An account deleted while this waited for its lock has had its seats cleared since the first read: read them again, or the
+      // archive insert would name an account that no longer exists (a foreign key error that stops the whole run).
+      if (locked.rows.length < accounts.length) rows = await readSeats();
+    }
 
     const totals = archiveTotals(rows, matches);
     for (const s of totals) {
