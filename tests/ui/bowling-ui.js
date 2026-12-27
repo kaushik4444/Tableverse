@@ -31,14 +31,24 @@ const clone = (g) => JSON.parse(JSON.stringify(g));
   const open = async (messages, viewport) => {
     const { page, ctx } = await scriptedPage(browser, { messages, viewport });
     await page.goto(url + '/');
-    await page.waitForSelector('.bw-svg', { timeout: 8000 });
+    await page.waitForSelector('.bw-alley', { timeout: 8000 });
     return { page, ctx };
   };
-  const laneBox = (page) => page.locator('.bw-svg').boundingBox();
-  const swipe = async (page, dx, dy, { steps = 10, bend = 0 } = {}) => {
+  const standing = (page) => page.getAttribute('.bowling-game', 'data-standing');
+  const laneBox = (page) => page.locator('.bw-alley').boundingBox();
+  // During a swipe the page's event times come from a clock that goes `gap` ms per move, so a busy test machine cannot turn a flick
+  // into a slow drag.
+  const swipe = async (page, dx, dy, { steps = 10, bend = 0, gap = 8 } = {}) => {
     const b = await laneBox(page);
-    const sx = b.x + b.width / 2, sy = b.y + b.height * 0.8;
+    const sx = b.x + b.width / 2, sy = b.y + b.height * 0.9;
     await page.mouse.move(sx, sy);
+    await page.evaluate((ms) => {
+      let now = performance.now();
+      if (window.__hold) { window.__hold(1000); return; } // a second swipe on the same page
+      Object.defineProperty(Event.prototype, 'timeStamp', { configurable: true, get: () => now });
+      window.addEventListener('pointermove', () => { now += ms; }, true);
+      window.__hold = (held) => { now += held; };
+    }, gap);
     await page.mouse.down();
     for (let i = 1; i <= steps; i++) {
       const p = i / steps;
@@ -49,9 +59,14 @@ const clone = (g) => JSON.parse(JSON.stringify(g));
 
   await test('the lane has ten pins, the ball, a scorecard row per player and my turn is announced', async () => {
     const { page, ctx } = await open(build(fresh(3), 3), { width: 1280, height: 800 });
-    assert.equal(await page.locator('.bw-pin').count(), 10);
-    assert.equal(await page.locator('.bw-pin.down').count(), 0);
-    assert.equal(await page.locator('.bw-ball').count(), 1);
+    assert.equal(await standing(page), '0,1,2,3,4,5,6,7,8,9');
+    assert.match(await page.getAttribute('.bw-alley', 'aria-label'), /Pins standing: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10$/);
+    const colours = await page.waitForFunction(() => { // the pins and the ball have loaded and are on the canvas
+      const c = document.querySelector('.bw-alley'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let white = 0, blue = 0;
+      for (let i = 0; i < d.length; i += 4) { if (d[i] > 235 && d[i + 1] > 235 && d[i + 2] > 230) white++; else if (d[i] < 70 && d[i + 2] > 190) blue++; }
+      return white > 3000 && blue > 2000;
+    });
+    assert.ok(colours);
     assert.equal(await page.locator('.bw-table tbody tr').count(), 3);
     assert.equal(await page.locator('.bw-table thead th').count(), 12);
     assert.match(await page.textContent('.wz-status'), /Your turn.*frame 1, ball 1/);
@@ -78,10 +93,10 @@ const clone = (g) => JSON.parse(JSON.stringify(g));
     await ctx.close();
   });
 
-  await test('swipe direction, length and curve become angle, power and hook', async () => {
-    const roll = async (dx, dy, bend, steps = 12) => {
+  await test('flick direction, speed and curve become angle, power and hook', async () => {
+    const roll = async (dx, dy, bend, steps = 12, gap = 8) => {
       const { page, ctx } = await open(build(fresh(2)), { width: 1280, height: 800 });
-      const s = await swipe(page, dx, dy, { bend, steps });
+      const s = await swipe(page, dx, dy, { bend, steps, gap });
       await s.up();
       const a = (await sent(page))[0].action;
       await ctx.close();
@@ -91,8 +106,8 @@ const clone = (g) => JSON.parse(JSON.stringify(g));
     const right = await roll(60, -200, 0);
     const left = await roll(-60, -200, 0);
     assert.ok(right.angle > 0.2 && left.angle < -0.2, `angles ${left.angle} ${straight.angle} ${right.angle}`);
-    const short = await roll(0, -60, 0), long = await roll(0, -300, 0);
-    assert.ok(long.power > short.power + 0.2, `power ${short.power} ${long.power}`);
+    const slow = await roll(0, -200, 0, 12, 22), fast = await roll(0, -250, 0, 4);
+    assert.ok(fast.power > slow.power + 0.2, `power ${slow.power} ${fast.power}`);
     // a path that bulges to the left of its chord ends curving right: positive hook
     const curveR = await roll(0, -250, -45), curveL = await roll(0, -250, 45);
     assert.ok(curveR.hook > 0.3 && curveL.hook < -0.3, `hook ${curveL.hook} ${curveR.hook}`);
@@ -104,7 +119,7 @@ const clone = (g) => JSON.parse(JSON.stringify(g));
     await page.mouse.move(s.sx + 3, s.sy - 4, { steps: 4 }); // dragged back
     await s.up();
     assert.equal((await sent(page)).length, 0, 'dragging back cancels');
-    assert.match(await page.textContent('.bw-note'), /cancelled/i);
+    assert.match(await page.textContent('.bw-note'), /flick/i);
     s = await swipe(page, 0, -200);
     await page.keyboard.press('Escape');
     await s.up();
@@ -115,16 +130,18 @@ const clone = (g) => JSON.parse(JSON.stringify(g));
     await ctx.close();
   });
 
-  await test('dragging the ball sideways places it and never rolls', async () => {
+  await test('dragging sideways places the ball and never rolls; a slow drag only aims, and Roll uses it', async () => {
     const { page, ctx } = await open(build(fresh(2)), { width: 1280, height: 800 });
-    const ball = await page.locator('.bw-ball').boundingBox();
-    const bx = ball.x + ball.width / 2, by = ball.y + ball.height / 2;
-    await page.mouse.move(bx, by); await page.mouse.down(); await page.mouse.move(bx - 40, by, { steps: 6 }); await page.mouse.up();
+    await page.locator('.bw-more summary').click();
+    let s = await swipe(page, -60, 0); await s.up();
     assert.equal((await sent(page)).length, 0);
     assert.ok(Number(await page.inputValue('[data-bw="x"]')) < -10, 'the position slider follows the ball');
-    // and the roll then uses that position
-    const s = await swipe(page, 0, -220); await s.up();
-    assert.ok((await sent(page))[0].action.x < -0.1);
+    s = await swipe(page, 40, -160); await page.evaluate(() => window.__hold(400)); await page.mouse.move(s.sx + 41, s.sy - 161); await s.up();
+    assert.equal((await sent(page)).length, 0, 'letting go without speed keeps the aim');
+    assert.match(await page.textContent('.bw-note'), /Aim set/);
+    await page.click('[data-bw-roll]');
+    const a = (await sent(page))[0].action;
+    assert.ok(a.x < -0.1 && a.angle > 0.2, JSON.stringify(a));
     await ctx.close();
   });
 
@@ -148,7 +165,7 @@ const clone = (g) => JSON.parse(JSON.stringify(g));
     rollAs(g, 'me');
     while (g.turn === 0) rollAs(g, 'me');
     const { page, ctx } = await open(build(g, 2), { width: 1280, height: 800 });
-    assert.match(await page.textContent('.wz-status'), /Bo is rolling/);
+    assert.match(await page.textContent('.wz-status'), /Bo is up/);
     assert.equal(await page.locator('[data-bw-roll]').isDisabled(), true);
     const s = await swipe(page, 0, -250); await s.up();
     assert.equal((await sent(page)).length, 0);
@@ -167,7 +184,7 @@ const clone = (g) => JSON.parse(JSON.stringify(g));
     await ctx.close();
   });
 
-  await test('a new roll is replayed once: the ball runs, pins fall in the server\'s order, then the table settles', async () => {
+  await test('a new roll is replayed once: the alley moves, the result is called, then the table shows the server\'s pins', async () => {
     const g = fresh(2);
     const before = clone(g);
     // pick a seed whose first ball leaves pins standing, so the end state differs from a strike
@@ -178,11 +195,15 @@ const clone = (g) => JSON.parse(JSON.stringify(g));
     const { page, ctx } = await open(build(fresh(2, 'replay')), { width: 1280, height: 800 });
     await page.evaluate((m) => window.__push(m), build(g2, 2)[1]);
     await page.waitForSelector('.bowling-game[data-anim="1"]', { timeout: 3000 });
-    const ball0 = await page.getAttribute('.bw-ball', 'cy');
-    await page.waitForTimeout(700);
-    assert.ok(Number(await page.getAttribute('.bw-ball', 'cy')) < Number(ball0), 'the ball travels up the lane');
-    await page.waitForSelector('.bowling-game[data-anim="0"]', { timeout: 6000 });
-    assert.equal(await page.locator('.bw-pin.down').count(), shot.count, 'the settled lane shows the server\'s pins');
+    assert.equal((await page.textContent('.bw-table tbody tr:first-child .bw-fr')).trim(), '', 'the card waits for the pins');
+    const picture = () => page.evaluate(() => document.querySelector('.bw-alley').toDataURL('image/jpeg', 0.3));
+    const p0 = await picture();
+    await page.waitForTimeout(500);
+    assert.notEqual(await picture(), p0, 'the alley moves');
+    await page.waitForSelector('.bw-call:not([hidden])', { timeout: 12000 });
+    assert.match(await page.textContent('.bw-call'), new RegExp(String(shot.count)));
+    await page.waitForSelector('.bowling-game[data-anim="0"]', { timeout: 12000 });
+    assert.equal(await standing(page), shot.standing.filter((p) => !shot.pinsDown.includes(p)).join(), 'the settled lane shows the server\'s pins');
     assert.match(await page.textContent('.bw-note'), new RegExp(`Ann: ${shot.count} pins?`));
     void before;
     await ctx.close();
@@ -206,7 +227,7 @@ const clone = (g) => JSON.parse(JSON.stringify(g));
     await page.evaluate((m) => window.__push(m), build(g, 2)[1]);
     await page.waitForTimeout(200);
     assert.equal(await page.getAttribute('.bowling-game', 'data-anim'), '0');
-    assert.ok(await page.locator('.bw-pin.down').count() > 0);
+    assert.notEqual(await standing(page), '0,1,2,3,4,5,6,7,8,9');
     await ctx.close();
   });
 
@@ -230,13 +251,13 @@ const clone = (g) => JSON.parse(JSON.stringify(g));
     await page.waitForTimeout(200);
     const r = await page.evaluate(() => {
       const b = (s) => document.querySelector(s).getBoundingClientRect();
-      return { overflowX: document.documentElement.scrollWidth - innerWidth, rollBottom: b('[data-bw-roll]').bottom, laneW: b('.bw-svg').width, laneH: b('.bw-svg').height, laneTop: b('.bw-svg').top, statusBottom: b('.wz-status').bottom, h: innerHeight };
+      return { overflowX: document.documentElement.scrollWidth - innerWidth, rollBottom: b('[data-bw-roll]').bottom, laneW: b('.bw-alley').width, laneH: b('.bw-alley').height, laneTop: b('.bw-alley').top, statusBottom: b('.wz-status').bottom, h: innerHeight };
     });
     assert.ok(r.overflowX <= 1, `sideways scroll ${r.overflowX}px`);
     assert.ok(r.rollBottom <= r.h, `Roll button below the screen: ${r.rollBottom} > ${r.h}`);
     assert.ok(r.laneW >= 40 && r.laneH >= 170, `the lane is usable: ${r.laneW}x${r.laneH}`);
-    const touch = await page.evaluate(() => [...document.querySelectorAll('.bw-roll, .bw-row input')].map((e) => e.getBoundingClientRect().height));
-    assert.ok(touch.every((h) => h >= 24), 'controls are big enough to touch: ' + touch);
+    const touch = await page.evaluate(() => [...document.querySelectorAll('.bw-roll, .bw-more summary')].map((e) => e.getBoundingClientRect().height));
+    assert.ok(touch.every((h) => h >= 44), 'controls are big enough to touch: ' + touch);
     await ctx.close();
   });
 

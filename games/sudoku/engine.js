@@ -1,5 +1,5 @@
 'use strict';
-const { SUDOKU_SLIP, slips } = require('../botSkill');
+const { slips } = require('../botSkill');
 /**
  * Sudoku rules (pure). Everybody gets the same puzzle and fills in their own grid. A wrong number shows red at once and costs
  * one of three lives; the third mistake takes you out (in a race you watch the others; alone the game is over). Each player
@@ -154,7 +154,7 @@ function botAction(g, playerId) {
   const k = g.boards[i].findIndex((v, idx) => !g.puzzle[idx] && v !== g.solution[idx]);
   if (k < 0) return null;
   const r = Math.floor(k / 9), c = k % 9;
-  if (slips(g.rng, SUDOKU_SLIP)) {
+  if (slips(g.rng, 'sudoku')) {
     // a wrong digit: any of the other eight, so the square is wrong and costs the bot a life. Not the digit it already
     // holds there (a repeat is refused, not a second mistake), so the retry is always a legal move
     const held = g.boards[i][k];

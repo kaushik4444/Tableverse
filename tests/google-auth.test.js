@@ -24,7 +24,7 @@ const CLIENT = 'client-123.apps.googleusercontent.com';
 const NOW = 1800000000000;
 const pair = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
 const other = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
-const jwk = (kp, kid) => ({ ...kp.publicKey.export({ format: 'jwk' }), kid, alg: 'RS256', use: 'sig' });
+const { jwk } = require('./helpers/jwk');
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 function token(over = {}, { key = pair.privateKey, header = {} } = {}) {
   const t = Math.floor(NOW / 1000);

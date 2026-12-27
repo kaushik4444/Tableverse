@@ -65,6 +65,28 @@ function socket(port, cookie) {
     const record = (over) => dbMatches.recordMatch({ matchKey: crypto.randomUUID(), roomCode: 'ABCDEF', gameId: 'wizard', seats: 3, options: {}, ...over });
     const part = (id, name, o = {}) => ({ playerId: id, name, seat: 0, score: 10, isWinner: false, isBot: false, leftEarly: false, ...o });
 
+    await test('a bought outfit is worn over HTTP and seen by the other players at the table, and by a new connection', async () => {
+      const [ana, ben] = [await newUser('Anaw', 'Ana'), await newUser('Benw', 'Ben')];
+      await q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'badge', 'seed', 900)", [ana.id]);
+      const A = socket(srv.port, ana.cookie), B = socket(srv.port, ben.cookie);
+      await until(() => A.welcome() && B.welcome(), 'both welcomes');
+      A.send({ t: 'create', gameId: 'tictactoe', seats: 2, visibility: 'public' });
+      await until(() => A.room, 'the table');
+      B.send({ t: 'join', code: A.room.code });
+      await until(() => B.room && B.room.members.length === 2, 'Ben at the table');
+      const seen = () => B.room.members.find((m) => m.id === ana.id);
+      assert.equal(seen().outfit, undefined, 'the field is left out when nothing is worn');
+      assert.equal((await ana.browser.post('/api/me/shop/equip', { kind: 'outfit', id: 'wear-cape' })).status, 403, 'not bought yet');
+      assert.equal((await ana.browser.post('/api/me/shop/buy', { item: 'wear-cape' })).status, 200);
+      assert.equal((await ana.browser.post('/api/me/shop/equip', { kind: 'outfit', id: 'wear-cape' })).status, 200);
+      await until(() => seen().outfit === 'wear-cape', 'Ben to see the cape', 8000);
+      const A2 = socket(srv.port, ana.cookie);
+      await until(() => A2.welcome(), 'the second welcome');
+      assert.equal(A2.welcome().outfit, 'wear-cape');
+      assert.equal((await new Browser(srv.port).get('/api/players/' + ana.username)).json.profile.outfit, 'wear-cape');
+      for (const c of [A, B, A2]) c.ws.close();
+    });
+
     // ------------------------------------------------------------------------------------------ profile privacy
     console.log('profiles');
     await test('the own profile needs a login and includes the email; the public profile shows only the public fields', async () => {
@@ -80,7 +102,7 @@ function socket(port, cookie) {
       assert.ok(own.profile.joinedAt);
       const pub = await anon.get(`/api/players/${u.username}`);
       assert.equal(pub.status, 200);
-      assert.deepEqual(Object.keys(pub.json.profile).sort(), ['avatar', 'blockedByMe', 'displayName', 'hat', 'joinedAt', 'played', 'progress', 'username', 'winRate', 'wins']);
+      assert.deepEqual(Object.keys(pub.json.profile).sort(), ['avatar', 'blockedByMe', 'displayName', 'hat', 'joinedAt', 'outfit', 'played', 'progress', 'username', 'winRate', 'wins']);
       // progress is the only addition: the level, and each game's XP and games played. No minutes, leave counts or matches.
       assert.deepEqual(Object.keys(pub.json.profile.progress).sort(), ['games', 'level']);
       assert.equal(pub.json.profile.progress.level, 1);

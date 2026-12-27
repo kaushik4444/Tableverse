@@ -97,6 +97,8 @@ vm.runInContext([
   declaration('  function progressHTML(', '\n  /** One game'),
   declaration('  function gameDetailHTML(', '\n  function statsHTML('),
   declaration('  function rejoinBannerHTML(', '\n  function tableByCode('),
+  declaration('  const LACQUER =', '\n'),
+  declaration('  function roundTableHTML(', '\n  function publicTablesHTML('),
   declaration('  function publicTablesHTML(', '\n  function joinTable('),
   declaration('  function statsHTML(', '\n  function openActivityLog('),
   declaration('  function historyHTML(', '\n  /** Accounts'),
@@ -106,19 +108,19 @@ vm.runInContext([
 const render = renderContext.render;
 
 test('app helper uses marks and safely falls back if the script is unavailable', () => {
-  assert.equal(render.gameMark({ id: 'ludo', icon: '🎲' }), html('ludo'));
+  assert.match(render.gameMark({ id: 'ludo', icon: '🎲' }), /^<img class="gpiece" src="\/pieces\/ludo\.webp" alt=""/, 'a game with a rendered piece shows it');
   assert.equal(render.gameMark({ id: 'unknown', icon: '<x>' }), '&lt;x&gt;');
   delete window.GameMarks;
   try {
-    assert.equal(render.gameMark({ id: 'ludo', icon: '<x>' }), '&lt;x&gt;');
-    assert.equal(render.gameMark({ id: 'ludo' }), '🎴');
+    assert.equal(render.gameMark({ id: 'unknown', icon: '<x>' }), '&lt;x&gt;');
+    assert.equal(render.gameMark({ id: 'unknown' }), '🎴');
   } finally { window.GameMarks = { html, ids }; }
 });
 
 test('history retains known marks even when a game is absent from the menu', () => {
   const history = { total: 1, pages: 1, items: [{ gameId: 'ludo', humans: 2, seats: 2, result: 'won', finishedAt: '2026-01-01' }] };
   assert.equal(render.statsGame('ludo').id, 'ludo');
-  assert.ok(render.historyHTML(history).includes(html('ludo')));
+  assert.ok(render.historyHTML(history).includes(render.gameMark({ id: 'ludo' })));
   history.items[0].gameId = '<unknown>';
   const result = render.historyHTML(history);
   assert.ok(result.includes('🎴'));
@@ -137,14 +139,14 @@ test('favourite, per-game and recent results all retain marks without menu metad
       perGame: [{ gameId: 'ludo', wins: 1, losses: 0, winRate: 100, best: null }],
       recent: [{ gameId: 'ludo', won: true, finishedAt: '2026-01-01' }],
     }, interactive);
-    assert.equal(result.split(html('ludo')).length - 1, 3, 'favourite, by-game row and recent chip');
+    assert.equal(result.split(render.gameMark({ id: 'ludo' })).length - 1, 3, 'favourite, by-game row and recent chip');
     assert.doesNotMatch(result, /undefined/);
   }
 });
 
 test('game detail headers retain a mark before any matches have been played', () => {
   const result = render.gameDetailHTML({ game: 'ludo', data: { stats: { perGame: [] } } });
-  assert.ok(result.includes(html('ludo')));
+  assert.ok(result.includes(render.gameMark({ id: 'ludo' })));
   assert.ok(result.includes('data-act="closeGameStats"'));
 });
 
@@ -156,7 +158,7 @@ test('open tables and rejoin banners show marks and keep unknown-game fallbacks 
     state.publicTables = [{ gameId: id, code: 'ABCDEF', host: 'Host', members: 1, seats: 4 }];
     state.rejoin = [{ gameId: id, code: 'ABCDEF' }];
     for (const result of [render.publicTablesHTML(), render.rejoinBannerHTML()]) {
-      assert.ok(result.includes(id === 'ludo' ? html('ludo') : '🎴'));
+      assert.ok(result.includes(id === 'ludo' ? render.gameMark({ id: 'ludo' }) : '🎴'));
       assert.doesNotMatch(result, /<unknown>|undefined/);
     }
   }
@@ -170,7 +172,7 @@ test('open tables and rejoin banners keep a known mark when the game is missing 
   state.publicTables = [{ gameId: 'ludo', code: 'ABCDEF', host: 'Host', members: 1, seats: 4 }];
   state.rejoin = [{ gameId: 'ludo', code: 'ABCDEF' }];
   for (const result of [render.publicTablesHTML(), render.rejoinBannerHTML()]) {
-    assert.ok(result.includes(html('ludo')), 'known id keeps its mark without menu metadata');
+    assert.ok(result.includes(render.gameMark({ id: 'ludo' })), 'known id keeps its mark without menu metadata');
     assert.doesNotMatch(result, /undefined/);
   }
 });
@@ -206,7 +208,7 @@ async function adminMarks() {
       admin.slice(admin.indexOf('  const esc ='), admin.indexOf('  const countryName =')) +
       draftState + draftCode + admin.slice(start, end) + '\nglobalThis.run = gameSwitches;', context);
     await context.run();
-    assert.ok(output.includes(available ? html('ludo') : '🎲'));
+    assert.ok(output.includes(available ? html('ludo') : '🎲')); // the admin keeps the line mark; the app shows the wooden piece
     assert.ok(output.includes('&lt;img src=x&gt;'));
     assert.ok(output.includes('&lt;Unknown&gt;'));
     assert.doesNotMatch(output, /<img|<Unknown>|undefined/);

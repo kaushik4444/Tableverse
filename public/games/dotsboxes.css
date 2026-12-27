@@ -1,33 +1,37 @@
 /* Dots and Boxes. Builds on table.css and the wz frame. Seat colours come from --c; the board is a square of percentages. */
-.db { --db-0: #74b9ff; --db-1: #ff7675; --db-2: #55efc4; --db-3: #f2c14e; --ink-dot: rgba(255, 255, 255, .85); }
+.db { --db-0: #1d4ed8; --db-1: #e23a1e; --db-2: #0f8a5a; --db-3: #f6b100; --ink-dot: rgba(255, 255, 255, .85); }
 .db .s0 { --c: var(--db-0); } .db .s1 { --c: var(--db-1); } .db .s2 { --c: var(--db-2); } .db .s3 { --c: var(--db-3); }
 .db .db-seats { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
-.db .db-seat { flex: 1 1 calc(50% - 8px); display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, .06); border: 2px solid transparent; min-width: 0; transition: border-color .25s ease, background-color .25s ease; }
-.db .db-seat.turn { border-color: var(--gold, #f2c14e); }
-.db .db-seat.won { background: rgba(242, 193, 78, .2); }
-.db .db-swatch { flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; background: var(--c); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .25); }
+.db .db-seat { flex: 1 1 calc(50% - 8px); display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px; border: 0; border-radius: 14px; background: var(--paper); color: var(--night); transition: background-color .25s ease; }
+.db .db-seat.turn { background: var(--yellow); }
+.db .db-seat.won { background: var(--yellow); }
+.db .db-swatch { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 34% 26%, color-mix(in srgb, var(--c) 55%, #fff) 0 8%, var(--c) 42%, color-mix(in srgb, var(--c) 78%, #000) 100%); }
 .db .db-who { display: grid; min-width: 0; }
 .db .db-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.db .db-who small { opacity: .75; }
-.db .db-board { position: relative; width: min(calc(100% - 48px), 340px); aspect-ratio: 1; margin: 12px auto 18px; } /* 18px below: the bottom row's 44px tap bands reach 22px under the board, so the status line stays clear of them on short phones */
-@media (min-width: 700px) { .db .db-board { width: min(calc(100% - 48px), 440px); } }
-.db .db-dot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #f0fdf4; pointer-events: none; }
-.db .db-box { position: absolute; display: grid; place-items: center; box-sizing: border-box; background: var(--c); color: #071510; font: 800 clamp(12px, 3.6vw, 16px) system-ui, sans-serif; border-radius: 4px; pointer-events: none; }
+.db .db-who small { color: var(--soft); font-size: 15px; } .db .db-seat:is(.turn, .won) small { color: var(--night); }
+.db .db-board { position: relative; width: min(calc(100% - 64px), 380px); aspect-ratio: 1; margin: 34px auto 44px; } /* 18px below: the bottom row's 44px tap bands reach 22px under the board, so the status line stays clear of them on short phones */
+@media (min-width: 700px) { .db .db-board { width: min(calc(100% - 64px), 460px); } }
+.db .db-board::before { content: ''; position: absolute; inset: -26px; border-radius: 26px; background: var(--top-art) center / cover; box-shadow: 0 10px 0 var(--beech-edge), 0 24px 26px rgba(22, 24, 43, .18); }
+.db .db-dot { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; --c: #23253a; background: radial-gradient(circle at 34% 26%, color-mix(in srgb, var(--c) 55%, #fff) 0 8%, var(--c) 42%, color-mix(in srgb, var(--c) 78%, #000) 100%); box-shadow: 0 2px 0 rgba(74, 46, 18, .45); pointer-events: none; z-index: 2; }
+/* a closed box: its owner's pawn, with the owner's letter in the corner so colour is not the only cue */
+.db .db-box { position: absolute; box-sizing: border-box; background: color-mix(in srgb, var(--c) 45%, #fff); color: var(--night); font: 600 13px/1 var(--font); border-radius: 4px; pointer-events: none; padding: 10px 0 0 11px; }
+.db .db-box img { position: absolute; inset: 14% 12% 10%; width: 76%; height: 76%; object-fit: contain; }
 .db .db-line { position: absolute; border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; }
 .db .db-line:disabled { cursor: default; }
 /* a 44px tap band across the line, centred on it */
 .db .db-line.db-h { height: 44px; transform: translateY(-50%); }
 .db .db-line.db-v { width: 44px; transform: translateX(-50%); }
 /* a solid line: the seat colour once drawn, a clear grey until then (no transparency, so it stays visible on the dark board) */
-.db .db-line::after { content: ''; position: absolute; background: var(--c, #5b7a6b); border-radius: 4px; transition: background-color .15s ease; }
-.db .db-line.db-h::after { left: 0; right: 0; top: 50%; height: 8px; transform: translateY(-50%); }
-.db .db-line.db-v::after { top: 0; bottom: 0; left: 50%; width: 8px; transform: translateX(-50%); }
-.db .db-line:not(:disabled):not(.on):hover::after, .db .db-line:not(:disabled):not(.on):focus-visible::after { background: #f0fdf4; }
+.db .db-line::after { content: ''; position: absolute; background: var(--c, #b07a3f); border-radius: 4px; transition: background-color .15s ease; }
+.db .db-line.db-h::after { left: 0; right: 0; top: 50%; height: 10px; transform: translateY(-50%); }
+.db .db-line.db-v::after { top: 0; bottom: 0; left: 50%; width: 10px; transform: translateX(-50%); }
+.db .db-line:not(:disabled):not(.on):hover::after, .db .db-line:not(:disabled):not(.on):focus-visible::after { background: #fff; }
 /* a drawn line gets a dark edge, so it reads apart from the coloured boxes it touches */
-.db .db-line.on::after { box-shadow: 0 0 0 2px #071510; }
+.db .db-line.on::after { box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 62%, #000); }
 .db .db-line:focus-visible { outline: 3px solid var(--gold, #f2c14e); outline-offset: 2px; border-radius: 6px; }
-.db .db-line.on.last::after { box-shadow: 0 0 0 2px #071510, 0 0 0 5px #f0fdf4; }
+.db .db-line.on.last::after { box-shadow: 0 0 0 3px #fff; }
 @media (max-height: 700px) {
   .db .db-seat { padding: 6px 8px; }
-  .db .db-board { width: min(calc(100% - 48px), 300px); margin-top: 6px; }
+  .db .db-board { width: min(calc(100% - 60px), 270px); margin: 28px auto 40px; }
 }
+@media (min-width: 700px) and (min-height: 900px) { .db .db-board { width: min(calc(100% - 64px), 640px, calc(100dvh - 420px)); } } /* a tablet has room for a bigger board */

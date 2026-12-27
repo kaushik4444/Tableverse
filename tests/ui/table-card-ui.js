@@ -39,7 +39,7 @@ function cardMsg(status, mid) {
     assert.match(text, new RegExp(game.name));
     assert.match(text, /Waiting for players/);
     assert.match(text, /2\/4 players/);
-    assert.match(text, /👁 1/);
+    assert.match(text, /1 watching/);
     assert.equal((await card.locator('button').innerText()).trim(), 'Join / Spectate');
     assert.equal(await card.locator('button').getAttribute('data-code'), 'ABC123');
     await ctx.close();

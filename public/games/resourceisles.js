@@ -3,6 +3,7 @@
  * (view.legal), so the table only asks it. Styles are in resourceisles.css. */
 (() => {
   'use strict';
+  const gi = (name, cls) => (window.TvIcons && window.TvIcons.g ? window.TvIcons.g(name, cls) : ''); // a small piece or shape (public/icons.js), decoration only
   const { esc } = window.CardTable;
   const ui = { root: null, ctx: null, v: null, mode: null, tray: null, cards: null, owedKey: null, trade: { give: 'clay', get: 'timber' }, seq: null, glowSeq: null, rollSeq: null, resultSeen: null, offer: null, counter: null, pick: null, logOpen: false };
   const blankSide = () => Object.fromEntries(RES.map((r) => [r, 0]));
@@ -12,7 +13,6 @@
   const TONE = { timber: ['#4fae52', '#2a7a35'], clay: ['#ec8445', '#c45a29'], wool: ['#bde35f', '#92c23f'], grain: ['#f8cf55', '#e1a722'], stone: ['#b5bdc4', '#8a929a'], desert: ['#f2e5b6', '#decb8c'] };
   const SEAT = ['Blue', 'Red', 'Orange', 'Black', 'Purple', 'Green'];
   const SEAT_FILL = ['#2f6fe4', '#e0382f', '#f08224', '#2b3445', '#8e44ad', '#17a589'];
-  const SEAT_DARK = ['#1d4ea8', '#9e1f19', '#b35a12', '#161b26', '#6c3483', '#117a65'];
   const PIPS = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1 };
   const COSTS = { road: { timber: 1, clay: 1 }, settlement: { timber: 1, clay: 1, wool: 1, grain: 1 }, city: { grain: 2, stone: 3 }, dev: { wool: 1, grain: 1, stone: 1 } };
   const DEV_NAME = { knight: 'Knight', road: 'Road building', plenty: 'Year of plenty', monopoly: 'Monopoly', victory: 'Victory point' };
@@ -22,43 +22,15 @@
   const nameOf = window.CardTable.playerName;
 
   /* ---------- little pictures, all in a 1-unit box centred on 0,0. Soft shapes, a light and a shadow, no hard outlines ---------- */
-  // buildings: cream plaster walls and a coloured tile roof in the seat's colour, with windows, a door and a chimney
-  const WALL = '#f3e8d2', WALL_EDGE = '#8b7a60', WALL_SHADE = '#d8c8a8', GLASS = '#8fc6dd', DOOR = '#6b4a2e';
-  const houseArt = (c, dark) => '<ellipse cx="0" cy=".21" rx=".27" ry=".045" fill="#04182e" opacity=".3"/>'
-    + `<rect x="-.19" y="-.02" width=".38" height=".22" rx=".02" fill="${WALL}" stroke="${WALL_EDGE}" stroke-width=".018"/>`
-    + `<rect x=".09" y="-.02" width=".1" height=".22" fill="${WALL_SHADE}" opacity=".75"/>`
-    + '<rect x=".07" y="-.27" width=".07" height=".14" fill="#9a6548"/>'
-    + `<path d="M-.27 .0 L0 -.27 L.27 .0 Z" fill="${c}"/>`
-    + `<path d="M0 -.27 L.27 0 L0 0 Z" fill="${dark}" opacity=".35"/>`
-    + `<rect x="-.29" y="-.03" width=".58" height=".05" rx=".02" fill="${dark}"/>`
-    + `<rect x="-.15" y=".03" width=".07" height=".07" rx=".01" fill="${GLASS}" stroke="#fffaf0" stroke-width=".016"/>`
-    + `<rect x=".1" y=".03" width=".07" height=".07" rx=".01" fill="${GLASS}" stroke="#fffaf0" stroke-width=".016"/>`
-    + `<rect x="-.045" y=".07" width=".09" height=".13" rx=".035" fill="${DOOR}"/>`;
-  const cityArt = (c, dark) => '<ellipse cx="0" cy=".22" rx=".37" ry=".05" fill="#04182e" opacity=".3"/>'
-    + `<rect x="-.32" y="-.04" width=".64" height=".26" rx=".02" fill="${WALL}" stroke="${WALL_EDGE}" stroke-width=".018"/>`
-    + `<rect x=".14" y="-.04" width=".18" height=".26" fill="${WALL_SHADE}" opacity=".7"/>`
-    + `<rect x="-.19" y="-.3" width=".38" height=".27" rx=".02" fill="${WALL}" stroke="${WALL_EDGE}" stroke-width=".018"/>`
-    + `<rect x=".07" y="-.3" width=".12" height=".27" fill="${WALL_SHADE}" opacity=".7"/>`
-    + `<rect x="-.35" y="-.08" width=".7" height=".05" rx=".02" fill="${dark}"/>`
-    + `<path d="M-.23 -.3 L0 -.46 L.23 -.3 Z" fill="${c}"/>`
-    + `<path d="M0 -.46 L.23 -.3 L0 -.3 Z" fill="${dark}" opacity=".35"/>`
-    + '<line x1="0" y1="-.46" x2="0" y2="-.66" stroke="#4b5563" stroke-width=".02" stroke-linecap="round"/>'
-    + `<path d="M0 -.66 L.13 -.61 L0 -.56 Z" fill="${c}"/>`
-    + [-.14, .02].map((x) => `<rect x="${x}" y="-.22" width=".08" height=".09" rx=".01" fill="${GLASS}" stroke="#fffaf0" stroke-width=".016"/>`).join('')
-    + [-.26, -.13, .1].map((x) => `<rect x="${x}" y=".02" width=".08" height=".07" rx=".01" fill="${GLASS}" stroke="#fffaf0" stroke-width=".016"/>`).join('')
-    + `<rect x="-.04" y=".09" width=".08" height=".13" rx=".03" fill="${DOOR}"/>`;
-  const shadowUnder = (w, y) => `<ellipse cx="0" cy="${y}" rx="${w}" ry=".035" fill="#0b2a14" opacity=".16"/>`;
-  const treeAt = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${shadowUnder(0.2, 0.44)}<rect x="-.045" y=".2" width=".09" height=".24" rx=".045" fill="#8a5d36"/><circle cx="0" cy="-.08" r=".25" fill="#2f8a3f"/><circle cx="-.14" cy=".06" r=".19" fill="#2f8a3f"/><circle cx=".14" cy=".06" r=".19" fill="#2c7f3b"/><circle cx="-.07" cy="-.17" r=".13" fill="#63b96a" opacity=".85"/></g>`;
-  const brickAt = (x, y, w) => `<rect x="${x}" y="${y}" width="${w}" height=".16" rx=".05" fill="#dd7448"/><rect x="${(x + .025).toFixed(3)}" y="${(y + .018).toFixed(3)}" width="${(w - .05).toFixed(3)}" height=".035" rx=".02" fill="#f5a77f" opacity=".75"/>`;
-  const cloudPuff = (x, y, r, c = '#fbfbf6') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+  // buildings and goods are the rendered pieces in /pieces/kit
+  const SEAT_ART = ['b', 'r', 'o', 'k', 'p', 'g'];
+  const pieceArt = (name, size, y) => `<image href="/pieces/kit/${name}.webp" x="${-size / 2}" y="${y}" width="${size}" height="${size}"/>`;
   const ICON = {
-    timber: () => treeAt(-0.19, 0.05, 0.8) + treeAt(0.21, 0.12, 0.62),
-    clay: () => `<rect x="-.5" y="-.36" width="1" height=".7" rx=".08" fill="#f1e2d6" opacity=".35"/>` + [-0.28, -0.08, 0.12].map((y, r) => (r % 2 === 0
-      ? brickAt(-0.44, y, 0.29) + brickAt(-0.12, y, 0.29) + brickAt(0.2, y, 0.25)
-      : brickAt(-0.44, y, 0.13) + brickAt(-0.27, y, 0.29) + brickAt(0.06, y, 0.29) + brickAt(0.38, y, 0.07))).join(''),
-    wool: () => shadowUnder(0.3, 0.36) + cloudPuff(-0.17, 0.02, 0.15, '#e6e8df') + cloudPuff(0, -0.05, 0.2, '#e6e8df') + cloudPuff(0.16, 0.02, 0.15, '#e6e8df') + cloudPuff(-0.16, 0, 0.15) + cloudPuff(0, -0.08, 0.2) + cloudPuff(0.15, 0, 0.15) + cloudPuff(-0.02, 0.08, 0.16) + '<ellipse cx=".31" cy="-.02" rx=".1" ry=".12" fill="#4b5563"/><circle cx=".29" cy="-.06" r=".025" fill="#fff" opacity=".8"/><rect x="-.12" y=".2" width=".05" height=".14" rx=".025" fill="#4b5563"/><rect x=".08" y=".2" width=".05" height=".14" rx=".025" fill="#4b5563"/>',
-    grain: () => `<path d="M0 .46 V-.34" stroke="#b58528" stroke-width=".04" stroke-linecap="round"/>` + [-0.22, -0.1, 0.02, 0.14].map((y) => `<ellipse cx="-.11" cy="${y}" rx=".075" ry=".13" transform="rotate(-35 -.11 ${y})" fill="#f0c15a"/><ellipse cx=".11" cy="${y}" rx=".075" ry=".13" transform="rotate(35 .11 ${y})" fill="#f0c15a"/><ellipse cx="-.1" cy="${(y - .03).toFixed(3)}" rx=".025" ry=".07" transform="rotate(-35 -.1 ${y})" fill="#fbe39a" opacity=".8"/>`).join('') + '<ellipse cx="0" cy="-.38" rx=".068" ry=".135" fill="#f6cd6a"/><ellipse cx="-.02" cy="-.41" rx=".022" ry=".06" fill="#fdeaa8" opacity=".85"/>',
-    stone: () => shadowUnder(0.42, 0.33) + '<path d="M-.44 .3 C-.47 .08 -.3 -.07 -.12 -.04 C.02 -.1 .18 -.04 .2 .12 C.26 .24 .2 .3 .1 .3 Z" fill="#c4ccd3"/><path d="M-.3 .28 C-.3 .12 -.2 .02 -.08 .02 C.02 .02 .1 .1 .1 .28 Z" fill="#aab4bd" opacity=".55"/><ellipse cx="-.24" cy="-.0" rx=".1" ry=".045" fill="#eef2f5" opacity=".8"/><path d="M.02 .3 C.06 .12 .18 .02 .34 .04 C.46 .08 .5 .2 .48 .3 Z" fill="#a4aeb7"/><ellipse cx=".26" cy=".1" rx=".07" ry=".03" fill="#dbe2e7" opacity=".8"/>',
+    timber: () => pieceArt('res-timber', 1.1, -.58),
+    clay: () => pieceArt('res-clay', 1.1, -.58),
+    wool: () => pieceArt('res-wool', 1.1, -.58),
+    grain: () => pieceArt('res-grain', 1.1, -.58),
+    stone: () => pieceArt('res-stone', 1.1, -.58),
     desert: () => `<ellipse cx="0" cy=".36" rx=".28" ry=".05" fill="#c9ae6a" opacity=".5"/><rect x="-.075" y="-.36" width=".15" height=".72" rx=".075" fill="#6fae6a"/><rect x="-.3" y="-.12" width=".24" height=".1" rx=".05" fill="#6fae6a"/><rect x="-.3" y="-.28" width=".1" height=".26" rx=".05" fill="#6fae6a"/><rect x=".06" y="-.02" width=".24" height=".1" rx=".05" fill="#6fae6a"/><rect x=".2" y="-.2" width=".1" height=".23" rx=".05" fill="#6fae6a"/><rect x="-.035" y="-.32" width=".05" height=".66" rx=".025" fill="#a7d49b" opacity=".6"/>`,
   };
   const iconAt = (res, x, y, s) => `<g transform="translate(${x.toFixed(3)} ${y.toFixed(3)}) scale(${s})" class="ri-icon">${ICON[res]()}</g>`;
@@ -123,13 +95,12 @@
     return `<div class="ri-seats">${v.players.map((p, i) => {
       const label = seatLabel(v, i);
       const face = (pt && pt.avatarOf && pt.avatarOf(ui.ctx.room, p.id)) || ([...p.name][0] || '?').toUpperCase();
-      const bg = (pt && pt.avatarColor && pt.avatarColor(p.name)) || '#555';
       // .pseat + a direct .av child: the page marks stand-in bots and speaking voice players on these
       return `<div class="pseat ri-seat s${i} ${i === v.me ? 'me' : ''} ${i === v.turn && v.phase !== 'gameOver' ? 'turn' : ''} ${v.winner === i ? 'won' : ''}" data-pid="${esc(p.id)}" role="group"
         aria-label="${esc(p.name)}, ${SEAT[i]}: ${p.vp} points, ${p.cards} cards, longest road ${p.road}${p.longest ? ' (holds the longest road)' : ''}">
         <span class="ri-vpbadge" aria-hidden="true">${p.vp}</span>
-        <span class="av" style="--av:26px;--avbg:${bg}" aria-hidden="true"><span class="face">${esc(face)}</span></span>
-        <span class="ri-tab">${lead === i ? '<span class="crown" aria-hidden="true">👑</span>' : ''}<b>${nameOf(v, i)}</b></span>
+        <span class="av" aria-hidden="true">${window.TvAvatars ? `<span class="face char">${window.TvAvatars.svg(face, p.name, window.TvHatFor && window.TvHatFor(p.id), window.TvOutfitFor && window.TvOutfitFor(p.id))}</span>` : `<span class="face">${esc(face)}</span>`}</span>
+        <span class="ri-tab">${lead === i ? `<span class="crown" aria-hidden="true">${gi('crown')}</span>` : ''}<b>${nameOf(v, i)}</b></span>
         <span class="ri-body">
           <span class="ri-stat" title="Cards in hand">${glyph('cards', 'ri-glyph sm')}<b>${p.cards}</b></span>
           <span class="ri-stat ${p.longest ? 'gold' : ''}" title="Longest road">${glyph('road', 'ri-glyph sm')}<b>${p.road}</b></span>
@@ -173,7 +144,7 @@
         <text x="${cx}" y="${(tokenY + 0.1).toFixed(3)}" class="ri-num">${hx.num}</text>
         ${Array.from({ length: PIPS[hx.num] || 0 }, (_, k, all) => `<circle cx="${(hx.x + (k - (PIPS[hx.num] - 1) / 2) * 0.075).toFixed(3)}" cy="${(tokenY + 0.22).toFixed(3)}" r=".027" class="ri-pip"/>`).join('')}</g>`;
       const glow = glowSum !== null && hx.num === glowSum && i !== v.robber ? `<polygon points="${pts6}" class="ri-glow"/>` : '';
-      const robber = i === v.robber ? `<g class="ri-robber" transform="translate(${(hx.x - 0.4).toFixed(3)} ${(hx.y + 0.12).toFixed(3)}) scale(.78)"><ellipse cx="0" cy=".36" rx=".2" ry=".07" fill="#04182e" opacity=".35"/><path d="M-.17 .34 Q-.2 -.06 0 -.24 Q.2 -.06 .17 .34Z" fill="#7b8491" stroke="#3b4350" stroke-width=".04"/><circle cx="0" cy="-.34" r=".14" fill="#8e97a3" stroke="#3b4350" stroke-width=".04"/></g>` : '';
+      const robber = i === v.robber ? `<g class="ri-robber" transform="translate(${(hx.x - 0.4).toFixed(3)} ${(hx.y + 0.12).toFixed(3)}) scale(.78)">${pieceArt('robber', 1.05, -.62)}</g>` : '';
       const hit = hot ? `<polygon points="${pts6}" class="ri-hex-hit" data-h="${i}" role="button" tabindex="0" aria-label="Move the robber to ${label}${hx.num ? ', ' + hx.num : ''}"/>` : '';
       return `<g class="ri-hex" data-res="${hx.res}"><polygon points="${pts6}" fill="url(#ri-g-${hx.res})" class="ri-land"/><title>${label}${hx.num ? ' ' + hx.num : ''}</title>
         ${iconAt(hx.res, hx.x, hx.y - 0.4, 0.62)}${token}${glow}${robber}${hit}</g>`;
@@ -195,10 +166,9 @@
     }).join('');
     const pieces = v.buildings.map((o, i) => {
       if (!o) return '';
-      const c = SEAT_FILL[o.seat], dark = SEAT_DARK[o.seat];
-      // small enough to sit on the corner without covering the roads
+            // small enough to sit on the corner without covering the roads
       const at = `translate(${B.verts[i].x.toFixed(3)} ${B.verts[i].y.toFixed(3)}) scale(.9)`;
-      const body = o.city ? cityArt(c, dark) : houseArt(c, dark);
+      const body = o.city ? pieceArt(`city-${SEAT_ART[o.seat]}`, .86, -.6) : pieceArt(`set-${SEAT_ART[o.seat]}`, .66, -.42);
       return `<g transform="${at}" class="ri-piece">${body}<title>${SEAT[o.seat]} ${o.city ? 'city' : 'settlement'}</title></g>`;
     }).join('');
     const isEdge = tgt.kind === 'setupRoad' || tgt.kind === 'buildRoad';
@@ -415,7 +385,7 @@
     const key = v.event ? v.event.seq : null;
     const settled = ui.resultSeen === key;
     if (ui.ctx.resultVisible !== false) ui.resultSeen = key;
-    const title = v.winner === null ? 'No winner' : v.me < 0 ? `${esc(v.players[v.winner].name)} wins` : v.winner === v.me ? 'You won! 🎉' : `${esc(v.players[v.winner].name)} wins`;
+    const title = v.winner === null ? 'No winner' : v.me < 0 ? `${esc(v.players[v.winner].name)} wins` : v.winner === v.me ? 'You won!' : `${esc(v.players[v.winner].name)} wins`;
     const score = v.players.map((p, i) => `<li class="${v.winner === i ? 'win' : ''}"><span class="ri-dot" style="background:${SEAT_FILL[i]}"></span><span>${esc(p.name)}</span><b>${p.vp}</b></li>`).join('');
     return `<div class="overlay${settled ? ' settled' : ''}"><div class="sheet"><h2>${title}</h2>
       <ul class="ri-final">${score}</ul>
@@ -463,10 +433,10 @@
     let text = '', tone = 'play', spot = null;
     if (e.type === 'roll') {
       text = `${who} rolled ${e.sum}`;
-      if (e.sum === 7) { tone = 'take'; spot = ['🦹', `${text}: the robber moves`]; }
+      if (e.sum === 7) { tone = 'take'; spot = [gi('thief'), `${text}: the robber moves`]; }
     } else if (e.type === 'build') {
       text = `${who} built ${PIECE_WORD[e.piece] || 'something'}`;
-      if (e.piece === 'city') { tone = 'lay'; spot = ['🏙️', text]; }
+      if (e.piece === 'city') { tone = 'lay'; spot = [gi('house'), text]; }
     } else if (e.type === 'robber') {
       text = e.victim === null || e.victim === undefined ? `${who} moved the robber` : `${who} moved the robber and took a card from ${nm(e.victim)}`;
       tone = 'take';
@@ -482,7 +452,7 @@
     } else if (e.type === 'over') {
       const w = v.winner;
       text = w === null || w === undefined ? 'The game ended with no winner' : `${nm(w)} won the island`;
-      tone = 'win'; spot = ['🏆', text];
+      tone = 'win'; spot = [gi('trophy'), text];
     }
     if (!text) return;
     if (spot) window.GameFeed.spotlight({ card: `<span class="ri-spot">${spot[0]}</span>`, caption: spot[1], tone, ms: 1600 });

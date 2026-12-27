@@ -1,5 +1,5 @@
 'use strict';
-const { slips, pickOne } = require('../botSkill');
+const { slips, choose } = require('../botSkill');
 /**
  * Go Fish: the rules only (no sockets, no timers).
  * 2-6 players, a standard 52-card deck. Two players get 7 cards each, three to six get 5.
@@ -43,6 +43,7 @@ function createGame(players, options, rng = Math.random) {
     hands: players.map(() => []),
     books: players.map(() => []), // ranks each player has laid down
     holds: players.map(() => new Set()), // ranks a player is publicly known to hold (they asked for it and nobody has taken it): bots use it
+    lacks: players.map(() => new Set()), // ranks each player was asked for and did not have, until they draw again
     turn: 0,
     phase: 'playing', // playing | gameOver
     event: null,
@@ -85,6 +86,7 @@ function startTurn(g) {
     if (g.hands[i].length === 0 && g.stock.length) {
       const card = g.stock.pop();
       g.hands[i].push(card);
+      g.lacks[i].clear(); // a new card: anything may be in there
       g.lastDraw = { seq: g.seq + 1, by: i, card };
       say(g, i, 'had no cards and drew one', 'draw');
       emit(g, { type: 'empty', by: i });
@@ -111,6 +113,8 @@ function ask(g, who, targetId, rank) {
   if (typeof rank !== 'string' || !RANKS.includes(rank)) return { ok: false, error: 'Pick a rank' };
   if (!g.hands[who].some((c) => c.rank === rank)) return { ok: false, error: 'You can only ask for a rank you hold' };
   g.holds[who].add(rank);
+  g.lacks[who].delete(rank);
+  g.lacks[t].add(rank); // whatever the answer, nobody holds what they just gave or did not have
   const got = g.hands[t].filter((c) => c.rank === rank);
   let again = false;
   if (got.length) {
@@ -124,6 +128,7 @@ function ask(g, who, targetId, rank) {
   } else if (g.stock.length) {
     const card = g.stock.pop();
     g.hands[who].push(card);
+    g.lacks[who].clear(); // a new card: anything may be in there
     sortHand(g.hands[who]);
     const wish = card.rank === rank;
     g.lastDraw = { seq: g.seq + 1, by: who, card };
@@ -146,6 +151,7 @@ function draw(g, who) {
   if (targetsOf(g, who).length || !g.stock.length) return { ok: false, error: 'You have someone to ask' };
   const card = g.stock.pop();
   g.hands[who].push(card);
+  g.lacks[who].clear(); // a new card: anything may be in there
   sortHand(g.hands[who]);
   g.lastDraw = { seq: g.seq + 1, by: who, card };
   emit(g, { type: 'draw', by: who });
@@ -186,13 +192,9 @@ function botAction(g, playerId) {
   if (!targets.length) return { type: 'draw' };
   const count = (r) => g.hands[who].filter((c) => c.rank === r).length;
   const mine = [...new Set(g.hands[who].map((c) => c.rank))];
-  // a slip: a random rank from a random opponent, so the bot can ask for a card nobody holds
-  if (slips(g.rng)) return { type: 'ask', target: g.players[pickOne(g.rng, targets)].id, rank: pickOne(g.rng, mine) };
-  let best = null;
-  for (const r of mine) for (const t of targets) {
-    const score = (g.holds[t].has(r) ? 10 : 0) + count(r) * 2 + g.rng();
-    if (!best || score > best.score) best = { score, t, r };
-  }
+  const asks = mine.flatMap((r) => targets.map((t) => ({ t, r })));
+  const remembers = !slips(g.rng, 'forget'); // who asked for what, and who had to say no
+  const best = choose(g.rng, asks, ({ t, r }) => (remembers && g.holds[t].has(r) ? 10 : 0) - (remembers && g.lacks[t].has(r) ? 4 : 0) + count(r) * 2 + g.rng());
   return { type: 'ask', target: g.players[best.t].id, rank: best.r };
 }
 

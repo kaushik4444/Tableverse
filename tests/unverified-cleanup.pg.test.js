@@ -260,6 +260,8 @@ const DAY = 24 * 60 * 60 * 1000;
         player_ratings: ['c'],
         rating_events: ['c'],
         coin_ledger: ['c'],
+        player_tallies: ['c'],
+        table_challenge_members: ['c', 'n'],
         player_match_archive: ['c'],
         player_start_slot: ['c'],
         player_streak_archive: ['c'],

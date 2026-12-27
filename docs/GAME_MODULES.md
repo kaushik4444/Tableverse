@@ -15,6 +15,20 @@ Games read these at load time. `table-ui.js` loads before any game.
 | `sound` | `sound.js` | Sound effects and the volume. |
 | `howtoArt`, `showRules` | `app.js`, `howto-art.js` | The rules sheet and its artwork. |
 
+| `TvIcons.g(name)` | `icons.js` | A small piece from `public/pieces/kit/`, or a solid glyph. |
+| motion | `motion.js` | Gives a class to what is new since the last drawing of the table, so a piece moves once when it arrives. |
+
+`game-loader.js` can load a file before the game's own (`FIRST`): Bowling's physics, which the server runs too.
+
+## Tips and loading
+
+- **First-game tips** are in `public/coach.js`: for each game up to three lines, each with the moment it belongs to and the element it points at. `tests/ui/coach-ui.js` plays every game with bots and fails when a tip points at nothing or runs off the screen, so a new game needs its tips there.
+- **Waiting** always looks the same: three hopping pegs (`HOP` in `app.js`, `.hop` in `onebox.css`), or a grey outline of the page to come (`skeletonPage`, `skeletonRows`). A game's files start loading in the lobby.
+
+## Bots
+
+`games/botSkill.js` holds the three skills (Easy, Fair, Sharp). `games/index.js` adds the "Bot skill" option to every game with decisions and passes the skill along with the random source. A bot asks `slips(rng, what)` whether it errs now, and `choose(rng, list, score)` for a move; a weaker bot takes its second or third choice, it never plays at random. `tests/bots-legal.test.js` plays all games at all three skills and checks that Sharp beats Easy.
+
 ## What a game module provides
 
 A game registers a renderer and these functions, which the table calls:

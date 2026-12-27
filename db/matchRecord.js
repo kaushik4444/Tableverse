@@ -63,6 +63,7 @@ function buildMatchRecord(room, game) {
           isGuest: isGuestSeat(room, m),
           leftEarly,
           forfeit,
+          hosted: !m.bot && m.id === room.hostId, // for the hosting badges (db/tallies.js)
           // active playing time (null when the room has no play-time record: the stored rule then applies)
           secondsPlayed: secondsPlayed(room, m.id), // a leaver keeps the time up to the leave; a bot seat has none
         };

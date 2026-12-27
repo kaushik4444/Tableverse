@@ -5,6 +5,7 @@
  * Styles in stagerummy.css. */
 (() => {
   'use strict';
+  const gi = (name, cls) => (window.TvIcons && window.TvIcons.g ? window.TvIcons.g(name, cls) : ''); // a small piece or shape (public/icons.js), decoration only
   const { esc } = window.CardTable;
   const ui = { ctx: null, latest: null, sel: new Set(), groups: [], key: '', seq: null, floatText: '', floatAt: 0, phases: false, feeds: new Map(), handIds: null, drawn: null };
   const FLOAT_MS = 2600;
@@ -17,7 +18,7 @@
   const stageName = (v, stage) => (v.stageNames && v.stageNames[stage - 1]) || `Stage ${stage}`;
 
   function cardHTML(c, { cls = '', attrs = '', tag = 'div' } = {}) {
-    const face = c.k === 'w' ? '★' : c.k === 's' ? '⊘' : c.v;
+    const face = c.k === 'w' ? window.TvIcons.g('wild') : c.k === 's' ? window.TvIcons.g('stop') : c.v;
     const sym = c.k === 'n' ? COL[c.c].sym : '';
     const as = c.as ? `<u>${c.as}</u>` : '';
     return `<${tag} class="sr-card ${c.k === 'n' ? 'c' + c.c : c.k === 'w' ? 'wild' : 'skip'} ${cls}" aria-label="${esc(cardName(c) + (c.as ? ' as ' + c.as : ''))}" ${attrs}><b>${face}</b><i>${sym}</i>${as}</${tag}>`;
@@ -134,7 +135,6 @@
   }
 
   /** Whether a player has completed their stage. At game over the stage has already moved on, so the last round's record decides. */
-  function stageDone(v, i, p) { return v.phase === 'gameOver' ? !!(v.lastRound && v.lastRound.laid[i]) : !!p.laid; }
 
   /** One player's seat: name, stage, cards in hand, points, and the groups they have laid down. */
   // the stage a player is shown on: at game over, the one the last round ended on (the same one the completed mark describes)
@@ -152,7 +152,7 @@
     const lead = v.phase !== 'gameOver' && window.CardTable.pt.leaderOf(v.players.length, (k) => (v.players[k].stage - 1) * 100000 - v.players[k].score, -Infinity) === i;
     return window.CardTable.pt.seatHTML({
       pid: p.id,
-      badges: lead ? '<span class="bdg l" title="Leading: fewest points">👑 Lead</span>' : '',
+      badges: lead ? '<span class="bdg l" title="Leading: fewest points">Lead</span>' : '',
       status: lead ? 'leading' : '',
       name: p.name + (i === v.me ? ' (you)' : ''),
       avatar: window.CardTable.pt.avatarOf(ctx.room, p.id),
@@ -173,7 +173,7 @@
       ? `<div class="sr-float" style="animation-delay:-${Math.max(0, elapsed)}ms" role="status">${ui.floatText}</div>`
       : '';
     return `${float}<div class="sr-piles">
-      <button type="button" class="sr-pile" data-sr="draw" data-from="stock" ${mine && v.stockCount + v.discardCount > 1 ? '' : 'disabled'} aria-label="Draw from the stock, ${v.stockCount} cards"><span class="sr-back">🪜</span><small>Stock · ${v.stockCount}</small></button>
+      <button type="button" class="sr-pile" data-sr="draw" data-from="stock" ${mine && v.stockCount + v.discardCount > 1 ? '' : 'disabled'} aria-label="Draw from the stock, ${v.stockCount} cards"><span class="sr-back"></span><small>Stock · ${v.stockCount}</small></button>
       <button type="button" class="sr-pile" data-sr="draw" data-from="discard" ${canTake ? '' : 'disabled'} aria-label="${top && top.k === 's' ? 'The top discard is a skip card and cannot be taken' : 'Take the top discard'}">${top ? cardHTML(top) : '<span class="sr-empty"></span>'}<small>${top && top.k === 's' ? 'Skip (can’t take)' : 'Discard'}</small></button>
     </div>`;
   }
@@ -219,14 +219,14 @@
     if (ui.drawn && Date.now() - ui.drawn.at < DRAWN_MS) return drawnHTML(ui.drawn.card);
     if (v.phase === 'roundEnd' && v.lastRound) {
       const r = v.lastRound;
-      const rows = v.players.map((p, i) => ({ p, i })).sort((a, b) => r.points[a.i] - r.points[b.i]).map(({ p, i }) => `<li class="${i === r.outBy ? 'win' : ''}"><span>${i === r.outBy ? '🏁 ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${r.laid[i] ? '✅ stage done' : 'stage open'} · +${r.points[i]} · ${p.score} pts</span></li>`).join('');
+      const rows = v.players.map((p, i) => ({ p, i })).sort((a, b) => r.points[a.i] - r.points[b.i]).map(({ p, i }) => `<li class="${i === r.outBy ? 'win' : ''}"><span>${i === r.outBy ? gi('flag') + ' ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${r.laid[i] ? 'stage done' : 'stage open'} · +${r.points[i]} · ${p.score} pts</span></li>`).join('');
       return `<div class="overlay"><div class="sheet"><h2>Round ${r.round} complete</h2>
         ${window.CardTable.readyBox(ctx, { title: 'Ready for the next round?', cls: 'in-sheet' })}<p class="hint" style="text-align:left">${esc(v.players[r.outBy].name)} went out. Points left in hand are added to each total.</p><ul class="sr-final">${rows}</ul></div></div>`;
     }
     if (v.phase !== 'gameOver') return '';
     const rows = v.players.map((p, i) => ({ p, i })).sort((a, b) => (b.p.stage - a.p.stage) || (a.p.score - b.p.score))
-      .map(({ p, i }) => `<li class="${v.winners.includes(i) ? 'win' : ''}"><span>${v.winners.includes(i) ? '🏆 ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>stage ${Math.min(p.stage - 1, v.stageCount)} · ${p.score} pts</span></li>`).join('');
-    const title = v.me >= 0 && v.winners.includes(v.me) ? (v.winners.length > 1 ? 'You share the win! 🎉' : 'You won! 🎉') : 'Game over';
+      .map(({ p, i }) => `<li class="${v.winners.includes(i) ? 'win' : ''}"><span>${v.winners.includes(i) ? gi('trophy') + ' ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>stage ${Math.min(p.stage - 1, v.stageCount)} · ${p.score} pts</span></li>`).join('');
+    const title = v.me >= 0 && v.winners.includes(v.me) ? (v.winners.length > 1 ? 'You share the win!' : 'You won!') : 'Game over';
     return `<div class="overlay"><div class="sheet"><h2>${title}</h2><p class="hint" style="text-align:left">Most stages completed first, then the fewest points.</p><ul class="sr-final">${rows}</ul>
       <div class="row" style="margin-top:12px">${ctx.isHost ? '<button class="btn" data-sr="again">Play again</button>' : '<span class="hint">Waiting for the host to start another game</span>'}<button class="btn ghost" data-sr="leave">Leave table</button></div></div></div>`;
   }

@@ -5,7 +5,8 @@
  */
 const db = require('./pool');
 const { AuthError } = require('./auth');
-const { HATS, COLOURS, BACKS, KINDS, ITEM_BY_ID, DAILY_CAP, FIRST_WIN_BONUS, COINS_PER_GAME, COINS_PER_WIN, coinsForGame } = require('../lib/shop');
+const { TOPS, OUTFITS, DICE, PAWNS, CHEERS, SETS, SET_BY_ID, setPrice, weekly, priceOf, HATS, COLOURS, BACKS, KINDS, ITEM_BY_ID, DAILY_CAP, FIRST_WIN_BONUS, COINS_PER_GAME, COINS_PER_WIN, coinsForGame } = require('../lib/shop');
+const { getTallies } = require('./tallies');
 const { DEFS: BADGES, achievementsFor } = require('../lib/achievements');
 
 const need = () => { if (!db.hasDatabase()) throw new AuthError('The shop needs the database to be configured.', 503); };
@@ -28,10 +29,10 @@ async function readState(q, playerId) {
   // one after the other: inside a transaction these share a single connection
   const bal = await q('SELECT COALESCE(SUM(delta), 0)::int AS coins FROM coin_ledger WHERE player_id = $1', [playerId]);
   const owned = await q("SELECT ref FROM coin_ledger WHERE player_id = $1 AND reason = 'buy'", [playerId]);
-  const me = await q('SELECT hat, colour, card_back, is_anonymous FROM players WHERE id = $1', [playerId]);
+  const me = await q('SELECT hat, colour, card_back, outfit, dice, pawn, cheer, table_top, is_anonymous FROM players WHERE id = $1', [playerId]);
   const today = await q(`SELECT COALESCE(SUM(delta), 0)::int AS n FROM coin_ledger WHERE player_id = $1 AND reason IN ('game', 'bonus') AND created_at >= ${DAY_START}`, [playerId]);
   if (!me.rows.length) throw new AuthError('Account not found.', 404);
-  return { coins: bal.rows[0].coins, owned: owned.rows.map((r) => r.ref), equipped: me.rows[0].hat || null, wear: { colour: me.rows[0].colour || null, back: me.rows[0].card_back || null }, guest: Boolean(me.rows[0].is_anonymous), earnedToday: today.rows[0].n };
+  return { coins: bal.rows[0].coins, owned: owned.rows.map((r) => r.ref), equipped: me.rows[0].hat || null, wear: { colour: me.rows[0].colour || null, back: me.rows[0].card_back || null, outfit: me.rows[0].outfit || null, dice: me.rows[0].dice || null, pawn: me.rows[0].pawn || null, cheer: me.rows[0].cheer || null, top: me.rows[0].table_top || null }, guest: Boolean(me.rows[0].is_anonymous), earnedToday: today.rows[0].n };
 }
 
 /**
@@ -64,19 +65,21 @@ async function gameRewards(playerId, matchKey) {
     [playerId, String(matchKey || '')]
   );
   const coinsThisMatch = earned.rows[0].n;
+  // the weekly table challenge pays while the match is saved, so its row is as old as the end of the match
+  const team = (await db.query("SELECT COALESCE(SUM(l.delta), 0)::int AS n FROM coin_ledger l JOIN matches m ON m.match_key = $2 WHERE l.player_id = $1 AND l.reason = 'team' AND l.created_at BETWEEN m.finished_at AND m.finished_at + INTERVAL '5 minutes'", [playerId, matchKey || null])).rows[0].n;
   let paid = [];
   try {
-    const [stats, progress] = await Promise.all([getPlayerProfile(playerId), getProgress(playerId)]);
-    const ids = achievementsFor({ ...stats, progress }).filter((b) => b.earned).map((b) => b.id);
+    const [stats, progress, tallies] = await Promise.all([getPlayerProfile(playerId), getProgress(playerId), getTallies(playerId)]);
+    const ids = achievementsFor({ ...stats, progress, tallies }).filter((b) => b.earned).map((b) => b.id);
     paid = await claimBadgeCoins(playerId, ids);
   } catch { paid = []; /* the badges are paid the next time the shop opens */ }
   const end = paid.length ? await readState((sql, p) => db.query(sql, p), playerId) : start;
-  if (coinsThisMatch <= 0 && !paid.length) return { coins: 0, total: end.coins, badges: [] };
+  if (coinsThisMatch <= 0 && !paid.length) return { coins: 0, total: end.coins, badges: [], team };
   const names = new Map(BADGES.map((d) => [d.id, d]));
-  return { coins: coinsThisMatch, total: end.coins, badges: paid.map((id) => names.get(id)).filter(Boolean).map((d) => ({ id: d.id, name: d.name, text: d.text, coins: d.coins })) };
+  return { coins: coinsThisMatch, total: end.coins, team, badges: paid.map((id) => names.get(id)).filter(Boolean).map((d) => ({ id: d.id, name: d.name, text: d.text, coins: d.coins })) };
 }
 
-const listOf = (items, owned) => items.map((i) => ({ ...i, owned: owned.includes(i.id) }));
+const listOf = (items, owned, now) => items.map((i) => { const price = priceOf(i, now); return { ...i, price, ...(price < i.price ? { was: i.price } : {}), owned: owned.includes(i.id) }; });
 
 /** What the shop shows: the balance, each catalogue with what is owned, what is worn, and today's earning against the cap. */
 async function shopState(playerId, { earnedBadges } = {}) {
@@ -87,31 +90,43 @@ async function shopState(playerId, { earnedBadges } = {}) {
   if (Array.isArray(earnedBadges) && earnedBadges.length) {
     try { await claimBadgeCoins(playerId, earnedBadges); s = await readState((sql, p) => db.query(sql, p), playerId); } catch { /* the shop still opens; the next visit pays them */ }
   }
+  const now = Date.now(), list = (items) => listOf(items, s.owned, now);
   return {
     coins: s.coins, equipped: s.equipped, wear: s.wear, earnedToday: s.earnedToday, dailyCap: DAILY_CAP,
-    hats: listOf(HATS, s.owned), colours: listOf(COLOURS, s.owned), backs: listOf(BACKS, s.owned),
+    hats: list(HATS), colours: list(COLOURS), backs: list(BACKS),
+    outfits: list(OUTFITS), dice: list(DICE), pawns: list(PAWNS), cheers: list(CHEERS), tops: list(TOPS),
+    sets: SETS.map((set) => { const p = setPrice(set, s.owned); return { ...set, price: p.price, was: p.was, left: p.missing.length, owned: !p.missing.length }; }),
+    weekly: weekly(now),
     rules: { game: COINS_PER_GAME, win: COINS_PER_WIN, firstWinBonus: FIRST_WIN_BONUS },
   };
 }
 
-/** Buy any shop item by its id (a hat id, or colour-/felt-/back- ids). One purchase per item; the balance is re-checked under the player's lock. */
+/** Buy any shop item or set by its id (a hat id, a prefixed id such as back-night, or set-chef). One purchase per item; the balance is re-checked under the player's lock. */
 async function buyItem(playerId, itemId) {
   need();
-  const item = typeof itemId === 'string' ? ITEM_BY_ID.get(itemId) : null;
-  if (!item) throw new AuthError('That item is not in the shop.', 400);
+  const set = typeof itemId === 'string' ? SET_BY_ID.get(itemId) : null;
+  const item = !set && typeof itemId === 'string' ? ITEM_BY_ID.get(itemId) : null;
+  if (!item && !set) throw new AuthError('That item is not in the shop.', 400);
   await db.withTransaction(async (client) => {
     await lockForWrite(client, playerId);
     const s = await readState((sql, p) => client.query(sql, p), playerId);
     if (s.guest) throw new AuthError('Create a free account to earn coins and use the shop.', 403);
-    if (s.owned.includes(item.id)) throw new AuthError('You already own this.', 409);
-    if (s.coins < item.price) throw new AuthError(`You need ${item.price - s.coins} more coins for this.`, 402);
-    await client.query("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'buy', $2, $3)", [playerId, item.id, -item.price]);
+    // the price is worked out here, under the lock; a set becomes one ledger row per item it adds, which together come to the set's price
+    const deal = set ? setPrice(set, s.owned) : { missing: s.owned.includes(item.id) ? [] : [item.id], price: priceOf(item) };
+    if (!deal.missing.length) throw new AuthError('You already own this.', 409);
+    if (s.coins < deal.price) throw new AuthError(`You need ${deal.price - s.coins} more coins for this.`, 402);
+    let left = deal.price, worth = deal.missing.reduce((n, id) => n + ITEM_BY_ID.get(id).price, 0);
+    for (const id of deal.missing) {
+      const full = ITEM_BY_ID.get(id).price, part = Math.round((left * full) / worth);
+      await client.query("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'buy', $2, $3)", [playerId, id, -part]);
+      left -= part; worth -= full;
+    }
   });
   return shopState(playerId);
 }
 const buyHat = buyItem; // the first release's name
 
-/** Wear an owned item of a kind (hat, colour, back), or null to go back to the default. Anything not bought is refused. */
+/** Wear an owned item of a kind (hat, outfit, colour, back, dice, pawn, cheer, top), or null to go back to the default. Anything not bought is refused. */
 async function equipItem(playerId, kind, itemId) {
   need();
   const k = typeof kind === 'string' && Object.prototype.hasOwnProperty.call(KINDS, kind) ? KINDS[kind] : null;

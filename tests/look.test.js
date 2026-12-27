@@ -12,7 +12,9 @@ assert.ok(isAllowedAvatar('🧙:2345101', BASES), 'a character with parts in ran
 assert.ok(!isAllowedAvatar('🦄', BASES), 'a character that is not offered is refused');
 assert.ok(!isAllowedAvatar('🦄:2345101', BASES), 'the base must be one the server offers');
 assert.ok(!isAllowedAvatar('🧙:6345101', BASES), 'skin 6 is out of range (0 to 5)');
-assert.ok(!isAllowedAvatar('🧙:2345108', BASES), 'shirt 8 is out of range (0 to 7)');
+assert.ok(!isAllowedAvatar('🧙:2348101', BASES), 'shirt 8 is out of range (0 to 7)');
+assert.ok(!isAllowedAvatar('🧙:2345104', BASES), 'face 4 is out of range (0 to 3)');
+assert.ok(isAllowedAvatar('🧙:5555111', BASES), 'every look the first version could save is still allowed');
 assert.ok(!isAllowedAvatar('🧙:234510', BASES), 'too few parts');
 assert.ok(!isAllowedAvatar('🧙:23451012', BASES), 'too many parts');
 assert.ok(!isAllowedAvatar('🧙:23a5101', BASES), 'parts are digits only');
@@ -33,4 +35,15 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'avatars.js'), 
 const m = src.match(/var LOOK_MAX = \[([\d, ]+)\];/);
 assert.ok(m, 'public/avatars.js declares LOOK_MAX');
 assert.deepEqual(m[1].split(',').map((n) => Number(n.trim())), PARTS.map((p) => p.max), 'the drawing code and the server agree on each part range');
+
+// the hand-picked people: one for each character the server offers, all different, all in range, and every picture they need exists
+const win = {}; new Function('window', src)(win);
+const { AVATARS } = { AVATARS: fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8').match(/const AVATARS = \[([^\]]+)\]/)[1].match(/'([^']+)'/g).map((s) => s.slice(1, -1)) };
+const seen = new Set();
+for (const id of AVATARS) { const parts = win.TvAvatars.lookOf(id); assert.ok(encodeLook(id, parts), `${id} has a look in range`); seen.add(parts.join('')); }
+assert.equal(seen.size, AVATARS.length, 'no two characters look the same');
+const drawn = (html) => [...html.matchAll(/href="(\/pegs\/[^"]+)"/g)].map((x) => x[1]);
+const files = new Set();
+PARTS.forEach((p, i) => { for (let v = 0; v < p.max; v++) for (let h = 0; h < PARTS[1].max; h++) for (const hat of [undefined, 'crown']) { const parts = [0, h, 0, 0, 0, 0, 0]; parts[i] = v; drawn(win.TvAvatars.svg(encodeLook('🧙', parts), '', hat)).forEach((f) => files.add(f)); } });
+for (const f of files) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', f)), `${f} exists`);
 console.log('look: ok');

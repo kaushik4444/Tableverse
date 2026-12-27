@@ -47,6 +47,10 @@ this code version.
 | 24c | `player_match_archive` | Per-player totals of purged finished matches, including each game's best (migrations 050, 051); no match ids or names | **Empty** | `players` (CASCADE) |
 | 24d | `player_start_slot` | Per-player counts of purged matches per UTC day and half-hour start slot (migration 051); no match ids | **Empty** | `players` (CASCADE) |
 | 24e | `player_streak_archive` | Per-player win-streak state of purged matches: best run, trailing run, last played time (migration 051) | **Empty** | `players` (CASCADE) |
+| 24g | `player_tallies` | Per-player badge counts: games hosted, games with a friend at the table, run of days the daily goal was met (migration 052); no match, opponent or room | **Empty** | `players` (CASCADE) |
+| 24h | `table_challenge_games` | How many games of each kind a team finished on each day; no match, player or score (migration 054) | **Empty** | `table_challenges` (CASCADE) |
+| 24i | `table_challenge_members` | Who is on, or was asked onto, a weekly challenge team, who asked, and games played (migration 054) | **Empty** | `table_challenges`, `players` (CASCADE) |
+| 24j | `table_challenges` | One row per team and week: the goal and when it was reached (migration 054) | **Empty** | none |
 | 24f | `retention_marks` | Retention job markers (for example that finished matches were purged); a name and a time, no personal data (migration 050) | **Empty** | none |
 | 25 | `players` | Accounts: registered players and **legacy anonymous players** | **Empty** (last) | referenced by the tables above |
 | – | `schema_migrations` | Which migration files were applied | **PRESERVE, never touched** | none, not in the plan |
@@ -248,3 +252,5 @@ Consequence: nothing was deleted and no production data was changed. Any later `
 
 
 **Migration 047 (coins and hats) adds one table, `coin_ledger`, and one nullable column, `players.hat`.** The ledger references `players` with `ON DELETE CASCADE`, so an account deletion removes the account's coins and purchases; it holds no name or other personal data (account id, reason, match or hat id, amount, time). It is emptied by the cleanup plan before `players`. `players.hat` is the worn hat id (or NULL) and goes with the account row.
+
+**Migration 054 (weekly table challenge) adds three tables**, `table_challenges`, `table_challenge_members` and `table_challenge_games`. They hold account ids, a week, a goal and counts; no names and no chat. They are emptied before `players`. Teams are also removed eight weeks after their week (`purgeOldChallenges` in `db/tableChallenge.js`).

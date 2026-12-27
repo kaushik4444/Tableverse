@@ -162,11 +162,13 @@ async function recordMatch({ matchKey, roomCode, gameId, seats, options, started
           !p.isBot && (typeof p.isGuest === 'boolean' ? p.isGuest : guestFallback),
         ]
       );
-      paid.push({ accountId, isBot: Boolean(p.isBot), isGuest: !p.isBot && (typeof p.isGuest === 'boolean' ? p.isGuest : guestFallback), leftEarly: Boolean(p.leftEarly), forfeit: Boolean(p.forfeit), isWinner: Boolean(p.isWinner), isDraw: Boolean(p.isDraw) });
+      paid.push({ accountId, isBot: Boolean(p.isBot), isGuest: !p.isBot && (typeof p.isGuest === 'boolean' ? p.isGuest : guestFallback), leftEarly: Boolean(p.leftEarly), forfeit: Boolean(p.forfeit), isWinner: Boolean(p.isWinner), isDraw: Boolean(p.isDraw), hosted: p.hosted === true });
     }
 
     // Coins for finishing (and winning) a game with other people: same transaction, one award per saved match, never fails the match.
     await require('./wallet').awardForMatch(client, { matchId, completed, tableHumans, participants: paid });
+    await require('./tableChallenge').countMatch(client, { completed, gameId, participants: paid }); // the weekly table challenge
+    await require('./tallies').tallyMatch(client, { completed, tableHumans, participants: paid }); // hosting, friends and daily-goal days, for the badges
 
     return { matchId };
   });

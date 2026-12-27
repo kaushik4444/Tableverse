@@ -3,19 +3,18 @@
 (() => {
   'use strict';
   const { esc } = window.CardTable;
-  // White and Black pieces use the same outline glyphs; the colour comes from CSS, so the pieces read as one set.
-  const GLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
+  // every man is a render (public/pieces), named by its colour and letter
+  const art = (p, cls) => `<img class="${cls} ${isWhite(p) ? 'w' : 'b'}" src="/pieces/chess-${isWhite(p) ? 'w' : 'b'}${p.toLowerCase()}.webp" alt="" draggable="false">`;
   const PROMO_NAMES = { Q: 'Queen', R: 'Rook', B: 'Bishop', N: 'Knight' };
   const PIECE_NAMES = { K: 'King', Q: 'Queen', R: 'Rook', B: 'Bishop', N: 'Knight', P: 'Pawn' };
   const ui = { ctx: null, v: null, seq: null, sel: null, promo: null, resignArmed: false, lastKey: null, focusAfter: null };
   const isWhite = (p) => p === p.toUpperCase();
   const myColour = (v) => (v.me < 0 ? 'w' : v.colours[v.me]);
-  const nameOf = window.CardTable.playerName;
   const squareName = (i) => 'abcdefgh'[i % 8] + (Math.floor(i / 8) + 1);
 
   function pieceHTML(p) {
     if (!p) return '';
-    return `<span class="ch-piece ${isWhite(p) ? 'w' : 'b'}" aria-hidden="true">${GLYPH[p.toUpperCase()]}</span>`;
+    return art(p, 'ch-piece');
   }
 
   function guidance(v) {
@@ -48,7 +47,7 @@
       const turn = v.phase === 'playing' && v.turn === seat;
       const won = v.phase === 'gameOver' && v.winner === seat;
       // the pieces this seat has taken: the opposite colour's pieces, in the order they were taken
-      const took = v.taken[colour].map((letter) => `<span class="ch-taken ${isWhite(letter) ? 'w' : 'b'}">${GLYPH[letter.toUpperCase()]}</span>`).join('');
+      const took = v.taken[colour].map((letter) => art(letter, 'ch-taken')).join('');
       return `<div class="ch-seat ${turn ? 'turn' : ''} ${won ? 'won' : ''}">
         <span class="ch-colour ${colour}" aria-hidden="true"></span>
         <span class="ch-who"><b>${esc(p.name)}${seat === v.me ? ' (you)' : ''}</b><small>${colour === 'w' ? 'White' : 'Black'}${took ? ` · ${took}` : ''}</small></span></div>`;
@@ -86,7 +85,7 @@
 
   function promoHTML() {
     if (!ui.promo) return '';
-    const choices = ['Q', 'R', 'B', 'N'].map((k) => `<button type="button" class="btn ghost ch-promo-btn" data-ch-promo="${k}" aria-label="Promote to ${PROMO_NAMES[k]}">${GLYPH[k]}<span>${PROMO_NAMES[k]}</span></button>`).join('');
+    const choices = ['Q', 'R', 'B', 'N'].map((k) => `<button type="button" class="btn ghost ch-promo-btn" data-ch-promo="${k}" aria-label="Promote to ${PROMO_NAMES[k]}">${art(k, 'ch-pick')}<span>${PROMO_NAMES[k]}</span></button>`).join('');
     return `<div class="ch-promo" role="group" aria-label="Choose a piece for the pawn"><span class="hint">Promote to:</span><div class="row">${choices}</div>
       <button type="button" class="btn ghost small" data-ch="cancel-promo">Cancel</button></div>`;
   }
@@ -103,7 +102,7 @@
 
   function overlayHTML(v) {
     if (v.phase !== 'gameOver') return '';
-    const title = v.draw ? 'A draw' : v.winner === v.me ? 'You won! 🎉' : `${esc(v.players[v.winner].name)} won`;
+    const title = v.draw ? 'A draw' : v.winner === v.me ? 'You won!' : `${esc(v.players[v.winner].name)} won`;
     return `<div class="overlay"><div class="sheet"><h2>${title}</h2>
       <p class="hint" style="text-align:left">${esc(endText(v))}.</p>
       <div class="row" style="margin-top:12px">${ui.ctx.isHost ? '<button class="btn" data-ch="again">Play again</button>' : '<span class="hint">Waiting for the host to start another game</span>'}<button class="btn ghost" data-ch="leave">Leave table</button></div>

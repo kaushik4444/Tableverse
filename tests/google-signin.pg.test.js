@@ -3,6 +3,7 @@ require('./helpers/env');
 // Sign in with Google on a REAL PostgreSQL (throw-away database from tests/helpers/testdb.js) through the running server.
 // Google's keys are replaced by a local key pair, so no network is used. Runs only with TEST_DATABASE_URL.
 const assert = require('node:assert/strict');
+const { jwk } = require('./helpers/jwk');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -35,7 +36,7 @@ function idToken({ sub, email, nonce, ...over }) {
     const { start } = require('../server');
     const x = await t.client();
     const q = async (sql, params) => (await x.query(sql, params)).rows;
-    const verifier = createVerifier({ clientId: CLIENT, fetchJwks: async () => ({ keys: [{ ...pair.publicKey.export({ format: 'jwk' }), kid: 'k1' }] }) });
+    const verifier = createVerifier({ clientId: CLIENT, fetchJwks: async () => ({ keys: [jwk(pair, 'k1')] }) });
     const srv = await start({ port: 0, trustProxy: false, absentMs: 60000, maxMsgsPerSec: Infinity, matchLog: { log() {}, warn() {}, error() {} }, googleVerifier: verifier });
     assert.equal(srv.database.mode, 'postgres');
     let n = 0;

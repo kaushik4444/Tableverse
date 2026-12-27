@@ -1,29 +1,30 @@
 /* Falling Blocks. Builds on table.css and the wz frame. Each well is a CSS grid of cells sized by --w and --h; the piece colours
  * are the usual ones for each kind. Seat colours come from --c, as in the other games. */
-.fb { --fb-I: #00cec9; --fb-O: #fdcb6e; --fb-T: #a29bfe; --fb-S: #55efc4; --fb-Z: #ff7675; --fb-J: #74b9ff; --fb-L: #e17055; --fb-G: #636e72; --fb-0: #74b9ff; --fb-1: #ff7675; --fb-2: #55efc4; --fb-3: #f2c14e; }
+.fb { --fb-I: #2ba597; --fb-O: #f6b100; --fb-T: #7a4fcf; --fb-S: #0f8a5a; --fb-Z: #e23a1e; --fb-J: #1d4ed8; --fb-L: #f08030; --fb-G: #8f96a8; --fb-0: #1d4ed8; --fb-1: #e23a1e; --fb-2: #0f8a5a; --fb-3: #f6b100; }
 .fb .s0 { --c: var(--fb-0); } .fb .s1 { --c: var(--fb-1); } .fb .s2 { --c: var(--fb-2); } .fb .s3 { --c: var(--fb-3); }
 .fb .fb-seats { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
-.fb .fb-seat { flex: 1 1 calc(50% - 6px); display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 12px; background: rgba(255, 255, 255, .06); border: 2px solid transparent; min-width: 0; }
-.fb .fb-seat.won { background: rgba(242, 193, 78, .2); }
-.fb .fb-seat.out { opacity: .55; }
-.fb .fb-swatch { flex: 0 0 auto; width: 16px; height: 16px; border-radius: 50%; background: var(--c); }
+.fb .fb-seat { flex: 1 1 calc(50% - 8px); display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px; border: 0; border-radius: 14px; background: var(--paper); color: var(--night); transition: background-color .25s ease; }
+.fb .fb-seat.won { background: var(--yellow); }
+.fb .fb-seat.out { opacity: .6; }
+.fb .fb-swatch { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 34% 26%, color-mix(in srgb, var(--c) 55%, #fff) 0 8%, var(--c) 42%, color-mix(in srgb, var(--c) 78%, #000) 100%); }
 .fb .fb-who { display: grid; min-width: 0; }
 .fb .fb-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fb .fb-who small { opacity: .75; }
-.fb .fb-stage { display: flex; gap: 14px; align-items: flex-start; justify-content: center; margin-top: 8px; flex-wrap: wrap; }
+.fb .fb-who small { color: var(--soft); font-size: 15px; } .fb .fb-seat:is(.turn, .won) small { color: var(--night); }
+.fb .fb-stage { display: flex; gap: 26px; align-items: flex-start; justify-content: center; margin: 16px 0 20px; flex-wrap: wrap; }
 .fb .fb-mine { width: min(210px, 56vw); }
 .fb .fb-others { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: flex-start; max-width: 260px; }
-.fb .fb-well { display: grid; grid-template-columns: repeat(var(--w), 1fr); grid-template-rows: repeat(var(--h), 1fr); aspect-ratio: var(--w) / var(--h); background: rgba(0, 0, 0, .28); border-radius: 8px; padding: 3px; gap: 1px; box-sizing: border-box; border: 2px solid color-mix(in srgb, var(--c) 45%, transparent); }
-.fb .fb-well.mini { width: 46px; padding: 2px; gap: 0; border-radius: 6px; }
+.fb .fb-well { display: grid; grid-template-columns: repeat(var(--w), 1fr); grid-template-rows: repeat(var(--h), 1fr); aspect-ratio: var(--w) / var(--h); background: #23253a; border-radius: 14px; padding: 6px; gap: 1px; box-sizing: border-box; box-shadow: 0 0 0 7px var(--beech), 0 14px 0 2px var(--beech-edge); }
+.fb .fb-well.mini { width: 50px; padding: 3px; gap: 0; border-radius: 7px; box-shadow: 0 0 0 3px var(--c); }
 .fb .fb-well.mini .fb-cell { border-radius: 0; box-shadow: none; }
 .fb .fb-well.watch { width: min(170px, 42vw); padding: 3px; gap: 0; border-radius: 8px; }
 .fb .fb-well.watch .fb-cell { border-radius: 1px; box-shadow: none; }
 .fb.watching .fb-others { max-width: none; }
-.fb .fb-cell { display: block; min-width: 0; min-height: 0; border-radius: 2px; background: rgba(255, 255, 255, .04); }
+.fb .fb-cell { display: block; min-width: 0; min-height: 0; border-radius: 3px; background: rgba(255, 255, 255, .06); }
 .fb .fb-cell.k-I { background: var(--fb-I); } .fb .fb-cell.k-O { background: var(--fb-O); } .fb .fb-cell.k-T { background: var(--fb-T); }
 .fb .fb-cell.k-S { background: var(--fb-S); } .fb .fb-cell.k-Z { background: var(--fb-Z); } .fb .fb-cell.k-J { background: var(--fb-J); }
 .fb .fb-cell.k-L { background: var(--fb-L); } .fb .fb-cell.g { background: var(--fb-G); }
-.fb .fb-cell.live { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55), 0 0 6px rgba(255, 255, 255, .3); }
+.fb .fb-mine .fb-cell:is([class*="k-"], .g) { box-shadow: inset 0 2px rgba(255, 255, 255, .38), inset 0 -3px rgba(0, 0, 0, .22); }
+.fb .fb-cell.live { box-shadow: inset 0 2px rgba(255, 255, 255, .38), inset 0 -3px rgba(0, 0, 0, .22); }
 .fb .fb-well.mini .fb-cell.live { box-shadow: none; }
 .fb .fb-cell.ghost { background: transparent; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); }
 .fb .fb-next { display: flex; align-items: center; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
@@ -31,10 +32,14 @@
 .fb .fb-pv .fb-cell { width: 10px; height: 10px; }
 .fb .fb-controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
 .fb .fb-controls .btn { min-width: 56px; min-height: 44px; }
-.fb .fb-controls .btn:disabled { opacity: .45; }
 @media (max-height: 700px) {
   .fb .fb-mine { width: min(128px, 40vw); }
   .fb .fb-seat { padding: 4px 6px; }
 }
 /* the status line can wrap to two lines ("Press Ready to start..."): keep room for both so the boxes below never move */
 .fb .wz-status > span { display: block; width: 100%; min-height: 2lh; }
+.fb .fb-next .fb-cell:not([class*="k-"]) { background: var(--lift); } .fb .fb-pv { grid-template-columns: repeat(4, 12px); grid-template-rows: repeat(2, 12px); } .fb .fb-pv .fb-cell { width: 12px; height: 12px; }
+@media (max-width: 520px) and (max-height: 700px) { .fb .fb-seat { padding: 3px 10px; } .fb .fb-stage { margin: 12px 0 14px; } }
+/* wide screens: the well is as tall as the window allows, with its buttons and the status line still in view */
+@media (min-width: 700px) { .fb .fb-mine { width: clamp(128px, calc((100dvh - 360px) / 2), 400px); } }
+@media (min-width: 700px) and (min-height: 900px) { .fb .fb-pv { grid-template-columns: repeat(4, 16px); grid-template-rows: repeat(2, 16px); } .fb .fb-pv .fb-cell { width: 16px; height: 16px; } .fb .fb-well.mini { width: 84px; } }

@@ -85,11 +85,6 @@ class MemoryPlayerStore {
     player.last_seen_at = new Date();
     return { ...player };
   }
-
-  async touch(playerId) {
-    const player = this.players.get(playerId);
-    if (player) player.last_seen_at = new Date();
-  }
 }
 
 const memoryStore = new MemoryPlayerStore();
@@ -119,7 +114,7 @@ async function authenticateToken(rawToken) {
 
   const tokenHash = hashToken(rawToken);
   const sql = `
-    SELECT p.id, p.username, p.display_name, p.avatar, p.is_anonymous, p.role, p.created_at, p.last_seen_at, p.welcomed_at, p.release_seen, p.hat
+    SELECT p.id, p.username, p.display_name, p.avatar, p.is_anonymous, p.role, p.created_at, p.last_seen_at, p.welcomed_at, p.release_seen, p.hat, p.outfit
     FROM auth_sessions s
     JOIN players p ON s.player_id = p.id
     WHERE s.token_hash = $1
@@ -222,11 +217,6 @@ async function updateProfile(playerId, { displayName, avatar }) {
   }
 }
 
-async function updateLastSeen(playerId) {
-  if (!db.hasDatabase()) return memoryStore.touch(playerId);
-  await db.query('UPDATE players SET last_seen_at = NOW() WHERE id = $1', [playerId]);
-}
-
 /** Tests only: see MemoryPlayerStore.promoteToAccount. Memory mode has no sign-up, so a test account starts as an anonymous row. */
 function memoryPromoteToAccount(playerId, username) { return memoryStore.promoteToAccount(playerId, username); }
 
@@ -242,5 +232,4 @@ module.exports = {
   createAnonymousPlayer,
   displayNameInUse,
   updateProfile,
-  updateLastSeen,
 };

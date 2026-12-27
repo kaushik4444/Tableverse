@@ -1,6 +1,7 @@
 /* Wizard table renderer (poker-table layout). Registered with the app shell via CardTable.register('wizard', ...). */
 (() => {
   'use strict';
+  const gi = (name, cls) => (window.TvIcons && window.TvIcons.g ? window.TvIcons.g(name, cls) : ''); // a small piece or shape (public/icons.js), decoration only
   const { esc, toast, pt } = window.CardTable;
   const WC = window.WizardCards;
 
@@ -67,7 +68,7 @@
     const fs = (v.foresight || []).find((f) => f.player === i);
     const extra = `<span class="score-badge" title="Score">${p.score}</span>${fs ? `<span class="fs" title="${esc(p.name)}’s card">${cardHTML(fs.card)}</span>` : ''}`;
     const lead = v.phase !== 'gameOver' && pt.leaderOf(v.players.length, (k) => v.players[k].score) === i; // the same crown Go Fish, Snakes and Ludo show
-    const badges = lead ? '<span class="bdg l" title="Highest score so far">👑 Lead</span>' : '';
+    const badges = lead ? '<span class="bdg l" title="Highest score so far">Lead</span>' : '';
     return pt.seatHTML({ pid: p.id, name: p.name, avatar: pt.avatarOf(ctx.room, p.id), sub, turn, dealer: i === v.dealer, first: i === (v.dealer + 1) % v.players.length, me: i === v.me, extra, badges });
   }
 
@@ -209,9 +210,9 @@
     const order = v.players.map((p, i) => ({ p, i })).sort((a, b) => b.p.score - a.p.score);
     const win = v.winners.includes(v.players[v.me] && v.players[v.me].id);
     const list = order
-      .map(({ p }, k) => `<li><span>${v.winners.includes(p.id) ? '🏆' : k + 1 + '.'}</span><span>${esc(p.name)}</span><span class="pts">${p.score}</span></li>`)
+      .map(({ p }, k) => `<li><span>${v.winners.includes(p.id) ? gi('trophy') : k + 1 + '.'}</span><span>${esc(p.name)}</span><span class="pts">${p.score}</span></li>`)
       .join('');
-    return `<div class="overlay"><div class="sheet"><h2>${win ? 'You won! 🎉' : 'Game over'}</h2><ol class="podium">${list}</ol>
+    return `<div class="overlay"><div class="sheet"><h2>${win ? 'You won!' : 'Game over'}</h2><ol class="podium">${list}</ol>
       <div class="row">${ui.ctx.isHost ? '<button class="btn" data-wz="again">Play again</button>' : '<span class="hint">Waiting for the host to start another game</span>'}
       <button class="btn ghost" data-wz="scores">Full scoreboard</button></div></div></div>`;
   }

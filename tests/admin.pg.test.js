@@ -59,6 +59,24 @@ const OWNER_EMAIL = 'boss.admin@test.local';
       } finally { await q('DELETE FROM matches WHERE id = ANY($1::uuid[])', [ids]); }
     });
 
+    await test('shop figures: coins earned, spent and held, sales and worn items, badges; ranges count only recent rows', async () => {
+      const { economy } = require('../db/economy');
+      const a = await newUser('Ec'); const b = await newUser('Ed');
+      const was = await economy({ days: 7 });
+      const row = (pid, reason, ref, delta, days) => q(`INSERT INTO coin_ledger (player_id, reason, ref, delta, created_at) VALUES ($1, $2, $3, $4, NOW() - ($5::int * INTERVAL '1 day'))`, [pid, reason, ref, delta, days]);
+      await row(a.id, 'game', 'econ-1', 100, 1); await row(a.id, 'bonus', '2026-01-01', 10, 1); await row(b.id, 'game', 'econ-2', 200, 20); await row(b.id, 'badge', 'first-game', 20, 1);
+      await row(a.id, 'buy', 'chef', -60, 1); await row(b.id, 'buy', 'chef', -60, 20);
+      await q('UPDATE players SET hat = $2 WHERE id = $1', [a.id, 'chef']);
+      const week = await economy({ days: 7 }); const month = await economy({ days: 30 });
+      assert.equal(week.earned.games - was.earned.games, 100); assert.equal(week.earned.firstWin - was.earned.firstWin, 10); assert.equal(week.earned.badges - was.earned.badges, 20);
+      assert.equal(week.spent - was.spent, 60); assert.equal(month.spent - week.spent >= 60, true, 'the older sale is in the longer range');
+      assert.equal(week.held.coins - was.held.coins, 210, 'the balance is over all time');
+      const chef = (o) => o.items.find((i) => i.id === 'chef');
+      assert.equal(chef(week).sold - chef(was).sold, 1); assert.equal(chef(week).total - chef(was).total, 2); assert.equal(chef(week).worn - chef(was).worn, 1);
+      assert.equal(week.items.length, require('../lib/shop').ITEM_BY_ID.size, 'every item is listed, sold or not');
+      assert.ok(!JSON.stringify(week).includes(a.id), 'no player is in the answer');
+    });
+
     console.log('insights');
     await test('insights: the SQL runs on a real database and counts humans, leavers, draws, new and returning players', async () => {
       const ins = require('../db/insights');

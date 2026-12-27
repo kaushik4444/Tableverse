@@ -4,6 +4,7 @@
  * the Go Fish frame (top bar, status line, panel, feed, sounds, results overlay); styles in bingo.css. */
 (() => {
   'use strict';
+  const gi = (name, cls) => (window.TvIcons && window.TvIcons.g ? window.TvIcons.g(name, cls) : ''); // a small piece or shape (public/icons.js), decoration only
   const { esc, pt } = window.CardTable;
   const LETTERS = ['B', 'I', 'N', 'G', 'O'];
   const PATTERN = { line: 'a full line across, down or diagonal', full: 'every square of the card' };
@@ -37,7 +38,7 @@
     const text = eventText(v);
     const won = e.winners.length > 0;
     window.GameFeed.add(key, [{ id: `bg-${key}-${st.epoch}-${e.seq}`, tone: won ? 'win' : 'round', html: text }]);
-    if (won) window.GameFeed.spotlight({ card: '<span class="bg-spot-ico">🎱</span>', caption: text, tone: 'win', ms: 1800 });
+    if (won) window.GameFeed.spotlight({ card: `<span class="bg-spot-ico">${gi('bingo')}</span>`, caption: text, tone: 'win', ms: 1800 });
   }
 
   function guidance(v) {
@@ -52,7 +53,7 @@
     const won = v.phase === 'gameOver' && v.winners.includes(i);
     // the player with the most squares marked leads, as the leader does in Wizard, Snakes and Ladders and Poker (at least 3 marks)
     const lead = v.phase === 'playing' && pt.leaderOf(v.players.length, (k) => v.players[k].marked, 3) === i;
-    const badge = won ? '<span class="bdg l" title="Called Bingo">🏆 Bingo</span>' : lead ? '<span class="bdg l" title="Most squares marked">👑 Lead</span>' : '';
+    const badge = won ? '<span class="bdg l" title="Called Bingo">Bingo</span>' : lead ? '<span class="bdg l" title="Most squares marked">Lead</span>' : '';
     return pt.seatHTML({
       pid: p.id, name: p.name + (i === v.me ? ' (you)' : ''), avatar: pt.avatarOf(ctx.room, p.id), sub: `${p.marked} marked${p.bot ? ' · bot' : ''}`, turn: false, me: i === v.me,
       badges: badge, under: miniHTML(p),
@@ -157,7 +158,7 @@
   function overlayHTML(v) {
     if (v.phase !== 'gameOver') return '';
     const won = v.winners.includes(v.me);
-    const title = v.me >= 0 && won ? 'You called Bingo! 🎉' : 'Game over';
+    const title = v.me >= 0 && won ? 'You called Bingo!' : 'Game over';
     const hint = !v.winners.length ? 'Every number was called and nobody called Bingo.'
       : v.winners.length > 1 ? `${v.winners.length} players called Bingo on the same number.`
       : `${esc(v.players[v.winners[0]].name)} called Bingo first.`;
@@ -165,7 +166,7 @@
     const rows = order.map((i) => {
       const p = v.players[i];
       const win = v.winners.includes(i);
-      return `<li class="${win ? 'win' : ''}"><span>${win ? '🏆 ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${win ? `after ${callCount(v)} numbers` : 'no Bingo'}</span></li>`;
+      return `<li class="${win ? 'win' : ''}"><span>${win ? gi('trophy') + ' ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${win ? `after ${callCount(v)} numbers` : 'no Bingo'}</span></li>`;
     }).join('');
     const again = ui.ctx.isHost ? '<button class="btn" data-bg="again">Play again</button>' : '<span class="hint">Waiting for the host to start another game</span>';
     return `<div class="overlay"><div class="sheet"><h2>${title}</h2>

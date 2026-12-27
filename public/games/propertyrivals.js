@@ -2,6 +2,7 @@
  * property manager). The server view carries the static board (v.squares / v.groups). Styles in propertyrivals.css. */
 (() => {
   'use strict';
+  const gi = (name, cls) => (window.TvIcons && window.TvIcons.g ? window.TvIcons.g(name, cls) : ''); // a small piece or shape (public/icons.js), decoration only
   const { esc } = window.CardTable;
   const ui = { ctx: null, v: null, root: null, seq: null, mgr: false, trade: null, bid: 0, scores: false,
     disp: {}, plans: {}, stepTimer: null, card: null, returnSq: null, bankruptArmed: null };
@@ -10,8 +11,8 @@
   const STEP_MS = 480; // one square per step: slow enough to follow every tile (the server waits for the same time: games/propertyrivals/board.js)
   const FAST_MS = 320; // very long advances (over 14 squares) a little quicker
   const DWELL_MS = 800; // the token rests on the square it lands on before the text and buttons follow
-  const DIE = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
-  const ICON = { start: '➡️', fund: '💰', surprise: '❓', tax: '💸', lockup: '🔒', rest: '☕', golockup: '👮', port: '⚓', utility: '💡' };
+  const DIE = [1, 2, 3, 4, 5, 6].reduce((all, n) => { all[n] = `<i class="pr-die" style="background-image:var(--die${n})"></i>`; return all; }, ['']);
+  const ICON = { start: gi('arrow'), fund: gi('fund'), surprise: gi('ask'), tax: gi('tax'), lockup: gi('lock'), rest: gi('cup'), golockup: gi('guard'), port: gi('anchor'), utility: gi('bulb') };
 
   /** Grid cell (1-based row, col) of square i on the 11x11 ring: 0 bottom-right, then clockwise. */
   function cell(i) {
@@ -22,7 +23,7 @@
   }
   const colour = (v, i) => ['p-a', 'p-b', 'p-c', 'p-d', 'p-e', 'p-f'][i % 6];
   const name = (v, i) => (i === v.me ? 'You' : esc(v.players[i].name));
-  const coins = (n) => `🪙${n}`;
+  const coins = (n) => `${gi('coin', 'coin')}${n}`;
 
   const shown = (p) => (ui.disp[p.id] === undefined ? p.pos : ui.disp[p.id]);
 
@@ -43,7 +44,6 @@
     });
     if (Object.keys(ui.plans).length && !ui.stepTimer) ui.stepTimer = setInterval(stepTokens, 60);
   }
-  let tickAt = 0;
   function stepTokens() {
     if (!ui.root || !ui.root.isConnected) { clearInterval(ui.stepTimer); ui.stepTimer = null; ui.plans = {}; return; }
     const now = Date.now(); let changed = false;
@@ -63,15 +63,15 @@
     const band = s.group ? `<i class="pr-band" style="background:${v.groups[s.group].color}"></i>` : `<i class="pr-ico">${ICON[s.type] || ''}</i>`;
     const price = s.price ? `<small>${s.price}</small>` : s.amount ? `<small>-${s.amount}</small>` : '';
     const own = l && l.owner >= 0 ? ` owned ${colour(v, l.owner)}${l.mortgaged ? ' mort' : ''}` : '';
-    const badge = l && l.owner >= 0 && v.players[l.owner] ? `<span class="pr-owner" aria-hidden="true">${v.players[l.owner].token}</span>` : '';
-    const houses = l && l.houses ? `<span class="pr-houses">${l.houses === 5 ? '🏨' : '🏠'.repeat(l.houses)}</span>` : '';
-    const here = v.players.map((p, k) => (!p.bankrupt && shown(p) === i ? `<span class="pr-tok ${colour(v, k)} ${k === v.turn ? 'now' : ''} ${ui.plans[p.id] && ui.disp[p.id] !== ui.plans[p.id].to ? 'walk' : ''}" title="${esc(p.name)}">${p.token}</span>` : '')).join('');
+    const badge = l && l.owner >= 0 && v.players[l.owner] ? `<span class="pr-owner" aria-hidden="true"></span>` : '';
+    const houses = l && l.houses ? `<span class="pr-houses">${l.houses === 5 ? gi('hotel') : gi('house').repeat(l.houses)}</span>` : '';
+    const here = v.players.map((p, k) => (!p.bankrupt && shown(p) === i ? `<span class="pr-tok ${colour(v, k)} ${k === v.turn ? 'now' : ''} ${ui.plans[p.id] && ui.disp[p.id] !== ui.plans[p.id].to ? 'walk' : ''}" title="${esc(p.name)}"></span>` : '')).join('');
     const corner = [0, 10, 20, 30].includes(i) ? ' corner' : '';
     const word = Math.max(...s.name.split(/\s+/).map((w) => w.length)); // a long word gets a smaller font, so it fits whole
     const long = word >= 9 ? ' long longer' : word >= 8 ? ' long' : '';
     // a city, port or utility opens its card when tapped (owner, rents, costs), not only from its owner's list
     const card = s.price ? ' data-pr="sqcard" data-tap="1"' : ''; // the pointer way in; the rivals list keeps the keyboard buttons
-    return `<div class="pr-sq${own}${corner}${long}" style="grid-row:${r};grid-column:${c}" data-sq="${i}"${card} title="${esc(s.name)}">${band}${badge}<b>${esc(s.name)}</b>${price}${houses}<div class="pr-here">${here}</div></div>`;
+    return `<div class="pr-sq${own}${corner}${long}" style="grid-row:${r};grid-column:${c}" data-sq="${i}"${card} title="${esc(s.name)}">${band}${badge}<b>${esc(s.name).replace('Community', 'Commu\u00ADnity').replace('Rotterdam', 'Rotter\u00ADdam')}</b>${price}${houses}<div class="pr-here">${here}</div></div>`;
   }
 
   /** One line says what just happened. It replaces itself (nothing stacks or floats): the roll while the token walks, the outcome once it arrives. */
@@ -86,13 +86,13 @@
 
   function centerHTML(v) {
     const d = v.dice;
-    const dice = d && d[0] ? `<div class="pr-dice" aria-label="Dice ${d[0]} and ${d[1]}"><span>${DIE[d[0]]}</span><span>${DIE[d[1]]}</span></div>` : '<div class="pr-dice"><span>🎲</span></div>';
+    const dice = d && d[0] ? `<div class="pr-dice" aria-label="Dice ${d[0]} and ${d[1]}"><span>${DIE[d[0]]}</span><span>${DIE[d[1]]}</span></div>` : '<div class="pr-dice"><span><i class="pr-die" style="background-image:var(--die5)"></i></span></div>';
     const walking = Object.keys(ui.plans).length > 0;
     const cardFresh = !walking && v.lastCard && v.event && v.event.seq - v.lastCard.seq <= 4;
     const card = cardFresh ? `<p class="pr-card ${v.lastCard.deck}"><b>${v.lastCard.deck === 'fund' ? 'Community Fund' : 'Surprise'}</b> ${esc(v.lastCard.text)}</p>` : '';
     const jack = v.options.jackpot ? `<small>Rest Stop jackpot ${coins(v.jackpot)}</small>` : '';
     const cur = v.players[v.turn];
-    const turn = v.phase !== 'gameOver' && cur ? `<div class="pr-turn ${colour(v, v.turn)}"><span class="pr-turntok">${cur.token}</span><b>${v.turn === v.me ? 'Your turn' : esc(cur.name) + '’s turn'}</b></div>` : '';
+    const turn = v.phase !== 'gameOver' && cur ? `<div class="pr-turn ${colour(v, v.turn)}"><span class="pr-turntok ${colour(v, v.turn)}"></span><b>${v.turn === v.me ? 'Your turn' : esc(cur.name) + '’s turn'}</b></div>` : '';
     return `<div class="pr-mid">${turn}${dice}${newsHTML(v, walking, cardFresh)}<small>Round ${v.round}${v.options.rounds !== 'off' ? (v.options.goal ? ' · first to ' + Number(v.options.goal).toLocaleString('en-GB') + ' net worth' : ' / ' + v.options.rounds) : ''}</small>${jack}${card}</div>`;
   }
 
@@ -126,7 +126,7 @@
       ['Unmortgage cost (mortgage plus 10%)', coins(info.unmortgage)],
     ];
     if (s.type === 'city') {
-      const built = !l ? 'none' : l.houses === 0 ? 'none' : l.houses >= 5 ? '🏨 hotel' : `🏠 ${l.houses} house${l.houses === 1 ? '' : 's'}`;
+      const built = !l ? 'none' : l.houses === 0 ? 'none' : l.houses >= 5 ? 'hotel' : `${l.houses} house${l.houses === 1 ? '' : 's'}`;
       rows.splice(1, 0, ['Buildings', built], ['Mortgaged', l && l.mortgaged ? 'yes (no rent)' : 'no']);
       rows.push(['Rent right now', coins(info.rentNow)], ['Each house or hotel costs', coins(info.house)]);
     }
@@ -148,11 +148,11 @@
     const lead = v.phase !== 'gameOver' ? window.CardTable.pt.leaderOf(v.players.length, (k) => (v.players[k].bankrupt ? -Infinity : v.players[k].netWorth), 1) : -1; // most net worth
     return `<ul class="pr-players">${v.players.map((p, i) => {
       const owned = v.land.reduce((n, l) => n + (l && l.owner === i ? 1 : 0), 0);
-      const st = p.bankrupt ? '💀 bankrupt' : p.inLockup ? '🔒 lockup' : '';
+      const st = p.bankrupt ? 'bankrupt' : p.inLockup ? 'in lockup' : '';
       const mine = v.land.map((l, k) => (l && l.owner === i ? k : -1)).filter((k) => k >= 0);
       const holdings = mine.length ? `<span class="pr-hold">${mine.map((k) => { const s = v.squares[k]; const m = v.land[k].mortgaged ? ' mort' : ''; return `<button type="button" class="pr-hold-b" data-pr="card" data-sq="${k}" aria-label="${esc(s.name)}: open card" title="${esc(s.name)}"><i aria-hidden="true" class="${s.group ? '' : 'plain'}${m}" style="${s.group ? 'background:' + v.groups[s.group].color : ''}"></i></button>`; }).join('')}</span>` : '';
-      const keep = p.keeps ? ` · 🎟️${p.keeps}` : '';
-      return `<li data-vid="${esc(p.id)}" data-pid="${esc(p.id)}" class="${i === v.turn && v.phase !== 'gameOver' ? 'turn' : ''} ${p.bankrupt ? 'out' : ''}"><span class="pr-chip ${colour(v, i)}">${p.token}</span><span class="pr-pn"><b>${i === lead ? '<span class="crown" title="Most net worth">👑</span> ' : ''}${esc(p.name)}${i === v.me ? ' (you)' : ''}</b><small><span class="pr-nw">net worth ${coins(p.netWorth)}</span> ·${owned} propert${owned === 1 ? 'y' : 'ies'}${keep} ${st}</small>${holdings}</span><span class="pr-cash" title="Cash: coins in hand">${coins(p.cash)}</span></li>`;
+      const keep = p.keeps ? ` ${gi('ticket')}${p.keeps}` : '';
+      return `<li data-vid="${esc(p.id)}" data-pid="${esc(p.id)}" class="${i === v.turn && v.phase !== 'gameOver' ? 'turn' : ''} ${p.bankrupt ? 'out' : ''}"><span class="pr-chip ${colour(v, i)}"></span><span class="pr-pn"><b>${i === lead ? `<span class="crown" title="Most net worth">${gi('crown')}</span> ` : ''}${esc(p.name)}${i === v.me ? ' (you)' : ''}</b><small><span class="pr-nw">net worth ${coins(p.netWorth)}</span>, ${owned} propert${owned === 1 ? 'y' : 'ies'}${keep} ${st}</small>${holdings}</span><span class="pr-cash" title="Cash: coins in hand">${coins(p.cash)}</span></li>`;
     }).join('')}</ul>`;
   }
 
@@ -160,7 +160,7 @@
     const s = v.squares[k], l = v.land[k], can = v.can;
     const btn = (kind, label, on) => `<button class="btn small ghost" data-pr="${kind}" data-sq="${k}" ${on ? '' : 'disabled'}>${label}</button>`;
     const grp = s.group ? `<i class="pr-band sm" style="background:${v.groups[s.group].color}"></i>` : '<i class="pr-band sm"></i>';
-    const h = l.houses ? (l.houses === 5 ? ' 🏨' : ' ' + '🏠'.repeat(l.houses)) : '';
+    const h = l.houses ? (l.houses === 5 ? ' hotel' : ` ${gi('house').repeat(l.houses)}`) : '';
     return `<li>${grp}<span class="pr-mn">${esc(s.name)}${h}${l.mortgaged ? ' <em>mortgaged</em>' : ''}</span>
       ${s.type === 'city' ? btn('build', 'Build', can.build.includes(k)) + btn('sell', 'Sell', can.sell.includes(k)) : ''}
       ${l.mortgaged ? btn('unmortgage', 'Redeem', can.unmortgage.includes(k)) : btn('mortgage', 'Mortgage', can.mortgage.includes(k))}</li>`;
@@ -170,15 +170,15 @@
     if (v.me < 0 || v.phase === 'gameOver') return '';
     if (Object.keys(ui.plans).length) return '<div class="pr-actions"><span class="hint">Moving…</span></div>'; // wait for the token to arrive
     const c = v.can, B = [];
-    if (c.roll) B.push('<button class="btn big" data-pr="roll">🎲 Roll dice</button>');
+    if (c.roll) B.push('<button class="btn big" data-pr="roll">Roll dice</button>');
     if (c.payLockup) B.push('<button class="btn" data-pr="payLockup">Pay 50 to leave</button>');
     if (c.useCard) B.push('<button class="btn" data-pr="useCard">Use free card</button>');
     if (v.phase === 'buy' && v.myTurn) { const s = v.squares[v.players[v.me].pos]; B.push(`<button class="btn big" data-pr="buy" ${c.buy ? '' : 'disabled'}>Buy ${esc(s.name)} ${coins(s.price)}</button><button class="btn ghost" data-pr="decline">${v.options.auction ? 'Auction it' : 'Pass'}</button>`); }
     if (c.endTurn) B.push(`<button class="btn big" data-pr="endTurn">${v.again ? 'Roll again' : 'End turn'}</button>`);
     if (v.phase === 'debt' && v.myTurn) B.push(`<button class="btn big" data-pr="pay" ${c.pay ? '' : 'disabled'}>Pay ${coins(v.debt.amount)}</button><button class="btn danger" data-pr="bankrupt">${ui.bankruptArmed !== null && ui.bankruptArmed === armKey(v) ? 'Tap again to go bankrupt' : 'Go bankrupt'}</button>`);
-    if (c.propose) B.push('<button class="btn ghost" data-pr="tradeOpen">🤝 Trade</button>');
+    if (c.propose) B.push('<button class="btn ghost" data-pr="tradeOpen">Trade</button>');
     const myProps = v.land.map((l, k) => (l && l.owner === v.me ? k : -1)).filter((k) => k >= 0);
-    if (myProps.length) B.push(`<button class="btn ghost" data-pr="mgr" aria-expanded="${ui.mgr}">🏘️ My properties (${myProps.length})</button>`);
+    if (myProps.length) B.push(`<button class="btn ghost" data-pr="mgr" aria-expanded="${ui.mgr}">My properties (${myProps.length})</button>`);
     return `<div class="pr-actions">${B.join('')}</div>${ui.mgr ? `<ul class="pr-mgr panel">${myProps.map((k) => mgrRow(v, k)).join('')}</ul>` : ''}`;
   }
 
@@ -211,7 +211,7 @@
     const pick = (owner, set, kind) => v.land.map((l, k) => (l && l.owner === owner && !l.houses ? k : -1)).filter((k) => k >= 0)
       .map((k) => `<button type="button" class="pr-pick ${set.has(k) ? 'on' : ''}" data-pr="${kind}" data-sq="${k}" aria-pressed="${set.has(k)}">${esc(v.squares[k].name)}</button>`).join('') || '<small>nothing to offer</small>';
     return `<div class="pr-panel panel"><h3>Propose a trade</h3>
-      <div class="pr-chips">${others.map(({ p, i }) => `<button type="button" class="pr-pick ${t.target === i ? 'on' : ''}" data-pr="tTarget" data-i="${i}">${p.token} ${esc(p.name)}</button>`).join('')}</div>
+      <div class="pr-chips">${others.map(({ p, i }) => `<button type="button" class="pr-pick ${t.target === i ? 'on' : ''}" data-pr="tTarget" data-i="${i}"><span class="pr-chip ${colour(v, i)}"></span>${esc(p.name)}</button>`).join('')}</div>
       ${t.target >= 0 ? `<p class="label">You give</p><div class="pr-chips">${pick(v.me, t.give, 'tGive')}</div><label class="pr-cashin">+ coins <input type="number" min="0" max="${v.players[v.me].cash}" value="${t.giveCash}" data-pr="tGiveCash"></label>
         <p class="label">You get</p><div class="pr-chips">${pick(t.target, t.get, 'tGet')}</div><label class="pr-cashin">+ coins <input type="number" min="0" max="${v.players[t.target].cash}" value="${t.getCash}" data-pr="tGetCash"></label>` : '<p class="hint">Pick a player to trade with</p>'}
       <div class="pr-actions"><button class="btn" data-pr="tSend" ${t.target >= 0 && (t.give.size || t.get.size || t.giveCash || t.getCash) ? '' : 'disabled'}>Send offer</button><button class="btn ghost" data-pr="tClose">Close</button></div></div>`;
@@ -220,8 +220,8 @@
   function overlayHTML(v) {
     if (v.phase !== 'gameOver') return '';
     const rows = v.players.map((p, i) => ({ p, i })).sort((a, b) => (b.i === v.winner) - (a.i === v.winner) || b.p.netWorth - a.p.netWorth)
-      .map(({ p, i }) => `<li class="${i === v.winner ? 'win' : ''}"><span>${i === v.winner ? '🏆 ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${p.bankrupt ? 'bankrupt' : coins(p.netWorth)}</span></li>`).join('');
-    const title = v.me >= 0 ? (v.winner === v.me ? 'You won! 🎉' : 'Game over') : 'Game over';
+      .map(({ p, i }) => `<li class="${i === v.winner ? 'win' : ''}"><span>${i === v.winner ? gi('trophy') + ' ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${p.bankrupt ? 'bankrupt' : coins(p.netWorth)}</span></li>`).join('');
+    const title = v.me >= 0 ? (v.winner === v.me ? 'You won!' : 'Game over') : 'Game over';
     return `<div class="overlay"><div class="sheet"><h2>${title}</h2><p class="hint" style="text-align:left">${esc(v.players[v.winner].name)} wins. Net worth counts cash, properties and buildings.</p>
       <ul class="pr-final">${rows}</ul><div class="row" style="margin-top:12px">${ui.ctx.isHost ? '<button class="btn" data-pr="again">Play again</button>' : '<span class="hint">Waiting for the host to start another game</span>'}<button class="btn ghost" data-pr="leave">Leave table</button></div></div></div>`;
   }

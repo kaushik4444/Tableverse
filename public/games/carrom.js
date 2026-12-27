@@ -26,7 +26,6 @@
   const svgToDisp = (X, Y) => [X, 1 - Y];
 
   const colourLabel = (c) => (c === 'w' ? 'White' : 'Black');
-  const seatOf = (v, seat) => v.players[seat];
 
   function remember(v) {
     for (const d of v.board) ui.known.set(d.id, { kind: d.kind, colour: d.colour, r: d.r });
@@ -183,15 +182,15 @@
     return `<svg class="cb-svg ${cls}" viewBox="-0.09 -0.09 1.18 1.18" role="img" aria-label="Carrom board">
       <defs>
         <marker id="cb-arrowhead" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker>
-        <linearGradient id="cb-wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6e4222"/><stop offset="0.5" stop-color="#4a2a14"/><stop offset="1" stop-color="#5d3519"/></linearGradient>
-        <linearGradient id="cb-surface" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d9ab"/><stop offset="1" stop-color="#e2b982"/></linearGradient>
-        <linearGradient id="cb-copper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8a36a"/><stop offset="0.55" stop-color="#bd6a35"/><stop offset="1" stop-color="#8a4420"/></linearGradient>
+        <linearGradient id="cb-wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dba465"/><stop offset="0.5" stop-color="#c98f50"/><stop offset="1" stop-color="#b87f42"/></linearGradient>
+        <linearGradient id="cb-surface" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8e6c8"/><stop offset="1" stop-color="#f0d3a2"/></linearGradient>
+        <linearGradient id="cb-copper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a4672c"/><stop offset="0.55" stop-color="#8a5428"/><stop offset="1" stop-color="#6e3f1a"/></linearGradient>
         <radialGradient id="cb-pocket-g" cx="0.4" cy="0.4" r="0.7"><stop offset="0" stop-color="#241d19"/><stop offset="1" stop-color="#030202"/></radialGradient>
         <pattern id="cb-mesh" width="0.014" height="0.014" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0 H0.014 M0 0 V0.014" stroke="#6b5a4a" stroke-width="0.0016" opacity="0.55"/></pattern>
         <radialGradient id="cb-coin-w" cx="0.5" cy="0.5" r="0.5" fx="0.42" fy="0.38">${bands([[0, '#fffdf6'], [0.28, '#f1e8d2'], [0.31, '#c9bb98'], [0.36, '#f6efdc'], [0.56, '#ebe0c6'], [0.6, '#c2b38f'], [0.66, '#f1e9d4'], [0.88, '#dcd0b3'], [1, '#a99870']])}</radialGradient>
-        <radialGradient id="cb-coin-b" cx="0.5" cy="0.5" r="0.5" fx="0.42" fy="0.38">${bands([[0, '#6c625b'], [0.28, '#3a322d'], [0.31, '#0d0a09'], [0.36, '#4a403a'], [0.56, '#2b241f'], [0.6, '#0a0807'], [0.66, '#3c332d'], [0.88, '#1d1815'], [1, '#050404']])}</radialGradient>
+        <radialGradient id="cb-coin-b" cx="0.5" cy="0.5" r="0.5" fx="0.42" fy="0.38">${bands([[0, '#565a78'], [0.3, '#2c2f47'], [0.34, '#16182b'], [0.4, '#353955'], [0.6, '#23253a'], [0.66, '#16182b'], [0.72, '#2c2f47'], [1, '#0e0f1c']])}</radialGradient>
         <radialGradient id="cb-queen-g" cx="0.5" cy="0.5" r="0.5" fx="0.42" fy="0.38">${bands([[0, '#ff8a6a'], [0.28, '#e0442f'], [0.31, '#8f1d12'], [0.36, '#e65a43'], [0.56, '#cc3a26'], [0.6, '#7d170e'], [0.66, '#d9482f'], [0.88, '#b52d1b'], [1, '#5e0f08']])}</radialGradient>
-        <radialGradient id="cb-striker-g" cx="0.5" cy="0.5" r="0.5" fx="0.42" fy="0.38">${bands([[0, '#fff2b8'], [0.16, '#e2b84a'], [0.2, '#3a2a8a'], [0.5, '#5a46b8'], [0.56, '#e2b84a'], [0.62, '#44349a'], [0.86, '#2a1d6e'], [0.9, '#e2b84a'], [1, '#8a6a1c']])}</radialGradient>
+        <radialGradient id="cb-striker-g" cx="0.5" cy="0.5" r="0.5" fx="0.42" fy="0.38">${bands([[0, '#fff'], [0.18, '#fff'], [0.2, '#d8351a'], [0.62, '#e23a1e'], [0.64, '#fff'], [0.72, '#fff'], [0.74, '#d8351a'], [1, '#97230f']])}</radialGradient>
       </defs>
       <rect class="cb-frame" x="-0.075" y="-0.075" width="1.15" height="1.15" rx="0.045"/>
       <rect class="cb-cushion" x="-0.006" y="-0.006" width="1.012" height="1.012"/>
@@ -240,7 +239,7 @@
   function overlayHTML(v) {
     // shown once the last shot has finished playing (playback redraws the board when it ends)
     if (v.phase !== 'gameOver' || ui.anim) return '';
-    const title = v.draw ? 'A draw' : v.winner === colourOfMe(v) ? 'You won! 🎉' : `${v.winnerNames ? esc(v.winnerNames) : 'A team'} won`;
+    const title = v.draw ? 'A draw' : v.winner === colourOfMe(v) ? 'You won!' : `${v.winnerNames ? esc(v.winnerNames) : 'A team'} won`;
     return `<div class="overlay"><div class="sheet"><h2>${title}</h2>
       <p class="hint" style="text-align:left">${esc(endText(v))}.</p>
       <div class="row" style="margin-top:12px">${ui.ctx.isHost ? '<button class="btn" data-cb="again">Play again</button>' : '<span class="hint">Waiting for the host to start another game</span>'}<button class="btn ghost" data-cb="leave">Leave table</button></div>

@@ -32,7 +32,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
     await test('the Profile page offers the parts for the current character', async () => {
       const { page, ctx } = await open('🧙');
       const groups = await page.$$eval('.look-editor legend', (els) => els.map((e) => e.textContent.trim()));
-      assert.deepEqual(groups, ['Skin', 'Hair style', 'Hair colour', 'Shirt', 'Glasses', 'Beard', 'Mouth']);
+      assert.deepEqual(groups, ['Face', 'Skin', 'Hair style', 'Hair colour', 'Beard', 'Glasses', 'Shirt']);
       assert.equal(await page.$$eval('.look-opt[data-part="skin"]', (b) => b.length), 6);
       assert.equal(await page.$$eval('.look-opt[data-part="shirt"]', (b) => b.length), 8);
       await ctx.close();

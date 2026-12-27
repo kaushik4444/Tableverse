@@ -70,6 +70,27 @@ Tableverse is open to players, with all twenty-two games available.
 - **Blocking**: a block hides the other player's table chat and voice, and stops invitations between you. A block never removes anyone from a table, so you can still share one.
 - Cookie-based auth (`HttpOnly` session cookie), CSRF double-submit protection, rate limits, one active session per account.
 
+## Unreleased: the "One Box" redesign
+
+On the branch `redesign/one-box`. Review guide: [docs/redesign/README.md](docs/redesign/README.md); brand: [docs/BRAND.md](docs/BRAND.md). Game rules are unchanged.
+
+- **A new look.** Beech tables, lacquered pieces and peg-doll players on a plain coloured ground, with new sounds, icons and How to play pictures.
+- **Characters.** Four expressions, six skin colours, ten hairstyles, eight hair colours, beards, glasses and shirts, with **Surprise me** to pick for you. Saved looks are kept.
+- **Pieces of their own.** Mystic Tricks has dark illustrated cards; Go Fish, Sea Battle, Property Rivals, Resource Isles, Hidden Miners, Falling Blocks and others have their own pieces, which move once when they arrive. Reduced motion turns movement off.
+- **Table themes.** Baize (default), Sky and Butter are free; Walnut, Navy, Oxblood, Sage and Slate are bought in the Shop.
+- **At the table.** The host can change the game without anybody leaving, Tonight counts who has won what, and **Pick for us** suggests a game that seats the group.
+- **Shop and badges.** Hats, outfits, dice, pawns, card backs, tabletops, win celebrations, sets and a weekly offer, all to try on first; 31 badges.
+- **Admin console.** A read-only **Shop & badges** tab shows sales, coins and badges (see [docs/ADMIN.md](docs/ADMIN.md)).
+
+- **A first game with a hand to hold.** Short tips point at what to press during your first game of each kind, and **Play the bots** in a game's sheet starts a practice table at once.
+- **Weekly table challenge.** Pick a team of friends, reach the week's goal together and everybody who played at least two of its games gets 60 coins.
+- **Bots.** Easy, Fair or Sharp, picked by the host. They remember, plan and block; the weaker ones make believable mistakes.
+- **Bowling, rebuilt.** Real pin physics, the same on the server and on your screen. Still opened by the owner in the admin console.
+- **Faster start.** On a slow phone (1.6 Mbit, a quarter of the processor speed) the first picture is up in 1.0 s instead of 2.9 s and the home table in 3.6 s instead of 6.1 s. Everything that waits for the server shows the same small animation.
+- **Tablets.** Bigger boards where there is room.
+
+To deploy: migrations 052, 053 and 054 are additive and run at startup.
+
 ## Released 2026-12-27
 
 Player-facing changes in this release. The in-app What's new lists the same items.

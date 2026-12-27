@@ -1,14 +1,14 @@
 /* Social and home-page markup: the friends panel and page, the compact friends card, the notification bell and the
  * coming-soon cards. Pure string builders; app.js owns state, rendering and events and passes what they need in. */
 'use strict';
-window.TVHomeUI = function TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial }) {
+window.TVHomeUI = function TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial, challenge }) {
   /** A small dot on a friend's avatar: mint when online, gold when at a table, hollow when away. */
   const presence = (f) => `<i class="presence ${f.online ? (f.playing ? 'playing' : 'online') : 'off'}" aria-hidden="true"></i>`;
   const presenceText = (f) => (f.online ? (f.playing ? 'Playing' : 'Online') : 'Offline');
 
   function socialHTML() {
     if (S.guest) return '';
-    const friends = S.friends.map((f) => `<li class="social-row"><span class="social-avatar">${avFace(f.avatar)}${presence(f)}</span><span class="social-info"><button type="button" class="friend-name" data-act="openProfile" data-username="${esc(f.username)}">${esc(f.display_name || f.username)}</button><small>@${esc(f.username)} · ${f.online ? (f.playing ? 'Playing ' + esc((gameMeta(f.playing) || {}).name || f.playing) : '🟢 Online') + ' · ' + pingBadge(f.ping) : 'Last seen ' + (f.last_seen ? new Date(f.last_seen).toLocaleString() : 'unknown')}</small></span><button class="btn ghost small" data-act="removeFriend" data-id="${esc(f.id)}">Remove</button></li>`).join('');
+    const friends = S.friends.map((f) => `<li class="social-row"><span class="social-avatar">${avFace(f.avatar)}${presence(f)}</span><span class="social-info"><button type="button" class="friend-name" data-act="openProfile" data-username="${esc(f.username)}">${esc(f.display_name || f.username)}</button><small>@${esc(f.username)} · ${f.online ? (f.playing ? 'Playing ' + esc((gameMeta(f.playing) || {}).name || f.playing) : 'Online') + ' · ' + pingBadge(f.ping) : 'Last seen ' + (f.last_seen ? new Date(f.last_seen).toLocaleString() : 'unknown')}</small></span><button class="btn ghost small" data-act="removeFriend" data-id="${esc(f.id)}">Remove</button></li>`).join('');
     const friendNames = new Set(S.friends.map((friend) => friend.username));
     const requestNames = new Set([...S.friendRequests.incoming, ...S.friendRequests.outgoing].map((request) => request.username));
     const invitationNames = new Set(S.invitations.incoming.map((invitation) => invitation.username));
@@ -19,7 +19,7 @@ window.TVHomeUI = function TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial
     const invites = S.invitations.incoming.map((i) => `<li class="social-row"><span class="social-info"><b>${esc(i.display_name || i.username)}</b><small>${esc(i.game_id)} table · ${esc(i.room_code)} · expires ${esc(new Date(i.expires_at).toLocaleString())}</small></span><button class="btn small" data-act="acceptInvitation" data-id="${esc(i.id)}">Accept</button><button class="btn ghost small" data-act="declineInvitation" data-id="${esc(i.id)}">Decline</button></li>`).join('');
     const sent = S.invitations.outgoing.map((i) => `<li class="social-row"><span class="social-info"><b>${esc(i.display_name || i.username)}</b><small>${esc(i.room_code)} · ${esc(i.status)}</small></span><button class="btn ghost small" data-act="revokeInvitation" data-id="${esc(i.id)}">Revoke</button></li>`).join('');
     return `<section class="home-section social-panel" id="friends-panel"><div class="row" style="justify-content:space-between"><h2 class="section">Friends</h2><button class="btn ghost small" data-act="refreshSocial">Refresh</button></div>
-      ${S.socialError ? `<p class="social-error" role="alert">${esc(S.socialError)}</p>` : ''}${S.socialNotice ? `<p class="social-notice" role="status">${esc(S.socialNotice)}</p>` : ''}${S.socialLoading ? '<p class="hint">Loading friends…</p>' : ''}
+      ${S.socialError ? `<p class="social-error" role="alert">${esc(S.socialError)}</p>` : ''}${S.socialNotice ? `<p class="social-notice" role="status">${esc(S.socialNotice)}</p>` : ''}${S.socialLoading ? '<div class="loading" role="status"><span class="hop" aria-hidden="true"><i></i><i></i><i></i></span><span>Loading friends…</span></div>' : ''}
       <form id="friendSearchForm" class="social-search"><label class="sr-only" for="friendSearch">Search by username</label><input id="friendSearch" minlength="1" maxlength="24" autocomplete="off" placeholder="Find someone by username" value="${esc(S.friendQuery)}"><button class="btn small" type="submit" ${S.friendSearchBusy ? 'disabled' : ''}>Search</button></form>
       ${resultHTML ? `<ul class="social-list">${resultHTML}</ul>` : (S.friendQuery && !S.friendSearchBusy ? '<p class="hint">No new players found.</p>' : '')}
       ${incoming || outgoing ? `<h3>Friend requests</h3><ul class="social-list">${incoming}${outgoing}</ul>` : ''}
@@ -62,7 +62,7 @@ window.TVHomeUI = function TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial
   function avFace(key) { return window.TvAvatars ? window.TvAvatars.svg(key || '🧙', '') : esc(key || '🧙'); }
 
   function friendsPageHTML() {
-    return `<main class="page profile-page friends-page"><a class="back-link" href="/" data-act="goHome">← Back to games</a>${socialHTML()}</main>`;
+    return `<main class="page profile-page friends-page"><a class="back-link" href="/" data-act="goHome">← Back to games</a>${challenge.cardHTML()}${socialHTML()}</main>`;
   }
 
   /** Notification bell: friend requests and table invitations waiting for an answer, answered in place. */
@@ -70,28 +70,28 @@ window.TVHomeUI = function TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial
     const n = pendingSocial();
     const reqs = S.friendRequests.incoming.map((r) => `<li class="bell-row"><span class="social-info"><b>${esc(r.display_name || r.username)}</b><small>@${esc(r.username)} wants to be friends</small></span><span class="bell-btns"><button type="button" class="btn small" data-act="acceptFriend" data-id="${esc(r.id)}">Accept</button><button type="button" class="btn ghost small" data-act="declineFriend" data-id="${esc(r.id)}">Decline</button></span></li>`).join('');
     const invs = S.invitations.incoming.map((i) => `<li class="bell-row"><span class="social-info"><b>${esc(i.display_name || i.username)}</b><small>${esc((gameMeta(i.game_id) || {}).name || i.game_id)} table · code ${esc(i.room_code)} · expires ${esc(new Date(i.expires_at).toLocaleString())}</small></span><span class="bell-btns">${S.room ? '' : `<button type="button" class="btn small" data-act="acceptInvitation" data-id="${esc(i.id)}">Accept</button>`}<button type="button" class="btn ghost small" data-act="declineInvitation" data-id="${esc(i.id)}">Decline</button></span></li>`).join('');
-    const panel = S.bellOpen ? `<div class="menu bell-panel" role="dialog" aria-label="Notifications"><h3 class="bell-title">Notifications</h3>${S.socialError ? `<p class="social-error" role="alert">${esc(S.socialError)} Your list may be out of date.</p><button type="button" class="btn ghost small" data-act="refreshSocial">Try again</button>` : ''}${n ? `${reqs ? `<h4 class="bell-group">Friend requests <span class="bell-n">${S.friendRequests.incoming.length}</span></h4><ul class="bell-list">${reqs}</ul>` : ''}${invs ? `<h4 class="bell-group">Table invitations <span class="bell-n">${S.invitations.incoming.length}</span></h4><ul class="bell-list">${invs}</ul>` : ''}` : (S.socialError ? '' : '<p class="hint bell-empty">You are all caught up.</p>')}<button type="button" class="btn ghost small bell-manage" data-act="openFriendsPage">Manage friends</button></div>` : '';
-    return `<div class="menu-wrap bell-wrap"><button type="button" class="tb-bell" data-act="toggleBell" aria-haspopup="dialog" aria-expanded="${!!S.bellOpen}" aria-label="Notifications${n ? `, ${n} waiting` : ''}"><span aria-hidden="true">🔔</span>${n ? `<span class="bell-count" aria-hidden="true">${n > 9 ? '9+' : n}</span>` : ''}</button>${panel}</div>`;
+    const teams = challenge.bellRows();
+    const panel = S.bellOpen ? `<div class="menu bell-panel" role="dialog" aria-label="Notifications"><h3 class="bell-title">Notifications</h3>${S.socialError ? `<p class="social-error" role="alert">${esc(S.socialError)} Your list may be out of date.</p><button type="button" class="btn ghost small" data-act="refreshSocial">Try again</button>` : ''}${n ? `${reqs ? `<h4 class="bell-group">Friend requests <span class="bell-n">${S.friendRequests.incoming.length}</span></h4><ul class="bell-list">${reqs}</ul>` : ''}${invs ? `<h4 class="bell-group">Table invitations <span class="bell-n">${S.invitations.incoming.length}</span></h4><ul class="bell-list">${invs}</ul>` : ''}${teams ? `<h4 class="bell-group">Table challenge</h4><ul class="bell-list">${teams}</ul>` : ''}` : (S.socialError ? '' : '<p class="hint bell-empty">You are all caught up.</p>')}<button type="button" class="btn ghost small bell-manage" data-act="openFriendsPage">Manage friends</button></div>` : '';
+    return `<div class="menu-wrap bell-wrap"><button type="button" class="tb-bell" data-act="toggleBell" aria-haspopup="dialog" aria-expanded="${!!S.bellOpen}" aria-label="Notifications${n ? `, ${n} waiting` : ''}">${window.TvIcons ? window.TvIcons.svg('bell') : ''}${n ? `<span class="bell-count" aria-hidden="true">${n > 9 ? '9+' : n}</span>` : ''}</button>${panel}</div>`;
   }
 
   const COMING_SOON = [
-    ['🥤', 'Cup Pong', 'Take turns tossing balls into the opposing cups.', 'Your build order'],
-    ['🕵️', 'Secret Clues', 'Give clever clues so your team finds the right words.', 'Additional games'],
-    ['🐾', 'Place Animal Thing', 'Place your animal tiles one by one and read the board as it fills.', 'Additional games'],
-    ['🎱', 'Pool', 'Line up the shot and sink the balls in turn.', 'Additional games'],
-    ['🎳', 'Bowling', 'Roll for strikes and spares and keep the score sheet.', 'Additional games'],
+    ['Cup Pong', 'Take turns tossing balls into the opposing cups.', 'Your build order'],
+    ['Secret Clues', 'Give clever clues so your team finds the right words.', 'Additional games'],
+    ['Place Animal Thing', 'Place your animal tiles one by one and read the board as it fills.', 'Additional games'],
+    ['Pool', 'Line up the shot and sink the balls in turn.', 'Additional games'],
   ];
   function comingSoonCards(items, start) {
-    return items.map(([ico, name, description, , status = 'Planned'], index) => `<article class="soon-card${status === 'In development' ? ' in-dev' : ''}">
+    return items.map(([name, description, , status = 'Planned'], index) => `<article class="soon-card${status === 'In development' ? ' in-dev' : ''}">
       <span class="soon-number" aria-label="Roadmap position ${start + index}">${start + index}</span>
-      <span class="soon-ico" aria-hidden="true">${ico}</span>
+      <span class="soon-ico" aria-hidden="true">${esc(name.charAt(0))}</span>
       <div class="soon-copy"><b>${esc(name)}</b><small>${esc(description)}</small></div>
       <span class="soon-tag">${esc(status)}</span>
     </article>`).join('');
   }
   function comingSoonHTML() {
-    const requested = COMING_SOON.filter((item) => item[3] === 'Your build order');
-    const additional = COMING_SOON.filter((item) => item[3] === 'Additional games');
+    const requested = COMING_SOON.filter((item) => item[2] === 'Your build order');
+    const additional = COMING_SOON.filter((item) => item[2] === 'Additional games');
     return `<details class="home-section coming-roadmap soon-fold" aria-label="Coming soon games">
       <summary class="soon-heading"><span><span class="section">Coming soon</span><span class="soon-intro">Next games, in development order</span></span><span class="soon-count">${COMING_SOON.length} planned</span></summary>
       <h3 class="soon-group-title">Development order</h3>
