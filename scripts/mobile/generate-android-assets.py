@@ -8,8 +8,8 @@ Outputs: android/app/src/main/res/{mipmap-*,drawable-*}  (overwrites template fi
 import os
 from PIL import Image
 
-BRAND_BG = (0x14, 0x3F, 0x2E)       # matches the maskable icon's background
-SPLASH_BG = (0x0C, 0x1F, 0x18)      # Tableverse dark background
+BRAND_BG = (0xA9, 0xCB, 0xEB)       # matches the maskable icon's background
+SPLASH_BG = (0xA9, 0xCB, 0xEB)      # sky
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 BRAND = os.path.join(ROOT, "public", "brand", "png")
 RES = os.path.join(ROOT, "android", "app", "src", "main", "res")
@@ -67,7 +67,7 @@ def main():
         '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
         '    android:width="108dp" android:height="108dp"\n'
         '    android:viewportWidth="108" android:viewportHeight="108">\n'
-        '    <path android:fillColor="#143F2E" android:pathData="M0,0h108v108h-108z" />\n'
+        '    <path android:fillColor="#A9CBEB" android:pathData="M0,0h108v108h-108z" />\n'
         '</vector>\n'
     )
     with open(os.path.join(RES, "drawable", "ic_launcher_background.xml"), "w", encoding="utf-8") as f:
@@ -77,7 +77,7 @@ def main():
     launcher_bg = (
         '<?xml version="1.0" encoding="utf-8"?>\n'
         '<resources>\n'
-        '    <color name="ic_launcher_background">#143F2E</color>\n'
+        '    <color name="ic_launcher_background">#A9CBEB</color>\n'
         '</resources>\n'
     )
     with open(os.path.join(RES, "values", "ic_launcher_background.xml"), "w", encoding="utf-8") as f:
@@ -86,9 +86,9 @@ def main():
     colors = (
         '<?xml version="1.0" encoding="utf-8"?>\n'
         '<resources>\n'
-        '    <color name="colorPrimary">#143F2E</color>\n'
-        '    <color name="colorPrimaryDark">#0C1F18</color>\n'
-        '    <color name="colorAccent">#26A69A</color>\n'
+        '    <color name="colorPrimary">#A9CBEB</color>\n'
+        '    <color name="colorPrimaryDark">#7FA6CC</color>\n'
+        '    <color name="colorAccent">#D8351A</color>\n'
         '</resources>\n'
     )
     with open(os.path.join(RES, "values", "colors.xml"), "w", encoding="utf-8") as f:
