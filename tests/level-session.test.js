@@ -9,7 +9,7 @@ function client() {
   const values = new Map();
   const c = vm.createContext({
     S: { guest: true, username: 'alice', pending: [], routed: true },
-    sessionGen: 0, httpBusy: false, reqVeilOwned: false, // the loading veil's ownership flag, read by onMessage
+    inviteSit: '', sessionGen: 0, httpBusy: false, reqVeilOwned: false, // the loading veil's ownership flag, read by onMessage
     reqPending: new Set(), reqVeilTimer: null, clearTimeout: () => {}, // cleared by clearClientSession with the veil flag
     setTimeout: () => 0, // welcome defers the shop load with a timer; this test does not look at the shop, so the timer never runs here
     levelRequest: 0, // the newest refresh counter lives at app scope (`let levelRequest` next to refreshLevel), so the sandbox needs its own
@@ -26,7 +26,7 @@ function client() {
     window: {},
     send: () => {}, // the socket send (app scope): welcome joins public chat, which this test does not look at
   });
-  for (const name of ['render', 'hideBusy', 'closeModal', 'loadBanners', 'loadStaffHint', 'noteTurnStatus', 'scheduleIceRefresh', 'loadRecent', 'loadSocial', 'loadLockedPageData', 'closeOverlay', 'beginSignIn', 'connect']) c[name] = () => {};
+  for (const name of ['render', 'hideBusy', 'closeModal', 'loadBanners', 'loadStaffHint', 'noteTurnStatus', 'scheduleIceRefresh', 'loadRecent', 'loadSocial', 'loadNotify', 'takeGames', 'followPlanLink', 'loadLockedPageData', 'closeOverlay', 'beginSignIn', 'connect']) c[name] = () => {};
   for (const name of ['adoptPlayer', 'finishSignIn', 'clearClientSession', 'setAccount', 'noteLevelUp', 'applyWelcome', 'refreshLevel', 'loadProfile', 'applyLegal', 'onMessage']) {
     const match = source.match(new RegExp('^  (?:async )?function ' + name + '\\([^]*?^  }', 'm'));
     assert.ok(match, name);

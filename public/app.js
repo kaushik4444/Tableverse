@@ -765,7 +765,7 @@
     // requests of the previous session must not hold the loading veil into the next sign-in
     reqVeilOwned = false; reqPending.clear(); clearTimeout(reqVeilTimer); reqVeilTimer = null;
     colourEquip = Promise.resolve(); colourEquipPending = 0; // queued colour picks of the previous account are not sent
-    S.banners = []; S.challenge = null; S.daily = null; S.season = null; setPlans(null); S.notify = null;
+    S.banners = []; S.challenge = null; S.daily = null; S.season = null; S.plans = null; S.notify = null;
     S.token = '';
     S.csrf = '';
     S.emailVerified = false;
@@ -1381,7 +1381,7 @@
   async function loadPlans() {
     const gen = sessionGen;
     const data = S.isGuest ? null : await fetch('/api/me/plans', { credentials: 'same-origin' }).then((r) => r.json()).catch(() => null);
-    if (gen === sessionGen && data) setPlans(data.ok ? { nights: data.nights, cups: data.cups } : null);
+    if (gen === sessionGen && data) setPlans(data.ok && Array.isArray(data.nights) && Array.isArray(data.cups) ? { nights: data.nights, cups: data.cups } : null);
   }
   let plansTimer = null;
   function setPlans(next) {
@@ -1429,7 +1429,7 @@
     if (S.guest || S.isGuest || S.notify) return;
     const gen = sessionGen, who = S.id;
     const data = await fetch('/api/me/notify', { credentials: 'same-origin' }).then((r) => r.json()).catch(() => null);
-    if (gen !== sessionGen || !data || !data.ok) return;
+    if (gen !== sessionGen || !data || !data.ok || !data.prefs) return;
     const sub = data.key ? await plans.current().catch(() => null) : null;
     if (sub && store.get('tv_push') !== who) await sub.unsubscribe().catch(() => {}); // it was somebody else's, who did not log out
     if (gen !== sessionGen) return;
@@ -5242,7 +5242,7 @@
         : isHost ? '<button class="btn" type="button" data-act="endAgain">Play again</button>'
         : spectator ? ''
         : `<button class="btn${mine ? ' ghost' : ''}" type="button" data-act="endVote">${mine ? 'Voted ✓ (tap to undo)' : 'Vote to play again'}</button>`;
-      const count = r.cup ? '<span class="hint end-votes">The cup goes on: your next match waits in your plans.</span>' : voters ? `<span class="hint end-votes">${isHost ? 'Players who want another game' : 'Votes to play again'}: <b>${votes}/${voters}</b></span>` : '';
+      const count = r.cup ? '<span class="hint end-votes">The result is on the cup card in your plans.</span>' : voters ? `<span class="hint end-votes">${isHost ? 'Players who want another game' : 'Votes to play again'}: <b>${votes}/${voters}</b></span>` : '';
       const html = `<div class="row end-actions">${again}<button class="btn ghost" type="button" data-act="endLeave">Leave game</button></div>${count}`;
       for (const b of $app.querySelectorAll('button')) {
         if (!Object.values(b.dataset).includes('again') || b.dataset.act) continue;
