@@ -288,7 +288,7 @@ function scene(n, edit) {
     }
   });
 
-  await test('the card hand fades at its right edge only when cards are off screen', async () => {
+  await test('the card hand fits a phone, and fades at its right edge only when cards are off screen', async () => {
     const check = async (vw) => {
       const { page, ctx } = await scriptedPage(browser, { messages: tableMessages('hiddenminers', people(3)), viewport: { width: vw, height: 844 } });
       await page.goto(url + '/');
@@ -302,8 +302,13 @@ function scene(n, edit) {
       await ctx.close();
       return r;
     };
-    const narrow = await check(320);
-    assert.equal(narrow.scrollable, true, 'the hand should be wider than a 320px phone for this test to mean anything');
+    // a phone: the cards share the width, so the whole hand is seen without scrolling and there is no fade
+    const phone = await check(320);
+    assert.equal(phone.scrollable, false, 'the whole hand fits a 320px phone');
+    assert.equal(phone.more, false, 'a hand that fits has no fade');
+    // just past the phone size the cards keep their own size, so a full hand runs off the edge
+    const narrow = await check(560);
+    assert.equal(narrow.scrollable, true, 'the hand should be wider than a 560px window for this test to mean anything');
     assert.equal(narrow.more, true, 'an overflowing hand shows the fade');
     assert.equal(narrow.moreAtEnd, false, 'the fade stays on after the hand is scrolled to its last card');
     const wide = await check(1280);

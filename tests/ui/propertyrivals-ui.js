@@ -216,6 +216,14 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
     await ctx.close();
   });
 
+  await test('tapping a city on the board opens its card, owned or not', async () => {
+    const { page, ctx } = await open(mutate((v) => { v.info[1] = { mortgage: 30, unmortgage: 33, house: 50, rentNow: 2 }; }));
+    await page.click('.pr-board [data-sq="1"]');
+    await page.waitForSelector('#pr-card-title', { timeout: 3000 });
+    assert.match(await page.textContent('.pr-cardsheet'), /Unowned/);
+    await ctx.close();
+  });
+
   await test('the city card takes focus, Escape closes it, and focus goes back to the holding', async () => {
     const m = mutate((v) => { v.land[1] = { owner: 0, houses: 0, mortgaged: false }; v.info[1] = { mortgage: 30, unmortgage: 33, house: 50, rentNow: 2 }; });
     const { page, ctx } = await open(m);

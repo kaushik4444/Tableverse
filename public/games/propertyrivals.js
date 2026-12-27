@@ -67,7 +67,11 @@
     const houses = l && l.houses ? `<span class="pr-houses">${l.houses === 5 ? '🏨' : '🏠'.repeat(l.houses)}</span>` : '';
     const here = v.players.map((p, k) => (!p.bankrupt && shown(p) === i ? `<span class="pr-tok ${colour(v, k)} ${k === v.turn ? 'now' : ''} ${ui.plans[p.id] && ui.disp[p.id] !== ui.plans[p.id].to ? 'walk' : ''}" title="${esc(p.name)}">${p.token}</span>` : '')).join('');
     const corner = [0, 10, 20, 30].includes(i) ? ' corner' : '';
-    return `<div class="pr-sq${own}${corner}" style="grid-row:${r};grid-column:${c}" data-sq="${i}" title="${esc(s.name)}">${band}${badge}<b>${esc(s.name)}</b>${price}${houses}<div class="pr-here">${here}</div></div>`;
+    const word = Math.max(...s.name.split(/\s+/).map((w) => w.length)); // a long word gets a smaller font, so it fits whole
+    const long = word >= 9 ? ' long longer' : word >= 8 ? ' long' : '';
+    // a city, port or utility opens its card when tapped (owner, rents, costs), not only from its owner's list
+    const card = s.price ? ' data-pr="sqcard" data-tap="1"' : ''; // the pointer way in; the rivals list keeps the keyboard buttons
+    return `<div class="pr-sq${own}${corner}${long}" style="grid-row:${r};grid-column:${c}" data-sq="${i}"${card} title="${esc(s.name)}">${band}${badge}<b>${esc(s.name)}</b>${price}${houses}<div class="pr-here">${here}</div></div>`;
   }
 
   /** One line says what just happened. It replaces itself (nothing stacks or floats): the roll while the token walks, the outcome once it arrives. */
@@ -107,7 +111,7 @@
     }
   }
 
-  /** The card for one square: owner, buildings, rents and costs. Opened by tapping a city in the rivals list. */
+  /** The card for one square: owner, buildings, rents and costs. Opened by tapping it on the board or in the rivals list. */
   function cardHTML(v) {
     const k = ui.card; const s = k == null ? null : v.squares[k];
     if (!s) return '';
@@ -320,7 +324,7 @@
       case 'tGive': toggle(ui.trade.give); break;
       case 'tGet': toggle(ui.trade.get); break;
       case 'tSend': { const t = ui.trade; ui.trade = null; act({ type: 'propose', target: v.players[t.target].id, give: [...t.give], get: [...t.get], giveCash: t.giveCash, getCash: t.getCash }); break; }
-      case 'card': ui.card = sqi; ui.returnSq = null; ctx.rerender(); break;
+      case 'card': case 'sqcard': ui.card = sqi; ui.returnSq = null; ctx.rerender(); break;
       case 'closeCard': closeCard(); break;
       case 'rules': ctx.showRules(); break;
       case 'again': ctx.rematch(); break;
