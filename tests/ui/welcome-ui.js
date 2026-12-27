@@ -44,6 +44,41 @@ async function run(name, session, check) {
     assert.equal(calls.filter((c) => c.path === '/api/me/welcome-seen').length, 0, 'nothing is marked');
   });
 
+  // The login reply has no welcome flag; the session asked for after it does. A brand-new account that signs in with its
+  // email gets the welcome, not the release popup in its place.
+  {
+    const name = 'a first sign-in with email gets the welcome, not the release popup';
+    let signedIn = false;
+    const srv = await serve({
+      'GET /api/auth/session': () => (signedIn ? sessionOk({ welcome: true, releaseSeen: null }) : sessionOk()),
+      'GET /api/auth/csrf': () => ({ csrfToken: 'c' }),
+      'GET /api/auth/google/config': () => ({ ok: true, enabled: false }),
+      'POST /api/auth/login': () => { signedIn = true; return { ok: true, csrfToken: 'c2', player: { id: 'me', display_name: 'Aarav', username: 'aarav', avatar: '🧙', email: 'a@b.c', email_verified: true }, requiresVerification: false }; },
+      'POST /api/me/welcome-seen': () => ({ ok: true }),
+      'POST /api/me/release-seen': () => ({ ok: true }),
+    });
+    const browser = await chromium.launch();
+    try {
+      const { page, ctx } = await scriptedPage(browser, { messages: [] });
+      try {
+        await page.goto(srv.url + '/');
+        await page.waitForFunction(() => window.__sent.some((m) => m.t === 'hello'), null, { timeout: 8000 });
+        await page.evaluate(() => window.__push({ t: 'authRequired', message: 'Log in to play.' }));
+        await page.waitForSelector('#loginForm', { timeout: 8000 });
+        await page.fill('#loginEmail', 'a@b.c');
+        await page.fill('#loginPassword', 'TestPass123!');
+        await page.click('#loginForm [type="submit"]');
+        await page.waitForSelector('.modal-sheet[aria-label="Welcome to Tableverse"]', { timeout: 8000 });
+        await page.evaluate((w) => window.__push(w), welcome({ id: 'me', name: 'Aarav', games: games.list() }));
+        await page.waitForTimeout(800);
+        assert.equal(await page.locator('.modal-sheet[aria-label="What’s new in Tableverse"]').count(), 0, 'no release popup');
+        assert.equal(srv.calls.filter((c) => c.path === '/api/me/welcome-seen').length, 1, 'the welcome is marked as seen once');
+        passed++; console.log('  ok  ' + name);
+      } finally { await ctx.close(); }
+    } catch (e) { failed++; console.error('FAIL  ' + name + '\n' + (e.stack || e)); }
+    finally { await browser.close(); srv.server.close(); }
+  }
+
   console.log(`\n${passed} passed, ${failed} failed`);
   if (failed) process.exit(1);
 })();
