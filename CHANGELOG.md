@@ -6,6 +6,9 @@
   - Look: beech tables and lacquered pieces on a plain coloured ground, players as peg dolls, white paper for anything read or pressed, one red key per screen. The seven palettes keep their ids.
   - Tables: all 24 boards redrawn. A turn token travels to the player whose turn it is and their peg grows.
   - Home: "How many of you?" pegs hide the games that do not fit that many players.
+  - Shop: `lib/shop.js` adds 8 hats, 6 card backs, 10 outfits, 5 dice sets, 3 pawn sets, 4 win celebrations, 6 sets (a fifth off what is missing) and an item of the week (a quarter off, Monday 00:00 UTC). Prices are worked out on the server under the player's lock. Items can be tried on before buying (nothing is sent). Migration 052 adds `players.outfit`, `dice`, `pawn`, `cheer`. A worn outfit is sent next to `hat` as the optional field `outfit`.
+  - Badges: 12 more (31 in all), each with its own picture in `public/badges/`. Hosting, friends and daily-goal runs are counted in the new `player_tallies` (migration 052, `db/tallies.js`), from this release on. "Every table" asks for 24 games instead of 30, which nobody could reach.
+  - Home: a greeting, and the friends strip moves above the games when a friend is online. "Coming soon" no longer lists Bowling.
   - Sound: the 42 cues are rebuilt from two wooden instruments; the names are unchanged.
   - How to play: all pictures retaken by the new `scripts/howto-all.js`; Bowling has pictures for the first time.
   - Layout fixes: share buttons in the lobby wrap on narrow phones; poker bets no longer cover the pot; the Bowling scorecard shows its Total column in full; table text stays dark on the light table in dark palettes.

@@ -75,14 +75,13 @@ window.TVHomeUI = function TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial
   }
 
   const COMING_SOON = [
-    ['🥤', 'Cup Pong', 'Take turns tossing balls into the opposing cups.', 'Your build order'],
-    ['🕵️', 'Secret Clues', 'Give clever clues so your team finds the right words.', 'Additional games'],
-    ['🐾', 'Place Animal Thing', 'Place your animal tiles one by one and read the board as it fills.', 'Additional games'],
-    ['🎱', 'Pool', 'Line up the shot and sink the balls in turn.', 'Additional games'],
-    ['🎳', 'Bowling', 'Roll for strikes and spares and keep the score sheet.', 'Additional games'],
+    ['Cup Pong', 'Take turns tossing balls into the opposing cups.', 'Your build order'],
+    ['Secret Clues', 'Give clever clues so your team finds the right words.', 'Additional games'],
+    ['Place Animal Thing', 'Place your animal tiles one by one and read the board as it fills.', 'Additional games'],
+    ['Pool', 'Line up the shot and sink the balls in turn.', 'Additional games'],
   ];
   function comingSoonCards(items, start) {
-    return items.map(([ico, name, description, , status = 'Planned'], index) => `<article class="soon-card${status === 'In development' ? ' in-dev' : ''}">
+    return items.map(([name, description, , status = 'Planned'], index) => `<article class="soon-card${status === 'In development' ? ' in-dev' : ''}">
       <span class="soon-number" aria-label="Roadmap position ${start + index}">${start + index}</span>
       <span class="soon-ico" aria-hidden="true">${esc(name.charAt(0))}</span>
       <div class="soon-copy"><b>${esc(name)}</b><small>${esc(description)}</small></div>
@@ -90,8 +89,8 @@ window.TVHomeUI = function TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial
     </article>`).join('');
   }
   function comingSoonHTML() {
-    const requested = COMING_SOON.filter((item) => item[3] === 'Your build order');
-    const additional = COMING_SOON.filter((item) => item[3] === 'Additional games');
+    const requested = COMING_SOON.filter((item) => item[2] === 'Your build order');
+    const additional = COMING_SOON.filter((item) => item[2] === 'Additional games');
     return `<details class="home-section coming-roadmap soon-fold" aria-label="Coming soon games">
       <summary class="soon-heading"><span><span class="section">Coming soon</span><span class="soon-intro">Next games, in development order</span></span><span class="soon-count">${COMING_SOON.length} planned</span></summary>
       <h3 class="soon-group-title">Development order</h3>

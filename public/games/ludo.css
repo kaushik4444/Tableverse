@@ -16,7 +16,7 @@
 .ludo-roll { min-height: 48px; min-width: 128px; touch-action: manipulation; }
 
 /* die with pips */
-.ludo-die { width: 64px; height: 64px; background: url(/pieces/die5.webp) center / 124% no-repeat; touch-action: manipulation; }
+.ludo-die { width: 64px; height: 64px; background: var(--die5) center / 124% no-repeat; touch-action: manipulation; }
 .ludo-die span { display: none; }
 .ludo-die span.on { display: none; }
 .ludo-die.blank b { position: absolute; clip-path: inset(50%); }
@@ -32,8 +32,8 @@
 /* tokens: glossy coins that glide between squares */
 .ludo-token { pointer-events: auto; position: absolute; width: 4.4%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; transform: translate(-50%, -50%); cursor: default; background: none; transition: left .3s var(--move), top .3s var(--move); }
 /* the pawn stands on its square: its foot is in the middle of the token, its head rises above it */
-.ludo-token i { position: absolute; left: 50%; bottom: -34%; width: 205%; aspect-ratio: 4 / 5; translate: -50% 0; background: url(/pieces/pawn-red.webp) center bottom / contain no-repeat; pointer-events: none; }
-.ludo-token.green i { background-image: url(/pieces/pawn-grn.webp); } .ludo-token.yellow i { background-image: url(/pieces/pawn-yel.webp); } .ludo-token.blue i { background-image: url(/pieces/pawn-blue.webp); } .ludo-token.orange i { background-image: url(/pieces/pawn-org.webp); } .ludo-token.purple i { background-image: url(/pieces/pawn-pur.webp); }
+.ludo-token i { position: absolute; left: 50%; bottom: -34%; width: 205%; aspect-ratio: 4 / 5; translate: -50% 0; background: var(--pawn-red) center bottom / contain no-repeat; pointer-events: none; }
+.ludo-token.green i { background-image: var(--pawn-grn); } .ludo-token.yellow i { background-image: var(--pawn-yel); } .ludo-token.blue i { background-image: var(--pawn-blue); } .ludo-token.orange i { background-image: var(--pawn-org); } .ludo-token.purple i { background-image: var(--pawn-pur); }
 /* six-arm board: 78 squares around the ring, so the tokens are smaller than on the cross */
 .ludo-board.hex .ludo-token { width: 2.15%; }
 .ludo-board.hex .ludo-token.stacked { width: 1.7%; }
@@ -108,5 +108,5 @@
 .ludo-boardwrap { position: relative; }
 .ludo-spot { font-size: 46px; line-height: 1; }
 .gf-spot .ludo-die { width: 64px; height: 64px; }
-.ludo-die.d1 { background-image: url(/pieces/die1.webp); } .ludo-die.d2 { background-image: url(/pieces/die2.webp); } .ludo-die.d3 { background-image: url(/pieces/die3.webp); } .ludo-die.d4 { background-image: url(/pieces/die4.webp); } .ludo-die.d5 { background-image: url(/pieces/die5.webp); } .ludo-die.d6 { background-image: url(/pieces/die6.webp); }
+.ludo-die.d1 { background-image: var(--die1); } .ludo-die.d2 { background-image: var(--die2); } .ludo-die.d3 { background-image: var(--die3); } .ludo-die.d4 { background-image: var(--die4); } .ludo-die.d5 { background-image: var(--die5); } .ludo-die.d6 { background-image: var(--die6); }
 @media (max-width: 900px) { .ludo-player b small { display: none; } }

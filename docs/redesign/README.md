@@ -61,3 +61,9 @@ Automated checks: `npm run build`, `npm test`, `npm run test:ui`. Android: `npx 
 ## Tests changed
 
 Tests that pinned the old look were updated with the same intent: colours, class names of redrawn parts, and changed wording. One limit moved: the phone home page is longer because each game now shows its piece, so the page-length budget in `tests/ui/mobile-fit.js` is `1350 + 200 per row of three games`.
+
+## Shop items and badges
+Hats, outfits, dice sets, pawn sets and badges are rendered with the same camera and materials as the first pieces, then saved as WebP:
+`public/pegs/hat-<id>.webp`, `public/pegs/wear-<name>.webp` (one layer over the body, under the head), `public/pieces/die-<name><1-6>.webp`,
+`public/pieces/pawn-<name>-<colour>.webp` and `public/badges/<badge id>.webp`. Dice and pawns are read through CSS variables (`--die1`, `--pawn-red`),
+so a worn set replaces them everywhere. `tests/coins.test.js` and `tests/achievements.test.js` fail when an item for sale or a badge has no picture.

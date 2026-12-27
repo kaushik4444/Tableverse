@@ -50,6 +50,7 @@
     ready: false,
     draftCode: '',
     avatar: store.get('ct_avatar') || '',
+    outfit: null, cheer: null, // the shop outfit and win celebration worn
     hat: null, // the shop hat worn (an id from the shop), from the server's welcome
     shop: { data: null, loading: false, error: '', busy: '' }, // coins and hats (Wardrobe); data comes from GET /api/me/shop
     avatars: [],
@@ -731,8 +732,8 @@
     S.email = '';
     S.isGuest = false; S.role = null;
     S.id = null;
-    S.hat = null; S.shop = { data: null, loading: false, error: '', busy: '' }; // the next account must not see this one's coins or hat
-    document.documentElement.removeAttribute('data-back'); // nor its card back on the tables
+    S.hat = null; S.outfit = null; S.cheer = null; S.shop = { data: null, loading: false, error: '', busy: '' }; // the next account must not see this one's coins or hat
+    for (const a of ['data-back', 'data-dice', 'data-pawn']) document.documentElement.removeAttribute(a); // nor its card back, dice and pawns on the tables
     store.set('ct_csrf', ''); // older versions kept it in localStorage
     S.ping = null; S.page = 'home'; S.profile = null; S.account = null; S.levelUp = null; S.country = undefined; sessionGen += 1; levelRequest += 1; S.latestProgress = null; S.latestProgressUser = null; S.latestProgressRequest = 0; closeModal(); S.player = null; S.recentTables = []; // nothing of the old account stays on screen
     if (location.hash === '#profile') { try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ } }
@@ -1734,6 +1735,7 @@
         if (!S.name) S.name = m.name;
         if (!S.avatar) S.avatar = m.avatar;
         S.hat = typeof m.hat === 'string' ? m.hat : null;
+        S.outfit = typeof m.outfit === 'string' ? m.outfit : null;
         S.ready = true;
         render();
         loadRecent();
@@ -2099,15 +2101,18 @@
   const initial = (name) => esc([...name][0] || '?').toUpperCase();
   /** A round avatar for anything with a name and an optional emoji; `cls` adds a size/placement class ('big', 'tb-av'). */
   /** The shop hat a player wears: their own comes from our state (so it shows at once), others' from what the server sent with them. */
-  function hatFor(id, sent) {
-    if (id && id === S.id) return S.hat || undefined;
+  const hatFor = (id, sent) => wornBy('hat', id, sent);
+  const outfitFor = (id, sent) => wornBy('outfit', id, sent);
+  function wornBy(kind, id, sent) {
+    if (id && id === S.id) return S[kind] || undefined;
     if (sent) return sent;
     const r = S.room;
     const m = r && ((r.members || []).find((x) => x.id === id) || (r.spectators || []).find((x) => x.id === id));
-    return (m && m.hat) || undefined;
+    return (m && m[kind]) || undefined;
   }
   window.TvHatFor = (id) => hatFor(id);
-  const avatar = (m, cls = '') => window.TvAvatars ? `<span class="avatar v2-av${cls ? ' ' + cls : ''}" data-avatar="${esc(m.avatar || '')}">${window.TvAvatars.svg(m.avatar, m.name, hatFor(m.id, m.hat))}</span>` : `<span class="avatar${cls ? ' ' + cls : ''}" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span>`;
+  window.TvOutfitFor = (id) => outfitFor(id);
+  const avatar = (m, cls = '') => window.TvAvatars ? `<span class="avatar v2-av${cls ? ' ' + cls : ''}" data-avatar="${esc(m.avatar || '')}">${window.TvAvatars.svg(m.avatar, m.name, hatFor(m.id, m.hat), outfitFor(m.id, m.outfit))}</span>` : `<span class="avatar${cls ? ' ' + cls : ''}" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span>`;
 
   let prevView = null;
   let prevRoom = null; // the room as it was before the last state message
@@ -2369,7 +2374,7 @@
     // when it was sent, in the viewer's own time zone; the full date is in the tooltip
     const when = Number.isFinite(m.ts) ? new Date(m.ts) : null;
     const time = when ? `<time class="msg-time" datetime="${when.toISOString()}" title="${esc(when.toLocaleString())}">${esc(when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</time>` : '';
-    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}">${window.TvAvatars ? `<span class="mav v2-av" data-avatar="${esc(m.avatar || '')}">${window.TvAvatars.svg(m.avatar, m.name, hatFor(m.id, m.hat))}</span>` : `<span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span>`}<div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${time}${q}<p>${esc(m.text)}</p>${tableCardHTML(m.card)}${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}${reportBtn}</span>${menu}</div></div>`;
+    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}">${window.TvAvatars ? `<span class="mav v2-av" data-avatar="${esc(m.avatar || '')}">${window.TvAvatars.svg(m.avatar, m.name, hatFor(m.id, m.hat), outfitFor(m.id, m.outfit))}</span>` : `<span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span>`}<div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${time}${q}<p>${esc(m.text)}</p>${tableCardHTML(m.card)}${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}${reportBtn}</span>${menu}</div></div>`;
   }
   const REPORT_REASONS = [['harassment', 'Harassment'], ['hate', 'Hate'], ['threats', 'Threats'], ['sexual', 'Sexual content'], ['spam', 'Spam'], ['other', 'Other']];
   function reportMenuHTML(mid) {
@@ -2949,7 +2954,7 @@
       const d = await getJson('/api/me/shop', opts);
       if (!current()) return;
       if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.');
-      shop.data = d; S.hat = d.equipped || null; applyWear(d, mark === colourMark());
+      shop.data = d; S.hat = d.equipped || null; S.outfit = (d.wear || {}).outfit || null; applyWear(d, mark === colourMark());
     } catch (err) { if (!current()) return; shop.error = (err && err.message) || 'Could not load the shop.'; }
     if (!current()) return;
     shop.loading = false;
@@ -2979,12 +2984,13 @@
         if (!current()) return;
         if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.');
       }
-      shop.data = d; S.hat = d.equipped || null; applyWear(d, mark === colourMark());
+      shop.data = d; S.hat = d.equipped || null; S.outfit = (d.wear || {}).outfit || null; applyWear(d, mark === colourMark());
       // the colour this action chose is worn here; taking one off goes back to the free default
       if (busyKey === 'wear' && body.kind === 'colour' && rev === colourRev) chooseTheme(body.id ? body.id.slice(7) : 'baize'); // not if a newer pick was made meanwhile
       if (okMsg) toast(okMsg);
       if (busyKey === 'buy' && CardTable.sound) CardTable.sound.play('coin');
-      if (busyKey !== 'wear') focusSel = `[data-act="shopWear"][data-item="${body.item}"]`;
+      if (busyKey !== 'wear' && /^set-/.test(body.item)) focusSel = `[data-act="shopWearSet"][data-item="${body.item}"]`;
+      else if (busyKey !== 'wear') focusSel = `[data-act="shopWear"][data-item="${body.item}"]`;
       else if (body.id) focusSel = `li.wd-hat[data-kind="${body.kind}"].on [data-act="shopWear"]`;
       else focusSel = wasWorn ? `li.wd-hat[data-kind="${body.kind}"] [data-act="shopWear"][data-item="${wasWorn}"]` : `li.wd-hat[data-kind="${body.kind}"] [data-act="shopWear"]`;
     } catch (err) { if (!current()) return; shop.error = (err && err.message) || 'That did not work.'; focusSel = busyKey === 'buy' ? `[data-act="shopBuy"][data-item="${body.item || ''}"]` : `[data-act="shopWear"][data-kind="${body.kind || ''}"][data-item="${body.id || ''}"]`; }
@@ -3010,6 +3016,12 @@
     const w = (d && d.wear) || {};
     const root = document.documentElement;
     if (w.back && /^back-[a-z]+$/.test(w.back)) root.setAttribute('data-back', w.back.slice(5)); else root.removeAttribute('data-back');
+    for (const [kind, art] of [['dice', (n) => [1, 2, 3, 4, 5, 6].map((i) => `die-${n}${i}`)], ['pawn', (n) => ['red', 'blue', 'grn', 'yel', 'org', 'pur'].map((c) => `pawn-${n}-${c}`)]]) {
+      const m = /^(?:dice|pawn)-([a-z]+)$/.exec(w[kind] || '');
+      if (!m) root.removeAttribute('data-' + kind);
+      else if (root.getAttribute('data-' + kind) !== m[1]) { root.setAttribute('data-' + kind, m[1]); for (const f of art(m[1])) new Image().src = `/pieces/${f}.webp`; } // fetched ahead, so the first roll does not blink
+    }
+    S.cheer = w.cheer || null;
     if (!colourFresh || colourEquipPending > 0) return; // a pick made or still saving is not overwritten by a read that predates it
     if (w.colour && /^colour-[a-z]+$/.test(w.colour)) { const id = w.colour.slice(7); if (PALETTES.some((p) => p[0] === id) && themeMode() !== id) chooseTheme(id); }
     else if (!FREE_COLOURS.includes(themeMode())) chooseTheme('baize'); // a bought colour this account no longer wears (taken off elsewhere, or another account) is not kept here; a free choice stays
@@ -3023,30 +3035,102 @@
   }
 
   function shopHTML() {
-    if (S.isGuest) return '<section class="wd-shop" aria-label="Shop"><h2>Shop</h2><p class="hint">Create a free account to earn coins for the games you finish and spend them on hats, colours and card backs.</p></section>';
+    if (S.isGuest) return '<section class="wd-shop" aria-label="Shop"><h2>Shop</h2><p class="hint">Create a free account to earn coins for the games you finish and spend them on hats, outfits, dice, pawns, card backs and more.</p></section>';
     const sh = S.shop, d = sh.data;
     if (!d) return `<section class="wd-shop" aria-label="Shop"><h2>Shop</h2>${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : '<p class="hint">Loading the shop…</p>'}</section>`;
     const cur = S.avatar && (S.avatars || []).includes(window.TvAvatars.baseOf(S.avatar)) ? S.avatar : (S.avatars || [])[0];
-    const wornOf = { hat: d.equipped || null, colour: (d.wear || {}).colour || null, back: (d.wear || {}).back || null };
+    const wear = d.wear || {}, trying = sh.trying || {};
+    const wornOf = { ...wear, hat: d.equipped || null };
+    const price = (it) => `<i class="wd-coin" aria-hidden="true"></i>${it.was > it.price ? `<s><span class="sr-only">was </span>${it.was}</s> ` : ''}${it.price}`;
+    const buyBtn = (it) => { const can = d.coins >= it.price; return `<button type="button" class="btn small ${can ? '' : 'ghost'}" data-act="shopBuy" data-item="${esc(it.id)}" ${sh.busy || !can ? 'disabled' : ''} aria-label="Buy ${esc(it.name)} for ${it.price} coins">Buy</button>`; };
+    const ownBtn = (kind, it) => (wornOf[kind] === it.id ? `<button type="button" class="btn ghost small" data-act="shopWear" data-kind="${kind}" data-item="" ${sh.busy ? 'disabled' : ''}>Take off</button>` : `<button type="button" class="btn small" data-act="shopWear" data-kind="${kind}" data-item="${esc(it.id)}" ${sh.busy ? 'disabled' : ''}>Wear</button>`);
     const card = (kind, it, preview) => {
-      const worn = wornOf[kind] === it.id, can = d.coins >= it.price;
-      const btn = it.owned
-        ? (worn ? `<button type="button" class="btn ghost small" data-act="shopWear" data-kind="${kind}" data-item="" ${sh.busy ? 'disabled' : ''}>Take off</button>` : `<button type="button" class="btn small" data-act="shopWear" data-kind="${kind}" data-item="${esc(it.id)}" ${sh.busy ? 'disabled' : ''}>Wear</button>`)
-        : `<button type="button" class="btn small ${can ? '' : 'ghost'}" data-act="shopBuy" data-item="${esc(it.id)}" ${sh.busy || !can ? 'disabled' : ''} aria-label="Buy ${esc(it.name)} for ${it.price} coins">Buy</button>`;
-      return `<li class="wd-hat ${worn ? 'on' : ''}" data-kind="${kind}"><div class="wd-hatface">${preview}</div><b>${esc(it.name)}</b><span class="wd-price">${it.owned ? (worn ? 'Wearing' : 'Owned') : `<i class="wd-coin" aria-hidden="true"></i>${it.price}`}</span>${btn}</li>`;
+      const worn = wornOf[kind] === it.id;
+      const face = kind === 'colour' ? `<div class="wd-hatface">${preview}</div>` // a theme is shown by its swatch: trying it would repaint the whole app
+        : `<button type="button" class="wd-hatface" data-act="shopTry" data-kind="${kind}" data-item="${esc(it.id)}" aria-pressed="${trying[kind] === it.id}" aria-label="${kind === 'cheer' ? 'Play' : 'Try'} ${esc(it.name)}">${preview}</button>`;
+      return `<li class="wd-hat ${worn ? 'on' : ''}" data-kind="${kind}">${face}<b>${esc(it.name)}</b><span class="wd-price">${it.owned ? (worn ? 'Wearing' : 'Owned') : price(it)}</span>${it.owned ? ownBtn(kind, it) : buyBtn(it)}</li>`;
     };
-    const hats = d.hats.map((h) => card('hat', h, avatarFace(cur, h.id))).join('');
-    const colours = (d.colours || []).map((c) => { const p = PALETTES.find((x) => 'colour-' + x[0] === c.id); return p ? card('colour', c, `<span class="wd-sw" style="--a:${p[2]};--b:${p[3]}" aria-hidden="true"></span>`) : ''; }).join('');
-    const backs = (d.backs || []).map((b) => card('back', b, `<span class="wd-back" data-back="${esc(b.id.slice(5))}" aria-hidden="true"></span>`)).join('');
+    const short = (id) => esc(id.slice(id.indexOf('-') + 1));
+    const swatch = (c) => { const p = PALETTES.find((x) => 'colour-' + x[0] === c.id); return p ? `<span class="wd-sw" style="--a:${p[2]};--b:${p[3]}" aria-hidden="true"></span>` : null; };
+    const SHELVES = [
+      ['hat', 'Hats', 'Everybody at the table sees your hat.', d.hats, (h) => avatarFace(cur, h.id)],
+      ['outfit', 'Outfits', 'Worn over your shirt, and seen by everybody too.', d.outfits, (o) => avatarFace(cur, undefined, o.id)],
+      ['colour', 'Table themes', 'Sky and Butter are free. Wearing one of these changes the colours of Tableverse on every device you sign in on.', d.colours, swatch],
+      ['back', 'Card backs', 'Shown on your own screen at card tables.', d.backs, (b) => `<span class="wd-back" data-back="${short(b.id)}" aria-hidden="true"></span>`],
+      ['dice', 'Dice', 'Shown on your own screen in Ludo and Property Rivals.', d.dice, (x) => `<span class="wd-dice" data-dice="${short(x.id)}" aria-hidden="true"><i></i><i></i></span>`],
+      ['pawn', 'Pawns', 'Shown on your own screen in board games. Every player keeps their own colour.', d.pawns, (x) => `<span class="wd-pawns" data-pawn="${short(x.id)}" aria-hidden="true"><i></i><i></i><i></i></span>`],
+      ['cheer', 'Celebrations', 'What falls on your screen when you win, in place of confetti.', d.cheers, (x) => `<span class="wd-cheer ${esc(x.id)}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>`],
+    ].filter((s) => Array.isArray(s[3]) && s[3].length);
+    const shelf = ([kind, title, note, items, preview]) => `<section class="wd-shelf" id="shelf-${kind}" aria-label="${title}"><h3 class="wd-sub">${title}</h3><p class="hint">${note}</p><ul class="wd-hats">${items.map((it) => { const p = preview(it); return p ? card(kind, it, p) : ''; }).join('')}</ul></section>`;
+    const all = SHELVES.flatMap(([kind, , , items]) => items.map((it) => ({ ...it, kind })));
+    const byId = new Map(all.map((it) => [it.id, it]));
+    // sets: what goes together, for less than one by one
+    const sets = (d.sets || []).map((s) => {
+      const its = s.items.map((id) => byId.get(id)).filter(Boolean), at = (k) => (its.find((i) => i.kind === k) || {}).id;
+      const allOn = its.every((i) => wornOf[i.kind] === i.id);
+      return `<li class="wd-set ${allOn ? 'on' : ''}"><button type="button" class="wd-hatface" data-act="shopTry" data-kind="set" data-item="${esc(s.id)}" aria-pressed="${sh.tried === s.id}" aria-label="Try the set ${esc(s.name)}">${avatarFace(cur, at('hat'), at('outfit'))}${tableBits({ back: at('back'), dice: at('dice'), pawn: at('pawn') }, true)}</button>
+        <div><b>${esc(s.name)}</b><span class="wd-set-items">${its.map((i) => esc(i.name) + (i.owned && !s.owned ? ' (owned)' : '')).join(', ')}</span><span class="wd-price">${s.owned ? (allOn ? 'Wearing' : 'Owned') : price(s)}</span>${s.owned ? `<button type="button" class="btn small" data-act="shopWearSet" data-item="${esc(s.id)}" ${sh.busy || allOn ? 'disabled' : ''}>Wear the set</button>` : buyBtn(s)}</div></li>`;
+    }).join('');
+    // the item of the week
+    const wk = d.weekly && byId.get(d.weekly.id);
+    const ends = wk ? new Date(d.weekly.until).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+    const shelfOf = wk && SHELVES.find((s) => s[0] === wk.kind);
+    const week = wk ? `<button type="button" class="wd-week" data-act="${wk.kind === 'colour' ? 'shopJump' : 'shopTry'}" data-kind="${wk.kind}" data-item="${esc(wk.id)}"><span class="wd-week-art">${shelfOf[4](wk) || ''}</span><span><b>This week: ${esc(wk.name)}</b><span>${wk.owned ? 'You already own it' : `${d.weekly.price} coins instead of ${d.weekly.was}`}, until ${esc(ends)}</span></span></button>` : '';
+    const jumps = [...(sets ? [['set', 'Sets']] : []), ...SHELVES].map(([k, title]) => `<button type="button" class="chip" data-act="shopJump" data-kind="${k}">${title}</button>`).join('');
+    // the fitting room: your doll and your things, with whatever you are trying
+    const on = (k) => trying[k] || wornOf[k] || undefined;
+    const last = sh.tried && ((d.sets || []).find((s) => s.id === sh.tried) || byId.get(sh.tried));
+    const lastBtn = !last ? '' : last.items ? (last.owned ? `<button type="button" class="btn small" data-act="shopWearSet" data-item="${esc(last.id)}" ${sh.busy ? 'disabled' : ''}>Wear the set</button>` : buyBtn(last)) : last.owned ? ownBtn(last.kind, last) : buyBtn(last);
+    const fit = `<aside class="wd-fit ${last ? 'trying' : ''}" aria-label="Fitting room"><div class="wd-fit-stage">${avatarFace(cur, on('hat'), on('outfit'))}${tableBits({ back: on('back'), dice: on('dice'), pawn: on('pawn') })}</div>
+      <div class="wd-fit-text"><p role="status">${last ? `<b>${esc(last.name)}</b><span class="wd-price">${last.owned ? 'Owned' : `${price(last)}${d.coins < last.price ? `<small>${last.price - d.coins} more to go</small>` : ''}`}</span>` : '<b>Your things</b><span>Tap anything to try it on</span>'}</p>${last ? `<div class="wd-fit-keys">${lastBtn}<button type="button" class="btn ghost small" data-act="shopTryClear">Put it back</button></div>` : ''}</div></aside>`;
     const r = d.rules || { game: 10, win: 10, firstWinBonus: 10 };
     return `<section class="wd-shop" aria-label="Shop">
       <div class="wd-shop-head"><h2>Shop</h2><span class="wd-coins" role="status" aria-label="${d.coins} coins"><i class="wd-coin" aria-hidden="true"></i><b>${d.coins}</b> coins</span></div>
       <p class="hint">Earn ${r.game} coins for every game you finish with other people and ${r.win} more for a win, plus ${r.firstWinBonus} for your first win each day, up to ${d.dailyCap} a day (${d.earnedToday} so far today). Each badge you earn pays coins once. Games against bots alone do not count.</p>
       ${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : ''}
-      <h3 class="wd-sub">Hats</h3><ul class="wd-hats">${hats}</ul>
-      <h3 class="wd-sub">Table themes</h3><p class="hint">Sky and Butter are free. Wearing one of these changes the colours of Tableverse on every device you sign in on.</p><ul class="wd-hats">${colours}</ul>
-      <h3 class="wd-sub">Card backs</h3><p class="hint">Shown on your own screen at card tables.</p><ul class="wd-hats">${backs}</ul>
+      <div class="wd-floor">${fit}<div class="wd-shelves">${week}<nav class="wd-jumps" aria-label="Shelves">${jumps}</nav>
+      ${sets ? `<section class="wd-shelf" id="shelf-set" aria-label="Sets"><h3 class="wd-sub">Sets</h3><p class="hint">A fifth off, and you only pay for what you do not own yet.</p><ul class="wd-sets">${sets}</ul></section>` : ''}
+      ${SHELVES.map(shelf).join('')}</div></div>
     </section>`;
+  }
+  /** The things beside the doll: a card, a die and a pawn, each in the look given (the default when none). */
+  function tableBits(w, onlyGiven) {
+    const n = (v) => esc(v.slice(v.indexOf('-') + 1));
+    const bit = (k, cls, attr, inner) => (w[k] || !onlyGiven ? `<span class="${cls}"${w[k] ? ` ${attr}="${n(w[k])}"` : ''} aria-hidden="true">${inner}</span>` : '');
+    return `<span class="wd-bits">${bit('back', 'wd-back', 'data-back', '')}${bit('dice', 'wd-dice', 'data-dice', '<i></i>')}${bit('pawn', 'wd-pawns', 'data-pawn', '<i></i>')}</span>`;
+  }
+  /** Try something on in the fitting room (nothing is sent). A celebration plays once instead. */
+  function shopTry(kind, id) {
+    const sh = S.shop, d = sh.data;
+    if (!d) return;
+    const kindOf = { hats: 'hat', outfits: 'outfit', colours: 'colour', backs: 'back', dice: 'dice', pawns: 'pawn', cheers: 'cheer' };
+    const set = kind === 'set' ? (d.sets || []).find((s) => s.id === id) : null;
+    const picks = set ? set.items.map((x) => { const l = Object.keys(kindOf).find((k) => (d[k] || []).some((i) => i.id === x)); return [kindOf[l], x]; }) : [[kind, id]];
+    sh.trying = set ? {} : { ...(sh.trying || {}) };
+    for (const [k, x] of picks) if (k) sh.trying[k] = x;
+    sh.tried = id;
+    const cheer = picks.find(([k]) => k === 'cheer');
+    if (cheer) playCheer(cheer[1]);
+    paintShop(shopFocusSel(document.activeElement));
+  }
+  let cheerTimer = 0;
+  function playCheer(id) {
+    clearTimeout(cheerTimer);
+    document.querySelectorAll('.cheer-try').forEach((n) => n.remove());
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return void toast('Your device asks for less motion, so celebrations stay off.');
+    document.body.insertAdjacentHTML('beforeend', `<div class="cheer-try end-pop" aria-hidden="true">${confettiHTML(id)}</div>`);
+    cheerTimer = setTimeout(() => document.querySelectorAll('.cheer-try').forEach((n) => n.remove()), 3600);
+  }
+  /** Wear every piece of a set, one after the other (each is its own request, checked by the server). */
+  async function wearSet(id) {
+    const sh = S.shop, d = sh.data, set = d && (d.sets || []).find((s) => s.id === id);
+    if (!set || sh.busy) return;
+    const lists = { hat: d.hats, outfit: d.outfits, colour: d.colours, back: d.backs, dice: d.dice, pawn: d.pawns, cheer: d.cheers };
+    for (const item of set.items) {
+      const kind = Object.keys(lists).find((k) => (lists[k] || []).some((i) => i.id === item));
+      if (S.shop !== sh || sh.error) return;
+      if (kind) await shopCall('/api/me/shop/equip', { kind, id: item }, 'wear', item === set.items[set.items.length - 1] ? 'Now wearing the set.' : '');
+    }
   }
 
   /** The character picker and the look editor: they live on the Profile page (segregation: the Shop is for coins). Saving goes through the avatar actions. */
@@ -3084,7 +3168,7 @@
     const grid = (S.avatars || []).map((a) => '<button type="button" class="wd-pick ' + (a === base ? 'on' : '') + '" data-act="avatar" data-a="' + esc(a) + '" aria-label="Character ' + esc(a) + '" aria-pressed="' + (a === base) + '">' + avatarFace(a) + '</button>').join('');
     return '<section class="profile-character" aria-label="Your character"><div class="wd-layout">' +
       '<section class="wd-now" aria-label="Your character">' +
-      '<div class="wd-stage">' + (cur ? avatarFace(cur, S.hat || undefined) : '<span class="wd-none">Pick one</span>') + '</div>' +
+      '<div class="wd-stage">' + (cur ? avatarFace(cur, S.hat || undefined, S.outfit || undefined) : '<span class="wd-none">Pick one</span>') + '</div>' +
       '<div class="wd-tag">' + esc(name) + '</div>' +
       (S.guest ? '<p class="hint">Guests keep a character for this visit only. Create a free account to keep it.</p>' : '<p class="hint">Saved to your account when you pick.</p>') +
       '</section>' +
@@ -3093,7 +3177,7 @@
   }
   function wardrobeHTML() {
     return `<main class="page wardrobe" id="wardrobe">
-      <header class="wd-head"><h1>Shop</h1><p>Spend your coins on hats, colours and card backs. Pick your character on your Profile.</p></header>
+      <header class="wd-head"><h1>Shop</h1><p>Tap anything to try it on. Pick your character on your Profile.</p></header>
       ${shopHTML()}
     </main>`;
   }
@@ -3310,20 +3394,17 @@
   }
 
   /** Badges on your own profile. The server works them out from your record (lib/achievements.js); this only draws them. */
-  const BADGE_ICON = {
-    Playing: '<path d="M5 20V9l7-5 7 5v11"/><path d="M9 20v-6h6v6"/>',
-    Winning: '<path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/><path d="M12 14v4M8 20h8"/>',
-    Exploring: '<circle cx="12" cy="12" r="8"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
-    Levels: '<path d="M12 20V5M6 11l6-6 6 6"/>',
-  };
+  const badgeArt = (id) => (/^[a-z0-9-]+$/.test(id || '') ? `<img class="badge-art" src="/badges/${id}.webp" alt="" width="88" height="88" loading="lazy">` : '');
+  const BADGE_GROUPS = [['Playing', 'Playing'], ['Winning', 'Winning'], ['Exploring', 'Exploring the box'], ['Together', 'Together'], ['Daily', 'Day after day'], ['Levels', 'Levels']];
   function badgesHTML(list) {
     if (!Array.isArray(list) || !list.length) return '';
     const got = list.filter((a) => a.earned).length;
-    const items = list.map((a) => {
-      const pct = Math.round((a.have / a.need) * 100);
-      return `<li class="pp-badge ${a.earned ? 'on' : ''}"><span class="pp-badge-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${BADGE_ICON[a.group] || BADGE_ICON.Playing}</svg></span><b>${esc(a.name)}</b><span class="pp-badge-text">${esc(a.text)}</span>${a.earned ? '<span class="pp-badge-state">Earned</span>' : `<span class="pp-badge-state">${a.have} of ${a.need}</span><span class="pp-badge-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>`}</li>`;
-    }).join('');
-    return `<section class="pp-badges" aria-label="Badges"><div class="pp-badges-head"><h2>Badges</h2><span>${got} of ${list.length} earned</span></div><ul class="pp-badge-list">${items}</ul></section>`;
+    const next = list.filter((a) => !a.earned && a.have > 0).sort((a, b) => b.have / b.need - a.have / a.need)[0];
+    const item = (a) => `<li class="pp-badge ${a.earned ? 'on' : ''}">${badgeArt(a.id)}<b>${esc(a.name)}</b><span class="pp-badge-text">${esc(a.text)}</span>${a.earned ? '<span class="pp-badge-state">Earned</span>' : `<span class="pp-badge-state">${a.have} of ${a.need}</span><span class="pp-badge-bar" aria-hidden="true"><i style="width:${Math.round((a.have / a.need) * 100)}%"></i></span>`}</li>`;
+    const known = BADGE_GROUPS.map(([g]) => g);
+    const groups = [...BADGE_GROUPS, ...[...new Set(list.map((a) => a.group))].filter((g) => !known.includes(g)).map((g) => [g, g])];
+    const shelves = groups.map(([g, title]) => { const l = list.filter((a) => a.group === g); return l.length ? `<h3 class="pp-badge-group">${esc(title)}</h3><ul class="pp-badge-list">${l.map(item).join('')}</ul>` : ''; }).join('');
+    return `<section class="pp-badges" aria-label="Badges"><div class="pp-badges-head"><h2>Badges</h2><span>${got} of ${list.length} earned</span></div>${next ? `<p class="pp-badge-next">Closest: <b>${esc(next.name)}</b>, ${next.have} of ${next.need}</p>` : ''}${shelves}</section>`;
   }
 
   function renderProfilePage() {
@@ -3346,7 +3427,7 @@
           </div>`
         : P.game ? gameDetailHTML(P) : statsHTML(P.data.stats, true, true) + badgesHTML(P.data.achievements) + characterPickerHTML();
       inner = `<header class="pp-head">
-          ${avatar({ name, avatar: me.avatar, hat: S.hat || undefined }, 'big')}
+          ${avatar({ name, avatar: me.avatar, hat: S.hat || undefined, outfit: S.outfit || undefined }, 'big')}
           <div class="pp-id"><h1>${esc(name)}</h1><p>${me.username ? `@${esc(me.username)} · ` : ''}${esc(joinedText(me.joinedAt))}</p><p class="pp-conn">Connection ${pingBadge(S.ping, { label: true, live: 'self' })}</p></div>
           <button type="button" class="btn ghost small" data-act="editProfile">Edit profile</button>
         </header>
@@ -3384,7 +3465,7 @@
     else if (P.error) inner = errorBlock(P.error);
     else {
       const d = P.data;
-      inner = `<header class="pp-head">${avatar({ name: d.displayName, avatar: d.avatar, hat: d.hat || undefined }, 'big')}<div class="pp-id"><h1>${esc(d.displayName)}</h1><p>@${esc(d.username)} · ${esc(joinedText(d.joinedAt))}</p>${d.blockedByMe ? '<p class="pp-blocked"><b>Blocked</b></p>' : friendLine(d.username)}</div></header>
+      inner = `<header class="pp-head">${avatar({ name: d.displayName, avatar: d.avatar, hat: d.hat || undefined, outfit: d.outfit || undefined }, 'big')}<div class="pp-id"><h1>${esc(d.displayName)}</h1><p>@${esc(d.username)} · ${esc(joinedText(d.joinedAt))}</p>${d.blockedByMe ? '<p class="pp-blocked"><b>Blocked</b></p>' : friendLine(d.username)}</div></header>
         ${progressHTML(d.progress, false)}
         <div class="stat-grid"><div class="stat-tile"><span class="stat-v">${d.played}</span><span class="stat-l">Games played</span></div><div class="stat-tile good"><span class="stat-v">${d.wins}</span><span class="stat-l">Wins</span></div><div class="stat-tile"><span class="stat-v">${d.winRate === null ? '–' : d.winRate + '%'}</span><span class="stat-l">Win rate</span></div></div>
         ${!S.guest && S.username && S.username.toLowerCase() !== String(d.username).toLowerCase() ? playerActionsHTML(P, d) : ''}`;
@@ -3413,7 +3494,7 @@
         S.signedOutIntentionally = true;
         clearClientSession();
         for (const k of ['ct_name', 'ct_username', 'ct_avatar']) store.remove(k);
-        S.name = ''; S.username = ''; S.named = false; S.avatar = ''; S.hat = null; S.shop = { data: null, loading: false, error: '', busy: '' }; S.profile = null; S.recentTables = [];
+        S.name = ''; S.username = ''; S.named = false; S.avatar = ''; S.hat = null; S.outfit = null; S.cheer = null; S.shop = { data: null, loading: false, error: '', busy: '' }; S.profile = null; S.recentTables = [];
         S.ready = false; S.room = null; S.view = null; S.page = 'home';
         try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ }
         loadSnapshot();
@@ -3687,8 +3768,8 @@
    * The old picture comes back if the server refuses, so the screen never shows something that was not saved.
    */
   /** The character for an avatar id, falling back to the id itself if the character set is not loaded. */
-  function avatarFace(id, hat) {
-    return window.TvAvatars ? window.TvAvatars.svg(id, '', hat) : esc(id);
+  function avatarFace(id, hat, outfit) {
+    return window.TvAvatars ? window.TvAvatars.svg(id, '', hat, outfit) : esc(id);
   }
 
   async function changeAvatar(next) {
@@ -4177,6 +4258,7 @@
     loadWelcome();
     const oldTables = $app.querySelector('.public-tables'); // the open-tables list keeps its place when the home page redraws
     const tablesAt = oldTables ? { x: oldTables.scrollLeft, y: oldTables.scrollTop } : null;
+    const friendsUp = !S.guest && (S.friends || []).some((f) => f.online); // friends who are here now come before the games; an empty list waits at the end
     const keys = !S.guest ? `<button type="button" class="btn big go" data-act="goGames">${askKeyText()}</button>`
       : S.guestPlay ? '<button type="button" class="btn big" data-act="playAsGuest">Play as a guest</button><button type="button" class="btn ghost big" data-act="showRegister">Create account</button>'
       : '<button type="button" class="btn big" data-act="showRegister">Create account</button><button type="button" class="btn ghost big" data-act="showLogin">Log in</button>';
@@ -4186,7 +4268,7 @@
       ${S.rejoin && S.rejoin.length ? `<div class="home-notes">${rejoinBannerHTML()}</div>` : ''}
       <section class="home-hero">
         <img class="hero-table" src="/pieces/hero.webp" alt="" width="1600" height="1200" fetchpriority="high">
-        <div class="home-intro"><h1>Everything’s on the table</h1></div>
+        <div class="home-intro"><h1>Everything’s on the table</h1>${!S.guest && S.named && S.name ? `<p class="home-hi">Hi ${esc(S.name)}, what are we playing?</p>` : ''}</div>
         <div class="home-ask">
           ${askHTML()}
           <div class="ask-keys">${keys}</div>
@@ -4196,6 +4278,7 @@
         </div>
       </section>
       <div class="home-notes">${guestNudge('home')}${bannersHTML()}${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}${welcomeHTML()}</div>
+      ${friendsUp ? friendsStripHTML() : ''}
       <div class="home-split">
         ${publicTablesHTML()}
         <section class="home-section" id="games" aria-label="Games">
@@ -4203,7 +4286,7 @@
           <div id="gameGrid">${gameGridHTML()}</div>
         </section>
       </div>
-      ${friendsStripHTML()}
+      ${friendsUp ? '' : friendsStripHTML()}
       ${comingSoonHTML()}
       ${recentTablesHTML()}
       ${communityCardHTML() ? `<div class="home-community">${communityCardHTML()}</div>` : ''}
@@ -4747,15 +4830,17 @@
 
   const CONFETTI_COLORS = ['#ffd76e', '#ff7a7a', '#7ad7ff', '#9dffb0', '#c9a7ff', '#ffffff'];
   /** A short burst of falling pieces for the winner (CSS only; off for reduced motion). Spread by index, so it looks the same each time. */
-  function confettiHTML(count = 36) {
-    const pieces = Array.from({ length: count }, (_, i) => {
+  const CHEER_PAWNS = ['red', 'blue', 'yel', 'grn', 'pur', 'org'];
+  function confettiHTML(cheer, count = 36) {
+    const kind = /^cheer-(stars|cards|pawns|coins)$/.test(cheer || '') ? cheer : '';
+    const pieces = Array.from({ length: kind ? 26 : count }, (_, i) => {
       const x = (i * 37) % 100;
       const d = ((i * 53) % 90) / 100;
       const dx = ((i * 29) % 60) - 30;
-      const r = ((i * 97) % 720) - 360;
-      return `<i style="--x:${x}%;--d:${d.toFixed(2)}s;--dx:${dx}px;--r:${r}deg;--c:${CONFETTI_COLORS[i % CONFETTI_COLORS.length]}"></i>`;
+      const r = kind === 'cheer-pawns' ? ((i * 97) % 80) - 40 : ((i * 97) % 720) - 360;
+      return `<i style="--x:${x}%;--d:${d.toFixed(2)}s;--dx:${dx}px;--r:${r}deg;--c:${CONFETTI_COLORS[i % CONFETTI_COLORS.length]};--p:var(--pawn-${CHEER_PAWNS[i % CHEER_PAWNS.length]})"></i>`;
     }).join('');
-    return `<div class="confetti" aria-hidden="true">${pieces}</div>`;
+    return `<div class="confetti ${kind}" aria-hidden="true">${pieces}</div>`;
   }
   function endFlow(focusedResultAction, resultVisible) {
     const r = S.room;
@@ -4781,7 +4866,7 @@
       const text = r.outcome.endedEarly ? 'Game ended' : !names.length ? 'Game over' : names.length === 1 ? (w[0].id === S.id ? 'You won!' : `${esc(names[0])} won!`) : `${esc(names.join(' & '))} won!`;
       // a burst of confetti for a winner, once per game (a later redraw of the same pop-up does not replay it)
       const won = w.some((x) => x.id === S.id);
-      const burst = won && !f.celebrated ? confettiHTML() : '';
+      const burst = won && !f.celebrated ? confettiHTML(S.cheer) : '';
       if (won) f.celebrated = true;
       $app.insertAdjacentHTML('beforeend', `<div class="end-pop" role="status" aria-live="polite">${burst}<div class="end-pop-card"><div class="end-pop-ico" aria-hidden="true"></div><b>${text}</b></div></div>`);
     }
@@ -4879,7 +4964,7 @@
     const total = Math.max(0, Math.round(Number(rew.total) || 0));
     const badges = Array.isArray(rew.badges) ? rew.badges : [];
     const earned = coins > 0 ? `<b>+${coins} coins</b> from this game` : 'No coins from this game';
-    const list = badges.length ? `<h3 class="end-badges-title">New badges</h3><ul class="end-badges">${badges.map((b) => `<li><b>${esc(b.name)}</b> <small>${esc(b.text)} · +${Math.max(0, Math.round(Number(b.coins) || 0))} coins</small></li>`).join('')}</ul>` : '';
+    const list = badges.length ? `<h3 class="end-badges-title">New badges</h3><ul class="end-badges">${badges.map((b) => `<li>${badgeArt(b.id)}<b>${esc(b.name)}</b> <small>${esc(b.text)} · +${Math.max(0, Math.round(Number(b.coins) || 0))} coins</small></li>`).join('')}</ul>` : '';
     return `<section class="end-coins" aria-label="Coins and badges"><p class="end-coins-line">${earned} · you have <b>${total}</b> in total</p>${list}<button type="button" class="btn ghost small end-shop" data-act="openWardrobePage">Open the Shop</button></section>`;
   }
 
@@ -4955,7 +5040,11 @@
       await changeAvatar(el.dataset.a);
       if (fromWardrobe) { const on = document.querySelector('.wd-pick.on'); if (on) on.focus({ preventScroll: true }); } // the redraw must not drop keyboard focus
     },
-    shopBuy: (el) => shopCall('/api/me/shop/buy', { item: el.dataset.item }, 'buy', 'Bought. Wear it from the shop.'),
+    shopTry: (el) => shopTry(el.dataset.kind, el.dataset.item),
+    shopTryClear: () => { S.shop.trying = null; S.shop.tried = null; paintShop('.wd-jumps .chip'); },
+    shopWearSet: (el) => wearSet(el.dataset.item),
+    shopJump: (el) => { const s = document.getElementById('shelf-' + el.dataset.kind); if (s) s.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
+    shopBuy: (el) => shopCall('/api/me/shop/buy', { item: el.dataset.item }, 'buy', /^set-/.test(el.dataset.item) ? 'Bought the set. It is all yours.' : 'Bought. Wear it from the shop.'),
     shopWear: (el) => { const id = el.dataset.item || null, kind = el.dataset.kind || 'hat'; return shopCall('/api/me/shop/equip', { kind, id }, 'wear', id ? 'Now wearing it.' : 'Taken off.'); },
     scrollGames: () => document.getElementById('games')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
     goHome: (el, e) => { if (e) e.preventDefault(); openPage('home'); },

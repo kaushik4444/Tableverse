@@ -11,7 +11,7 @@
   const STEP_MS = 480; // one square per step: slow enough to follow every tile (the server waits for the same time: games/propertyrivals/board.js)
   const FAST_MS = 320; // very long advances (over 14 squares) a little quicker
   const DWELL_MS = 800; // the token rests on the square it lands on before the text and buttons follow
-  const DIE = [1, 2, 3, 4, 5, 6].reduce((all, n) => { all[n] = `<img src="/pieces/die${n}.webp" alt="">`; return all; }, ['']);
+  const DIE = [1, 2, 3, 4, 5, 6].reduce((all, n) => { all[n] = `<i class="pr-die" style="background-image:var(--die${n})"></i>`; return all; }, ['']);
   const ICON = { start: gi('arrow'), fund: gi('fund'), surprise: gi('ask'), tax: gi('tax'), lockup: gi('lock'), rest: gi('cup'), golockup: gi('guard'), port: gi('anchor'), utility: gi('bulb') };
 
   /** Grid cell (1-based row, col) of square i on the 11x11 ring: 0 bottom-right, then clockwise. */
@@ -83,7 +83,7 @@
 
   function centerHTML(v) {
     const d = v.dice;
-    const dice = d && d[0] ? `<div class="pr-dice" aria-label="Dice ${d[0]} and ${d[1]}"><span>${DIE[d[0]]}</span><span>${DIE[d[1]]}</span></div>` : '<div class="pr-dice"><span><img src="/pieces/die5.webp" alt=""></span></div>';
+    const dice = d && d[0] ? `<div class="pr-dice" aria-label="Dice ${d[0]} and ${d[1]}"><span>${DIE[d[0]]}</span><span>${DIE[d[1]]}</span></div>` : '<div class="pr-dice"><span><i class="pr-die" style="background-image:var(--die5)"></i></span></div>';
     const walking = Object.keys(ui.plans).length > 0;
     const cardFresh = !walking && v.lastCard && v.event && v.event.seq - v.lastCard.seq <= 4;
     const card = cardFresh ? `<p class="pr-card ${v.lastCard.deck}"><b>${v.lastCard.deck === 'fund' ? 'Community Fund' : 'Surprise'}</b> ${esc(v.lastCard.text)}</p>` : '';

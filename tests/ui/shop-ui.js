@@ -159,6 +159,45 @@ function mkState() {
       });
     }
 
+    await run('the fitting room: trying on sends nothing, sets and the weekly offer show their price, and a set can be bought and worn', async () => {
+      const L = require('../../lib/shop');
+      const own = ['chef'], worn = { hat: null }; let purse = 400; const sent = [];
+      const at = Date.UTC(2026, 11, 29), list = (items) => items.map((i) => { const price = L.priceOf(i, at); return { ...i, price, ...(price < i.price ? { was: i.price } : {}), owned: own.includes(i.id) }; });
+      const full = () => ({ ok: true, coins: purse, equipped: worn.hat, wear: { ...worn }, earnedToday: 0, dailyCap: 100, hats: list(L.HATS), colours: list(L.COLOURS), backs: list(L.BACKS), outfits: list(L.OUTFITS), dice: list(L.DICE), pawns: list(L.PAWNS), cheers: list(L.CHEERS),
+        sets: L.SETS.map((x) => { const p = L.setPrice(x, own); return { ...x, price: p.price, was: p.was, left: p.missing.length, owned: !p.missing.length }; }), weekly: L.weekly(at) });
+      const s = await serve({
+        'GET /api/auth/session': () => sessionOk({ welcome: false }), 'GET /api/me/shop': full,
+        'POST /api/me/shop/buy': ({ body }) => { const { item } = JSON.parse(body); sent.push(item); const x = L.SET_BY_ID.get(item), p = L.setPrice(x, own); purse -= p.price; own.push(...p.missing); return full(); },
+        'POST /api/me/shop/equip': ({ body }) => { const { kind, id } = JSON.parse(body); sent.push(kind + ':' + id); worn[kind] = id; return { ok: true, kind, id }; },
+      });
+      const p = await scriptedPage(browser, { viewport: { width: 390, height: 800 }, messages: [welcome({ id: 'me', name: 'Aarav', games: games.list(), avatar: '🧙', avatars: AV })] });
+      try {
+        const pg = p.page;
+        await pg.goto(s.url + '/#wardrobe'); await pg.waitForSelector('.wd-set');
+        assert.equal(await pg.locator('.wd-set').count(), L.SETS.length);
+        assert.equal(await pg.locator('.wd-shelf .wd-hats li').count(), L.ITEM_BY_ID.size, 'every item is on a shelf');
+        assert.match(await pg.locator('.wd-week').textContent(), new RegExp(`${L.weekly(at).price} coins instead of ${L.weekly(at).was}`));
+        const doll = () => pg.locator('.wd-fit-stage').innerHTML();
+        await pg.click('[data-act="shopTry"][data-item="wear-cape"]');
+        assert.match(await doll(), /wear-cape/); assert.match(await pg.locator('.wd-fit [role="status"]').textContent(), /Hero cape/);
+        assert.equal(await pg.evaluate(() => document.activeElement.dataset.item), 'wear-cape', 'focus stays on what was tapped');
+        await pg.click('[data-act="shopTry"][data-item="dice-gold"]');
+        assert.match(await doll(), /wear-cape[\s\S]*data-dice="gold"/, 'things tried on add up');
+        await pg.click('[data-act="shopTryClear"]');
+        assert.doesNotMatch(await doll(), /wear-cape|data-dice/);
+        assert.deepEqual(sent, [], 'trying on is only on this screen');
+        await pg.click('[data-act="shopTry"][data-item="cheer-coins"]'); await pg.waitForSelector('.cheer-try .cheer-coins i', { state: 'attached' });
+        await pg.click('.wd-set [data-act="shopBuy"][data-item="set-chef"]');
+        await pg.waitForSelector('.wd-set [data-act="shopWearSet"][data-item="set-chef"]');
+        assert.equal(await pg.locator('.wd-coins b').textContent(), String(purse)); assert.ok(purse < 400);
+        await pg.click('.wd-set [data-act="shopWearSet"][data-item="set-chef"]');
+        await pg.waitForFunction(() => document.documentElement.getAttribute('data-back') === 'checks');
+        assert.deepEqual(sent, ['set-chef', 'hat:chef', 'outfit:wear-apron', 'back:back-checks']);
+        assert.match(await pg.locator('.v2-me').innerHTML(), /hat-chef[\s\S]*|wear-apron/);
+        assert.ok((await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, 'no sideways scroll');
+      } finally { await p.ctx.close(); s.server.close(); }
+    });
+
     const g = await scriptedPage(browser, { viewport: { width: 390, height: 800 }, messages: [welcome({ id: 'g', name: 'Guest', games: games.list(), role: 'guest', avatar: '🧙', avatars: AV })] });
     const before = srv.calls.filter((c) => c.path.startsWith('/api/me/shop')).length;
     await g.page.goto(srv.url + '/#wardrobe');

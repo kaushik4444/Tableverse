@@ -1,7 +1,7 @@
-/* Tableverse players: turned peg dolls. Each part (body, head, hair, beard, glasses, hat) is a render made with the same camera
+/* Tableverse players: turned peg dolls. Each part (body, outfit, head, hair, beard, glasses, hat) is a render made with the same camera
    (docs/redesign/README.md says how), so any mix of them stacks into one doll. The server still stores an emoji as the avatar id;
    this file turns that id (or, for a player without one, their name) into a doll.
-   window.TvAvatars.svg(key, name, hat) returns an <svg> string (aria-hidden: the name is always written next to it). */
+   window.TvAvatars.svg(key, name, hat, outfit) returns an <svg> string (aria-hidden: the name is always written next to it). */
 (function () {
   var SK = ['#f0c9a0', '#d9a273', '#a8693f', '#7a4a2b', '#f6d9bd', '#5b3720'];
   var HC = ['#2b1b12', '#8a3f16', '#e9b646', '#1f1b2d', '#b4562c', '#dadada'];
@@ -15,7 +15,10 @@
   function hash(s) { var h = 0; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
   // the shop hats (ids and prices live in lib/shop.js; tests/coins.test.js keeps the two lists identical): a worn one replaces the doll's own hat.
   // 'over' hats cover the crown, so tall hair is swapped for short hair under them; 'band' hats sit on top of it.
-  var SHOP = { beanie: 'over', cap: 'over', headband: 'band', chef: 'over', beret: 'over', hardhat: 'over', leaf: 'over', top: 'over', wizard: 'over', horns: 'band', star: 'band', crown: 'band', ears: 'band', antenna: 'over', feather: 'band', visor: 'over', horseshoe: 'band', bolt: 'band' };
+  var SHOP = { beanie: 'over', cap: 'over', headband: 'band', chef: 'over', beret: 'over', hardhat: 'over', leaf: 'over', top: 'over', wizard: 'over', horns: 'band', star: 'band', crown: 'band', ears: 'band', antenna: 'over', feather: 'band', visor: 'over', horseshoe: 'band', bolt: 'band',
+    party: 'band', bowler: 'over', headphones: 'band', mushroom: 'over', propeller: 'over', pirate: 'over', viking: 'over', halo: 'band' };
+  // the shop outfits (lib/shop.js, ids 'wear-<name>'): one layer over the body, under the head
+  var WEAR = ['stripes', 'bowtie', 'scarf', 'apron', 'dungarees', 'medal', 'raincoat', 'cape', 'tux', 'robe'];
   function config(key, name) {
     var idx = MAP[key];
     if (idx === undefined) idx = hash(key || name || '?') % 32;
@@ -48,7 +51,8 @@
     return base + ':' + parts.join('');
   }
   function layer(name) { return '<image href="/pegs/' + name + '.webp" width="288" height="360"/>'; }
-  function svg(key, name, shopHat) {
+  function svg(key, name, shopHat, outfit) {
+    var wear = /^wear-/.test(outfit || '') && WEAR.indexOf(outfit.slice(5)) >= 0 ? outfit : '';
     var look = splitLook(key);
     var c = config(baseOf(key), name);
     if (look) { var p = look.parts; c.s = p[0]; c.h = p[1]; c.style = p[2]; c.sh = SH[p[3]]; c.glasses = !!p[4]; c.beard = !!p[5]; c.open = !!p[6]; }
@@ -58,10 +62,10 @@
     if (fit === 'band' && style === 4) style = 0;
     // the view box is the doll without a hat: hats rise above it (.tvav has overflow: visible), so every doll keeps the same head size
     return '<svg class="tvav" viewBox="56 84 176 268" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">' + layer('shadow') +
-      layer('body' + SH.indexOf(c.sh)) + layer('head' + c.s) + layer('face' + (c.open ? 1 : 0)) + (c.beard ? layer('beard' + c.h) : '') + layer('hair' + style + c.h) +
+      layer('body' + SH.indexOf(c.sh)) + (wear ? layer(wear) : '') + layer('head' + c.s) + layer('face' + (c.open ? 1 : 0)) + (c.beard ? layer('beard' + c.h) : '') + layer('hair' + style + c.h) +
       (c.glasses ? layer('glasses') : '') + (c.hat ? layer('hat-' + c.hat) : '') + '</svg>';
   }
   /** The lacquer colour of a doll's body: the table takes it on that player's turn. */
   function colourOf(key, name) { var l = splitLook(key); return l ? SH[l.parts[3]] : config(baseOf(key), name).sh; }
-  window.TvAvatars = { svg: svg, colourOf: colourOf, ids: IDS.slice(), shopHats: Object.keys(SHOP), baseOf: baseOf, lookOf: lookOf, encodeLook: encodeLook, lookMax: LOOK_MAX.slice(), skins: SK.slice(), hairs: HC.slice(), shirts: SH.slice() };
+  window.TvAvatars = { svg: svg, colourOf: colourOf, ids: IDS.slice(), shopHats: Object.keys(SHOP), outfits: WEAR.map(function (n) { return 'wear-' + n; }), baseOf: baseOf, lookOf: lookOf, encodeLook: encodeLook, lookMax: LOOK_MAX.slice(), skins: SK.slice(), hairs: HC.slice(), shirts: SH.slice() };
 })();

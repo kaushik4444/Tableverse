@@ -128,7 +128,7 @@
       return `<div class="pseat ri-seat s${i} ${i === v.me ? 'me' : ''} ${i === v.turn && v.phase !== 'gameOver' ? 'turn' : ''} ${v.winner === i ? 'won' : ''}" data-pid="${esc(p.id)}" role="group"
         aria-label="${esc(p.name)}, ${SEAT[i]}: ${p.vp} points, ${p.cards} cards, longest road ${p.road}${p.longest ? ' (holds the longest road)' : ''}">
         <span class="ri-vpbadge" aria-hidden="true">${p.vp}</span>
-        <span class="av" aria-hidden="true">${window.TvAvatars ? `<span class="face char">${window.TvAvatars.svg(face, p.name)}</span>` : `<span class="face">${esc(face)}</span>`}</span>
+        <span class="av" aria-hidden="true">${window.TvAvatars ? `<span class="face char">${window.TvAvatars.svg(face, p.name, window.TvHatFor && window.TvHatFor(p.id), window.TvOutfitFor && window.TvOutfitFor(p.id))}</span>` : `<span class="face">${esc(face)}</span>`}</span>
         <span class="ri-tab">${lead === i ? `<span class="crown" aria-hidden="true">${gi('crown')}</span>` : ''}<b>${nameOf(v, i)}</b></span>
         <span class="ri-body">
           <span class="ri-stat" title="Cards in hand">${glyph('cards', 'ri-glyph sm')}<b>${p.cards}</b></span>

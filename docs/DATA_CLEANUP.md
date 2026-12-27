@@ -47,6 +47,7 @@ this code version.
 | 24c | `player_match_archive` | Per-player totals of purged finished matches, including each game's best (migrations 050, 051); no match ids or names | **Empty** | `players` (CASCADE) |
 | 24d | `player_start_slot` | Per-player counts of purged matches per UTC day and half-hour start slot (migration 051); no match ids | **Empty** | `players` (CASCADE) |
 | 24e | `player_streak_archive` | Per-player win-streak state of purged matches: best run, trailing run, last played time (migration 051) | **Empty** | `players` (CASCADE) |
+| 24g | `player_tallies` | Per-player badge counts: games hosted, games with a friend at the table, run of days the daily goal was met (migration 052); no match, opponent or room | **Empty** | `players` (CASCADE) |
 | 24f | `retention_marks` | Retention job markers (for example that finished matches were purged); a name and a time, no personal data (migration 050) | **Empty** | none |
 | 25 | `players` | Accounts: registered players and **legacy anonymous players** | **Empty** (last) | referenced by the tables above |
 | – | `schema_migrations` | Which migration files were applied | **PRESERVE, never touched** | none, not in the plan |

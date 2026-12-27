@@ -124,14 +124,14 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
       await q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'badge', 'seed', 500)", [g]);
       await assert.rejects(() => wallet.equipItem(g, 'colour', 'colour-walnut'), (e) => e.status === 403, 'not owned yet');
       let s = await wallet.buyItem(g, 'colour-walnut');
-      assert.equal(s.coins, 350); assert.equal(s.colours.find((c) => c.id === 'colour-walnut').owned, true);
+      assert.equal(s.coins, 500 - require('../lib/shop').priceOf(require('../lib/shop').ITEM_BY_ID.get('colour-walnut')), 'its price today'); assert.equal(s.colours.find((c) => c.id === 'colour-walnut').owned, true);
       await assert.rejects(() => wallet.equipItem(g, 'back', 'colour-walnut'), (e) => e.status === 400, 'a colour is not a card back');
       await assert.rejects(() => wallet.equipItem(g, 'ceiling', null), (e) => e.status === 400);
       await wallet.equipItem(g, 'colour', 'colour-walnut');
       await wallet.buyItem(g, 'back-stripes');
       await wallet.equipItem(g, 'back', 'back-stripes');
       s = await wallet.shopState(g);
-      assert.deepEqual(s.wear, { colour: 'colour-walnut', back: 'back-stripes' });
+      assert.deepEqual(s.wear, { colour: 'colour-walnut', back: 'back-stripes', outfit: null, dice: null, pawn: null, cheer: null });
       await wallet.equipItem(g, 'colour', null);
       assert.equal((await wallet.shopState(g)).wear.colour, null);
     });
@@ -154,6 +154,67 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
       assert.deepEqual(again.badges, [], 'a badge is paid once, so a second look shows nothing new');
       assert.equal(again.coins, 30);
       assert.equal(await wallet.gameRewards(gus, key), null, 'a guest gets no rewards');
+    });
+    const rich = async (name, coinsIn) => { const id = await mk(name); await q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'badge', 'seed', $2)", [id, coinsIn]); return id; };
+    await test('a set is bought once, for its own price, and only what is missing is paid for', async () => {
+      const { SETS, setPrice } = require('../lib/shop');
+      const set = SETS.find((s) => s.id === 'set-chef'), hana = await rich('hana', 1000);
+      const s = await wallet.buyItem(hana, set.id);
+      assert.equal(s.coins, 1000 - setPrice(set).price, 'the ledger rows of the pieces add up to the set price');
+      assert.equal((await q("SELECT 1 FROM coin_ledger WHERE player_id = $1 AND reason = 'buy' AND delta < 0", [hana])).length, set.items.length);
+      assert.ok(s.sets.find((x) => x.id === set.id).owned && s.hats.find((h) => h.id === 'chef').owned && s.outfits.find((o) => o.id === 'wear-apron').owned);
+      await assert.rejects(() => wallet.buyItem(hana, set.id), /already own/);
+      const ivo = await rich('ivo', 1000); await wallet.buyItem(ivo, 'chef'); const before = await coins(ivo);
+      assert.equal((await wallet.buyItem(ivo, set.id)).coins, before - setPrice(set, ['chef']).price);
+      const poor = await rich('poor', 20);
+      await assert.rejects(() => wallet.buyItem(poor, set.id), (e) => e.status === 402 || /more coins/.test(e.message));
+      assert.equal(await coins(poor), 20, 'a refused set costs nothing and gives nothing');
+      const two = await rich('two', 1000);
+      const r = await Promise.allSettled([wallet.buyItem(two, set.id), wallet.buyItem(two, set.id)]);
+      assert.equal(r.filter((x) => x.status === 'fulfilled').length, 1, 'a double click buys it once');
+    });
+    await test('the item of the week is charged at its lower price', async () => {
+      const w = require('../lib/shop').weekly(), jo = await rich('joan', 1000);
+      assert.equal((await wallet.shopState(jo)).weekly.id, w.id);
+      assert.equal((await wallet.buyItem(jo, w.id)).coins, 1000 - w.price);
+    });
+    await test('outfit, dice, pawns and celebration are worn when owned and refused when not', async () => {
+      const kim = await rich('kim', 2000);
+      for (const [kind, id] of [['outfit', 'wear-cape'], ['dice', 'dice-red'], ['pawn', 'pawn-cat'], ['cheer', 'cheer-stars']]) {
+        await assert.rejects(() => wallet.equipItem(kim, kind, id), /Buy this first/);
+        await wallet.buyItem(kim, id); await wallet.equipItem(kim, kind, id);
+        assert.equal((await wallet.shopState(kim)).wear[kind], id);
+      }
+      await assert.rejects(() => wallet.equipItem(kim, 'dice', 'pawn-cat'), /not in the shop/);
+      await wallet.equipItem(kim, 'outfit', null);
+      assert.equal((await wallet.shopState(kim)).wear.outfit, null);
+      assert.equal((await require('../db/account').getOwnProfile(kim)).outfit, null);
+    });
+    await test('tallies: hosting others, a friend at the table, and days the daily goal was met', async () => {
+      const { getTallies } = require('../db/tallies');
+      const [lou, max, zoe] = [await mk('lou'), await mk('max'), await mk('zoe')];
+      const [a, b] = [lou, max].sort(); await q('INSERT INTO friendships (player_a_id, player_b_id) VALUES ($1, $2)', [a, b]);
+      assert.deepEqual(await getTallies(lou), { hosted: 0, withFriends: 0, goalBest: 0 });
+      const key = require('node:crypto').randomUUID();
+      await play([P(lou, 0, { hosted: true }), P(max, 1)], { matchKey: key });
+      await play([P(lou, 0, { hosted: true }), P(max, 1)], { matchKey: key });
+      assert.deepEqual(await getTallies(lou), { hosted: 1, withFriends: 1, goalBest: 0 }, 'the same match counts once');
+      assert.deepEqual(await getTallies(max), { hosted: 0, withFriends: 1, goalBest: 0 });
+      await play([P(lou, 0, { hosted: true }), P(null, 1, { isBot: true })], { tableHumans: 1 });
+      assert.deepEqual(await getTallies(lou), { hosted: 1, withFriends: 1, goalBest: 0 }, 'a table of bots is not hosting');
+      await play([P(lou, 0), P(zoe, 1, { leftEarly: true, forfeit: true })]);
+      assert.equal((await getTallies(lou)).goalBest, 1, 'the third game of the day meets the goal');
+      assert.deepEqual(await getTallies(zoe), { hosted: 0, withFriends: 0, goalBest: 0 }, 'leaving counts for nothing');
+      await play([P(lou, 0), P(zoe, 1)]);
+      assert.equal((await getTallies(lou)).goalBest, 1, 'the goal is met once a day');
+      // yesterday's goal: today's makes it two in a row; a gap starts again and the best stays
+      const day = async (n) => { await q('UPDATE player_tallies SET day = day - $2::int, goal_day = goal_day - $2::int WHERE player_id = $1', [lou, n]); for (let i = 0; i < 3; i++) await play([P(lou, 0), P(zoe, 1)]); };
+      await day(1); assert.equal((await getTallies(lou)).goalBest, 2);
+      await day(1); assert.equal((await getTallies(lou)).goalBest, 3);
+      await day(2); assert.equal((await getTallies(lou)).goalBest, 3);
+      assert.equal((await q('SELECT goal_run FROM player_tallies WHERE player_id = $1', [lou]))[0].goal_run, 1);
+      await q('DELETE FROM players WHERE id = $1', [lou]);
+      assert.equal((await q('SELECT 1 FROM player_tallies WHERE player_id = $1', [lou])).length, 0, 'the tally goes with the account');
     });
     await test('deleting the account removes its coins', async () => {
       assert.ok((await q('SELECT 1 FROM coin_ledger WHERE player_id = $1', [ann])).length > 0);

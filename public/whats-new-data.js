@@ -26,6 +26,18 @@
       },
       {
         level: 'major',
+        ico: '🛍️',
+        title: 'A bigger shop, with a fitting room',
+        text: 'Tap anything to try it on before you buy. There are new hats, outfits, card backs, dice, pawns and win celebrations, sets at a lower price, and one item a quarter off each week.'
+      },
+      {
+        level: 'minor',
+        ico: '🏅',
+        title: 'Twelve new badges',
+        text: 'For winning card, board and quick games, hosting, playing with friends, and meeting your daily goal several days running. Hosting, friends and daily goals count from today.'
+      },
+      {
+        level: 'major',
         ico: '👥',
         title: 'Find a game for your group',
         text: 'On the home page, choose how many of you there are. Only games for that many players stay on the page.'

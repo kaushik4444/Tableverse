@@ -110,6 +110,17 @@ for (const guest of [false, true]) {
     assert.match(html.slice(games, soon), /<\/section>\s*<\/div>/, 'games end inside the shared layout');
   });
 }
+test('friends come before the games when one of them is online, and wait below otherwise', () => {
+  const at = (friends, guest = false) => {
+    const h = home({ guest }); h.context.S.friends = friends; h.context.friendsStripHTML = () => '<section class="friends-strip"></section>'; h.render();
+    const html = h.app.innerHTML;
+    assert.equal((html.match(/class="friends-strip"/g) || []).length, 1, 'shown once');
+    return html.indexOf('class="friends-strip"') < html.indexOf('class="home-split"');
+  };
+  assert.equal(at([{ online: true }, { online: false }]), true);
+  assert.equal(at([{ online: false }]), false);
+  assert.equal(at([]), false);
+});
 test('no open tables still renders games and the loading state', () => {
   const h = home({ tables: false }); h.render();
   assert.doesNotMatch(h.app.innerHTML, /public-tables-panel/);

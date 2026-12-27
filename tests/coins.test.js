@@ -36,4 +36,34 @@ const app = fs.readFileSync(__dirname + '/../public/app.js', 'utf8');
 for (const c of COLOURS) assert.ok(app.includes("['" + c.id.slice(7) + "',"), c.id + ' names a palette in public/app.js');
 const { DEFS } = require('../lib/achievements');
 assert.ok(DEFS.every((d) => Number.isInteger(d.coins) && d.coins > 0 && d.coins <= 100), 'every badge pays a sane number of coins');
+
+// outfits, dice, pawns and celebrations: drawn from files, so every item for sale must have its art
+const { OUTFITS, DICE, PAWNS, CHEERS, SETS, setPrice, weekly, priceOf } = require('../lib/shop');
+const has = (f) => assert.ok(fs.existsSync(__dirname + '/../public/' + f), f + ' is missing');
+const css = fs.readFileSync(__dirname + '/../public/onebox.css', 'utf8');
+assert.deepStrictEqual(win.TvAvatars.outfits.slice().sort(), OUTFITS.map((o) => o.id).sort(), 'public/avatars.js draws exactly the outfits for sale');
+for (const h of HATS) has(`pegs/hat-${h.id}.webp`);
+for (const o of OUTFITS) { has(`pegs/${o.id}.webp`); assert.ok(win.TvAvatars.svg('🧙', 'x', null, o.id).includes(`/pegs/${o.id}.webp`)); }
+assert.strictEqual(win.TvAvatars.svg('🧙', 'x', null, 'wear-nope"><b>'), win.TvAvatars.svg('🧙', 'x'), 'an unknown outfit draws the plain doll');
+for (const d of DICE) { for (let n = 1; n <= 6; n++) has(`pieces/die-${d.id.slice(5)}${n}.webp`); assert.ok(css.includes(`[data-dice="${d.id.slice(5)}"]`), d.id); }
+for (const p of PAWNS) { for (const c of ['red', 'blue', 'grn', 'yel', 'org', 'pur']) has(`pieces/pawn-${p.id.slice(5)}-${c}.webp`); assert.ok(css.includes(`[data-pawn="${p.id.slice(5)}"]`), p.id); }
+for (const b of BACKS) assert.ok(css.includes(`[data-back="${b.id.slice(5)}"]`), b.id + ' has a pattern');
+for (const c of CHEERS) assert.ok(css.includes(`.${c.id} i`), c.id + ' is drawn');
+assert.ok([...ITEM_BY_ID.values()].every((i) => Number.isInteger(i.price) && i.price > 0 && i.id.length <= 24));
+assert.strictEqual(ITEM_BY_ID.size, Object.values(KINDS).reduce((n, k) => n + k.list.length, 0), 'no id is used twice');
+// sets: real items of different kinds, cheaper than one by one, and only what is missing is paid for
+for (const s of SETS) {
+  const its = s.items.map((id) => ITEM_BY_ID.get(id));
+  assert.ok(its.every(Boolean) && new Set(its.map((i) => i.kind)).size === its.length, s.id);
+  const p = setPrice(s); assert.ok(p.price < p.was && p.price >= p.was * 0.75, s.id);
+  assert.deepStrictEqual(setPrice(s, s.items), { missing: [], price: 0, was: 0 });
+  const one = setPrice(s, s.items.slice(1)); assert.strictEqual(one.price, its[0].price, 'the last thing left is sold at its own price');
+}
+// the item of the week: the same for a whole week, then another, and only it is cheaper
+const mon = Date.UTC(2026, 11, 28);
+assert.strictEqual(weekly(mon).id, weekly(mon + 7 * 864e5 - 1).id);
+assert.notStrictEqual(weekly(mon).id, weekly(mon + 7 * 864e5).id);
+assert.strictEqual(weekly(mon).until, new Date(mon + 7 * 864e5).toISOString());
+assert.ok(new Set(Array.from({ length: 40 }, (_, w) => weekly(mon + w * 7 * 864e5).id)).size === 40, 'forty weeks without a repeat');
+assert.strictEqual([...ITEM_BY_ID.values()].filter((i) => priceOf(i, mon) < i.price).length, 1);
 console.log('coins: ok');

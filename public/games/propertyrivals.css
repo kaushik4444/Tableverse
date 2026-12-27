@@ -18,12 +18,12 @@
 .pr .pr-sq.mort b::after { content: ' (M)'; font-weight: 400; }
 .pr .pr-houses { position: absolute; right: 0; top: 0; font-size: clamp(5px, 1.3vw, 9px); background: rgba(255, 255, 255, .8); border-radius: 3px; }
 .pr .pr-here { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; justify-content: center; }
-.pr .pr-tok { display: block; width: clamp(20px, 5.4vw, 42px); aspect-ratio: 4 / 5; margin-inline: -4%; background: url(/pieces/pawn-red.webp) center bottom / contain no-repeat; }
+.pr .pr-tok { display: block; width: clamp(20px, 5.4vw, 42px); aspect-ratio: 4 / 5; margin-inline: -4%; background: var(--pawn-red) center bottom / contain no-repeat; }
 .pr .pr-tok.now { filter: drop-shadow(0 0 0 #fff); animation: pr-pulse 1.4s ease-in-out 3; }
 @keyframes pr-pulse { 50% { transform: scale(1.12); } }
 .pr .pr-center { grid-area: 2 / 2 / 11 / 11; position: relative; display: grid; place-items: center; border-radius: 6px; background: var(--ground); color: var(--on); --lift: var(--paper); }
 .pr .pr-mid { display: grid; justify-items: center; gap: 4px; padding: 6px; text-align: center; }
-.pr .pr-dice { display: flex; gap: 10px; } .pr .pr-dice img { display: block; width: clamp(54px, 16vw, 112px); }
+.pr .pr-dice { display: flex; gap: 10px; } .pr .pr-die { display: block; width: clamp(54px, 16vw, 112px); aspect-ratio: 1; background: center / contain no-repeat; }
 .pr .pr-mid small { opacity: .85; }
 .pr .pr-card { margin: 0; max-width: 92%; padding: 8px 12px; border-radius: 10px; background: var(--paper); color: var(--night); font-size: clamp(12px, 3.200vw, 17px); line-height: 1.25; }
 .pr .pr-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
@@ -49,7 +49,7 @@
 .pr .pr-hold i.plain { background: #cfc8b0; } .pr .pr-hold i.mort { opacity: .45; }
 .pr .pr-players li.out { opacity: .5; }
 .pr .pr-pn { flex: 1; display: grid; } .pr .pr-pn small { color: var(--muted); }
-.pr .pr-chip { display: block; flex: none; width: 34px; height: 42px; background: url(/pieces/pawn-red.webp) center bottom / contain no-repeat; }
+.pr .pr-chip { display: block; flex: none; width: 34px; height: 42px; background: var(--pawn-red) center bottom / contain no-repeat; }
 .pr .pr-cash { font-weight: 600; }
 .pr .pr-final li.win { background: var(--sun); }
 
@@ -87,7 +87,7 @@
 .pr .pr-board > * { min-height: 0; }
 
 .pr .pr-turn { display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 8px; border-radius: 14px; background: var(--paper); color: var(--night); font-size: clamp(15px, 4vw, 22px); }
-.pr .pr-turntok { display: block; width: clamp(24px, 7vw, 42px); aspect-ratio: 4 / 5; background: url(/pieces/pawn-red.webp) center bottom / contain no-repeat; }
+.pr .pr-turntok { display: block; width: clamp(24px, 7vw, 42px); aspect-ratio: 4 / 5; background: var(--pawn-red) center bottom / contain no-repeat; }
 .pr .pr-mid { gap: clamp(6px, 2vw, 14px); }
 .pr .pr-mid small { font-size: clamp(10px, 2.8vw, 15px); }
 
@@ -124,7 +124,7 @@
   .pr .pr-board { grid-column: 1; grid-row: 2; --b: min(calc(100dvh - 74px), 52vw); width: var(--b); height: var(--b); margin: 0; }
   .pr .pr-side { display: flex; flex-direction: column; gap: 6px; grid-column: 2; grid-row: 2; align-self: stretch; min-width: 0; min-height: 0; overflow-y: auto; }
 }
-.pr :is(.pr-tok, .pr-chip, .pr-turntok).p-b { background-image: url(/pieces/pawn-blue.webp); } .pr :is(.pr-tok, .pr-chip, .pr-turntok).p-c { background-image: url(/pieces/pawn-yel.webp); } .pr :is(.pr-tok, .pr-chip, .pr-turntok).p-d { background-image: url(/pieces/pawn-grn.webp); } .pr :is(.pr-tok, .pr-chip, .pr-turntok).p-e { background-image: url(/pieces/pawn-pur.webp); } .pr :is(.pr-tok, .pr-chip, .pr-turntok).p-f { background-image: url(/pieces/pawn-org.webp); }
+.pr :is(.pr-tok, .pr-chip, .pr-turntok).p-b { background-image: var(--pawn-blue); } .pr :is(.pr-tok, .pr-chip, .pr-turntok).p-c { background-image: var(--pawn-yel); } .pr :is(.pr-tok, .pr-chip, .pr-turntok).p-d { background-image: var(--pawn-grn); } .pr :is(.pr-tok, .pr-chip, .pr-turntok).p-e { background-image: var(--pawn-pur); } .pr :is(.pr-tok, .pr-chip, .pr-turntok).p-f { background-image: var(--pawn-org); }
 .pr .pr-board { padding: 8px; border-radius: 18px; background: url(/pieces/beech.webp) center / cover; box-shadow: 0 10px 0 var(--beech-edge), 0 24px 26px rgba(22, 24, 43, .18); }
 .pr .pr-sq .gi { color: #1d4ed8; } .pr .pr-houses .gi { width: 1em; height: 1em; color: #0f7a50; }
 .pr .pr-pick { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; border: 0; background: var(--paper-2); color: var(--night); } .pr .pr-pick.on { background: var(--yellow); } .pr .pr-pick .pr-chip { width: 24px; height: 30px; }

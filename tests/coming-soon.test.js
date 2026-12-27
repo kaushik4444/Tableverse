@@ -14,8 +14,10 @@ const ui = window.TVHomeUI({
 });
 const html = ui.comingSoonHTML();
 const buildOrder = ['Cup Pong'];
-const additional = ['Secret Clues', 'Place Animal Thing', 'Pool', 'Bowling'];
-assert.equal((html.match(/class="soon-card[ "]/g) || []).length, 5);
+const additional = ['Secret Clues', 'Place Animal Thing', 'Pool'];
+assert.equal((html.match(/class="soon-card[ "]/g) || []).length, 4);
+assert.ok(!html.includes('Bowling'), 'Bowling is built, so it is no longer listed');
+assert.doesNotMatch(html, /\p{Extended_Pictographic}/u, 'no emoji is used as an icon');
 assert.ok(!html.includes('Falling Blocks'), 'Falling Blocks has shipped and is not coming soon');
 assert.ok(!html.includes('Sea Battle') && !html.includes('Bingo'), 'shipped games are not listed as coming soon');
 assert.ok(!html.includes('Sudoku'), 'Sudoku is playable now and must not show as coming soon');
@@ -32,9 +34,9 @@ assert.match(html, /Development order/);
 assert.equal((html.match(/>In development</g) || []).length, 0, 'nothing is in development now');
 assert.ok(!html.includes('Hidden Miners'), 'Hidden Miners is playable, so it is no longer listed');
 assert.ok(!html.includes('Resource Isles'), 'Resource Isles is playable, so it is no longer listed');
-assert.equal((html.match(/>Planned</g) || []).length, 5, 'the other games are planned');
+assert.equal((html.match(/>Planned</g) || []).length, 4, 'the other games are planned');
 assert.match(html, /Also on the list/);
-assert.match(html, /5 planned/);
+assert.match(html, /4 planned/);
 assert.match(html, /original artwork and presentation/);
 // What's new: the release history is public/whats-new-data.js; the home page shows the newest release's first three items.
 const releaseSource = fs.readFileSync(require.resolve('../public/whats-new-data.js'), 'utf8');
