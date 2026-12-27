@@ -19,7 +19,7 @@
 .bw-table tr.won { background: var(--yellow); }
 
 .bw-stage { position: relative; flex: none; height: clamp(250px, calc(100dvh - 400px), 720px); margin-bottom: 10px; overflow: hidden; border-radius: 20px; background: #e23a1e; }
-.bw-alley { display: block; width: 100%; height: 100%; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.bw-alley { display: block; width: 100%; height: 100%; touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab; }
 .bw-alley:active { cursor: grabbing; }
 .bw-call { position: absolute; left: 50%; top: 9%; z-index: 1; margin: 0; padding: 8px 18px; border-radius: 99px; background: var(--paper); color: var(--night); font-size: 20px; font-weight: 600; white-space: nowrap; pointer-events: none; transform: translateX(-50%); animation: bw-call .28s cubic-bezier(.2, 1.4, .4, 1); }
 .bw-call.big { background: var(--yellow); font-size: clamp(30px, 8vw, 46px); padding: 8px 28px 12px; }

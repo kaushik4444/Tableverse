@@ -399,15 +399,17 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
     for (const width of [320, 650]) {
       const { page, ctx } = await open(msgsFor(fresh()), { width, height: 250 });
       // the safe-area override is a Chromium DevTools call; the other engines check the same layout without it
+      const inset = { top: 0, bottom: 0 };
       if (page.context().browser().browserType().name() === 'chromium') {
+        Object.assign(inset, { top: 24, bottom: 20 });
         const cdp = await ctx.newCDPSession(page);
         await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 24, bottom: 20 } });
       }
       await page.mouse.wheel(0, 1000);
-      await page.waitForFunction(() => window.scrollY > 0, null, { timeout: 1500 });
+      await page.waitForFunction(() => window.scrollY > 0 && window.scrollY + innerHeight >= document.documentElement.scrollHeight - 1, null, { timeout: 3000 }); // to the end: Safari scrolls smoothly
       for (const sel of ['.cb-slider', '.cb-tip', '.wz-status > span']) {
         const b = await box(page, sel);
-        assert.ok(b.y >= 24 && b.y + b.height <= 230, `${sel} is fully visible at ${width}px after scrolling`);
+        assert.ok(b.y >= inset.top && b.y + b.height <= 250 - inset.bottom, `${sel} is fully visible at ${width}px after scrolling`);
       }
       const board = await box(page, '.cb-svg');
       assert.ok(board.height > 0, 'the board retains playable space');

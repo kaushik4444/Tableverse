@@ -149,6 +149,7 @@ html:not([data-theme="light"]) .chip[aria-pressed="true"] { background: var(--ye
 @media (max-width: 1024px) and (min-height: 481px), (max-width: 640px) {
   .v2-top { min-height: 60px; gap: 10px; }
   .v2-nav { display: none; }
+  html:has(.v2-bar) { scroll-padding: 76px 0 calc(84px + env(safe-area-inset-bottom)); } /* a control reached by the keyboard stops clear of the header and this bar */
   .v2-bar { position: fixed; inset: auto 0 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr); padding: 0 6px env(safe-area-inset-bottom); background: var(--paper); color: var(--night); box-shadow: 0 -4px 0 color-mix(in srgb, var(--ground-edge) 70%, transparent); }
   .v2-bar button { position: relative; display: grid; justify-items: center; align-content: end; min-height: 64px; padding: 0 0 8px; border: 0; background: none; color: var(--night); font: 500 14px/1.1 var(--font); cursor: pointer; }
   .v2-bar img { width: 34px; height: 34px; object-fit: contain; transition: transform .3s var(--out); }
