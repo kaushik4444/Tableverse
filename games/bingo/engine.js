@@ -211,7 +211,9 @@ function viewFor(g, playerId) {
     }),
     // your own card only: other people's numbers are not shown
     card: me >= 0 ? g.cards[me].map((n, k) => ({ n, free: k === FREE, marked: isMarked(g, me, k) })) : [],
-    called: g.called.slice(),
+    // the rules keep the called numbers off the table: only the last three (for the rolling ball) and how many so far
+    called: g.called.slice(-3),
+    calledCount: g.called.length,
     lastCall: g.called.length ? g.called[g.called.length - 1] : null,
     lastCallAt: g.lastCallAt,
     lastLetter: g.called.length ? letterOf(g.called[g.called.length - 1]) : null,

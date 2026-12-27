@@ -33,7 +33,7 @@ function createGame(variantId, players, options = {}, rng = Math.random) {
   const starter = ['host', 'guest'].includes(options && options.starter) ? options.starter : 'random';
   const first = starter === 'host' ? 0 : starter === 'guest' ? 1 : (rng() < 0.5 ? 0 : 1);
   return {
-    game: v.id, v, n: 2, rng,
+    game: v.id, v: { ...v }, n: 2, rng, // a copy: the variant table is shared by every table of this game
     players: players.map((p) => ({ id: p.id, name: p.name })),
     options: { starter, line: String(v.win) },
     board: Array(v.rows * v.cols).fill(null),

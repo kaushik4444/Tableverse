@@ -106,6 +106,9 @@
   let retry = 0;
   let loginBusy = false;
   let wasMyTurn = false;
+  // After a reconnect the server may no longer have this table (a restart, or the table was closed while this device slept).
+  // It then sends no state and no 'left', so a table still on screen with no fresh state is dropped after a short wait.
+  let welcomeSeq = 0, stateSeq = 0, staleRoomTimer = null;
   let nameTimer = null;
 
   function toast(text) {
@@ -714,6 +717,11 @@
     }
   }
 
+  /** The URL hash, decoded. A malformed escape such as "#%" gives '' instead of throwing. */
+  function safeHash() {
+    try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; }
+  }
+
   function clearClientSession() {
     S.isStaff = false;
     S.welcomeBack = null; S.welcomeFor = null; S.welcomeLoaded = undefined; // another account must not see this one's card
@@ -731,6 +739,7 @@
     document.documentElement.removeAttribute('data-back'); // nor its card back on the tables
     store.set('ct_csrf', ''); // older versions kept it in localStorage
     S.ping = null; S.page = 'home'; S.profile = null; S.account = null; S.levelUp = null; S.country = undefined; sessionGen += 1; levelRequest += 1; S.latestProgress = null; S.latestProgressUser = null; S.latestProgressRequest = 0; closeModal(); S.player = null; S.recentTables = []; // nothing of the old account stays on screen
+    S.friends = []; S.friendRequests = { incoming: [], outgoing: [] }; S.invitations = { incoming: [], outgoing: [] }; S.friendSearch = []; S.friendQuery = ''; S.socialError = ''; socialKeys = null;
     if (location.hash === '#profile') { try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ } }
   }
 
@@ -1234,7 +1243,7 @@
   }
 
   const hashCode = () => {
-    const c = decodeURIComponent(location.hash.slice(1)).toUpperCase();
+    const c = safeHash().toUpperCase();
     return /^[A-Z]{6}$/.test(c) ? c : '';
   };
   const setHash = (code) => {
@@ -1259,6 +1268,7 @@
     if (!S.ready || S.guest) return;
     let before = -1;
     let latestKeys = null;
+    const gen = sessionGen;
     if (!quiet) { S.socialLoading = true; S.socialError = ''; }
     try {
       const paths = [
@@ -1277,6 +1287,7 @@
         if (!r.ok || !data.ok) throw new Error(data.error || 'Could not load friends. Try again.');
         return data;
       }));
+      if (gen !== sessionGen) return; // signed out or switched account while this was loading
       const list = (i, key) => (results[i].paused ? [] : results[i][key] || []);
       before = (S.friendRequests.incoming || []).length + (S.invitations.incoming || []).length;
       S.friends = list(0, 'friends');
@@ -1285,9 +1296,10 @@
       S.socialError = '';
       latestKeys = [...S.friendRequests.incoming.map((r) => 'f:' + (r.id ?? r.username ?? JSON.stringify(r))), ...S.invitations.incoming.map((r) => 'i:' + (r.id ?? r.code ?? JSON.stringify(r)))];
     } catch (error) {
-      S.socialError = error.message || 'Could not load friends.';
+      if (gen === sessionGen) S.socialError = error.message || 'Could not load friends.';
     } finally {
       S.socialLoading = false;
+      if (gen !== sessionGen) return;
       const after = (S.friendRequests.incoming || []).length + (S.invitations.incoming || []).length;
       if (latestKeys) {
         const fresh = socialKeys && latestKeys.some((k) => !socialKeys.includes(k));
@@ -1303,10 +1315,12 @@
     if (S.friendQuery.length < 1) { S.friendSearch = []; render(); return; }
     S.friendSearchBusy = true;
     render();
+    const gen = sessionGen;
     try {
       const r = await fetch(`/api/me/friends/search?username=${encodeURIComponent(S.friendQuery)}`, { credentials: 'same-origin' });
       const data = await r.json();
       if (!r.ok || !data.ok) throw new Error(data.error || 'Search failed.');
+      if (gen !== sessionGen) return;
       S.friendSearch = data.players || [];
       S.socialError = '';
     } catch (error) { S.friendSearch = []; S.socialError = error.message || 'Search failed.'; } // a failed search must not leave older results on screen
@@ -1675,6 +1689,12 @@
         break;
       }
       case 'welcome': {
+        welcomeSeq += 1;
+        clearTimeout(staleRoomTimer);
+        if (S.room) {
+          const seq = welcomeSeq;
+          staleRoomTimer = setTimeout(() => { if (S.room && seq === welcomeSeq && stateSeq < seq) onMessage({ t: 'left' }); }, 8000);
+        }
         S.id = m.id;
         S.role = m.role || 'user'; // owner | admin | user | guest: decides which games are open (see gameOpenFor)
         S.isGuest = S.role === 'guest'; // the server's role decides guest reminders and the upgrade path, not an earlier sign-in
@@ -1840,6 +1860,7 @@
         if (!S.room) render();
         break;
       case 'state': {
+        stateSeq = welcomeSeq;
         const { now, ...stable } = m.room;
         const stateKey = JSON.stringify([stable, m.view]);
         const same = stateKey === S.stateKey && S.room;
@@ -2629,9 +2650,11 @@
     const text = inp.value.trim();
     const key = replyKey();
     const r = S[key];
+    let sent = true;
     if (isPublicTab()) {
-      if (text && !guestLockedHere('public_chat_post')) send({ t: 'pchat', text, ...(r ? { replyTo: r.mid } : {}) });
-    } else if (text) send({ t: 'chat', text, ...(r ? { replyTo: r.mid } : {}) });
+      if (text && !guestLockedHere('public_chat_post')) sent = send({ t: 'pchat', text, ...(r ? { replyTo: r.mid } : {}) });
+    } else if (text) sent = send({ t: 'chat', text, ...(r ? { replyTo: r.mid } : {}) });
+    if (!sent) { toast('Not connected. Your message was not sent.'); return; } // keep the text so it can be sent again
     inp.value = '';
     S[key] = null;
     drawReply();
@@ -2777,7 +2800,7 @@
 
   /** Hash routes: #profile (own page) and #u/<username> (public). A 6-letter hash is still a table code. */
   function routeFromHash() {
-    const h = decodeURIComponent(location.hash.slice(1));
+    const h = safeHash();
     if (h === 'profile') return { page: 'profile' };
     if (h === 'friends') return { page: 'friends' };
     if (h === 'wardrobe') return { page: 'wardrobe' };

@@ -248,6 +248,12 @@ function dropTo(g, i, x, rot, now) {
   const c = g.cur[i];
   const cells = ROTATIONS[pieceAt(g, g.count[i])][rot];
   if (!fits(g.boards[i], cells, x, c.y)) return false;
+  // The block must be able to get there: either sliding sideways at its current height through free columns, or straight down
+  // the target column from the top. It can never pass through the stack into a hole that is closed over.
+  const board = g.boards[i];
+  let slides = true;
+  for (let cx = c.x; cx !== x; cx += Math.sign(x - c.x)) if (cx !== c.x && !fits(board, cells, cx, c.y)) { slides = false; break; }
+  if (!slides) for (let yy = 0; yy < c.y; yy++) if (!fits(board, cells, x, yy)) return false;
   let y = c.y;
   while (fits(g.boards[i], cells, x, y + 1)) y++;
   if (c.lockAt !== null && x === c.x && rot === c.rot && y === c.y) { lockPiece(g, i, now, { x, rot, y }); return true; }

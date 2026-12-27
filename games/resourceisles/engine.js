@@ -799,9 +799,10 @@ function applyMain(g, seat, action) {
   }
 }
 
-/** True when no seat has a legal settlement, city or road left (the piece limits are part of the check), and no one can still buy a development card. */
+/** True when no seat has a legal settlement, city or road left (the piece limits are part of the check), and the development
+ *  deck is empty. While cards are left, someone can still roll for wool, grain and stone and buy points or knights. */
 function buildOver(g) {
-  const devOpen = g.deck.length > 0 && Array.from({ length: g.players.length }, (_, s) => canAfford(g, s, DEV_COST)).some(Boolean);
+  const devOpen = g.deck.length > 0;
   return !devOpen && Array.from({ length: g.players.length }, (_, s) => buildLegal(g, s)).every((l) => !l.settle.length && !l.city.length && !l.road.length);
 }
 
