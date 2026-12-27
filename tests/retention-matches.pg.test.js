@@ -236,6 +236,25 @@ const monthsAgo = (m) => { const d = new Date(Date.now() - m * 30 * DAY); d.setU
       assert.equal((await q('SELECT COUNT(*)::int AS n FROM rating_events WHERE match_id = $1 AND player_id = $2', [m.id, bob]))[0].n > 0, true, 'bob has a rating change for it');
       assert.equal((await ratings.rebuildRatingsIncremental()).matches, 0, 'nothing left waiting');
     });
+
+    await test('an account deleted while a purge waits for it does not stop the purge', async () => {
+      const [gus, hal] = [await mk('gus'), await mk('hal')];
+      await record(new Date(old.getTime() + 300 * 60000), [P(gus, 0, { isWinner: true }), P(hal, 1)]);
+      const d = await t.client();
+      try {
+        await d.query('BEGIN');
+        await d.query('SELECT id FROM players WHERE id = $1 FOR UPDATE', [gus]); // an account deletion in progress
+        const run = retention.purgeMatchesBatch().then((r) => ({ r }), (e) => ({ e }));
+        await new Promise((r) => setTimeout(r, 400)); // the purge now waits for gus's lock
+        await d.query("UPDATE match_participants SET player_name = 'Deleted', player_id = NULL WHERE player_id = $1", [gus]);
+        await d.query('DELETE FROM players WHERE id = $1', [gus]);
+        await d.query('COMMIT');
+        const out = await run;
+        assert.equal(out.e, undefined, out.e && out.e.message);
+        assert.equal((await q("SELECT COUNT(*)::int AS n FROM matches WHERE finished_at = $1", [new Date(old.getTime() + 300 * 60000)]))[0].n, 0, 'the old match was purged');
+        assert.ok((await q('SELECT COUNT(*)::int AS n FROM player_match_archive WHERE player_id = $1', [hal]))[0].n > 0, 'hal\'s figures were archived');
+      } finally { await d.end(); }
+    });
   } finally {
     await t.drop();
   }
