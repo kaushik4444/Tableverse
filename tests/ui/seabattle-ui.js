@@ -20,10 +20,10 @@ const SETUP = [{ r: 0, c: 0, vertical: false }, { r: 3, c: 0, vertical: false },
 
 /** A real game between you (me) and one other person, and the messages a browser would receive for it.
  *  opts.placing: the game is still in the placing phase (nobody has placed); opts.placed: only my fleet is placed. */
-function table(setup = () => {}, { viewer = 'me', placing = false, placed = false, gate = false } = {}) {
+function table(setup = () => {}, { viewer = 'me', placing = false, placed = false, gate = false, options = {} } = {}) {
   const players = names.map((n, i) => ({ id: i === 0 ? 'me' : 'p1', name: n }));
   let seed = 21; const rng = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-  const g = E.createGame(players, {}, rng);
+  const g = E.createGame(players, options, rng);
   if (placed) E.applyAction(g, 'me', { type: 'place', ships: SETUP });
   if (!placing && !placed) {
     for (const id of ['me', 'p1']) { E.applyAction(g, id, { type: 'random' }); E.applyAction(g, id, { type: 'ready' }); }
@@ -126,12 +126,13 @@ function table(setup = () => {}, { viewer = 'me', placing = false, placed = fals
     await ctx.close();
   });
 
-  await test('on a wide screen the small fleet sea sits beside the attack sea', async () => {
+  await test('on a wide screen the fleet sea sits beside the attack sea, as large as it', async () => {
     const { page, ctx } = await open(table(), { width: 1100, height: 800 });
     const a = await page.locator('.sb-board.attack .sb-grid').boundingBox();
     const m = await page.locator('.sb-board.mine .sb-grid').boundingBox();
     assert.ok(m.x >= a.x + a.width - 1, 'to the side');
-    assert.ok(m.width < a.width, 'and smaller');
+    assert.ok(Math.abs(m.width - a.width) < 2 && a.width >= 380, `both are large (${Math.round(a.width)} and ${Math.round(m.width)}px)`);
+    assert.equal(Math.round(a.y), Math.round(m.y), 'and level');
     await ctx.close();
   });
 
@@ -361,6 +362,88 @@ function table(setup = () => {}, { viewer = 'me', placing = false, placed = fals
     await page.locator('[data-act="leave"]').click();
     await page.waitForSelector('text=Leave game?', { timeout: 3000 });
     await ctx.close();
+  });
+
+  await test('a dragged ship shows where it would go: ticked squares where it fits, crossed ones where it cannot; R turns it in the hand', async () => {
+    const { page, ctx } = await open(table(undefined, { placed: true }));
+    const hull = await page.locator('.sb-grid.placing .sb-hull[data-slot="4"]').boundingBox();
+    const grid = await page.locator('.sb-grid.placing').boundingBox(), cell = grid.width / 10;
+    await page.mouse.move(hull.x + 4, hull.y + hull.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grid.x + cell * 5.5, grid.y + cell * 5.5, { steps: 6 });
+    assert.equal(await page.locator('.sb-cell.fits').count(), 2, 'it fits');
+    await page.mouse.move(grid.x + cell * 2.5, grid.y + cell * 4.5, { steps: 6 });
+    assert.equal(await page.locator('.sb-cell.clash').count(), 2, 'between two ships it does not');
+    assert.match(await page.locator('.wz-status').innerText(), /cannot go here/);
+    await page.mouse.move(grid.x + cell * 7.5, grid.y + cell * 5.5, { steps: 6 });
+    await page.keyboard.press('r');
+    await page.mouse.up();
+    assert.deepEqual((await sent(page)).at(-1).action.ships[4], { r: 5, c: 7, vertical: true });
+    assert.equal(await page.locator('.sb-cell.fits, .sb-cell.clash').count(), 0, 'the marks are gone');
+    await ctx.close();
+  });
+  await test('a double tap on a ship turns it', async () => {
+    const { page, ctx } = await open(table(undefined, { placed: true }));
+    await page.locator('.sb-grid.placing .sb-hull[data-slot="4"]').dblclick();
+    assert.deepEqual((await sent(page)).at(-1).action.ships[4], { r: 0, c: 8, vertical: true });
+    await ctx.close();
+  });
+  await test('the ships still out there are listed, and a sunk one is struck out', async () => {
+    const { page, ctx } = await open(sunkDestroyer());
+    assert.equal(await page.locator('.sb-roster li').count(), 5);
+    assert.match(await page.locator('.sb-roster li.down').getAttribute('aria-label'), /Destroyer, 2 squares, sunk/);
+    await ctx.close();
+  });
+  await test('salvo: squares are chosen, taken back and fired together, and Fire waits until all are chosen', async () => {
+    const { page, ctx } = await open(table(undefined, { options: { fire: 'salvo' } }));
+    const sq = (k) => page.locator(`.sb-board.attack [data-k="${k}"]`);
+    for (const k of [0, 11, 22, 33]) await sq(k).click();
+    assert.equal(await page.locator('[data-sb="volley"]').isDisabled(), true, 'four of five');
+    assert.equal((await sent(page)).length, 0, 'nothing is fired yet');
+    await sq(33).click(); await sq(44).click(); await sq(55).click(); await sq(66).click();
+    assert.equal(await page.locator('.sb-cell.sel').count(), 5, 'never more than five');
+    await page.locator('[data-sb="volley"]').click();
+    assert.deepEqual((await sent(page)).at(-1).action, { type: 'salvo', cells: [0, 11, 22, 44, 55] });
+    await ctx.close();
+  });
+  await test('the scout plane: the button, then the middle of an area; the number shows only for the player who flew it', async () => {
+    const { page, ctx } = await open(table(undefined, { options: { scout: true } }));
+    await page.locator('[data-sb="scout"]').click();
+    await page.locator('.sb-board.attack [data-k="44"]').click();
+    assert.deepEqual((await sent(page)).at(-1).action, { type: 'scout', r: 4, c: 4 });
+    await ctx.close();
+    const fly = (g) => { E.applyAction(g, 'me', { type: 'scout', r: 4, c: 4 }); };
+    const mine = await open(table(fly, { options: { scout: true } }));
+    assert.match(await mine.page.locator('.sb-board.attack .sb-scout b').innerText(), /^\d$/);
+    assert.equal(await mine.page.locator('[data-sb="scout"]').isDisabled(), true, 'once a game');
+    await mine.ctx.close();
+    const other = await open(table(fly, { options: { scout: true }, viewer: 'p1' }));
+    assert.equal(await other.page.locator('.sb-board.mine .sb-scout').count(), 1, 'the other player sees where it flew');
+    assert.equal(await other.page.locator('.sb-scout b').count(), 0, 'but no number');
+    await other.ctx.close();
+  });
+  await test('a new shot flies over and lands, and the words wait for it', async () => {
+    let game; const msgs = table((g) => { game = g; });
+    const { page, ctx } = await open(msgs, { width: 1280, height: 720 });
+    const k = game.shots[1].findIndex((_, i) => !game.fleets[1].some((s) => s.cells.includes(i)));
+    E.applyAction(game, 'me', { type: 'fire', r: Math.floor(k / 10), c: k % 10 });
+    await page.evaluate((m) => window.__push(m), { t: 'state', room: msgs[1].room, view: E.viewFor(game, 'me') });
+    await page.waitForSelector('.sb-shell', { state: 'attached', timeout: 2000 });
+    assert.match(await page.locator('.wz-status').innerText(), /You fired/);
+    await page.waitForFunction(() => /Bo is aiming/.test(document.querySelector('.wz-status').innerText), null, { timeout: 3000 });
+    assert.equal(await page.locator('.sb-shell').count(), 0);
+    assert.equal(await page.locator('.sb-board.attack .sb-cell.miss').count(), 1);
+    await ctx.close();
+  });
+  await test('everything is on one screen: phones, a tablet and laptops, with both options on', async () => {
+    for (const [width, height] of [[360, 640], [393, 659], [768, 1024], [1280, 720], [1440, 900]]) {
+      const { page, ctx } = await open(table(undefined, { options: { scout: true, fire: 'salvo' } }), { width, height });
+      for (const sel of ['.sb-board.attack .sb-grid', '.sb-board.mine .sb-grid', '[data-sb="volley"]', '.wz-status']) {
+        const b = await page.locator(sel).boundingBox();
+        assert.ok(b.x >= 0 && b.x + b.width <= width && b.y + b.height <= height, `${sel} at ${width}x${height}: bottom ${Math.round(b.y + b.height)}`);
+      }
+      await ctx.close();
+    }
   });
 
   await browser.close(); server.close();
