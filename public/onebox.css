@@ -1068,9 +1068,6 @@ button.wd-hatface[aria-pressed="true"] .wd-eye { top: 6px; right: 6px; backgroun
 @media (max-width: 520px) {
   /* a long hand while you bid: the cards first, the numbers below, so the hand is read before the bid and stays where it is afterwards */
   .wz.wiz:has(.hand-br) .wz-side { display: flex; flex-direction: column; } .wz.wiz:has(.hand-br) .wz-side > .hand { order: 1; padding-top: 8px; } .wz.wiz:has(.hand-br) .wz-side > :not(.hand, .wz-status) { order: 2; }
-  /* Ludo with five or six: two rows of three, so every name can be read */
-  :root:has(.ludo-player:nth-child(5)) .ludo-board { max-width: min(100% - 20px, calc(100dvh - 335px)); }
-  .ludo-players:has(li:nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   /* Resource Isles with five or six: three to a row */
   .ri .ri-seats:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
   /* Penalty Rows with five or more: the name over the number, on one line each */

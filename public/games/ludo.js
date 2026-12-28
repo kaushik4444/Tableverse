@@ -62,12 +62,31 @@
   const CROSS_GEO = CROSS;
   const ringKey = (geo, seat, pos) => (pos >= 0 && pos < geo.lap ? 'r' + ((geo.starts[seat] + pos) % geo.track) : null);
 
-  const ui = { ctx: null, latest: null, root: null, rollSeq: null, positions: new Map(), seq: null, isHex: false,
+  const ui = { puffs: [], ctx: null, latest: null, root: null, rollSeq: null, positions: new Map(), seq: null, isHex: false,
     key: null, feeds: new Map(), disp: new Map(), plans: new Map(), snaps: new Map(), timer: null, holdUntil: 0, geo: CROSS };
   const STEP_MS = 400; // one square per step, so every square of the walk can be followed (the server waits for this too)
   const SNAP_MS = 800; // a captured token stays visible a moment before it goes back to its yard
   const busy = () => ui.plans.size > 0 || ui.snaps.size > 0 || Date.now() < ui.holdUntil;
   const shownPos = (id, pos) => (ui.disp.has(id) ? ui.disp.get(id) : pos);
+
+  /** Two tokens each stand in opposite corners of the yard, not side by side. */
+  const slotOf = (v, t) => (v.count === 2 ? [0, 3][t] : t);
+  /** The square a token stands on, by its id, in board units. */
+  function spotOf(v, id, pos) {
+    const [i, t] = id.split('-').map(Number), p = v.players[i];
+    return ui.geo.where(Number.isInteger(p.seat) ? p.seat : seatsFor(v.n)[i], pos, slotOf(v, t));
+  }
+  const PUFF_MS = 900;
+  /** A small burst on the board: where a token was sent back, or in the middle when one gets home. */
+  function puff(v, id, pos, kind) {
+    const [x, y] = spotOf(v, id, pos), p = v.players[Number(id.split('-')[0])], seat = Number.isInteger(p.seat) ? p.seat : 0;
+    ui.puffs.push({ x, y, kind, seat, at: Date.now() });
+  }
+  function puffsHTML() {
+    const now = Date.now();
+    ui.puffs = ui.puffs.filter((q) => now - q.at < PUFF_MS);
+    return ui.puffs.map((q) => `<span class="ludo-puff ${q.kind}" aria-hidden="true" style="left:${(q.x / ui.geo.S) * 100}%;top:${(q.y / ui.geo.S) * 100}%;--c:${SEAT[q.seat].hex};--t:${q.at - now}ms">${'<i></i>'.repeat(q.kind === 'home' ? 10 : 7)}</span>`).join('');
+  }
 
   /** Decide, per token, whether it walks forward square by square (a move), waits and then drops home (a capture) or just appears. */
   function planMoves(v) {
@@ -77,7 +96,7 @@
     if (fresh) {
       if (ui.timer) clearInterval(ui.timer);
       ui.timer = null;
-      ui.disp.clear(); ui.plans.clear(); ui.snaps.clear();
+      ui.disp.clear(); ui.plans.clear(); ui.snaps.clear(); ui.puffs = [];
       ui.holdUntil = 0;
     }
     v.players.forEach((p, i) => p.tokens.forEach((pos, t) => {
@@ -96,13 +115,14 @@
     if (ui.plans.size) {
       for (const [id, to] of [...ui.plans]) {
         ui.disp.set(id, ui.disp.get(id) + 1);
-        if (ui.disp.get(id) >= to) { ui.disp.set(id, to); ui.plans.delete(id); }
+        if (ui.disp.get(id) >= to) { ui.disp.set(id, to); ui.plans.delete(id); if (to === ui.geo.finished) puff(ui.latest, id, to, 'home'); }
       }
       if (!ui.plans.size) ui.holdUntil = Date.now() + (ui.snaps.size ? SNAP_MS : STEP_MS); // keep controls gated through the final landing transition
     } else if (ui.snaps.size && Date.now() >= ui.holdUntil) {
-      for (const [id, to] of ui.snaps) ui.disp.set(id, to);
+      for (const [id, to] of ui.snaps) { puff(ui.latest, id, ui.disp.get(id), 'sent'); ui.disp.set(id, to); }
+      ui.flying = new Set(ui.snaps.keys());
       ui.snaps.clear(); ui.holdUntil = Date.now() + SNAP_MS;
-    } else if (Date.now() >= ui.holdUntil) { clearInterval(ui.timer); ui.timer = null; }
+    } else if (Date.now() >= ui.holdUntil) { ui.flying = null; clearInterval(ui.timer); ui.timer = null; }
     // The app's renderer draws whatever screen is current (this table, or the lobby / home after leaving it). Drawing the board
     // directly would paint it over the home screen, because the root element stays in the page.
     if (ui.ctx && ui.ctx.rerender) ui.ctx.rerender();
@@ -131,14 +151,19 @@
     if (v.phase === 'gameOver') return;
     const cap = fresh.find((x) => x.kind === 'capture');
     const home = fresh.find((x) => x.kind === 'home');
-    if (cap) window.GameFeed.spotlight({ card: `<span class="ludo-spot">${gi('blast')}</span>`, caption: `${esc(cap.by)} ${esc(cap.card)}`, tone: 'take', ms: 1600 });
-    else if (home) window.GameFeed.spotlight({ card: `<span class="ludo-spot">${gi('flag')}</span>`, caption: `${esc(home.by)} ${esc(home.card)}`, tone: 'win', ms: 1500 });
+    // the words wait until the token has walked there, so they do not cover what they tell about
+    const m = v.lastMove, still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const walk = m && !still ? (m.from < 0 ? 1 : m.to - m.from) * STEP_MS : 0;
+    const spot = (o, ms) => { if (ms) setTimeout(() => { if (ui.ctx && feedKey() === key) window.GameFeed.spotlight(o); }, ms); else window.GameFeed.spotlight(o); };
+    if (cap) spot({ card: `<span class="ludo-spot">${gi('blast')}</span>`, caption: `${esc(cap.by)} ${esc(cap.card)}`, tone: 'take', ms: 1600 }, walk && walk + SNAP_MS);
+    else if (home) spot({ card: `<span class="ludo-spot">${gi('flag')}</span>`, caption: `${esc(home.by)} ${esc(home.card)}`, tone: 'win', ms: 1500 }, walk && walk + 500);
     else if (sixNew) {
       const by = v.players[v.lastRoll.by] ? esc(v.players[v.lastRoll.by].name) : 'A player';
       window.GameFeed.spotlight({ card: dieHTML(6, false), caption: v.lastRoll.outcome === 'forfeit' ? `${by} rolled a third six and lost the turn` : `${by} rolled a six!`, tone: v.lastRoll.outcome === 'forfeit' ? 'skip' : 'lay', ms: 1400 });
     }
   }
 
+  const won = (v) => v.me >= 0 && (v.winners && v.winners.length ? v.winners.includes(v.me) : v.me === v.winner);
   /** Sounds for dice, moves, captures and the finish, from the shared soft palette other games already use. */
   function react(v) {
     const snd = window.CardTable.sound;
@@ -147,7 +172,7 @@
     if (ui.seq === null) { ui.seq = e ? e.seq : 0; return; } // first render (page load or reconnect): no replay
     if (e && e.seq !== ui.seq) {
       ui.seq = e.seq;
-      if (v.phase === 'gameOver') snd.play(v.me === v.winner ? 'fanfare' : 'lose');
+      if (v.phase === 'gameOver') snd.play(won(v) ? 'fanfare' : 'lose');
       else {
         const last = (v.log || []).slice(-1)[0];
         if (last && last.kind === 'capture') snd.play('fold'); // a sharp swish: someone is sent home
@@ -256,7 +281,7 @@
     v.players.forEach((p, i) => p.tokens.forEach((realPos, t) => {
       const pos = shownTokens[i][t];
       const seat = seats[i];
-      let [x, y] = G.where(seat, pos, t);
+      let [x, y] = G.where(seat, pos, slotOf(v, t));
       const key = ringKey(G, seat, pos);
       let stack = 1;
       if (key && groups.get(key) > 1) {
@@ -268,24 +293,24 @@
       const home = pos === G.finished;
       // on the six-arm board finished tokens are counted in a badge in the centre, not stacked on top of each other
       if (home && ui.isHex) return;
-      const legal = !busy() && i === v.me && v.canMove && (v.legalTokens || []).includes(t);
+      const legal = !busy() && i === (v.mover === undefined ? v.me : v.mover) && v.canMove && (v.legalTokens || []).includes(t);
       const what = pos === -1 ? `Bring token ${t + 1} out` : pos >= G.lap && !home ? `Move home-column token ${t + 1}` : `Move token ${t + 1}`;
       // the label also says where the token stands, the text the removed move list used to give
       const at = pos === -1 ? 'in the yard' : pos >= G.lap ? `${G.finished - pos} steps from home` : `${pos + 1} squares along the track`;
       const label = `${esc(p.name)}: ${what}, ${at}`;
       const moved = ui.plans.has(`${i}-${t}`);
       const pid = `${i}-${t}`;
-      out.push(`<button type="button" data-no-tap class="ludo-token ${SEAT[seat].name} ${legal ? 'legal' : ''} ${stack > 1 ? 'stacked' : ''} ${home ? 'done' : ''} ${moved ? 'moved' : ''}" data-pid="${pid}" ${legal ? `data-lt="tok:${t}" aria-label="${label}"` : `disabled tabindex="-1" aria-label="${esc(p.name)} token ${t + 1}"`} style="left:${(x / G.S) * 100}%;top:${(y / G.S) * 100}%"><i></i></button>`);
+      out.push(`<button type="button" data-no-tap class="ludo-token ${SEAT[seat].name} ${legal ? 'legal' : ''} ${stack > 1 ? 'stacked' : ''} ${home ? 'done' : ''} ${moved ? 'moved' : ''} ${ui.flying && ui.flying.has(`${i}-${t}`) ? 'flying' : ''}" data-pid="${pid}" ${legal ? `data-lt="tok:${t}" aria-label="${label}"` : `disabled tabindex="-1" aria-label="${esc(p.name)} token ${t + 1}"`} style="left:${(x / G.S) * 100}%;top:${(y / G.S) * 100}%"><i></i></button>`);
     }));
     if (ui.isHex) {
       v.players.forEach((p, i) => {
         const done = shownTokens[i].filter((x) => x === G.finished).length; // counted when the walk ends, not before
         if (!done) return;
         const c = G.where(seats[i], G.finished, 0);
-        out.push(`<span class="ludo-home-count" style="left:${c[0]}%;top:${c[1]}%;--c:${SEAT[seats[i]].hex};--d:${SEAT[seats[i]].dark}" aria-label="${esc(p.name)}: ${done} of 4 home">${done}/4</span>`);
+        out.push(`<span class="ludo-home-count" style="left:${c[0]}%;top:${c[1]}%;--c:${SEAT[seats[i]].hex};--d:${SEAT[seats[i]].dark}" aria-label="${esc(p.name)}: ${done} of ${p.tokens.length} home">${done}/${p.tokens.length}</span>`);
       });
     }
-    return out.join('');
+    return out.join('') + puffsHTML();
   }
 
   /* On the hexagon the squares are close together, so the tokens cannot each have a large touch target on the board.
@@ -298,11 +323,11 @@
 
   function statusLine(v) {
     const nm = (i) => (v.players[i] ? esc(v.players[i].name) : 'A player');
-    if (v.phase === 'gameOver') return v.winner >= 0 ? `${nm(v.winner)} wins!` : 'Game over';
+    if (v.phase === 'gameOver') return v.winners && v.winners.length > 1 ? `${v.winners.map(nm).join(' and ')} win!` : v.winner >= 0 ? `${nm(v.winner)} wins!` : 'Game over';
     if (v.phase === 'ready') return v.me >= 0 && !v.players[v.me].ready ? 'Ready to start?' : 'Waiting for the others…';
-    if (busy() && v.phase !== 'gameOver') return `${nm(v.lastMove ? v.lastMove.player : v.turn)} is moving…`;
+    if (busy() && v.phase !== 'gameOver') return `${nm(v.lastMove ? (v.lastMove.by === undefined ? v.lastMove.player : v.lastMove.by) : v.turn)} is moving…`;
     if (v.phase === 'rolling') return v.canRoll ? 'Your turn: roll the dice' : `${nm(v.turn)} is rolling…`;
-    if (v.phase === 'moving') return v.canMove ? (v.autoPlay ? 'Only one move: playing it' : 'Pick a glowing token') : `${nm(v.turn)} is moving…`;
+    if (v.phase === 'moving') return v.canMove ? (v.autoPlay ? 'Only one move: playing it' : (v.mover !== undefined && v.mover !== v.me ? `Pick one of ${nm(v.mover)}’s tokens` : 'Pick a token')) : `${nm(v.turn)} is moving…`;
     return 'Ludo';
   }
   function lastEvent(v) {
@@ -322,30 +347,30 @@
       if (v.phase === 'ready') action = `<button class="btn big ludo-roll" data-lt="ready" ${v.players[v.me].ready ? 'disabled' : ''}>${v.players[v.me].ready ? 'Waiting…' : 'I’m ready'}</button>`;
       else if (v.phase === 'rolling') action = `<button class="btn big ludo-roll" data-lt="roll" ${v.canRoll && !busy() ? '' : 'disabled'}>${v.canRoll ? (busy() ? 'Moving…' : 'Roll dice') : 'Waiting…'}</button>`;
     }
-    const sixes = v.sixes ? `<small>${v.sixes === 1 ? 'A six: roll again after moving' : 'Two sixes in a row. A third ends your turn'}</small>` : '';
+    const sixes = v.sixes ? `<small>${v.sixes === 1 ? 'A six: you roll again' : 'Two sixes in a row. A third ends your turn'}</small>` : '';
     return `<div class="ludo-dice-panel ludo-status ${v.myTurn ? 'mine' : ''}" style="--turn:${turnSeat.hex}">
       ${dieHTML(shownDie, rolling)}
-      <div class="ludo-dice-copy"><b>${statusLine(v)}</b>${sixes}${lastEvent(v) ? `<small>${lastEvent(v)}</small>` : ''}</div>
+      <div class="ludo-dice-copy"><b>${statusLine(v)}</b>${sixes}${lastEvent(v) ? `<small class="ludo-last">${lastEvent(v)}</small>` : ''}</div>
       ${action}
     </div>`;
   }
 
   function playersHTML(v) {
     const lead = (window.CardTable.pt ? window.CardTable.pt.leaderOf : () => -1)(v.players.length, (k) => v.players[k].tokens.reduce((s, x) => s + (x === ui.geo.finished ? 100 : Math.max(x, 0)), 0), 1);
-    return `<ul class="ludo-players" aria-label="Players">${v.players.map((p, i) => {
+    return `<ul class="ludo-players ${v.teams ? 'teams' : ''}" aria-label="Players">${v.players.map((p, i) => {
       const seat = SEAT[Number.isInteger(p.seat) ? p.seat : seatsFor(v.n)[i]];
       const home = p.tokens.filter((x) => x === ui.geo.finished).length;
       const active = i === v.turn && v.phase !== 'gameOver' && v.phase !== 'ready';
-      const pips = [0, 1, 2, 3].map((k) => `<i class="${k < home ? 'on' : ''}"></i>`).join('');
-      return `<li data-vid="${esc(p.id)}" data-pid="${esc(p.id)}" class="ludo-player ${active ? 'active' : ''} ${i === v.me ? 'you' : ''}" style="--c:${seat.hex}"><span class="player-dot"></span><b>${i === lead && (v.phase === 'rolling' || v.phase === 'moving') ? `<span class="crown" title="In the lead">${gi('crown')}</span> ` : ''}${esc(p.name)}${i === v.me ? ' <small>you</small>' : ''}</b><span class="pips" title="${home} of 4 home">${pips}</span></li>`;
+      const pips = p.tokens.map((_, k) => k).map((k) => `<i class="${k < home ? 'on' : ''}"></i>`).join('');
+      return `<li data-vid="${esc(p.id)}" data-pid="${esc(p.id)}" class="ludo-player ${active ? 'active' : ''} ${i === v.me ? 'you' : ''}" style="--c:${seat.hex}"><span class="player-dot"></span><b>${i === lead && (v.phase === 'rolling' || v.phase === 'moving') ? `<span class="crown" title="In the lead">${gi('crown')}</span> ` : ''}${esc(p.name)}${i === v.me ? ' <small>you</small>' : ''}</b><span class="pips" role="img" aria-label="${home} of ${p.tokens.length} home" title="${home} of ${p.tokens.length} home">${pips}</span>${v.teams ? `<span class="ludo-team">Team ${i % 2 + 1}</span>` : ''}</li>`;
     }).join('')}</ul>`;
   }
 
   function endHTML(v, ctx) {
     if (v.phase !== 'gameOver') return '';
     const w = v.winner >= 0 ? esc(v.players[v.winner].name) : 'Nobody';
-    const order = (v.finishedOrder || []).map((i, k) => `<li><span>${k + 1}</span>${esc(v.players[i].name)}</li>`).join('');
-    return `<div class="ludo-end"><b>${v.me === v.winner ? 'You won!' : `${w} won`}</b><ol>${order}</ol><div class="row">${ctx && ctx.isHost ? '<button class="btn" data-lt="again">Play again</button>' : '<small>The host can start a rematch.</small>'}<button class="btn ghost" data-lt="leave">Leave table</button></div></div>`;
+    const order = (v.finishedOrder || []).map((i, k) => `<li><span>${v.teams ? (k < 2 ? 1 : 2) : k + 1}</span>${esc(v.players[i].name)}</li>`).join('');
+    return `<div class="ludo-end"><b>${v.winners && v.winners.length > 1 ? (won(v) ? `You and ${esc(v.players[v.winners.find((i) => i !== v.me)].name)} won!` : `${v.winners.map((i) => esc(v.players[i].name)).join(' and ')} won`) : won(v) ? 'You won!' : `${w} won`}</b><ol>${order}</ol><div class="row">${ctx && ctx.isHost ? '<button class="btn" data-lt="again">Play again</button>' : '<small>The host can start a rematch.</small>'}<button class="btn ghost" data-lt="leave">Leave table</button></div></div>`;
   }
 
   function render(root, v, ctx) {
@@ -356,7 +381,7 @@
     // remember where tokens were so moves glide instead of jumping
     const before = new Map();
     root.querySelectorAll('.ludo-token[data-pid]').forEach((el) => before.set(el.dataset.pid, [el.style.left, el.style.top]));
-    root.innerHTML = `<section class="ludo ${v.phase === 'gameOver' ? 'over' : ''}">
+    root.innerHTML = `<section class="ludo n${v.players.length} ${v.phase === 'gameOver' ? 'over' : ''}">
       <div class="wz-top"><div class="wz-round"><b>Ludo</b><span class="label"> · ${v.players.length} player${v.players.length === 1 ? '' : 's'}</span></div>${CardTable.toolbarSeed('<button class="btn ghost small" data-act="activityLog" aria-label="Open game log">Log</button>', 'lt', 'ludo-tools')}</div>
       <div class="ludo-layout">
         <div class="ludo-main">${barHTML(v)}<div class="ludo-boardwrap"><div class="ludo-board ${ui.isHex ? 'hex' : ''}" style="--n:${v.n}">${boardSVG(v)}<div class="ludo-tokens">${tokensHTML(v)}</div></div></div></div>
