@@ -70,9 +70,9 @@ Tableverse is open to players, with all twenty-two games available.
 - **Blocking**: a block hides the other player's table chat and voice, and stops invitations between you. A block never removes anyone from a table, so you can still share one.
 - Cookie-based auth (`HttpOnly` session cookie), CSRF double-submit protection, rate limits, one active session per account.
 
-## Unreleased: the "One Box" redesign
+## Unreleased: One Box, play together and carrom (PR #692)
 
-On the branch `redesign/one-box`. Review guide: [docs/redesign/README.md](docs/redesign/README.md); brand: [docs/BRAND.md](docs/BRAND.md). Game rules are unchanged.
+On `development`, not yet on `main`. Review guide: [docs/redesign/README.md](docs/redesign/README.md); brand: [docs/BRAND.md](docs/BRAND.md). Game rules are unchanged.
 
 - **A new look.** Beech tables, lacquered pieces and peg-doll players on a plain coloured ground, with new sounds, icons and How to play pictures.
 - **Characters.** Four expressions, six skin colours, ten hairstyles, eight hair colours, beards, glasses and shirts, with **Surprise me** to pick for you. Saved looks are kept.
@@ -89,6 +89,7 @@ On the branch `redesign/one-box`. Review guide: [docs/redesign/README.md](docs/r
 - **Faster start.** On a slow phone (1.6 Mbit, a quarter of the processor speed) the first picture is up in 1.0 s instead of 2.9 s and the home table in 3.6 s instead of 6.1 s. Everything that waits for the server shows the same small animation.
 - **Tablets.** Bigger boards where there is room.
 
+- **Carrom, rebuilt.** One physics for the server and the browser, discs on a canvas, aiming from anywhere on the board, and bots that aim. Rules and messages are unchanged; see [docs/CARROM_DESIGN.md](docs/CARROM_DESIGN.md).
 - **Plans with friends.** Game nights (a game, a day and a time; a reminder; the table opens by itself) and cups (a knockout for four to eight in Chess, Carrom, Four in a Row or Bowling).
 - **Notifications.** Your turn, a friend's new table, invitations and plans, each with its own switch. Off until the owner sets the push keys; see [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md).
 - **Daily puzzle and seasons.** The same Sudoku for everybody each day, with a streak and a result to share; a theme, a badge and two Shop items for every month.
