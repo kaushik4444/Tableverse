@@ -1,13 +1,22 @@
-/* Bingo table renderer. Players sit in a grid like Stage 10's seats; each seat shows that player's progress as a small matrix
- * (blank until a square is marked, then filled) so everyone can follow the race without seeing the numbers. Above the seats the
- * number just called; below them your card with the Bingo button and the board of called numbers. Shares the seat helpers and
- * the Go Fish frame (top bar, status line, panel, feed, sounds, results overlay); styles in bingo.css. */
+/* Bingo table renderer. The number just called and your own card come first: on a phone they fill the screen and the others are a strip
+ * below, each with how many squares they still need; on a laptop your card (or two) stands on the left and everything else beside it. A
+ * small picture of the pattern shows what a Bingo is at this table. Everyone's progress is squares only, never their numbers. The board of
+ * called numbers is there only when the table lists them. Styles in bingo.css. */
 (() => {
   'use strict';
   const gi = (name, cls) => (window.TvIcons && window.TvIcons.g ? window.TvIcons.g(name, cls) : ''); // a small piece or shape (public/icons.js), decoration only
-  const { esc, pt } = window.CardTable;
+  const { esc } = window.CardTable;
   const LETTERS = ['B', 'I', 'N', 'G', 'O'];
-  const PATTERN = { line: 'a full line across, down or diagonal', full: 'every square of the card' };
+  // the name of each pattern, what it asks for in words, and an example for the small picture
+  const PATTERN = {
+    line: ['Any line', 'a full line across, down or diagonal', [10, 11, 12, 13, 14]],
+    corners: ['Four corners', 'the four corner squares', [0, 4, 20, 24]],
+    two: ['Two lines', 'any two full lines on one card', [5, 6, 7, 8, 9, 15, 16, 17, 18, 19]],
+    cross: ['Big X', 'both diagonals', [0, 4, 6, 8, 12, 16, 18, 20, 24]],
+    frame: ['Frame', 'all the squares around the edge', [0, 1, 2, 3, 4, 5, 9, 10, 14, 15, 19, 20, 21, 22, 23, 24]],
+    full: ['Full card', 'every square of the card', Array.from({ length: 25 }, (_, k) => k)],
+  };
+  const patternOf = (v) => PATTERN[v.options.pattern] || PATTERN.line;
   /** How many numbers have been called. The view sends only the last few calls, with the count beside them (an older server sent the whole list). */
   const callCount = (v) => Math.max(Number.isInteger(v.calledCount) ? v.calledCount : 0, v.called.length);
   const ui = { ctx: null, latest: null, seq: null, feeds: new Map(), called: null, over: false, prevSq: new Map(), roll: null };
@@ -45,19 +54,19 @@
     if (v.phase === 'gameOver') return v.winners.includes(v.me) ? 'You called Bingo!' : (v.winners.length ? 'Game over' : 'Game over: nobody called Bingo');
     if (v.me < 0) return 'Watching the game';
     if (v.canClaim) return 'You have a Bingo: shout it now!';
-    return 'Mark each called number on your card';
+    const p = v.players[v.me];
+    if (p && p.away === 1) return 'One more square for a Bingo';
+    if (v.options.autoMark) return `Your numbers are marked for you. A Bingo is ${patternOf(v)[1]}`;
+    return v.options.cards === '2' ? 'Mark each called number on your cards' : 'Mark each called number on your card';
   }
 
-  function seatHTML(v, ctx, i) {
+  /** How near a player is, in words: it is the one thing worth knowing about the others. */
+  const awayText = (p) => (p.away === undefined ? `${p.marked} marked` : p.away === 0 ? 'Bingo!' : p.away === 1 ? 'needs 1' : `needs ${p.away}`);
+  function seatHTML(v, i) {
     const p = v.players[i];
     const won = v.phase === 'gameOver' && v.winners.includes(i);
-    // the player with the most squares marked leads, as the leader does in Wizard, Snakes and Ladders and Poker (at least 3 marks)
-    const lead = v.phase === 'playing' && pt.leaderOf(v.players.length, (k) => v.players[k].marked, 3) === i;
-    const badge = won ? '<span class="bdg l" title="Called Bingo">Bingo</span>' : lead ? '<span class="bdg l" title="Most squares marked">Lead</span>' : '';
-    return pt.seatHTML({
-      pid: p.id, name: p.name + (i === v.me ? ' (you)' : ''), avatar: pt.avatarOf(ctx.room, p.id), sub: `${p.marked} marked${p.bot ? ' · bot' : ''}`, turn: false, me: i === v.me,
-      badges: badge, under: miniHTML(p),
-    });
+    const hot = v.phase === 'playing' && p.away <= 1;
+    return `<li class="bg-p${i === v.me ? ' me' : ''}${won ? ' won' : hot ? ' hot' : ''}">${miniHTML(p)}<span class="bg-who" data-pid="${esc(p.id)}"><b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span>${p.bot ? '<small class="bg-bot">bot</small>' : ''}<span class="bg-away">${won ? 'Bingo' : awayText(p)}</span></li>`;
   }
 
   const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -91,9 +100,16 @@
     } else if (seen && before !== null) {
       left = ball(before, 'prev', 'Previous number');
     }
+    // the ring round the ball now runs out as the next call comes near
+    const gap = SPEED_MS[v.options.speed] || 7000;
+    const ring = seen && !reduced() && v.phase === 'playing' ? `<svg class="bg-ring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" pathLength="100" style="animation-duration:${gap}ms;animation-delay:-${Math.round(Math.min(age, gap))}ms"/></svg>` : '';
+    const said = seen ? `<b class="bg-say${rolling && age < 900 ? ' new' : ''}">${letterOf(r.n)} ${r.n}</b>` : `<b class="bg-say wait">${v.phase === 'playing' && !n ? 'First number soon' : 'Listen for the next'}</b>`;
+    const [name, , squares] = patternOf(v);
     return `<section class="bg-call" aria-label="Number caller"><div class="bg-track">`
       + `<span class="bg-slot bg-prev">${left}</span>`
-      + `<span class="bg-slot bg-cur">${mid}</span></div></section>`;
+      + `<span class="bg-slot bg-cur">${mid}${ring}</span></div>`
+      + `<div class="bg-now" aria-hidden="true">${said}<span>${callCount(v)} called</span></div>`
+      + `<div class="bg-goal"><span class="bg-pic" aria-hidden="true">${Array.from({ length: 25 }, (_, k) => `<i${squares.includes(k) ? ' class="on"' : ''}></i>`).join('')}</span><span>${name}</span></div></section>`;
   }
 
   /** Each player's matrix: 25 squares, blank until marked, then filled. Positions only: no numbers are shown to anyone but the card's owner. */
@@ -114,46 +130,53 @@
     return `<div class="bg-mini${full.size ? ' has-line' : ''}" aria-label="${label}">${cells}</div>`;
   }
 
-  function seatsHTML(v, ctx) {
-    const order = v.players.map((_, i) => i).sort((a, b) => (a === v.me ? -1 : b === v.me ? 1 : a - b));
-    return `<div class="bg-seats ${v.players.length > 4 ? 'many' : ''}" role="region" aria-label="Every player's card progress">${order.map((i) => seatHTML(v, ctx, i)).join('')}</div>`;
+  function seatsHTML(v) {
+    const order = v.players.map((_, i) => i).filter((i) => i !== v.me).concat(v.me >= 0 ? [v.me] : []);
+    return `<ul class="bg-seats${order.length > 5 ? ' many' : ''}" aria-label="How many squares each player still needs">${order.map((i) => seatHTML(v, i)).join('')}</ul>`;
   }
 
+  /** Every number called so far, when the table lists them. */
+  function boardHTML(v) {
+    if (!v.calledAll) return '';
+    const on = new Set(v.calledAll);
+    return `<section class="bg-board" aria-label="Called numbers">${LETTERS.map((l, row) => `<div class="bg-line"><b>${l}</b>${Array.from({ length: 15 }, (_, j) => { const n = row * 15 + j + 1; return `<span class="bg-n${on.has(n) ? ' on' : ''}${n === v.lastCall ? ' last' : ''}"${on.has(n) ? ` aria-label="${n}, called"` : ' aria-hidden="true"'}>${n}</span>`; }).join('')}</div>`).join('')}</section>`;
+  }
 
   /** While the table waits for everybody to press Ready, nothing on the card or the Bingo button is active. */
   const gated = () => Boolean(ui.ctx && ui.ctx.gate);
 
   /** Your card: the header letters, then the squares. Tap a number to mark it once it has been called (unless Mark for me is on); the card does not show which are called. */
-  function cardHTML(v) {
+  function cardHTML(v, card, at, of) {
     const manual = !v.options.autoMark;
     const head = LETTERS.map((l) => `<span class="bg-h" aria-hidden="true">${l}</span>`).join('');
     // your own card knows its numbers, so it can show a line that is complete or one square away (positions only)
-    const me = v.players && v.players[v.me];
-    const full = new Set(me ? me.full || [] : []);
-    const near = new Set(me ? me.near || [] : []);
-    const squares = v.card.map((c, k) => {
-      if (c.free) return `<span class="bg-sq free on${full.has(k) ? ' line' : ''}" aria-label="Free square">★</span>`;
+    const full = new Set(card.full || []);
+    const near = new Set(card.near || []);
+    const goal = new Set(v.options.pattern !== 'full' && v.target ? v.target : []);
+    const squares = card.cells.map((c, k) => {
+      const wanted = goal.has(k) ? ' goal' : goal.size ? ' spare' : '';
+      if (c.free) return `<span class="bg-sq free on${full.has(k) ? ' line' : ''}${wanted}" aria-label="Free square">★</span>`;
       // the card never shows which numbers have been called: keeping track and marking them is the player's job
       // the same button while Ready is open, only disabled, so the card keeps its boxes when the gate opens
       const tappable = manual && !c.marked && v.phase === 'playing';
-      const cls = `bg-sq${c.marked ? ' on' : ''}${full.has(k) ? ' line' : ''}${near.has(k) && !c.marked ? ' near' : ''}`;
-      if (tappable) return `<button type="button" class="${cls}" data-bg="mark" data-n="${c.n}" aria-label="${c.n}, tap to mark it"${gated() ? ' disabled' : ''}>${c.n}</button>`;
+      const cls = `bg-sq${c.marked ? ' on' : ''}${full.has(k) ? ' line' : ''}${near.has(k) && !c.marked ? ' near' : ''}${wanted}`;
+      if (tappable) return `<button type="button" class="${cls}" data-bg="mark" data-n="${c.n}" data-at="${at}" aria-label="${c.n}, tap to mark it"${gated() ? ' disabled' : ''}>${c.n}</button>`;
       return `<span class="${cls}" aria-label="${c.n}${c.marked ? ', marked' : ''}">${c.n}</span>`;
     }).join('');
-    return `<div class="bg-head">${head}</div><div class="bg-card">${squares}</div>`;
+    return `<section class="bg-one" aria-label="${of > 1 ? `Your card ${at + 1} of ${of}` : 'Your card'}"><div class="bg-head">${head}</div><div class="bg-card">${squares}</div></section>`;
   }
 
-  /** The card and the Bingo button, in the same panel style as the Go Fish controls. */
+  /** Your card, or both, and the Bingo button. They stay on the table when the game is over, so everybody can look back at them. */
   function controlsHTML(v) {
-    if (v.me < 0 || v.phase !== 'playing') return '';
-    const hint = `A Bingo is ${PATTERN[v.options.pattern] || PATTERN.line}.`;
-    // the button comes straight after the header so it is in view on a phone, above the card
-    return `<div class="bg-ask panel">
-      <div class="bg-row"><span class="label">Your card</span><span class="hint">${hint}</span></div>
-      <button class="btn big" data-bg="claim" ${v.canClaim && !gated() ? '' : 'disabled'}>Bingo!</button>
-      ${cardHTML(v)}
-    </div>`;
+    if (v.me < 0) return '';
+    const p = v.players[v.me] || {};
+    const cards = v.cards && v.cards.length > 1 ? v.cards : [{ cells: v.card, full: p.full, near: p.near }]; // one card, or the closer of the two for its line
+    return `<div class="bg-ask n${cards.length}">${cards.map((c, i) => cardHTML(v, c, i, cards.length)).join('')}</div>
+      ${v.phase === 'playing' ? `<button class="btn big bg-shout" data-bg="claim" ${v.canClaim && !gated() ? '' : 'disabled'}>Bingo!</button>` : ''}`;
   }
+
+  /** The card that won, small, with its numbers: anybody can check it. */
+  const wonHTML = (v) => (v.won || []).slice(0, 2).map((w) => `<figure class="bg-won"><div class="bg-wcard">${w.cells.map((c, k) => `<i class="${c.marked ? 'on' : ''}${w.full.includes(k) ? ' line' : ''}">${c.free ? '★' : c.n}</i>`).join('')}</div><figcaption>${esc(v.players[w.by].name)}: ${patternOf(v)[0].toLowerCase()}</figcaption></figure>`).join('');
 
   function overlayHTML(v) {
     if (v.phase !== 'gameOver') return '';
@@ -166,11 +189,12 @@
     const rows = order.map((i) => {
       const p = v.players[i];
       const win = v.winners.includes(i);
-      return `<li class="${win ? 'win' : ''}"><span>${win ? gi('trophy') + ' ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${win ? `after ${callCount(v)} numbers` : 'no Bingo'}</span></li>`;
+      return `<li class="${win ? 'win' : ''}"><span>${win ? gi('trophy') + ' ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${win ? `after ${callCount(v)} numbers` : p.away > 0 ? `needed ${p.away} more` : 'no Bingo'}</span></li>`;
     }).join('');
     const again = ui.ctx.isHost ? '<button class="btn" data-bg="again">Play again</button>' : '<span class="hint">Waiting for the host to start another game</span>';
     return `<div class="overlay"><div class="sheet"><h2>${title}</h2>
       <p class="hint" style="text-align:left">${hint}</p>
+      ${wonHTML(v) ? `<div class="bg-wons">${wonHTML(v)}</div>` : ''}
       <ul class="bg-final">${rows}</ul>
       <div class="row" style="margin-top:12px">${again}<button class="btn ghost" data-bg="leave">Leave table</button></div></div></div>`;
   }
@@ -214,21 +238,20 @@
     ui.latest = v;
     feedSync(v);
     react(v, ctx);
-    const pattern = v.options.pattern === 'full' ? 'Full card' : 'Any line';
     // the page is rebuilt on every update: keep the control the person was using, so keyboard focus is not lost
     const had = root.contains(document.activeElement) ? document.activeElement : null;
-    const focusKey = had ? (had.getAttribute('data-n') ? `n:${had.getAttribute('data-n')}` : had.getAttribute('data-bg') ? `bg:${had.getAttribute('data-bg')}` : null) : null;
+    const focusKey = had ? (had.getAttribute('data-n') ? `n:${had.getAttribute('data-n')}"][data-at="${had.getAttribute('data-at')}` : had.getAttribute('data-bg') ? `bg:${had.getAttribute('data-bg')}` : null) : null;
     root.innerHTML = `
-    <div class="wz bg">
+    <div class="wz bg${v.me < 0 ? ' watching' : ''}${v.options.cards === '2' ? ' two' : ''}${v.calledAll ? ' listed' : ''}${v.players.length > 5 ? ' many' : ''}">
       <div class="wz-top">
-        <div class="wz-round"><b>Bingo</b><span class="label"> · ${callCount(v)} called · ${pattern}</span></div>
+        <div class="wz-round"><b>Bingo</b><span class="label"> · ${patternOf(v)[0]}${v.options.cards === '2' ? ' · two cards each' : ''}</span></div>
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-bg="rules">Rules</button>', 'bg')}
       </div>
       ${callHTML(v)}
-      ${seatsHTML(v, ctx)}
-      ${eventText(v) ? `<p class="bg-event" role="status">${eventText(v)}</p>` : ''}
-      <div class="wz-status ${v.canClaim && v.phase === 'playing' ? 'mine' : ''}"><span>${guidance(v)}</span></div>
+      <div class="wz-status ${v.canClaim && v.phase === 'playing' ? 'mine' : ''}"><span>${eventText(v) || guidance(v)}</span></div>
       ${controlsHTML(v)}
+      ${boardHTML(v)}
+      ${seatsHTML(v)}
       ${overlayHTML(v)}
     </div>`;
     if (focusKey) { // the same control again, if it is still there and can take focus

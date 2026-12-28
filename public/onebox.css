@@ -863,7 +863,6 @@ button.wd-hatface[aria-pressed="true"] .wd-eye { top: 6px; right: 6px; backgroun
   .hm-players:has(li:nth-child(5)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hm-players:has(li:nth-child(5)) .hm-tally, .hm-players:has(li:nth-child(5)) ~ .hm-legend { display: none; }
   .hm-players:has(li:nth-child(5)) .hm-p { width: 100%; box-sizing: border-box; padding: 4px 6px; }
-  .bg .bg-seats .pseat { min-width: 0; overflow: hidden; } .bg .bg-seats .plate { min-width: 0; max-width: 100%; padding-inline: 0; } .bg .bg-seats .plate span { display: block; font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
   .sr .sr-seats:not(.many) .pseat { grid-template-columns: 60px minmax(0, 1fr); column-gap: 4px; padding: 6px; } .sr .sr-seats:not(.many) .plate { max-width: 60px; padding-inline: 0; } .sr .sr-seats:not(.many) .sr-group { padding: 2px 4px; }
   .sb .sb-seat small, .sb .sb-who small { font-size: 14px; white-space: nowrap; }
   .gf .gf-ask { gap: 4px; padding: 12px 14px; }
