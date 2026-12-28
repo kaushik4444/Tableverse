@@ -21,6 +21,18 @@
       },
       {
         level: 'major',
+        ico: '🎲',
+        title: 'Twelve games made better',
+        text: 'Hold a block and build combos in Falling Blocks. Take notes or share one grid in Sudoku. Play Chess with a clock. Fire a salvo in Sea Battle, light up the tunnels in Hidden Miners, and play Ludo with a partner. New modes are in the table options; the classic rules stay as they were.'
+      },
+      {
+        level: 'major',
+        ico: '🍒',
+        title: 'Memory Match: the fruit and animals are back',
+        text: 'Cherries, frogs, foxes and 37 more, now as solid pieces. There are three other picture sets, a board of 80 cards, and two new ways to play: three of a kind, and cards that swap places.'
+      },
+      {
+        level: 'major',
         ico: '☀️',
         title: 'A game of the day',
         text: 'Every day one game is put forward. Finish it with others and get 20 extra coins, on top of the daily limit. You find it on Home.'

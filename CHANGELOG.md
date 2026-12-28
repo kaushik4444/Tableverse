@@ -2,6 +2,20 @@
 
 ## Thirty games, and a Tableverse that runs by itself
 - **Six games:** Pool, Cup Pong, Mindicoat, Wild Weather, Secret Clues and Place Animal Thing. Each has its engine, bots, how-to cards, tips, piece, share picture and tests, and its own access switch in the admin console. The Coming soon section is gone from Home until something is planned again (`COMING_SOON` in `public/home-ui.js`).
+- **Twelve games reworked.** Classic rules stay the default; every new mode is an option.
+  - **Falling Blocks:** hold, turning both ways, lowering, swipes, rising speed, combos, rows that wait before they arrive, and goals of 20 or 40 rows. Moves show at once and the server confirms them (`public/games/fallingblocks-rules.js` is shared).
+  - **Sudoku:** notes, hints that explain themselves, numbers left, and Together, one grid for everybody. The puzzle of the day has no hints.
+  - **Bingo:** your card first, six patterns, two cards each, a board of called numbers.
+  - **Chess:** clocks run by the server (`clockMs` hook), draw offers, dragging, looking back through the moves, and a stronger bot (`games/chess/search.js`).
+  - **Dots and Boxes:** 7 × 7 and 10 × 10, a line preview, and a bot that counts chains.
+  - **Memory Match:** the fruit and animals are back as solid pieces (`public/pieces/memory`), three more picture sets, three of a kind, swapping cards, 80 cards. Its best score counts Pairs only.
+  - **Tic-Tac-Toe and Four in a Row:** best of 3 or 5, nine boards, pop out.
+  - **Sea Battle:** salvo, a scout plane, both seas large on a laptop.
+  - **Snakes and Ladders:** two more boards, a random one, and power squares.
+  - **Hidden Miners:** a bigger mine, tunnels that light up, a long mine, other numbers of Saboteurs.
+  - **Ludo:** quick starts and partners.
+  - **Laptops:** these boards take the whole height with the rest beside them; Go Fish and Stage 10 use the width.
+- **Logo:** curved seats around the round table, one flat drawing for the app, icons and splash screens (`scripts/brand/build-brand.js`).
 - **Game of the day** (`lib/gameOfDay.js`): one game for everybody each UTC day, 20 coins on top of the daily limit, worked out from the date.
 - **Shop:** items with a `from` date go on sale by themselves, planned until December 2027. The weekly offer takes the item that has waited longest, so none comes back early.
 - **Badges** for the daily puzzle, the game of the day, seasons and friends; more table challenges.
