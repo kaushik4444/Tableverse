@@ -96,3 +96,5 @@ html[data-theme="light"] .bg .bg-n:not(.on) { background: rgba(22, 24, 43, .1); 
 .wz.bg.many .bg-final { gap: 3px; margin-top: 6px; } .wz.bg.many .bg-final li { padding: 3px 10px; font-size: 15px; line-height: 1.4; } .wz.bg.many .bg-wcard i { height: 20px; line-height: 20px; }
 .bg-spot-ico { font-size: 44px; line-height: 1; }
 @media (prefers-reduced-motion: reduce) { .bg .bg-mini i.fresh, .bg .bg-ball, .bg .bg-say { animation: none !important; } }
+/* A phone held sideways: the places in two columns and no card, so Play again is in reach. */
+@media (max-height: 480px) { .wz.bg.many .bg-final { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; } .wz.bg.many .bg-final li { font-size: 14px; } .wz.bg.many .bg-wons { display: none; } }
