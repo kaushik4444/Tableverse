@@ -306,7 +306,7 @@
         <div class="gs-actions row">
           <button class="btn" type="button" data-act="create" data-game="${esc(g.id)}"${open || guestLockedFor(g) ? '' : ' aria-disabled="true"'}${!open && !guestLockedFor(g) && g.access === 'admins' ? ` title="${DEV_OFF_TEXT}"` : ''}>Start a table</button>
           <button class="btn ghost" type="button" data-act="rules" data-game="${esc(g.id)}">How to play</button>
-          ${open && g.seats.max > 1 && (g.options || []).some((o) => o.key === 'bots') ? `<button class="btn ghost" type="button" data-act="learn" data-game="${esc(g.id)}">Play the bots</button>` : ''}
+          ${open && g.seats.max > 1 ? `<button class="btn ghost" type="button" data-act="learn" data-game="${esc(g.id)}">Play the bots</button>` : ''}
         </div>
         ${g.id === 'wizard' ? `<p class="game-extra">${S.guest ? '<button type="button" class="linklike" data-act="showLogin">Log in for the offline scorecard</button>' : '<a href="/scorecard.html?game=wizard">Offline scorecard</a>'}</p>` : ''}
       </section>`;
@@ -1406,6 +1406,11 @@
         return true;
       } catch (error) { toast(error.message || 'That did not work. Try again.'); loadPlans(); return false; }
     });
+  }
+  /** Planning without enough friends: says how many it takes and goes to the Friends page. */
+  function needFriends(title, cup) {
+    modalActions.plansFriends = () => { closeModal(); openPage('friends'); };
+    openModal(title, plans.needFriendsHTML(cup));
   }
   /** The sheet that plans a night or a cup: at least data-min friends, at most data-max. What went wrong is said in the sheet, and what was picked stays. */
   function openPlanForm(title, html, path, read, done) {
@@ -4675,8 +4680,9 @@
         </div>
       </section>
       <div class="home-notes">${guestNudge('home')}${bannersHTML()}${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}${welcomeHTML()}</div>
-      ${plans.cardHTML()}
+      ${plans.planned() ? plans.cardHTML() : ''}
       <div class="home-pair">${together.dailyCardHTML()}${together.seasonHTML()}</div>
+      ${plans.planned() ? '' : plans.cardHTML()}
       ${challenge.cardHTML()}
       ${friendsUp ? friendsStripHTML() : ''}
       <div class="home-split">
@@ -5150,7 +5156,7 @@
     const focusedResultAction = document.activeElement?.closest('.end-actions button, .end-bar button')?.dataset.act;
     const r = S.room;
     if (r.status === 'finished' && (!S.endFlow || S.endFlow.code !== r.code)) S.endFlow = { code: r.code, start: Date.now() - Math.max(0, (r.outcome && r.outcome.sinceMs) || 0) + Math.max(0, (r.outcome && r.outcome.playMs) || 0), timer: null };
-    const resultVisible = r.status !== 'finished' || Date.now() - S.endFlow.start >= END_BOARD_MS + END_WINNER_MS;
+    const resultVisible = r.status !== 'finished' || (r.outcome && r.outcome.endedEarly) || Date.now() - S.endFlow.start >= END_BOARD_MS + END_WINNER_MS; // whoever pressed End game has seen the board: the result comes at once
     plugin.render($app, S.view, {
       resultVisible,
       room: S.room,
@@ -5297,7 +5303,8 @@
         : spectator ? ''
         : `<button class="btn${mine ? ' ghost' : ''}" type="button" data-act="endVote">${mine ? 'Voted ✓ (tap to undo)' : 'Vote to play again'}</button>`;
       const count = r.cup ? '<span class="hint end-votes">The result is on the cup card in your plans.</span>' : voters ? `<span class="hint end-votes">${isHost ? 'Players who want another game' : 'Votes to play again'}: <b>${votes}/${voters}</b></span>` : '';
-      const html = `<div class="row end-actions">${again}<button class="btn ghost" type="button" data-act="endLeave">Leave game</button></div>${count}`;
+      const ended = r.outcome && r.outcome.endedEarly ? '<b class="end-early" role="status">Game ended</b>' : '';
+      const html = `${ended}<div class="row end-actions">${again}<button class="btn ghost" type="button" data-act="endLeave">Leave game</button></div>${count}`;
       for (const b of $app.querySelectorAll('button')) {
         if (!Object.values(b.dataset).includes('again') || b.dataset.act) continue;
         const row = b.closest('.row') || b.parentElement;
@@ -5728,8 +5735,8 @@
         joinAcceptedInvitation({ ...(known || {}), ...(out.invitation || {}), status: (out.invitation && out.invitation.status) || 'accepted' });
       } catch (error) { hideBusy(); S.socialError = error.message || 'Could not accept invitation.'; render(); }
     },
-    planNight: () => openPlanForm('Plan a game night', plans.nightFormHTML(), 'nights', (f) => ({ gameId: f.elements.game.value, startsAt: new Date(`${f.elements.day.value}T${f.elements.time.value}`).toISOString() }), 'Your friends are asked. You see their answers in your plans.'),
-    planCup: () => openPlanForm('Start a cup', plans.cupFormHTML(), 'cups', (f) => ({ gameId: f.elements.game.value }), 'Your friends are asked. Make the draw when four are in.'),
+    planNight: () => plans.lacksFriends(false) ? needFriends('Plan a game night', false) : openPlanForm('Plan a game night', plans.nightFormHTML(), 'nights', (f) => ({ gameId: f.elements.game.value, startsAt: new Date(`${f.elements.day.value}T${f.elements.time.value}`).toISOString() }), 'Your friends are asked. You see their answers in your plans.'),
+    planCup: () => plans.lacksFriends(true) ? needFriends('Start a tournament', true) : openPlanForm('Start a tournament', plans.cupFormHTML(), 'cups', (f) => ({ gameId: f.elements.game.value }), 'Your friends are asked. Make the draw when four are in.'),
     nightGo: (el) => send({ t: 'night', id: el.dataset.id }),
     nightAnswer: (el) => planPost('nights/answer', { id: el.dataset.id, yes: el.dataset.yes === '1' }, el.dataset.yes === '1' ? 'You are coming.' : 'Your friend knows you can’t come.', 'Sending your answer…'),
     nightCancel: (el) => confirmPlan('Call off the game night?', 'Everybody you asked hears that it is off.', () => planPost('nights/cancel', { id: el.dataset.id }, 'The game night is off.', 'Calling it off…')),

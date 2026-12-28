@@ -1,5 +1,12 @@
 # Changelog
 
+## First fixes after the release of 2026-12-28
+- **Snakes and Ladders:** a walking token shrank to a sliver, because the waiting pegs (`.hop`) and the token shared a class name. The token's class is now `sl-step`.
+- **Poker on phones:** no oval any more. The others sit in rows, then the pot and five larger cards, then you, so a bet, seat or badge never lies on a card. Blinds are shown as bets too. Test: `tests/ui/poker-phone-ui.js`.
+- **End game** in a solo game shows the result at once, instead of after the four seconds a finished game takes.
+- **Play the bots** is offered for every game with two seats or more. Bingo and Snakes and Ladders were left out, because they have no bot skill to choose.
+- **Game nights and tournaments** can be started from Home, also before anything is planned. With too few friends, the keys say how many it takes and lead to the Friends page. "Start a cup" is now "Start a tournament".
+
 ## Release 2026-12-28 (PR #693)
 - **Shop previews** (screen only, no server change)
   - Tapping a table theme shows all of Tableverse in it. `showTried()` in `public/app.js` puts tabletops, card backs, dice, pawns and themes that are being tried on over what is worn; nothing is sent or stored, and leaving the Shop, putting it back or a reload undoes it.

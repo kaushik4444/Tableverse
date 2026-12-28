@@ -75,7 +75,7 @@ Tableverse is open to players, with all twenty-two games available.
 Game rules are unchanged.
 
 - **Carrom, rebuilt.** One physics for the server and the browser, discs on a canvas, aiming from anywhere on the board, and bots that aim. Rules and messages are unchanged; see [docs/CARROM_DESIGN.md](docs/CARROM_DESIGN.md).
-- **Plans with friends.** Game nights (a game, a day and a time; a reminder; the table opens by itself) and cups (a knockout for four to eight in Chess, Carrom, Four in a Row or Bowling).
+- **Plans with friends.** Game nights (a game, a day and a time; a reminder; the table opens by itself) and tournaments (a knockout cup for four to eight in Chess, Carrom, Four in a Row or Bowling), started from Home or the Friends page.
 - **Notifications.** Your turn, a friend's new table, invitations and plans, each with its own switch. Off until the owner sets the push keys; see [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md).
 - **Daily puzzle and seasons.** The same Sudoku for everybody each day, with a streak and a result to share; a theme, a badge and two Shop items for every month.
 - **Shop previews.** Tap a table theme to see all of Tableverse in it, and see everything you are trying on at a real table before you buy it. Nothing is saved until you press Buy or Wear.
@@ -85,6 +85,8 @@ Game rules are unchanged.
 - **Steadier on iPhones.** Tables no longer jump while you scroll, crowded hands lie in rows, and Home no longer crashes in Safari's engine when the group size changes.
 
 To deploy: migrations 055 to 058 are additive and run at startup. For notifications, run `npm run push:keys` once and put its three lines in the server's environment.
+
+After the release: Poker has its own phone layout, tokens in Snakes and Ladders stay visible while they walk, End game shows a solo result at once, and every game for two or more offers "Play the bots". See `CHANGELOG.md`.
 
 ## Released 2026-12-27: the "One Box" redesign (PR #682)
 

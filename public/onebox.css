@@ -783,6 +783,7 @@ button.wd-hatface[aria-pressed="true"] .wd-eye { top: 6px; right: 6px; backgroun
 /* a main key on the yellow strip of your turn is always red, so it stands out from the strip in every colourway */
 .wz-status, .ludo-dice-panel.mine { --key: var(--red); --key-edge: var(--red-edge); --on-key: #fff; }
 .pt-card.lead::after { top: -19px; }
+.end-early { display: block; width: 100%; text-align: center; font-size: 20px; }
 .pk-short { display: none; }
 
 /* Poker with five or more: the bet is written under its player instead of lying on the pot and the board */
@@ -790,21 +791,38 @@ button.wd-hatface[aria-pressed="true"] .wd-eye { top: 6px; right: 6px; backgroun
 .pk .pt:is([data-n="5"], [data-n="6"], [data-n="7"], [data-n="8"]) .pk-act:has(.pk-short) .pk-full { position: absolute; clip-path: inset(50%); }
 .pk .pt:is([data-n="5"], [data-n="6"], [data-n="7"], [data-n="8"]) .pk-short { display: inline-flex; align-items: center; gap: 4px; }
 .pk-short .pk-coin { width: 12px; height: 12px; border-width: 2px; }
+.pk .pt:is([data-n="2"], [data-n="3"], [data-n="4"]) .pk-blind { display: none; }
 
-/* Stage 10: a seat is a row, the player on the left and the cards they have laid on the right */
-.sr .sr-seats:not(.many) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.sr .sr-seats:not(.many) .pseat { display: grid; grid-template-columns: 84px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 8px; row-gap: 0; align-items: start; justify-items: center; min-height: 0; padding: 10px; }
-.sr .sr-seats:not(.many) .badges { grid-area: 1 / 1; min-height: 0; } .sr .sr-seats:not(.many) .av { grid-area: 2 / 1; } .sr .sr-seats:not(.many) .plate { grid-area: 3 / 1; max-width: 84px; }
-.sr .sr-seats:not(.many) .sr-under { grid-area: 1 / 2 / span 3; display: grid; align-content: center; align-self: stretch; justify-self: stretch; gap: 4px; min-width: 0; }
-.sr .sr-seats:not(.many) .sr-under .sr-laid { width: auto; min-width: 0; margin: 0; } .sr .sr-seats:not(.many) .sr-nolay { white-space: normal; text-align: left; }
-@media (min-width: 900px) { .sr .sr-seats:not(.many) .sr-laid:not(.sr-nolay) { display: flex; flex-wrap: wrap; gap: 6px; } }
-
-/* the bid coin of a point card and the small upside-down rank do not share a corner */
-.card .cpts + .rk.br { display: none; }
-.pt .tm-by { position: absolute; left: calc(100% + 12px); top: 50%; width: 92px; text-align: left; transform: translateY(-50%); }
-.pt .tm-by:not(:empty) { justify-self: center; padding: 3px 10px; border-radius: 10px; background: var(--paper); color: var(--night); width: max-content; max-width: 110px; box-sizing: border-box; } .gf .gf-stock b { padding: 2px 10px; border-radius: 10px; background: var(--paper); color: var(--night); }
-.pt .tm-pile { position: relative; }
-.t29 .pt-card.win, .t29 .pt-card { z-index: 2; }
+/* Poker on a phone: no oval. The others sit in rows at the top, then the pot and five large cards, then you. Every seat, card and bet has
+   a place of its own, so nothing can lie on a card, with two players or eight, in play or when the hands are shown (tests/ui/poker-phone-ui.js). */
+@media (max-width: 520px) {
+  .wz.pk .pt { --av: 27px; --pt-min: 0px; --per: 4; display: flex; flex-flow: row wrap; justify-content: center; align-content: center; gap: 6px; margin: 4px 0 0; padding: 10px 8px 8px; box-sizing: border-box; }
+  .pk .pt:is([data-n="2"], [data-n="3"], [data-n="4"]) { --per: 3; } .pk .pt:is([data-n="6"], [data-n="7"]) { --per: 3; }
+  .pk .pt .pt-felt { inset: 0; border-radius: 26px; } .pk .pt .pt-felt::before, .pk .pt .pt-felt::after { inset: 5px; border-radius: 21px; border-width: 3px; }
+  .pk .pt .pt-seat { position: relative; inset: auto !important; transform: none !important; width: calc((100% - (var(--per) - 1) * 6px) / var(--per)); max-width: 116px; margin: 0; }
+  .pk .pt .pt-card { display: none; }
+  .pk .pseat { grid-template: auto auto 17px / 42% minmax(0, 1fr); gap: 0 2px; justify-items: stretch; }
+  .pk .pseat .badges { position: absolute; z-index: 5; left: 0; top: -5px; min-height: 0; margin: 0; display: flex; flex-wrap: nowrap; gap: 2px; } .pk .pseat .bdg { padding: 0 5px; font-size: 11px; line-height: 15px; }
+  .pk .pseat .av { grid-area: 1 / 1; justify-self: center; margin: 0; }
+  .pk .pseat .plate { grid-area: 2 / 1 / auto / span 2; box-sizing: border-box; max-width: none; width: 100%; margin: 0; padding: 1px 4px 2px; text-align: center; }
+  .pk .pk-hole { right: auto; left: calc(100% + 6px); bottom: 2px; } .pk .pk-hole .pkc.mini { --w: 20px; }
+  .pk .pk-show { grid-area: 1 / 2; align-self: end; justify-content: center; gap: 1px; margin: 0 0 1px; } .pk .pk-show .pkc.mini { --w: 25px; } .pk .pk-show .pkc .r { font-size: 14px; margin: 2px 0 0 3px; }
+  .pk .pt .pk-act, .pk .pt .pk-act.pk-blind, .pk .pt .pk-won { grid-area: 3 / 1 / auto / span 2; display: block; justify-self: center; box-sizing: border-box; max-width: 100%; margin: 2px 0 0; padding: 0 6px; font-size: 12px; line-height: 15px; } .pk .pt .pk-won { z-index: 2; font-size: 13px; }
+  .pk .pt .pk-act:has(.pk-short) .pk-full { position: absolute; clip-path: inset(50%); }
+  .pk .pseat:has(.pk-show) .badges { display: none; } .pk-short em { font-style: normal; overflow: hidden; text-overflow: ellipsis; }
+  .pk .pt .pk-short { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+  .pk .pt .pt-center { order: 1; position: relative; inset: auto; transform: none; width: 100%; max-width: none; margin: 2px 0; }
+  .pk .pk-center { --bw: min(56px, 15.5vw) !important; width: 100%; gap: 5px; transform: none !important; } .pk .pt:is([data-n="6"], [data-n="7"], [data-n="8"]) .pk-center { --bw: 45px !important; }
+  .wz.pk .pt .pk-pot { transform: none !important; margin: 0 !important; } .pk .pk-pot b { font-size: 18px; }
+  .pk .pt .pt-seat:has(.pseat.me) { order: 2; width: 100%; max-width: none; }
+  .pk .pseat.me { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; } .pk .pseat.me .badges { position: static; order: 3; } .pk .pseat.me .plate { width: auto; padding-inline: 12px; } .pk .pseat.me :is(.pk-act, .pk-won) { order: 4; margin: 0; }
+}
+@media (max-width: 520px) and (max-height: 700px) {
+  .wz.pk .pt { row-gap: 3px; margin-top: 0; padding-block: 9px 5px; } .pk .pt .pt-center { margin: 0; } .pk .pk-center { gap: 3px; } .pk .pk-pot b { font-size: 16px; } .pk .pseat.me { min-height: 34px; }
+  .pk .pt:is([data-n="6"], [data-n="7"], [data-n="8"]) .pk-center { --bw: 40px !important; } .pk .pt:is([data-n="6"], [data-n="7"], [data-n="8"]) ~ .pk-hand { margin-top: 6px; }
+}
+@media (max-width: 360px) { .pk-short em { display: none; } }
+@media (max-width: 520px) and (max-height: 600px) { .wz.pk .pt { --av: 22px; } .pk .pk-show .pkc.mini { --w: 21px; } .pk .pk-show .pkc .r { font-size: 12px; } .pk .pk-center { --bw: 38px !important; } .pk .pk-hole .pkc.mini { --w: 16px; } }
 
 /* phones */
 @media (max-width: 520px) {

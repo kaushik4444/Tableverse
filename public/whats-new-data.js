@@ -17,13 +17,13 @@
         level: 'major',
         ico: '📅',
         title: 'Plan a game night',
-        text: 'Pick a game, a day and a time, and ask your friends. They say if they can come, everybody gets a reminder, and the table opens by itself. Start one from the Friends page.'
+        text: 'Pick a game, a day and a time, and ask your friends. They say if they can come, everybody gets a reminder, and the table opens by itself. Start one from Home or the Friends page.'
       },
       {
         level: 'major',
         ico: '🏆',
-        title: 'Run a cup',
-        text: 'A knockout for four to eight friends in Chess, Carrom, Four in a Row or Bowling. Each match starts when both players are there, and the winner gets a badge.'
+        title: 'Run a tournament',
+        text: 'A knockout cup for four to eight friends in Chess, Carrom, Four in a Row or Bowling. Each match starts when both players are there, and the winner gets a badge.'
       },
       {
         level: 'major',
@@ -66,6 +66,12 @@
         ico: '⚡',
         title: 'Less to download',
         text: 'Signed-in players no longer fetch the whole game list on every visit.'
+      },
+      {
+        level: 'minor',
+        ico: '🛠️',
+        title: 'First fixes',
+        text: 'Poker on phones has a new layout, so nothing covers the cards. Tokens in Snakes and Ladders stay visible while they walk. Ending a solo game shows the result at once, and you can play the bots in Bingo and Snakes and Ladders.'
       },
       {
         level: 'minor',

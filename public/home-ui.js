@@ -62,7 +62,7 @@ window.TVHomeUI = function TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial
   function avFace(key) { return window.TvAvatars ? window.TvAvatars.svg(key || '🧙', '') : esc(key || '🧙'); }
 
   function friendsPageHTML() {
-    return `<main class="page profile-page friends-page"><a class="back-link" href="/" data-act="goHome">← Back to games</a>${plans.cardHTML({ always: true })}${challenge.cardHTML()}${socialHTML()}</main>`;
+    return `<main class="page profile-page friends-page"><a class="back-link" href="/" data-act="goHome">← Back to games</a>${plans.cardHTML()}${challenge.cardHTML()}${socialHTML()}</main>`;
   }
 
   /** Notification bell: friend requests and table invitations waiting for an answer, answered in place. */

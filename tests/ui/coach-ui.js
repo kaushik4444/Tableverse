@@ -131,6 +131,17 @@ function table(id, seed) {
     await ctx.close();
   });
 
+  await test('every game for two or more offers "Play the bots", also those without a bot skill to choose', async () => {
+    const { page, ctx } = await scriptedPage(browser, { messages: [welcome({ id: 'me', name: 'Ann', games: games.list() })] });
+    await page.goto(url + '/');
+    for (const id of ['bingo', 'snakesladders', 'poker']) {
+      await page.click(`.game-tile[data-game="${id}"]`);
+      await page.waitForSelector(`.game-sheet [data-act="learn"][data-game="${id}"]`, { timeout: 5000 });
+      await page.click('.game-sheet [data-gs="close"]');
+    }
+    await ctx.close();
+  });
+
   await browser.close(); server.close();
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);

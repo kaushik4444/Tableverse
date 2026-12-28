@@ -31,7 +31,7 @@
 .sl-s4 { --snake: #1d4ed8; --snake-dk: #10307f; --snake-hi: #f6b100; }
 .sl-token { position: absolute; z-index: 3; width: 5.6%; aspect-ratio: 1; transform: translate(-50%, -50%); transition: left .42s ease-in-out, top .42s ease-in-out; }
 .sl-token::after { content: ''; position: absolute; left: 50%; bottom: -26%; width: 200%; aspect-ratio: 4 / 5; translate: -50% 0; background: var(--pawn-red) center bottom / contain no-repeat; pointer-events: none; }
-.sl-token.hop { animation: sl-hop .48s ease-out; }
+.sl-token.sl-step { animation: sl-hop .48s ease-out; }
 @keyframes sl-hop { 40% { margin-top: -1.8%; } }
 .sl-token.blue::after { background-image: var(--pawn-blue); } .sl-token.green::after { background-image: var(--pawn-grn); } .sl-token.yellow::after { background-image: var(--pawn-yel); } .sl-token.orange::after { background-image: var(--pawn-org); } .sl-token.purple::after { background-image: var(--pawn-pur); }
 .sl-token.turn { z-index: 4; }
@@ -62,7 +62,7 @@
   .sl-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .sl-players { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (prefers-reduced-motion: reduce) { .sl-token, .sl-token.hop { transition: none; animation: none; } .sl-die.tumble { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sl-token, .sl-token.sl-step { transition: none; animation: none; } .sl-die.tumble { animation: none; } }
 .sl.sl-jumping .sl-token { transition-duration: 1.3s; transition-timing-function: cubic-bezier(.4, 0, .2, 1); } /* a ladder or snake is one long slide */
 
 /* Short phones: status, board, roll bar and players share one screen. */

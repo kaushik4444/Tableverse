@@ -145,7 +145,7 @@
       const [ox, oy] = n > 0 ? offset(group.indexOf(i), group.length) : [0, 0];
       const moved = el.style.left !== (c.x + ox) + '%' || el.style.top !== (c.y + oy) + '%';
       el.style.left = (c.x + ox) + '%'; el.style.top = (c.y + oy) + '%';
-      if (moved && !ui.root.querySelector('.sl-jumping')) { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); }
+      if (moved && !ui.root.querySelector('.sl-jumping')) { el.classList.remove('sl-step'); void el.offsetWidth; el.classList.add('sl-step'); }
     });
   }
   function stopAnimation() { clearTimeout(ui.timer); ui.timer = null; ui.animating = false; ui.shown = []; }

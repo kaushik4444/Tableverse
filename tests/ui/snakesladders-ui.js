@@ -189,6 +189,20 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
     await ctx.close();
   });
 
+  await test('a walking token keeps its size on every square (the waiting pegs once shared its class name)', async () => {
+    const messages = tableMessages('snakesladders', four), v = messages[1].view;
+    v.players[0].pos = 20;
+    const { page, ctx } = await open(messages);
+    const next = JSON.parse(JSON.stringify(v));
+    next.players[0].pos = 24; next.turn = 1; next.canRoll = false; next.lastRoll = { seq: ((v.lastRoll || {}).seq || 0) + 1, by: 0, dice: 4, from: 20, landed: 24, to: 24 };
+    const size = () => page.evaluate(() => { const c = getComputedStyle(document.querySelector('.sl-token[data-i="0"]'), '::after'); return [Math.round(parseFloat(c.width)), Math.round(parseFloat(c.height)), c.backgroundImage]; });
+    const before = await size();
+    await page.evaluate((m) => window.__push(m), { t: 'state', room: messages[1].room, view: next });
+    await page.waitForSelector('.sl-token.sl-step[data-i="0"]', { timeout: 5000 });
+    for (let i = 0; i < 5; i++) { assert.deepEqual(await size(), before, 'mid-walk'); await page.waitForTimeout(150); }
+    await ctx.close();
+  });
+
   await browser.close(); server.close();
   console.log(`\n${passed} passed, ${failed} failed`);
   if (failed) process.exitCode = 1;

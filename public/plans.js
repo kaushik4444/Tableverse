@@ -56,14 +56,15 @@ window.TVPlans = function TVPlans({ S, esc, gameMeta }) {
     return `<li class="cp-cup"><h3>${game} cup</h3><p class="gn-when">${line}</p>${body}<div class="ch-keys">${keys}</div></li>`;
   }
 
-  /** The cards. On Home only what is planned shows; the Friends page always offers to start something. */
-  function cardHTML({ always = false } = {}) {
+  const CUP_FRIENDS = 3; // a cup needs four people
+  /** The cards: what is planned, and the keys that plan something new. Home puts them near the top once something is planned, and below the daily puzzle before that. */
+  function cardHTML() {
     if (S.guest || S.isGuest) return '';
     const p = S.plans || { nights: [], cups: [] }, any = p.nights.length || p.cups.length;
-    if (!any && !(always && S.plans && S.friends.length)) return '';
-    const start = `${button('planNight', 'Plan a game night', {}, `btn small${any ? ' ghost' : ''}`)}${S.friends.length >= 3 ? button('planCup', 'Start a cup', {}, 'btn ghost small') : ''}`;
+    if (!S.plans) return ''; // not loaded, or friends are switched off
+    const start = `${button('planNight', 'Plan a game night', {}, `btn small${any ? ' ghost' : ''}`)}${button('planCup', 'Start a tournament', {}, 'btn ghost small')}`;
     return `<section class="home-section challenge plans" aria-label="Plans with friends"><div class="ch-head"><h2 class="section">${any ? 'Your plans' : 'Play at a set time'}</h2></div>
-      ${any ? '' : '<p class="ch-text">Pick a game, a day and a time. Your friends say if they can come, everybody gets a reminder, and the table opens by itself.</p>'}
+      ${any ? '' : '<p class="ch-text">Pick a game, a day and a time. Your friends say if they can come, everybody gets a reminder, and the table opens by itself. Or start a tournament: a knockout cup for four to eight.</p>'}
       ${any ? `<ul class="gn-list">${p.nights.map(nightHTML).join('')}${p.cups.map(cupHTML).join('')}</ul>` : ''}
       <div class="ch-keys plan-keys">${start}${any && canAsk() ? button('notifyOn', 'Remind me on this device', {}, 'linklike') : ''}</div></section>`;
   }
@@ -80,6 +81,13 @@ window.TVPlans = function TVPlans({ S, esc, gameMeta }) {
       <div class="plan-when"><div><label class="label" for="planDay">Day</label><input id="planDay" name="day" type="date" required min="${dayValue(soon)}" max="${dayValue(last)}" value="${dayValue(first)}"></div><div><label class="label" for="planTime">Time</label><input id="planTime" name="time" type="time" required value="${pad(first.getHours())}:${pad(first.getMinutes())}"></div></div>
       <fieldset><legend class="label">Who do you ask?</legend>${friendsHTML()}</fieldset><p class="plan-error" role="alert" hidden></p><button type="submit" class="btn" disabled>Ask them</button></form>`;
   }
+  /** Not enough friends for a plan yet: what it is, how many it needs, and the way to add them. */
+  function needFriendsHTML(cup) {
+    const n = S.friends.length;
+    const need = cup ? `A tournament is a knockout cup for four to eight players, so you need at least ${CUP_FRIENDS} friends on Tableverse. ${n ? `You have ${n} so far.` : 'You have none yet.'}` : 'You ask friends to a game night, so add at least one friend first.';
+    return `<p>${need}</p><button type="button" class="btn" data-modal-act="plansFriends">Add friends</button>`;
+  }
+  const lacksFriends = (cup) => S.friends.length < (cup ? CUP_FRIENDS : 1);
   function cupFormHTML() {
     const list = CUP_GAMES.map(gameMeta).filter(playable);
     return `<form id="planForm" class="plan-form" data-min="3" data-max="7"><p class="hint ch-pickline">A knockout for four to eight, two at a table. Win and you go on, lose and you are out. The winner gets a badge.</p><label class="label" for="planGame">Game</label><select id="planGame" name="game">${list.map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select>
@@ -125,5 +133,5 @@ window.TVPlans = function TVPlans({ S, esc, gameMeta }) {
       + (n.on ? KINDS.map(([k, t, d]) => row(t, d, sw(n.prefs[k], 'notifyKind', `data-kind="${k}" data-theme="${k}"`, t))).join('') : '');
   }
 
-  return { cardHTML, nightFormHTML, cupFormHTML, throughHTML, settingsHTML, isOpen, OPENS_MS, current, subscribe, canAsk };
+  return { cardHTML, needFriendsHTML, lacksFriends, planned: () => Boolean(S.plans && (S.plans.nights.length || S.plans.cups.length)), nightFormHTML, cupFormHTML, throughHTML, settingsHTML, isOpen, OPENS_MS, current, subscribe, canAsk };
 };
