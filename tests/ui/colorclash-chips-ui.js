@@ -16,7 +16,9 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
     const b = tableMessages('colorclash', extras, { seed: 7 });
     const { page, ctx } = await scriptedPage(browser, { messages: a, viewport: { width: 393, height: 852 } });
     await page.goto(url + '/');
-    await page.waitForTimeout(800);
+    await page.waitForSelector('.cc-chip', { timeout: 15000 }); // however busy the machine is
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(300);
     const boxes = () => page.evaluate(() => [...document.querySelectorAll('.cc-chip')].map((s) => { const r = s.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)].join('x'); }));
     const before = await boxes();
     assert.ok(before.length > 0, 'the table shows colour chips');
