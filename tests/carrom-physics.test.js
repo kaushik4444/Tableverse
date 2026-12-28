@@ -169,7 +169,10 @@ test('the first touch of an aim is the coin the shot really hits, and the way it
   const board = [{ id: 'a', kind: 'coin', x: 0.4, y: 0.6, r: 0.022 }, { id: 'b', kind: 'coin', x: 0.52, y: 0.5, r: 0.022 }], me = { id: 'striker', kind: 'striker', x: 0.5, y: 0.12, r: 0.026, ...P.flickVelocity(0, 0.5) };
   const t = P.firstTouch([...board, me]);
   assert.equal(t.disc, 'b'); assert.ok(t.go.x > 0 && t.go.y > 0);
-  assert.ok(Math.abs(Math.hypot(t.at.x - 0.52, t.at.y - 0.5) - 0.048) < 0.002);
+  for (const power of [0.2, 0.5, 1]) { // however hard the flick, the two touch: neither apart nor one inside the other
+    const at = P.firstTouch([...board, { ...me, ...P.flickVelocity(0, power) }]).at;
+    assert.ok(Math.abs(Math.hypot(at.x - 0.52, at.y - 0.5) - 0.048) < 1e-9, `they just touch at power ${power}`);
+  }
   assert.equal(P.firstTouch([me]).disc, null);
 });
 
