@@ -14,6 +14,7 @@ const registry = {
   hiddenminers: require('./hiddenminers'),
   chess: require('./chess'),
   carrom: require('./carrom'),
+  pool: require('./pool'),
   colorclash: require('./colorclash'),
   mindicoat: require('./mindicoat'),
   wildweather: require('./wildweather'),
@@ -25,6 +26,7 @@ const registry = {
   memorymatch: require('./memorymatch'),
   resourceisles: require('./resourceisles'),
   bowling: require('./bowling'),
+  cuppong: require('./cuppong'),
   // Tic-Tac-Toe and Four in a Row (four or five) share one engine
   ...Object.fromEntries(require('./linegames').map((game) => [game.id, game])),
 };

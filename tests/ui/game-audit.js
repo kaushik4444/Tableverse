@@ -22,7 +22,7 @@ const CASES = process.env.UI_GAME ? [[process.env.UI_GAME, Number(process.env.UI
     .concat([['penaltyrows', 2], ['penaltyrows', 4], ['penaltyrows', 8], ['stagerummy', 2], ['stagerummy', 4], ['stagerummy', 6], ['colorclash', 2], ['colorclash', 8], ['wildweather', 2], ['wildweather', 8], ['mindicoat', 4], ['hiddenminers', 3], ['hiddenminers', 8]].filter(([id]) => games.get(id)))
     .concat(['propertyrivals', 'tictactoe', 'fourinarow'].filter((id) => games.get(id)).flatMap((id) => (id === 'propertyrivals' ? [[id, 2], [id, 4], [id, 6]] : [[id, 2]])))
     // the other games, at their default seat count (a game that is not registered is skipped)
-    .concat(['carrom', 'chess', 'bingo', 'sudoku', 'dotsboxes', 'seabattle', 'fallingblocks', 'memorymatch', 'bowling', 'resourceisles'].filter((id) => games.get(id)).map((id) => [id, (games.get(id).seats || {}).default || 2]));
+    .concat(['carrom', 'chess', 'bingo', 'sudoku', 'dotsboxes', 'seabattle', 'fallingblocks', 'memorymatch', 'bowling', 'resourceisles', 'pool', 'cuppong'].filter((id) => games.get(id)).map((id) => [id, (games.get(id).seats || {}).default || 2]));
 // Accepted exceptions: known residual layouts the team has reviewed and decided to keep. Each entry names the game, seat
 // count, screen size, state and the exact finding, and allows at most `max` occurrences, so any other or extra finding still
 // fails. Remove an entry when the layout is fixed.

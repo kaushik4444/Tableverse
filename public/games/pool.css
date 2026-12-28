@@ -1,0 +1,69 @@
+/* Pool (public/games/pool.js). The table is a canvas that fills .pl-table; the cue and the spin stand beside it. */
+/* min-height alone, because Safari ignores `min-height: min-content` and would cut the controls off on a phone held sideways */
+.pool-game { box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; min-height: 100vh; min-height: 100dvh; padding: calc(6px + env(safe-area-inset-top)) 10px calc(6px + env(safe-area-inset-bottom)); overflow: hidden; -webkit-user-select: none; user-select: none; }
+.pool-game > * { flex: none; }
+
+.pl-seats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.pl-seat { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; padding: 7px 12px; border-radius: 14px; background: var(--paper); color: var(--night); transition: background-color .25s ease; }
+.pl-seat.turn, .pl-seat.won { background: var(--yellow); }
+.pl-who, .pl-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pl-who b { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-row { min-height: 20px; }
+.pl-row small { color: var(--soft); white-space: nowrap; }
+.pl-seat.turn small, .pl-seat.won small { color: var(--night); }
+.pl-chips { display: flex; gap: 2px; }
+.pl-chips:empty { display: none; }
+.pl-chip { display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: var(--c); box-shadow: inset 0 -2px 0 rgba(22, 24, 43, .22); }
+.pl-chip.striped { background: linear-gradient(#fdf8ec 0 21%, var(--c) 21% 79%, #fdf8ec 79%); box-shadow: inset 0 0 0 1px rgba(22, 24, 43, .35); }
+.pl-chip b { flex: none; display: grid; place-items: center; min-width: 11px; height: 11px; border-radius: 50%; background: #fdf8ec; color: #16182b; font-size: 9px; line-height: 1; letter-spacing: -.04em; font-style: normal; overflow: visible; }
+.pl-chip.down { background: none; box-shadow: inset 0 0 0 1.5px rgba(22, 24, 43, .22); }
+.pl-chip.down b { display: none; }
+.pl-racks { display: flex; gap: 3px; }
+.pl-racks i { width: 10px; height: 10px; border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--night); transform: rotate(45deg); }
+.pl-racks i.on { background: var(--red); }
+
+.pl-stage { flex: 1 1 0; display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; gap: 6px; min-height: 236px; }
+.pl-stage.watching { grid-template-columns: minmax(0, 1fr); }
+.pl-table { position: relative; min-width: 0; min-height: 0; }
+.pl-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+
+/* the cue: pull it down and let go */
+.pl-pull { --p: 0; position: relative; justify-self: end; width: 48px; border-radius: 24px; background: var(--paper); overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab; }
+.pl-pull:active { cursor: grabbing; }
+.pl-pull.off, .pl-spin.off { opacity: .45; cursor: default; }
+.pl-fill { position: absolute; inset: 0 0 auto; height: calc(var(--p) * 62% + 10px); background: var(--yellow); opacity: min(1, var(--p) * 40); }
+.pl-cue { position: absolute; left: 50%; top: 10px; width: 14px; height: calc(100% + 30px); margin-left: -7px; border-radius: 7px 7px 0 0; transform: translateY(calc(var(--p) * 62%)); background: linear-gradient(#1d4ed8 0 7px, #fff 7px 20px, #f0cf98 20px 46%, #f6b100 46% calc(46% + 6px), #c22f17 calc(46% + 6px)); box-shadow: inset -4px 0 0 rgba(22, 24, 43, .14); }
+.pl-cue i { position: absolute; left: 0; right: 0; top: 62%; height: 7px; background: #fff; }
+.pl-pct { position: absolute; left: 0; right: 0; bottom: 10px; margin: 0 4px; padding: 4px 0; border-radius: 99px; background: var(--night); color: #fff; font-size: 13px; text-align: center; font-variant-numeric: tabular-nums; }
+.pl-pct[hidden] { display: none; }
+.pl-pull:focus-visible { outline: 3px solid var(--on, #fff); outline-offset: 2px; }
+
+.pl-side { display: flex; flex-direction: column; align-items: center; gap: 6px; align-self: start; }
+.pl-side small { font-size: 13px; }
+.pl-spin { position: relative; width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff 0 12%, #fdf8ec 40%, #e4dac2 100%); box-shadow: 0 4px 0 rgba(22, 24, 43, .28); touch-action: none; cursor: grab; }
+.pl-spin::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(22, 24, 43, .22); }
+.pl-spin i { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: var(--red, #e23a1e); box-shadow: inset 0 -3px 0 rgba(22, 24, 43, .22); }
+
+.pl-call { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%); z-index: 1; width: max-content; max-width: 92%; margin: 0; padding: 8px 18px; border-radius: 24px; background: var(--night); color: #fff; font-size: 18px; font-weight: 600; line-height: 1.25; text-align: center; pointer-events: none; animation: pl-call .24s ease-out; }
+.pl-call[hidden] { display: none; }
+@keyframes pl-call { from { opacity: 0; transform: translate(-50%, -30%) scale(.94); } }
+@media (prefers-reduced-motion: reduce) { .pl-call { animation: none; } }
+
+.pool-game .wz-status { box-sizing: border-box; min-height: 3.4em; margin: 0; }
+/* for keyboards and screen readers: out of sight until something in it has the focus */
+.pl-keys { display: grid; gap: 4px; padding: 6px 0; }
+.pl-keys:not(:focus-within) { position: absolute; opacity: 0; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.pl-line { display: grid; grid-template-columns: 108px 1fr; align-items: center; gap: 8px; }
+.pl-line input, .pl-line select { width: 100%; min-height: 44px; }
+
+@media (max-width: 600px) {
+  .pool-game { gap: 5px; padding: calc(4px + env(safe-area-inset-top)) 6px calc(4px + env(safe-area-inset-bottom)); }
+  .pl-seat { padding: 5px 9px; }
+  .pl-row small { font-size: 12px; }
+  .pl-chips { gap: 1px; } .pl-chip { width: 17px; height: 17px; }
+  .pl-chips:not(:empty) + small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 360px) { .pl-chip { width: 15px; height: 15px; } .pl-chip b { font-size: 8px; } .pl-stage { grid-template-columns: 46px minmax(0, 1fr) 46px; gap: 4px; } .pl-pull { width: 44px; } .pl-spin { width: 46px; height: 46px; } }
+/* wide screens: the table lies down, with room for a longer cue and a larger ball beside it */
+@media (min-width: 900px) and (min-height: 600px) { .pl-stage { grid-template-columns: 84px minmax(0, 1fr) 84px; gap: 14px; } .pl-pull { width: 58px; border-radius: 29px; } .pl-cue { width: 18px; margin-left: -9px; } .pl-spin { width: 80px; height: 80px; } .pl-spin i { width: 26px; height: 26px; margin: -13px; } .pl-chip { width: 24px; height: 24px; } .pl-chip b { min-width: 14px; height: 14px; font-size: 11px; } .pl-call { font-size: 22px; } }
+@media (max-height: 480px) { .pl-seat { flex-direction: row; justify-content: flex-start; align-items: center; padding: 3px 10px; gap: 12px; } .pl-who { flex: 1 1 auto; } .pl-stage { min-height: 220px; } .pool-game .wz-status { min-height: 0; } }

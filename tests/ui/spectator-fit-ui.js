@@ -7,7 +7,7 @@ const { tableMessages, serve, scriptedPage, loadPlaywright, closeOpenContexts, s
 const games = require('../../games');
 
 const PLAYERS = [{ name: 'Aarav' }, { name: 'Bea' }, { name: 'Chen' }, { name: 'Dara' }];
-const CASES = ['poker', 'carrom'];
+const CASES = ['poker', 'carrom', 'pool', 'cuppong'];
 
 (async () => {
   const { chromium } = loadPlaywright();

@@ -54,6 +54,8 @@
       [phase('playing'), '.hm-hand', 'Tap a card, then a lit square. A tunnel has to connect to the start.'],
     ],
     chess: [[mine, '.ch-board', 'Tap a piece to see where it can go, then tap the square. Trap the king to win.']],
+    pool: [[mine, '.pl-pull', 'Tap the table to aim, slide to turn the line. Then pull the cue down and let go.'], [mine, '.pl-spin', 'Touch the ball here to give the white some spin.']],
+    cuppong: [[mine, '.cu-stage', 'Pull back on the table and let go. The further back, the further it flies.']],
     carrom: [[mine, '.cb-slider', 'Slide the striker along the line, then pull back and let go. Pocket the coins of your own colour.']],
     colorclash: [
       [mine, '.hand', 'Play a card that matches the colour or the number on the pile. First to empty their hand wins.'],

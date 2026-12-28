@@ -100,6 +100,14 @@ Tetris, Frantic, Bullhead Run (the removed working title for what is now Penalty
 - Ten-pin scoring (strikes, spares, ten frames) is a public rule set; the code and text are Tableverse's own.
 - Not verified: a trademark search for the name in the target markets, before any public release (owner).
 
+## Pool
+
+"Pool" and "eight-ball" are generic names of a traditional game, so the name is kept as is. The table, the balls, the cue, the physics and the rules text are made for Tableverse. The two groups are called "plain" and "striped" in our own words. Do not use the names, logos or look of any pool app, league, tour, cloth or cue maker ("8 Ball Pool" is the title of a well-known app: do not use it as a title or in marketing).
+
+## Cup Pong
+
+"Cup Pong" describes the game: a ball is thrown into cups. Ours is played with lemonade, and nothing in it shows or mentions alcohol. The cups, the lemonade stand, the physics and the rules text are made for Tableverse. Always write the name in full: "Pong" alone is a registered title of a video game, and "Beer Pong" stays on the never-use list. Do not use the look of any maker's branded cup.
+
 ## Falling Blocks
 
 - The owner named the game Falling Blocks (2026-11-27). A final name check is still needed before any release, as for every name in this table.
