@@ -57,6 +57,7 @@ function look() {
     if (/^(img|canvas|image)$/i.test(o.tagName)) { // a figure is cut out: the edges of its picture are clear
       const b = o.getBoundingClientRect(); return x > b.left + b.width * 0.22 && x < b.right - b.width * 0.22 && y > b.top + b.height * 0.14;
     }
+    if (o instanceof SVGElement && e instanceof SVGElement && o.ownerSVGElement === e.ownerSVGElement && o.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING) return false; // drawn before the words, so under them (Safari's engine finds it between the letters)
     if (o instanceof SVGElement) { const c = getComputedStyle(o); return c.fill !== 'none' && !/, 0\)$|transparent/.test(c.fill) && Number(c.fillOpacity) > 0.1 && Number(c.opacity) > 0.1; }
     for (let x = o; x && !x.contains(e); x = x.parentElement) { const c = getComputedStyle(x); if (c.backgroundImage !== 'none' || !/, 0\)$|transparent/.test(c.backgroundColor)) return true; }
     return false;

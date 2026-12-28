@@ -2,7 +2,7 @@
 
 One toymaker made all 30 games, and they came in one box. Everything you play with is turned beech and lacquer; everything you read or press is white paper; everything stands on one plain coloured ground.
 
-The mark is "Your Seat": a round beech table from above, a card in the middle, three seats in cream and yours in yellow. On light grounds the three seats are baize green.
+The mark is "Your Seat": a round beech table from above, a card in the middle, three curved seats in cream and yours in yellow. On light grounds the three seats are baize green.
 
 The caption is: Your friends. Your games. One table. The wordmark is `tableverse` in lower case, Jost 600, supplied as outlines so it never waits for a font.
 
@@ -42,7 +42,7 @@ One family, Jost (SIL OFL, in `public/fonts/`, licence in `public/fonts/OFL.txt`
 All brand assets are generated: `node scripts/brand/build-brand.js` writes the SVGs, and `--png` also writes every PNG, `favicon.ico`, `og-image.png`, and the Android launcher icons and splash screens. Rendering needs Playwright and a Chromium:
 `NODE_PATH=<dir with playwright> TV_CHROME=<chromium path> node scripts/brand/build-brand.js --png`.
 
-- `scripts/brand/seat.png`: the rendered mark, for app icons and splash screens; the flat mark is drawn in `build-brand.js` and in `public/app.js` (`MARK`), keep the two the same; `scripts/brand/wordmark.json`: the outlined wordmark
+- The mark is one flat drawing, in `build-brand.js`, `public/app.js` (`MARK`), `public/index.html` and `scripts/promo/stage.html`; a test keeps them the same. `scripts/brand/wordmark.json`: the outlined wordmark
 - `public/brand/`: the mark, the lockups, one-colour versions (white, ink) and their PNG exports
 - `public/icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon.ico`, `og-image.png`
 - `android/app/src/main/res/`: launcher icons and splash screens

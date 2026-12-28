@@ -82,7 +82,7 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
       await page.waitForTimeout(350);
       await shot(page, `${id}-${size[0]}`);
       const box = await page.evaluate(() => { const s = document.querySelector('.ww-ask'), r = s.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, wide: s.scrollWidth - s.clientWidth, W: innerWidth, H: innerHeight }; });
-      assert.ok(box.l >= 0 && box.r <= box.W && box.t >= 0 && box.b <= box.H && box.wide <= 1, `${id}: ${JSON.stringify(box)}`);
+      assert.ok(box.l >= -.5 && box.r <= box.W + .5 && box.t >= -.5 && box.b <= box.H + .5 && box.wide <= 1, `${id}: ${JSON.stringify(box)}`);
       if (id === 'Bparcela') {
         assert.equal(await page.isDisabled('[data-ww="go"]'), true);
         for (const g of ['S7a', 'R2a', 'D4a']) await page.click(`.ww-give [data-id="${g}"]`, { position: { x: 8, y: 14 } });

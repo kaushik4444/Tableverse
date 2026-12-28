@@ -6,8 +6,8 @@
  *   node scripts/brand/build-brand.js --png      also the PNG/ICO exports (needs `playwright` resolvable, e.g. `npm i -g playwright`;
  *                                                set TV_CHROME to a Chromium binary if Playwright's own browser is missing)
  *
- * The mark is "Your Seat": a round table from above with four seats, and yours in yellow. Icons, splash screens and the share card use the
- * rendered one (seat.png, next to this file); SVG files, which must stay small and flat, use the drawn one below. The wordmark is Jost 600, outlined
+ * The mark is "Your Seat": a round table from above with four seats, and yours in yellow. The same drawing is
+ * in public/app.js (MARK), public/index.html and scripts/promo/stage.html; tests/brand-assets.test.js keeps them equal. The wordmark is Jost 600, outlined
  * (wordmark.json), so no font is loaded.
  */
 const fs = require('node:fs');
@@ -19,16 +19,15 @@ const RES = path.join(ROOT, 'android', 'app', 'src', 'main', 'res');
 const WORD = require('./wordmark.json');
 
 const C = { baize: '#2D5A47', green: '#1F6B4C', cream: '#FBF4E2', yellow: '#F9C846', red: '#D8351A', beech: '#EDC38F', edge: '#9A6A38', ink: '#16182B', paper: '#FFFFFF' };
-const SEAT = 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, 'seat.png')).toString('base64');
 
-/** "Your Seat" on a 100 x 100 grid: the table from above, three seats, and yours at the bottom in its own colour. */
+/** The four seats on a 100 x 100 grid: each is a curved bar that follows the round table, with round ends. */
+const TOP = 'M27.93 8.5A47 47 0 0 1 72.07 8.5A7 7 0 0 1 65.49 20.86A33 33 0 0 0 34.51 20.86A7 7 0 0 1 27.93 8.5Z'; const RIGHT = 'M91.5 27.93A47 47 0 0 1 91.5 72.07A7 7 0 0 1 79.14 65.49A33 33 0 0 0 79.14 34.51A7 7 0 0 1 91.5 27.93Z'; const LEFT = 'M8.5 72.07A47 47 0 0 1 8.5 27.93A7 7 0 0 1 20.86 34.51A33 33 0 0 0 20.86 65.49A7 7 0 0 1 8.5 72.07Z'; const YOU = 'M72.07 91.5A47 47 0 0 1 27.93 91.5A7 7 0 0 1 34.51 79.14A33 33 0 0 0 65.49 79.14A7 7 0 0 1 72.07 91.5Z';
+/** "Your Seat": the table from above, three seats, and yours at the bottom in its own colour. */
 function mark(seats, you = C.yellow) {
-  return `<g fill="${seats}"><rect x="33" y="3" width="34" height="15" rx="7.5"/><rect x="3" y="33" width="15" height="34" rx="7.5"/><rect x="82" y="33" width="15" height="34" rx="7.5"/></g><rect x="33" y="82" width="34" height="15" rx="7.5" fill="${you}"/><circle cx="50" cy="51.5" r="28.5" fill="${C.edge}"/><circle cx="50" cy="49.5" r="28.5" fill="${C.beech}"/><g transform="rotate(14 50 49.5)"><rect x="40" y="36" width="20" height="27" rx="4" fill="#fff"/><circle cx="50" cy="49.5" r="4.6" fill="${C.red}"/></g>`;
+  return `<path d="${TOP}${RIGHT}${LEFT}" fill="${seats}"/><path d="${YOU}" fill="${you}"/><circle cx="50" cy="50" r="28.5" fill="${C.beech}"/><g transform="rotate(-14 50 50)"><rect x="39" y="35" width="22" height="30" rx="4.5" fill="${C.paper}"/><circle cx="50" cy="50" r="6" fill="${C.red}"/></g>`;
 }
-/** The one-colour mark: the card is a gap in the table, and your seat is a ring, so it still reads. */
-const mono = (c) => `<g fill="${c}"><rect x="33" y="3" width="34" height="15" rx="7.5"/><rect x="3" y="33" width="15" height="34" rx="7.5"/><rect x="82" y="33" width="15" height="34" rx="7.5"/><path fill-rule="evenodd" d="M50 21.500A28.500 28.500 0 1 1 49.990 21.500ZM40 40V59A4 4 0 0 0 44 63H56A4 4 0 0 0 60 59V40A4 4 0 0 0 56 36H44A4 4 0 0 0 40 40Z"/></g><rect x="35.500" y="84.500" width="29" height="10" rx="5" fill="none" stroke="${c}" stroke-width="5"/>`.replace(/(\.\d*?)0+(?=\D)/g, '$1');
-/** The rendered mark, for PNG exports. */
-const piece = () => `<image href="${SEAT}" width="100" height="100"/>`;
+/** The one-colour mark: the card is a gap in the table with its spot left standing, and your seat is an outline, so it still reads. */
+const mono = (c) => `<path d="${TOP}${RIGHT}${LEFT}" fill="${c}"/><path d="M71.36 90.17A45.5 45.5 0 0 1 28.64 90.17A5.5 5.5 0 0 1 33.8 80.46A34.5 34.5 0 0 0 66.2 80.46A5.5 5.5 0 0 1 71.36 90.17Z" fill="none" stroke="${c}" stroke-width="3"/><path fill="${c}" fill-rule="evenodd" d="M50 21.5A28.5 28.5 0 1 1 49.99 21.5ZM43.500 35H56.500A4.500 4.500 0 0 1 61 39.500V60.500A4.500 4.500 0 0 1 56.500 65H43.500A4.500 4.500 0 0 1 39 60.500V39.500A4.500 4.500 0 0 1 43.500 35Z" transform="rotate(-14 50 50)"/><circle cx="50" cy="50" r="6" fill="${c}"/>`;
 /** The wordmark, scaled so its x-height is `xh` units, baseline at y = 0. Returns [svg group, width]. */
 function word(fill, xh) {
   const k = xh / WORD.xh;
@@ -38,9 +37,9 @@ const svg = (w, h, body, label = 'Tableverse') => `<svg xmlns="http://www.w3.org
 
 /** Horizontal lockup: mark, then the word; the mark is as tall as the word's ascenders plus a little. */
 function lockupH(pawn, ink, bg) {
-  const [g, ww] = word(ink, 60); const h = 120;
+  const [g, ww] = word(ink, 60); const h = 144;
   const W = 124 + ww + 16;
-  return svg(W, h, `${bg ? `<rect width="100%" height="100%" fill="${bg}"/>` : ''}<g transform="translate(8 8) scale(1.04)">${pawn}</g><g transform="translate(124 92)">${g}</g>`);
+  return svg(W, h, `${bg ? `<rect width="100%" height="100%" fill="${bg}"/>` : ''}<g transform="translate(8 20) scale(1.04)">${pawn}</g><g transform="translate(124 114)">${g}</g>`);
 }
 function lockupS(pawn, ink, bg) {
   const [g, ww] = word(ink, 60); const W = ww + 40; const H = 330;
@@ -76,12 +75,12 @@ console.log('SVGs written:', Object.keys(files).length);
 function shareCard() {
   const hero = 'data:image/webp;base64,' + fs.readFileSync(path.join(PUB, 'pieces', 'hero.webp')).toString('base64');
   const [g] = word(C.cream, 44);
-  return svg(1200, 630, `<rect width="1200" height="630" fill="${C.baize}"/><image href="${hero}" x="510" y="40" width="760" height="570"/><g transform="translate(64 268)">${g}</g><g font-family="Jost" font-weight="500" font-size="38" fill="${C.cream}"><text x="66" y="352">Your friends.</text><text x="66" y="400">Your games.</text><text x="66" y="448">One table.</text></g><g transform="translate(62 92) scale(.96)">${piece()}</g>`);
+  return svg(1200, 630, `<rect width="1200" height="630" fill="${C.baize}"/><image href="${hero}" x="510" y="40" width="760" height="570"/><g transform="translate(64 268)">${g}</g><g font-family="Jost" font-weight="500" font-size="38" fill="${C.cream}"><text x="66" y="352">Your friends.</text><text x="66" y="400">Your games.</text><text x="66" y="448">One table.</text></g><g transform="translate(62 92) scale(.96)">${mark(C.cream)}</g>`);
 }
 /** Splash: baize with the mark centred at a fixed share of the short side. */
 function splash(w, h) {
   const m = Math.min(w, h) * 0.42;
-  return svg(w, h, `<rect width="${w}" height="${h}" fill="${C.baize}"/><g transform="translate(${(w - m) / 2} ${(h - m) / 2}) scale(${m / 100})">${piece()}</g>`);
+  return svg(w, h, `<rect width="${w}" height="${h}" fill="${C.baize}"/><g transform="translate(${(w - m) / 2} ${(h - m) / 2}) scale(${m / 100})">${mark(C.cream)}</g>`);
 }
 
 if (process.argv.includes('--png')) {
@@ -102,14 +101,14 @@ if (process.argv.includes('--png')) {
     }
     const P = (f) => path.join(PUB, f);
     // web icons
-    await png(appIcon({ rounded: false, art: piece() }), 192, 192, P('icon-192.png'));
-    await png(appIcon({ rounded: false, art: piece() }), 512, 512, P('icon-512.png'));
-    await png(appIcon({ rounded: false, markScale: 0.68, art: piece() }), 512, 512, P('icon-maskable-512.png'));
-    await png(appIcon({ rounded: false, art: piece() }), 180, 180, P('apple-touch-icon.png'));
-    for (const n of [180, 512, 1024]) await png(appIcon({ art: piece() }), n, n, P(`brand/png/app-icon-${n}.png`), true);
+    await png(appIcon({ rounded: false, art: mark(C.cream) }), 192, 192, P('icon-192.png'));
+    await png(appIcon({ rounded: false, art: mark(C.cream) }), 512, 512, P('icon-512.png'));
+    await png(appIcon({ rounded: false, markScale: 0.68, art: mark(C.cream) }), 512, 512, P('icon-maskable-512.png'));
+    await png(appIcon({ rounded: false, art: mark(C.cream) }), 180, 180, P('apple-touch-icon.png'));
+    for (const n of [180, 512, 1024]) await png(appIcon({ art: mark(C.cream) }), n, n, P(`brand/png/app-icon-${n}.png`), true);
     for (const n of [16, 32, 48, 180, 512]) await png(favicon(), n, n, P(`brand/png/favicon-${n}.png`), true);
     for (const n of [256, 1024]) {
-      await png(svg(100, 100, piece()), n, n, P(`brand/png/symbol-${n}.png`), true);
+      await png(svg(100, 100, mark(C.cream)), n, n, P(`brand/png/symbol-${n}.png`), true);
       await png(files['brand/symbol-mono-white.svg'], n, n, P(`brand/png/symbol-mono-white-${n}.png`), true);
       await png(files['brand/symbol-mono-ink.svg'], n, n, P(`brand/png/symbol-mono-ink-${n}.png`), true);
     }
@@ -130,10 +129,10 @@ if (process.argv.includes('--png')) {
     const dens = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
     for (const [d, k] of Object.entries(dens)) {
       const n = Math.round(48 * k); const f = Math.round(108 * k);
-      await png(appIcon({ size: n, rounded: true, art: piece() }), n, n, path.join(RES, `mipmap-${d}`, 'ic_launcher.png'), true);
-      await png(svg(n, n, `<circle cx="${n / 2}" cy="${n / 2}" r="${n / 2}" fill="${C.baize}"/><g transform="translate(${n * 0.12} ${n * 0.12}) scale(${n * 0.76 / 100})">${piece()}</g>`), n, n, path.join(RES, `mipmap-${d}`, 'ic_launcher_round.png'), true);
+      await png(appIcon({ size: n, rounded: true, art: mark(C.cream) }), n, n, path.join(RES, `mipmap-${d}`, 'ic_launcher.png'), true);
+      await png(svg(n, n, `<circle cx="${n / 2}" cy="${n / 2}" r="${n / 2}" fill="${C.baize}"/><g transform="translate(${n * 0.12} ${n * 0.12}) scale(${n * 0.76 / 100})">${mark(C.cream)}</g>`), n, n, path.join(RES, `mipmap-${d}`, 'ic_launcher_round.png'), true);
       // the adaptive icon's safe zone is the centre 66 of 108 dp: the mark sits inside 68
-      await png(svg(f, f, `<g transform="translate(${f * 20 / 108} ${f * 20 / 108}) scale(${f * 68 / 108 / 100})">${piece()}</g>`), f, f, path.join(RES, `mipmap-${d}`, 'ic_launcher_foreground.png'), true);
+      await png(svg(f, f, `<g transform="translate(${f * 20 / 108} ${f * 20 / 108}) scale(${f * 68 / 108 / 100})">${mark(C.cream)}</g>`), f, f, path.join(RES, `mipmap-${d}`, 'ic_launcher_foreground.png'), true);
     }
     const port = { mdpi: [320, 480], hdpi: [480, 800], xhdpi: [720, 1280], xxhdpi: [960, 1600], xxxhdpi: [1280, 1920] };
     for (const [d, [w, h]] of Object.entries(port)) {
