@@ -22,7 +22,7 @@ module.exports = {
   propertyrivals: ['The world tour', 'Buying and rent', 'Building', 'Cards and taxes', 'Mortgages', 'Going broke'],
   penaltyrows: ['Goal', 'Setup', 'Placing a card', 'Below every row', 'Scoring a round', 'Winning', 'Table options', 'Special bombs', 'About Penalty Rows'],
   stagerummy: ['Goal', 'Sets and runs', 'Your turn', 'Skip cards', 'Going out', 'The stages', 'Winning', 'About Stage 10'],
-  hiddenminers: ['Secret roles', 'The tunnel', 'Your turn', 'Breaking tools', 'Rounds', 'The move log', 'Winning', 'About Hidden Miners'],
+  hiddenminers: ['Secret roles', 'The tunnel', 'Your turn', 'Breaking tools', 'Rounds', 'The move log', 'The long mine', 'How many Saboteurs', 'Winning', 'About Hidden Miners'],
   secretclues: ['Two teams', 'The secret key', 'Giving a clue', 'Guessing', 'Whose word was it?', 'Winning a round', 'Winning the game', 'About Secret Clues'],
   placeanimal: ['Fill the boxes', 'Calling stop', 'Looking at the answers', 'Points', 'Winning', 'House rules'],
   chess: ['Moving', 'The pieces', 'Check and the result', 'Resigning'],
