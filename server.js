@@ -1382,10 +1382,13 @@ function start(opts = {}) {
   function publicState(g) {
     try { const v = g.view(null) || {}; return { phase: v.phase, multiplier: v.multiplier || 1, turn: v.turn, batch: v.batch }; } catch (_) { return {}; }
   }
+  /** A game with a clock of its own (Chess) says how long the player to move has left; while it runs it takes the place of the table's turn limit. */
+  const ownClockMs = (g) => (g && typeof g.clockMs === 'function' ? g.clockMs() : null);
   function touchTimer(room) {
     if (room.paused) return; // the clock is stopped; resumeGame restarts it
     const g = room.game;
-    const limit = limitMs(room);
+    const own = ownClockMs(g);
+    const limit = own === null ? limitMs(room) : own;
     const now = awaitingOf(g);
     const prev = room.waiting || [];
     // A batch is one set of people answering the same question. A change of phase or multiplier (a double, a redouble, or the
@@ -1396,7 +1399,8 @@ function start(opts = {}) {
     const sameBatch = room.waitingKey === key && now.length > 0 && now.every((id) => prev.includes(id)) && (batched || prev.length > 1);
     room.waitingKey = key;
     const humanWaiting = now.some((id) => room.members.some((m) => m.id === id && !m.bot));
-    if (!limit || !humanWaiting || room.gate) room.deadline = null; // while the table waits for Ready there is no turn clock
+    if ((!limit && own === null) || !humanWaiting || room.gate) room.deadline = null; // while the table waits for Ready there is no turn clock
+    else if (own !== null) room.deadline = Date.now() + own;
     else if (!sameBatch || !room.deadline) {
       const walkHold = typeof g.holdMs === 'function' ? g.holdMs() : 0;
       room.deadline = Date.now() + Math.max(0, (room.pauseUntil || 0) - Date.now(), walkHold) + limit;
@@ -1568,7 +1572,9 @@ function start(opts = {}) {
       if (typeof g.pauseClock === 'function') g.pauseClock(Date.now());
       return;
     }
-    if (typeof g.resumeClock === 'function') g.resumeClock(Date.now()); // someone is back: the time away is not counted
+    const resumed = typeof g.resumeClock === 'function' && g.resumeClock(Date.now()) === true; // someone is back: the time away is not counted
+    if (room.deadline && ownClockMs(g) !== null) room.deadline = Date.now() + ownClockMs(g); // and the game's own clock went on from where it stopped
+    if (resumed) broadcast(room); // a clock that is shown to the players runs again
     // Ready-up: the first round, and each round boundary (the game waits only for its "continue"), wait until everybody has pressed Ready.
     const boundaryAuto = typeof g.autoAction === 'function' ? g.autoAction() : null;
     const boundary = !!boundaryAuto && boundaryAuto.type === 'continue';

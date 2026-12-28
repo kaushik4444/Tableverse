@@ -1,31 +1,61 @@
-/* Memory Match. Builds on table.css and the wz frame. Seat colours come from --c; the grid has one column count per board. */
+/* Memory Match. Seat colours come from --c. The cards are as big as the screen allows both ways (--cw, --ch). Upright: players above, the status
+   below. On a wide screen the cards take the whole height and the rest stands beside them. */
 .mm { --mm-0: #1d4ed8; --mm-1: #e23a1e; --mm-2: #0f8a5a; --mm-3: #f6b100; }
 .mm .s0 { --c: var(--mm-0); } .mm .s1 { --c: var(--mm-1); } .mm .s2 { --c: var(--mm-2); } .mm .s3 { --c: var(--mm-3); }
-.mm .mm-seats { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
-.mm .mm-seat { flex: 1 1 calc(50% - 8px); display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px; border: 0; border-radius: 14px; background: var(--paper); color: var(--night); transition: background-color .25s ease; }
-.mm .mm-seat.turn { background: var(--yellow); }
-.mm .mm-seat.won { background: var(--yellow); }
-.mm .mm-swatch { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 34% 26%, color-mix(in srgb, var(--c) 55%, #fff) 0 8%, var(--c) 42%, color-mix(in srgb, var(--c) 78%, #000) 100%); }
-.mm .mm-who { display: grid; min-width: 0; }
+body .wz.mm { --f: 12px; --g: 6px; --seat-rows: 1; --side: clamp(330px, 29vw, 400px); --room: calc(100dvh - 154px - 54px * var(--seat-rows)); --wide: calc(100vw - 36px);
+  --cw: min((var(--wide) - 2 * var(--f) - (var(--cols) - 1) * var(--g)) / var(--cols), (var(--room) - 2 * var(--f) - (var(--rows) - 1) * var(--g)) / var(--rows), 150px);
+  --ch: min(var(--cw) * 1.18, (var(--room) - 2 * var(--f) - (var(--rows) - 1) * var(--g)) / var(--rows));
+  --bw: calc(var(--cw) * var(--cols) + (var(--cols) - 1) * var(--g) + 2 * var(--f));
+  max-width: none; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center; gap: 8px; }
+body .wz.mm:is([data-seats="3"], [data-seats="4"]) { --seat-rows: 2; }
+.mm > * { width: min(100%, max(var(--bw), 324px)); min-width: 0; box-sizing: border-box; } .mm > .overlay, .mm > .ready-slot { width: auto; }
+.mm .mm-seats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.mm .mm-seats:is([data-n="1"] , [data-n="3"]) .mm-seat:first-child { grid-column: 1 / -1; }
+.mm .mm-seat { display: flex; align-items: center; gap: 8px; min-width: 0; height: 48px; box-sizing: border-box; padding: 4px 10px; border-radius: 14px; background: var(--paper); color: var(--night); transition: background-color .25s ease; }
+.mm .mm-seat:is(.turn, .won) { background: var(--yellow); }
+.mm .mm-swatch { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 34% 26%, color-mix(in srgb, var(--c) 55%, #fff) 0 8%, var(--c) 42%, color-mix(in srgb, var(--c) 78%, #000) 100%); }
+.mm .mm-who { flex: 1; display: grid; min-width: 0; line-height: 1.15; }
 .mm .mm-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mm .mm-who small { color: var(--soft); font-size: 15px; } .mm .mm-seat:is(.turn, .won) small { color: var(--night); }
-.mm .mm-board { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 7px; width: min(100%, 440px); box-sizing: border-box; margin: 12px auto 14px; padding: 14px; border-radius: 26px; background: var(--top-art) center / cover; box-shadow: 0 10px 0 var(--beech-edge), 0 24px 26px rgba(22, 24, 43, .18); }
-.mm .mm-card { display: grid; place-items: center; aspect-ratio: 1; min-width: 0; min-height: 44px; border-radius: 12px; font-size: clamp(20px, 6vw, 30px); line-height: 1; border: 0; box-sizing: border-box; }
-.mm button.mm-card.down { background: #e23a1e; color: #fff; box-shadow: inset 0 2px rgba(255, 255, 255, .3), 0 4px 0 #97230f; cursor: pointer; padding: 0; transition: transform .16s var(--out); }
-@media (hover: hover) { .mm button.mm-card.down:not(:disabled):hover { transform: translateY(-3px); } }
-.mm button.mm-card.down:not(:disabled):focus-visible { transform: translateY(-3px); }
-.mm button.mm-card.down:disabled { cursor: default; }
-.mm button.mm-card.down:focus-visible { outline: 3px solid var(--gold, #f2c14e); outline-offset: 2px; }
-.mm .mm-back { width: 46%; aspect-ratio: 1; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .55); box-sizing: border-box; }
+.mm .mm-seat small { color: var(--soft); font-size: 15px; } .mm .mm-seat:is(.turn, .won) small { color: var(--night); }
+.mm .mm-score { flex: none; display: grid; justify-items: center; line-height: 1; } .mm .mm-score small { font-size: 13px; } .mm .mm-count { font-size: 23px; font-weight: 600; font-variant-numeric: tabular-nums; }
+body .mm .wz-status { height: 48px; min-height: 0; padding-block: 4px; box-sizing: border-box; overflow: hidden; line-height: 1.15; }
+
+.mm .mm-board { display: grid; grid-template-columns: repeat(var(--cols), var(--cw)); grid-auto-rows: var(--ch); gap: var(--g); width: var(--bw); margin: 0 auto 10px; padding: var(--f); border-radius: 22px; background: var(--top-art) center / cover; box-shadow: 0 10px 0 var(--beech-edge); perspective: 900px; }
+.mm .mm-card { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 12px; box-sizing: border-box; font-size: clamp(20px, 6vw, 30px); line-height: 1; transform-style: preserve-3d; }
+.mm .mm-card.down { background: #e23a1e; color: #fff; box-shadow: inset 0 2px rgba(255, 255, 255, .3), 0 4px 0 #97230f; cursor: pointer; transition: translate .16s var(--out); }
+@media (hover: hover) { .mm .mm-card.down:not(:disabled):hover { translate: 0 -3px; } }
+.mm .mm-card.down:not(:disabled):active { translate: 0 2px; }
+.mm .mm-card.down:disabled { cursor: default; }
+.mm .mm-card.down:focus-visible { outline: 3px solid var(--gold, #f2c14e); outline-offset: 2px; translate: 0 -3px; }
+.mm .mm-back { width: 46%; max-height: 60%; aspect-ratio: 1; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .55); box-sizing: border-box; }
 .mm .mm-toy { display: block; width: 88%; height: 88%; object-fit: contain; min-height: 0; }
-.mm .mm-card.up { background: var(--card); color: var(--night); box-shadow: 0 4px 0 var(--card-edge); animation: mmFlip .28s ease both; }
+.mm .mm-tag { position: absolute; left: 6%; top: 5%; font: 600 clamp(11px, calc(var(--cw) * .2), 18px)/1 var(--font); font-style: normal; color: var(--night); }
+.mm .mm-card.up { background: var(--card); color: var(--night); box-shadow: 0 4px 0 var(--card-edge); }
 .mm .mm-card.up.last { box-shadow: 0 0 0 4px var(--yellow); }
-.mm .mm-card.matched { background: color-mix(in srgb, var(--c) 34%, #fff); box-shadow: inset 0 0 0 3px var(--c); animation: mmPop .35s ease both; }
-@keyframes mmFlip { from { transform: rotateY(90deg); } to { transform: rotateY(0); } }
-@keyframes mmPop { 0% { transform: scale(.85); } 70% { transform: scale(1.06); } 100% { transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) { .mm .mm-card.up, .mm .mm-card.matched { animation: none; } }
-@media (max-height: 700px) {
-  .mm .mm-seat { padding: 6px 8px; }
-  .mm .mm-board { width: min(100%, 330px); margin: 6px auto 12px; gap: 5px; padding: 10px; }
+.mm .mm-card.matched { background: color-mix(in srgb, var(--c) 34%, #fff); box-shadow: inset 0 0 0 3px var(--c); }
+.mm .mm-card.swapping { z-index: 3; outline: 4px solid var(--yellow); outline-offset: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* a card turns over about its own middle: the red back (::before) lies behind the picture and faces us for the first half */
+  .mm .mm-card.turn { z-index: 2; animation: mm-turn .42s cubic-bezier(.3, .7, .3, 1); }
+  .mm .mm-card.turn::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #e23a1e; transform: rotateY(180deg) translateZ(1px); backface-visibility: hidden; }
+  .mm .mm-card.back { animation: mm-back .3s ease-out; }
+  /* a set won: its cards jump together and land in the player's colour */
+  .mm .mm-card.paired { z-index: 2; animation: mm-paired .62s cubic-bezier(.3, .7, .3, 1); }
+  .mm .mm-card.turn.paired { animation: mm-turn .42s cubic-bezier(.3, .7, .3, 1), mm-paired .62s .36s cubic-bezier(.3, .7, .3, 1); }
 }
-@media (min-width: 700px) and (min-height: 900px) { .mm .mm-board { width: min(100%, 660px, calc(100dvh - 380px)); gap: 10px; } } /* a tablet has room for a bigger board */
+@keyframes mm-turn { from { transform: rotateY(180deg); } 45% { transform: translateY(-10%) rotateY(70deg) scale(1.1); } to { transform: none; } }
+@keyframes mm-back { from { transform: rotateY(90deg); } to { transform: none; } }
+@keyframes mm-paired { 30% { transform: translateY(-16%) scale(1.14) rotate(-4deg); } 55% { transform: translateY(0) scale(1.06, .92); } 75% { transform: scale(.98, 1.04); } to { transform: none; } }
+
+@media (min-width: 700px) { body .wz.mm { --f: 18px; --g: 10px; } }
+@media (min-aspect-ratio: 11/10) {
+  body .wz.mm { --f: 18px; --g: 9px; --room: calc(100dvh - 28px); --wide: calc(100vw - var(--side) - 64px); grid-template-columns: var(--bw) var(--side); grid-template-rows: auto auto auto minmax(0, 1fr); grid-template-areas: 'board top' 'board seats' 'board status' 'board .'; justify-content: center; align-content: stretch; gap: 10px 28px; height: 100dvh; min-height: 0; padding-block: 8px; }
+  .mm > * { width: 100%; }
+  .mm .wz-top { grid-area: top; } .mm .mm-seats { grid-area: seats; } .mm .wz-status { grid-area: status; } .mm .mm-board { grid-area: board; width: var(--bw); margin: 0; align-self: center; translate: 0 -5px; }
+}
+@media (min-aspect-ratio: 11/10) and (min-height: 501px) {
+  body .wz.mm > .wz-top > .wz-round { flex: 1 1 0; min-width: 0; } .mm .wz-round b { white-space: nowrap; } .mm .wz-round .label { display: block; font-size: 15px; } .mm .dot-sep { display: none; }
+  .mm .mm-seats, .mm .mm-seats[data-n] { grid-template-columns: minmax(0, 1fr); gap: 8px; } .mm .mm-seat { height: 68px; padding-inline: 16px; gap: 14px; } .mm .mm-who b { font-size: 18px; } .mm .mm-swatch { width: 26px; height: 26px; } .mm .mm-count { font-size: 32px; }
+}
+@media (min-aspect-ratio: 11/10) and (max-height: 500px) { body .wz.mm { --side: minmax(0, 1fr); --f: 10px; --g: 5px; --wide: 56vw; gap: 6px 14px; } body .wz.mm > .wz-top > .wz-round { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; } .mm .wz-round b { display: block; overflow: hidden; text-overflow: ellipsis; } .mm .wz-round .label { display: none; } }

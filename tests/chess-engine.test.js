@@ -227,4 +227,95 @@ test('account deletion scrubs only the name: a seat id that contains a name keep
   assert.equal(players[1].name, 'Someone');
 });
 
+// ---- the chess clock
+const timed = (clock = '3+2') => E.createGame(two, { colour: 'host', clock }, mulberry32(1));
+const at = (g, id, action, now) => { const r = E.applyAction(g, id, action, now); assert.deepEqual(r, { ok: true }); };
+
+test('clock: it starts once both have moved, runs only for the side to move, and adds the increment after a move', () => {
+  const g = timed();
+  assert.equal(E.viewFor(E.createGame(two, {}, mulberry32(1)), 'a').clock, null, 'off by default');
+  at(g, 'a', mv('e2', 'e4'), 10000); assert.equal(E.viewFor(g, 'a', 90000).clock.running, false, 'the first moves are not timed');
+  at(g, 'b', mv('e7', 'e5'), 100000);
+  assert.deepEqual(E.viewFor(g, 'a', 105000).clock, { base: 180000, inc: 2000, left: [175000, 180000], running: true });
+  at(g, 'a', mv('g1', 'f3'), 110000);
+  assert.deepEqual(E.viewFor(g, 'a', 111000).clock.left, [172000, 179000], '10 seconds used, 2 given back');
+});
+
+test('clock: it stops while nobody is there and goes on from the same time', () => {
+  const g = timed(); at(g, 'a', mv('e2', 'e4'), 0); at(g, 'b', mv('e7', 'e5'), 0);
+  E.stopClock(g, 5000); E.stopClock(g, 9000);
+  assert.equal(E.timeLeft(g, 0, 60000), 175000);
+  assert.equal(E.startClock(g, 60000), true); assert.equal(E.startClock(g, 70000), false, 'a running clock is not started again');
+  assert.equal(E.timeLeft(g, 0, 61000), 174000);
+});
+
+test('clock: no time left loses, a move that comes too late does not count, and a false flag is refused', () => {
+  const g = timed('5+0'); at(g, 'a', mv('e2', 'e4'), 0); at(g, 'b', mv('e7', 'e5'), 0);
+  assert.equal(E.applyAction(g, 'a', { type: 'flag' }, 299000).ok, false, 'there is still time');
+  at(g, 'a', mv('g1', 'f3'), 300001);
+  assert.equal(g.phase, 'gameOver'); assert.equal(g.winner, 1); assert.equal(g.reason, 'time'); assert.equal(g.log.length, 2, 'the late move was not played');
+  assert.deepEqual(E.viewFor(g, 'a', 400000).clock, { base: 300000, inc: 0, left: [0, 300000], running: false });
+});
+
+test('clock: time running out is a draw when the other side could never checkmate', () => {
+  const R = require('../games/chess/rules');
+  const can = (fen, c) => E.canMate(R.fromFEN(fen).board, c);
+  assert.equal(can('4k3/8/8/8/8/8/P7/4K3 w - - 0 1', 'b'), false, 'a lone king');
+  assert.equal(can('4k3/8/8/8/8/8/P7/4K3 w - - 0 1', 'w'), true, 'a pawn can become a queen');
+  assert.equal(can('4k1n1/8/8/8/8/8/Q7/4K3 w - - 0 1', 'b'), false, 'a knight against a queen');
+  assert.equal(can('4k1n1/8/8/8/8/8/P7/4K3 w - - 0 1', 'b'), true, 'a knight, with a pawn in the way');
+  assert.equal(can('4kb2/8/8/8/8/8/8/2B1K3 w - - 0 1', 'b'), false, 'bishops on the same colour'); // f8 and c1 are both dark
+  assert.equal(can('2b1k3/8/8/8/8/8/8/2B1K3 w - - 0 1', 'b'), true, 'bishops on different colours');
+  const g = timed('5+0'); g.pos = R.fromFEN('4k3/8/8/8/8/8/P7/4K3 w - - 0 1'); g.log = ['x', 'x']; E.startClock(g, 0);
+  at(g, 'a', { type: 'flag' }, 300000);
+  assert.equal(g.draw, true); assert.match(g.reason, /cannot checkmate/);
+});
+
+test('clock: the plugin gives the server the time left, flags on a timeout, and plays on when the clock is not running', () => {
+  const inst = plugin.create(two.map((p) => ({ ...p })), { colour: 'host', clock: '3+2' }, mulberry32(2));
+  assert.equal(inst.clockMs(), null); assert.equal(inst.timeoutAction('a').type, 'move');
+  inst.act('a', mv('e2', 'e4')); inst.act('b', mv('e7', 'e5'));
+  assert.ok(inst.clockMs() > 179000); assert.deepEqual(inst.timeoutAction('a'), { type: 'flag', timeUp: true });
+  inst.pauseClock(Date.now()); assert.equal(inst.clockMs(), null); assert.equal(inst.resumeClock(Date.now()), true);
+});
+
+// ---- draw offers
+test('draw offer: made after the first moves, seen by both, accepted only by the other side', () => {
+  const g = E.createGame(two, { colour: 'host' }, mulberry32(1));
+  assert.equal(E.applyAction(g, 'a', { type: 'offerDraw' }).ok, false, 'not before the game has begun');
+  at(g, 'a', mv('e2', 'e4')); at(g, 'b', mv('e7', 'e5'));
+  at(g, 'b', { type: 'offerDraw' });
+  assert.equal(E.viewFor(g, 'a').offer, 1); assert.equal(E.viewFor(g, 'x').canOffer, false, 'a spectator cannot offer');
+  assert.equal(E.applyAction(g, 'b', { type: 'acceptDraw' }).ok, false, 'not your own offer');
+  at(g, 'a', { type: 'acceptDraw' });
+  assert.equal(g.draw, true); assert.equal(g.reason, 'agreement'); assert.equal(g.winner, null);
+});
+
+test('draw offer: a move or a refusal answers no, and the next offer has to wait five own moves', () => {
+  const g = E.createGame(two, { colour: 'host' }, mulberry32(1));
+  at(g, 'a', mv('g1', 'f3')); at(g, 'b', mv('g8', 'f6')); at(g, 'b', { type: 'offerDraw' });
+  at(g, 'a', mv('e2', 'e3')); assert.equal(g.offer, null, 'moving on refuses');
+  assert.equal(E.applyAction(g, 'b', { type: 'offerDraw' }).ok, false);
+  at(g, 'a', { type: 'offerDraw' }); at(g, 'b', { type: 'declineDraw' }); assert.equal(g.offer, null); assert.equal(E.viewFor(g, 'a').canOffer, false);
+  for (const [w, b] of [['e7', 'e6'], ['d2', 'd3'], ['d7', 'd6'], ['a2', 'a3'], ['a7', 'a6'], ['h2', 'h3'], ['h7', 'h6'], ['c2', 'c3'], ['c7', 'c6']].map((x, i) => [x, i % 2 ? 'a' : 'b'])) at(g, b, mv(...w));
+  assert.equal(E.viewFor(g, 'b').canOffer, true, 'five moves later'); assert.equal(E.viewFor(g, 'a').canOffer, false, 'four moves later');
+});
+
+test('draw offer: the bot is asked at once, takes it when it stands worse and refuses when it stands better', () => {
+  const R = require('../games/chess/rules');
+  for (const [fen, want] of [['4k3/8/8/8/8/8/8/3QK3 w - - 0 1', 'acceptDraw'], ['3qk3/8/8/8/8/8/8/4K3 w - - 0 1', 'declineDraw']]) {
+    const g = E.createGame(two, { colour: 'host' }, mulberry32(1)); g.pos = R.fromFEN(fen); g.offer = 0;
+    assert.equal(E.botAction(g, 'b').type, want);
+  }
+  const inst = plugin.create(two.map((p) => ({ ...p })), { colour: 'host' }, mulberry32(2));
+  inst.act('a', mv('e2', 'e4')); inst.act('b', mv('e7', 'e5')); inst.act('a', { type: 'offerDraw' });
+  assert.deepEqual(inst.awaiting(), ['a'], 'a person answers in their own time'); inst.syncBots(['b']); assert.deepEqual(inst.awaiting(), ['b']);
+});
+
+test('view: the moves so far go to the page, so it can step back through the game', () => {
+  const g = E.createGame(two, { colour: 'host' }, mulberry32(1)); at(g, 'a', mv('e2', 'e4')); at(g, 'b', mv('e7', 'e5'));
+  const v = E.viewFor(g, 'nobody');
+  assert.deepEqual(v.moves, [[sq('e2'), sq('e4'), null], [sq('e7'), sq('e5'), null]]); assert.equal(v.start, null);
+});
+
 console.log(`\n${passed} chess engine tests passed`);

@@ -14,9 +14,9 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
 const rng = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
 /** A real game with three people (the first is you), and the messages a browser would receive for it. */
-function table(setup = () => {}, { viewer = 'me', size = '4x4', seed = 21 } = {}) {
+function table(setup = () => {}, { viewer = 'me', size = '4x4', seed = 21, mode = 'pairs', set = 'toys' } = {}) {
   const players = names.map((n, i) => ({ id: i === 0 ? 'me' : 'p' + i, name: n, bot: i === 2 }));
-  const g = E.createGame(players, { size }, rng(seed));
+  const g = E.createGame(players, { size, mode, set }, rng(seed));
   setup(g);
   const room = { code: 'ABCDEF', gameId: 'memorymatch', hostId: 'me', status: 'playing', options: { size }, visibility: 'public', seats: players.length, min: 2, max: 8, seatLabels: null, deadline: null, now: Date.now(), spectators: [],
     members: players.map((p) => ({ id: p.id, name: p.name, bot: !!p.bot, avatar: '🧙', connected: true, ping: null, username: null })) };
@@ -141,6 +141,36 @@ function table(setup = () => {}, { viewer = 'me', size = '4x4', seed = 21 } = {}
     };
     const { page, ctx } = await open(solo());
     assert.equal(await page.locator('.overlay h2').innerText(), 'Game over');
+    await ctx.close();
+  });
+
+  await test('three of a kind: after two alike the status asks for the third, and a miss shows all three cards for a moment', async () => {
+    const o = { size: '4x6', mode: 'triples', set: 'nature' };
+    const upTo = (n) => (g) => { const same = g.cards.map((s, k) => (s === g.cards[0] ? k : -1)).filter((k) => k >= 0), other = g.cards.findIndex((s) => s !== g.cards[0]); [same[0], same[1], other].slice(0, n).forEach((index) => E.applyAction(g, 'me', { type: 'flip', index })); };
+    const { page, ctx } = await open(table(upTo(2), o));
+    assert.match(await page.locator('.wz-status').innerText(), /third card/); assert.equal(await page.locator('.mm-card.up img').count(), 2);
+    await page.evaluate((m) => window.__push(m), table(upTo(3), o)[1]);
+    await page.waitForFunction(() => document.querySelectorAll('.mm-card.up').length === 3, null, { timeout: 1000 });
+    await page.waitForFunction(() => document.querySelectorAll('.mm-card.up').length === 0, null, { timeout: 4000 });
+    await ctx.close();
+  });
+
+  await test('swapping cards: the two cards are marked after the miss, taps wait, and then the game goes on', async () => {
+    const o = { size: '4x4', mode: 'swap' };
+    const misses = (n) => (g) => { for (let k = 0; k < n; k++) { const pid = g.players[g.turn].id; E.applyAction(g, pid, { type: 'flip', index: k }); E.applyAction(g, pid, { type: 'flip', index: g.cards.findIndex((s, i) => i !== k && s !== g.cards[k]) }); } };
+    const { page, ctx } = await open(table(misses(2), o));
+    await page.evaluate((m) => window.__push(m), table(misses(3), o)[1]);
+    await page.waitForSelector('.mm-card.swapping', { timeout: 3000 });
+    assert.equal(await page.locator('.mm-card.swapping').count(), 2); assert.match(await page.locator('.wz-status').innerText(), /change places/);
+    await page.locator('button.mm-card.down').nth(15).click({ force: true }); assert.equal((await sent(page)).length, 0, 'taps wait');
+    await page.waitForFunction(() => !document.querySelector('.mm-card.swapping'), null, { timeout: 4000 });
+    assert.match(await page.locator('.wz-status').innerText(), /swap in 3 misses/);
+    await ctx.close();
+  });
+
+  for (const [width, height] of [[360, 640], [393, 659], [768, 1024], [1280, 720], [1440, 900]]) for (const size of ['6x6', '8x10']) await test(`${width}x${height}, ${size}: every card, the scores and the status are on the screen together`, async () => {
+    const { page, ctx } = await open(table(undefined, { size, set: 'pawns' }), { width, height });
+    for (const s of ['.mm-board', '.mm-seats', '.wz-status', '.wz-top > .row']) { const b = await page.locator(s).first().boundingBox(); assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= width && b.y + b.height <= height, `${s} ${JSON.stringify(b)}`); }
     await ctx.close();
   });
 

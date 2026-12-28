@@ -1,5 +1,6 @@
 'use strict';
-const { slips, choose } = require('../botSkill');
+const { SKILLS, skillOf, slips, choose } = require('../botSkill');
+const { bestLine } = require('./bot');
 /**
  * Dots and Boxes (2 to 4 players), rules only: no sockets, no timers.
  *
@@ -9,10 +10,10 @@ const { slips, choose } = require('../botSkill');
  *
  * Lines are numbered 0..L-1. Horizontal line (r, c) joins dots (r,c)-(r,c+1) and touches boxes (r-1,c) and (r,c).
  * Vertical line (r, c) joins dots (r,c)-(r+1,c) and touches boxes (r,c-1) and (r,c). Boxes are numbered r*n + c.
- * Option `size`: '3', '4' (default), '5', '6' or '8' boxes per side.
+ * Option `size`: '3', '4' (default), '5', '6', '7', '8' or '10' boxes per side.
  */
 
-const SIZES = ['3', '4', '5', '6', '8'];
+const SIZES = ['3', '4', '5', '6', '7', '8', '10'];
 
 /** The line table for an n x n board: the lines, and the boxes each line touches. */
 function boardFor(n) {
@@ -125,10 +126,11 @@ function givesAway(g, i) {
   return taken;
 }
 
-/** Take a completed box if it sees one; otherwise the line that gives the next player the fewest boxes, counting the whole chain it opens. */
+/** At its best and with two players the bot counts chains (bot.js). Otherwise: take a completed box if it sees one, or else the line that gives the next player the fewest boxes, counting the whole chain it opens. */
 function botAction(g, playerId, rng = g.rng) {
   const open = [];
   for (let i = 0; i < g.lines.length; i++) if (!g.drawn[i]) open.push(i);
+  if (g.players.length === 2 && skillOf(rng) === SKILLS.sharp && !slips(rng)) return { type: 'line', index: bestLine(g, rng) };
   const completing = open.filter((i) => g.lines[i].boxes.some((b) => g.sides[b] === 3));
   if (completing.length && !slips(rng, 'blind')) return { type: 'line', index: completing[0] };
   const safe = open.filter((i) => threeSidedAfter(g, i) === 0 && !completing.includes(i));

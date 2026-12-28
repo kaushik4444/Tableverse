@@ -128,12 +128,18 @@ function inPage() {
   const closedDetails = (el) => { const d = el.closest('details'); return !!d && !d.open && !el.closest('summary'); };
   const cand = all.filter((el) => !el.closest('.hand') && !closedDetails(el) && el.matches('button, a.btn, input, select, .pt-seat, .wz-status, .wz-top, .bidbox, .gf-ask, .sl-panel, .sl-players li, .sl-feedback') && !el.parentElement.closest('button'));
   const inter = (a, b) => { const x = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)), y = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)); return x * y; };
+  // a control inside a scrolling list (the chess moves) is on the screen only as far as the list shows it: the part scrolled away covers nothing
+  const shownRect = (el) => {
+    let { left, top, right, bottom } = el.getBoundingClientRect();
+    for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) if (/(auto|scroll)/.test(getComputedStyle(e).overflowY)) { const r = e.getBoundingClientRect(); left = Math.max(left, r.left); top = Math.max(top, r.top); right = Math.min(right, r.right); bottom = Math.min(bottom, r.bottom); }
+    return { left, top, right, bottom, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+  };
   for (let i = 0; i < cand.length; i++) for (let j = i + 1; j < cand.length; j++) {
     const a = cand[i], b = cand[j];
     if (a.contains(b) || b.contains(a)) continue;
     // Ludo tokens move with a CSS transition, so a reading taken mid-move can show two tokens on one square: not a layout overlap
     if (a.matches(".ludo-token") && b.matches(".ludo-token")) continue;
-    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    const ra = shownRect(a), rb = shownRect(b);
     const area = inter(ra, rb);
     if (area > 0 && area / Math.min(ra.width * ra.height, rb.width * rb.height) > 0.2) add('ERROR', 'overlap', `${label(a)} overlaps ${label(b)} (${Math.round(area)}px2)`);
   }

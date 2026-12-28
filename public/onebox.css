@@ -1053,7 +1053,6 @@ button.wd-hatface[aria-pressed="true"] .wd-eye { top: 6px; right: 6px; backgroun
 /* phones: a turn that comes and goes leaves its room behind, so the board and the hand stay where they are (tests/ui/still-turns-ui.js) */
 @media (max-width: 520px) {
   .prt .pr-bar { flex-wrap: nowrap; height: 44px; } .prt .pr-bar .wz-status { padding-block: 2px; font-size: 14px; line-height: 1.2; } .prt .pr-bar .wz-status > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-  .ch .ch-seats { flex-wrap: nowrap; } .ch .ch-seat { flex: 1 1 0; padding: 6px 10px; } .ch .ch-who small { display: block; height: 22px; overflow: hidden; white-space: nowrap; font-size: 14px; } .ch .ch-taken { width: 13px; margin-right: -5px; }
   .gf .gf-event-bar { box-sizing: border-box; height: 48px; padding: 4px 12px; font-size: 14px; line-height: 1.3; overflow: hidden; display: grid; align-content: center; }
   .gf:not(:has(.gf-ask)) .wz-status ~ .hand { margin-top: 159px; }
   .pk .pk-hand { display: flex; justify-content: center; align-items: center; gap: 14px; min-height: 62px; } .pk .pk-wait { min-height: 136px; box-sizing: border-box; }
