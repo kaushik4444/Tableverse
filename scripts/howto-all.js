@@ -11,7 +11,7 @@ const path = require('node:path');
 
 const solo = (steps) => ({ steps, seats: 1 });
 const SHOTS = {
-  bingo: [0, 8, 20, 'over', 30],
+  bingo: [0, { steps: 14, opts: { autoMark: true } }, { steps: 16, opts: { autoMark: true, board: true } }, { steps: 14, opts: { autoMark: true, pattern: 'cross' } }, { steps: 12, opts: { autoMark: true, cards: '2' } }, 'over', { steps: 12, seats: 8, opts: { autoMark: true } }],
   bowling: [0, 1, 3, 8, 'over'],
   carrom: [0, 1, 4, 8, 12, 16],
   chess: [0, 8, 20, 34, 44, { steps: 30, opts: { clock: '5+0' } }],

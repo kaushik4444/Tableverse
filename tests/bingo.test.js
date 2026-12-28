@@ -176,7 +176,7 @@ test('plugin: definition, options and the server interface', () => {
   assert.equal(plugin.id, 'bingo');
   assert.equal(plugin.seats.min, 2);
   assert.equal(plugin.seats.max, 8);
-  assert.deepEqual(plugin.options.map((o) => o.key), ['pattern', 'speed', 'autoMark']);
+  assert.deepEqual(plugin.options.map((o) => o.key), ['pattern', 'cards', 'speed', 'autoMark', 'board']);
   const game = plugin.create(people(2), {}, mulberry32(17));
   assert.deepEqual(game.awaiting(), []);
   assert.ok(game.autoAction());
@@ -196,7 +196,7 @@ test('another player\'s matrix shows positions only, never their numbers', () =>
     assert.equal(p.squares.length, 25);
     assert.ok(p.squares.every((x) => typeof x === 'boolean'), 'squares are booleans');
   }
-  const allowed = new Set(['id', 'name', 'bot', 'marked', 'squares', 'full', 'near']);
+  const allowed = new Set(['id', 'name', 'bot', 'marked', 'squares', 'full', 'near', 'away']); // away: how many squares are missing, a count
   for (const p of v.players) for (const k of Object.keys(p)) assert.ok(allowed.has(k), 'unexpected field ' + k + ' in another player\'s view');
   // the matrix also lights the free centre square, which the mark count does not include
   assert.equal(v.players[1].squares.filter(Boolean).length, v.players[1].marked + 1);

@@ -859,7 +859,6 @@ button.wd-hatface[aria-pressed="true"] .wd-eye { top: 6px; right: 6px; backgroun
   .wz-top:has(> .pk-blinds) { position: relative; gap: 6px; } .wz-top:has(> .pk-blinds) > .wz-round { flex: 1 1 0; padding-bottom: 16px; min-width: 46px; }
   .wz-top:has(> .pk-blinds) > .pk-blinds { position: absolute; left: 0; bottom: 6px; flex: none; min-width: 0; }
   .pk .pt:is([data-n="5"], [data-n="6"], [data-n="7"], [data-n="8"]) .pk-pot { margin: 0; transform: translateY(8px); }
-  .bg .bg-seats .pseat { min-width: 0; overflow: hidden; } .bg .bg-seats .plate { min-width: 0; max-width: 100%; padding-inline: 0; } .bg .bg-seats .plate span { display: block; font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
   .sr .sr-seats:not(.many) .pseat { grid-template-columns: 60px minmax(0, 1fr); column-gap: 4px; padding: 6px; } .sr .sr-seats:not(.many) .plate { max-width: 60px; padding-inline: 0; } .sr .sr-seats:not(.many) .sr-group { padding: 2px 4px; }
   .sb .sb-seat small, .sb .sb-who small { font-size: 14px; white-space: nowrap; }
   .gf .gf-ask { gap: 4px; padding: 12px 14px; }
