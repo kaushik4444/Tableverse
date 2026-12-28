@@ -171,7 +171,35 @@ window.CardTable.readyBox = readyBox;
   const fanBreak = (z, i) => (i && i % z.per === 0 ? '<span class="hand-br" aria-hidden="true"></span>' : '');
   const fanStyle = (z, i) => (i % z.per ? `margin-left:${-z.overlap}px` : '');
 
-  window.CardTable.pt = { fan, fanBreak, fanStyle, trickHold, layout, seatHTML, tableHTML, avatarOf, avatarColor, leaderOf, courtHTML };
+  /**
+   * Draws a table around a part of it that must stay where it is: an input somebody is typing in loses its text, its focus and, on a
+   * phone, the open keyboard when it is replaced. `sel` names that part; it carries data-keep, and while the old and the new markup have
+   * the same data-keep the old element is never taken out of the page, only everything around it changes. Returns true when it was kept.
+   */
+  function drawAround(root, html, sel) {
+    const tpl = root.ownerDocument.createElement('template');
+    tpl.innerHTML = html;
+    let old = root.querySelector(sel), next = tpl.content.querySelector(sel);
+    if (!old || !next || old.dataset.keep !== next.dataset.keep) { root.innerHTML = html; return false; }
+    while (old !== root) {
+      const op = old.parentNode, np = next.parentNode;
+      if (!np) { root.innerHTML = html; return false; }
+      for (const n of [...op.childNodes]) if (n !== old) n.remove();
+      while (np.firstChild !== next) op.insertBefore(np.firstChild, old);
+      while (next.nextSibling) op.appendChild(next.nextSibling);
+      if (op !== root) for (const { name, value } of [...np.attributes]) if (op.getAttribute(name) !== value) op.setAttribute(name, value);
+      old = op; next = np;
+    }
+    return true;
+  }
+  /** A player's figure, small, for a list or a chip: their character, or the first letter of the name. */
+  function faceHTML(room, p) {
+    const id = avatarOf(room, p.id), A = window.TvAvatars;
+    if (id && A && A.ids.includes(A.baseOf(id))) return A.svg(id, '', window.TvHatFor ? window.TvHatFor(p.id) : undefined, window.TvOutfitFor ? window.TvOutfitFor(p.id) : undefined);
+    return `<span class="face-letter" aria-hidden="true">${esc(id || ([...p.name][0] || '?').toUpperCase())}</span>`;
+  }
+
+  window.CardTable.pt = { drawAround, faceHTML, fan, fanBreak, fanStyle, trickHold, layout, seatHTML, tableHTML, avatarOf, avatarColor, leaderOf, courtHTML };
   /** A player's name as HTML for the table text: "You" for the viewer, the name (escaped), or "Someone" when the seat is empty. */
   window.CardTable.playerName = (v, i) => (i === v.me ? 'You' : (v.players[i] ? esc(v.players[i].name) : 'Someone'));
 })();

@@ -12,6 +12,8 @@ const registry = {
   penaltyrows: require('./penaltyrows'),
   stagerummy: require('./stagerummy'),
   hiddenminers: require('./hiddenminers'),
+  secretclues: require('./secretclues'),
+  placeanimal: require('./placeanimal'),
   chess: require('./chess'),
   carrom: require('./carrom'),
   pool: require('./pool'),

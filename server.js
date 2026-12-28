@@ -1624,7 +1624,8 @@ function start(opts = {}) {
         delay = Math.max(who.bot ? (botMs !== null ? botMs : rand(botDelay[0], botDelay[1])) : absentMs, pause);
         run = () => {
           const pre = publicState(g);
-          const r = g.act(who.id, g.botAction(who.id));
+          // a game where a bot must not write for a person (Place Animal Thing) says what an absent seat does instead
+          const r = g.act(who.id, !who.bot && typeof g.absentAction === 'function' ? g.absentAction(who.id) : g.botAction(who.id));
           // one bot turn, however many moves it took: counted when the person's turn ends (or they are no longer awaited, as in a simultaneous bid)
           if (r && r.ok && (turnPassed(pre, publicState(g)) || !awaitingOf(g).includes(who.id))) noteBotTurnFor(room, who);
           return r;
@@ -1646,10 +1647,10 @@ function start(opts = {}) {
             const m = room.members.find((x) => x.id === id);
             // a person still at the table is only skipped or given the forced moves (the game's timeoutAction); an absent seat is played in full by a bot
             const timed = m && !m.bot && isConnected(m) && typeof g.timeoutAction === 'function';
-            const move = timed ? g.timeoutAction(id) : g.botAction(id);
+            const move = timed ? g.timeoutAction(id) : m && !m.bot && typeof g.absentAction === 'function' ? g.absentAction(id) : g.botAction(id);
             const r = g.act(id, move);
             if (!r.ok) res = r;
-            else if (m && !m.bot) {
+            else if (m && !m.bot && !(timed && move.timeUp)) { // timeUp: the time simply ended for somebody who took part, so there is nothing to tell or count
               const skipped = move.type === 'endTurn';
               sys(room, skipped ? `⏱ ${m.name} ran out of time, so the turn was skipped.` : `⏱ ${m.name} ran out of time. A bot played for them.`);
               const q = players.get(id);

@@ -6,13 +6,13 @@
   const FILES = {
     wizard: 'wizard', twentynine: 'twentynine', poker: 'poker', themind: 'themind', ludo: 'ludo', gofish: 'gofish',
     mindicoat: 'mindicoat', wildweather: 'wildweather',
-    colorclash: 'colorclash', hiddenminers: 'hiddenminers', propertyrivals: 'propertyrivals', penaltyrows: 'penaltyrows',
+    colorclash: 'colorclash', hiddenminers: 'hiddenminers', secretclues: 'secretclues', placeanimal: 'placeanimal', propertyrivals: 'propertyrivals', penaltyrows: 'penaltyrows',
     stagerummy: 'stagerummy', tictactoe: 'linegames', fourinarow: 'linegames', chess: 'chess', carrom: 'carrom', snakesladders: 'snakesladders',
     bingo: 'bingo', sudoku: 'sudoku', dotsboxes: 'dotsboxes', seabattle: 'seabattle', memorymatch: 'memorymatch', fallingblocks: 'fallingblocks', resourceisles: 'resourceisles', bowling: 'bowling',
     pool: 'pool', cuppong: 'cuppong',
   };
   // files that have a stylesheet of their own (wizard and twentynine style themselves inside table.css)
-  const HAS_CSS = new Set(['poker', 'themind', 'ludo', 'gofish', 'colorclash', 'mindicoat', 'wildweather', 'hiddenminers', 'propertyrivals', 'penaltyrows', 'stagerummy', 'linegames', 'chess', 'carrom', 'snakesladders', 'bingo', 'fallingblocks', 'sudoku', 'dotsboxes', 'seabattle', 'memorymatch', 'resourceisles', 'bowling', 'pool', 'cuppong']);
+  const HAS_CSS = new Set(['poker', 'themind', 'ludo', 'gofish', 'colorclash', 'mindicoat', 'wildweather', 'hiddenminers', 'secretclues', 'placeanimal', 'propertyrivals', 'penaltyrows', 'stagerummy', 'linegames', 'chess', 'carrom', 'snakesladders', 'bingo', 'fallingblocks', 'sudoku', 'dotsboxes', 'seabattle', 'memorymatch', 'resourceisles', 'bowling', 'pool', 'cuppong']);
   // scripts a game needs before its own (the physics, which the server runs too)
   const FIRST = { bowling: ['bowling-physics'], carrom: ['carrom-physics'], pool: ['pool-physics'], cuppong: ['cuppong-physics'] };
   const loading = {};   // file -> promise while its script and stylesheet load (cleared on failure, so it can retry)

@@ -355,6 +355,26 @@
     () => felt(T(160, 65, 'move log', 24, C.ink)),
     () => felt(T(160, 65, '🏆', 44, C.ink)),
   ]);
+  const clueTiles = (own) => svg(320, 150, `<rect x="30" y="8" width="260" height="134" rx="16" fill="${C.felt}"/>${own.map((o, i) => { const x = 42 + (i % 5) * 48, y = 20 + Math.floor(i / 5) * 40; return `<rect x="${x}" y="${y}" width="44" height="32" rx="5" fill="${[C.blue, C.red, '#d8c6a8', C.dark, C.paper][o]}"/>${o === 0 ? `<circle cx="${x + 22}" cy="${y + 16}" r="7" fill="#fff"/>` : o === 1 ? `<path d="M${x + 22} ${y + 8}l9 16h-18z" fill="#fff"/>` : o === 3 ? T(x + 22, y + 17, '✕', 18, C.yellow) : o === 4 ? `<rect x="${x + 9}" y="${y + 14}" width="26" height="4" rx="2" fill="${C.dark}"/>` : ''}`; }).join('')}`);
+  A.secretclues = pick([
+    () => clueTiles([4, 4, 0, 4, 4, 1, 4, 4, 0, 4, 4, 4, 1, 4, 4]),
+    () => clueTiles([0, 1, 2, 0, 1, 2, 0, 3, 1, 0, 1, 0, 2, 0, 1]),
+    () => felt(T(160, 65, 'OCEAN 3', 30, C.blue)),
+    () => clueTiles([4, 4, 0, 4, 4, 4, 0, 4, 4, 4, 4, 4, 0, 4, 4]),
+    () => clueTiles([4, 2, 0, 4, 4, 4, 0, 4, 1, 4, 4, 4, 4, 4, 4]),
+    () => clueTiles([0, 0, 0, 4, 0, 4, 0, 3, 4, 0, 0, 4, 0, 4, 4]),
+    () => felt(T(160, 65, 'best of 3', 28, C.ink)),
+    () => felt(T(160, 65, '?', 60, C.red)),
+  ]);
+  const slip = (lines) => svg(320, 150, `<rect x="60" y="6" width="200" height="138" rx="8" fill="#fffdf6"/><path d="M82 6v138" stroke="#ef8f8f" stroke-width="2"/>${lines.map((l, i) => `<path d="M92 ${38 + i * 32}h154" stroke="#a9cbeb" stroke-width="2"/><text x="94" y="${32 + i * 32}" font-size="18" fill="${C.blue}" font-family="system-ui,sans-serif" font-weight="600">${l}</text>`).join('')}`);
+  A.placeanimal = pick([
+    () => slip(['Bella', 'Berlin', 'Bear', 'Bucket']),
+    () => felt(T(160, 65, 'Stop!', 40, C.red)),
+    () => slip(['Bella', 'Berlin', 'Bzzzt ✕', 'Bucket']),
+    () => slip(['Bella  10', 'Berlin  5', 'Bear  5', '–  0']),
+    () => felt(T(160, 65, '1.  2.  3.', 30, C.ink)),
+    () => slip(['Bread', 'Baker', 'Boots', 'Blender']),
+  ]);
   A.propertyrivals = pick([
     () => svg(320, 150, `<rect x="30" y="8" width="260" height="134" rx="14" fill="${C.felt}"/>${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${42 + i * 30}" y="16" width="26" height="26" rx="4" fill="${[C.red, C.blue, C.green, C.yellow][i % 4]}"/><rect x="${42 + i * 30}" y="108" width="26" height="26" rx="4" fill="${[C.blue, C.yellow, C.red, C.green][i % 4]}"/>`).join('')}${T(160, 75, '🎲', 36, C.ink)}`),
     () => felt(T(160, 50, 'Buy it', 22, C.ink) + T(160, 86, 'others pay you rent', 14, C.mint)),

@@ -53,6 +53,16 @@
       [phase('playing'), '.hm-youare, .hm-role', 'Only you know your role. Diggers tunnel to the gold. Saboteurs try to stop them without being noticed.'],
       [phase('playing'), '.hm-hand', 'Tap a card, then a lit square. A tunnel has to connect to the start.'],
     ],
+    secretclues: [
+      [phase('clue'), '.sc-form', 'You see the key. Type one word that fits several of your team\'s words, and pick how many.'],
+      [phase('guess'), '.sc-board', 'Your team has a clue. Tap a word that fits it: your team sees your mark. Then turn it over.'],
+      [(v) => v.myTurn && v.phase === 'guess' && v.clue && v.clue.guesses > 0, '.sc-choose', 'You may stop whenever you like. A wrong word ends your turn, and the trap loses the round.'],
+    ],
+    placeanimal: [
+      [phase('write'), '.pa-paper', 'Fill the four lines with words that begin with the letter on the wooden block.'],
+      [(v) => v.myTurn && v.phase === 'write' && v.players[v.me].filled === v.boxes.length, '.pa-stop', 'All full? Call stop, and the others have 8 seconds left.'],
+      [phase('check'), '.pa-answers', 'Tap an answer if you do not believe it. It is turned down when more than half of the others agree.'],
+    ],
     chess: [[mine, '.ch-board', 'Tap a piece to see where it can go, then tap the square. Trap the king to win.']],
     pool: [[mine, '.pl-pull', 'Tap the table to aim, slide to turn the line. Then pull the cue down and let go.'], [mine, '.pl-spin', 'Touch the ball here to give the white some spin.']],
     cuppong: [[mine, '.cu-stage', 'Pull back on the table and let go. The further back, the further it flies.']],
