@@ -213,7 +213,7 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
   await test('pop out: a key under each column, only for my own bottom disc, and it sends the pop', async () => {
     const { page, ctx } = await open(real('fourinarow', { pop: true }, [['me', { type: 'drop', col: 2 }], ['p1', { type: 'drop', col: 4 }]]), { width: 360, height: 640 });
     assert.equal(await page.locator('.lg-pop').count(), 7); assert.equal(await page.locator('.lg-pop:not(:disabled)').count(), 1);
-    assert.ok((await page.locator('.lg-pop').first().boundingBox()).height >= 44);
+    assert.ok((await page.locator('.lg-pop').first().evaluate((e) => e.offsetHeight)) >= 44, 'tall enough for a finger (its laid-out height: the table may still be growing into view)');
     await page.click('[data-pop="2"]'); assert.deepEqual((await sent(page)).map((m) => m.action), [{ type: 'pop', col: 2 }]);
     await ctx.close();
   });
