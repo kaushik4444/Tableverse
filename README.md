@@ -79,7 +79,7 @@ Game rules are unchanged.
 - **Notifications.** Your turn, a friend's new table, invitations and plans, each with its own switch. Off until the owner sets the push keys; see [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md).
 - **Daily puzzle and seasons.** The same Sudoku for everybody each day, with a streak and a result to share; a theme, a badge and two Shop items for every month.
 - **Shop previews.** Tap a table theme to see all of Tableverse in it, and see everything you are trying on at a real table before you buy it. Nothing is saved until you press Buy or Wear.
-- **Mystic Tricks.** Plainer cards: one big number and one big emblem.
+- **Mystic Tricks.** Illustrated cards, one frame colour for each people, with a larger number and emblem in the corner.
 - **Bowling.** Slide to place the ball, pull back and let go. The table sees you line up.
 - **Leaders.** A Best board beside All time, This month and This week: the highest rating each player has reached, the same Best as on the game-over card.
 - **Steadier on iPhones.** Tables no longer jump while you scroll, crowded hands lie in rows, and Home no longer crashes in Safari's engine when the group size changes.

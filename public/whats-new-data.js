@@ -95,7 +95,7 @@
         level: 'minor',
         ico: '🃏',
         title: 'Tables that hold still',
-        text: 'On phones the table no longer jumps while you scroll. Big hands lie in rows so you can see every card, and the Mystic Tricks cards are simpler to read.'
+        text: 'On phones the table no longer jumps while you scroll. Big hands lie in rows so you can see every card.'
       },
       {
         level: 'minor',

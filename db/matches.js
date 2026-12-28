@@ -166,7 +166,7 @@ async function recordMatch({ matchKey, roomCode, gameId, seats, options, started
     }
 
     // Coins for finishing (and winning) a game with other people: same transaction, one award per saved match, never fails the match.
-    await require('./wallet').awardForMatch(client, { matchId, completed, tableHumans, participants: paid });
+    await require('./wallet').awardForMatch(client, { matchId, gameId, completed, tableHumans, participants: paid });
     await require('./tableChallenge').countMatch(client, { completed, gameId, participants: paid }); // the weekly table challenge
     await require('./tallies').tallyMatch(client, { completed, tableHumans, participants: paid }); // hosting, friends and daily-goal days, for the badges
 

@@ -12,6 +12,7 @@ const { createCloseCounter } = require('./lib/closeCounter');
 const { seatPlayers, arrangeMembers, shuffleMembers } = require('./lib/seatOrder');
 const games = require('./games');
 const daily = require('./lib/dailyPuzzle');
+const { gameOfDay } = require('./lib/gameOfDay');
 const dbDaily = require('./db/daily');
 const dbNights = require('./db/gameNights');
 const dbCups = require('./db/cups');
@@ -761,7 +762,7 @@ function start(opts = {}) {
     }
     // Public snapshot for visitors: the home page shows the game list and the table directory without a session or a socket.
     if (rel === '/api/games') {
-      return sendPublicJson(req, res, { ok: true, gamesV: gamesVersion, games: gameListFor(games.list()), tables: publicTables(), daily: daily.puzzleOf(), announcement, guestPlay: guestPolicy.guestPlayEnabled(env), guestHours: guestPolicy.guestTtlHours(env), communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags });
+      return sendPublicJson(req, res, { ok: true, gamesV: gamesVersion, games: gameListFor(games.list()), tables: publicTables(), daily: daily.puzzleOf(), gameDay: gameOfDay(), announcement, guestPlay: guestPolicy.guestPlayEnabled(env), guestHours: guestPolicy.guestTtlHours(env), communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags });
     }
     if (rel.includes('\0')) {
       res.writeHead(400);

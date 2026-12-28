@@ -768,7 +768,7 @@
     // requests of the previous session must not hold the loading veil into the next sign-in
     reqVeilOwned = false; reqPending.clear(); clearTimeout(reqVeilTimer); reqVeilTimer = null;
     colourEquip = Promise.resolve(); colourEquipPending = 0; // queued colour picks of the previous account are not sent
-    S.banners = []; S.challenge = null; S.daily = null; S.season = null; S.plans = null; S.notify = null;
+    S.banners = []; S.challenge = null; S.daily = null; S.gameDay = null; S.season = null; S.plans = null; S.notify = null;
     S.token = '';
     S.csrf = '';
     S.emailVerified = false;
@@ -1372,6 +1372,7 @@
     const data = await fetch('/api/me/daily', { credentials: 'same-origin' }).then((r) => r.json()).catch(() => null);
     if (gen !== sessionGen || !data || !data.ok) return;
     if (data.season && JSON.stringify(data.season) !== JSON.stringify(S.season)) { S.season = data.season; if (!S.room) render(); }
+    if (JSON.stringify(data.gameDay || null) !== JSON.stringify(S.gameDay || null)) { S.gameDay = data.gameDay || null; if (!S.room) render(); }
     setDaily(data.daily);
   }
   function setDaily(next) {
@@ -1733,7 +1734,7 @@
         if (Number(out.guestHours) > 0) S.guestHours = Number(out.guestHours);
         syncGuestOption();
         S.publicTables = out.tables || [];
-        if (S.guest) S.daily = out.daily || null;
+        if (S.guest) { S.daily = out.daily || null; S.gameDay = out.gameDay || null; }
         S.communityLink = typeof out.communityLink === 'string' ? out.communityLink : '';
         S.instagramLink = typeof out.instagramLink === 'string' ? out.instagramLink : '';
         S.announcement = typeof out.announcement === 'string' ? out.announcement : '';
@@ -3316,12 +3317,12 @@
     const goalId = savingFor();
     const saveBtn = (it) => `<button type="button" class="btn ghost small" data-act="shopSave" data-item="${esc(it.id)}" aria-pressed="${goalId === it.id}" aria-label="${goalId === it.id ? 'Stop saving' : 'Save'} for ${esc(it.name)}">${goalId === it.id ? 'Saving' : 'Save up'}</button>`;
     const view = sh.view || 'all';
-    const shown = (it) => view === 'mine' ? it.owned : view === 'can' ? !it.owned && d.coins >= it.price : true;
+    const shown = (it) => view === 'new' ? Boolean(it.fresh || it.month) : view === 'mine' ? it.owned : view === 'can' ? !it.owned && d.coins >= it.price : true;
     const card = (kind, it, preview) => {
       const worn = wornOf[kind] === it.id;
       const face = `<button type="button" class="wd-hatface" data-act="shopTry" data-kind="${kind}" data-item="${esc(it.id)}" aria-pressed="${trying[kind] === it.id}" aria-label="${kind === 'cheer' ? 'Play' : 'Try'} ${esc(it.name)}">${preview}<span class="wd-eye" aria-hidden="true">${ico(kind === 'cheer' ? 'play' : 'eye')}</span></button>`;
       const save = !it.owned && d.coins < it.price;
-      return `<li class="wd-hat ${worn ? 'on' : ''}" data-kind="${kind}">${face}<b>${esc(it.name)}</b><span class="wd-price">${it.owned ? (worn ? 'Wearing' : 'Owned') : price(it)}</span>${it.month && !it.owned ? '<span class="wd-month">This month only</span>' : ''}${it.owned ? ownBtn(kind, it) : save ? saveBtn(it) : buyBtn(it)}</li>`;
+      return `<li class="wd-hat ${worn ? 'on' : ''}" data-kind="${kind}">${face}<b>${esc(it.name)}</b><span class="wd-price">${it.owned ? (worn ? 'Wearing' : 'Owned') : price(it)}</span>${it.month && !it.owned ? '<span class="wd-month">This month only</span>' : it.fresh && !it.owned ? '<span class="wd-month">New</span>' : ''}${it.owned ? ownBtn(kind, it) : save ? saveBtn(it) : buyBtn(it)}</li>`;
     };
     const short = (id) => esc(id.slice(id.indexOf('-') + 1));
     const swatch = (c) => { const p = PALETTES.find((x) => 'colour-' + x[0] === c.id); return p ? `<span class="wd-sw" style="--a:${p[2]};--b:${p[3]}" aria-hidden="true"></span>` : null; };
@@ -3353,6 +3354,7 @@
     // this month's theme and the things that are only sold in it
     const sn = d.season, monthly = sn ? SHELVES.flatMap(([kind, , , items, preview]) => items.filter((it) => it.month && it.id.endsWith('-' + sn.id)).map((it) => `<button type="button" class="wd-month-item" data-act="shopTry" data-kind="${kind}" data-item="${esc(it.id)}">${preview(it)}<b>${esc(it.name)}</b></button>`)) : [];
     const month = monthly.length ? `<section class="wd-season" aria-label="This month"><img src="/seasons/${esc(sn.id)}.webp" alt="" width="96" height="96"><div><h3>${esc(sn.name)}</h3><p>Only this month, until ${esc(new Date(Date.parse(sn.endsAt) - 1).toLocaleDateString([], { day: 'numeric', month: 'long', timeZone: 'UTC' }))}.</p></div><div class="wd-month-items">${monthly.join('')}</div></section>` : '';
+    const next = d.next ? `<p class="wd-next">Next in the Shop: <b>${esc(d.next.name)}</b>, on ${esc(new Date(d.next.on).toLocaleDateString([], { day: 'numeric', month: 'long', timeZone: 'UTC' }))}.</p>` : '';
     const jumps = [...(sets ? [['set', 'Sets']] : []), ...SHELVES].map(([k, title]) => `<button type="button" class="chip" data-act="shopJump" data-kind="${k}">${title}</button>`).join('');
     // the fitting room: your doll and your things, with whatever you are trying
     const on = (k) => trying[k] || wornOf[k] || undefined;
@@ -3366,10 +3368,10 @@
     const r = d.rules || { game: 10, win: 10, firstWinBonus: 10 };
     return `<section class="wd-shop" aria-label="Shop">
       <div class="wd-shop-head"><h2>Shop</h2><span class="wd-coins" role="status" aria-label="${d.coins} coins"><i class="wd-coin" aria-hidden="true"></i><b>${d.coins}</b> coins</span></div>
-      <p class="hint">Earn ${r.game} coins for every game you finish with other people and ${r.win} more for a win, plus ${r.firstWinBonus} for your first win each day, up to ${d.dailyCap} a day (${d.earnedToday} so far today). Each badge you earn pays coins once. Games against bots alone do not count.</p>
+      <p class="hint">Earn ${r.game} coins for every game you finish with other people and ${r.win} more for a win, plus ${r.firstWinBonus} for your first win each day, up to ${d.dailyCap} a day (${d.earnedToday} so far today). The game of the day pays 20 on top. Each badge you earn pays coins once. Games against bots alone do not count.</p>
       ${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : ''}
-      <div class="wd-floor">${fit}<div class="wd-shelves">${week}${month}<nav class="wd-jumps" aria-label="Shelves">${jumps}</nav>
-      ${goalHTML}<div class="wd-view" role="group" aria-label="Show">${[['all', 'Everything'], ['can', 'I can buy'], ['mine', 'Mine']].map(([k, label]) => `<button type="button" class="chip" data-act="shopView" data-kind="${k}" aria-pressed="${view === k}">${label}</button>`).join('')}</div>
+      <div class="wd-floor">${fit}<div class="wd-shelves">${week}${month}${next}<nav class="wd-jumps" aria-label="Shelves">${jumps}</nav>
+      ${goalHTML}<div class="wd-view" role="group" aria-label="Show">${[['all', 'Everything'], ['new', 'New'], ['can', 'I can buy'], ['mine', 'Mine']].map(([k, label]) => `<button type="button" class="chip" data-act="shopView" data-kind="${k}" aria-pressed="${view === k}">${label}</button>`).join('')}</div>
       ${sets && view === 'all' ? `<section class="wd-shelf" id="shelf-set" aria-label="Sets"><h3 class="wd-sub">Sets</h3><p class="hint">A fifth off, and you only pay for what you do not own yet.</p><ul class="wd-sets">${sets}</ul></section>` : ''}
       ${SHELVES.filter((s) => s[3].some(shown)).map(shelf).join('') || `<p class="wd-empty" role="status">${view === 'mine' ? 'Nothing here yet. The first thing you buy shows up on this shelf.' : 'Nothing fits your coins yet. Finish a game with friends to earn some, or pick something to save up for.'}</p>`}</div></div>
     </section>`;
@@ -3858,7 +3860,7 @@
   const RELEASES = Array.isArray(window.TV_RELEASES) ? window.TV_RELEASES : [];
   const WHATS_NEW_VERSION = RELEASES.length ? RELEASES[0].date : '';
   const challenge = window.TVChallenge({ S, esc });
-  const together = window.TVTogether({ S, esc });
+  const together = window.TVTogether({ S, esc, gameMark: (g) => gameMark(g) });
   const plans = window.TVPlans({ S, esc, gameMeta });
   const HU = window.TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial: () => pendingSocial(), challenge, plans });
   const { socialHTML, inviteFriendsHTML, friendsStripHTML, friendsPageHTML, bellHTML, comingSoonHTML } = HU;
@@ -4402,7 +4404,7 @@
   let lastAppHtml = null;
   /** Ground colours: [id, name, ground, second colour, light ground?]. Kept on this device; public/palette.js applies it before paint.
    *  The ids are older than the colours: accounts own them (lib/shop.js), so they stay. */
-  const PALETTES = [['baize', 'Baize', '#2d5a47', '#f9c846', false], ['sky', 'Sky', '#9fc8ec', '#d8351a', true], ['boxtop', 'Butter', '#fbe8b0', '#d8351a', true], ['walnut', 'Walnut', '#5a382a', '#f9c846', false], ['gabardine', 'Navy', '#23377c', '#f9c846', false], ['oxblood', 'Oxblood', '#7c1f30', '#f9c846', false], ['sage', 'Sage', '#aed0ab', '#d8351a', true], ['slate', 'Slate', '#333c4f', '#f9c846', false]];
+  const PALETTES = [['baize', 'Baize', '#2d5a47', '#f9c846', false], ['sky', 'Sky', '#9fc8ec', '#d8351a', true], ['boxtop', 'Butter', '#fbe8b0', '#d8351a', true], ['walnut', 'Walnut', '#5a382a', '#f9c846', false], ['gabardine', 'Navy', '#23377c', '#f9c846', false], ['oxblood', 'Oxblood', '#7c1f30', '#f9c846', false], ['sage', 'Sage', '#aed0ab', '#d8351a', true], ['slate', 'Slate', '#333c4f', '#f9c846', false], ['plum', 'Plum', '#54305f', '#f9c846', false], ['lagoon', 'Lagoon', '#17586a', '#f9c846', false], ['rose', 'Rose', '#f3c3cc', '#d8351a', true]];
   let themeTried = null; // a table theme being tried on in the Shop: shown, never saved
   let themeChoice = null; // the choice made in this visit, kept even if storage refuses to save it
   function themeMode() {
@@ -4460,7 +4462,7 @@
         <span class="gt-art" aria-hidden="true">${gameMark(g)}</span>
         <span class="gt-name">${esc(g.name)}</span>
         <span class="gt-seats">${esc(range(g.seats))}</span>${lead ? `<span class="gt-line">${esc(g.tagline)}</span>` : ''}
-        ${g.beta ? '<span class="beta-tag">Beta</span>' : ''}${open ? '' : '<span class="gt-off">Unavailable</span>'}
+        ${g.beta ? '<span class="beta-tag">Beta</span>' : S.gameDay && S.gameDay.id === g.id && open ? '<span class="beta-tag day-tag">Today</span>' : ''}${open ? '' : '<span class="gt-off">Unavailable</span>'}
       </button>`;
   }
   function gameTilesHTML() {
@@ -4681,7 +4683,7 @@
       </section>
       <div class="home-notes">${guestNudge('home')}${bannersHTML()}${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}${welcomeHTML()}</div>
       ${plans.planned() ? plans.cardHTML() : ''}
-      <div class="home-pair">${together.dailyCardHTML()}${together.seasonHTML()}</div>
+      <div class="home-pair">${together.gameDayHTML()}${together.dailyCardHTML()}${together.seasonHTML()}</div>
       ${plans.planned() ? '' : plans.cardHTML()}
       ${challenge.cardHTML()}
       ${friendsUp ? friendsStripHTML() : ''}
@@ -5404,8 +5406,9 @@
     const day = coins > 0 && cap ? `<p class="end-coins-day">${today} of today’s ${cap} coins earned</p>` : coins <= 0 && why ? `<p class="end-coins-day">${why}</p>` : '';
     const badges = Array.isArray(rew.badges) ? rew.badges : [];
     const team = n(rew.team) > 0 ? `<p class="end-team">Your team finished the table challenge: <b>+${n(rew.team)} coins</b></p>` : '';
+    const spot = n(rew.gameDay) > 0 ? `<p class="end-team">Game of the day: <b>+${n(rew.gameDay)} coins</b> of these</p>` : '';
     const list = badges.length ? `<h3 class="end-badges-title">New badges</h3><ul class="end-badges">${badges.map((b) => `<li>${badgeArt(b.art || b.id)}<b>${esc(b.name)}</b> <small>${esc(b.text)} · +${n(b.coins)} coins</small></li>`).join('')}</ul>` : '';
-    return box(line, `${day}${team}${list}<button type="button" class="btn ghost small end-shop" data-act="endShop">Open the Shop</button>`);
+    return box(line, `${day}${spot}${team}${list}<button type="button" class="btn ghost small end-shop" data-act="endShop">Open the Shop</button>`);
   }
 
   /** Asks for the ratings again while the game-over card is still waiting, and swaps only the card when the answer is final. */

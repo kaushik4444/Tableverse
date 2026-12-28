@@ -52,7 +52,7 @@ Automated checks: `npm run build`, `npm test`, `npm run test:ui`. Android: `npx 
 | Home, game sheet, lobby, sign-in, profile, shop, leaders, friends, settings, admin, mail pages, scorecard | New layout |
 | Table frame and all 24 boards | Redrawn |
 | Characters | Made again from separate layers (face, beard, hair, glasses, shirt); more hairstyles and colours; "Surprise me" |
-| Mystic Tricks | Plain cards: one big number and one big emblem in the colour of its people |
+| Mystic Tricks | Character art on a dark wall, framed in the colour of its people; the number and the emblem stand in the corner |
 | Pieces | 60 small pieces for 12 games in `public/pieces/kit/` |
 | Themes | Eight grounds retuned; a ring in the theme's colour on every round table |
 | Admin | A read-only "Shop & badges" tab |

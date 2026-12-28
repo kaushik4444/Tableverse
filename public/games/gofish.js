@@ -92,7 +92,7 @@
     const backs = Array.from({ length: Math.min(p.cards, 5) }, () => '<i></i>').join('');
     const books = p.books.length ? `<div class="gf-books" title="${p.books.length} book${p.books.length === 1 ? '' : 's'}">${p.books.map((r) => `<span>${creature(r)}${esc(r)}</span>`).join('')}</div>` : '';
     const lead = pt.leaderOf(v.players.length, (k) => v.players[k].bookCount) === i && v.phase === 'playing';
-    const sub = `${p.cards} card${p.cards === 1 ? '' : 's'}${p.bookCount ? `, ${p.bookCount} book${p.bookCount === 1 ? '' : 's'}` : ''}`;
+    const sub = `${p.cards} card${p.cards === 1 ? '' : 's'}`; // the books are shown under the seat
     const html = pt.seatHTML({ pid: p.id, name: p.name, avatar: pt.avatarOf(ctx.room, p.id), sub, turn: i === v.turn && v.phase === 'playing', me: i === v.me, extra: `<div class="gf-backs">${backs}</div>`, under: books, badges: lead ? '<span class="bdg l" title="Most books so far">Lead</span>' : '' });
     return askable ? html.replace('class="pseat', `data-gf-seat="${esc(p.id)}" class="pseat gf-askable ${ui.target === p.id ? 'gf-picked' : ''}`) : html;
   }
@@ -116,7 +116,7 @@
     // The stock sits on the felt; what just happened is a line under the table (on a phone the felt has no room for both)
     const center = `<div class="gf-stock" title="Stock"><div class="gf-pile">${v.stock ? backHTML() : '<div class="card slot"></div>'}</div><b>${v.stock}</b><small>in the stock</small></div>`;
     return `<div class="gf-tablewrap">${pt.tableHTML({ n: v.players.length, me: v.me, seat: (i) => seatHTML(v, ctx, i), center, card: () => null })}</div>`
-      + (text ? `<p class="gf-event gf-event-bar" role="status">${text}</p>` : '');
+      + (text ? `<p class="gf-event gf-event-bar" role="status"><span>${text}</span></p>` : '');
   }
 
   function sizes(v) {

@@ -26,8 +26,14 @@
         cy: +cy.toFixed(2),
         fx: +(cos * 240).toFixed(0), // where a played card flies in from (in % of its own size)
         fy: +(sin * 150).toFixed(0),
+        // five or six cards on a small table lie in two rows of three (.pt[data-n] in onebox.css): which column and which row
+        gx: Math.abs(cos) < 0.3 ? 0 : cos > 0 ? 1 : -1,
+        gy: sin > 0.1 ? 1 : -1,
+        gr: 0, // and, on a low wide table, their place in one single row
       });
     }
+    // left to right as the seats stand round the table: the left side, the middle, the right side
+    out.map((p, i) => ({ i, x: p.sx, y: p.sy })).sort((a, b) => a.x - b.x || b.y - a.y).forEach((p, r) => { out[p.i].gr = +(r - (n - 1) / 2).toFixed(1); });
     return out;
   }
 
@@ -63,7 +69,7 @@
       if (c) {
         const sweep = opts.collect !== undefined && opts.collect >= 0 && L[opts.collect];
         const to = sweep ? `;--tx:${L[opts.collect].sx}%;--ty:${L[opts.collect].sy}%` : '';
-        out += `<div class="pt-card ${c.win ? 'win' : ''} ${c.lead ? 'lead' : ''} ${sweep ? 'sweep' : ''}" style="left:${L[i].cx}%;top:calc(${L[i].cy}% + ${(-L[i].fy / 150).toFixed(2)} * var(--card-push, 16px));--fx:${L[i].fx}%;--fy:${L[i].fy}%${to}">${c.html}</div>`;
+        out += `<div class="pt-card ${c.win ? 'win' : ''} ${c.lead ? 'lead' : ''} ${sweep ? 'sweep' : ''}" style="left:${L[i].cx}%;top:calc(${L[i].cy}% + ${(-L[i].fy / 150).toFixed(2)} * var(--card-push, 16px));--gx:${L[i].gx};--gy:${L[i].gy};--gr:${L[i].gr};--fx:${L[i].fx}%;--fy:${L[i].fy}%${to}">${c.html}</div>`;
       }
     }
     for (let i = 0; i < opts.n; i++) out += `<div class="pt-seat" style="left:${L[i].sx}%;top:${L[i].sy}%">${opts.seat(i)}</div>`;
