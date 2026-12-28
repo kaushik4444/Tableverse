@@ -213,6 +213,14 @@
     return { discs, pocketed: sim.fallen.map((p) => ({ id: p.id, kind: p.kind, colour: p.colour })), keyframes, events: quick ? [] : mergeEvents(sim.events), settled: sim.settled };
   }
 
+  /** Where a disc going from `p` along `v` is when it just touches a resting disc at `c` (`reach` between the centres). A step ends a little past that. */
+  function touchAt(p, v, c, reach) {
+    const vv = v.x * v.x + v.y * v.y, dx = c.x - p.x, dy = c.y - p.y, along = dx * v.x + dy * v.y;
+    const root = along * along - vv * (dx * dx + dy * dy - reach * reach);
+    const t = vv > 0 && root >= 0 ? Math.max(0, (along - Math.sqrt(root)) / vv) : 0;
+    return { x: p.x + v.x * t, y: p.y + v.y * t };
+  }
+
   /**
    * What an aim would do first: { at: where the striker is when it first touches a disc or the edge, disc: the disc it touches (or null),
    * go: how that disc then moves, on: how the striker moves on }. The two are directions with the speed as their length.
@@ -221,12 +229,12 @@
     const sim = create(input);
     const me = sim.discs.find((d) => d.kind === 'striker');
     while (!sim.done) {
-      const was = { x: me.x, y: me.y };
+      const was = { x: me.x, y: me.y }, v = { x: me.vx, y: me.vy };
       sim.step();
       if (sim.fallen.length) return { at: was, disc: null, go: null, on: null, pocket: true };
       const near = (d) => (d.x - me.x) * (d.x - me.x) + (d.y - me.y) * (d.y - me.y);
       const hit = sim.discs.reduce((best, d) => (d !== me && moving(d) && (!best || near(d) < near(best)) ? d : best), null); // in a packed board several start at once: the one it touched is the nearest
-      if (sim.events.length || hit) return { at: { x: me.x, y: me.y }, disc: hit ? hit.id : null, go: hit ? { x: hit.vx, y: hit.vy } : null, on: { x: me.vx, y: me.vy }, pocket: false };
+      if (sim.events.length || hit) return { at: hit ? touchAt(was, v, input.find((d) => d.id === hit.id), me.r + hit.r) : { x: me.x, y: me.y }, disc: hit ? hit.id : null, go: hit ? { x: hit.vx, y: hit.vy } : null, on: { x: me.vx, y: me.vy }, pocket: false };
     }
     return { at: { x: me.x, y: me.y }, disc: null, go: null, on: null, pocket: false }; // it stops before it reaches anything
   }
