@@ -50,10 +50,10 @@ button.bg-sq { cursor: pointer; } button.bg-sq:disabled { cursor: default; opaci
 html[data-theme="light"] .bg .bg-n:not(.on) { background: rgba(22, 24, 43, .1); color: #4a5165; } html[data-theme="light"] .bg .bg-n.on { background: var(--night); color: #fff; } html[data-theme="light"] .bg .bg-n.last { background: var(--yellow); color: var(--night); }
 
 /* ---------- the players: their squares, name and how many they still need ---------- */
-.bg .bg-seats { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; }
-.bg .bg-p { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 5px; min-width: 0; height: 36px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: var(--paper); color: var(--night); font-size: 13px; line-height: 1.1; }
+.bg .bg-seats { list-style: none; display: grid; align-content: start; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; }
+.bg .bg-p { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 4px; min-width: 0; height: 36px; padding: 0 3px; box-sizing: border-box; border-radius: 9px; background: var(--paper); color: var(--night); font-size: 13px; line-height: 1.1; }
 .bg .bg-mini { grid-row: 1 / 3; display: grid; grid-template-columns: repeat(5, 4px); gap: 1px; } .bg .bg-mini i { height: 4px; border-radius: 1px; background: #d3d6e2; } .bg .bg-mini i.on { background: #d3341a; } .bg .bg-mini i.full { background: #0b7349; } .bg .bg-mini i.near { background: var(--yellow); }
-.bg .bg-who { min-width: 0; align-self: end; overflow: hidden; } .bg .bg-who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; } .bg .bg-away { grid-column: 2; align-self: start; color: var(--soft); white-space: nowrap; }
+.bg .bg-who { min-width: 0; align-self: end; overflow: hidden; } .bg .bg-who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; } .bg .bg-away { grid-column: 2; align-self: start; color: var(--soft); font-size: 12px; white-space: nowrap; }
 .bg .bg-bot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .bg .bg-p.hot, .bg .bg-p.won { background: var(--yellow); } .bg .bg-p:is(.hot, .won) .bg-away { color: var(--night); font-weight: 700; } .bg .bg-p.me { box-shadow: inset 0 0 0 2px var(--night); }
 .bg .bg-mini i.fresh { animation: bgFresh .9s ease-out 2; } @keyframes bgFresh { 0% { transform: scale(2); } }
@@ -63,7 +63,7 @@ html[data-theme="light"] .bg .bg-n:not(.on) { background: rgba(22, 24, 43, .1); 
 @media (min-width: 600px) and (max-width: 899px) and (min-height: 800px) {
   .wz.bg { --rest: 420px; --seats: 130px; row-gap: 14px; --sq: clamp(44px, calc((100dvh - var(--rest) - var(--seats)) / 5), 104px); } .wz.bg:not(.many) { --seats: 70px; } .wz.bg.listed { --rest: 570px; }
   .bg .bg-call { height: 100px; } .bg .bg-track { --slot: 92px; --gap: 28px; } .bg .bg-say { font-size: 42px; } .bg .bg-now, .bg .bg-goal { font-size: 19px; } .bg .bg-pic { grid-template-columns: repeat(5, 11px); } .bg .bg-pic i { height: 11px; } .wz.bg > .wz-status { height: 56px; } .wz.bg > .wz-status > span { font-size: 19px; }
-  .bg .bg-p { height: 58px; font-size: 17px; padding: 0 10px; column-gap: 9px; } .bg .bg-mini { grid-template-columns: repeat(5, 7px); } .bg .bg-mini i { height: 7px; } .bg .bg-n { font-size: 17px; line-height: 25px; } .wz.bg > .bg-shout { min-height: 62px; }
+  .bg .bg-away { font-size: 16px; } .bg .bg-p { height: 58px; font-size: 17px; padding: 0 10px; column-gap: 9px; } .bg .bg-mini { grid-template-columns: repeat(5, 7px); } .bg .bg-mini i { height: 7px; } .bg .bg-n { font-size: 17px; line-height: 25px; } .wz.bg > .bg-shout { min-height: 62px; }
 }
 
 /* ---------- a laptop: your card on the left at full height ---------- */
@@ -73,7 +73,7 @@ html[data-theme="light"] .bg .bg-n:not(.on) { background: rgba(22, 24, 43, .1); 
   .wz.bg > .wz-top { grid-column: 1 / -1; } .wz.bg > .bg-ask { grid-column: 1; grid-row: 2 / 8; align-self: start; padding: 10px 14px 14px; border-radius: 24px; } .wz.bg > :not(.wz-top, .bg-ask, .overlay) { grid-column: 2; }
   .bg .bg-head, .bg .bg-card { gap: 7px; } .bg .bg-sq { height: calc(var(--sq) - 7px); border-radius: 14px; } .bg .bg-h { font-size: 21px; line-height: 32px; } .bg .bg-ask.n2 { gap: 22px; padding-inline: 14px; }
   .bg .bg-call { height: 112px; gap: 16px; } .bg .bg-track { --slot: 98px; --gap: 22px; } .bg .bg-say { font-size: 42px; } .bg .bg-now { font-size: 18px; } .bg .bg-say.wait { font-size: 18px; } .bg .bg-goal { font-size: 16px; } .bg .bg-pic { grid-template-columns: repeat(5, 11px); gap: 2px; } .bg .bg-pic i { height: 11px; }
-  .wz.bg.two .bg-track { --slot: 84px; --gap: 20px; } .wz.bg.two .bg-say { font-size: 34px; }
+  .wz.bg.two .bg-track { --slot: 84px; --gap: 20px; } .wz.bg.two .bg-say:not(.wait) { font-size: 34px; }
   .wz.bg > .wz-status { height: 54px; } .wz.bg > .wz-status > span { font-size: 18px; } .wz.bg > .bg-shout { min-height: 64px; font-size: 26px; }
   .bg .bg-n { font-size: 14px; line-height: 21px; } .bg .bg-line > b { font-size: 16px; }
   .wz.bg .bg-seats, .wz.bg:not(.watching):not(.many) .bg-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; } .bg .bg-p { height: 50px; padding: 0 10px; column-gap: 10px; font-size: 16px; border-radius: 12px; } .bg .bg-mini { grid-template-columns: repeat(5, 6px); } .bg .bg-mini i { height: 6px; } .bg .bg-away { font-size: 15px; }
@@ -87,11 +87,12 @@ html[data-theme="light"] .bg .bg-n:not(.on) { background: rgba(22, 24, 43, .1); 
 }
 
 /* ---------- watching: the caller large, and everybody's squares at a size that can be read ---------- */
-.wz.bg.watching .bg-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .wz.bg.watching .bg-p { height: 74px; font-size: 16px; padding: 0 10px; column-gap: 10px; } .wz.bg.watching .bg-mini { grid-template-columns: repeat(5, 10px); } .wz.bg.watching .bg-mini i { height: 10px; }
+.wz.bg.watching .bg-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .wz.bg.watching .bg-p { height: 74px; font-size: 16px; padding: 0 10px; column-gap: 10px; } .wz.bg.watching .bg-away { font-size: 15px; } .wz.bg.watching .bg-mini { grid-template-columns: repeat(5, 10px); } .wz.bg.watching .bg-mini i { height: 10px; }
 @media (min-width: 900px) { .wz.bg.watching { grid-template-columns: minmax(0, 860px); } .wz.bg.watching > :not(.wz-top, .overlay) { grid-column: 1; } .wz.bg.watching .bg-seats { grid-template-columns: repeat(4, minmax(0, 1fr)); } .wz.bg.watching .bg-p { height: 96px; } .wz.bg.watching .bg-mini { grid-template-columns: repeat(5, 12px); } .wz.bg.watching .bg-mini i { height: 12px; } }
 
 /* ---------- the result ---------- */
 .bg .bg-final { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; } .bg .bg-final li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 10px; background: var(--lift); } .bg .bg-final li.win { background: var(--yellow); color: var(--night); }
 .bg .bg-wons { display: flex; justify-content: center; gap: 18px; margin-top: 8px; } .bg .bg-won { margin: 0; text-align: center; font-size: 14px; } .bg .bg-wcard { display: grid; grid-template-columns: repeat(5, 28px); gap: 2px; } .bg .bg-wcard i { height: 24px; border-radius: 5px; background: var(--paper-2); color: #4a5165; font: 600 14px/24px var(--font); } .bg .bg-wcard i.on { background: #d3341a; color: #fff; } .bg .bg-wcard i.line { background: #0b7349; color: #fff; }
+.wz.bg.many .bg-final { gap: 3px; margin-top: 6px; } .wz.bg.many .bg-final li { padding: 3px 10px; font-size: 15px; line-height: 1.4; } .wz.bg.many .bg-wcard i { height: 20px; line-height: 20px; }
 .bg-spot-ico { font-size: 44px; line-height: 1; }
 @media (prefers-reduced-motion: reduce) { .bg .bg-mini i.fresh, .bg .bg-ball, .bg .bg-say { animation: none !important; } }

@@ -30,7 +30,7 @@ const n = flags.seats ? Number(flags.seats) : def.seats.default;
 const players = Array.from({ length: n }, (_, i) => ({ id: i ? 'p' + i : 'me', name: NAMES[i], avatar: AVATARS[i] }));
 const opts = Object.fromEntries((def.options || []).filter((o) => o.default !== undefined).map((o) => [o.key, o.default]));
 // --opt.<key>=<value> sets a game option, e.g. --opt.size=6
-for (const [k, v] of Object.entries(flags)) if (k.startsWith('opt.')) opts[k.slice(4)] = v;
+for (const [k, v] of Object.entries(flags)) if (k.startsWith('opt.')) opts[k.slice(4)] = v === 'true' ? true : v === 'false' ? false : v;
 let a = Number(SEED);
 const rng = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 // the picture's own clock: it stands still and jumps to each moment something is due, so the same seed gives the same picture
