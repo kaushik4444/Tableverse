@@ -221,6 +221,40 @@
     () => felt(mmGrid(Array.from({ length: 8 }, (_, i) => ({ face: ['⭐', '🍎', '🌙', '🍀'][i % 4], fill: i < 4 ? '#1D4ED8' : '#E23A1E', opacity: 0.8 }))) + T(160, 122, '🏆 The most pairs wins', 10, C.ink)),
   ]);
 
+  // Pool: a piece of the green cloth with its balls, big enough to read the numbers and the stripes
+  const PB = ['#F6F1E4', '#F6B100', '#1D4ED8', '#E23A1E', '#6D3FB4', '#E8752A', '#0F8A5A', '#7A2B2B', '#16182B'];
+  const pb = (n, x, y, r = 11) => {
+    const col = n === 0 ? PB[0] : PB[n > 8 ? n - 8 : n], w = r * 0.78;
+    return `<circle cx="${x + 2}" cy="${y + 3}" r="${r}" fill="rgba(0,0,0,.25)"/><circle cx="${x}" cy="${y}" r="${r}" fill="${n > 8 ? PB[0] : col}" stroke="rgba(255,255,255,.55)" stroke-width="1"/>${n > 8 ? `<path d="M${x - w} ${y - r * 0.62} L${x + w} ${y - r * 0.62} A${r} ${r} 0 0 1 ${x + w} ${y + r * 0.62} L${x - w} ${y + r * 0.62} A${r} ${r} 0 0 1 ${x - w} ${y - r * 0.62}Z" fill="${col}"/>` : ''}${n ? `<circle cx="${x}" cy="${y}" r="${r * 0.55}" fill="#fff"/>${T(x, y + 0.5, String(n), r * 0.75, C.ink)}` : ''}`;
+  };
+  const hole = (x, y) => `<circle cx="${x}" cy="${y}" r="15" fill="${C.ink}"/>`;
+  const cloth = (inner, holes = [[24, 20], [296, 20]]) => svg(320, 140, `<rect width="320" height="140" rx="14" fill="${C.felt}"/><rect x="14" y="10" width="292" height="120" rx="6" fill="#128A5E"/>${holes.map(([x, y]) => hole(x, y)).join('')}${inner}`);
+  const cueTo = (x, y, a, len = 92) => `<g transform="translate(${x} ${y}) rotate(${a})"><rect x="16" y="-2.5" width="${len}" height="5" rx="2.5" fill="#F0D29C"/><rect x="${16 + len * 0.6}" y="-3" width="${len * 0.4}" height="6" rx="3" fill="${C.red}"/><rect x="16" y="-2.5" width="4" height="5" rx="1.5" fill="${C.blue}"/></g>`;
+  const dash = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="2.5" stroke-dasharray="6 5" stroke-linecap="round"/>`;
+  A.pool = pick([
+    () => cloth([1, 2, 3, 4, 5, 6, 7].map((n, i) => pb(n, 82 + i * 26, 42)).join('') + [9, 10, 11, 12, 13, 14, 15].map((n, i) => pb(n, 82 + i * 26, 72)).join('') + pb(8, 160, 104) + pb(0, 126, 104), []),
+    () => cloth(dash(150, 86, 206, 60) + arrow(222, 52, 278, 27, '#fff') + pb(3, 216, 55) + pb(0, 140, 90) + cueTo(140, 90, 155, 80)),
+    () => cloth(`<circle cx="104" cy="70" r="42" fill="${PB[0]}"/><circle cx="104" cy="92" r="9" fill="${C.red}"/>` + T(222, 40, 'High: runs on', 14, '#fff') + T(222, 70, 'Low: comes back', 14, '#fff') + T(222, 100, 'Side: turns off', 14, '#fff'), []),
+    () => cloth(pb(2, 72, 78, 17) + pb(5, 112, 78, 17) + pb(10, 208, 78, 17) + pb(13, 248, 78, 17) + T(92, 42, 'plain', 15, '#fff') + T(228, 42, 'striped', 15, '#fff') + T(160, 78, 'or', 14, '#fff'), []),
+    () => cloth(dash(188, 78, 42, 29) + pb(0, 44, 30) + pb(6, 232, 60) + pb(12, 262, 92) + T(160, 112, 'Foul: the white fell', 14, '#fff')),
+    () => cloth(`<circle cx="296" cy="20" r="20" fill="none" stroke="${C.yellow}" stroke-width="4"/>` + dash(150, 92, 200, 66) + arrow(216, 58, 272, 31, '#fff') + pb(8, 210, 61) + pb(0, 140, 97) + cueTo(140, 97, 153, 70)),
+  ]);
+
+  // Cup Pong: lemonade cups on the wooden table, seen a little from above
+  const cup = (x, y, col = C.red, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><ellipse cx="2" cy="33" rx="13" ry="4" fill="rgba(0,0,0,.2)"/><path d="M-15 0 L-11 32 A11 4 0 0 0 11 32 L15 0Z" fill="${col}"/><path d="M-13.6 10 L-12 23 A12 4 0 0 0 12 23 L13.6 10 A13.6 4.500 0 0 1 -13.6 10Z" fill="#fff"/><circle cx="0" cy="19" r="4.200" fill="${C.yellow}"/><ellipse rx="15" ry="5" fill="#fff"/><ellipse rx="12.500" ry="3.800" fill="${C.yellow}"/></g>`;
+  const cups = (x, y, col, gone = [], k = 1) => [[-32, 0], [0, 0], [32, 0], [-16, 13], [16, 13], [0, 26]].map(([dx, dy], i) => (gone.includes(i) ? '' : cup(x + dx * k, y + dy * k, col, k))).join('');
+  const pong = (x, y, r = 8) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#FF8A2A"/><circle cx="${x - r * 0.3}" cy="${y - r * 0.35}" r="${r * 0.3}" fill="#FFD0A3"/>`;
+  const wood = (inner) => svg(320, 140, `<rect width="320" height="140" rx="14" fill="#A9D2F5"/><path d="M0 62 H320 V126 A14 14 0 0 1 306 140 H14 A14 14 0 0 1 0 126Z" fill="${C.felt}"/>${inner}`);
+  const flight = (d) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>`;
+  A.cuppong = pick([
+    () => wood(cups(88, 44, C.red) + cups(232, 44, C.blue) + pong(160, 104)),
+    () => wood(cup(238, 58) + cup(270, 58) + flight('M84 96 Q150 -20 236 50') + arrow(84, 96, 46, 122, C.red) + pong(84, 96)),
+    () => wood(cups(210, 44, C.blue, [1]) + pong(74, 96) + pong(104, 104) + T(88, 76, 'two balls', 13, C.ink)),
+    () => wood(flight('M40 40 Q92 30 130 108 Q170 20 222 52') + cup(226, 58) + cup(262, 58) + pong(130, 108) + T(280, 36, '2 cups', 14, C.ink)),
+    () => wood(cup(44, 50, C.blue) + cup(108, 50, C.blue) + cup(76, 82, C.blue) + arrow(142, 88, 178, 88, C.red) + cup(222, 60, C.blue) + cup(254, 60, C.blue) + cup(238, 74, C.blue)),
+    () => wood(cup(60, 60) + cup(92, 60) + cup(76, 74) + cup(228, 60, C.blue) + cup(260, 60, C.blue) + cup(244, 74, C.blue) + T(160, 34, 'One last chance', 15, C.ink) + pong(160, 100)),
+  ]);
+
   // Bowling: a lane seen from above, the pins at the far end, the swipe that rolls the ball and the scorecard marks
   const lane = (inner) => felt(`<rect x="124" y="12" width="72" height="116" rx="4" fill="#d9a964"/><rect x="116" y="12" width="8" height="116" fill="#3b3f46"/><rect x="196" y="12" width="8" height="116" fill="#3b3f46"/>${inner}`, 140);
   const rack = (n = 10, cx = 160, y0 = 24) => { const pts = [[0, 0], [-6, 8], [6, 8], [-12, 16], [0, 16], [12, 16], [-18, 24], [-6, 24], [6, 24], [18, 24]].slice(0, n); return pts.map(([dx, dy]) => `<ellipse cx="${cx + dx}" cy="${y0 + 24 - dy}" rx="2.6" ry="3.4" fill="#fff" stroke="#6b7280" stroke-width=".6"/>`).join(''); };

@@ -24,6 +24,8 @@ module.exports = {
   stagerummy: ['Goal', 'Sets and runs', 'Your turn', 'Skip cards', 'Going out', 'The stages', 'Winning', 'About Stage 10'],
   hiddenminers: ['Secret roles', 'The tunnel', 'Your turn', 'Breaking tools', 'Rounds', 'The move log', 'Winning', 'About Hidden Miners'],
   chess: ['Moving', 'The pieces', 'Check and the result', 'Resigning'],
+  pool: ['The table', 'Aim and shoot', 'Spin', 'Your balls', 'Fouls', 'The 8'],
+  cuppong: ['The table', 'Throwing', 'Your turn', 'Off the table', 'Close up', 'One last chance'],
   carrom: ['The board', 'Take the shot', 'Pocketing', 'The queen', 'The striker', 'Winning'],
   colorclash: ['The deck', 'Your turn', 'Action cards', 'One card left', 'Scoring a round', 'Winning', 'About Color Clash'],
   tictactoe: ['Taking turns', 'Winning', 'A draw'],

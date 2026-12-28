@@ -3,7 +3,7 @@
 'use strict';
 window.TVPlans = function TVPlans({ S, esc, gameMeta }) {
   const OPENS_MS = 15 * 60 * 1000; // a night's table opens this long before its time
-  const CUP_GAMES = ['fourinarow', 'chess', 'carrom', 'bowling'];
+  const CUP_GAMES = ['fourinarow', 'chess', 'carrom', 'pool', 'bowling'];
   const face = (key) => (window.TvAvatars ? window.TvAvatars.svg(key || '🧙', '') : '');
   const gameName = (id) => (gameMeta(id) || {}).name || id;
   const playable = (g) => g && g.enabled !== false;

@@ -1,0 +1,53 @@
+/* Cup Pong (public/games/cuppong.js). The table is a canvas that fills .cu-stage. */
+.cuppong-game { box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; min-height: 100vh; min-height: 100dvh; padding: calc(6px + env(safe-area-inset-top)) 10px calc(6px + env(safe-area-inset-bottom)); overflow: hidden; -webkit-user-select: none; user-select: none; }
+.cuppong-game > * { flex: none; }
+
+.cu-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.cu-sides.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cu-side { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 5px 12px; border: 0; border-radius: 14px; background: var(--paper); color: var(--night); font: inherit; text-align: left; transition: background-color .25s ease; }
+button.cu-side { cursor: pointer; box-shadow: 0 4px 0 rgba(22, 24, 43, .22); }
+.cu-side.turn, .cu-side.won { background: var(--yellow); }
+.cu-side.at { outline: 3px solid var(--c); outline-offset: -3px; }
+.cu-side.out { opacity: .55; }
+.cu-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.cu-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.cu-who b.up, .cu-who b:only-of-type { font-weight: 700; }
+.cu-who small { color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cu-side.turn small, .cu-side.won small { color: var(--night); }
+.cu-rack { flex: none; display: grid; justify-items: center; gap: 1px; }
+.cu-rack > span { display: flex; gap: 1px; }
+.cu-rack i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(22, 24, 43, .22); }
+.cu-rack i.on { background: #ffd94a; box-shadow: inset 0 0 0 2.5px var(--c); }
+
+.cu-stage { position: relative; flex: 1 1 0; min-height: 200px; overflow: hidden; border-radius: 20px; background: #8fc3ee; }
+.cu-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.cu-canvas:active { cursor: grabbing; }
+.cu-call { position: absolute; left: 50%; top: 14%; z-index: 1; width: max-content; max-width: 92%; box-sizing: border-box; margin: 0; padding: 8px 20px; border-radius: 28px; background: var(--paper); color: var(--night); font-size: 20px; font-weight: 600; line-height: 1.2; text-align: center; pointer-events: none; transform: translate(-50%, -50%); animation: cu-call .28s cubic-bezier(.2, 1.4, .4, 1); }
+.cu-call.big { background: var(--yellow); font-size: clamp(22px, 6.4vw, 38px); padding: 8px 24px 11px; }
+.cu-call[hidden] { display: none; }
+@keyframes cu-call { from { opacity: 0; transform: translate(-50%, -50%) scale(.6); } }
+@media (prefers-reduced-motion: reduce) { .cu-call { animation: none; } }
+
+.cuppong-game .wz-status { box-sizing: border-box; min-height: 48px; margin: 0; }
+.cu-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+.cu-line { display: grid; grid-template-columns: 34px minmax(0, 1fr) 62px; align-items: center; gap: 8px; }
+.cu-line input { width: 100%; min-height: 44px; accent-color: var(--yellow); }
+.cu-line input:disabled { opacity: .45; }
+.cu-line output { font-size: 14px; }
+.cu-close { min-height: 44px; white-space: nowrap; }
+/* for keyboards and screen readers: out of sight until something in it has the focus */
+.cu-keys { grid-column: 1 / -1; display: grid; gap: 4px; }
+.cu-keys .cu-line { grid-template-columns: 56px minmax(0, 1fr) 84px; }
+.cu-keys:not(:focus-within) { position: absolute; opacity: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (max-width: 600px) {
+  .cuppong-game { gap: 5px; padding: calc(4px + env(safe-area-inset-top)) 6px calc(4px + env(safe-area-inset-bottom)); }
+  .cu-side { padding: 4px 8px; gap: 7px; }
+  .cu-sides.n3 .cu-side { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .cu-who small, .cu-line output { font-size: 13px; }
+}
+@media (max-height: 480px) { .cu-sides { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } .cu-side { min-height: 40px; padding: 2px 10px; } .cu-sides .cu-rack i { width: 7px; height: 7px; } .cu-who { flex-flow: row wrap; gap: 0 8px; } .cu-sides.n3 .cu-who, .cu-sides.n4 .cu-who { flex-flow: column; }
+  /* a phone held sideways: what is said and the arc share the last row */
+  .cuppong-game { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(180px, 1fr); }
+  .cuppong-game > * { grid-column: 1 / -1; } .cu-stage { min-height: 180px; } .cuppong-game .wz-status { min-height: 0; } .cuppong-game .wz-status:has(+ .cu-controls) { grid-column: 1; } .cuppong-game .cu-controls { grid-column: 2; } }
+@media (min-width: 900px) { .cu-sides.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .cu-side { min-height: 58px; padding: 8px 16px; } .cu-rack i { width: 11px; height: 11px; } }

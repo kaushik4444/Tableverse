@@ -56,7 +56,7 @@ function connect(port, token) {
     a.ws.close(); b.ws.close();
 
     // Carrom sends the same message; a game that has no aim to show passes nothing on
-    for (const [gameId, heard] of [['carrom', 1], ['chess', 0]]) {
+    for (const [gameId, heard] of [['carrom', 1], ['pool', 1], ['cuppong', 1], ['chess', 0]]) {
       const c = connect(srv.port, await mk(`Cat${gameId}`)); const d = connect(srv.port, await mk(`Dan${gameId}`));
       await until(() => c.id && d.id, 'welcome'); c.send({ t: 'create', gameId, visibility: 'public' });
       await until(() => c.room, 'table'); d.send({ t: 'join', code: c.room.code }); await until(() => d.room, 'joined'); c.send({ t: 'start' });
