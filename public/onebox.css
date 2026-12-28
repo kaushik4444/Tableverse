@@ -871,7 +871,6 @@ button.wd-hatface[aria-pressed="true"] .wd-eye { top: 6px; right: 6px; backgroun
 @media (max-width: 520px) and (min-height: 701px) { .gf .gf-ask .gf-row, .gf .gf-ask .gf-ranks { min-height: 0; } }
 /* laptops: the hand is always on the first screen */
 @media (min-width: 900px) and (max-height: 840px) { .hm-players:has(li:nth-child(5)) ~ .hm-legend { display: none; } .hm-log { max-height: 74px; } .hm-board { width: min(calc(100% - 14px), 880px, calc((100dvh - 500px) * 9 / 5)); } }
-@media (min-height: 701px) { .wz.su .su-board { width: min(calc(100% - 18px), 420px); } } @media (min-width: 700px) and (min-height: 900px) { .wz.su .su-board { width: min(100%, 600px, calc(100dvh - 460px)); } } .wz.su .su-prog { padding-inline: 2px; } .wz.su .su-prog li { grid-template-columns: minmax(0, 1fr) minmax(60px, 96px) max-content; }
 .ri .ri-acts:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ri .ri-acts:has(> :nth-child(4):last-child) .ri-act { padding-inline: 2px; font-size: 15px; }
 
 /* ---------- tabletops from the shop: the wood of tables and boards on your own screen ---------- */

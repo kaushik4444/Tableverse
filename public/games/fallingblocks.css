@@ -1,45 +1,132 @@
-/* Falling Blocks. Builds on table.css and the wz frame. Each well is a CSS grid of cells sized by --w and --h; the piece colours
- * are the usual ones for each kind. Seat colours come from --c, as in the other games. */
-.fb { --fb-I: #2ba597; --fb-O: #f6b100; --fb-T: #7a4fcf; --fb-S: #0f8a5a; --fb-Z: #e23a1e; --fb-J: #1d4ed8; --fb-L: #f08030; --fb-G: #8f96a8; --fb-0: #1d4ed8; --fb-1: #e23a1e; --fb-2: #0f8a5a; --fb-3: #f6b100; }
+/* Falling Blocks. A well is 200 cells in a grid; the block in hand is a layer of its own above them, so it can glide between rows.
+ * Which colour each kind has is decided here (the cubes are drawn in public/pieces/kit). Seat colours come from --c, as in the other games.
+ * --ww is the width of your well: as tall as the screen allows with everything else in view. */
+.fb { --fb-0: #1d4ed8; --fb-1: #e23a1e; --fb-2: #0f8a5a; --fb-3: #f6b100; --fb-dark: #23253a; }
 .fb .s0 { --c: var(--fb-0); } .fb .s1 { --c: var(--fb-1); } .fb .s2 { --c: var(--fb-2); } .fb .s3 { --c: var(--fb-3); }
-.fb .fb-seats { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
-.fb .fb-seat { flex: 1 1 calc(50% - 8px); display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px; border: 0; border-radius: 14px; background: var(--paper); color: var(--night); transition: background-color .25s ease; }
-.fb .fb-seat.won { background: var(--yellow); }
-.fb .fb-seat.out { opacity: .6; }
-.fb .fb-swatch { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 34% 26%, color-mix(in srgb, var(--c) 55%, #fff) 0 8%, var(--c) 42%, color-mix(in srgb, var(--c) 78%, #000) 100%); }
-.fb .fb-who { display: grid; min-width: 0; }
-.fb .fb-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fb .fb-who small { color: var(--soft); font-size: 15px; } .fb .fb-seat:is(.turn, .won) small { color: var(--night); }
-.fb .fb-stage { display: flex; gap: 26px; align-items: flex-start; justify-content: center; margin: 16px 0 20px; flex-wrap: wrap; }
-.fb .fb-mine { width: min(210px, 56vw); }
-.fb .fb-others { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: flex-start; max-width: 260px; }
-.fb .fb-well { display: grid; grid-template-columns: repeat(var(--w), 1fr); grid-template-rows: repeat(var(--h), 1fr); aspect-ratio: var(--w) / var(--h); background: #23253a; border-radius: 14px; padding: 6px; gap: 1px; box-sizing: border-box; box-shadow: 0 0 0 7px var(--beech), 0 14px 0 2px var(--beech-edge); }
-.fb .fb-well.mini { width: 50px; padding: 3px; gap: 0; border-radius: 7px; box-shadow: 0 0 0 3px var(--c); }
-.fb .fb-well.mini .fb-cell { border-radius: 0; box-shadow: none; }
-.fb .fb-well.watch { width: min(170px, 42vw); padding: 3px; gap: 0; border-radius: 8px; }
-.fb .fb-well.watch .fb-cell { border-radius: 1px; box-shadow: none; }
-.fb.watching .fb-others { max-width: none; }
-.fb .fb-cell { display: block; min-width: 0; min-height: 0; border-radius: 3px; background: rgba(255, 255, 255, .06); }
-.fb .fb-cell.k-I { background: var(--fb-I); } .fb .fb-cell.k-O { background: var(--fb-O); } .fb .fb-cell.k-T { background: var(--fb-T); }
-.fb .fb-cell.k-S { background: var(--fb-S); } .fb .fb-cell.k-Z { background: var(--fb-Z); } .fb .fb-cell.k-J { background: var(--fb-J); }
-.fb .fb-cell.k-L { background: var(--fb-L); } .fb .fb-cell.g { background: var(--fb-G); }
-.fb .fb-mine .fb-cell:is([class*="k-"], .g) { box-shadow: inset 0 2px rgba(255, 255, 255, .38), inset 0 -3px rgba(0, 0, 0, .22); }
-.fb .fb-cell.live { box-shadow: inset 0 2px rgba(255, 255, 255, .38), inset 0 -3px rgba(0, 0, 0, .22); }
-.fb .fb-well.mini .fb-cell.live { box-shadow: none; }
-.fb .fb-cell.ghost { background: transparent; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); }
-.fb .fb-next { display: flex; align-items: center; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
-.fb .fb-pv { display: grid; grid-template-columns: repeat(4, 10px); grid-template-rows: repeat(2, 10px); gap: 2px; }
-.fb .fb-pv .fb-cell { width: 10px; height: 10px; }
-.fb .fb-controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
-.fb .fb-controls .btn { min-width: 56px; min-height: 44px; }
-@media (max-height: 700px) {
-  .fb .fb-mine { width: min(128px, 40vw); }
-  .fb .fb-seat { padding: 4px 6px; }
+body .fb .k-I { --cube: url(/pieces/kit/cube-Z.webp); --flat: #f35b45; } body .fb .k-O { --cube: url(/pieces/kit/cube-I.webp); --flat: #2ccfc0; }
+body .fb .k-T { --cube: url(/pieces/kit/cube-O.webp); --flat: #f9b94a; } body .fb .k-S { --cube: url(/pieces/kit/cube-L.webp); --flat: #f98d55; }
+body .fb .k-Z { --cube: url(/pieces/kit/cube-J.webp); --flat: #4a6cf5; } body .fb .k-J { --cube: url(/pieces/kit/cube-S.webp); --flat: #2aa86f; }
+body .fb .k-L { --cube: url(/pieces/kit/cube-T.webp); --flat: #9467ef; } body .fb .g { --cube: url(/pieces/kit/cube-G.webp); --flat: #a4afc8; }
+
+/* ---------- a well ---------- */
+.fb .fb-well { position: relative; display: grid; grid-template: repeat(20, minmax(0, 1fr)) / repeat(10, minmax(0, 1fr)); aspect-ratio: 1 / 2; width: 100%; overflow: hidden; background: var(--fb-dark); border-radius: 6px; }
+.fb .fb-cell { display: block; min-width: 0; min-height: 0; }
+body .fb .fb-well:not(.mini, .watch) .fb-cell:is([class*="k-"], .g), .fb .fb-blk { background: var(--cube) center / 100% 100%; border-radius: 0; box-shadow: none; }
+body .fb .fb-well:is(.mini, .watch) .fb-cell:is([class*="k-"], .g) { background: var(--flat); border-radius: 1px; box-shadow: inset 0 0 0 .5px rgba(22, 24, 43, .55); }
+.fb .fb-well.watch .fb-cell:is([class*="k-"], .g) { border-radius: 2px; }
+.fb .fb-fx { position: absolute; inset: 0; pointer-events: none; }
+.fb .fb-flash { position: absolute; left: 0; width: 100%; height: 5%; background: #fff; }
+/* your own: columns you can follow down with the eye, and the block as a layer that glides */
+.fb .fb-frame { position: relative; border-radius: 8px; box-shadow: 0 0 0 7px var(--beech), 0 12px 0 3px var(--beech-edge); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.fb .fb-well.mine { background: repeating-linear-gradient(90deg, #23253a 0 10%, #292c44 10% 20%); touch-action: none; cursor: pointer; }
+body .fb .fb-well.mine .fb-cell.live { background: none; }
+body .fb .fb-well.mine .fb-cell.ghost { background: color-mix(in srgb, var(--flat) 26%, transparent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--flat) 55%, #fff); border-radius: 4px; }
+.fb .fb-piece { position: absolute; left: 0; top: 0; width: 10%; height: 5%; will-change: transform; }
+.fb .fb-blk { position: absolute; width: 100%; height: 100%; }
+.fb .fb-piece.landed { filter: brightness(1.14); }
+.fb .fb-frame.danger { box-shadow: 0 0 0 7px var(--red), 0 12px 0 3px var(--red-edge); }
+/* rows on their way: a stack of grey blocks up the left edge, one for each row, with their number */
+.fb .fb-wait { position: absolute; z-index: 2; left: -7px; bottom: 0; width: 7px; height: 100%; display: flex; flex-direction: column-reverse; pointer-events: none; }
+.fb .fb-wait i { flex: 0 0 5%; box-sizing: border-box; border: 1px solid #fff; background: var(--red); }
+.fb .fb-wait b { align-self: flex-start; min-width: 24px; margin: 0 0 2px -2px; padding: 1px 5px; border-radius: 8px; background: var(--red); color: #fff; font-size: 16px; line-height: 1.3; text-align: center; }
+.fb .fb-call { position: absolute; z-index: 3; left: 50%; top: 24%; margin: 0; padding: 6px 14px; transform: translate(-50%, 0); border-radius: 12px; background: var(--paper); color: var(--night); font: 600 clamp(16px, 2.6vh, 24px)/1.15 var(--font); text-align: center; width: max-content; max-width: 94%; box-sizing: border-box; pointer-events: none; }
+
+/* ---------- held, next, figures ---------- */
+.fb .fb-box { display: grid; grid-template-rows: auto minmax(0, 1fr); justify-items: center; gap: 2px; min-width: 0; margin: 0; padding: 5px 4px 7px; border: 0; border-radius: 14px; background: var(--fb-dark); color: #fff; font: inherit; }
+.fb .fb-box .label { color: #d9ddec; font-size: 14px; line-height: 1.2; }
+.fb .fb-hold { cursor: pointer; } .fb .fb-hold:disabled { cursor: default; }
+.fb .fb-hold.used .fb-pv { opacity: .35; } .fb .fb-hold:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.fb .fb-held, .fb .fb-queue { display: grid; gap: 5px; place-items: center; align-content: center; --pc: 11px; min-height: calc(2 * var(--pc)); }
+.fb .fb-pv { display: grid; grid-template: repeat(var(--ph), var(--pc)) / repeat(var(--pw), var(--pc)); place-content: center; width: calc(4 * var(--pc)); height: calc(2 * var(--pc)); }
+body .fb .fb-pv .fb-cell { width: var(--pc); height: var(--pc); background: var(--cube) center / 100% 100%; }
+.fb .fb-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 8px; margin: 0; color: var(--on); }
+.fb .fb-stats div { min-width: 0; } .fb .fb-stats dt { color: var(--muted); font-size: 13px; line-height: 1.1; }
+.fb .fb-stats dd { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; } .fb .fb-stats dd small { font-size: .75em; font-weight: 500; }
+
+/* ---------- the others ---------- */
+.fb .fb-seats { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; }
+.fb .fb-seat, .fb .fb-tag { display: flex; align-items: center; gap: 5px; min-width: 0; color: var(--on); font-size: 14px; line-height: 1.2; }
+.fb .fb-swatch { flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px var(--on); }
+.fb .fb-who { min-width: 0; flex: 1 1 auto; overflow: hidden; } .fb .fb-who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fb .fb-say { flex: none; padding: 0 6px; border-radius: 7px; font-size: 13px; line-height: 1.4; white-space: nowrap; color: var(--on); }
+.fb :is(.fb-seat, .fb-rival).danger .fb-say, .fb :is(.fb-seat, .fb-rival).coming .fb-say { background: var(--red); color: #fff; }
+.fb :is(.fb-seat, .fb-rival).high .fb-say, .fb :is(.fb-seat, .fb-rival).won .fb-say { background: var(--yellow); color: var(--night); }
+.fb :is(.fb-seat, .fb-rival).out .fb-say { background: var(--night); color: #fff; }
+.fb .fb-others { --cols: 1; --rows: 1; --tag: 38px; flex: 1 1 0; min-height: 0; container-type: size; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); align-content: start; justify-items: center; gap: 6px; }
+.fb.n2 .fb-others { --cols: 2; } .fb.n3 .fb-others, .fb.watching.n4 .fb-others { --cols: 2; --rows: 2; }
+/* as large as the space beside your well allows, in width and in height */
+.fb .fb-rival { width: min(100%, calc(((100cqh - 6px * (var(--rows) - 1)) / var(--rows) - var(--tag)) / 2)); min-width: 0; }
+.fb .fb-rival .fb-tag { flex-wrap: wrap; height: var(--tag); align-content: center; gap: 0 5px; overflow: hidden; }
+.fb .fb-rival .fb-who { flex-basis: 30px; } .fb .fb-rival .fb-say { max-width: 100%; margin-left: -2px; padding: 0 3px; overflow: hidden; text-overflow: ellipsis; }
+.fb .fb-rival .fb-well { box-shadow: 0 0 0 2px var(--beech); border-radius: 4px; }
+.fb .fb-rival.danger .fb-well { box-shadow: 0 0 0 3px var(--red); } .fb .fb-rival.won .fb-well { box-shadow: 0 0 0 3px var(--yellow); }
+.fb .fb-rival.out .fb-well { opacity: .45; }
+
+/* ---------- controls ---------- */
+.fb .fb-controls { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.fb .fb-controls .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 0; min-height: 50px; padding: 2px; touch-action: none; -webkit-user-select: none; user-select: none; }
+.fb .fb-controls svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.fb .fb-controls span { font-size: 13px; line-height: 1; } .fb .fb-controls .btn:has(span) svg { width: 19px; height: 19px; }
+.fb .fb-keys { display: none; margin: 0; color: var(--muted); font-size: 15px; }
+.fb .fb-keys kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; border-radius: 6px; background: var(--paper); color: var(--night); font: 600 14px/1.5 var(--font); text-align: center; }
+.fb .wz-status.warn { background: var(--red); color: #fff; }
+
+/* ---------- a phone: your well on the left, everything else in the column beside it ---------- */
+.wz.fb.playing { --ww: min(53vw, calc((100dvh - 226px) / 2)); display: grid; grid-template-columns: calc(var(--ww) + 14px) minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 8px; row-gap: 6px;
+  grid-template-areas: "top top top" "well hold next" "well stats stats" "well seats seats" "status status status" "pad pad pad"; }
+.wz.fb.playing > .wz-top { grid-area: top; } .fb .fb-mine { grid-area: well; width: var(--ww); margin: 7px 7px 15px; } .fb .fb-hold { grid-area: hold; } .fb .fb-next { grid-area: next; }
+.fb .fb-stats { grid-area: stats; } .fb.playing .fb-seats { grid-area: seats; } .wz.fb.playing > .wz-status { grid-area: status; min-height: 44px; padding: 5px 14px; font-size: 16px; } .fb .fb-controls { grid-area: pad; }
+.wz.fb > .wz-status > span { display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wz.fb > .ready-slot { grid-column: 1 / -1; }
+.fb .fb-hold, .fb .fb-next { height: 100%; box-sizing: border-box; align-self: stretch; }
+.fb.n0 .fb-seat { display: none; }
+@media (max-width: 899px) and (orientation: portrait) {
+  .wz.fb.playing.n0 { --ww: min(66vw, calc((100dvh - 226px) / 2)); }
+  .fb.n0 .fb-stats { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 6px; padding-left: 6px; } .fb.n0 .fb-stats dd { font-size: 26px; } .fb.n0 .fb-stats dt { font-size: 15px; }
 }
-/* the status line can wrap to two lines ("Press Ready to start..."): keep room for both so the boxes below never move */
-.fb .wz-status > span { display: block; width: 100%; min-height: 2lh; }
-.fb .fb-next .fb-cell:not([class*="k-"]) { background: var(--lift); } .fb .fb-pv { grid-template-columns: repeat(4, 12px); grid-template-rows: repeat(2, 12px); } .fb .fb-pv .fb-cell { width: 12px; height: 12px; }
-@media (max-width: 520px) and (max-height: 700px) { .fb .fb-seat { padding: 3px 10px; } .fb .fb-stage { margin: 12px 0 14px; } }
-/* wide screens: the well is as tall as the window allows, with its buttons and the status line still in view */
-@media (min-width: 700px) { .fb .fb-mine { width: clamp(128px, calc((100dvh - 360px) / 2), 400px); } }
-@media (min-width: 700px) and (min-height: 900px) { .fb .fb-pv { grid-template-columns: repeat(4, 16px); grid-template-rows: repeat(2, 16px); } .fb .fb-pv .fb-cell { width: 16px; height: 16px; } .fb .fb-well.mini { width: 84px; } }
+@media (max-width: 599px) and (orientation: portrait) { .fb .wz-round b { font-size: 17px; } .fb .fb-rival .fb-tag { font-size: 13px; column-gap: 4px; } .fb .fb-rival .fb-swatch { width: 7px; height: 7px; box-shadow: none; } .fb .fb-rival .fb-who { flex-basis: calc(100% - 11px); } }
+@media (min-width: 380px) and (max-width: 899px) and (min-height: 780px) { .wz.fb.playing { --ww: min(56vw, calc((100dvh - 236px) / 2)); } .fb .fb-controls .btn { min-height: 56px; } }
+/* a tablet held upright */
+@media (min-width: 600px) and (max-width: 899px) and (orientation: portrait) {
+  .fb .fb-held, .fb .fb-queue { --pc: 18px; } .fb .fb-queue { gap: 9px; } .fb .fb-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } .fb .fb-seat, .fb .fb-tag { font-size: 17px; } .fb .fb-say { font-size: 16px; } .fb .fb-stats dd { font-size: 24px; }
+  .fb .fb-controls { gap: 10px; } .fb .fb-controls .btn { min-height: 62px; } .fb.n0 .fb-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---------- a laptop, or anything wide: held and figures, your well, the next blocks, then the others ---------- */
+@media (min-width: 900px) and (min-height: 501px) {
+  .wz.fb { width: min(100%, 1400px); max-width: 1400px; }
+  .wz.fb.playing { --ww: clamp(180px, calc((100dvh - 118px) / 2), 420px); grid-template-columns: minmax(210px, 250px) calc(var(--ww) + 14px) 112px minmax(0, 1fr); grid-template-rows: auto auto auto auto auto minmax(0, 1fr); column-gap: 20px; row-gap: 12px;
+    grid-template-areas: "top top top top" "hold well next seats" "stats well next seats" "status well next seats" "pad well next seats" "keys well next seats"; }
+  .fb .fb-held, .fb .fb-queue { --pc: 21px; } .fb .fb-queue { gap: 14px; } .fb .fb-box { padding: 10px 10px 14px; } .fb .fb-box .label { font-size: 16px; }
+  .fb .fb-next { height: auto; align-self: start; } .fb .fb-hold { height: auto; }
+  .fb .fb-stats { gap: 8px 12px; } .fb .fb-stats dt { font-size: 15px; } .fb .fb-stats dd { font-size: 26px; }
+  .wz.fb.playing > .wz-status { min-height: 58px; } .wz.fb.playing > .wz-status > span { white-space: normal; }
+  .fb .fb-controls { grid-template-columns: repeat(4, minmax(0, 1fr)); } .fb .fb-controls .fb-b-drop { grid-column: span 2; }
+  .fb .fb-keys { grid-area: keys; display: flex; flex-wrap: wrap; align-content: start; gap: 6px 14px; }
+  .fb.n3 .fb-others { --cols: 3; --rows: 1; } .fb .fb-others { gap: 14px; justify-items: start; --tag: 26px; margin-top: 7px; }
+  .fb .fb-rival { max-width: 270px; } .fb .fb-rival .fb-tag { flex-wrap: nowrap; font-size: 17px; margin-bottom: 4px; height: 22px; } .fb .fb-say { font-size: 15px; }
+  .fb.n0 .fb-seats { display: none; }
+  .wz.fb.playing.n0 { grid-template-columns: minmax(210px, 250px) calc(var(--ww) + 14px) 112px; justify-content: center; grid-template-areas: "top top top" "hold well next" "stats well next" "status well next" "pad well next" "keys well next"; }
+}
+@media (min-width: 900px) and (min-height: 501px) and (max-height: 640px) { .fb .fb-keys { display: none; } }
+
+/* ---------- a phone on its side ---------- */
+@media (orientation: landscape) and (max-height: 500px), (orientation: landscape) and (max-width: 899px) {
+  .wz.fb.playing { --ww: calc((100dvh - 92px) / 2); grid-template-columns: 148px calc(var(--ww) + 14px) 62px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 12px;
+    grid-template-areas: "top top top top" "pad well hold seats" "pad well next seats" "stats well next status"; }
+  .fb .fb-controls { grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; } .fb .fb-controls .btn { min-height: 46px; } .fb .fb-controls .fb-b-drop { grid-column: span 2; }
+  .fb .fb-hold, .fb .fb-next { height: auto; align-self: start; } .fb .fb-stats { align-self: end; } .fb .fb-stats dd { font-size: 16px; } .fb .fb-held, .fb .fb-queue { --pc: 10px; }
+  .fb.n3 .fb-others { --cols: 3; --rows: 1; }
+}
+
+/* ---------- watching: every well at a size that can be read ---------- */
+.wz.fb.watching { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: calc(100dvh - 24px); row-gap: 8px; }
+.fb.watching .fb-seats { min-height: 260px; } .fb.watching .fb-others { justify-content: center; }
+.fb.watching.n1 .fb-others { --cols: 1; }
+@media (max-width: 899px) and (orientation: portrait) { .fb.watching:is(.n3, .n4) .fb-seats { min-height: min(540px, calc(100dvh - 160px)); } .fb.watching.n2 .fb-seats { min-height: 300px; } }
+@media (min-width: 900px), (orientation: landscape) { .fb.watching.n3 .fb-others { --cols: 3; --rows: 1; } .fb.watching.n4 .fb-others { --cols: 4; --rows: 1; } .fb.watching .fb-others { --tag: 28px; justify-items: center; } .fb.watching .fb-rival { max-width: 320px; } .fb.watching .fb-rival .fb-tag { flex-wrap: nowrap; } }
+
+/* ---------- the result ---------- */
+.fb .fb-final { width: 100%; border-collapse: collapse; margin-top: 10px; font-variant-numeric: tabular-nums; }
+.fb .fb-final :is(th, td) { padding: 8px 6px; text-align: right; font-weight: 500; } .fb .fb-final :is(th:first-child) { text-align: left; overflow-wrap: anywhere; }
+.fb .fb-final thead th { color: var(--soft); font-size: 14px; } .fb .fb-final tbody tr { border-top: 1px solid var(--paper-line); } .fb .fb-final .win { background: var(--yellow); }

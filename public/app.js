@@ -3909,7 +3909,7 @@
    */
   function unifyToolbar() {
     const bar = $app.querySelector('.wz-top > .row, .ludo-tools');
-    if (!bar) return;
+    if (!bar || bar.dataset.kept) return; // kept: a game that changes its table in place (Falling Blocks) left this bar as it was
     const isLeave = (b) => Object.values(b.dataset).includes('leave');
     const leave = [...bar.querySelectorAll('button')].find(isLeave);
     const chat = bar.querySelector('.chat-btn');
@@ -4761,7 +4761,7 @@
   /** A chip in the top-right of every game showing the current settings in one line; tapping it opens the full list. */
   function addSettingsChip() {
     const r = S.room; const g = r && gameMeta(r.gameId);
-    if (!g || !r.options) return;
+    if (!g || !r.options || $app.querySelector('.wz-top > .row[data-kept] .gs-chip')) return;
     const summary = optionsSummary(g, r);
     const chip = document.createElement('button');
     chip.type = 'button'; chip.className = 'btn ghost small gs-chip'; chip.dataset.act = 'gameSettings';

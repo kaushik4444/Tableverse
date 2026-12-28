@@ -48,6 +48,7 @@ const guard = setTimeout(() => { console.error('FAIL daily-puzzle test timed out
       assert.deepEqual(first.room.daily, daily.puzzleOf(first.room.daily.day));
       assert.deepEqual([first.room.seats, first.room.visibility, first.room.status, first.room.gate && first.room.gate.on], [1, 'private', 'playing', other.room.gate && other.room.gate.on]);
       assert.deepEqual(first.view.puzzle, other.view.puzzle);
+      assert.deepEqual([first.view.hints, first.view.by, first.view.notes.length], [0, null, 81], 'no hints for anybody, your own grid, and notes');
       assert.equal(ann.msgs.some((m) => m.t === 'state' && m.room && m.room.status === 'lobby'), false, 'no lobby flashes by');
     });
     await test('nobody else can sit down at it or watch it, and it is not in the list of open tables', async () => {

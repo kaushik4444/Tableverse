@@ -63,7 +63,9 @@ for (const entry of games.list()) {
       let steps = 0;
       const probe = rngFor(seed);
       while (!g.isOver()) {
-        assert.ok(++steps < STEP_CAP, `${label}: stuck after ${STEP_CAP} steps`);
+        // a step of Falling Blocks is one row fallen or one move of a bot: half an hour of four wells is some 20,000 of them
+        const cap = def.id === 'fallingblocks' ? 2 * STEP_CAP : STEP_CAP;
+        assert.ok(++steps < cap, `${label}: stuck after ${cap} steps`);
         const aw = g.awaiting();
         // a garbage action from the awaited seat, a random seat and the server must be rejected without side effects
         if (steps % 11 === 0) {

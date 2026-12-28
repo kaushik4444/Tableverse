@@ -183,6 +183,7 @@
       if (k === 3) return { n: ANSWER[k] };
       return null;
     }), 115, 10, 10) + T(160, 102, 'Red is wrong, gold is yours', 9, C.ink)),
+    null, null, null, null, // notes, mistakes, undo and hints have their photographs
     () => felt(sudokuGrid(Array.from({ length: 81 }, (_, k) => ({ n: ANSWER[k], given: PUZZLE[k] !== '0' })), 115, 10, 10) + T(160, 102, '🏆', 16, C.ink)),
   ]);
 
@@ -398,10 +399,10 @@
   ];
   // a stack that has reached the top of the well: grey rows up to the top, with the top row marked red
   const fbTop = () => felt(fbWell([0, 1, 2, 3].flatMap((r) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((c) => (c === 4 && r === 0 ? '' : fbCell(c, r, '#6b7080')))).join('') + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((c) => (c === 4 ? '' : fbCell(c, 0, '#E23A1E', 0.9))).join('') + T(160, 116, 'Stack at the top: out', 10, C.ink)));
-  // one picture per rule card: the well and dropping, clearing, topping out, then garbage and bot speed
-  // card 6: bots fall at the same speed as the player's well
+  // one picture per rule card, in card order (null: the photograph only)
+  // the last card: bots fall at the same speed as the player's well
   const fbBots = () => felt(fbWell([[4, 1], [5, 1], [4, 2], [5, 2]].map(([c, r]) => fbCell(c, r, '#F6B100')).join('') + [1, 2, 3, 4].map((c) => fbCell(c, 8, '#7A4FCF')).join('') + T(160, 116, 'Bots fall at your speed', 10, C.ink)));
-  A.fallingblocks = pick([fbPics[0], fbPics[0], fbPics[1], fbTop, fbPics[2], null, fbBots]);
+  A.fallingblocks = pick([fbPics[0], fbPics[1], fbPics[0], null, fbPics[0], null, fbPics[2], fbPics[1], fbTop, fbBots]);
   for (const game of Object.keys(window.CardTable.howtoImages || {})) {
     const drawn = A[game];
     A[game] = (i, g) => photoOf(game, i) || (drawn ? drawn(i, g) : '');

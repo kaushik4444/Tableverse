@@ -5,11 +5,11 @@
  */
 module.exports = {
   wizard: ['The deck', 'Trump', 'Predict, then play', 'Winning a trick', 'Scoring'],
-  sudoku: ['The grid', 'Filling in', 'Mistakes', 'Undo', 'Winning', 'Bots'],
+  sudoku: ['The grid', 'Filling in', 'Notes', 'Mistakes', 'Undo', 'Hints', 'Winning', 'Together', 'Bots'],
   dotsboxes: ['Turns', 'Closing a box', 'Passing the turn', 'Winning'],
   seabattle: ['The seas', 'Firing', 'Hits and sinking', 'Turns', 'Winning'],
   memorymatch: ['Turns', 'Playing alone', 'A pair', 'A miss', 'Winning'],
-  fallingblocks: ['The well', 'Playing alone', 'Dropping a block', 'Locking in place', 'Clearing rows and garbage', 'Topping out and winning', 'Bot speed'],
+  fallingblocks: ['The well', 'Playing alone', 'Moving a block', 'Holding a block', 'Dropping and locking', 'Falling speed', 'Clearing and sending rows', 'Points and combos', 'Topping out and winning', 'Bot speed'],
   bowling: ['The game', 'Rolling', 'Scoring', 'Control', 'Winning'],
   resourceisles: ['Setting up', 'Rolling', 'A seven', 'Building', 'Development cards', 'Largest army', 'Trading', 'The bank', 'Points'],
   twentynine: ['Teams and cards', 'Card points', 'The deal and the bid', 'Trump', 'Playing tricks', 'Marriage', 'Scoring'],

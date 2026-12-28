@@ -18,7 +18,8 @@ const SHOTS = {
   colorclash: [0, 5, 11, 17, 24, 32],
   cuppong: [0, 1, 4, 7, 10, 'over'],
   dotsboxes: [0, 14, 22, 'over'],
-  fallingblocks: [2, solo(8), 20, 34, 50, 70, 90],
+  fallingblocks: [{ steps: 900, seats: 2, seed: 1 }, { steps: 800, seats: 1, opts: { goal: 'rows40' } }, { steps: 400, seats: 2, seed: 4, act: 'right,turn' }, { steps: 1200, seats: 2, seed: 5, act: 'hold,drop-current,drop-current' }, { steps: 1000, seats: 2, seed: 6, act: 'drop-current' },
+    { steps: 520, seats: 1, opts: { speed: 'clock' } }, { steps: 2823, seats: 2, seed: 2 }, { steps: 2262, seats: 2, seed: 5 }, { steps: 700, seats: 2, seed: 1, act: Array(18).fill('drop-current').join() }, { steps: 1800, seats: 4, seed: 1 }],
   fourinarow: [0, 'over', 10],
   gofish: [0, 6, 13, 24, 34, 'over'],
   hiddenminers: [0, 8, 14, 20, 28, 34, 40],
@@ -35,7 +36,8 @@ const SHOTS = {
   seabattle: [0, 12, 40, 60, 90],
   snakesladders: [0, 14, 24, 36, 52],
   stagerummy: [0, 14, 24, 36, 48, 66, 90],
-  sudoku: [0, solo(8), 14, 20, solo(28), 40],
+  sudoku: [0, solo(8), { steps: 30, seats: 1, act: [[0, [2, 6]], [1, [2, 6, 7]], [2, [4, 7]], [3, [1, 4]], [4, [1, 8]], [5, [8, 9]]].map(([n, vs]) => ({ type: 'notes', nth: n, vs })) }, { steps: 14, seats: 1, act: [{ type: 'bot', wrong: true }] },
+    { steps: 20, seats: 3, act: [{ type: 'bot' }] }, { steps: 12, seats: 1, act: 'hint' }, solo(48), { steps: 26, seats: 4, opts: { mode: 'together' } }, { steps: 60, seats: 5 }],
   themind: [0, 3, 4, 5, 12, 14],
   tictactoe: [0, 'over', { steps: 'over', seed: 1 }],
   twentynine: [0, 6, 14, 24, 32, 44, 60],
@@ -45,9 +47,9 @@ const SHOTS = {
 
 const want = process.argv.slice(2);
 const jobs = Object.entries(SHOTS).filter(([id]) => !want.length || want.includes(id)).flatMap(([id, cards]) => cards.map((c, i) => {
-  const { steps, seats, seed = 3, opts = {} } = typeof c === 'object' ? c : { steps: c };
+  const { steps, seats, seed = 3, opts = {}, act } = typeof c === 'object' ? c : { steps: c };
   return [id, String(steps === 'over' ? 5000 : steps), path.join(__dirname, '..', 'public', 'howto', id, `${i}.jpg`), String(seed),
-    ...(steps === 'over' ? ['--no-sheet'] : []), ...(seats ? [`--seats=${seats}`] : []), ...Object.entries(opts).map(([k, v]) => `--opt.${k}=${v}`)];
+    ...(steps === 'over' ? ['--no-sheet'] : []), ...(seats ? [`--seats=${seats}`] : []), ...(act ? [`--act=${typeof act === 'string' ? act : JSON.stringify(act)}`] : []), ...Object.entries(opts).map(([k, v]) => `--opt.${k}=${v}`)];
 }));
 let failed = 0;
 const next = () => new Promise((done) => {
