@@ -30,12 +30,9 @@
 
   function sizes(v) {
     const w = window.innerWidth;
-    let cw = w < 480 ? 60 : w < 900 ? 78 : 92;
+    const cw = w < 480 ? 60 : w < 900 ? 78 : 92;
     const n = v.hand.length;
-    const avail = Math.min(w, 980) - 24;
-    let gap = 8;
-    if (n > 1 && n * cw + (n - 1) * gap > avail) gap = Math.max(-cw * 0.55, Math.round((avail - cw * n) / (n - 1)));
-    return { cw, gap };
+    return { cw, ...pt.fan(n, cw, Math.min(w, 980) - 28) };
   }
 
   function seatHTML(v, ctx, i) {
@@ -70,7 +67,7 @@
     if (v.me < 0) return '';
     if (!v.hand.length) return v.phase === 'playing' ? '<div class="tm-empty">You have no cards left. Wait for the others.</div>' : '';
     return `<div class="tm-hand"><div class="tm-hand-in" style="--cw:${z.cw}px">${v.hand
-      .map((c, i) => numCard(c, i === 0 ? 'next' : 'wait', `style="margin-left:${i ? z.gap : 0}px"`))
+      .map((c, i) => pt.fanBreak(z, i) + numCard(c, i === 0 ? 'next' : 'wait', `style="${pt.fanStyle(z, i)}"`))
       .join('')}</div></div>`;
   }
 

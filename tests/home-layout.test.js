@@ -93,6 +93,7 @@ function home({ old = null, tables = true, guest = false, games = [] } = {}) {
   };
   vm.createContext(context);
   vm.runInContext(challengeCard, context);
+  for (const f of ['together', 'plans']) vm.runInContext(fs.readFileSync(require.resolve(`../public/${f}.js`), 'utf8'), context); // the daily puzzle, the month and the plans with friends
   vm.runInContext(renderer, context);
   return { app, context, writes, render: () => context.renderHome(), get list() { return list; }, get calls() { return calls; } };
 }

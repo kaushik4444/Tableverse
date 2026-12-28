@@ -4,7 +4,7 @@
 require('./helpers/env');
 const assert = require('node:assert/strict');
 const E = require('../games/carrom/engine');
-const P = require('../games/carrom/physics');
+const P = require('../public/games/carrom-physics');
 const games = require('../games');
 
 let passed = 0;
@@ -338,6 +338,24 @@ test('a shot reports its impacts as [time, kind, speed] for the clients to make 
     assert.ok(t >= 0 && [0, 1, 2].includes(kind) && speed > 0);
   }
   assert.equal(p.shot.events[0][1], 0, 'the first impact is the striker hitting the opening');
+});
+
+test('a shot carries its start, and played again from that (as JSON) it ends on the very same board', () => {
+  const g = four();
+  assert.equal(act(g, 'p0', flick(0.44, 0.9, 0.08)).ok, true);
+  const { start, keyframes } = JSON.parse(JSON.stringify(E.viewFor(g, 'p1').shot));
+  assert.equal(start.v, P.VERSION);
+  const [x, y, vx, vy] = start.striker;
+  const again = P.simulate([...start.board, { id: 'striker', kind: 'striker', x, y, vx, vy, r: P.RADIUS.striker }]);
+  assert.deepEqual(again.keyframes, keyframes);
+  for (const c of g.coins) { const d = again.discs.find((q) => q.id === c.id); if (d) assert.deepEqual([d.x, d.y], [c.x, c.y]); }
+});
+
+test('bots aim: with a coin in front of a pocket a sharp bot nearly always pockets it, and an easy one misses more often', () => {
+  const { withSkill } = require('../games/botSkill');
+  const rate = (skill) => { let hit = 0; for (let i = 0; i < 60; i++) { const rng = withSkill(mulberry32(i), skill), g = two(); g.coins = [coin('w1', 'w', 0.14, 0.8), coin('w2', 'w', 0.5, 0.5), coin('b1', 'b', 0.8, 0.5), queen(0.6, 0.6)]; if (pl(g, 0, E.botAction(g, 0, rng)).shot.scored) hit++; } return hit / 60; };
+  const sharp = rate('sharp'), easy = rate('easy');
+  assert.ok(sharp > 0.7, `sharp ${sharp}`); assert.ok(easy < sharp - 0.1, `easy ${easy}, sharp ${sharp}`);
 });
 
 console.log(`\n${passed} carrom engine tests passed`);

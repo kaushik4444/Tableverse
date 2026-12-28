@@ -15,6 +15,10 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
   const people = [{ id: 'p0', name: 'A' }, { id: 'p1', name: 'B' }];
   const room = { code: 'ABCDEF', gameId: 'carrom', hostId: 'p0', status: 'playing', options: {}, visibility: 'public', seats: 2, min: 2, max: 2, seatLabels: null, deadline: null, now: Date.now(), spectators: [], members: people.map((p) => ({ id: p.id, name: p.name, bot: false, avatar: '🧙', connected: true, ping: null, username: null })) };
   await test("the opponent's striker starts on its bar, slides to its set spot, and flicks after that", async () => {
+    // now and then the test browser itself stops drawing for a second, which leaves nothing to measure: then the shot is watched again
+    for (let tries = 4; tries > 0 && await watch(tries === 1); tries--);
+  });
+  async function watch(last) {
     const g = games.get('carrom').create(people, {}, () => 0.5);
     const before = g.view('p1');
     const { page, ctx } = await scriptedPage(browser, { messages: [welcome({ id: 'p1', name: 'B', games: games.list() }), { t: 'state', room, view: before }], viewport: { width: 1280, height: 900 } });
@@ -31,14 +35,15 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
         const t0 = performance.now();
         await new Promise((resolve) => {
           const tick = () => {
-            const s = document.querySelector('.cb-svg [data-id="striker"]');
-            if (s) { const b = s.getBoundingClientRect(); out.push({ t: performance.now() - t0, x: b.left + b.width / 2, y: b.top + b.height / 2 }); }
+            const s = window.CarromPlayback.discs().find((d) => d.id === 'striker');
+            if (s) out.push({ t: performance.now() - t0, x: board.left + s.x * board.width, y: board.top + s.y * board.height });
             if (performance.now() - t0 < 1300) requestAnimationFrame(tick); else resolve();
           };
           requestAnimationFrame(tick);
         });
         return { board: { l: board.left, r: board.right, t: board.top, b: board.bottom }, out };
       }, [after, room]);
+      if (!last && pts.out.some((p, i) => p.t - (i ? pts.out[i - 1].t : 0) > 150)) return true;
       const first = pts.out[0];
       const mid = (pts.board.l + pts.board.r) / 2;
       assert.ok(first, 'the striker is shown at the start of the shot');
@@ -51,7 +56,8 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
       assert.ok(target.x > mid + 40, `the striker slid across the bar to its set spot (x ${target.x})`);
       assert.ok(pts.out.every((p) => p.x > pts.board.l && p.x < pts.board.r && p.y > pts.board.t && p.y < pts.board.b), 'the striker stays on the board');
     } finally { await ctx.close(); }
-  });
+    return false;
+  }
   await browser.close(); server.close();
   console.log(`\ncarrom bot ui: ${passed} passed, ${failed} failed`);
   if (failed) process.exitCode = 1;

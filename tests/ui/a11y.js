@@ -152,6 +152,7 @@ async function check(browser, url, label, messages, viewport = { width: 390, hei
     let wrapped = false; let leftPage = false;
     for (let i = 0; i < 300; i++) {
       await page.keyboard.press('Tab');
+      await page.evaluate(() => new Promise((done) => { let last = -1; const still = () => { if (scrollY === last) done(); else { last = scrollY; requestAnimationFrame(still); } }; requestAnimationFrame(still); })); // Safari brings the control into view a moment later
       const stop = await page.evaluate(() => {
         const el = document.activeElement;
         if (!el || el === document.body) return null;

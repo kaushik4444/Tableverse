@@ -1,0 +1,114 @@
+'use strict';
+// Plans with friends on the page: game nights and cups on Home, the sheets that start them, the cup table, and notifications in Settings.
+const assert = require('node:assert/strict');
+const { serve, scriptedPage, loadPlaywright, sessionOk, welcome } = require('./harness');
+const games = require('../../games');
+const { chromium } = loadPlaywright();
+let failed = 0;
+const test = async (name, fn) => { try { await fn(); console.log('  ok  ' + name); } catch (e) { failed++; console.error('FAIL  ' + name + '\n' + (e.stack || e)); } };
+const NIGHT = '11111111-1111-4111-8111-111111111111', CUP = '22222222-2222-4222-8222-222222222222';
+const people = ['zoe', 'max', 'ida', 'ben'].map((u, i) => ({ id: 'f' + i, username: u, display_name: u[0].toUpperCase() + u.slice(1), avatar: ['🦊', '🐼', '🐸', '🦉'][i], online: i < 2 }));
+
+(async () => {
+  const list = games.list().map((g) => ({ ...g, access: 'on', enabled: true }));
+  const posts = [];
+  let plans = { nights: [], cups: [] }, notify = { key: null, prefs: { turn: true, friends: true, invites: true } }, refuse = null;
+  const post = (path, answer) => ({ body }) => { posts.push([path, JSON.parse(body || '{}')]); return refuse ? { ok: false, error: refuse } : { ok: true, ...answer() }; };
+  const { server, url } = await serve({
+    'GET /api/auth/session': () => sessionOk(), 'GET /api/me/friends': () => ({ ok: true, friends: people }), 'GET /api/me/plans': () => ({ ok: true, ...plans }), 'GET /api/me/notify': () => ({ ok: true, ...notify }),
+    ...Object.fromEntries(['nights', 'nights/answer', 'nights/cancel', 'cups', 'cups/answer', 'cups/begin', 'cups/through', 'cups/cancel'].map((p) => [`POST /api/me/${p}`, post(p, () => plans)])),
+    'POST /api/me/notify/device': post('device', () => notify), 'POST /api/me/notify/off': post('off', () => ({})), 'POST /api/me/notify/prefs': post('prefs', () => ({ ...notify, prefs: { ...notify.prefs, friends: false } })),
+  });
+  const browser = await chromium.launch();
+  const home = async ({ viewport, messages = [], before } = {}) => {
+    const s = await scriptedPage(browser, { viewport, messages: [welcome({ role: 'user', games: list }), ...messages] });
+    if (before) await s.page.addInitScript(before);
+    s.page.setDefaultTimeout(5000);
+    await s.page.goto(url + '/'); await s.page.waitForSelector('.home, .lobby', { timeout: 8000 }); return s;
+  };
+  const shot = (page, n) => (process.env.SHOT ? page.locator(n === 'cup-wait' ? '#app' : /form|notify/.test(n) ? '.modal-sheet' : '.plans').first().screenshot({ path: `${process.env.SHOT}-${n}.png` }) : null);
+  const guest = (u, answer, me = false) => ({ username: u, name: u[0].toUpperCase() + u.slice(1), avatar: '🦊', answer, me });
+  const night = (o) => ({ id: NIGHT, gameId: 'ludo', startsAt: new Date(Date.now() + 26 * 3600000).toISOString(), mine: false, answer: 'asked', host: { username: 'zoe', name: 'Zoe', avatar: '🦊' }, guests: [guest('aarav', 'asked', true), guest('max', 'yes'), guest('ida', 'no')], ...o });
+
+  await test('nothing planned: Home stays as it was, and the Friends page offers to plan', async () => {
+    const { page, ctx } = await home();
+    await page.waitForSelector('.friends-strip'); assert.equal(await page.locator('.plans').count(), 0);
+    await page.click('.friends-strip .fs-title'); await page.waitForSelector('.plans [data-act="planNight"]'); assert.equal(await page.locator('.plans [data-act="planCup"]').count(), 1);
+    await ctx.close();
+  });
+  await test('planning: a friend has to be picked, the time is sent as a moment, and a refusal keeps what was filled in', async () => {
+    const { page, ctx } = await home({ viewport: { width: 360, height: 740 } });
+    await page.click('.friends-strip .fs-title'); await page.click('[data-act="planNight"]'); await page.waitForSelector('#planForm');
+    assert.ok(await page.isDisabled('#planForm [type="submit"]'));
+    const day = await page.evaluate(() => { const d = new Date(Date.now() + 3 * 86400000), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; });
+    await page.selectOption('#planGame', 'ludo'); await page.fill('#planDay', day); await page.fill('#planTime', '19:30'); await page.check('[name="friend"][value="zoe"]');
+    await shot(page, 'night-form');
+    refuse = 'You can plan 5 game nights at a time.'; posts.length = 0;
+    await page.click('#planForm [type="submit"]'); await page.waitForSelector('.plan-error:not([hidden])');
+    assert.match(await page.textContent('.plan-error'), /5 game nights/); assert.equal(await page.inputValue('#planTime'), '19:30');
+    refuse = null; plans = { nights: [night({ mine: true, answer: 'yes', guests: [guest('zoe', 'asked')] })], cups: [] };
+    await page.click('#planForm [type="submit"]'); await page.waitForSelector('#planForm', { state: 'detached' });
+    assert.deepEqual(posts[1], ['nights', { gameId: 'ludo', startsAt: await page.evaluate((d) => new Date(`${d}T19:30`).toISOString(), day), usernames: ['zoe'] }]);
+    await page.waitForSelector('.gn-night'); assert.match(await page.textContent('.gn-night'), /Coming: you\.[\s\S]*No answer yet: Zoe/);
+    await ctx.close();
+  });
+  await test('asked by a friend: yes or no; when it is time one button goes to the table', async () => {
+    plans = { nights: [night()], cups: [] }; posts.length = 0;
+    let s = await home({ viewport: { width: 340, height: 700 } });
+    await s.page.waitForSelector('.gn-night'); assert.match(await s.page.textContent('.gn-night'), /Ludo[\s\S]*Tomorrow|Ludo[\s\S]*at .*with Zoe/);
+    assert.ok(await s.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll'); await shot(s.page, 'night-asked');
+    await s.page.click('[data-act="nightAnswer"][data-yes]'); await s.page.waitForFunction(() => /You are coming/.test(document.body.textContent)); assert.deepEqual(posts[0], ['nights/answer', { id: NIGHT, yes: true }]);
+    await s.ctx.close();
+    plans = { nights: [night({ answer: 'yes', startsAt: new Date(Date.now() + 5 * 60000).toISOString() })], cups: [] };
+    s = await home(); await s.page.click('[data-act="nightGo"]'); assert.deepEqual(await s.page.evaluate(() => window.__sent.filter((m) => m.t === 'night')), [{ t: 'night', id: NIGHT }]); await s.ctx.close();
+  });
+  await test('a notification’s link goes straight to the table', async () => {
+    const s = await scriptedPage(browser, { messages: [welcome({ role: 'user', games: list })] });
+    await s.page.goto(`${url}/#cup=${CUP}`); await s.page.waitForFunction(() => window.__sent.some((m) => m.t === 'cup'), null, { timeout: 6000 });
+    assert.equal((await s.page.evaluate(() => window.__sent.find((m) => m.t === 'cup'))).id, CUP); assert.equal(await s.page.evaluate(() => location.hash), ''); await s.ctx.close();
+  });
+  const cp = (o) => ({ id: CUP, gameId: 'fourinarow', status: 'playing', mine: true, host: 'aarav', answer: 'in', winner: null, players: [{ username: 'aarav', name: 'Aarav', avatar: '🧙', status: 'in', me: true }, ...people.map((p) => ({ username: p.username, name: p.display_name, avatar: p.avatar, status: 'in' }))], play: { round: 2, against: 'max' },
+    rounds: [{ name: 'First round', matches: [{ slot: 0, a: 'aarav', b: null, winner: 'aarav', bye: true }, { slot: 1, a: 'max', b: 'zoe', winner: 'max' }, { slot: 2, a: 'ida', b: null, winner: 'ida', bye: true }, { slot: 3, a: 'ben', b: null, winner: 'ben', bye: true }] }, { name: 'Semi-final', matches: [{ slot: 0, a: 'aarav', b: 'max', winner: null }, { slot: 1, a: 'ida', b: 'ben', winner: null }] }, { name: 'Final', matches: [{ slot: 0, a: null, b: null, winner: null }] }], ...o });
+  await test('a cup: the knockout, who you play, and sending somebody through; it fits a phone', async () => {
+    plans = { nights: [], cups: [cp()] }; posts.length = 0;
+    const s = await home({ viewport: { width: 340, height: 700 } });
+    await s.page.waitForSelector('.cp-tree'); assert.equal(await s.page.locator('.cp-round').count(), 3); assert.match(await s.page.textContent('.cp-cup'), /You play Max now/);
+    assert.ok(await s.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'only the knockout scrolls sideways'); assert.ok(await s.page.evaluate(() => { const c = document.querySelector('.plans').getBoundingClientRect(); return [...document.querySelectorAll('.plans .ch-keys > *')].every((b) => b.getBoundingClientRect().right <= c.right); }), 'every key is inside the card'); await shot(s.page, 'cup-phone');
+    await s.page.click('[data-act="cupThrough"]'); await s.page.waitForSelector('[data-modal-act="cupThroughYes"]'); assert.equal(await s.page.locator('[data-modal-act="cupThroughYes"]').count(), 4);
+    await s.page.click('[data-modal-act="cupThroughYes"][data-username="ida"]'); await s.page.waitForFunction(() => /next round/.test(document.body.textContent)); assert.deepEqual(posts[0], ['cups/through', { id: CUP, username: 'ida' }]);
+    await s.page.click('[data-act="cupGo"]'); assert.ok(await s.page.evaluate(() => window.__sent.some((m) => m.t === 'cup')));
+    await s.ctx.close();
+    const d = await home({ viewport: { width: 1280, height: 900 } }); await d.page.waitForSelector('.cp-tree'); await shot(d.page, 'cup-desktop'); await d.ctx.close();
+  });
+  await test('the cup table waits for the opponent and offers nothing that would be refused', async () => {
+    const room = { code: 'ABCDEF', gameId: 'fourinarow', hostId: 'me', status: 'lobby', cup: { id: CUP, round: 1 }, options: {}, visibility: 'private', seats: 2, min: 2, max: 2, members: [{ id: 'me', name: 'Aarav', avatar: '🧙', connected: true }], spectators: [], votes: [] };
+    const s = await home({ messages: [{ t: 'state', room, view: null }] });
+    await s.page.waitForSelector('.cup-wait'); assert.match(await s.page.textContent('.cup-wait'), /as soon as you are both here/);
+    for (const act of ['addBot', 'fillBots', 'changeGame', 'start', 'seats']) assert.equal(await s.page.locator(`[data-act="${act}"]`).count(), 0, act); await shot(s.page, 'cup-wait'); await s.ctx.close();
+  });
+
+  const fakePush = () => {
+    let sub = null; Object.defineProperty(window, 'Notification', { value: { permission: 'default', requestPermission: async () => { window.Notification.permission = 'granted'; return 'granted'; } } });
+    const pm = { getSubscription: async () => sub, subscribe: async (o) => { window.__pushKey = o.applicationServerKey.length; sub = { endpoint: 'https://push.example/1', options: {}, toJSON: () => ({ endpoint: 'https://push.example/1', keys: { p256dh: 'p', auth: 'a' } }), unsubscribe: async () => { sub = null; return true; } }; return sub; } };
+    const r = { pushManager: pm }; Object.defineProperty(navigator, 'serviceWorker', { value: { ready: Promise.resolve(r), register: async () => r, getRegistration: async () => r, addEventListener() {} } }); window.PushManager = function PushManager() {};
+  };
+  const settings = async (page) => { await page.click('[data-act="toggleMenu"]'); await page.click('[data-act="openSettings"]'); await page.waitForSelector('.modal-sheet .setting-row'); };
+  await test('notifications: not offered while the server has no keys', async () => {
+    const s = await home({ before: fakePush }); await settings(s.page); await s.page.waitForTimeout(200); assert.equal(await s.page.locator('[data-modal-act="notifyOn"]').count(), 0); await s.ctx.close();
+  });
+  await test('notifications: on for this device, each kind has a switch, off again, and logging out ends them', async () => {
+    notify = { ...notify, key: 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8' }; posts.length = 0;
+    const s = await home({ before: fakePush }), p = s.page; await settings(p);
+    await p.click('[data-modal-act="notifyOn"]'); await p.waitForSelector('[data-modal-act="notifyKind"]'); assert.equal(posts[0][0], 'device'); assert.equal(posts[0][1].subscription.endpoint, 'https://push.example/1'); assert.equal(await p.evaluate(() => window.__pushKey), 65);
+    assert.equal(await p.locator('[data-modal-act="notifyKind"]').count(), 3); await shot(p, 'notify');
+    await p.click('[data-kind="friends"]'); await p.waitForSelector('[data-kind="friends"][aria-pressed="false"]'); assert.deepEqual(posts[1], ['prefs', { kind: 'friends', on: false }]);
+    await p.click('[data-modal-close]'); await p.click('[data-act="toggleMenu"]').catch(() => {}); if (!await p.locator('[data-act="logout"]').isVisible()) await p.click('[data-act="toggleMenu"]');
+    await p.click('[data-act="logout"]'); await p.waitForFunction(() => /Logged out/.test(document.body.textContent), null, { timeout: 6000 }); assert.deepEqual(posts.filter((x) => x[0] === 'off'), [['off', { endpoint: 'https://push.example/1' }]]);
+    await s.ctx.close();
+  });
+  await test('the server hears when nobody looks at the page', async () => {
+    const s = await home(); await s.page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    assert.deepEqual(await s.page.evaluate(() => window.__sent.filter((m) => m.t === 'away')), [{ t: 'away', on: true }]); await s.ctx.close();
+  });
+  await browser.close(); server.close(); process.exit(failed ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

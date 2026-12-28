@@ -1,6 +1,40 @@
 # Changelog
 
-## Unreleased (on `development`, not yet on `main`)
+## Release 2026-12-28 (PR #693)
+- **Shop previews** (screen only, no server change)
+  - Tapping a table theme shows all of Tableverse in it. `showTried()` in `public/app.js` puts tabletops, card backs, dice, pawns and themes that are being tried on over what is worn; nothing is sent or stored, and leaving the Shop, putting it back or a reload undoes it.
+  - "On a table" (`shopTable`) opens everything being tried on at a real table, with a Buy button. An eye marks what can be tried; a celebration can be played again.
+  - A locked theme in Settings opens the Shop already trying it. The shelves no longer move when the fitting room changes height.
+  - Test: `tests/ui/shop-ui.js`.
+- **Leaders: Best** (`GET /api/ratings/board?scope=best`, `ratingBestBoard` in `db/ratings.js`; no migration): the highest lifetime rating each opted-in player has reached, as on the game-over card. On the Leaders page and in a profile's skill ratings.
+- **Carrom, rebuilt** (rules and messages unchanged, see `docs/CARROM_DESIGN.md`)
+  - One physics file for the server and the browser (`public/games/carrom-physics.js`, was `games/carrom/physics.js`): spin, friction between discs and with the edge, softer touches; exact arithmetic only.
+  - A shot carries its start (`shot.start`), so phones run it themselves and your own starts as you let go. The keyframes are still sent for older apps.
+  - Discs on a canvas with a side, a shadow and a face that turns; coins drop into the pockets and are set down when they go back; a call over the board says what a shot did; racks of nine show the score. The board is centred on phones.
+  - Aiming: a pull may start anywhere on the board, in tenths of a degree; the line shows the first touch and the way the coin leaves. Others see it (`aim`, shared with Bowling).
+  - Bots look for a coin and a pocket and miss by as much as their skill (`scripts/carrom-sim.js`).
+  - The aiming ring rests exactly against the coin it will hit (`firstTouch`), and the striker's slider is measured again just before the board is painted.
+- **Play together** (migrations 055 to 058, all additive)
+  - Daily puzzle: one Sudoku a day (`lib/dailyPuzzle.js`, `db/daily.js`, `daily_results`), a streak, friends' results and a spoiler-free result to share. Message `daily`, route `GET /api/me/daily`. Tests: `tests/daily-puzzle*.test.js`, `tests/ui/daily-ui.js`.
+  - Notifications: standard web push with no new dependency (`lib/webPush.js`, `lib/notifier.js`, `db/notify.js`, `public/sw.js`, `push_subscriptions`, `notify_prefs`). Three kinds (your turn, a friend's new table, invitations and plans), each with a switch. Sent only while nobody looks at the page (new message `away`). Off until `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` are set (`npm run push:keys`). Not available inside the Android app. See `docs/NOTIFICATIONS.md`.
+  - Game nights: `db/gameNights.js`, `lib/nightKeeper.js`, message `night`, routes under `/api/me/nights`. Up to 5 planned at a time, 11 guests, friends only; a reminder 15 minutes before; the table opens by itself.
+  - Cups: `lib/cup.js`, `db/cups.js`, message `cup`, routes under `/api/me/cups`. A knockout for 4 to 8 in Chess, Carrom, Four in a Row or Bowling. A tie is played again, leaving loses the match, and the host can send somebody through. Badges `cup-1` and `cup-5`.
+  - Seasons: `lib/seasons.js`, `season_progress`. Twelve monthly themes, 24 Shop items sold only in their month, and one badge a month for 12 finished games.
+  - Invite links open a sheet that seats a new person as a guest (when guest play is on). The game list is sent only when it changed (`gamesV`).
+  - Carrom on iPhone (`public/games/carrom.js|css`): Safari rounds repainted areas to 1/64 of an SVG unit, so on a board drawn 1 unit wide the lines and dots vanished under moving discs; it is now drawn 1000 units wide. Safari also needs `-webkit-user-select`, without which aiming selected the whole board; added in every game. On a phone held sideways the page now scrolls to the striker track. While aiming, a ring shows the first contact. Test: `tests/safari-css.test.js`. The browser tests can run in Safari's engine with `TV_BROWSER=webkit`.
+  - After the first tests on phones:
+    - Ratings are kept up to date by default. They waited for `RATINGS_LIVE=1`, which was never set; now only `RATINGS_LIVE=0` turns them off, and the games played meanwhile are rated at the next start (`db/ratings.js`, `server.js`). A full replay stores its results in batches (`markRated`), so deleting an account no longer waits for it.
+    - Game over always says something about coins: how many, today's limit, or why there were none (`endRewardsHTML`). A slow save sends them as a second message instead of leaving them out.
+    - The still page (`public/onebox.css`): on a touch screen a table scrolls inside `#app`, so Safari's bars stay put and the table no longer changes height under your finger. Controls, played cards and status lines that come and go keep their room, so the hand and the board stay put (Penalty Rows, Poker, Go Fish, Chess).
+    - Crowded hands lie in two or three rows with at least 60% of each card showing (`CardTable.pt.fan`): Mystic Tricks, 29, Color Clash, Go Fish and The Mind.
+    - Mystic Tricks cards are plain: one big number, one big emblem (`public/wizard-cards.js`; the pictures in `public/cards/mystic/` are gone).
+    - Bowling: slide to place, pull back and let go. The Roll button is gone from sight (keyboards and screen readers still get one). New message `aim`: the table sees the player line up.
+    - How to play pictures stay inside their box; the voice list has its own icon and readable names.
+    - Home no longer crashes in Safari after changing how many are playing and searching (`.pegs .tvav`: no `filter` transition).
+    - Tests: `tests/aim-socket.test.js`, `tests/ui/still-table-ui.js`, `tests/ui/still-turns-ui.js`.
+  - Tests: `tests/together.pg.test.js`, `tests/cup.test.js`, `tests/seasons.test.js`, `tests/web-push.test.js`, `tests/service-worker-push.test.js`, `tests/ui/plans-ui.js`, `tests/ui/season-ui.js`.
+
+## Release 2026-12-27 and earlier
 - Redesign, "One Box" (`public/onebox.css`, `public/app.js`, every `public/games/*.js|css`, `public/pieces/`, `public/pegs/`, `public/sound.js`, brand assets): a new look, layout, piece set and sound for the whole product. Game rules, server messages, `data-act` names, palette ids and Shop prices are unchanged. Review guide: `docs/redesign/README.md`; brand: `docs/BRAND.md`.
   - Brand: the "Your Seat" mark (a table from above with your seat in yellow), a Jost wordmark and the caption "Your friends. Your games. One table." Every icon, favicon, share card, Android launcher icon and splash is generated by `scripts/brand/build-brand.js`. Brand ground: baize `#2D5A47`; the blue is the free palette `sky`.
   - Look: beech tables and lacquered pieces on a plain coloured ground, players as peg dolls, white paper for anything read or pressed, one red key per screen. The palettes keep their ids. All eight grounds are retuned: Butter is a cream, so the yellow turn bar shows on it; Navy and Slate use the yellow key, because red sank into them; every round table has a ring in the ground colour.
@@ -23,7 +57,7 @@
   - Sound: the 42 cues are rebuilt from two wooden instruments; the names are unchanged.
   - How to play: all pictures retaken by the new `scripts/howto-all.js`; Bowling has pictures for the first time.
   - Layout fixes: share buttons in the lobby wrap on narrow phones; poker bets no longer cover the pot; the Bowling scorecard shows its Total column in full; table text stays dark on the light table in dark palettes.
-  - Bowling rebuilt: rigid-body ball and pins in `public/games/bowling-physics.js`, run by the server to decide a roll and by the client to draw it; new lane, flick control, scorecard, short game and bumpers. See `docs/BOWLING_DESIGN.md`. The admin switch decides who can open it, as before.
+  - Bowling rebuilt: rigid-body ball and pins in `public/games/bowling-physics.js`, run by the server to decide a roll and by the client to draw it; new lane, scorecard, short game and bumpers. See `docs/BOWLING_DESIGN.md`. The admin switch decides who can open it, as before.
   - Bots (`games/botSkill.js`): a "Bot skill" option (Easy, Fair, Sharp) in every game with decisions, and better play in every engine. In test tournaments the new Fair beats the old bots in every game where skill decides.
   - First game: tips in `public/coach.js`, and "Play the bots" in the game sheet. Tests: `tests/ui/coach-ui.js`.
   - Weekly table challenge (`lib/tableChallenge.js`, `db/tableChallenge.js`, `public/challenge.js`, migration 054): a team of up to eight friends, one goal a week, 60 coins each. Tests: `tests/table-challenge*.test.js`, `tests/ui/table-challenge-ui.js`.

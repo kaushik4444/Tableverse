@@ -30,6 +30,19 @@ const testdb = require('./helpers/testdb');
     assert.deepEqual(board.map((r) => [r.username, r.gain, r.ratedGames]), [['bob', 31, 3], ['ann', 18, 3]]);
     assert.deepEqual((await ratings.ratingWeekBoard({ gameId: 'ludo' })).length, 0, 'one game is under the minimum');
     console.log('  ok  this-week board: window, opt-in, minimum and order');
+
+    // the best board: the highest rating ever reached, and never below the one now
+    const now = (player, rating, n) => q("INSERT INTO player_ratings (player_id, game_id, scope, rating, rated_games) VALUES ($1,'chess','lifetime',$2,$3)", [player, rating, n]);
+    await now(ann, 1050, 5); // once reached 1100
+    await now(bob, 1120.4, 5); // higher now than any kept result
+    await now(cyn, 1300, 4); // too few games
+    await now(dia, 1400, 9); // opted out
+    const best = await ratings.ratingBestBoard({ gameId: 'chess' });
+    assert.deepEqual(best.map((r) => [r.username, r.rating, r.ratedGames]), [['bob', 1120, 5], ['ann', 1100, 5]]);
+    assert.equal(Number((await ratings.ratingOwnBest({ playerId: ann, gameId: 'chess' })).rating), 1100);
+    assert.equal(Number((await ratings.ratingOwnBest({ playerId: dia, gameId: 'chess' })).rating), 1400, 'your own is shown to you, on the boards or not');
+    assert.equal(await ratings.ratingOwnBest({ playerId: ann, gameId: 'ludo' }), null);
+    console.log('  ok  best board: the peak, opt-in, minimum and order');
   } catch (e) { console.error('FAIL\n' + e.stack); process.exitCode = 1; }
   finally { try { if (x) await x.end(); await require('../db/pool').end?.(); } catch { /* ignore */ } await t.drop(); }
 })();

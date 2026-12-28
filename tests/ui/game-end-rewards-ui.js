@@ -47,15 +47,25 @@ function finishedTable() {
       await ctx.close();
     });
 
-    await test('no rewards from the server means no coins section (a guest, or a game that paid nothing)', async () => {
+    await test('no rewards from the server: the card says so in words, and a game that paid nothing says why', async () => {
       const { at, messages } = finishedTable();
       const { page, ctx } = await scriptedPage(browser, { viewport: { width: 390, height: 844 }, messages });
       await page.goto(srv.url + '/');
       await page.waitForSelector('.end-xp', { timeout: 12000 });
       await page.evaluate((id) => window.__push({ t: 'gameTotals', code: 'ENDRWD', id, ratings: {}, pending: false, rewards: null }), at);
       await page.waitForFunction(() => !document.querySelector('.xp-status'), null, { timeout: 5000 });
-      assert.equal(await page.$('.end-coins'), null);
+      assert.match(await page.textContent('.end-coins'), /could not be counted.*Shop/);
+      assert.equal(await page.locator('.end-coins').count(), 1, 'one coins line, however many answers came');
       await ctx.close();
+      const again = finishedTable();
+      const two = await scriptedPage(browser, { viewport: { width: 390, height: 844 }, messages: again.messages });
+      await two.page.goto(srv.url + '/');
+      await two.page.waitForSelector('.end-coins', { timeout: 12000 });
+      assert.match(await two.page.textContent('.end-coins'), /Counting your coins/);
+      await two.page.evaluate((id) => window.__push({ t: 'gameTotals', code: 'ENDRWD', id, ratings: {}, pending: false, rewards: { coins: 0, total: 90, today: 100, cap: 100, badges: [] } }), again.at);
+      await two.page.waitForFunction(() => /No coins from this game/.test(document.querySelector('.end-coins').textContent), null, { timeout: 5000 });
+      assert.match(await two.page.textContent('.end-coins'), /today’s limit of 100 coins/);
+      await two.ctx.close();
     });
 
     await test('the Shop button leaves the finished table, then opens the shop (it asks the server for the shop)', async () => {

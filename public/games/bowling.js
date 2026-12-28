@@ -1,23 +1,23 @@
-/* Bowling (games/bowling): the alley on a canvas, rolling by a flick, the scorecard and the replay of each roll.
+/* Bowling (games/bowling): the alley on a canvas, rolling by pulling back, the scorecard and the replay of each roll.
  * Styles in bowling.css. The pins and the ball are pictures made for every angle (public/pieces/kit/bowl-*.webp).
  *
  * The server decides every roll. The client sends { x, angle, power, hook, seq }; the server answers with the throw as it left
  * the hand (shot.thrown), and the client plays that throw through the same physics (bowling-physics.js), so the pins fall here
  * exactly as they fell there. When the roll is over the table always shows the server's pins.
  *
- * On the alley: slide sideways to place the ball, flick up to roll. The flick's direction is the aim, its speed the power, a bend
- * the hook. Letting go without speed keeps the aim for the Roll button. The sliders do the same without a pointer. */
+ * On the alley: slide sideways to place the ball, then pull back and let go. How far back is the speed, how far to the side is the
+ * aim (pull left and the ball goes right, like a catapult), and the Curve slider bends it. Without a pointer, the sliders and the
+ * Roll button for keyboards and screen readers appear when they get focus. While a player lines up, the others see it (sendAim). */
 (() => {
   'use strict';
   const P = window.BowlingPhysics;
   const { esc } = window.CardTable;
   const MOVE_PX = 8;             // a pointer that moved less than this has not started anything
-  const FULL_ANGLE = 22;         // degrees of a flick that mean a full angle
-  const FULL_CURVE = 0.2;        // the sideways bend, as a fraction of the flick's length, that means full hook
-  const FLICK = [0.45, 3.2];     // flick speeds in stage heights a second: slower than the first only aims, the second is full power
+  const PULL = [18, 0.42, 160];  // a pull shorter than the first (px) rolls nothing; full speed is this share of the stage, or this many px at most
+  const SIDE = 110;              // px to the side that mean a full angle
   const BALLS = ['#1d4ed8', '#e23a1e', '#0f8a5a', '#f6b100', '#7a3fd1', '#23253a'];
-  const ui = { ctx: null, v: null, root: null, canvas: null, seq: null, anim: null, animTable: null, drag: null, sentSeq: null, sentTimer: null, note: '', open: false,
-    aim: { x: 0, angle: 0, power: 0.65, hook: 0 } };
+  const ui = { ctx: null, v: null, root: null, canvas: null, seq: null, anim: null, animTable: null, drag: null, sentSeq: null, sentTimer: null, note: '',
+    aim: { x: 0, angle: 0, power: 0.65, hook: 0 }, peer: null, shown: null };
 
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
   const ease = (p) => p * p * (3 - 2 * p);
@@ -120,10 +120,27 @@
   }
   const upright = (i, dz = 0) => ({ id: i, x: P.PINS[i][0], y: P.LANE + P.PINS[i][1], z: P.COM + dz, ux: 0, uy: 0, uz: 1 });
 
-  function aimLine(g, c, v) {
-    const { pts, gutter } = P.path(ui.aim, v.bumpers);
+  /** The aim of whoever is at the line, on somebody else's screen: only for the ball they are about to roll. */
+  const peerAim = (v) => (ui.peer && !v.myTurn && v.phase === 'playing' && ui.peer.seq === v.seq && v.players[v.turn] && v.players[v.turn].id === ui.peer.id ? ui.peer : null);
+
+  /** The pull: a band from the ball back towards the finger, as long as the pull, and the speed beside it. */
+  function pullBand(g, c) {
+    const d = ui.drag;
+    if (!d || d.mode !== 'pull' || !d.power) return;
+    const [X, Y, k] = at(c, ui.aim.x * P.START, 0.45, P.BALL_R), len = 26 + 44 * ui.aim.power, a = ui.aim.angle * 0.7;
+    const ex = X - Math.sin(a) * len, ey = Math.min(c.h - 8, Y + Math.cos(a) * len), r = P.BALL_R * k;
+    g.fillStyle = '#f6b100'; g.beginPath(); g.moveTo(X - r, Y); g.lineTo(ex - 5, ey); g.lineTo(ex + 5, ey); g.lineTo(X + r, Y); g.closePath(); g.fill();
+    const text = `${Math.round(ui.aim.power * 100)}%`, left = X > c.w / 2;
+    g.font = `600 22px ${getComputedStyle(ui.canvas).fontFamily}`; g.textAlign = left ? 'right' : 'left'; g.textBaseline = 'middle';
+    const tx = X + (left ? -1 : 1) * (r + 16), tw = g.measureText(text).width;
+    g.fillStyle = '#16182b'; g.beginPath(); g.roundRect(left ? tx - tw - 10 : tx - 10, Y - 18, tw + 20, 36, 18); g.fill();
+    g.fillStyle = '#fff'; g.fillText(text, tx, Y + 1);
+  }
+
+  function aimLine(g, c, v, aim) {
+    const { pts, gutter } = P.path(aim, v.bumpers);
     g.fillStyle = gutter ? '#23253a' : '#d8351a';
-    const n = Math.round(6 + 12 * ui.aim.power); // the line is longer for a faster ball
+    const n = Math.round(6 + 12 * aim.power); // the line is longer for a faster ball
     for (let i = 1; i <= n; i++) {
       const q = (i / 18) * (pts.length - 1), a = pts[Math.floor(q)], b = pts[Math.min(pts.length - 1, Math.floor(q) + 1)], m = q % 1;
       const [X, Y, k] = at(c, a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m, 0.01);
@@ -150,14 +167,14 @@
     // everything that stands or rolls, far things first
     const set = a && a.sim ? a.sim.pins : a ? a.after : v.standing.map((i) => upright(i));
     const seat = a ? a.shot.seat : v.turn;
-    const live = !a && v.phase === 'playing';
-    const ball = a ? (a.sim && !a.ballGone ? { x: a.sim.ball.x, y: a.sim.ball.y, z: a.sim.ball.z, turn: a.sim.turn } : null) : live ? { x: ui.v.myTurn ? ui.aim.x * P.START : 0, y: 0.45, z: P.BALL_R, turn: 5.2 } : null;
+    const live = !a && v.phase === 'playing', aim = v.myTurn ? ui.aim : peerAim(v);
+    const ball = a ? (a.sim && !a.ballGone ? { x: a.sim.ball.x, y: a.sim.ball.y, z: a.sim.ball.z, turn: a.sim.turn } : null) : live ? { x: aim ? aim.x * P.START : 0, y: 0.45, z: P.BALL_R, turn: 5.2 } : null;
     g.save(); g.beginPath(); // reflections only on the polished lane
     [[-P.HALF, 0], [P.HALF, 0], [P.HALF, P.DECK_END], [-P.HALF, P.DECK_END]].forEach(([x, y], i) => { const [X, Y] = at(c, x, y, 0); if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }); g.clip();
     for (const o of set) if (o.z > 0.05 && o.z < 1.2) { shade(g, c, o.x, o.y, 0.2, 0.26); pin(g, c, o, true); }
     if (ball && ball.z > 0.1) { shade(g, c, ball.x, ball.y, P.BALL_R, 0.3); ballAt(g, c, seat, ball.x, ball.y, ball.z, -ball.turn, true); }
     g.restore();
-    if (live && canAim()) aimLine(g, c, v);
+    if (live && (canAim() || (aim && aim.on))) aimLine(g, c, v, aim);
     const things = set.map((o) => [o.y, () => pin(g, c, o)]);
     if (ball) things.push([ball.y, () => ballAt(g, c, seat, ball.x, ball.y, ball.z, ball.turn)]);
     if (a && a.sweep !== null) things.push([a.sweep, () => { face(g, c, '#f7f3ea', -P.HALF - 0.6, P.HALF + 0.6, a.sweep, 0.05, 0.62); face(g, c, '#1d4ed8', -P.HALF - 0.6, P.HALF + 0.6, a.sweep, 0.24, 0.4); }]);
@@ -167,6 +184,7 @@
     for (; k < things.length && things[k][0] > HOOD_Y; k++) things[k][1]();
     for (let i = -sides - 1; i <= sides; i++) walls(g, c, (i + 0.5) * PITCH);
     hood(g, c, half);
+    if (live) pullBand(g, c);
     for (; k < things.length; k++) things[k][1]();
   }
 
@@ -202,9 +220,9 @@
     if (v.phase === 'gameOver') return esc(endText(v));
     const turnName = esc(v.players[v.turn].name);
     if (v.me < 0) return `Watching: ${turnName} to roll`;
-    if (!v.myTurn) return `${turnName} is up (frame ${v.frame}, ball ${v.ball})`;
+    if (!v.myTurn) return `${turnName} is up (frame ${v.frame}, ball ${v.ball})${peerAim(v) && ui.peer.on ? ': lining it up' : ''}`;
     if (ui.sentSeq === v.seq) return 'Rolling…';
-    return `Your turn, frame ${v.frame}, ball ${v.ball}: slide the ball, then flick it up the lane`;
+    return `Your turn, frame ${v.frame}, ball ${v.ball}: slide the ball into place, then pull back and let go`;
   }
 
   function endText(v) {
@@ -217,9 +235,8 @@
   function controlsHTML() {
     const dis = canAim() ? '' : ' disabled', a = ui.aim;
     const row = (key, label, min, val) => `<label class="bw-row"><span>${label}</span><input type="range" data-bw="${key}" min="${min}" max="100" step="1" value="${Math.round(val * 100)}"${dis} aria-valuetext="${esc(fmtOf(key))}"><output data-out="${key}">${esc(fmtOf(key))}</output></label>`;
-    return `<div class="bw-controls"><details class="bw-more"${ui.open ? ' open' : ''}><summary>Fine aim</summary><div class="bw-rows">
-        ${row('x', 'Position', -100, a.x)}${row('angle', 'Aim', -100, a.angle)}${row('power', 'Speed', 0, a.power)}${row('hook', 'Curve', -100, a.hook)}</div></details>
-      <button class="btn bw-roll" data-bw-roll${dis}>Roll</button></div>`;
+    return `<div class="bw-controls">${row('hook', 'Curve', -100, a.hook)}
+      <div class="bw-keys" role="group" aria-label="Roll without dragging">${row('x', 'Position', -100, a.x)}${row('angle', 'Aim', -100, a.angle)}${row('power', 'Speed', 0, a.power)}<button class="btn bw-roll" data-bw-roll${dis}>Roll</button></div></div>`;
   }
 
   function fmtOf(key) {
@@ -332,8 +349,6 @@
     draw();
     const card = root.querySelector('.bw-card'), cur = card && card.querySelector('tr.turn');
     if (cur && card.scrollHeight > card.clientHeight) card.scrollTop = Math.max(0, cur.offsetTop - (card.clientHeight - cur.offsetHeight) / 2); // when the card scrolls, centre the player to roll
-    const more = root.querySelector('.bw-more');
-    if (more) more.ontoggle = () => { ui.open = more.open; draw(); };
     root.onclick = onClick;
     root.oninput = onInput;
     root.onpointerdown = onPointerDown;
@@ -365,66 +380,81 @@
     const n = Number(el.value) / 100, key = el.dataset.bw;
     if (!Number.isFinite(n)) return;
     ui.aim[key] = clamp(n, key === 'power' ? 0 : -1, 1);
-    syncAim();
+    syncAim(); tell(true);
   }
 
-  /** The aim a forward stroke draws: its direction and its bend. Null while it does not go up the lane. */
-  function strokeOf(pts) {
-    const a = pts[0], b = pts[pts.length - 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
-    if (len < MOVE_PX * 2 || -dy < Math.abs(dx) * 0.6) return null;
-    // the bend: how far the middle of the path is from the straight line, as a fraction of its length
-    const mid = pts[Math.floor(pts.length / 2)], cross = dx * (mid[1] - a[1]) - dy * (mid[0] - a[0]);
-    const bend = -cross / (len * len) / FULL_CURVE; // a path that bulges to the left ends curving right: hook > 0
-    return { angle: clamp((Math.atan2(dx, -dy) * 180) / Math.PI / FULL_ANGLE, -1, 1), hook: Math.abs(bend) < 0.15 ? 0 : clamp(bend, -1, 1) };
-  }
-  /** How fast the pointer was going when it let go, in stage heights a second (over its last tenth of a second). */
-  function speedOf(pts, height) {
-    const b = pts[pts.length - 1]; let a = pts[0];
-    for (let i = pts.length - 2; i >= 0; i--) { a = pts[i]; if (b[2] - a[2] >= 100) break; }
-    return Math.hypot(b[0] - a[0], b[1] - a[1]) / height / (Math.max(16, b[2] - a[2]) / 1000);
+  /** The aim a pull draws: how far down is the speed, how far to the side is the angle, the other way. Null while it is too short to roll. */
+  function pullOf(d, e) {
+    const down = e.clientY - d.from[1], side = e.clientX - d.from[0];
+    if (down < PULL[0]) return null;
+    const full = Math.min(PULL[2], ui.canvas.clientHeight * PULL[1]);
+    return { power: clamp((down - PULL[0]) / (full - PULL[0]), 0.05, 1), angle: clamp(-side / SIDE, -1, 1) };
   }
 
   function onPointerDown(e) {
     if (e.target !== ui.canvas || !canAim() || e.button !== 0 || ui.drag) return;
-    ui.drag = { id: e.pointerId, mode: null, pts: [[e.clientX, e.clientY, e.timeStamp]], prev: { ...ui.aim }, key: boardKeyOf(ui.v, ui.ctx) };
+    ui.drag = { id: e.pointerId, mode: null, from: [e.clientX, e.clientY], power: 0, prev: { ...ui.aim }, key: boardKeyOf(ui.v, ui.ctx) };
     try { ui.canvas.setPointerCapture(e.pointerId); } catch (err) { /* the pointer may already be gone */ }
   }
 
   function onPointerMove(e) {
     const d = ui.drag;
     if (!d || e.pointerId !== d.id) return;
-    d.pts.push([e.clientX, e.clientY, e.timeStamp]);
-    const [x0, y0] = d.pts[0], dx = e.clientX - x0, dy = e.clientY - y0;
+    const dx = e.clientX - d.from[0], dy = e.clientY - d.from[1];
     if (!d.mode) {
       if (Math.hypot(dx, dy) < MOVE_PX) return;
-      d.mode = Math.abs(dx) > Math.abs(dy) ? 'place' : 'stroke';
-    }
-    if (d.mode === 'place' && -dy > MOVE_PX * 3 && -dy > Math.abs(e.clientX - d.pts[Math.max(0, d.pts.length - 6)][0]) * 1.5) { // sideways, then up: the stroke starts here
-      d.mode = 'stroke'; d.pts = [[e.clientX, e.clientY + MOVE_PX * 2, e.timeStamp - 16], [e.clientX, e.clientY, e.timeStamp]];
+      d.mode = Math.abs(dx) > Math.abs(dy) ? 'place' : 'pull';
+      d.x = d.from[0]; d.low = d.from[1];
     }
     if (d.mode === 'place') {
-      const w = ui.canvas.clientWidth, c = camera(w, ui.canvas.clientHeight, 0), k = c.f / (0.45 - c.y);
-      ui.aim.x = clamp(d.prev.x + dx / k / P.START, -1, 1);
-    } else {
-      const st = strokeOf(d.pts);
-      if (st) Object.assign(ui.aim, st); else { ui.aim.angle = d.prev.angle; ui.aim.hook = d.prev.hook; } // pulled back: nothing will roll
+      const c = camera(ui.canvas.clientWidth, ui.canvas.clientHeight, 0), k = c.f / (0.45 - c.y);
+      // sideways, then down, in one go: the pull starts where the finger turned
+      if (e.clientY - d.low > PULL[0] && e.clientY - d.low > Math.abs(e.clientX - d.x)) { d.mode = 'pull'; d.from = [d.x, d.low]; d.placed = true; } else {
+        if (Math.abs(e.clientX - d.x) > MOVE_PX || e.clientY < d.low) { d.x = e.clientX; d.low = e.clientY; }
+        ui.aim.x = clamp(d.prev.x + dx / k / P.START, -1, 1);
+      }
     }
-    syncAim();
+    if (d.mode === 'pull') {
+      const p = pullOf(d, e);
+      d.power = p ? p.power : 0;
+      if (p) Object.assign(ui.aim, p); else { ui.aim.angle = d.prev.angle; ui.aim.power = d.prev.power; } // back at the start: nothing will roll
+    }
+    syncAim(); tell(true);
   }
 
   function onPointerUp(e) {
     const d = ui.drag;
     if (!d || e.pointerId !== d.id) return;
     ui.drag = null;
-    if (d.mode === 'stroke') {
-      d.pts.push([e.clientX, e.clientY, e.timeStamp]);
-      const st = strokeOf(d.pts), v = speedOf(d.pts, ui.canvas.clientHeight);
-      if (st && v >= FLICK[0]) { Object.assign(ui.aim, st); ui.aim.power = clamp((v - FLICK[0]) / (FLICK[1] - FLICK[0]), 0.1, 1); syncAim(); fire(); }
-      else if (st) { note('Aim set. Press Roll, or flick the ball.'); syncAim(); }
-      else { Object.assign(ui.aim, d.prev); note('Flick the ball up the lane to roll.'); syncAim(); }
+    if (d.mode === 'pull') {
+      const p = pullOf(d, e);
+      if (p) { Object.assign(ui.aim, p); syncAim(); fire(); }
+      else { const x = ui.aim.x; Object.assign(ui.aim, d.prev, { x }); note('Pull back further, then let go to roll.'); syncAim(); }
     }
     flushDeferred();
   }
+
+  /** Shows the others where this player is aiming, at most ten times a second and always the last place. */
+  function tell(on) {
+    const v = ui.v, send = window.CardTable.sendAim;
+    if (!v || !send || !canAim()) return;
+    clearTimeout(ui.tellTimer);
+    const go = () => { if (!canAim()) return; ui.told = Date.now(); const a = ui.aim; send({ on, seq: ui.v.seq, x: a.x, angle: a.angle, power: a.power, hook: a.hook }); };
+    const wait = 100 - (Date.now() - (ui.told || 0));
+    if (wait <= 0) go(); else ui.tellTimer = setTimeout(go, wait);
+  }
+  /** Another player's aim arrived (app.js). Carrom listens for the same message, so whoever listened before still hears it. */
+  const heardBefore = window.CardTable.onAim;
+  window.CardTable.onAim = (m) => {
+    if (heardBefore) heardBefore(m);
+    if (!ui.v || !ui.root || !ui.root.isConnected) return;
+    const was = peerAim(ui.v);
+    ui.peer = m;
+    if (!peerAim(ui.v)) return;
+    draw();
+    const line = ui.root.querySelector('.wz-status span');
+    if (line && !ui.anim && !!(was && was.on) !== m.on) line.innerHTML = guidance(ui.v);
+  };
   function note(text) { ui.note = text; const n = ui.root && ui.root.querySelector('.bw-note'); if (n) n.textContent = text; }
 
   /** A cancelled pointer, or one that lost its capture, ends its drag without a roll. */
@@ -433,7 +463,7 @@
     if (!d || (e && e.pointerId !== d.id)) return;
     ui.drag = null;
     Object.assign(ui.aim, d.prev);
-    syncAim();
+    syncAim(); tell(true);
     flushDeferred();
   }
 
@@ -450,6 +480,7 @@
   function fire() {
     const v = ui.v, ctx = ui.ctx;
     if (!canAim() || !ctx) return;
+    clearTimeout(ui.tellTimer);
     ui.sentSeq = v.seq; ui.note = '';
     clearTimeout(ui.sentTimer);
     // if nothing came back (a refused roll), the player may try again

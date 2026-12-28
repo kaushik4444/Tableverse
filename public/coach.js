@@ -77,7 +77,7 @@
       [phase('main'), '.ri-tray, .ri-acts', 'Spend your cards to build, or trade for what you miss. End your turn when you are done.'],
     ],
     bowling: [
-      [mine, '.bw-stage', 'Slide the ball to place it, then flick up to roll. A bend in your flick makes it curve.'],
+      [mine, '.bw-stage', 'Slide the ball to place it. Then pull back and let go: further back is faster, and pulling left sends it right.'],
       [(v) => v.myTurn && v.ball === 2, '.bw-stage', 'Second ball: aim at the pins still standing. All ten in two is a spare.'],
     ],
     tictactoe: [[mine, '.lg-board', 'Tap a square. Three in a row wins, so watch your friend’s two.']],

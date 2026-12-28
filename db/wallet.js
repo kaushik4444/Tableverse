@@ -5,9 +5,10 @@
  */
 const db = require('./pool');
 const { AuthError } = require('./auth');
-const { TOPS, OUTFITS, DICE, PAWNS, CHEERS, SETS, SET_BY_ID, setPrice, weekly, priceOf, HATS, COLOURS, BACKS, KINDS, ITEM_BY_ID, DAILY_CAP, FIRST_WIN_BONUS, COINS_PER_GAME, COINS_PER_WIN, coinsForGame } = require('../lib/shop');
+const { TOPS, OUTFITS, DICE, PAWNS, CHEERS, SETS, SET_BY_ID, setPrice, weekly, priceOf, onSale, HATS, COLOURS, BACKS, KINDS, ITEM_BY_ID, DAILY_CAP, FIRST_WIN_BONUS, COINS_PER_GAME, COINS_PER_WIN, coinsForGame } = require('../lib/shop');
 const { getTallies } = require('./tallies');
-const { DEFS: BADGES, achievementsFor } = require('../lib/achievements');
+const { defOf, achievementsFor } = require('../lib/achievements');
+const { seasonOf, MONTHS } = require('../lib/seasons');
 
 const need = () => { if (!db.hasDatabase()) throw new AuthError('The shop needs the database to be configured.', 503); };
 const DAY_START = "date_trunc('day', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'";
@@ -40,7 +41,7 @@ async function readState(q, playerId) {
  * One payout per badge (the ledger key). Returns the ids paid just now, so a caller can show what was new.
  */
 async function claimBadgeCoins(playerId, earnedIds, q = (sql, p) => db.query(sql, p)) {
-  const due = BADGES.filter((d) => d.coins > 0 && Array.isArray(earnedIds) && earnedIds.includes(d.id));
+  const due = (Array.isArray(earnedIds) ? [...new Set(earnedIds)] : []).map(defOf).filter((d) => d && d.coins > 0);
   if (!due.length) return [];
   const r = await q("INSERT INTO coin_ledger (player_id, reason, ref, delta) SELECT $1, 'badge', t.ref, t.delta FROM unnest($2::text[], $3::int[]) AS t(ref, delta) ON CONFLICT DO NOTHING RETURNING ref", [playerId, due.map((d) => d.id), due.map((d) => d.coins)]);
   return r.rows.map((row) => row.ref);
@@ -74,12 +75,13 @@ async function gameRewards(playerId, matchKey) {
     paid = await claimBadgeCoins(playerId, ids);
   } catch { paid = []; /* the badges are paid the next time the shop opens */ }
   const end = paid.length ? await readState((sql, p) => db.query(sql, p), playerId) : start;
-  if (coinsThisMatch <= 0 && !paid.length) return { coins: 0, total: end.coins, badges: [], team };
-  const names = new Map(BADGES.map((d) => [d.id, d]));
-  return { coins: coinsThisMatch, total: end.coins, team, badges: paid.map((id) => names.get(id)).filter(Boolean).map((d) => ({ id: d.id, name: d.name, text: d.text, coins: d.coins })) };
+  const day = { today: end.earnedToday, cap: DAILY_CAP }; // how much of today's coins is used up, so the card can say why a game paid nothing
+  if (coinsThisMatch <= 0 && !paid.length) return { coins: 0, total: end.coins, badges: [], team, ...day };
+  return { coins: coinsThisMatch, total: end.coins, team, ...day, badges: paid.map(defOf).filter(Boolean).map((d) => ({ id: d.id, ...(d.art ? { art: d.art } : {}), name: d.name, text: d.text, coins: d.coins })) };
 }
 
-const listOf = (items, owned, now) => items.map((i) => { const price = priceOf(i, now); return { ...i, price, ...(price < i.price ? { was: i.price } : {}), owned: owned.includes(i.id) }; });
+/** A month's items are only listed in their month, and always for somebody who owns them. */
+const listOf = (items, owned, now) => items.filter((i) => onSale(i, now) || owned.includes(i.id)).map((i) => { const price = priceOf(i, now); return { ...i, price, ...(price < i.price ? { was: i.price } : {}), owned: owned.includes(i.id) }; });
 
 /** What the shop shows: the balance, each catalogue with what is owned, what is worn, and today's earning against the cap. */
 async function shopState(playerId, { earnedBadges } = {}) {
@@ -97,6 +99,7 @@ async function shopState(playerId, { earnedBadges } = {}) {
     outfits: list(OUTFITS), dice: list(DICE), pawns: list(PAWNS), cheers: list(CHEERS), tops: list(TOPS),
     sets: SETS.map((set) => { const p = setPrice(set, s.owned); return { ...set, price: p.price, was: p.was, left: p.missing.length, owned: !p.missing.length }; }),
     weekly: weekly(now),
+    season: (({ id, name, endsAt }) => ({ id, name, endsAt }))(seasonOf(now)),
     rules: { game: COINS_PER_GAME, win: COINS_PER_WIN, firstWinBonus: FIRST_WIN_BONUS },
   };
 }
@@ -113,6 +116,7 @@ async function buyItem(playerId, itemId) {
     if (s.guest) throw new AuthError('Create a free account to earn coins and use the shop.', 403);
     // the price is worked out here, under the lock; a set becomes one ledger row per item it adds, which together come to the set's price
     const deal = set ? setPrice(set, s.owned) : { missing: s.owned.includes(item.id) ? [] : [item.id], price: priceOf(item) };
+    if (item && deal.missing.length && !onSale(item)) throw new AuthError(`This comes back in ${MONTHS[item.month - 1]}.`, 409);
     if (!deal.missing.length) throw new AuthError('You already own this.', 409);
     if (s.coins < deal.price) throw new AuthError(`You need ${deal.price - s.coins} more coins for this.`, 402);
     let left = deal.price, worth = deal.missing.reduce((n, id) => n + ITEM_BY_ID.get(id).price, 0);

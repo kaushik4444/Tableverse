@@ -92,3 +92,8 @@
   .gf .hand { padding-top: 10px; }
 }
 @media (min-width: 521px) and (max-width: 899px) and (min-height: 900px) { .gf .pt { --pt-min: 440px; } } /* a standing tablet has room for a deeper table */
+/* phones: eight or more ranks share the one row (without their creature), so the hand below never moves down */
+@media (max-width: 520px) {
+  .gf .gf-chips.ranks { flex-wrap: nowrap; min-height: 0; overflow-x: auto; scrollbar-width: none; padding-bottom: 3px; }
+  .gf .gf-chips.ranks:has(:nth-child(8)) .gf-chip { flex: 1 0 32px; width: auto; } .gf .gf-chips.ranks:has(:nth-child(8)) .gf-sea { display: none; }
+}

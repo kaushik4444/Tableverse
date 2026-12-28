@@ -191,7 +191,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
       assert.equal((await require('../db/account').getOwnProfile(kim)).outfit, null);
     });
     await test('tallies: hosting others, a friend at the table, and days the daily goal was met', async () => {
-      const { getTallies } = require('../db/tallies');
+      const all = require('../db/tallies').getTallies, getTallies = async (id) => (({ hosted, withFriends, goalBest }) => ({ hosted, withFriends, goalBest }))(await all(id));
       const [lou, max, zoe] = [await mk('lou'), await mk('max'), await mk('zoe')];
       const [a, b] = [lou, max].sort(); await q('INSERT INTO friendships (player_a_id, player_b_id) VALUES ($1, $2)', [a, b]);
       assert.deepEqual(await getTallies(lou), { hosted: 0, withFriends: 0, goalBest: 0 });
@@ -215,6 +215,25 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
       assert.equal((await q('SELECT goal_run FROM player_tallies WHERE player_id = $1', [lou]))[0].goal_run, 1);
       await q('DELETE FROM players WHERE id = $1', [lou]);
       assert.equal((await q('SELECT 1 FROM player_tallies WHERE player_id = $1', [lou])).length, 0, 'the tally goes with the account');
+    });
+    await test('the month: games count toward its badge, the badge pays once, and its items are sold only in it', async () => {
+      const { seasonOf, NEED } = require('../lib/seasons'), { getTallies, seasonState } = require('../db/tallies'), { achievementsFor } = require('../lib/achievements'), shop = require('../lib/shop');
+      const now = seasonOf(), amy = await rich('amy', 1000), bea = await rich('bea', 1);
+      for (let i = 0; i < NEED - 1; i++) await play([P(amy, 0), P(bea, 1, i ? {} : { leftEarly: true, forfeit: true })]);
+      const badge = async (id) => achievementsFor({ tallies: await getTallies(id) }).find((b) => b.id === `season-${now.key}`);
+      assert.deepEqual([(await badge(amy)).have, (await badge(amy)).earned, (await badge(bea)).have], [NEED - 1, false, NEED - 2], 'leaving does not count');
+      await play([P(amy, 0), P(bea, 1)]);
+      assert.equal((await badge(amy)).earned, true); assert.deepEqual([(await seasonState(amy)).games, (await seasonState(amy)).need], [NEED, NEED]);
+      assert.deepEqual(await wallet.claimBadgeCoins(amy, [`season-${now.key}`, 'season-2020-99', 'nope']), [`season-${now.key}`]);
+      assert.deepEqual(await wallet.claimBadgeCoins(amy, [`season-${now.key}`]), [], 'paid once');
+      const mine = shop.BACKS.find((b) => b.month === now.month), other = shop.BACKS.find((b) => b.month === (now.month % 12) + 1);
+      const s = await wallet.shopState(amy);
+      assert.equal(s.season.id, now.id); assert.ok(s.backs.some((b) => b.id === mine.id) && !s.backs.some((b) => b.id === other.id), 'only this month’s are listed');
+      await assert.rejects(() => wallet.buyItem(amy, other.id), /comes back in/);
+      assert.ok((await wallet.buyItem(amy, mine.id)).backs.find((b) => b.id === mine.id).owned);
+      await q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'buy', $2, -120)", [amy, other.id]); // bought in another month
+      assert.ok((await wallet.shopState(amy)).backs.find((b) => b.id === other.id).owned, 'what you own stays yours');
+      await wallet.equipItem(amy, 'back', other.id); assert.equal((await wallet.shopState(amy)).wear.back, other.id);
     });
     await test('deleting the account removes its coins', async () => {
       assert.ok((await q('SELECT 1 FROM coin_ledger WHERE player_id = $1', [ann])).length > 0);

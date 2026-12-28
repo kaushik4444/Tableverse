@@ -172,7 +172,7 @@ async function recordMatch({ matchKey, roomCode, gameId, seats, options, started
 
     return { matchId };
   });
-  // The ratings are rebuilt only after the match is committed, and only when the live switch is on (RATINGS_LIVE=1).
+  // The ratings are rebuilt only after the match is committed, and only while the live switch is on (RATINGS_LIVE=0 turns it off).
   // A duplicate also schedules one: an earlier rebuild for this match may have failed, and the next one repairs it.
   if (liveEnabled()) scheduleLiveRebuild();
   return recorded;

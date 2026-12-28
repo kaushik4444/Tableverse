@@ -11,6 +11,95 @@
 (function () {
   window.TV_RELEASES = [
   {
+    date: '2026-12-28',
+    items: [
+      {
+        level: 'major',
+        ico: '📅',
+        title: 'Plan a game night',
+        text: 'Pick a game, a day and a time, and ask your friends. They say if they can come, everybody gets a reminder, and the table opens by itself. Start one from the Friends page.'
+      },
+      {
+        level: 'major',
+        ico: '🏆',
+        title: 'Run a cup',
+        text: 'A knockout for four to eight friends in Chess, Carrom, Four in a Row or Bowling. Each match starts when both players are there, and the winner gets a badge.'
+      },
+      {
+        level: 'major',
+        ico: '🔔',
+        title: 'Know when it is your turn',
+        text: 'Turn on notifications in Settings and Tableverse can reach you when it is closed: your turn, a friend’s new table, invitations and plans. You choose which.'
+      },
+      {
+        level: 'major',
+        ico: '🧩',
+        title: 'A daily puzzle',
+        text: 'One Sudoku a day, the same for everybody. Keep your run of days going, see how your friends did, and share your result without giving anything away.'
+      },
+      {
+        level: 'major',
+        ico: '🎁',
+        title: 'Something new every month',
+        text: 'Each month has its own theme, a card back and a celebration that are only sold in it, and a badge for finishing 12 games. The badge never comes back.'
+      },
+      {
+        level: 'major',
+        ico: '🎯',
+        title: 'Carrom, rebuilt',
+        text: 'Coins spin, rub and drop into the pockets like real ones, and your shot starts the moment you let go. Pull back from anywhere on the board to aim, see which way the coin will leave, and watch your friends line up. The computer players now aim properly.'
+      },
+      {
+        level: 'minor',
+        ico: '👀',
+        title: 'Try it before you buy it',
+        text: 'Tap a table theme in the Shop to see all of Tableverse in it, then choose On a table to see your cards, dice, pawns and tabletop together. Nothing is bought until you say so.'
+      },
+      {
+        level: 'minor',
+        ico: '🔗',
+        title: 'Invite links open at the table',
+        text: 'A friend without an account can sit down from your link as a guest, with tips for their first game, where guest play is on.'
+      },
+      {
+        level: 'minor',
+        ico: '⚡',
+        title: 'Less to download',
+        text: 'Signed-in players no longer fetch the whole game list on every visit.'
+      },
+      {
+        level: 'minor',
+        ico: '🥇',
+        title: 'Best ratings on Leaders',
+        text: 'Leaders now has a Best board: the highest rating each player has ever reached in a game, the same Best you see when a game ends.'
+      },
+      {
+        level: 'minor',
+        ico: '📱',
+        title: 'Steadier on iPhones',
+        text: 'Changing how many are playing on Home and then searching could close the page in Safari. That is fixed, and the Carrom striker’s slider lines up with the board on small phones.'
+      },
+      {
+        level: 'minor',
+        ico: '🎳',
+        title: 'Bowling: pull back and let go',
+        text: 'Slide the ball into place, pull back for speed and to the side for aim, then let go. Everybody at the table can watch you line it up.'
+      },
+      {
+        level: 'minor',
+        ico: '🃏',
+        title: 'Tables that hold still',
+        text: 'On phones the table no longer jumps while you scroll. Big hands lie in rows so you can see every card, and the Mystic Tricks cards are simpler to read.'
+      },
+      {
+        level: 'minor',
+        ico: '🪙',
+        title: 'Coins and ratings after a game',
+        text: 'The game-over card tells you what you earned and why, and skill ratings change after every rated game.'
+      }
+    ]
+  },
+  {
     date: '2026-12-27',
     items: [
       {
