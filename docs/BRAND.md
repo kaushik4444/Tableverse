@@ -30,7 +30,7 @@ One family, Jost (SIL OFL, in `public/fonts/`, licence in `public/fonts/OFL.txt`
 - Each game is shown by a piece from its own box (`public/pieces/<game>.webp`). The admin console keeps the line emblems of `public/game-marks.js`.
 - Text that stands on a beech table is always night, whichever ground is chosen: the table is light in every palette.
 - Kings, queens and jacks are peg dolls (`public/cards/`), used by Poker and 29. Go Fish has a sea creature for each rank instead.
-- The Mystic Tricks deck (`public/wizard-cards.js`) is plain on purpose: one big number and one big emblem in the colour of its people (`--sc` in `public/table.css`). Only the Mystic and the Fool are dark.
+- The Mystic Tricks deck (`public/wizard-cards.js`, card rules in `public/table.css`) is the late October look: illustrated Wizard and Jester cards, and dark suit cards with a number, an emblem and a banner in the colour of their people. The card back is the wizard card. Restored on 2026-12-28 from `6097a0ad`.
 - Every game's small pieces are in `public/pieces/kit/`, rendered with the same light as the rest. In code: `TvIcons.g('lamp')` for a piece that is named in `PIECE` (`public/icons.js`).
 - **Motion:** a piece moves once, when it arrives, and says what happened: a house drops, a line is drawn, a chess piece slides. `public/motion.js` finds what is new; the movements are in the "motion" part of `public/onebox.css`. Nothing moves with reduced motion.
 - Tabletops from the Shop change `--top-art`, `--beech` and `--beech-edge` (`[data-top]` in `public/onebox.css`). Every top is light, because the words on a table are night.
