@@ -567,6 +567,8 @@
     if (!ui.canvas) { ui.canvas = document.createElement('canvas'); ui.canvas.className = 'cb-discs'; ui.canvas.setAttribute('aria-hidden', 'true'); }
     root.querySelector('.cb-svg').after(ui.canvas);
     fitSlider(); syncSight(); draw();
+    // the page may still move its bars (Ready, toolbar) after this, which changes the board's size: measure again just before it is painted
+    requestAnimationFrame(() => { if (ui.root === root && root.isConnected && root.querySelector('.cb-svg')) { fitSlider(); draw(); } });
     root.onclick = onClick;
     root.onkeydown = onKey;
     root.onpointerdown = onPointerDown;
