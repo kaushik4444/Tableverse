@@ -120,15 +120,15 @@ function mkState() {
         let getCount = 0;
         const old = mkState(); old.equipped = 'cap';
         const next = mkState(); next.coins = 77; next.owned = []; next.equipped = null;
-        let signedIn = true;
+        let signedIn = true, second = false;
         const s = await serve({
           'GET /api/auth/session': () => signedIn ? sessionOk({ welcome: false }) : { ok: true, authenticated: false },
           'POST /api/auth/logout': () => { signedIn = false; return { ok: true }; },
-          'POST /api/auth/login': () => { signedIn = true; return { ok: true, requiresVerification: false, player: { id: 'next', display_name: 'Next', username: 'next', avatar: '🧙', email_verified: true } }; },
+          'POST /api/auth/login': () => { signedIn = second = true; return { ok: true, requiresVerification: false, player: { id: 'next', display_name: 'Next', username: 'next', avatar: '🧙', email_verified: true } }; },
           'GET /api/me/shop': async () => {
             getCount++;
             if ((phase === 'load' && getCount === 1) || (phase === 'followup' && getCount === 2)) { started(); await held; return old.view(); }
-            return getCount === 1 ? old.view() : next.view();
+            return second ? next.view() : old.view(); // by account, not by count: a page may ask twice while it starts
           },
           'POST /api/me/shop/buy': async () => { started(); await held; return phase === 'error' ? { __status: 409, body: { ok: false, error: 'Old account error' } } : old.view(); },
           'POST /api/me/shop/equip': async () => { if (phase === 'wear') { started(); await held; } return { ok: true, hat: 'cap' }; },
