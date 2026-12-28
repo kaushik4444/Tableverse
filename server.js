@@ -13,6 +13,7 @@ const { seatPlayers, arrangeMembers, shuffleMembers } = require('./lib/seatOrder
 const games = require('./games');
 const daily = require('./lib/dailyPuzzle');
 const { gameOfDay } = require('./lib/gameOfDay');
+const { createReleaseNotes } = require('./lib/releaseNotes');
 const dbDaily = require('./db/daily');
 const dbNights = require('./db/gameNights');
 const dbCups = require('./db/cups');
@@ -224,6 +225,7 @@ function start(opts = {}) {
   const ICE_REFRESH_MIN_MS = 20000; // a browser may ask for fresh logins at most this often (see the 'ice' handler)
   assertSafeDebugConfig(env); // refuses test mode or a non-production NODE_ENV on a hosted deployment, before anything listens
   const production = env.NODE_ENV === 'production';
+  const releaseNotes = createReleaseNotes({ env });
   const trustProxy = opts.trustProxy ?? parseTrustProxy(env.TRUST_PROXY, production); // behind Render's proxy the client address is in X-Forwarded-For
   // Origins are compared exactly as browsers send them: lower case, no trailing slash ("https://www.example.com/" never matches).
   const allowedOrigins = String(opts.allowedOrigins ?? env.ALLOWED_ORIGINS ?? '').split(',')
@@ -764,6 +766,7 @@ function start(opts = {}) {
     if (rel === '/api/games') {
       return sendPublicJson(req, res, { ok: true, gamesV: gamesVersion, games: gameListFor(games.list()), tables: publicTables(), daily: daily.puzzleOf(), gameDay: gameOfDay(), announcement, guestPlay: guestPolicy.guestPlayEnabled(env), guestHours: guestPolicy.guestTtlHours(env), communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags });
     }
+    if (rel === '/api/release-notes') return sendPublicJson(req, res, { ok: true, releases: releaseNotes.list() }); // notes written after this build
     if (rel.includes('\0')) {
       res.writeHead(400);
       return res.end();
@@ -3432,6 +3435,7 @@ function start(opts = {}) {
       }
     }
   }, 1000);
+  releaseNotes.start();
   const gc = setInterval(() => {
     const now = Date.now();
     for (const room of rooms.values()) {

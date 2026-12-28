@@ -58,5 +58,9 @@ assert.equal(shop.nextArrival(START).on, '2027-02-01'); assert.equal(shop.nextAr
 for (const s of shop.SETS) assert.ok(shop.setOnSale(s, Date.UTC(2028, 0, 1)), `${s.id} goes on sale`);
 assert.ok(shop.SETS.filter((s) => shop.setOnSale(s, START)).length >= 7);
 
+// Settings shows a colour from the day the Shop sells it
+const arrives = /const ARRIVES = (\{[^}]*\})/.exec(fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8'))[1];
+for (const c of shop.COLOURS.filter((x) => x.from && Date.parse(x.from) > START)) assert.ok(arrives.includes(`${c.id.slice(7)}: '${c.from}'`), `${c.id} has its day in Settings`);
+
 for (const b of DEFS) has(`badges/${b.id}.webp`);
 console.log('runs by itself: all passed');

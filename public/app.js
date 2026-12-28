@@ -4231,7 +4231,7 @@
 
   /** Settings: the choices a player makes for this device, and the list of recent tables. Account security and deletion stay on the profile's Account tab. */
   function openSettingsDialog() {
-    const appearance = () => `<div class="setting-row colours-row"><div><b>Table theme</b><small>Changes the colours everywhere. Baize, Sky and Butter are free; buy the others in the Shop with coins.</small></div><span class="palette-grid" role="group" aria-label="Table themes">${PALETTES.map(([id, label, bg, pri]) => `${colourOpen(id) ? `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}"><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>` : `<button type="button" class="palette-btn locked" data-modal-act="openShop" data-theme="${id}" aria-label="${label}, locked. Try it in the Shop."><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}<small class="palette-lock">Try in the Shop</small></button>`}`).join('')}</span></div>`;
+    const appearance = () => `<div class="setting-row colours-row"><div><b>Table theme</b><small>Changes the colours everywhere. Baize, Sky and Butter are free; buy the others in the Shop with coins.</small></div><span class="palette-grid" role="group" aria-label="Table themes">${PALETTES.filter(([id]) => colourOpen(id) || !(Date.now() < Date.parse(ARRIVES[id]))).map(([id, label, bg, pri]) => `${colourOpen(id) ? `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}"><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>` : `<button type="button" class="palette-btn locked" data-modal-act="openShop" data-theme="${id}" aria-label="${label}, locked. Try it in the Shop."><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}<small class="palette-lock">Try in the Shop</small></button>`}`).join('')}</span></div>`;
     const body = () => `${appearance()}
       <div class="setting-row"><div><b>Sound effects</b><small>Card sounds, turn alerts, taps and fanfares. Saved on this device.</small></div><button type="button" class="btn ${CardTable.sound.isMuted() ? 'ghost' : ''} small" data-modal-act="toggleSound" aria-pressed="${!CardTable.sound.isMuted()}">${CardTable.sound.isMuted() ? 'Off' : 'On'}</button></div>
       <div class="setting-row"><div><b>Volume</b><small>How loud the sound effects are. Saved on this device.</small></div><input type="range" min="0" max="100" step="5" value="${CardTable.sound.volume()}" data-volume aria-label="Sound effects volume" style="width:150px"></div>
@@ -4362,6 +4362,18 @@
 
   /** Every date, newest first. Major updates are shown; minor updates are behind "Show minor updates" (voice items only when voice chat is on). */
   let historyLoaded = false;
+  /** Notes that were written after this version was built (GET /api/release-notes): each joins its date, once. */
+  async function addLiveNotes() {
+    const out = await fetch('/api/release-notes', { credentials: 'same-origin', signal: AbortSignal.timeout ? AbortSignal.timeout(4000) : undefined }).then((r) => r.json()).catch(() => null);
+    if (!out || !Array.isArray(out.releases)) return;
+    const all = window.TV_RELEASES, had = new Set(all.flatMap((r) => r.items.map((i) => i.title.toLowerCase())));
+    for (const r of out.releases) {
+      const items = r.items.filter((i) => !had.has(i.title.toLowerCase()) || i.title === 'Small fixes and improvements').map((i) => ({ ...i, ico: esc(i.ico) }));
+      const day = all.find((x) => x.date === r.date);
+      if (items.length && day) day.items = day.items.concat(items); else if (items.length) all.push({ date: r.date, items });
+    }
+    all.sort((a, b) => (!a.date ? 1 : !b.date ? -1 : a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  }
   function openVersionHistoryDialog() {
     if (!historyLoaded) { // the older dates are a file of their own: every other visit does without them
       openModal('Version history', loadingBlock('Loading the history…'));
@@ -4369,7 +4381,7 @@
       const script = document.createElement('script');
       const show = () => { if (dialog.isConnected) openVersionHistoryDialog(); };
       script.src = '/whats-new-history.js';
-      script.onload = () => { historyLoaded = true; show(); };
+      script.onload = async () => { historyLoaded = true; await addLiveNotes(); show(); };
       script.onerror = () => { script.remove(); if (dialog.isConnected) openModal('Version history', '<p class="hint">The history could not be loaded. Check your connection and try again.</p>'); };
       document.body.appendChild(script);
       return;
@@ -4404,6 +4416,7 @@
   let lastAppHtml = null;
   /** Ground colours: [id, name, ground, second colour, light ground?]. Kept on this device; public/palette.js applies it before paint.
    *  The ids are older than the colours: accounts own them (lib/shop.js), so they stay. */
+  const ARRIVES = { lagoon: '2027-03-15', rose: '2027-07-01' }; // the day a colour comes to the Shop (lib/shop.js); Settings shows it from then on
   const PALETTES = [['baize', 'Baize', '#2d5a47', '#f9c846', false], ['sky', 'Sky', '#9fc8ec', '#d8351a', true], ['boxtop', 'Butter', '#fbe8b0', '#d8351a', true], ['walnut', 'Walnut', '#5a382a', '#f9c846', false], ['gabardine', 'Navy', '#23377c', '#f9c846', false], ['oxblood', 'Oxblood', '#7c1f30', '#f9c846', false], ['sage', 'Sage', '#aed0ab', '#d8351a', true], ['slate', 'Slate', '#333c4f', '#f9c846', false], ['plum', 'Plum', '#54305f', '#f9c846', false], ['lagoon', 'Lagoon', '#17586a', '#f9c846', false], ['rose', 'Rose', '#f3c3cc', '#d8351a', true]];
   let themeTried = null; // a table theme being tried on in the Shop: shown, never saved
   let themeChoice = null; // the choice made in this visit, kept even if storage refuses to save it

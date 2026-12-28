@@ -3,6 +3,7 @@
 // once, a friends action keeps the scroll position, presence dots, the tap highlight on a game card, the profile without
 // the legacy raw score, and the Carrom striker drag without the drop-shadow filter. npm run test:ui -- polish-ui.js
 const assert = require('node:assert/strict');
+const { COLOURS, onSale } = require('../../lib/shop');
 const { serve, scriptedPage, loadPlaywright, welcome, sessionOk, tableMessages } = require('./harness');
 const E = require('../../games/carrom/engine');
 const { chromium } = loadPlaywright();
@@ -135,12 +136,12 @@ const profile = { ok: true, profile: { username: 'aarav', displayName: 'Aarav', 
     await ctx.close();
   });
 
-  await test('Colours live in Settings: all eight are shown, the three free ones apply at once and stay, the bought ones are locked until owned', async () => {
+  await test('Colours live in Settings: all that are on sale are shown, the three free ones apply at once and stay, the bought ones are locked until owned', async () => {
     const { page, ctx } = await open();
     await page.click('.v2-me');
     await page.click('[data-act="openSettings"]');
     await page.waitForSelector('#modal-overlay [data-theme="walnut"]');
-    assert.equal(await page.locator('#modal-overlay .palette-btn').count(), 8);
+    assert.equal(await page.locator('#modal-overlay .palette-btn').count(), COLOURS.filter((c) => onSale(c)).length + (COLOURS.some((c) => c.id === 'colour-baize') ? 0 : 3));
     assert.equal(await page.locator('#modal-overlay [data-modal-act="openShop"][data-theme="walnut"]').count(), 1, 'a colour that is not owned links to the Shop');
     assert.equal(await page.locator('#modal-overlay [data-modal-act="setTheme"][data-theme="walnut"]').count(), 0, 'a colour that is not owned cannot be chosen');
     assert.equal(await page.locator('#modal-overlay [data-modal-act="openShop"][data-theme="sage"]').count(), 1, 'sage is locked and links to the Shop');

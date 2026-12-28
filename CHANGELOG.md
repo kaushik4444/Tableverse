@@ -34,7 +34,7 @@
     - Game over always says something about coins: how many, today's limit, or why there were none (`endRewardsHTML`). A slow save sends them as a second message instead of leaving them out.
     - The still page (`public/onebox.css`): on a touch screen a table scrolls inside `#app`, so Safari's bars stay put and the table no longer changes height under your finger. Controls, played cards and status lines that come and go keep their room, so the hand and the board stay put (Penalty Rows, Poker, Go Fish, Chess).
     - Crowded hands lie in two or three rows with at least 60% of each card showing (`CardTable.pt.fan`): Mystic Tricks, 29, Color Clash, Go Fish and The Mind.
-    - Mystic Tricks cards are plain: one big number, one big emblem (`public/wizard-cards.js`; the pictures in `public/cards/mystic/` are gone).
+    - Mystic Tricks cards show one figure on a dark wall with one big number (`public/wizard-cards.js`, pictures in `public/cards/mystic/`).
     - Bowling: slide to place, pull back and let go. The Roll button is gone from sight (keyboards and screen readers still get one). New message `aim`: the table sees the player line up.
     - How to play pictures stay inside their box; the voice list has its own icon and readable names.
     - Home no longer crashes in Safari after changing how many are playing and searching (`.pegs .tvav`: no `filter` transition).

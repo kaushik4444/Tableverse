@@ -1114,10 +1114,18 @@ body .sr .sr-seats { margin-top: 8px; }
   .pt .tm-pile .tmc.pile { --w: 66px; }
 }
 @media (min-width: 900px) and (max-height: 800px) { .wz.wiz .pt:is([data-n="5"], [data-n="6"]) .pt-card { left: calc(50% + var(--gr) * (var(--tcw) + 8px)) !important; top: 50% !important; } .wz .pt-info { display: none; } }
-@media (min-width: 600px) and (max-height: 500px) { .wz .pt .pseat > .badges { bottom: calc(100% - 3px); } .wz .pt-seat { width: 126px !important; } .wz .pt { --card-push: 6px; } .wz.wiz .pt-card { --cw: 42px; } .wz.wiz .pt[data-n="3"] .pt-card { left: calc(50% + var(--gr) * 46px) !important; top: 54% !important; } .wz .pt .pseat .plate { padding: 2px 6px 3px; } }
+@media (min-width: 600px) and (max-height: 500px) { .wz .pt .score-badge { right: calc(100% - 12px); } .wz .pt .pseat > .badges { bottom: calc(100% - 3px); } .wz .pt-seat { width: 126px !important; } .wz .pt { --card-push: 6px; } .wz.wiz .pt-card { --cw: 42px; } .wz.wiz .pt[data-n="3"] .pt-card { left: calc(50% + var(--gr) * 46px) !important; top: 54% !important; } .wz .pt .pseat .plate { padding: 2px 6px 3px; } }
 .t29 .pt { --card-push: 26px; }
 /* the last crowded spots */
 .tm-seat-disc { display: flex; justify-content: center; gap: 2px; } .tm .tm-seat-disc:has(:nth-child(4)) { gap: 0; } .tm .tm-seat-disc:has(:nth-child(4)) .tm-prev { min-width: 24px; padding: 0 3px; }
 .tm:has(.tm-seat-disc > :nth-child(3)) .tm-trail { visibility: hidden; }
 @media (max-width: 640px) { body .gf .pt[data-n="6"] .pt-seat:has(.gf-books) .av { transform: scale(.78); transform-origin: 50% 100%; } body .gf .pt[data-n="6"] .pt-seat .av { margin-top: -2px; } }
 @media (max-width: 340px) { body .gf .pt:is([data-n="2"], [data-n="3"]) .gf-books { max-width: 184px; } body .wz-top:has(> .pk-blinds) > .pk-hands { margin-left: auto; } body .wz-top:has(> .pk-blinds) > .pk-blinds { position: static; flex: 1 1 0; text-align: center; } body .wz-top:has(> .pk-blinds) > .wz-round { padding-bottom: 0; flex: 0 0 auto; } }
+@media (min-width: 600px) and (max-width: 720px) and (max-height: 500px) { .wz.t29 .pt .pt-seat { width: 98px !important; } .wz.t29 .pt .plate { max-width: 96px; } }
+@media (max-width: 520px) and (max-height: 700px) { body .prt .pr-chips:has(li:nth-child(5)) { row-gap: 3px; margin-block: 2px; } body .prt .pr-chips:has(li:nth-child(5)) li { padding-block: 0; } body .prt .pr-table { margin-bottom: 14px; padding-top: 6px; } }
+/* Penalty Rows on a phone: five or more bombs are one line of small ones, so they stay off the number; a row's three bombs fit their counter */
+@media (max-width: 520px) {
+  body .prt .pr-pips.pips-wrap { width: 100%; white-space: nowrap; bottom: 4px; } body .prt .pr-pips.pips-wrap .gi { width: 6.6px; height: 6.6px; } body .prt .pr-pips.pips-wrap .gi:first-child:nth-last-child(n + 6), body .prt .pr-pips.pips-wrap .gi:first-child:nth-last-child(n + 6) ~ .gi { width: 5px; height: 5px; }
+  body .prt .pr-rows .pr-pips.pips-wrap .gi { width: 5px; height: 5px; }
+  body .prt .pr-pile-n:has(.gi:nth-child(2)) .gi { width: 13px; height: 13px; }
+}
