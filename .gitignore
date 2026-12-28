@@ -2,6 +2,7 @@ node_modules
 .env
 .env.local
 .neon
+/promo/
 
 # Local Claude and Neon tooling
 .claude/

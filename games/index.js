@@ -12,9 +12,14 @@ const registry = {
   penaltyrows: require('./penaltyrows'),
   stagerummy: require('./stagerummy'),
   hiddenminers: require('./hiddenminers'),
+  secretclues: require('./secretclues'),
+  placeanimal: require('./placeanimal'),
   chess: require('./chess'),
   carrom: require('./carrom'),
+  pool: require('./pool'),
   colorclash: require('./colorclash'),
+  mindicoat: require('./mindicoat'),
+  wildweather: require('./wildweather'),
   bingo: require('./bingo'),
   sudoku: require('./sudoku'),
   dotsboxes: require('./dotsboxes'),
@@ -23,6 +28,7 @@ const registry = {
   memorymatch: require('./memorymatch'),
   resourceisles: require('./resourceisles'),
   bowling: require('./bowling'),
+  cuppong: require('./cuppong'),
   // Tic-Tac-Toe and Four in a Row (four or five) share one engine
   ...Object.fromEntries(require('./linegames').map((game) => [game.id, game])),
 };

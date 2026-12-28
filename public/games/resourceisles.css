@@ -1,6 +1,6 @@
 /* Resource Isles. Builds on table.css and the wz frame. Seat colours come from --c; the island is one SVG drawn in the script. */
 .ri { padding: 8px; gap: 8px; color: var(--on); }
-.ri .s0 { --c: #1d4ed8; } .ri .s1 { --c: #d8351a; } .ri .s2 { --c: #f08030; } .ri .s3 { --c: #23253a; }
+.ri .s0 { --c: #1d4ed8; } .ri .s1 { --c: #d8351a; } .ri .s2 { --c: #f08030; } .ri .s3 { --c: #23253a; } .ri .s4 { --c: #8e44ad; } .ri .s5 { --c: #0f7a5f; }
 .ri .s2 .ri-tab b, .ri .s2 .ri-vpbadge { color: var(--night); }
 
 /* seats: four across, a points badge pinned to the corner like a medal */

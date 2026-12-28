@@ -115,7 +115,8 @@ const SIZES = [
         }
         const dicePanel = document.querySelector('.ludo-dice-panel');
         if (!dicePanel) out.problems.push('Ludo roll controls are missing');
-        else if (vw <= 760 && board && board.getBoundingClientRect().bottom > dicePanel.getBoundingClientRect().top + 1) {
+        else if (vw <= 760 && board && board.getBoundingClientRect().bottom > dicePanel.getBoundingClientRect().top + 1
+          && !(vw > innerHeight && dicePanel.getBoundingClientRect().left >= board.getBoundingClientRect().right - 1)) { // a phone on its side has them side by side
           out.problems.push('Ludo board must appear above the dice and roll control on mobile');
         }
         if (!document.querySelector('#game-status-announcer[role="status"][aria-live="polite"]')) out.problems.push('Ludo turn status is not announced by the persistent live region');

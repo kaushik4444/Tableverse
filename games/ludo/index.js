@@ -25,6 +25,18 @@ module.exports = {
       ],
     },
     {
+      key: 'start',
+      type: 'select',
+      label: 'Tokens',
+      default: 'full',
+      choices: [
+        { value: 'full', label: 'Four each', desc: 'The full game: every token starts in the yard.' },
+        { value: 'out', label: 'Four each, one already out', desc: 'One token starts on the board, so nobody waits for the first six.' },
+        { value: 'two', label: 'Two tokens each', desc: 'A quick game: less than half the usual length.' },
+      ],
+    },
+    { key: 'teams', type: 'boolean', label: 'Partners', desc: 'Four players only: Red plays with Yellow, Green with Blue. With any other number everybody plays alone.', default: false },
+    {
       key: 'timeLimit',
       type: 'select',
       label: 'Turn time limit',
@@ -45,6 +57,8 @@ module.exports = {
     'Move your tokens clockwise around the board by the number rolled. After nearly a full lap your token turns off just before its own start into its own coloured home column and must reach the centre by exact count.',
     'Land on an opponent\'s token on a non-safe square and send it back to its yard. Safe squares protect from capture: the starts, plus the marked spots (on the cross, eight steps after each start; on the six-arm board, each start and the star on every arm).',
     'Three sixes in a row end your turn. First player to get all four tokens home wins.',
+    'The “Tokens” option changes the start. Four each, one already out: one of your tokens begins on your starting square. Two each: a quick game with two tokens, won when both are home.',
+    'With “Partners” on and four players at the table, the players opposite each other are a team: Red with Yellow, Green with Blue. Partners never send each other back. When all your tokens are home, your rolls move your partner’s tokens. The first team with every token home wins together.',
   ],
 
   create(players, options, rng) {
@@ -65,6 +79,8 @@ module.exports = {
       isOver: () => g.phase === 'gameOver',
       // first to finish all four tokens wins; score is placement (first = n, ... last = 1)
       results: () => {
+        // partners share their place: both of a pair won, both of the other pair came second
+        if (g.teams) return g.players.map((_, i) => { const won = engine.winnersOf(g).includes(i); return { score: g.phase !== 'gameOver' || !won ? g.n - 1 : g.n, winner: won, best: won ? 1 : 2 }; });
         const place = (i) => g.finishedOrder.indexOf(i);
         return g.players.map((_, i) => ({ score: g.n - place(i), winner: g.winner === i, best: place(i) + 1 }));
       },

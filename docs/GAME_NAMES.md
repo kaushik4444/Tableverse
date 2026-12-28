@@ -22,6 +22,8 @@ each name in the target markets (a trademark search or a short lawyer review is 
 | Ludo | Ludo | Low | Generic/traditional name. ("Parcheesi" and "Mensch ärgere dich nicht" are brands/trade names: do not use them.) |
 | Go Fish | Go Fish | Low | Traditional children's game. Do not use publisher card artwork. |
 | Snakes and Ladders | Snakes and Ladders | Low | Traditional. **Do not use "Chutes and Ladders"** (Hasbro/Milton Bradley trademark). Own board layout is used. |
+| Mindicoat | Mindicoat | Low | Traditional Indian card game, also written Mendikot or Mindi Coat, close to Dehla Pakad. A generic name with no known owner. Standard cards. See its section below. |
+| Wild Weather | Wild Weather | **Not verified** (two plain words) | Our own game, name, cards and wording. See its section below. |
 | Property Rivals | Property Rivals | Low | Neutral name. Avoid "Monopoly", "Free Parking" etc. and the original board, token and card wording. |
 | Tic-Tac-Toe | Tic-Tac-Toe | Low | Generic. |
 | Four in a Row | Four in a Row | Low-medium | "Connect Four" is a Hasbro trademark; we use the generic descriptive name only. Keep it that way. |
@@ -30,11 +32,22 @@ each name in the target markets (a trademark search or a short lawyer review is 
 
 ## Non-affiliation
 
-The in-app rules of Penalty Rows, Stage 10 and Mind say that they are Tableverse's own games, not affiliated with, endorsed by or licensed by the publisher of any similar game. Keep that line, and do not use any publisher's logo, artwork, packaging or rule-book text. The rename itself contacted no publisher and changed no legal setting or legal text.
+The in-app rules of Penalty Rows, Stage 10, Mind and Wild Weather say that they are Tableverse's own games, not affiliated with, endorsed by or licensed by the publisher of any similar game. Keep that line, and do not use any publisher's logo, artwork, packaging or rule-book text. The rename itself contacted no publisher and changed no legal setting or legal text.
 
 ## Color Clash
 
 Color Clash is Tableverse's own colour-and-number shedding game. Its cards, colour names (Ruby, Sun, Leaf, Sea), action names (Stop, Flip, Take 2, Wild, Wild Take 4), artwork and rules text are written for Tableverse; the 104-card deck and scoring are our own design. The in-app rules end with the non-affiliation line. Name-risk check: "Uno" is a protected title and stays on the never-use list; "Color Clash" was chosen because it names the idea without borrowing that title. Re-check before any marketing use.
+
+## Mindicoat
+
+Mindicoat is a traditional partnership game from India about catching the four tens. The name is the common name of the game and is written in several ways (Mindicoat, Mendikot, Mindi Coat); no publisher is known to own it. The rules are public. The table, the wording and the pictures are Tableverse's own, and the cards are the standard deck that 29 and Poker use. Not verified: a register search in India before a commercial launch.
+
+## Wild Weather
+
+Wild Weather is Tableverse's own shedding game for two to eight players: colours, numbers, specials, and a weather deck that hits the whole table. Shedding cards by colour or number, trading hands and event cards are game mechanics that many published games share; copyright and trademark do not protect them. What is ours: the name, the four colours (Sun, Rain, Breeze, Dusk), the card names (Detour, Trade Winds, Downpour, Parcel, Forecast, Cloudburst, Umbrella, Storm), the sixteen kinds of weather, the numbers in the deck, the scoring, the rules text and every picture (rendered for Tableverse). The in-app rules end with the non-affiliation line.
+
+- Keep names, card names, event names and wording of published games with event cards out of the game, its rules and its marketing. Never call it "like" one of them.
+- Not verified: "Wild Weather" is two plain words, so check the target markets for games with that title before a public release.
 
 ## Hidden Miners
 
@@ -50,7 +63,7 @@ Bingo is Tableverse's own number-calling card game. "Bingo" is a generic word fo
 ## Never use
 
 Phase 10, Saboteur (as a game title), 6 nimmt!, Category 5, The Mind (as a title), Connect Four, Chutes and Ladders, Monopoly, Uno, Parcheesi, Scrabble, Catan, Cluedo,
-Tetris, Bullhead Run (the removed working title for what is now Penalty Rows), Beer Pong (as a *brand*-style product name), and any publisher's art or rule-book text.
+Tetris, Frantic, Bullhead Run (the removed working title for what is now Penalty Rows), Beer Pong (as a *brand*-style product name), and any publisher's art or rule-book text.
 
 ## Other things to keep clean
 
@@ -74,7 +87,7 @@ Tetris, Bullhead Run (the removed working title for what is now Penalty Rows), B
 - A name check is still needed before any release, as for every name in this table. "Sea Battle" is a generic phrase, but check it in the target markets.
 ## Memory Match
 
-- Memory Match is a generic name for a card-pair game, so the game keeps it. The cards use generic fruit, plant and creature symbols drawn from standard emoji, and the card back and layout are Tableverse's own (`games/memorymatch/`).
+- Memory Match is a generic name for a card-pair game, so the game keeps it. The cards use generic fruit, plant and creature pictures modelled for Tableverse (`public/pieces/memory`), and the card back and layout are Tableverse's own (`games/memorymatch/`).
 ## Resource Isles (owner use; access set by the admin game switch)
 
 - "Resource Isles" is Tableverse's working name for its own three-to-six-player hex-island game (`games/resourceisles/`, `public/games/resourceisles.*`). The name is a descriptive phrase, not a brand. "Catan" is on the never-use list, and it is not used anywhere in the game, its art or its rules text.
@@ -87,8 +100,29 @@ Tetris, Bullhead Run (the removed working title for what is now Penalty Rows), B
 - Ten-pin scoring (strikes, spares, ten frames) is a public rule set; the code and text are Tableverse's own.
 - Not verified: a trademark search for the name in the target markets, before any public release (owner).
 
+## Pool
+
+"Pool" and "eight-ball" are generic names of a traditional game, so the name is kept as is. The table, the balls, the cue, the physics and the rules text are made for Tableverse. The two groups are called "plain" and "striped" in our own words. Do not use the names, logos or look of any pool app, league, tour, cloth or cue maker ("8 Ball Pool" is the title of a well-known app: do not use it as a title or in marketing).
+
+## Cup Pong
+
+"Cup Pong" describes the game: a ball is thrown into cups. Ours is played with lemonade, and nothing in it shows or mentions alcohol. The cups, the lemonade stand, the physics and the rules text are made for Tableverse. Always write the name in full: "Pong" alone is a registered title of a video game, and "Beer Pong" stays on the never-use list. Do not use the look of any maker's branded cup.
+
 ## Falling Blocks
 
 - The owner named the game Falling Blocks (2026-11-27). A final name check is still needed before any release, as for every name in this table.
 - Tetris is a registered trademark. The game uses no Tetris name, logo or art. Its wells, colours, garbage rules and screens are Tableverse's own (`games/fallingblocks/`, `public/games/fallingblocks.*`).
 - Owner to confirm: the seven block shapes are the standard free-form set (I, O, T, S, Z, J, L). They are not Tetris artwork, but the piece set is the part of this idea that the planned list asks to keep distinct.
+
+## Secret Clues
+
+- "Secret Clues" is a plain description of the game: two teams, one-word clues, a hidden key. Giving one-word clues for words on a shared board is a game mechanic. The published game best known for it, and its name, are not used anywhere in the game, its rules or its art.
+- The word list (over 300 everyday words) and the links between words were written for Tableverse (`games/secretclues/words.js`), not taken from another game. Our own terms are used throughout: clue giver, guessers, key, trap, nobody's word. The teams' marks (disc and triangle), the tray and the pictures are Tableverse's own.
+- The in-app rules end with the line that says the game is not affiliated with any publisher.
+- Not verified: a trademark search for the name in the target markets, before any public release (owner).
+
+## Place Animal Thing
+
+- Name, Place, Animal, Thing is a traditional paper game with no owner, played under many names. The game uses a short form of the plain words of its boxes. Trade names of published category games are not used.
+- The bots' word lists, the box sets and the wording of the rules were written for Tableverse (`games/placeanimal/words.js`). They hold general words, place names and first names, and no brand names.
+- Not verified: a trademark search for the name in the target markets, before any public release (owner).

@@ -5,12 +5,14 @@
  */
 const db = require('./pool');
 const { AuthError } = require('./auth');
-const { TOPS, OUTFITS, DICE, PAWNS, CHEERS, SETS, SET_BY_ID, setPrice, weekly, priceOf, onSale, HATS, COLOURS, BACKS, KINDS, ITEM_BY_ID, DAILY_CAP, FIRST_WIN_BONUS, COINS_PER_GAME, COINS_PER_WIN, coinsForGame } = require('../lib/shop');
+const { TOPS, OUTFITS, DICE, PAWNS, CHEERS, SETS, SET_BY_ID, setPrice, weekly, priceOf, onSale, isNew, setOnSale, nextArrival, HATS, COLOURS, BACKS, KINDS, ITEM_BY_ID, DAILY_CAP, FIRST_WIN_BONUS, COINS_PER_GAME, COINS_PER_WIN, coinsForGame } = require('../lib/shop');
 const { getTallies } = require('./tallies');
 const { defOf, achievementsFor } = require('../lib/achievements');
 const { seasonOf, MONTHS } = require('../lib/seasons');
+const { dayFor, GAME_DAY_COINS } = require('../lib/gameOfDay');
 
 const need = () => { if (!db.hasDatabase()) throw new AuthError('The shop needs the database to be configured.', 503); };
+const CAPPED = "(reason = 'game' OR (reason = 'bonus' AND ref NOT LIKE 'day-%'))"; // what the daily cap counts: the game of the day (ref 'day-<date>') is on top
 const DAY_START = "date_trunc('day', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'";
 
 /** One player's lock for the length of a transaction, so two writes (a purchase and a game award) cannot both read the old balance. */
@@ -31,7 +33,7 @@ async function readState(q, playerId) {
   const bal = await q('SELECT COALESCE(SUM(delta), 0)::int AS coins FROM coin_ledger WHERE player_id = $1', [playerId]);
   const owned = await q("SELECT ref FROM coin_ledger WHERE player_id = $1 AND reason = 'buy'", [playerId]);
   const me = await q('SELECT hat, colour, card_back, outfit, dice, pawn, cheer, table_top, is_anonymous FROM players WHERE id = $1', [playerId]);
-  const today = await q(`SELECT COALESCE(SUM(delta), 0)::int AS n FROM coin_ledger WHERE player_id = $1 AND reason IN ('game', 'bonus') AND created_at >= ${DAY_START}`, [playerId]);
+  const today = await q(`SELECT COALESCE(SUM(delta), 0)::int AS n FROM coin_ledger WHERE player_id = $1 AND ${CAPPED} AND created_at >= ${DAY_START}`, [playerId]);
   if (!me.rows.length) throw new AuthError('Account not found.', 404);
   return { coins: bal.rows[0].coins, owned: owned.rows.map((r) => r.ref), equipped: me.rows[0].hat || null, wear: { colour: me.rows[0].colour || null, back: me.rows[0].card_back || null, outfit: me.rows[0].outfit || null, dice: me.rows[0].dice || null, pawn: me.rows[0].pawn || null, cheer: me.rows[0].cheer || null, top: me.rows[0].table_top || null }, guest: Boolean(me.rows[0].is_anonymous), earnedToday: today.rows[0].n };
 }
@@ -62,10 +64,12 @@ async function gameRewards(playerId, matchKey) {
   const earned = await db.query(
     `SELECT COALESCE(SUM(delta), 0)::int AS n FROM coin_ledger WHERE player_id = $1 AND (
        (reason = 'game' AND ref IN (${matchRows}))
-       OR (reason = 'bonus' AND created_at = (SELECT created_at FROM coin_ledger WHERE player_id = $1 AND reason = 'game' AND ref IN (${matchRows}))))`,
+       OR (reason = 'bonus' AND created_at = (SELECT created_at FROM coin_ledger WHERE player_id = $1 AND reason = 'game' AND ref IN (${matchRows})))
+       OR (reason = 'bonus' AND ref LIKE 'day-%' AND EXISTS (SELECT 1 FROM matches m WHERE m.match_key = $2 AND created_at BETWEEN m.finished_at AND m.finished_at + INTERVAL '5 minutes')))`,
     [playerId, String(matchKey || '')]
   );
   const coinsThisMatch = earned.rows[0].n;
+  const gameDay = (await db.query("SELECT 1 FROM coin_ledger l JOIN matches m ON m.match_key = $2 WHERE l.player_id = $1 AND l.reason = 'bonus' AND l.ref LIKE 'day-%' AND l.created_at BETWEEN m.finished_at AND m.finished_at + INTERVAL '5 minutes'", [playerId, String(matchKey || '')])).rows.length ? GAME_DAY_COINS : 0;
   // the weekly table challenge pays while the match is saved, so its row is as old as the end of the match
   const team = (await db.query("SELECT COALESCE(SUM(l.delta), 0)::int AS n FROM coin_ledger l JOIN matches m ON m.match_key = $2 WHERE l.player_id = $1 AND l.reason = 'team' AND l.created_at BETWEEN m.finished_at AND m.finished_at + INTERVAL '5 minutes'", [playerId, matchKey || null])).rows[0].n;
   let paid = [];
@@ -77,11 +81,11 @@ async function gameRewards(playerId, matchKey) {
   const end = paid.length ? await readState((sql, p) => db.query(sql, p), playerId) : start;
   const day = { today: end.earnedToday, cap: DAILY_CAP }; // how much of today's coins is used up, so the card can say why a game paid nothing
   if (coinsThisMatch <= 0 && !paid.length) return { coins: 0, total: end.coins, badges: [], team, ...day };
-  return { coins: coinsThisMatch, total: end.coins, team, ...day, badges: paid.map(defOf).filter(Boolean).map((d) => ({ id: d.id, ...(d.art ? { art: d.art } : {}), name: d.name, text: d.text, coins: d.coins })) };
+  return { coins: coinsThisMatch, total: end.coins, team, ...(gameDay ? { gameDay } : {}), ...day, badges: paid.map(defOf).filter(Boolean).map((d) => ({ id: d.id, ...(d.art ? { art: d.art } : {}), name: d.name, text: d.text, coins: d.coins })) };
 }
 
 /** A month's items are only listed in their month, and always for somebody who owns them. */
-const listOf = (items, owned, now) => items.filter((i) => onSale(i, now) || owned.includes(i.id)).map((i) => { const price = priceOf(i, now); return { ...i, price, ...(price < i.price ? { was: i.price } : {}), owned: owned.includes(i.id) }; });
+const listOf = (items, owned, now) => items.filter((i) => onSale(i, now) || owned.includes(i.id)).map((i) => { const price = priceOf(i, now); return { ...i, price, ...(price < i.price ? { was: i.price } : {}), ...(isNew(i, now) ? { fresh: true } : {}), owned: owned.includes(i.id) }; });
 
 /** What the shop shows: the balance, each catalogue with what is owned, what is worn, and today's earning against the cap. */
 async function shopState(playerId, { earnedBadges } = {}) {
@@ -97,8 +101,9 @@ async function shopState(playerId, { earnedBadges } = {}) {
     coins: s.coins, equipped: s.equipped, wear: s.wear, earnedToday: s.earnedToday, dailyCap: DAILY_CAP,
     hats: list(HATS), colours: list(COLOURS), backs: list(BACKS),
     outfits: list(OUTFITS), dice: list(DICE), pawns: list(PAWNS), cheers: list(CHEERS), tops: list(TOPS),
-    sets: SETS.map((set) => { const p = setPrice(set, s.owned); return { ...set, price: p.price, was: p.was, left: p.missing.length, owned: !p.missing.length }; }),
+    sets: SETS.filter((set) => setOnSale(set, now) || set.items.every((id) => s.owned.includes(id))).map((set) => { const p = setPrice(set, s.owned); return { ...set, price: p.price, was: p.was, left: p.missing.length, owned: !p.missing.length }; }),
     weekly: weekly(now),
+    next: nextArrival(now),
     season: (({ id, name, endsAt }) => ({ id, name, endsAt }))(seasonOf(now)),
     rules: { game: COINS_PER_GAME, win: COINS_PER_WIN, firstWinBonus: FIRST_WIN_BONUS },
   };
@@ -116,7 +121,7 @@ async function buyItem(playerId, itemId) {
     if (s.guest) throw new AuthError('Create a free account to earn coins and use the shop.', 403);
     // the price is worked out here, under the lock; a set becomes one ledger row per item it adds, which together come to the set's price
     const deal = set ? setPrice(set, s.owned) : { missing: s.owned.includes(item.id) ? [] : [item.id], price: priceOf(item) };
-    if (item && deal.missing.length && !onSale(item)) throw new AuthError(`This comes back in ${MONTHS[item.month - 1]}.`, 409);
+    if (deal.missing.length && !(set ? setOnSale(set) : onSale(item))) throw new AuthError(item && item.month ? `This comes back in ${MONTHS[item.month - 1]}.` : 'This is not in the shop yet.', 409);
     if (!deal.missing.length) throw new AuthError('You already own this.', 409);
     if (s.coins < deal.price) throw new AuthError(`You need ${deal.price - s.coins} more coins for this.`, 402);
     let left = deal.price, worth = deal.missing.reduce((n, id) => n + ITEM_BY_ID.get(id).price, 0);
@@ -154,8 +159,8 @@ async function equipHat(playerId, hatId) { const out = await equipItem(playerId,
  * the idempotency key, and a duplicate match never reaches here). Never throws: a problem here must not lose the match, so it runs in
  * a savepoint and is skipped (and reported) when it fails. Returns the coins awarded per account id.
  */
-async function awardForMatch(client, { matchId, completed, tableHumans, participants, log = console }) {
-  const awarded = {};
+async function awardForMatch(client, { matchId, gameId, now = Date.now(), completed, tableHumans, participants, log = console }) {
+  const awarded = {}, gameDay = gameId ? dayFor(gameId, now) : null;
   // a fixed order (by account id) so two matches finishing together with the same players cannot lock each other in a circle
   const ordered = participants.filter((p) => p.accountId).sort((a, b) => (a.accountId < b.accountId ? -1 : a.accountId > b.accountId ? 1 : 0));
   for (const p of ordered) {
@@ -165,7 +170,7 @@ async function awardForMatch(client, { matchId, completed, tableHumans, particip
     try {
       await client.query('SAVEPOINT coins');
       await lock(client, p.accountId);
-      const t = await client.query(`SELECT COALESCE(SUM(delta), 0)::int AS n FROM coin_ledger WHERE player_id = $1 AND reason IN ('game', 'bonus') AND created_at >= ${DAY_START}`, [p.accountId]);
+      const t = await client.query(`SELECT COALESCE(SUM(delta), 0)::int AS n FROM coin_ledger WHERE player_id = $1 AND ${CAPPED} AND created_at >= ${DAY_START}`, [p.accountId]);
       let room = Math.max(0, DAILY_CAP - t.rows[0].n);
       const grant = Math.min(base, room);
       if (grant > 0) {
@@ -178,6 +183,11 @@ async function awardForMatch(client, { matchId, completed, tableHumans, particip
         const r = await client.query(`INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'bonus', to_char(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD'), $2) ON CONFLICT DO NOTHING`, [p.accountId, bonus]);
         if (r.rowCount) awarded[p.accountId] += bonus;
       }
+      // the game of the day: once for its day, whatever else the day has paid
+      if (gameDay) {
+        const r = await client.query("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'bonus', $2, $3) ON CONFLICT DO NOTHING", [p.accountId, `day-${gameDay}`, GAME_DAY_COINS]);
+        if (r.rowCount) awarded[p.accountId] = (awarded[p.accountId] || 0) + GAME_DAY_COINS;
+      }
       await client.query('RELEASE SAVEPOINT coins');
     } catch (e) {
       try { await client.query('ROLLBACK TO SAVEPOINT coins'); } catch { /* the transaction is unusable; the caller's commit will report it */ }
@@ -187,4 +197,10 @@ async function awardForMatch(client, { matchId, completed, tableHumans, particip
   return awarded;
 }
 
-module.exports = { shopState, buyItem, buyHat, equipItem, equipHat, claimBadgeCoins, awardForMatch, gameRewards };
+/** Whether the player has had the coins of a day's game. */
+async function gameDayDone(playerId, day) {
+  if (!db.hasDatabase()) return false;
+  return (await db.query("SELECT 1 FROM coin_ledger WHERE player_id = $1 AND reason = 'bonus' AND ref = $2", [playerId, `day-${day}`])).rows.length > 0;
+}
+
+module.exports = { gameDayDone, shopState, buyItem, buyHat, equipItem, equipHat, claimBadgeCoins, awardForMatch, gameRewards };

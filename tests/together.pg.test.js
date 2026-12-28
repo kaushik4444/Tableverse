@@ -162,6 +162,18 @@ const RFC = { p256dh: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTB
       await until(() => pushed.length, 'the phone to ring', 12000); await wait(200);
       assert.deepEqual(pushed.map((p) => [p[0], p[1].title, p[1].url]), [[on + 's', 'Chess', `/#${s.room.code}`]], 'only the one whose turn it is');
     });
+    await test('the clean-up takes old nights and cups nobody finished, and nothing else', async () => {
+      await q('DELETE FROM game_nights'); const before = Number((await q("SELECT COUNT(*) AS n FROM cups WHERE status = 'done'"))[0].n);
+      const plan = async (days) => { const id = await nights.plan(P.ann.id, { gameId: 'chess', startsAt: new Date(Date.now() + 36e5).toISOString(), usernames: ['bobx'] }).then((r) => (r && r.id) || null); const row = id || (await q('SELECT id FROM game_nights ORDER BY created_at DESC LIMIT 1'))[0].id; await q("UPDATE game_nights SET starts_at = NOW() - make_interval(days => $2) WHERE id = $1", [row, days]); return row; };
+      const old = await plan(8), recent = await plan(6);
+      assert.equal(await nights.purgePast(), 1); assert.deepEqual((await q('SELECT id FROM game_nights')).map((r) => r.id), [recent]); assert.notEqual(old, recent);
+      await befriend('ann', 'eve');
+      const open2 = await cups.open(P.ann.id, { gameId: 'chess', usernames: ['bobx', 'catx', 'evex'] });
+      assert.equal(await cups.purgeStale(), 0, 'a fresh cup stays');
+      await q("UPDATE cups SET created_at = NOW() - INTERVAL '15 days'"); assert.ok(await cups.purgeStale() >= 1);
+      assert.equal((await q('SELECT 1 FROM cups WHERE id = $1', [open2.id])).length, 0);
+      assert.equal(Number((await q("SELECT COUNT(*) AS n FROM cups WHERE status = 'done'"))[0].n), before, 'finished cups are kept for the badge');
+    });
     console.log(`\n${passed} together database tests passed`);
   } finally {
     for (const ws of open) ws.terminate();

@@ -60,6 +60,14 @@ test('the old emoji mark is not used by any public page or script', () => {
   }
 });
 
+test('the mark is one drawing: the builder, the app, the first page and the promo film agree', () => {
+  const paths = (t) => (t.match(/M[\d. ]+A47 47[^"MZ]*Z/g) || []).sort();
+  const want = paths(read('brand/symbol.svg')); assert.equal(want.length, 4, 'four seats');
+  const svgAt = (t, from) => t.slice(t.indexOf(from), t.indexOf('</svg>', t.indexOf(from)));
+  for (const [name, t] of [['app.js', svgAt(read('app.js'), '<svg class="tv-mark"')], ['index.html', svgAt(read('index.html'), '<svg class="tv-mark')], ['icon.svg', read('icon.svg')],
+    ['the promo film', svgAt(fs.readFileSync(path.join(__dirname, '..', 'scripts/promo/stage.html'), 'utf8'), 'const MARK')]]) assert.deepEqual(paths(t), want, name);
+});
+
 test('the loading pulse has a target and respects reduced motion', () => {
   const app = read('app.js'); const i = app.indexOf('<svg class="tv-mark"');
   assert.ok(app.includes("MARK.replace('tv-mark', 'tv-mark brand-seat')"), 'the loading screen uses the mark');

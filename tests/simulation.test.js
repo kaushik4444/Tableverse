@@ -63,16 +63,19 @@ for (const entry of games.list()) {
       let steps = 0;
       const probe = rngFor(seed);
       while (!g.isOver()) {
-        assert.ok(++steps < STEP_CAP, `${label}: stuck after ${STEP_CAP} steps`);
+        // a step of Falling Blocks is one row fallen or one move of a bot: half an hour of four wells is some 20,000 of them
+        const cap = def.id === 'fallingblocks' ? 2 * STEP_CAP : STEP_CAP;
+        assert.ok(++steps < cap, `${label}: stuck after ${cap} steps`);
         const aw = g.awaiting();
         // a garbage action from the awaited seat, a random seat and the server must be rejected without side effects
         if (steps % 11 === 0) {
           const who = [aw[0], players[Math.floor(probe() * n)].id, null, 'stranger'][steps % 4];
-          const before = JSON.stringify(g.view(players[0].id));
+          const look = () => JSON.stringify(g.view(players[0].id)).replace(/"graceMs":\d+/, ''); // the seconds left run on by themselves
+          const before = look();
           const bad = GARBAGE[Math.floor(probe() * GARBAGE.length)];
           let res;
           assert.doesNotThrow(() => { res = g.act(who, bad); }, `${label}: act(${JSON.stringify(bad)}) threw`);
-          if (res && res.ok === false) assert.equal(JSON.stringify(g.view(players[0].id)), before, `${label}: a rejected action changed the game`);
+          if (res && res.ok === false) assert.equal(look(), before, `${label}: a rejected action changed the game`);
           if (res && res.ok) continue; // a garbage action that happened to be legal (e.g. an empty "ready"): fine, keep going
         }
         if (!aw.length) {

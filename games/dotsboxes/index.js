@@ -9,7 +9,9 @@ const SIZE = { key: 'size', type: 'select', label: 'Board', default: '4', choice
   { value: '4', label: '4 × 4 boxes', desc: 'The classic board.' },
   { value: '5', label: '5 × 5 boxes', desc: 'A bigger board with more boxes to fight over.' },
   { value: '6', label: '6 × 6 boxes', desc: 'A long game with many boxes to fight over.' },
-  { value: '8', label: '8 × 8 boxes', desc: 'The biggest board: a long game with 64 boxes to fight over.' },
+  { value: '7', label: '7 × 7 boxes', desc: 'A long game with 49 boxes, so two players cannot tie.' },
+  { value: '8', label: '8 × 8 boxes', desc: 'A very long game with 64 boxes to fight over.' },
+  { value: '10', label: '10 × 10 boxes', desc: 'The biggest board, with 100 boxes. Best on a laptop or tablet.' },
 ] };
 const COLOURS = ['Blue', 'Red', 'Green', 'Gold'];
 
@@ -21,6 +23,7 @@ module.exports = {
     'When your line closes a box (its fourth side), write your mark in it and take another turn.',
     'Otherwise the turn passes to the next player. Every box you claim counts for you.',
     'When every line is drawn, the player with the most boxes wins. A tie for the most is a draw.',
+    'Late in the game the boxes form chains: whoever draws in one hands all of it to the next player. That player can leave the last two boxes and end the turn with one line, so that you have to open the next chain.',
   ],
   seats: { min: 2, max: 4, default: 2 },
   seatLabel: (i) => COLOURS[i],

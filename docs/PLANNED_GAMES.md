@@ -1,17 +1,14 @@
-# Planned games (ideas, not committed)
+# Planned games
 
-Built since this list was started: Sudoku, Chess, Carrom, Color Clash, Hidden Miners, Bingo, Dots and Boxes, Falling Blocks, Sea Battle, Memory Match. Bowling is built and kept for owner use (see `docs/BOWLING_DESIGN.md`). Resource Isles is kept for owner use: its access is set by the admin game switch (Games tab), not by this list. The Ball Pong idea is now Cup Pong below. Bullhead Run was only a working title for Penalty Rows, so it is not planned separately.
+Nothing is waiting: every game that was on this list has been built, and the box holds thirty.
 
-Ideas only. Nothing here is committed to a release. Each needs a design note and a name check
-(`docs/GAME_NAMES.md`) before work starts. Order is not a promise.
+The last six arrived together on 2026-12-28: Cup Pong, Pool, Secret Clues, Place Animal Thing, Mindicoat and Wild Weather. Each game's access is set in the admin console (Games & Features).
 
-| Game | Players | Name / trademark notes | Design questions |
-|---|---|---|---|
-| Place Animal Thing | TBD | Generic. Own animal art; no commercial brand or character names. | Rules not yet defined. Placement rules, turn order and win condition to be decided by the owner. |
-| Cup Pong (formerly the Ball Pong idea) | 2–4 | Use "Cup Pong" and a non-alcohol theme (cups, balls); never "Beer Pong". "Pong" alone is a trademarked arcade title, so keep the full name and own art. | Same physics needs as Ball Pong. |
-| Pool | 2 | Generic. Do not use league or brand logos (e.g. "8-Ball Pool" as an app brand). | Physics fidelity, shot aiming on mobile, rules variant (8-ball first). |
+## Planning the next one
 
-Physics-based games (Carrom, Ball Pong, Pool, Bowling) share needs: an authoritative, deterministic simulation, touch aiming,
-and tolerance for latency on the single-instance server. A shared physics decision should be taken once, not per game.
+1. Write down the players, the rules, what a turn is, how it ends, and what a bot does.
+2. Check the name (`docs/GAME_NAMES.md`): a traditional game keeps its traditional name; a game in the style of a commercial one gets our own name, our own words and our own art.
+3. Add a line to `COMING_SOON` in `public/home-ui.js`: Home shows a Coming soon section as soon as the list has one, and none while it is empty.
+4. Build it as `docs/GAME_MODULES.md` describes. The game of the day, the promo videos, the admin console and the count on Home take the new game from `games/index.js` by themselves.
 
-Built recently: Penalty Rows, Stage 10, Chess, Hidden Miners, Color Clash and Carrom are open to players (Carrom from the beta launch decision, 2026-11-28). No game in this list is in progress.
+Games with physics share one rule: the server decides the shot, the page plays it back (`docs/CARROM_DESIGN.md`, `docs/BOWLING_DESIGN.md`).

@@ -222,8 +222,8 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
     await ctx.close();
   });
 
-  await test('small phone: tapping just outside a rank chip selects it', async () => {
-    const { page, ctx } = await scriptedPage(browser, { messages: tableMessages('gofish', four), viewport: { width: 320, height: 568 } });
+  await test('narrow phone: tapping just outside a rank chip selects it', async () => {
+    const { page, ctx } = await scriptedPage(browser, { messages: tableMessages('gofish', four), viewport: { width: 320, height: 740 } });
     await page.goto(url + '/');
     await page.waitForSelector('.gf-chip');
     const [first, second] = await page.locator('.gf-chip[data-gf="rank"]').all();
@@ -236,6 +236,53 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
       assert.equal(await page.getAttribute('.gf-chip.on[data-gf="rank"]', 'data-rank'), await chip.getAttribute('data-rank'));
     }
     await ctx.close();
+  });
+
+  await test('on a laptop six long names each stand on one line, uncut, and the whole table is on one screen', async () => {
+    const { tableMessages: seated } = require('./harness');
+    const six = ['Maximiliana', 'Christopher W', 'Annabel-Rose', 'Bartholomew', 'Wilhelmina G', 'Montgomery'].map((name) => ({ name }));
+    for (const [width, height] of [[1280, 720], [1440, 900]]) {
+      const { page, ctx } = await scriptedPage(browser, { messages: seated('gofish', six), viewport: { width, height } });
+      await page.goto(url + '/'); await page.waitForSelector('.wz-status');
+      const names = await page.locator('.plate b').evaluateAll((els) => els.map((e) => ({ text: e.textContent, cut: e.scrollWidth > e.clientWidth + 1, lines: Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).fontSize)) })));
+      assert.equal(names.length, 6);
+      for (const n of names) assert.ok(!n.cut && n.lines <= 1, `${n.text} at ${width}: ${JSON.stringify(n)}`);
+      for (const sel of ['.wz-status', '.hand', '.pt', '.gf-ask .btn.big']) {
+        const b = await page.locator(sel).first().boundingBox();
+        assert.ok(b && b.y >= 0 && b.y + b.height <= height + 1 && b.x + b.width <= width, `${sel} at ${width}x${height}: ${JSON.stringify(b)}`);
+      }
+      await ctx.close();
+    }
+  });
+
+  await test('a short phone: the hand and the seats are the controls, a whole hand shows, and your turn moves nothing', async () => {
+    const six = ['Maximiliana', 'Christopher W', 'Annabel-Rose', 'Bartholomew', 'Wilhelmina G', 'Montgomery'].map((name) => ({ name }));
+    for (const [width, height] of [[360, 640], [393, 659], [320, 568]]) {
+      const msgs = tableMessages('gofish', six);
+      const { page, ctx } = await open(msgs, { width, height });
+      const hand = () => page.locator('.hand .card').last().boundingBox();
+      const mine = await hand();
+      assert.ok(mine.y + mine.height <= height, `the hand ends at ${Math.round(mine.y + mine.height)} on ${width}x${height}`);
+      assert.equal(await page.locator('.gf-ask .gf-chip:visible').count(), 0, 'ranks and players are not shown a second time');
+      await page.locator('.hand .card.playable').first().click();
+      const seat = page.locator('[data-gf-seat="p3"]');
+      assert.equal(await seat.getAttribute('role'), 'button');
+      const box = await seat.boundingBox(); assert.ok(box.width >= 44 && box.height >= 44, 'a seat is large enough to tap');
+      await page.locator('[data-gf-seat="p2"]').click();
+      assert.equal(await page.locator('[data-gf-seat="p2"]').getAttribute('aria-pressed'), 'true', 'a tap picks the player');
+      assert.equal(await page.locator('#modal-overlay').count(), 0, 'and does not open their card');
+      await seat.focus(); await page.keyboard.press('Enter');
+      assert.equal(await seat.getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.gfSeat), 'p3', 'the seat keeps the focus');
+      assert.match(await page.textContent('[data-gf="ask"]'), /Ask Bartholomew for/);
+      await page.click('[data-gf="ask"]');
+      assert.equal((await sent(page)).pop().action.target, 'p3');
+      const view = JSON.parse(JSON.stringify(msgs[1].view)); Object.assign(view, { myTurn: false, turn: 1, targets: [], askRanks: [] });
+      await page.evaluate((m) => window.__push(m), { ...msgs[1], view });
+      await page.waitForFunction(() => /is choosing/.test(document.querySelector('.wz-status').innerText));
+      assert.ok(Math.abs((await hand()).y - mine.y) <= 1, 'the hand stays where it is');
+      await ctx.close();
+    }
   });
 
   await browser.close(); server.close();

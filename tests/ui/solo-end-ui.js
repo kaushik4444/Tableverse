@@ -56,6 +56,8 @@ function soloTable(spectating) {
       await page.goto(srv.url + '/');
       await page.waitForFunction(() => /Game ended/.test(document.body.innerText), null, { timeout: 15000 });
       assert.ok(!/Game over/.test(await page.evaluate(() => document.body.innerText)), 'an early end is not reported as a normal finish');
+      assert.equal(await page.locator('.end-pop').count(), 0, 'whoever ended the game does not wait for the winner message');
+      assert.ok(await page.isVisible('.end-actions'), 'the result and its buttons are there at once');
       await ctx.close();
     });
 

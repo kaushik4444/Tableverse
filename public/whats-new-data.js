@@ -15,15 +15,57 @@
     items: [
       {
         level: 'major',
+        ico: '🎱',
+        title: 'Six new games',
+        text: 'Pool and Cup Pong, with real rolling and bouncing. Mindicoat, the card game where two teams hunt the tens. Wild Weather, a storm of colour cards. Secret Clues, where one word points your team to several. And Place Animal Thing, a race for words. That makes thirty games in one box.'
+      },
+      {
+        level: 'major',
+        ico: '🎲',
+        title: 'Twelve games made better',
+        text: 'Hold a block and build combos in Falling Blocks. Take notes or share one grid in Sudoku. Play Chess with a clock. Fire a salvo in Sea Battle, light up the tunnels in Hidden Miners, and play Ludo with a partner. New modes are in the table options; the classic rules stay as they were.'
+      },
+      {
+        level: 'major',
+        ico: '🍒',
+        title: 'Memory Match: the fruit and animals are back',
+        text: 'Cherries, frogs, foxes and 37 more, now as solid pieces. There are three other picture sets, a board of 80 cards, and two new ways to play: three of a kind, and cards that swap places.'
+      },
+      {
+        level: 'major',
+        ico: '☀️',
+        title: 'A game of the day',
+        text: 'Every day one game is put forward. Finish it with others and get 20 extra coins, on top of the daily limit. You find it on Home.'
+      },
+      {
+        level: 'major',
+        ico: '🛍️',
+        title: 'New things in the Shop, all year',
+        text: 'Hats, outfits, card backs, dice, pawns, tabletops and colours arrive by themselves through the year. New ones carry a tag, and the Shop tells you what comes next.'
+      },
+      {
+        level: 'minor',
+        ico: '🏅',
+        title: 'More badges',
+        text: 'For the puzzle of the day, the game of the day, whole seasons and a hundred games with friends.'
+      },
+      {
+        level: 'minor',
+        ico: '🃏',
+        title: 'Full tables fit',
+        text: 'With the most players and the biggest hands, every name, number and card stays readable, on a small phone too.'
+      },
+      {
+        level: 'major',
         ico: '📅',
         title: 'Plan a game night',
-        text: 'Pick a game, a day and a time, and ask your friends. They say if they can come, everybody gets a reminder, and the table opens by itself. Start one from the Friends page.'
+        text: 'Pick a game, a day and a time, and ask your friends. They say if they can come, everybody gets a reminder, and the table opens by itself. Start one from Home or the Friends page.'
       },
       {
         level: 'major',
         ico: '🏆',
-        title: 'Run a cup',
-        text: 'A knockout for four to eight friends in Chess, Carrom, Four in a Row or Bowling. Each match starts when both players are there, and the winner gets a badge.'
+        title: 'Run a tournament',
+        text: 'A knockout cup for four to eight friends in Chess, Carrom, Four in a Row or Bowling. Each match starts when both players are there, and the winner gets a badge.'
       },
       {
         level: 'major',
@@ -69,6 +111,12 @@
       },
       {
         level: 'minor',
+        ico: '🛠️',
+        title: 'First fixes',
+        text: 'Poker on phones has a new layout, so nothing covers the cards. Tokens in Snakes and Ladders stay visible while they walk. Ending a solo game shows the result at once, and you can play the bots in Bingo and Snakes and Ladders.'
+      },
+      {
+        level: 'minor',
         ico: '🥇',
         title: 'Best ratings on Leaders',
         text: 'Leaders now has a Best board: the highest rating each player has ever reached in a game, the same Best you see when a game ends.'
@@ -89,7 +137,7 @@
         level: 'minor',
         ico: '🃏',
         title: 'Tables that hold still',
-        text: 'On phones the table no longer jumps while you scroll. Big hands lie in rows so you can see every card, and the Mystic Tricks cards are simpler to read.'
+        text: 'On phones the table no longer jumps while you scroll. Big hands lie in rows so you can see every card.'
       },
       {
         level: 'minor',

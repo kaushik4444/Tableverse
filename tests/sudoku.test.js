@@ -188,7 +188,7 @@ test('plugin: two to eight seats, the options, the fastest-grid stat, and a game
   assert.equal(plugin.id, 'sudoku');
   assert.equal(plugin.seats.min, 1);
   assert.equal(plugin.seats.max, 8);
-  assert.deepEqual(plugin.options.map((o) => o.key), ['difficulty', 'pace']);
+  assert.deepEqual(plugin.options.map((o) => o.key), ['difficulty', 'mode', 'hints', 'pace']);
   assert.equal(plugin.stats.bestOf({ isWinner: true, score: 90 }), -90);
   assert.equal(plugin.stats.bestOf({ isWinner: false, score: 0 }), null);
   const game = plugin.create(people(2, [1]), {}, mulberry32(9));

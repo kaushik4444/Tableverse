@@ -1,146 +1,136 @@
-/* Hidden Miners: the tunnel board, the miners and their tools, the cards in your hand. Builds on table.css. */
-.hm-game { --rock: #8a5a35; --rock-d: #6b4226; --way: #edc38f; display: grid; gap: 8px; align-content: start; }
-.hm-game .hm-role-row { display: flex; justify-content: center; }
-.hm-youare { padding: 3px 12px; border-radius: 999px; font-weight: 600; font-size: 13px; background: var(--lift); border: 1px solid var(--line); }
-.hm-youare.saboteur { background: rgba(180, 35, 24, .35); border-color: #ee6a55; }
-.hm-youare.digger { background: rgba(53, 184, 106, .28); border-color: #35b86a; }
+/* Hidden Miners: the mine, the miners and their tools, the cards in your hand. Builds on table.css.
+ * Every row keeps its place whatever happens: on a phone the buttons lie over the move log, on a laptop they stand beside the status. */
+.wz.hm-game { --cols: 9; --bw: min(100vw - 34px, 880px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; align-content: start; grid-template-areas: 'top' 'role' 'miners' 'mine' 'log' 'status' 'hand'; }
+.hm-game:has(.hm-board[style*="11"]) { --cols: 11; }
+.hm-game > .wz-top { grid-area: top; } .hm-role-row { grid-area: role; } .hm-players { grid-area: miners; } .hm-boardwrap { grid-area: mine; } .hm-log, .hm-controls { grid-area: log; } .hm-game > .wz-status { grid-area: status; } .hm-hand { grid-area: hand; }
 
-.hm-players { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-.hm-players li { display: grid; gap: 2px; justify-items: center; }
-.hm-p { display: grid; justify-items: center; padding: 4px 10px; min-width: 84px; border-radius: 12px; background: var(--lift); border: 2px solid transparent; color: inherit; font: inherit; }
-.hm-p.turn { border-color: var(--gold, #f2c14e); box-shadow: 0 0 10px rgba(242, 193, 78, .45); }
-.hm-p.me .hm-nm { color: var(--hot); }
-.hm-p.target { cursor: pointer; border-color: #ee6a55; }
-.hm-nm { font-weight: 600; font-size: 13px; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hm-meta { font-size: 11px; color: var(--muted); }
-.hm-tools { display: flex; gap: 4px; }
-.hm-tool { font-size: 15px; line-height: 1; padding: 2px 4px; border-radius: 6px; background: var(--lift); border: 0; color: inherit; }
-.hm-tool.broken { background: rgba(180, 35, 24, .55); filter: grayscale(.6); position: relative; text-decoration: line-through; }
-.hm-tool.broken::after { content: '✖'; position: absolute; right: -3px; top: -5px; font-size: 9px; color: #fff; }
-.hm-tool.fixable { min-width: 44px; min-height: 44px; cursor: pointer; filter: none; outline: 2px solid var(--gold, #f2c14e); }
+.hm-role-row { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; min-width: 0; color: var(--on); font-size: 15px; }
+.hm-youare { flex: none; padding: 3px 12px; border-radius: 999px; font-weight: 600; font-size: 16px; line-height: 1.3; background: var(--paper); color: var(--night); }
+.hm-youare.saboteur { background: var(--night); color: #fff; } .hm-youare.digger { background: var(--green); color: #fff; }
+.hm-info { text-align: right; } .hm-info .hm-w { display: none; }
 
-.hm-board-wrap { display: flex; justify-content: center; }
-.hm-board { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 2px; width: min(100%, 880px); padding: 4px; border-radius: 10px; background: #1b1511; }
-.hm-cell { position: relative; aspect-ratio: 1; display: grid; place-items: center; padding: 0; border: 0; border-radius: 4px; background: var(--lift); overflow: hidden; color: inherit; font: inherit; }
+/* the miners: one small plate each; a broken tool is red, struck through and larger than the whole ones */
+.hm-players { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--across, 3), minmax(0, 1fr)); gap: 5px; }
+.hm-players:has(li:nth-child(4)) { --across: 4; } .hm-players:has(li:nth-child(5)) { --across: 3; } .hm-players:has(li:nth-child(7)) { --across: 4; }
+.hm-players li { position: relative; display: grid; align-content: center; gap: 1px; min-height: 48px; min-width: 0; padding: 3px 7px; border-radius: 12px; background: var(--paper); color: var(--night); --muted: var(--soft); }
+.hm-players li.turn { background: var(--yellow); --muted: var(--night); }
+.hm-p { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.hm-p.target { cursor: pointer; } .hm-p.target::before { content: ''; position: absolute; z-index: 1; inset: 0; border-radius: 12px; box-shadow: inset 0 0 0 4px var(--red); }
+.hm-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 14px; line-height: 1.2; } .hm-nm .bdg { display: none; }
+.hm-meta { flex: none; font-size: 13px; line-height: 1.2; color: var(--muted); }
+.hm-w { display: none; } .hm-tally, .hm-legend { display: none; }
+.hm-tools { display: flex; align-items: center; gap: 3px; min-height: 22px; }
+.hm-tool { position: relative; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; color: var(--night); } .hm-tool .gi { width: 17px; height: 17px; vertical-align: 0; }
+.hm-tool.broken { width: 24px; height: 22px; background: var(--red); color: #fff; }
+.hm-tool.broken::after { content: ''; position: absolute; left: 2px; right: 2px; top: 50%; height: 3px; margin-top: -1.5px; background: #fff; box-shadow: 0 0 0 1px var(--red); transform: rotate(-38deg); }
+.hm-mend { position: absolute; z-index: 2; inset: 0; display: flex; gap: 2px; }
+.hm-tool.fixable { flex: 1 1 0; width: auto; min-width: 40px; height: 100%; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: var(--yellow); box-shadow: inset 0 0 0 3px var(--night); color: var(--night); font: 600 13px/1 var(--font); cursor: pointer; } .hm-tool.fixable::after { display: none; } .hm-tool.fixable .gi { width: 22px; height: 22px; }
+
+/* the mine: the places touch, so a tunnel runs on from one piece to the next without a seam */
+.hm-boardwrap { position: relative; min-width: 0; } .hm-board-wrap { display: flex; justify-content: center; }
+.hm-board { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); width: var(--bw); margin: 7px 7px 17px; border-radius: 6px; background: #6b4226; box-shadow: 0 0 0 7px var(--beech), 0 10px 0 7px var(--beech-edge); }
+.hm-cell { border-radius: 0; opacity: 1; position: relative; aspect-ratio: 1; display: grid; place-items: center; min-width: 0; padding: 0; border: 0; background: #6b4226; box-shadow: inset 0 0 0 1px #5a361e; color: #fff; font: inherit; }
+body .hm-cell.empty { border-radius: 0; }
 .hm-cell .hm-tile { width: 100%; height: 100%; display: block; }
-/* rock wall with flecks; curved carved passages (dark rim, earth floor, a lit core); a little rubble; a lantern at the junction */
-.hm-tile .rock { fill: var(--rock); }
-.hm-tile .speck { fill: var(--rock-d); opacity: .8; }
-.hm-tile .rim { fill: none; stroke: #1d140d; stroke-width: 27; stroke-linecap: round; stroke-linejoin: round; }
-.hm-tile .hub-rim { fill: #1d140d; }
-.hm-tile .bore { fill: none; stroke: #b8854f; stroke-width: 23; stroke-linecap: round; stroke-linejoin: round; }
-.hm-tile .hub-bore { fill: #b8854f; }
-.hm-tile .deep { fill: none; stroke: #e0b06e; stroke-width: 8; stroke-linecap: round; opacity: .5; }
-.hm-tile .debris ellipse { fill: #6e5a46; stroke: #2a1f16; stroke-width: .5; }
-.hm-tile .glow { fill: #ffd27a; opacity: .3; }
-.hm-tile .lamp { fill: #ffe9a8; stroke: #5a3a14; stroke-width: 1.2; }
-.hm-tile .plug { stroke: #8a5a2b; stroke-width: 7; stroke-linecap: round; fill: none; }
-.hm-tile.ghost { opacity: .55; }
-.hm-cell.start { outline: 2px solid var(--gold, #f2c14e); outline-offset: -2px; }
-.hm-flag { position: absolute; font-size: clamp(10px, 3vw, 22px); line-height: 1; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .7)); }
-.hm-cell.goal { background: repeating-linear-gradient(45deg, #3a3330 0 6px, #2b2522 6px 12px); font-size: clamp(14px, 4.4vw, 34px); }
-.hm-cell.goal.is-gold { background: radial-gradient(circle, #ffe38a, #c98a2b); }
-.hm-cell.goal.is-rock { background: #3b3835; }
-.hm-q { font-weight: 600; color: #d8c8a8; }
-.hm-seen { position: absolute; right: 2px; bottom: 0; font-size: clamp(9px, 2.4vw, 16px); }
-.hm-cell.spot, .hm-cell.cave { cursor: pointer; outline: 2px solid var(--gold, #f2c14e); outline-offset: -2px; }
-.hm-cell.cave { outline-color: #ee6a55; }
+.hm-tile .rock { fill: #8a5a35; } .hm-tile .speck { fill: #6b4226; opacity: .8; }
+.hm-tile .rim { fill: none; stroke: #1d140d; stroke-width: 34; stroke-linecap: round; } .hm-tile .hub-rim { fill: #1d140d; stroke: #1d140d; stroke-width: 7; }
+.hm-tile .bore { fill: none; stroke: #b8854f; stroke-width: 26; stroke-linecap: round; } .hm-tile .hub-bore { fill: #b8854f; stroke: #b8854f; stroke-width: 3; }
+.hm-tile .deep { fill: none; stroke: #e0b06e; stroke-width: 9; stroke-linecap: round; }
+.hm-tile .debris ellipse { fill: #6e5a46; stroke: #2a1f16; stroke-width: .5; } .hm-tile .plug { stroke: #3a2212; stroke-width: 9; stroke-linecap: round; fill: none; }
+/* light: joined to the start, a passage is lamplit; cut off from it, it is dark and grey */
+.hm-cell.lit .bore { stroke: #f6c767; } .hm-cell.lit .hub-bore { fill: #f6c767; stroke: #f6c767; } .hm-cell.lit .deep { stroke: #fff3cf; }
+.hm-cell.dark .bore { stroke: #77675a; } .hm-cell.dark .hub-bore { fill: #77675a; stroke: #77675a; } .hm-cell.dark .deep { stroke: #8f8073; }
+.hm-cell.lit.run .deep { animation: hm-lit .5s var(--at) ease-out backwards; } .hm-cell.lit.run .bore { animation: hm-bore .35s var(--at) ease-out backwards; } .hm-cell.lit.run .hub-bore { animation: hm-hub .35s var(--at) ease-out backwards; }
+@keyframes hm-lit { from { stroke: #77675a; stroke-width: 0; } 45% { stroke: #fff; stroke-width: 22; } }
+@keyframes hm-bore { from { stroke: #77675a; } } @keyframes hm-hub { from { fill: #77675a; stroke: #77675a; } }
+.hm-flag { position: absolute; display: grid; place-items: center; width: 56%; height: 56%; border-radius: 50%; background: var(--night); } .hm-flag .gi { width: 74%; height: 74%; }
+/* chambers */
+.hm-cell.goal { overflow: visible; background: #23253a; box-shadow: inset 0 0 0 2px #4a4e6b; } .hm-cell.goal.is-rock { background: #3a3d55; } .hm-cell.goal.is-gold { z-index: 2; background: var(--yellow); box-shadow: inset 0 0 0 3px var(--night); }
+.hm-q { font-weight: 600; font-size: clamp(18px, calc(var(--bw) / var(--cols) * .5), 44px); } .hm-gold, .hm-rock { display: grid; place-items: center; width: 100%; height: 100%; } .hm-gold .gi, .hm-rock .gi { width: 72%; height: 72%; vertical-align: 0; }
+.hm-seen { position: absolute; right: 2px; bottom: 2px; display: grid; place-items: center; width: 46%; height: 46%; border-radius: 50%; background: #fff; } .hm-seen .gi { width: 80%; height: 80%; vertical-align: 0; }
+.hm-door { position: absolute; inset: 0; overflow: hidden; } .hm-door i { position: absolute; top: 0; bottom: 0; width: 50%; background: #23253a; box-shadow: inset 0 0 0 2px #4a4e6b; } .hm-door i:first-child { left: 0; animation: hm-left .7s var(--at) cubic-bezier(.6, 0, .3, 1) both; } .hm-door i:nth-child(2) { right: 0; animation: hm-right .7s var(--at) cubic-bezier(.6, 0, .3, 1) both; }
+.hm-door b { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(18px, calc(var(--bw) / var(--cols) * .5), 44px); animation: hm-gone .2s var(--at) both; }
+.hm-cell.opening { animation: hm-knock .3s calc(var(--at) - 300ms) linear 2; } .hm-cell.opening .hm-gold .gi { animation: hm-prize 1.1s calc(var(--at) + 350ms) cubic-bezier(.2, 1.5, .4, 1) backwards; }
+@keyframes hm-left { to { transform: translateX(-101%); } } @keyframes hm-right { to { transform: translateX(101%); } } @keyframes hm-gone { to { opacity: 0; } }
+@keyframes hm-knock { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } } @keyframes hm-prize { from { transform: scale(0) rotate(-40deg); } 45% { transform: scale(1.7) rotate(8deg); } }
+.hm-burst { position: absolute; z-index: 3; left: 50%; top: 50%; } .hm-burst i { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 3px; background: var(--yellow); box-shadow: inset 0 0 0 2px #b8860b; opacity: 0; animation: hm-fly 1s calc(var(--at) + 380ms) cubic-bezier(.1, .7, .4, 1) backwards; }
+.hm-burst i:nth-child(1) { --x: -90px; --y: -50px; } .hm-burst i:nth-child(2) { --x: -60px; --y: -90px; } .hm-burst i:nth-child(3) { --x: -110px; --y: 10px; } .hm-burst i:nth-child(4) { --x: -70px; --y: 60px; } .hm-burst i:nth-child(5) { --x: -20px; --y: 96px; } .hm-burst i:nth-child(6) { --x: -30px; --y: -70px; } .hm-burst i:nth-child(7) { --x: -130px; --y: -20px; } .hm-burst i:nth-child(8) { --x: -100px; --y: 40px; }
+@keyframes hm-fly { from { transform: none; opacity: 1; } 70% { opacity: 1; } to { transform: translate(var(--x), var(--y)) rotate(200deg); opacity: 0; } }
+/* places the chosen card can go */
+.hm-cell.spot, .hm-cell.cave { z-index: 1; cursor: pointer; background: #fff7dc; box-shadow: inset 0 0 0 3px var(--yellow); } .hm-tile.ghost .rock { fill: #a9764b; } .hm-cell.spot .hm-tile { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); } .hm-tile.ghost .bore, .hm-tile.ghost .hub-bore { opacity: .8; }
+.hm-cell.spot.over .hm-tile.ghost .bore { stroke: #f6c767; opacity: 1; } .hm-cell.over { box-shadow: inset 0 0 0 4px #fff, 0 0 0 3px var(--night); }
+.hm-cell.cave { background: none; } .hm-cell.cave:not(.goal)::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 4px var(--red); } .hm-cell.goal.cave { background: #1d4ed8; box-shadow: inset 0 0 0 4px var(--yellow); }
+.hm-cell.other { cursor: pointer; background: #5a361e; box-shadow: none; outline: 2px dashed #fff; outline-offset: -4px; } .hm-turn { width: 50%; height: 50%; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 
-/* The move log: four lines, always reserved, so the board and the hand below never move when a move is added */
-.hm-log { list-style: none; margin: 0; padding: 6px 10px; box-sizing: border-box; height: 104px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; border-radius: 12px; background: var(--lift); font-size: 13px; color: var(--muted); }
-.hm-log li { flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .7; }
-.hm-log li.hm-last { opacity: 1; font-weight: 600; }
-.hm-log .hm-r { display: inline-block; min-width: 2.2em; font-size: 11px; color: var(--muted); }
-.hm-log .hm-empty { opacity: .6; text-align: center; }
-.hm-tally { font-size: 11px; color: var(--muted); white-space: nowrap; }
-.hm-legend { margin: 4px 0 0; text-align: center; font-size: 11px; color: var(--muted); }
-/* short phones (360x640): two log lines, and no legend line (the Rules explain each tally), so the board and hand fit above the fold */
-@media (max-height: 700px) {
-  .hm-log { height: 52px; padding: 4px 8px; font-size: 12px; }
-  .hm-legend { display: none; }
-}
-.hm-controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.hm-hand { display: flex; gap: 8px; overflow-x: auto; padding: 14px 6px 6px; justify-content: safe center; -webkit-overflow-scrolling: touch; }
+/* the move log, with the buttons for the chosen card over it */
+.hm-log { list-style: none; margin: 0; padding: 4px 12px; box-sizing: border-box; height: 48px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 1px; border-radius: 12px; background: var(--paper); color: var(--night); font-size: 14px; line-height: 19px; }
+.hm-log li { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--soft); } .hm-log li.hm-last { color: var(--night); font-weight: 600; } .hm-log .hm-r { display: none; } .hm-log .gi { width: 17px; height: 17px; vertical-align: -3px; } .hm-log .hm-empty { margin-block: auto; }
+.hm-controls { position: relative; z-index: 2; display: flex; gap: 6px; background: var(--ground); } .hm-controls .btn { flex: 1 1 auto; min-width: 0; min-height: 46px; padding: 0 10px; font-size: 16px; white-space: nowrap; }
+body .hm-game > .wz-status { margin: 0; min-height: 44px; padding-block: 5px; font-size: 16px; line-height: 1.2; }
+
+@media (max-width: 520px) { .hm-log li:nth-last-child(n+3) { display: none; } }
+
+/* the hand */
+.hm-hand { display: flex; gap: 8px; min-width: 0; overflow-x: auto; padding: 8px 4px 8px; justify-content: safe center; touch-action: none; } .hm-hand.more { touch-action: pan-x; }
 .hm-hand.more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
-.hm-card { flex: 0 0 auto; display: grid; justify-items: center; gap: 3px; width: clamp(54px, 15vw, 84px); padding: 4px; border-radius: 10px; background: #f3ead8; color: #2c231c; border: 2px solid #fff; font: inherit; transition: transform .15s ease; }
-.hm-card small { font-size: 10px; font-weight: 600; ; }
-.hm-card .hm-face { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 6px; overflow: hidden; position: relative; background: #e8dcc2; }
-.hm-card .hm-face b { font-size: clamp(20px, 6vw, 32px); line-height: 1; font-weight: 400; }
-.hm-card .hm-face i { position: absolute; right: 2px; bottom: 0; font-size: 13px; font-style: normal; }
-/* tool and event cards: stone for sabotage, timber for repairs, lamplit rock for scouting, each with a carved border */
-.hm-card .hm-face.hm-bad { background: radial-gradient(circle at 30% 25%, #6b5443, #3c2e25 70%); box-shadow: inset 0 0 0 2px #1d140d, inset 0 0 12px #0008; }
-.hm-card .hm-face.hm-good { background: repeating-linear-gradient(90deg, #8a5a2b 0 9px, #7a4e26 9px 10px), #8a5a2b; box-shadow: inset 0 0 0 2px #3a2212; }
-.hm-card .hm-face.hm-util { background: radial-gradient(circle at 50% 40%, #ffd27a55, transparent 60%), #4a3b30; box-shadow: inset 0 0 0 2px #1d140d; }
-.hm-card .hm-face b { text-shadow: 0 1px 2px #0008; }
-.hm-card .hm-face:has(.hm-tile) { box-shadow: inset 0 0 0 3px #6b4524, inset 0 0 0 4px #2a1a0e; }
-.hm-card.playable { box-shadow: 0 0 0 2px rgba(242, 193, 78, .85), 0 6px 14px rgba(0, 0, 0, .45); }
-.hm-card.dim { filter: brightness(.6) saturate(.7); }
-.hm-card.sel { transform: translateY(-12px); box-shadow: 0 0 0 3px var(--gold, #f2c14e), 0 12px 20px rgba(0, 0, 0, .5); filter: none; }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) { .hm-card.playable:hover { transform: translateY(-6px); } }
+.hm-card { flex: 0 0 auto; display: grid; justify-items: center; gap: 3px; width: 96px; padding: 5px; border: 0; border-radius: 10px; background: var(--card); color: var(--night); font: inherit; box-shadow: 0 4px 0 var(--card-edge); transition: transform .15s ease; touch-action: inherit; user-select: none; -webkit-user-select: none; }
+.hm-card small { font-size: 14px; line-height: 1.15; font-weight: 600; white-space: nowrap; }
+.hm-card .hm-face, .hm-ghost .hm-face { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 6px; overflow: hidden; position: relative; }
+.hm-face .hm-tile { width: 100%; height: 100%; } .hm-face b { font-size: 40px; line-height: 1; font-weight: 400; display: flex; } .hm-face b .gi { width: 1em; height: 1em; vertical-align: 0; } .hm-face b:has(.gi:nth-child(2)) { font-size: 30px; } .hm-face i { position: absolute; right: 3px; bottom: 3px; font-size: 18px; line-height: 1; display: flex; }
+.hm-face.hm-bad { background: #ffd9cf; color: var(--bad); } .hm-face.hm-good { background: #cfeadb; color: var(--good); } .hm-face.hm-util { background: #1d4ed8; color: #fff; }
+.hm-card.playable { box-shadow: 0 0 0 3px var(--yellow), 0 6px 0 var(--card-edge); cursor: grab; } .hm-card.dim .hm-face { opacity: .55; } .hm-card.sel { transform: translateY(-6px); box-shadow: 0 0 0 5px var(--yellow); } .hm-card.held { opacity: .35; }
+.hm-ghost { position: fixed; z-index: 80; left: 0; top: 0; width: 72px; pointer-events: none; filter: drop-shadow(0 8px 6px rgba(22, 24, 43, .35)); } .hm-ghost.on { width: 52px; opacity: .75; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .hm-card.playable:not(.sel):hover { transform: translateY(-4px); } }
+.hm-game :is(.hm-cell, .hm-tool.fixable, .hm-p.target, .hm-card):focus-visible { z-index: 3; outline: 3px solid #fff; outline-offset: 0; box-shadow: 0 0 0 6px var(--night); }
 
-.hm-final { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
-.hm-final li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: 8px; background: var(--lift); }
-.hm-final li.win { background: var(--sun); }
-.hm-role { font-style: normal; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; margin-left: 4px; }
-.hm-role.saboteur { background: rgba(180, 35, 24, .55); }
-.hm-role.digger { background: rgba(53, 184, 106, .45); }
-@media (prefers-reduced-motion: reduce) { .hm-p.target, .hm-tool.fixable, .hm-cell.spot, .hm-cell.cave { animation: none; } .hm-card { transition: none; } }
+/* while the last chamber opens nothing is dimmed */
+body .gate-locked .hm-game:has([data-hm-wait]) > :not(.x) { opacity: 1; }
 
-/* the shared feed floats over the bottom of the board without taking room */
-.hm-boardwrap { position: relative; }
+/* who was who */
+.hm-final, .hm-final ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; } .hm-final h3 { margin: 6px 0 -6px; font-size: 17px; }
+.hm-final li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 12px 7px 8px; border-radius: 12px; background: var(--lift); animation: hm-who .35s calc(var(--late, 0ms) + 200ms + var(--k, 0) * 160ms) cubic-bezier(.2, 1.3, .4, 1) backwards; } .hm-final li.win { background: var(--sun); }
+.hm-figure { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--green); color: #fff; } .saboteur .hm-figure { background: var(--night); } .hm-figure .gi { width: 24px; height: 24px; vertical-align: 0; }
+.hm-who { min-width: 0; overflow-wrap: anywhere; } .hm-who small { display: block; font-size: 14px; line-height: 1.25; color: var(--soft); } li.win .hm-who small { color: var(--night); } .hm-pts { white-space: nowrap; font-size: 16px; text-align: right; } .hm-pts b { display: block; font-size: 18px; }
+.hm-role { font-style: normal; font-size: 14px; font-weight: 600; padding: 1px 9px; border-radius: 999px; } .hm-role.saboteur { background: var(--night); color: #fff; } .hm-role.digger { background: var(--green); color: #fff; }
+@keyframes hm-who { from { opacity: 0; transform: translateY(14px) scale(.96); } }
 
-/* the highlighted targets pulse, so a keyboard focus ring must look different from their resting outline */
-.hm-game .hm-cell.spot:focus-visible, .hm-game .hm-cell.cave:focus-visible, .hm-game .hm-tool.fixable:focus-visible, .hm-game .hm-p.target:focus-visible, .hm-game .hm-card:focus-visible {
-  outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 5px var(--gold, #f2c14e);
-}
-
-/* compact miners and role chip so the board and your cards get the room */
-.hm-game { gap: 6px; }
-.hm-game .hm-role-row { margin: -2px 0; }
-.hm-youare { padding: 1px 10px; font-size: 12px; }
-.hm-players { gap: 4px; }
-.hm-players li { gap: 1px; }
-.hm-p { min-width: 0; padding: 2px 8px; border-radius: 10px; }
-.hm-nm { font-size: 12px; max-width: 96px; }
-.hm-meta { font-size: 10px; }
-.hm-tool { font-size: 13px; padding: 1px 3px; }
-.hm-card { width: clamp(64px, 19vw, 96px); }
-.hm-card .hm-face b { font-size: clamp(26px, 8vw, 40px); }
-.hm-game .wz-status { padding-top: 6px; padding-bottom: 6px; }
-
-/* a tool you can tap to repair is a real touch target, even though resting icons are compact */
-.hm-players .hm-tool.fixable { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; font-size: 18px; }
-.hm-players li:has(.hm-tool.fixable) .hm-tools { gap: 6px; }
-
-.hm-youare { padding: 4px 16px; font-size: 16px; background: var(--paper); color: var(--night); border: 0; } .hm-youare.saboteur { background: var(--night); color: #fff; } .hm-youare.digger { background: var(--green); color: #fff; }
-.hm-p { background: var(--paper); color: var(--night); --muted: var(--soft); border: 0; border-radius: 14px; padding: 6px 12px; } .hm-p.turn { background: var(--yellow); --muted: var(--night); box-shadow: none; } .hm-p.me .hm-nm { color: inherit; } .hm-p.target { box-shadow: 0 0 0 4px var(--red); }
-.hm-nm { font-size: 16px; } .hm-meta { font-size: 14px; } .hm-tally { display: flex; justify-content: center; gap: 7px; font-size: 14px; } .hm-tally i { display: inline-flex; align-items: center; gap: 2px; font-style: normal; }
-.hm-tool { display: inline-grid; place-items: center; padding: 4px 6px; font-size: 17px; background: rgba(255, 255, 255, .62); color: var(--night); } .hm-tool.broken { background: var(--red); color: #fff; filter: none; } .hm-tool.fixable { outline: 0; background: var(--yellow); color: var(--night); }
-.hm-board { gap: 2px; padding: 8px; border-radius: 18px; background: #6b4226; box-shadow: 0 0 0 7px var(--beech), 0 14px 0 2px var(--beech-edge); margin: 8px 7px 16px; width: min(calc(100% - 14px), 880px); } .hm-cell { background: #7d5030; border-radius: 6px; }
-.hm-cell.start, .hm-cell.spot, .hm-cell.cave { outline: 3px solid var(--yellow); outline-offset: -3px; } .hm-cell.cave { outline-color: var(--red); } .hm-flag { color: #fff; } .hm-cell.goal, .hm-cell.goal.is-rock { background: #23253a; color: #fff; } .hm-cell.goal.is-gold { background: var(--yellow); } .hm-q { color: #fff; }
-.hm-log, .hm-legend { font-size: 15px; } .hm-log { height: 112px; background: var(--paper); color: var(--night); border-radius: 16px; } .hm-log li { opacity: 1; color: var(--soft); } .hm-log li.hm-last { color: var(--night); } .hm-log .hm-r { font-size: 13px; color: var(--soft); }
-.hm-card { padding: 5px; border: 0; background: var(--card); color: var(--night); box-shadow: 0 4px 0 var(--card-edge), 0 8px 10px rgba(22, 24, 43, .2); } .hm-card small { font-size: 13px; } .hm-card .hm-face:has(.hm-tile) { box-shadow: none; } .hm-card .hm-face b { text-shadow: none; }
-.hm-card .hm-face.hm-bad { background: #ffd9cf; color: var(--bad); box-shadow: none; } .hm-card .hm-face.hm-good { background: #cfeadb; color: var(--good); box-shadow: none; } .hm-card .hm-face.hm-util { background: #1d4ed8; color: #fff; box-shadow: none; } .hm-card .hm-face.hm-bad i, .hm-card .hm-face.hm-good i { color: #fff; font-size: 17px; }
-.hm-card.playable { box-shadow: 0 0 0 3px var(--yellow), 0 6px 0 var(--card-edge); } .hm-card.dim { filter: none; opacity: .62; } .hm-card.sel { box-shadow: 0 0 0 5px var(--yellow); }
-.hm-role.saboteur { background: var(--night); color: #fff; } .hm-role.digger { background: var(--green); color: #fff; } .hm-role { font-size: 14px; }
-@media (max-height: 700px) { .hm-log { height: 52px; font-size: 14px; } .hm-nm { font-size: 14px; } .hm-meta, .hm-tally { font-size: 13px; } .hm-p { padding: 2px 8px; } .hm-board { margin: 6px 6px 12px; } }
-@media (prefers-reduced-motion: reduce) { .hm-card { transition: none; } }
-.hm-tally i .gi { width: 14px; height: 14px; }
-@media (max-width: 520px) and (max-height: 700px) { .hm-game { gap: 4px; } .hm-youare { padding: 1px 12px; font-size: 14px; } .hm-tally { display: none; } .hm-p { padding: 2px 8px; } .hm-nm { font-size: 14px; line-height: 1.15; } .hm-meta { font-size: 12px; line-height: 1.15; } .hm-tool { padding: 1px 5px; font-size: 14px; } .hm-log { height: 28px; padding: 3px 10px; border-radius: 10px; font-size: 14px; } .hm-board { margin: 4px 6px 10px; padding: 5px; } .hm-hand { padding: 6px 4px 4px; } .hm-card { width: 60px; padding: 4px; } .hm-game .wz-status { font-size: 15px; line-height: 1.2; min-height: 40px; } }
-.hm-log .hm-empty { opacity: 1; }
-.hm-log:has(.hm-empty) { height: auto; }
-
-/* A short laptop window (1366 x 768): the 9 x 5 board takes its width from the height left over, so your hand of path cards
-   under it stays on screen. */
-@media (min-width: 900px) and (max-height: 860px) {
-  .hm-board { width: min(calc(100% - 14px), 880px, calc((100dvh - 520px) * 9 / 5)); }
-}
-
-/* A phone: the cards share the width instead of running off the edge, so a full hand of five or six is seen without
-   scrolling it sideways. They stop at the usual size on a wider screen. */
 @media (max-width: 520px) {
-  .hm-hand { gap: 5px; padding-inline: 2px; }
-  .hm-card { flex: 1 1 0; min-width: 0; width: auto; max-width: 84px; }
-  .hm-card small { font-size: 9px; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+  .hm-hand { gap: 5px; padding: 6px 3px; } .hm-card { flex: 1 1 0; min-width: 0; width: auto; max-width: 84px; padding: 4px; } .hm-card small { font-size: 12px; letter-spacing: -.01em; } .hm-face b { font-size: 32px; } .hm-face b:has(.gi:nth-child(2)) { font-size: 24px; }
 }
-.hm-card .hm-face.hm-bad i { color: var(--bad); } .hm-card .hm-face.hm-good i { color: var(--good); }
+@media (max-width: 380px) { .hm-role-row { font-size: 14px; } .hm-youare { font-size: 15px; padding-inline: 10px; } }
+@media (max-width: 400px) and (max-height: 700px) { .wz.hm-game { gap: 5px; } .hm-board { margin-bottom: 15px; } }
+@media (max-width: 350px) { .hm-youare { font-size: 14px; padding-inline: 9px; } .hm-role-row { font-size: 13px; } .hm-card small { font-size: 10.5px; } .hm-game { --bw: calc(100vw - 30px); } }
+/* a tablet standing up */
+@media (min-width: 521px) and (max-width: 899px) and (min-height: 501px) {
+  .hm-players li { min-height: 56px; padding: 5px 10px; } .hm-nm { font-size: 17px; } .hm-meta { font-size: 15px; } .hm-tool .gi { width: 22px; height: 22px; } .hm-tool { width: 26px; height: 26px; } .hm-tool.broken { width: 32px; height: 28px; } .hm-role-row { font-size: 17px; } .hm-info .hm-w { display: inline; }
+  .hm-log { height: 92px; font-size: 16px; line-height: 20px; }
+}
+/* a laptop, or a phone on its side: the mine and your hand on the left, everything about the others on the right */
+@media (min-width: 900px), (min-width: 560px) and (max-height: 500px) {
+  body .wz.hm-game { --side: 340px; --bw: min(100vw - 78px - var(--side), (100dvh - 256px) / 5 * var(--cols), 1080px); width: calc(var(--bw) + var(--side) + 38px); max-width: none; grid-template-columns: calc(var(--bw) + 14px) var(--side); column-gap: 24px; gap: 8px 24px; grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto; grid-template-areas: 'mine top' 'mine role' 'mine miners' 'mine legend' 'mine log' 'status log' 'hand log'; }
+  .hm-board { margin: 7px 7px 13px; } .hm-game > .wz-top { min-width: 0; margin: 0; }
+  .hm-role-row { flex-wrap: wrap; justify-content: flex-start; } .hm-info { text-align: left; } .hm-info .hm-w { display: inline; }
+  .hm-players { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .hm-players li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; min-height: 44px; padding: 2px 6px 2px 12px; }
+  .hm-players:has(li:nth-child(7)) { gap: 3px; } .hm-players:has(li:nth-child(7)) li { min-height: 41px; }
+  .hm-p { flex-wrap: wrap; justify-content: flex-start; gap: 0 9px; } .hm-nm { flex: 1 0 100%; font-size: 16px; line-height: 1.15; } .hm-nm .bdg { display: inline-block; } .hm-nm .hm-w, .hm-meta .hm-w { display: inline; } .hm-meta { font-size: 14px; }
+  .hm-tools { gap: 4px; } .hm-tool { width: 25px; height: 26px; } .hm-tool .gi { width: 21px; height: 21px; } .hm-tool.broken { width: 30px; height: 28px; }
+  .hm-mend { left: auto; width: 60%; } .hm-tool.fixable { width: auto; min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; }
+  .hm-tally { display: inline-flex; gap: 5px; font-size: 14px; line-height: 1.2; color: var(--muted); } .hm-tally i { display: inline-flex; align-items: center; gap: 1px; font-style: normal; } .hm-tally .gi { width: 13px; height: 13px; vertical-align: 0; }
+  .hm-log { height: min(100%, 150px); min-height: 60px; contain: size; align-self: start; border-radius: 16px; padding: 10px 14px; gap: 4px; font-size: 15px; line-height: 20px; } .hm-log { justify-content: flex-start; } .hm-log li { white-space: normal; }
+  .hm-controls { grid-area: status; justify-self: end; background: none; padding-right: 6px; align-items: center; } .hm-controls .btn { flex: none; min-height: 44px; padding-inline: 16px; }
+  body .hm-game > .wz-status { min-height: 52px; } body .hm-game:has(> .hm-controls) > .wz-status { padding-right: 360px; }
+}
+@media (min-width: 900px) and (min-height: 860px) { .hm-game .hm-legend { display: block; grid-area: legend; margin: 0; font-size: 14px; line-height: 1.35; color: var(--on); } .hm-game:has(.hm-players li:nth-child(7)) .hm-legend { display: none; } }
+@media (min-width: 900px) and (min-height: 700px) and (max-height: 859px) { .hm-game:has(.hm-players li:nth-child(4)):not(:has(.hm-players li:nth-child(6))) .hm-legend, .hm-game:not(:has(.hm-players li:nth-child(4))) .hm-legend { display: block; grid-area: legend; margin: 0; font-size: 14px; line-height: 1.35; color: var(--on); } }
+@media (min-width: 560px) and (max-height: 500px) {
+  body .wz.hm-game { --side: 312px; --bw: min(100vw - 72px - var(--side), (100dvh - 200px) / 5 * var(--cols)); gap: 4px 14px; }
+  .hm-role-row { flex-wrap: nowrap; font-size: 13px; } .hm-youare { font-size: 13px; padding: 1px 8px; } .hm-info .hm-w { display: none; }
+  .hm-players { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; } .hm-players li { min-height: 0; padding: 2px 6px; grid-template-columns: minmax(0, 1fr); gap: 0; } .hm-nm { font-size: 13px; } .hm-meta, .hm-tally { display: none; } .hm-tools { min-height: 18px; } .hm-tool { width: 17px; height: 17px; } .hm-tool .gi { width: 14px; height: 14px; } .hm-tool.broken { width: 22px; height: 18px; } .hm-nm .bdg, .hm-nm .hm-w { display: none; } .hm-mend { left: 0; width: auto; } .hm-tool.fixable { min-height: 0; font-size: 13px; }
+  .hm-log { height: 100%; min-height: 24px; padding: 3px 10px; font-size: 13px; line-height: 17px; }
+  body .hm-game > .wz-status { min-height: 44px; font-size: 14px; } .hm-hand { padding: 5px 3px; } .hm-card { width: 52px; padding: 3px; } .hm-card small { font-size: 11px; } .hm-face b { font-size: 26px; } .hm-face b:has(.gi:nth-child(2)) { font-size: 19px; }
+  .hm-controls .btn { padding-inline: 10px; font-size: 14px; } body .hm-game:has(> .hm-controls) > .wz-status { padding-right: 270px; }
+}
+@media (min-width: 560px) and (max-width: 720px) and (max-height: 500px) { body .wz.hm-game { --side: 350px; } }
+@media (min-width: 900px) { body .hm-sheet { max-width: 780px; } .hm-sheet .hm-final ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .hm-card { transition: none; } .hm-final li { animation: none; } }

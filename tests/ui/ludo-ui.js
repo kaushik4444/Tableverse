@@ -142,6 +142,49 @@ function messages(patch) {
     await theirs.ctx.close();
   });
 
+  await test('board, dice, status and every player are on one screen; six players', async () => {
+    for (const n of [4, 6]) for (const [width, height] of [[360, 640], [393, 659], [768, 1024], [1280, 720], [1440, 900]]) {
+      const names = ['Maximiliana', 'Christopher W', 'Annabel-Rose', 'Bartholomew', 'Wilhelmina G', 'Montgomery'].slice(0, n);
+      const players = names.map((name, i) => ({ id: i ? 'p' + i : 'me', name, avatar: '🧙' })), g = games.get('ludo').create(players, {}, () => 0.999999);
+      players.forEach((p) => g.act(p.id, { type: 'ready' }));
+      const m = messages(() => {}); m[1].view = g.view('me'); m[1].room.seats = n; m[1].room.members = players.map((p) => ({ ...p, bot: false, connected: true }));
+      const { page, ctx } = await scriptedPage(browser, { messages: m, viewport: { width, height } });
+      await page.goto(url + '/'); await page.waitForSelector('.ludo-roll');
+      for (const sel of ['.ludo-board', '.ludo-roll', '.ludo-dice-panel', '.ludo-players']) {
+        const b = await page.locator(sel).boundingBox();
+        assert.ok(b.x >= 0 && b.x + b.width <= width && b.y >= 0 && b.y + b.height <= height, `${sel}, ${n} players at ${width}x${height}: ${JSON.stringify(b)}`);
+      }
+      if (width === 1280) assert.ok((await page.locator('.ludo-board').boundingBox()).width > 600, 'the board uses the height of a laptop');
+      await ctx.close();
+    }
+  });
+
+  await test('partners: when your own tokens are home you pick from your partner’s, and the teams are named', async () => {
+    const { page, ctx } = await scriptedPage(browser, { messages: messages((v) => {
+      v.players[0].tokens = [56, 56, 56, 56]; v.players[2].tokens = [5, 20, -1, -1];
+      Object.assign(v, { teams: true, mover: 2, phase: 'moving', turn: 0, canMove: true, myTurn: true, canRoll: false, dice: 4, legalTokens: [0, 1] });
+    }) });
+    await page.goto(url + '/'); await page.waitForSelector('.ludo-token.legal');
+    assert.equal(await page.locator('.ludo-token.yellow.legal').count(), 2);
+    assert.match(await page.textContent('.ludo-status b'), /one of Cy’s tokens/);
+    assert.deepEqual(await page.locator('.ludo-team').allTextContents(), ['Team 1', 'Team 2', 'Team 1', 'Team 2']);
+    await page.click('.ludo-token[data-pid="2-1"]');
+    assert.ok((await page.evaluate(() => window.__sent)).some((m) => m.action && m.action.type === 'move' && m.action.token === 1));
+    await ctx.close();
+  });
+
+  await test('a token sent back and a token getting home each have a burst on the board', async () => {
+    const m = messages((v) => { v.players[0].tokens = [3, 54, -1, -1]; v.players[1].tokens = [46, -1, -1, -1]; Object.assign(v, { phase: 'moving', turn: 0, dice: 2, legalTokens: [] }); });
+    const { page, ctx } = await scriptedPage(browser, { messages: m });
+    await page.goto(url + '/'); await page.waitForSelector('.ludo-token');
+    const next = JSON.parse(JSON.stringify(m[1])); next.view.players[0].tokens = [7, 56, -1, -1]; next.view.players[1].tokens = [-1, -1, -1, -1];
+    await page.evaluate((st) => window.__push(st), next);
+    await page.waitForSelector('.ludo-puff.home', { state: 'attached', timeout: 4000 });
+    await page.waitForSelector('.ludo-puff.sent', { state: 'attached', timeout: 4000 });
+    await page.waitForFunction(() => !document.querySelector('.ludo-token.moved'), null, { timeout: 4000 });
+    await ctx.close();
+  });
+
   await browser.close(); server.close();
   console.log(`\nludo UI: ${passed} passed, ${failed} failed`);
   if (failed) process.exit(1);

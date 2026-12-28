@@ -165,6 +165,12 @@
     rumble: () => { noise(0, 0.9, 0.05, 120); for (let i = 0; i < 9; i++) knock(130 + i * 5, i * 0.1, { vol: 0.32, dur: 0.12, q: 3 }); },
     crash: () => { for (let i = 0; i < 9; i++) knock(620 + ((i * 7) % 9) * 95, i * 0.032 + (i > 5 ? 0.05 : 0), { vol: 0.85 - i * 0.06, dur: 0.08, q: 8 }); knock(170, 0, { vol: 0.8, dur: 0.14, q: 4 }); },
     strike: () => [C5, E5, G5, C6].forEach((f, i) => bar(f, 0.16 + i * 0.07, { vol: 0.16, dur: 0.26 })),
+    // Cup Pong: the throw, the ball on the table and on a rim, and into the lemonade (with a flourish for two cups)
+    toss: () => swish(0, 0.24, { vol: 0.12, f0: 700, f1: 1900, q: 0.8 }),
+    bounce: (power = 0.5) => { const k = hit(power); knock(840 + 160 * k, 0, { vol: 0.35 + 0.5 * k, dur: 0.05, q: 11 }); },
+    rim: (power = 0.5) => { const k = hit(power); knock(480 + 120 * k, 0, { vol: 0.35 + 0.5 * k, dur: 0.06, q: 6 }); },
+    plop: () => { knock(300, 0, { vol: 0.8, dur: 0.09, q: 7 }); knock(620, 0.06, { vol: 0.5, dur: 0.07, q: 9 }); swish(0.02, 0.22, { vol: 0.1, f0: 2400, f1: 700, q: 0.8 }); bar(E5, 0.1, { vol: 0.12, dur: 0.22 }); },
+    plop2: () => { knock(300, 0, { vol: 0.8, dur: 0.09, q: 7 }); knock(620, 0.06, { vol: 0.5, dur: 0.07, q: 9 }); swish(0.02, 0.26, { vol: 0.12, f0: 2400, f1: 700, q: 0.8 }); [E5, G5, C6].forEach((f, i) => bar(f, 0.1 + i * 0.07, { vol: 0.13, dur: 0.24 })); },
     // Falling Blocks: a piece locking, junk rows arriving, a row cleared
     lock: () => { knock(430, 0, { vol: 0.8, dur: 0.07, q: 7 }); },
     garbage: () => [0, 0.05, 0.1, 0.15].forEach((t, i) => knock(210 - i * 12, t, { vol: 0.75, dur: 0.1, q: 4 })),

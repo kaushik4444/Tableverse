@@ -98,10 +98,63 @@ test('what a seat sees is the public board: no field is hidden from anyone', () 
 test('the plugin: 2 to 4 seats, a board option, and the rules have a title for each', () => {
   assert.deepEqual(game.seats, { min: 2, max: 4, default: 2 });
   assert.equal(game.options[0].key, 'size');
-  assert.deepEqual(game.options[0].choices.map((c) => c.value), ['3', '4', '5', '6', '8']);
+  assert.deepEqual(game.options[0].choices.map((c) => c.value), ['3', '4', '5', '6', '7', '8', '10']);
   const inst = game.create(P(3), { size: '3' }, Math.random);
   assert.equal(inst.awaiting()[0], 'p0');
   assert.equal(inst.act('p0', { type: 'line', index: 0 }).ok, true);
+});
+
+// ---- the bot that counts chains (games/dotsboxes/bot.js)
+const bot = require('../games/dotsboxes/bot');
+const { withSkill } = require('../games/botSkill');
+const seeded = (a) => () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; };
+/** A board with only these lines still free. */
+function left(size, free) {
+  const g = E.createGame(P(2), { size: String(size) }), keep = new Set(free.map(([k, r, c]) => lineAt(g, k, r, c)));
+  g.lines.forEach((l, i) => { if (!keep.has(i)) { g.drawn[i] = true; g.lineBy[i] = 0; g.drawnCount++; for (const b of l.boxes) if (++g.sides[b] === 4) g.owner[b] = 0; } });
+  return g;
+}
+
+test('chains: what a board of chains and loops is worth to the player who must open one', () => {
+  assert.equal(bot.chainsValue([], []), 0);
+  assert.equal(bot.chainsValue([3], []), -3, 'one chain goes to the other player');
+  assert.equal(bot.chainsValue([3, 3], []), -2, 'they leave two of the first chain and take the second'); // 1 - 2 + 3 against me
+  assert.equal(bot.chainsValue([1, 1], []), 0, 'single boxes are shared');
+  assert.equal(bot.chainsValue([], [4]), -4);
+});
+
+test('the best bot gives two boxes back with one line instead of having to open the next chain', () => {
+  // two chains of a 5 x 5 board, along rows 0 and 2; the first is open at its left end and has two boxes left in it
+  const free = [['v', 0, 4], ['v', 0, 5], ...[0, 1, 2, 3, 4, 5].map((c) => ['v', 2, c]), ...[0, 1, 2, 3, 4, 5].map((c) => ['v', 4, c]), ...[0, 1, 2, 3, 4, 5].map((c) => ['v', 3, c])];
+  const g = left(5, free);
+  assert.ok(free.length > bot.EXACT_LINES, 'the reasoning is used, not the exact count');
+  assert.equal(bot.bestLine(g, () => 0.5), lineAt(g, 'v', 0, 5), 'the far line, not the box');
+  const few = left(5, free.slice(0, 8));
+  assert.equal(bot.bestLine(few, () => 0.5), lineAt(few, 'v', 0, 5), 'the exact count agrees');
+});
+
+test('with few lines left the exact count is right: it matches playing every line out', () => {
+  const rng = seeded(4);
+  for (let k = 0; k < 6; k++) {
+    const g = E.createGame(P(2), { size: '3' });
+    while (g.lines.length - g.drawnCount > 7) { const open = g.drawn.map((d, i) => (d ? -1 : i)).filter((i) => i >= 0); E.applyAction(g, g.players[g.turn].id, { type: 'line', index: open[Math.floor(rng() * open.length)] }); }
+    const worth = (drawn, sides) => { let best = -99; drawn.forEach((d, i) => { if (d) return; const a = drawn.slice(), s = sides.slice(); a[i] = true; let won = 0; for (const b of g.lines[i].boxes) if (++s[b] === 4) won++; const rest = worth(a, s); best = Math.max(best, won ? won + rest : -rest); }); return best === -99 ? 0 : best; };
+    const open = g.drawn.map((d, i) => (d ? -1 : i)).filter((i) => i >= 0);
+    assert.equal(Math.max(...bot.solve(g, open).map((x) => x.value)), worth(g.drawn, g.sides));
+  }
+});
+
+test('Sharp beats Fair clearly on every size, Fair beats Easy, and no move holds the server up', () => {
+  const rng = seeded(11);
+  for (const [size, strong, weak, games, share] of [['4', 'sharp', 'fair', 12, 0.65], ['6', 'sharp', 'fair', 6, 0.7], ['10', 'sharp', 'fair', 2, 0.5], ['4', 'fair', 'easy', 20, 0.6]]) {
+    let score = 0, moves = 0; const t0 = Date.now();
+    for (let k = 0; k < games; k++) {
+      const g = E.createGame(P(2), { size }); g.turn = k % 2;
+      while (g.phase !== 'gameOver') { moves++; assert.equal(E.applyAction(g, 'p' + g.turn, E.botAction(g, 'p' + g.turn, withSkill(rng, g.turn ? weak : strong))).ok, true); }
+      score += g.draw ? 0.5 : g.winner === 0 ? 1 : 0;
+    }
+    assert.ok(score >= games * share, `${size}: ${strong} scored ${score} of ${games}`); assert.ok((Date.now() - t0) / moves < 80);
+  }
 });
 
 console.log(`\n${passed} dots and boxes tests passed`);

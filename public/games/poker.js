@@ -70,7 +70,9 @@
       else extra = `<span class="pk-hole">${backHTML('mini')}${backHTML('mini')}</span>`;
     }
     if (winAmt) under += `<div class="pk-won">+${fmt(winAmt)}</div>`;
-    else if (p.last && v.phase === 'betting') under += `<div class="pk-act ${/^(All-in)/.test(p.last) ? 'allin' : /^Fold/.test(p.last) ? 'fold' : ''}"><span class="pk-full">${esc(p.last)}</span>${p.bet > 0 ? `<span class="pk-short" aria-hidden="true">${esc(p.last.replace(/( to)?\s*[\d,.]+$/, ''))}<i class="pk-coin"></i>${fmt(p.bet)}</span>` : ''}</div>`;
+    // a blind has no action to name: only the chips are shown, and only where the bet is written under its player
+    else if (!p.last && p.bet > 0 && v.phase === 'betting') under += `<div class="pk-act pk-blind"><span class="pk-short"><i class="pk-coin"></i>${fmt(p.bet)}</span></div>`;
+    else if (p.last && v.phase === 'betting') under += `<div class="pk-act ${/^(All-in)/.test(p.last) ? 'allin' : /^Fold/.test(p.last) ? 'fold' : ''}"><span class="pk-full">${esc(p.last)}</span>${p.bet > 0 ? `<span class="pk-short" aria-hidden="true"><i class="pk-coin"></i>${fmt(p.bet)}<em>${/blind/i.test(p.last) ? '' : esc(p.last.replace(/( to)?\s*[\d,.]+$/, ''))}</em></span>` : ''}</div>`;
     const html = pt.seatHTML({ pid: p.id, name: p.name, avatar: pt.avatarOf(ctx.room, p.id), sub, turn, dealer: inHandNow && i === v.dealer, me: i === v.me, extra, badges, under });
     return `<div class="pk-s ${p.folded ? 'pk-fold' : ''} ${p.out ? 'pk-out' : ''} ${winAmt ? 'pk-win' : ''}">${html}</div>`;
   }

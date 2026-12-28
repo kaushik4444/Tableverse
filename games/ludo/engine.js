@@ -8,6 +8,10 @@ const { choose } = require('../botSkill');
 // Geometry depends on the number of players (see GEOMETRY below). A token enters on its colour's start square,
 // walks all the ring squares except the one just before its start (the last of them is the one before its home
 // column), then climbs five home-column squares and reaches home.
+//
+// Options: `start` 'two' plays with two tokens each, 'out' begins with one token already on its start square. `teams` (four players)
+// makes partners of the players who sit opposite each other: they never send each other back, a player whose own tokens are all home
+// moves the partner's tokens with their rolls, and the pair wins when all its tokens are home.
 
 const pacing = require('../pacing');
 const BOARD = require('./board');
@@ -48,6 +52,12 @@ function indexOf(g, id) { return g.players.findIndex((p) => p.id === id); }
 function bump(g) { g.version++; }
 function emit(g, ev) { g.seq++; g.event = Object.assign({ seq: g.seq }, ev); }
 
+const teamOf = (g, i) => (g.teams ? i % 2 : i);
+const partnerOf = (g, i) => (g.teams ? (i + 2) % 4 : -1);
+const allHome = (g, i) => g.tokens[i].every((x) => x === g.geo.finished);
+/** Whose tokens this player moves: their own, or in a team, once those are all home, the partner's. */
+const moverFor = (g, i) => (g.teams && allHome(g, i) ? partnerOf(g, i) : i);
+
 function absPos(g, playerIdx, p) {
   // absolute ring square for a token at internal track position p (0..lap-1)
   return (g.geo.starts[g.players[playerIdx].seat] + p) % g.geo.track;
@@ -79,9 +89,9 @@ function newPosFor(g, playerIdx, p, dice) {
 function legalMoves(g, playerIdx) {
   const dice = g.dice;
   if (dice === null) return [];
-  const out = [];
-  for (let t = 0; t < TOKENS; t++) {
-    const np = newPosFor(g, playerIdx, g.tokens[playerIdx][t], dice);
+  const out = [], owner = moverFor(g, playerIdx);
+  for (let t = 0; t < g.count; t++) {
+    const np = newPosFor(g, owner, g.tokens[owner][t], dice);
     if (np !== null) out.push({ token: t, to: np });
   }
   return out;
@@ -96,12 +106,12 @@ function forcedPlay(g) {
   const who = g.turn;
   const moves = legalMoves(g, who);
   if (!moves.length) return null;
-  const distinct = new Set(moves.map((m) => g.tokens[who][m.token] + '>' + m.to));
+  const distinct = new Set(moves.map((m) => g.tokens[moverFor(g, who)][m.token] + '>' + m.to));
   if (distinct.size !== 1) return null;
   return { playerId: g.players[who].id, action: { type: 'move', token: moves[0].token } };
 }
 
-function applyMove(g, playerIdx, tokenIdx, np) {
+function applyMove(g, by, playerIdx, tokenIdx, np) { // `by` rolled, `playerIdx` owns the token: the same player unless a partner helps
   const { lap, finished, safe } = g.geo;
   const old = g.tokens[playerIdx][tokenIdx];
   g.tokens[playerIdx][tokenIdx] = np;
@@ -111,29 +121,41 @@ function applyMove(g, playerIdx, tokenIdx, np) {
   if (np >= 0 && np <= lap - 1 && !safe.has(absPos(g, playerIdx, np))) {
     const at = absPos(g, playerIdx, np);
     for (let i = 0; i < g.n; i++) {
-      if (i === playerIdx) continue;
-      for (let t = 0; t < TOKENS; t++) {
+      if (teamOf(g, i) === teamOf(g, playerIdx)) continue;
+      for (let t = 0; t < g.count; t++) {
         const tp = g.tokens[i][t];
         if (tp >= 0 && tp <= lap - 1 && absPos(g, i, tp) === at) {
           g.tokens[i][t] = -1;
           captured.push({ player: i, token: t });
-          g.log.push({ by: g.players[playerIdx].name, card: `sent ${g.players[i].name} home`, kind: 'capture' });
+          g.log.push({ by: g.players[by].name, card: `sent ${g.players[i].name} home`, kind: 'capture' });
         }
       }
     }
   }
 
   if (np === finished) {
-    g.log.push({ by: g.players[playerIdx].name, card: 'got a token home', kind: 'home' });
+    g.log.push({ by: g.players[by].name, card: by === playerIdx ? 'got a token home' : `got a token home for ${g.players[playerIdx].name}`, kind: 'home' });
   }
   pacing.hold(g, (old < 0 ? 1 : Math.abs(np - old)) * WALK.step + (captured.length ? WALK.capture : 0) + WALK.settle);
-  g.lastMove = { player: playerIdx, token: tokenIdx, from: old, to: np, dice: g.dice, captured };
-  g.log.push({ by: g.players[playerIdx].name, card: `moved token ${tokenIdx + 1} by ${g.dice}`, kind: 'move' });
-  emit(g, { type: 'moved', by: playerIdx, token: tokenIdx, from: old, to: np, dice: g.dice, captured });
-  if (g.tokens[playerIdx].every((x) => x === finished)) {
-    finishPlayer(g, playerIdx);
-  }
+  g.lastMove = { player: playerIdx, by, token: tokenIdx, from: old, to: np, dice: g.dice, captured };
+  g.log.push({ by: g.players[by].name, card: by === playerIdx ? `moved token ${tokenIdx + 1} by ${g.dice}` : `moved ${g.players[playerIdx].name}’s token ${tokenIdx + 1} by ${g.dice}`, kind: 'move' });
+  emit(g, { type: 'moved', by, player: playerIdx, token: tokenIdx, from: old, to: np, dice: g.dice, captured });
+  if (allHome(g, playerIdx)) { if (g.teams) finishTeam(g, playerIdx); else finishPlayer(g, playerIdx); }
   return { captured: captured.length > 0, home: np === finished };
+}
+
+/** A player of a pair has every token home: the pair wins if the partner has too, or else goes on with the partner's tokens. */
+function finishTeam(g, playerIdx) {
+  const mate = partnerOf(g, playerIdx);
+  if (!allHome(g, mate)) {
+    g.log.push({ by: g.players[playerIdx].name, card: `has every token home and now moves for ${g.players[mate].name}`, kind: 'home' });
+    return;
+  }
+  const others = g.players.map((_, i) => i).filter((i) => teamOf(g, i) !== teamOf(g, playerIdx));
+  g.finishedOrder = [mate, playerIdx, ...others]; // the partner was home first
+  g.winner = mate;
+  g.phase = 'gameOver';
+  emit(g, { type: 'won', by: playerIdx });
 }
 
 function finishPlayer(g, playerIdx) {
@@ -175,9 +197,12 @@ function createGame(playerList, options = {}, rng = Math.random) {
     players: playerList.map((p, i) => ({ id: p.id, name: p.name, seat: SEATS_FOR[n][i], color: SEAT_COLORS[SEATS_FOR[n][i]] })),
     // Default: a six, a capture or a token reaching home each earn another roll. 'classic' keeps only the six.
     bonus: options.bonusRolls === 'classic' ? 'classic' : 'generous',
+    start: ['two', 'out'].includes(options.start) ? options.start : 'full',
+    count: options.start === 'two' ? 2 : TOKENS, // tokens each
+    teams: options.teams === true && n === 4,
     lastMove: null,
     rng,
-    tokens: playerList.map(() => Array.from({ length: TOKENS }, () => -1)),
+    tokens: playerList.map(() => Array.from({ length: options.start === 'two' ? 2 : TOKENS }, (_, t) => (options.start === 'out' && t === 0 ? 0 : -1))),
     ready: new Set(),
     turn: 0,
     dice: null,
@@ -246,11 +271,12 @@ function applyAction(g, playerId, action) {
     case 'move': {
       if (g.phase !== 'moving' || g.turn !== who) return { ok: false, error: 'Not your turn to move' };
       const token = action.token;
-      if (!Number.isInteger(token) || token < 0 || token >= TOKENS) return { ok: false, error: 'Bad token' };
-      const np = newPosFor(g, who, g.tokens[who][token], g.dice);
+      if (!Number.isInteger(token) || token < 0 || token >= g.count) return { ok: false, error: 'Bad token' };
+      const owner = moverFor(g, who);
+      const np = newPosFor(g, owner, g.tokens[owner][token], g.dice);
       if (np === null) return { ok: false, error: 'Cannot move that token' };
       const justSix = g.dice === 6;
-      const result = applyMove(g, who, token, np);
+      const result = applyMove(g, who, owner, token, np);
       g.dice = null;
       if (g.phase === 'gameOver') { bump(g); return { ok: true }; }
       if (g.finishedOrder.includes(who)) {
@@ -280,7 +306,8 @@ function awaitingList(g) {
  * Bot strategy: finish a token, then capture, then bring a token out, then move to safety, otherwise advance the token
  * that is furthest along. Squares an opponent could hit next turn count against a move. Deterministic for a given state.
  */
-function scoreMove(g, who, move) {
+function scoreMove(g, player, move) {
+  const who = moverFor(g, player); // the owner of the token
   const { lap, finished, track, safe } = g.geo;
   const from = g.tokens[who][move.token];
   const to = move.to;
@@ -293,8 +320,8 @@ function scoreMove(g, who, move) {
     if (!safe.has(at)) {
       let hits = 0;
       for (let i = 0; i < g.n; i++) {
-        if (i === who) continue;
-        for (let t = 0; t < TOKENS; t++) {
+        if (teamOf(g, i) === teamOf(g, who)) continue;
+        for (let t = 0; t < g.count; t++) {
           const tp = g.tokens[i][t];
           if (tp >= 0 && tp <= lap - 1 && absPos(g, i, tp) === at) hits++;
         }
@@ -303,8 +330,8 @@ function scoreMove(g, who, move) {
       // danger: an opponent token 1-6 squares behind could land on us
       let danger = 0;
       for (let i = 0; i < g.n; i++) {
-        if (i === who) continue;
-        for (let t = 0; t < TOKENS; t++) {
+        if (teamOf(g, i) === teamOf(g, who)) continue;
+        for (let t = 0; t < g.count; t++) {
           const tp = g.tokens[i][t];
           if (tp < 0 || tp > lap - 1) continue;
           const gap = (at - absPos(g, i, tp) + track) % track;
@@ -316,8 +343,8 @@ function scoreMove(g, who, move) {
     if (from >= 0 && from <= lap - 1 && !safe.has(absPos(g, who, from))) {
       // leaving a square that was under threat is good
       for (let i = 0; i < g.n; i++) {
-        if (i === who) continue;
-        for (let t = 0; t < TOKENS; t++) {
+        if (teamOf(g, i) === teamOf(g, who)) continue;
+        for (let t = 0; t < g.count; t++) {
           const tp = g.tokens[i][t];
           if (tp < 0 || tp > lap - 1) continue;
           const gap = (absPos(g, who, from) - absPos(g, i, tp) + track) % track;
@@ -342,6 +369,9 @@ function botAction(g, playerId) {
   return null;
 }
 
+/** Everybody who won: one player, or both partners. */
+const winnersOf = (g) => (g.phase !== 'gameOver' ? [] : g.teams ? g.finishedOrder.slice(0, 2) : [g.winner]);
+
 function viewFor(g, playerId) {
   const me = indexOf(g, playerId);
   const over = g.phase === 'gameOver';
@@ -359,6 +389,11 @@ function viewFor(g, playerId) {
       tokens: g.tokens[i].slice(),
       finished: g.tokens[i].every((x) => x === g.geo.finished),
     })),
+    count: g.count,
+    start: g.start,
+    teams: g.teams,
+    mover: me >= 0 ? moverFor(g, me) : -1, // whose tokens the legal token numbers refer to
+    winners: over ? winnersOf(g) : [],
     turn: g.turn,
     phase: g.phase,
     board: g.n >= 5 ? BOARD.boardView() : null, // the six-arm board for 5-6 players, drawn from this
@@ -386,5 +421,5 @@ function viewFor(g, playerId) {
 
 module.exports = {
   TOKENS, TRACK, LAP, HOME_COL, FINISHED, STARTS, SAFE, COLORS, SEAT_COLORS, SEATS_FOR, GEOMETRY, geometryFor, absPos,
-  createGame, applyAction, awaitingList, botAction, viewFor, newPosFor, legalMoves, forcedPlay,
+  createGame, applyAction, awaitingList, botAction, viewFor, newPosFor, legalMoves, forcedPlay, moverFor, winnersOf,
 };

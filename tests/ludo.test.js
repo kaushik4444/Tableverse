@@ -543,6 +543,48 @@ test('playOut: full bot-only game finishes for 2 to 6 players', async () => {
 console.log('match record');
 (async () => {
   await 
+test('quick starts: two tokens each, or one already out; the full game is the default', async () => {
+  const four = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id }));
+  assert.deepEqual(E.createGame(four).tokens[0], [-1, -1, -1, -1]);
+  assert.deepEqual(E.createGame(four, { start: 'out' }).tokens, four.map(() => [0, -1, -1, -1]));
+  const g = E.createGame(four, { start: 'two' });
+  assert.deepEqual(g.tokens[3], [-1, -1]);
+  assert.equal(E.viewFor(g, 'a').count, 2);
+  g.phase = 'moving'; g.turn = 0; g.dice = 3; g.tokens[0] = [E.FINISHED, E.FINISHED - 3];
+  assert.equal(E.applyAction(g, 'a', { type: 'move', token: 2 }).ok, false, 'there is no third token');
+  assert.equal(E.applyAction(g, 'a', { type: 'move', token: 1 }).ok, true);
+  assert.deepEqual(g.finishedOrder, [0], 'two tokens home is all of them');
+});
+test('partners: they never capture each other, one helps the other when done, and they win together', async () => {
+  const four = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id }));
+  assert.equal(E.createGame(four.slice(0, 3), { teams: true }).teams, false, 'only with four players');
+  const g = E.createGame(four, { teams: true });
+  const move = (who, dice, token) => { g.phase = 'moving'; g.turn = who; g.dice = dice; g.sixes = 0; return E.applyAction(g, four[who].id, { type: 'move', token }); };
+  // seat c starts 26 squares on: c on its square 1 stands where a comes with 27
+  g.tokens[0][0] = 25; g.tokens[2][0] = 1;
+  assert.ok(move(0, 2, 0).ok); assert.equal(g.tokens[2][0], 1, 'the partner stays');
+  g.tokens[1][0] = 13; // b on the same square comes from another team: 13 + 13 = 26, one before
+  assert.ok(move(1, 1, 0).ok); assert.equal(g.tokens[0][0], -1, 'an opponent sends a back'); assert.equal(g.tokens[2][0], -1, 'and c with it');
+  g.tokens[0] = [56, 56, 56, 56]; g.tokens[2] = [56, 56, 56, 50];
+  assert.equal(E.moverFor(g, 0), 2);
+  g.phase = 'moving'; g.turn = 0; g.dice = 2;
+  const v = E.viewFor(g, 'a'); assert.equal(v.mover, 2); assert.deepEqual(v.legalTokens, [3]);
+  assert.ok(move(0, 2, 3).ok); assert.equal(g.tokens[2][3], 52); assert.equal(g.phase === 'gameOver', false);
+  assert.ok(move(2, 4, 3).ok);
+  assert.equal(g.phase, 'gameOver'); assert.deepEqual(E.viewFor(g, 'b').winners.sort(), [0, 2]);
+});
+test('partners and quick games: bots finish them legally, both partners win and share their place', async () => {
+  const def = require('../games').get('ludo');
+  for (const options of [{ teams: true }, { teams: true, start: 'two' }, { start: 'out' }, { start: 'two' }]) {
+    let s = 5; const rng = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    const g = def.create(['a', 'b', 'c', 'd'].map((id) => ({ id, name: id })), options, rng);
+    for (let i = 0; i < 20000 && !g.isOver(); i++) { const id = g.awaiting()[0]; const r = g.act(id, g.botAction(id)); assert.ok(r.ok, r.error); }
+    assert.ok(g.isOver());
+    const r = g.results(), won = r.map((x, i) => (x.winner ? i : -1)).filter((i) => i >= 0);
+    if (options.teams) { assert.equal(won.length, 2); assert.equal(won[1] - won[0], 2, 'opposite seats'); assert.deepEqual(r.map((x) => x.score).sort(), [3, 3, 4, 4]); } else assert.equal(won.length, 1);
+  }
+});
+
 test('profile stats rank first place as the best Ludo finish', async () => {
   const rows = [
     { gameId: 'ludo', isWinner: false, score: 1, seats: 4, finishedAt: new Date() },

@@ -6,7 +6,8 @@ const games = require('../../games');
 const { chromium } = loadPlaywright();
 
 (async () => {
-  const { server, url } = await serve({ 'GET /api/auth/session': () => sessionOk(), 'GET /api/auth/csrf': () => ({ csrfToken: 'test-csrf' }) });
+  const { server, url } = await serve({ 'GET /api/auth/session': () => sessionOk(), 'GET /api/auth/csrf': () => ({ csrfToken: 'test-csrf' }),
+    'GET /api/release-notes': () => ({ ok: true, releases: [{ date: '2030-05-04', items: [{ level: 'major', ico: '🎲', title: 'Written after this build', text: 'A <b>note</b>.' }, { level: 'minor', ico: '🎲', title: 'Run a tournament', text: 'Already in the app.' }] }] }) });
   const browser = await chromium.launch();
   try {
     const { page, ctx } = await scriptedPage(browser, { viewport: { width: 390, height: 844 }, messages: [welcome({ id: 'me', name: 'Aarav', games: games.list() }), { t: 'state', room: null, view: null }] });
@@ -17,6 +18,8 @@ const { chromium } = loadPlaywright();
     await page.waitForSelector('#modal-overlay [role="dialog"]', { timeout: 5000 });
     assert.ok(await page.$('#modal-overlay .wn-release h3.wn-date'), 'each date is shown in its heading');
     assert.ok(await page.$('#modal-overlay .wn-minor > summary'), 'minor updates are behind a Show minor updates disclosure');
+    assert.match(await page.locator('#modal-overlay .wn-release').first().innerText(), /2030[\s\S]*Written after this build[\s\S]*A <b>note<\/b>\./, 'a note written after this build comes first, as plain text');
+    assert.equal(await page.locator('#modal-overlay .wn-release b', { hasText: /^Run a tournament$/ }).count(), 1, 'a note the app already has is not shown twice');
     const onClose = () => page.evaluate(() => document.activeElement && document.activeElement.hasAttribute('data-modal-close'));
     const inDialog = () => page.evaluate(() => { const a = document.activeElement; return !!a && !!a.closest('#modal-overlay [role="dialog"]'); });
     const onSummary = () => page.evaluate(() => !!document.activeElement && document.activeElement.tagName === 'SUMMARY');

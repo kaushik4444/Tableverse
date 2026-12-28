@@ -1,7 +1,7 @@
 /* What brings people back to the table: the daily puzzle card on Home and its result at the end of the game.
  * Markup only; app.js owns the state (S.daily, from GET /api/me/daily) and sends the requests. */
 'use strict';
-window.TVTogether = function TVTogether({ S, esc }) {
+window.TVTogether = function TVTogether({ S, esc, gameMark }) {
   const face = (key) => (window.TvAvatars ? window.TvAvatars.svg(key || '🧙', '') : '');
   const LEVEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
   const clock = (s) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}` : String(Math.floor(s / 60))) + `:${String(s % 60).padStart(2, '0')}`;
@@ -42,6 +42,16 @@ window.TVTogether = function TVTogether({ S, esc }) {
     return `Tableverse daily puzzle ${d.number} (${LEVEL[d.difficulty]})\n${hearts} ${d.mine.solved ? clock(d.mine.seconds) : 'not solved'}${d.streak > 1 ? `\n${days(d.streak)} in a row` : ''}`;
   }
 
+  /** The game of the day: one game put forward, with coins for finishing it in company. */
+  function gameDayHTML() {
+    const d = S.gameDay, g = d && (S.games || []).find((x) => x.id === d.id);
+    if (!g || g.enabled === false) return '';
+    const hours = Math.max(1, Math.ceil((Date.parse(d.endsAt) - Date.now()) / 3600000));
+    const line = d.done ? `You have had today’s ${d.coins} coins. A new game comes tomorrow.` : `Finish it with others today for <b>${d.coins} coins</b>.`;
+    return `<section class="home-section challenge gameday" aria-label="Game of the day"><span class="gd-art" aria-hidden="true">${gameMark(g)}</span><div class="dl-text"><div class="ch-head"><h2 class="section">Today: ${esc(g.name)}</h2><span class="hint">${hours} ${hours === 1 ? 'hour' : 'hours'} left</span></div>
+      <p class="ch-text">${line}</p><div class="ch-keys"><button type="button" class="btn${d.done ? ' ghost' : ''}" data-act="create" data-game="${esc(g.id)}">Open a table</button><button type="button" class="btn ghost" data-act="gameDetail" data-game="${esc(g.id)}">How it goes</button></div></div></section>`;
+  }
+
   /** This month's theme in one row: the badge it gives and how far along you are. */
   function seasonHTML() {
     const s = S.season;
@@ -51,5 +61,5 @@ window.TVTogether = function TVTogether({ S, esc }) {
       <p class="ch-text">${done ? 'This month’s badge is yours. It will not come back.' : `Finish ${s.need} games this month for a badge that never comes back.`}</p>${done ? '' : `<div class="sn-bar"><progress max="${s.need}" value="${Math.min(s.games, s.need)}" aria-label="Games this month"></progress><span>${s.games} of ${s.need}</span></div>`}<button type="button" class="linklike" data-act="openWardrobePage">See what the Shop has this month</button></div></section>`;
   }
 
-  return { seasonHTML, dailyCardHTML, dailyEndHTML, shareText, clock };
+  return { gameDayHTML, seasonHTML, dailyCardHTML, dailyEndHTML, shareText, clock };
 };

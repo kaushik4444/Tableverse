@@ -14,33 +14,40 @@ The games below are open to players unless the owner has set one to owner-only i
 - **29** (4): team-based trick play with secret trump and 3/6/9 match length options.
 - **Poker (No-Limit Texas Hold’em)** (2–8): blinds, all-ins, side pots, showdown resolution.
 - **Mind** (2–4): co-op, real-time ascending play with lives/stars and difficulty options.
-- **Ludo** (2–4): race your four tokens home on the classic cross board — roll a six to get out, send opponents back, finish by exact count. Two players sit opposite each other; optional bonus rolls for captures and getting home.
-- **Snakes and Ladders** (2–4): roll to race along a 10×10 path to square 100. Ladders lift you, snakes drop you. Optional exact roll to finish and roll again on a six.
+- **Ludo** (2–4): race your four tokens home on the classic cross board — roll a six to get out, send opponents back, finish by exact count. Two players sit opposite each other; optional bonus rolls for captures and getting home. Options: quick starts, and partners for four players.
+- **Snakes and Ladders** (2–4): roll to race along a 10×10 path to square 100. Ladders lift you, snakes drop you. Optional exact roll to finish and roll again on a six. Four boards, one of them random, and optional power squares.
 - **Penalty Rows** (2–8): everyone secretly picks a card each turn; cards are played lowest first onto four rows of five. The sixth card in a row, or a card that fits nowhere, makes you take penalty points. Lowest total wins when someone reaches the target (35, 66 or 100).
 - **Stage 10** (2–6): a rummy game in stages. Lay down each stage's goal (sets, runs or one colour; wild cards help), add cards to laid groups, and be first to go out. Skip cards make the next player lose a turn. Short (5 stages) or full (10 stages). After a draw from the stock, a square shows the card you took (only you see it). On a phone with five or six players the seats sit two across, each with its laid groups beside it, and the seat list scrolls.
 - **Property Rivals** (2–6): an original world-tour board game: buy cities, ports and utilities, collect rent, build houses and hotels, trade, auction and bankrupt your rivals. Tap a city in your holdings for its card: mortgage value, rent now and the full rent table, and house and hotel costs. Options: game length, starting cash, auctions, Rest Stop jackpot.
-- **Tic-Tac-Toe** (2): a 3×3 line game. Line up three to win; a full board with no line is a draw.
-- **Four in a Row** (2): drop discs into a 7×6 grid and connect four. Choose *Line length* five for a bigger 9×8 grid (Five in a Row). Choose who starts; a bot fills the second seat.
-- **Chess** (2): the full game with castling, en passant and promotion, and draws by stalemate, fifty moves, threefold repetition or insufficient material.
-- **Hidden Miners** (3–8): secretly a Digger or a Saboteur, build a tunnel toward the gold, break and repair tools, scout chambers and collapse pieces. Scored over 1, 3 or 5 rounds.
+- **Tic-Tac-Toe** (2): a 3×3 line game. Line up three to win; a full board with no line is a draw. Best of 3 or 5, and a nine-board game.
+- **Four in a Row** (2): drop discs into a 7×6 grid and connect four. Choose *Line length* five for a bigger 9×8 grid (Five in a Row). Choose who starts; a bot fills the second seat. Best of 3 or 5, and a pop out option.
+- **Chess** (2): the full game with castling, en passant and promotion, and draws by stalemate, fifty moves, threefold repetition or insufficient material. Play with a clock from 3 to 15 minutes, offer a draw, and look back through the moves.
+- **Hidden Miners** (3–8): secretly a Digger or a Saboteur, build a tunnel toward the gold, break and repair tools, scout chambers and collapse pieces. Scored over 1, 3 or 5 rounds. Options: a long mine, and other numbers of Saboteurs.
 - **Color Clash** (2–8): match the colour or number, use Stop, Flip, Take 2 and Wild cards, and be first to empty your hand. Round points add up to a target.
 - **Go Fish** (2–6): ask for a rank, collect four of a kind and make the most books. Optional “Fish your wish” (draw the card you asked for and go again).
-- **Memory Match** (2–4): turn two cards over to find pairs. A match keeps your turn; the most pairs wins. Pick 4×4, 4×6 or 6×6 cards.
-- **Dots and Boxes** (2–4): draw lines between the dots to close boxes. A box you close is yours and you move again. Pick a 3×3, 4×4 or 5×5 board; the most boxes wins.
-- **Sea Battle** (2): hide five ships in your 10 × 10 sea and fire at the other player’s. A sunk ship is shown whole, broken and burning, and your own fleet stays in view beside the attack sea. You drag a ship and turn it about its middle square. The first to sink the whole fleet wins.
-- **Falling Blocks** (2–4): everybody builds in their own well from the same blocks. Blocks fall visibly down each well; clear rows to send garbage to rivals; the last one still building wins.
+- **Memory Match** (2–4): turn two cards over to find pairs. A match keeps your turn; the most pairs wins. From 16 to 80 cards in four picture sets; or play three of a kind, or swapping cards.
+- **Dots and Boxes** (2–4): draw lines between the dots to close boxes. A box you close is yours and you move again. The most boxes wins. Boards from 3×3 to 10×10.
+- **Sea Battle** (2): hide five ships in your 10 × 10 sea and fire at the other player’s. A sunk ship is shown whole, broken and burning, and your own fleet stays in view beside the attack sea. You drag a ship and turn it about its middle square. The first to sink the whole fleet wins. Options: salvo, and a scout plane.
+- **Falling Blocks** (2–4): everybody builds in their own well from the same blocks. Blocks fall visibly down each well; clear rows to send garbage to rivals; the last one still building wins. Hold a block for later, build combos, or race to 20 or 40 rows.
 - **Carrom** (2–4): flick the striker to pocket your coins and the queen. Two players, or two teams of partners when there are four. A full-power flick crosses the board, bounces off the far end and comes back to your end; the distance a flick slides grows with its power.
-- **Bingo** (2–8): every player has a 5×5 card and numbers are called one at a time. A ball rolls across the table for each number; you keep track and mark your own card (nothing on the card shows which numbers were called), then shout Bingo first. Choose *Winning pattern* (any line or the full card), *Pace*, and *Mark for me*. Bots mark and call Bingo themselves.
-- **Sudoku** (1–8): everybody gets the same puzzle on their own grid; the first grid filled in correctly wins. Each player has 3 lives: a wrong number shows red at once and costs one, and the third takes you out of the race (alone, it is game over). Each player has 3 undos, and each one takes back only the last move. Playing alone also gives a solo rating per difficulty, separate from race play (a solve within par moves it up; a game over moves it down). Easy, medium or hard, bots fill at a chosen speed, and you see only how many squares each player has right and their lives.
+- **Bingo** (2–8): every player has a 5×5 card and numbers are called one at a time. A ball rolls across the table for each number; you keep track and mark your own card (nothing on the card shows which numbers were called), then shout Bingo first. Choose *Winning pattern* (any line or the full card), *Pace*, and *Mark for me*. Bots mark and call Bingo themselves. Six patterns, and one or two cards each.
+- **Sudoku** (1–8): everybody gets the same puzzle on their own grid; the first grid filled in correctly wins. Each player has 3 lives: a wrong number shows red at once and costs one, and the third takes you out of the race (alone, it is game over). Each player has 3 undos, and each one takes back only the last move. Playing alone also gives a solo rating per difficulty, separate from race play (a solve within par moves it up; a game over moves it down). Easy, medium or hard, bots fill at a chosen speed, and you see only how many squares each player has right and their lives. Keep notes, ask for a hint, or solve one grid together.
 - **Resource Isles** (3–6): settle an archipelago, gather what the dice bring, build roads and cities, and be first to the points. Three or four players play the island; five or six play the larger archipelago. Pick 8, 10, 12 or 14 points to win and a card limit from 5 to 9. Trade with the bank or other players, decline offers you do not want, and play development cards. The robber moves first, then you pick who to take a card from. A turn that runs out is skipped.
+- **Bowling** (2–6): ten frames with real rolling pins. Slide the ball into place, pull back and let go; the pull sets power and angle.
+- **Pool** (2): eight-ball with plain and striped balls. Tap or slide to aim, pull the cue back, add spin. Fouls give the white in hand; the 8 needs a called pocket (can be switched off).
+- **Cup Pong** (2–4): lob the ball into the other side's lemonade cups. 6 or 10 cups, pairs or everyone for themselves, bounce shots, balls back and one last chance.
+- **Mindicoat** (4): the Indian classic of catching tens. Two teams, thirteen tricks, two ways to find the trump; all four tens are a mindicoat, all thirteen tricks a whitewash.
+- **Wild Weather** (2–8): our own shedding game. Match colour or number, play nasty tricks, and turn over weather that hits the whole table.
+- **Secret Clues** (4–8): two teams, 25 words and one secret key. One word and a number point your team to its words. Our own word list; a bot can give the clues.
+- **Place Animal Thing** (2–8): one letter, four empty boxes: a name, a place, an animal and a thing. Unique answers score more, and the table can question a doubtful one.
 
 Bots can fill open seats so tables can start quickly.
 
-Every game's access, Resource Isles included, is set in the admin console (Games tab); see `docs/PLANNED_GAMES.md`. Bowling is in beta, and its access is set the same way in the admin console. No game is restricted in the code.
+Every game's access, Resource Isles included, is set in the admin console (Games tab); see `docs/PLANNED_GAMES.md`. No game is restricted in the code.
 
 ## Accounts and verification
 
-Tableverse is open to players, with all twenty-two games available.
+Tableverse is open to players, with all thirty games available.
 
 - Playing needs an account, or a guest visit when guest play is switched on (`GUEST_PLAY_ENABLED=true`; see `docs/GUEST_PLAY.md`).
 - A registered account must verify its email before it can join a table. There is no switch for this.
@@ -75,16 +82,18 @@ Tableverse is open to players, with all twenty-two games available.
 Game rules are unchanged.
 
 - **Carrom, rebuilt.** One physics for the server and the browser, discs on a canvas, aiming from anywhere on the board, and bots that aim. Rules and messages are unchanged; see [docs/CARROM_DESIGN.md](docs/CARROM_DESIGN.md).
-- **Plans with friends.** Game nights (a game, a day and a time; a reminder; the table opens by itself) and cups (a knockout for four to eight in Chess, Carrom, Four in a Row or Bowling).
+- **Plans with friends.** Game nights (a game, a day and a time; a reminder; the table opens by itself) and tournaments (a knockout cup for four to eight in Chess, Carrom, Four in a Row or Bowling), started from Home or the Friends page.
 - **Notifications.** Your turn, a friend's new table, invitations and plans, each with its own switch. Off until the owner sets the push keys; see [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md).
 - **Daily puzzle and seasons.** The same Sudoku for everybody each day, with a streak and a result to share; a theme, a badge and two Shop items for every month.
 - **Shop previews.** Tap a table theme to see all of Tableverse in it, and see everything you are trying on at a real table before you buy it. Nothing is saved until you press Buy or Wear.
-- **Mystic Tricks.** Plainer cards: one big number and one big emblem.
+- **Mystic Tricks.** Illustrated cards, one frame colour for each people, with a larger number and emblem in the corner.
 - **Bowling.** Slide to place the ball, pull back and let go. The table sees you line up.
 - **Leaders.** A Best board beside All time, This month and This week: the highest rating each player has reached, the same Best as on the game-over card.
 - **Steadier on iPhones.** Tables no longer jump while you scroll, crowded hands lie in rows, and Home no longer crashes in Safari's engine when the group size changes.
 
 To deploy: migrations 055 to 058 are additive and run at startup. For notifications, run `npm run push:keys` once and put its three lines in the server's environment.
+
+After the release: Poker has its own phone layout, tokens in Snakes and Ladders stay visible while they walk, End game shows a solo result at once, and every game for two or more offers "Play the bots". See `CHANGELOG.md`.
 
 ## Released 2026-12-27: the "One Box" redesign (PR #682)
 
@@ -306,11 +315,9 @@ New endpoints: `GET /api/me/friends`, `GET /api/me/friends/search?username=`, `G
 
 Penalty Rows, Stage 10 and Mind are Tableverse's own games with their own cards, wording and artwork. They are not affiliated with, endorsed by or licensed by the publisher of any similar game. Their internal ids (`penaltyrows`, `stagerummy`, `themind`) are unchanged; Mystic Tricks keeps its id `wizard`, so saved matches, stats and links keep working. See `docs/GAME_NAMES.md`.
 
-## Roadmap (planned, not shipped yet)
+## Roadmap
 
-- Place Animal Thing (rules still to be defined, see `docs/PLANNED_GAMES.md`)
-
-Hidden Miners (the Saboteur game) and Color Clash (the UNO-style game) are shipped. Ludo shipped in v0.8 and is playable now (2–4 players).
+Every planned game has shipped; `docs/PLANNED_GAMES.md` says how the next one starts. What runs by itself, and what needs the owner, is in `docs/RUNS_BY_ITSELF.md`. Promo videos: `docs/PROMO.md`.
 
 ## Database & architecture
 

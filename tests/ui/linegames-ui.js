@@ -1,7 +1,7 @@
 'use strict';
 // Tic-Tac-Toe and Four in a Row (four or five) in a real browser: tapping, wins, draws, spectators, small screens.
 const assert = require('node:assert/strict');
-const { serve, scriptedPage, loadPlaywright, tableMessages, sessionOk } = require('./harness');
+const { finger, serve, scriptedPage, loadPlaywright, tableMessages, sessionOk } = require('./harness');
 const { chromium } = loadPlaywright();
 
 let passed = 0; let failed = 0;
@@ -171,7 +171,7 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
   await test('every game renderer plays sounds (the trick games through the shared hook in app.js)', async () => {
     const fs = require('fs'); const path = require('path');
     const dir = path.join(__dirname, '../../public/games');
-    for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.js') && n !== 'bowling-physics.js')) {
+    for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.js') && !/-(physics|rules)\.js$/.test(n))) {
       const src = fs.readFileSync(path.join(dir, f), 'utf8');
       assert.match(src, /sound|snd\./, `${f} uses sound`);
     }
@@ -202,6 +202,52 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
     });
     assert.ok(gap.gapPx > 0, 'the columns have a gap to test');
     assert.ok(gap.col === '2' || gap.col === '3', `a tap in the gap hit ${gap.col}, not a column`);
+    await ctx.close();
+  });
+
+  const E = require('../../games/linegames/engine');
+  const pair = [{ id: 'me', name: 'Aarav' }, { id: 'p1', name: 'Bo' }];
+  /** A real game with options, after `moves` ([seat id, action]). */
+  const real = (id, options, moves = []) => { const g = E.createGame(id, pair, { starter: 'host', ...options }, () => 0.1); for (const [who, a] of moves) { const r = E.applyAction(g, who, a); if (!r.ok) throw new Error(r.error); } const m = msgs(id); m[1].view = E.viewFor(g, 'me'); m.g = g; return m; };
+
+  await test('pop out: a key under each column, only for my own bottom disc, and it sends the pop', async () => {
+    const { page, ctx } = await open(real('fourinarow', { pop: true }, [['me', { type: 'drop', col: 2 }], ['p1', { type: 'drop', col: 4 }]]), { width: 360, height: 640 });
+    assert.equal(await page.locator('.lg-pop').count(), 7); assert.equal(await page.locator('.lg-pop:not(:disabled)').count(), 1);
+    assert.ok((await page.locator('.lg-pop').first().evaluate((e) => e.offsetHeight)) >= 44, 'tall enough for a finger (its laid-out height: the table may still be growing into view)');
+    await page.click('[data-pop="2"]'); assert.deepEqual((await sent(page)).map((m) => m.action), [{ type: 'pop', col: 2 }]);
+    await ctx.close();
+  });
+
+  await test('the next disc waits above the column: with a finger it slides along, and letting go drops it once', async () => {
+    const { page, ctx } = await open(real('fourinarow', {}), { width: 393, height: 659 });
+    const mid = async (c) => { const b = await page.locator(`.lg-col[data-col="${c}"]`).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+    const touch = await finger(ctx, page);
+    await touch('touchStart', await mid(1)); assert.equal(await page.locator('.lg-ready .lg-piece').count(), 1); assert.equal(await page.locator('.lg-col[data-col="1"] .lg-cell.land').count(), 1);
+    await touch('touchMove', await mid(5)); assert.equal(await page.locator('.lg-col[data-col="5"] .lg-cell.land').count(), 1); assert.equal((await sent(page)).length, 0);
+    await touch('touchEnd'); await page.waitForTimeout(150); assert.deepEqual((await sent(page)).map((m) => m.action), [{ type: 'drop', col: 5 }]);
+    await page.locator('.lg-col[data-col="3"]').tap(); await page.waitForTimeout(150); assert.deepEqual((await sent(page)).slice(1).map((m) => m.action), [{ type: 'drop', col: 3 }], 'a tap drops once');
+    await ctx.close();
+  });
+
+  await test('nine boards: only the marked board can be played, and the tap sends the square', async () => {
+    const { page, ctx } = await open(real('tictactoe', { boards: 'nine' }, [['me', { type: 'place', cell: 0 }], ['p1', { type: 'place', cell: 1 }]]), { width: 360, height: 640 });
+    assert.equal(await page.locator('.lg-cell').count(), 81); assert.equal(await page.locator('.lg-box.live').count(), 1); assert.equal(await page.locator('.lg-cell:not(:disabled)').count(), 9);
+    await page.click('[data-cell="13"]'); assert.deepEqual((await sent(page)).at(-1).action, { type: 'place', cell: 13 });
+    await ctx.close();
+  });
+
+  await test('a match: the score is on the seats, the winning line is drawn, and the next game is announced', async () => {
+    const m = real('tictactoe', { match: '3' }, [0, 3, 1, 4, 2].map((cell, i) => [i % 2 ? 'p1' : 'me', { type: 'place', cell }]));
+    const { page, ctx } = await open(m);
+    assert.match(await page.textContent('.wz-status'), /You won this game. Game 2 of 3 is next/); assert.equal(await page.textContent('.lg-wins b'), '1'); assert.equal(await page.locator('.lg-strike').count(), 1); assert.equal(await page.locator('.overlay').count(), 0);
+    E.applyAction(m.g, null, { type: 'next' }); m[1].view = E.viewFor(m.g, 'me'); await page.evaluate((x) => window.__push(x), m[1]);
+    assert.match(await page.textContent('.wz-status'), /Bo is thinking/); assert.equal(await page.locator('.lg-strike').count(), 0);
+    await ctx.close();
+  });
+
+  for (const [width, height] of [[360, 640], [393, 659], [768, 1024], [1280, 720], [1440, 900]]) for (const [id, o] of [['fourinarow', { pop: true, match: '3' }], ['fourinarow', { line: '5' }], ['tictactoe', { boards: 'nine' }], ['tictactoe', {}]]) await test(`${width}x${height} ${id} ${JSON.stringify(o)}: board, players and status are on the screen together`, async () => {
+    const { page, ctx } = await open(real(id, o), { width, height });
+    for (const q of ['.lg-board', '.lg-seats', '.wz-status', ...(o.pop ? ['.lg-pops'] : [])]) { const b = await page.locator(q).boundingBox(); assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= width && b.y + b.height <= height, `${q} ${JSON.stringify(b)}`); }
     await ctx.close();
   });
 

@@ -37,7 +37,7 @@ const mind = (v) => { v.hand = [4, 9, 15, 22, 31, 38, 44, 57, 63, 71, 88, 96]; }
 
   await test('a table on a phone: the page cannot scroll, the table inside it can, and a new state keeps the place', async () => {
     const messages = table('gofish', 3, more('hand', 24));
-    const { page, ctx } = await open(messages);
+    const { page, ctx } = await open(messages, { width: 393, height: 440 });
     const at = () => page.evaluate(() => { const a = document.getElementById('app'); return { page: document.documentElement.scrollHeight - innerHeight, room: a.scrollHeight - a.clientHeight, top: a.scrollTop, y: scrollY, wide: a.scrollWidth - a.clientWidth }; });
     let r = await at();
     assert.ok(r.page <= 0, `the page is ${r.page}px taller than the screen`);
@@ -61,7 +61,7 @@ const mind = (v) => { v.hand = [4, 9, 15, 22, 31, 38, 44, 57, 63, 71, 88, 96]; }
     await ctx.close();
   });
 
-  for (const [id, n, change, sel] of [['wizard', 3, wizardHand, '.hand-in .card'], ['colorclash', 4, more('hand', 16), '.hand-in .card'], ['gofish', 3, more('hand', 18), '.hand-in .card'], ['themind', 3, mind, '.tm-hand-in > :not(.hand-br)']]) {
+  for (const [id, n, change, sel] of [['wizard', 3, wizardHand, '.hand-in .card'], ['colorclash', 4, more('hand', 16), '.hand-in .card'], ['wildweather', 4, more('hand', 26), '.hand-in .card'], ['gofish', 3, more('hand', 18), '.hand-in .card'], ['themind', 3, mind, '.tm-hand-in > :not(.hand-br)']]) {
     await test(`${id}: a crowded hand shows at least 60% of every card and is not cut off`, async () => {
       const { page, ctx } = await open(table(id, n, change));
       const boxes = await page.$$eval(sel, (els) => els.map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: Math.round(r.top), w: r.width }; }));

@@ -62,7 +62,7 @@ window.TVHomeUI = function TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial
   function avFace(key) { return window.TvAvatars ? window.TvAvatars.svg(key || '🧙', '') : esc(key || '🧙'); }
 
   function friendsPageHTML() {
-    return `<main class="page profile-page friends-page"><a class="back-link" href="/" data-act="goHome">← Back to games</a>${plans.cardHTML({ always: true })}${challenge.cardHTML()}${socialHTML()}</main>`;
+    return `<main class="page profile-page friends-page"><a class="back-link" href="/" data-act="goHome">← Back to games</a>${plans.cardHTML()}${challenge.cardHTML()}${socialHTML()}</main>`;
   }
 
   /** Notification bell: friend requests and table invitations waiting for an answer, answered in place. */
@@ -75,33 +75,21 @@ window.TVHomeUI = function TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial
     return `<div class="menu-wrap bell-wrap"><button type="button" class="tb-bell" data-act="toggleBell" aria-haspopup="dialog" aria-expanded="${!!S.bellOpen}" aria-label="Notifications${n ? `, ${n} waiting` : ''}">${window.TvIcons ? window.TvIcons.svg('bell') : ''}${n ? `<span class="bell-count" aria-hidden="true">${n > 9 ? '9+' : n}</span>` : ''}</button>${panel}</div>`;
   }
 
-  const COMING_SOON = [
-    ['Cup Pong', 'Take turns tossing balls into the opposing cups.', 'Your build order'],
-    ['Secret Clues', 'Give clever clues so your team finds the right words.', 'Additional games'],
-    ['Place Animal Thing', 'Place your animal tiles one by one and read the board as it fills.', 'Additional games'],
-    ['Pool', 'Line up the shot and sink the balls in turn.', 'Additional games'],
-  ];
-  function comingSoonCards(items, start) {
-    return items.map(([name, description, , status = 'Planned'], index) => `<article class="soon-card${status === 'In development' ? ' in-dev' : ''}">
-      <span class="soon-number" aria-label="Roadmap position ${start + index}">${start + index}</span>
+  // Games that are planned but not built: [name, one line about it, 'In development' or 'Planned'], in the order they are made. Empty: Home has no such section.
+  const COMING_SOON = [];
+  function comingSoonHTML(list = COMING_SOON) {
+    if (!list.length) return '';
+    return `<details class="home-section coming-roadmap soon-fold" aria-label="Coming soon games">
+      <summary class="soon-heading"><span><span class="section">Coming soon</span><span class="soon-intro">Next games, in development order</span></span><span class="soon-count">${list.length} planned</span></summary>
+      <div class="soon-grid">${list.map(([name, description, status = 'Planned'], i) => `<article class="soon-card${status === 'In development' ? ' in-dev' : ''}">
+      <span class="soon-number" aria-label="Roadmap position ${i + 1}">${i + 1}</span>
       <span class="soon-ico" aria-hidden="true">${esc(name.charAt(0))}</span>
       <div class="soon-copy"><b>${esc(name)}</b><small>${esc(description)}</small></div>
       <span class="soon-tag">${esc(status)}</span>
-    </article>`).join('');
-  }
-  function comingSoonHTML() {
-    const requested = COMING_SOON.filter((item) => item[2] === 'Your build order');
-    const additional = COMING_SOON.filter((item) => item[2] === 'Additional games');
-    return `<details class="home-section coming-roadmap soon-fold" aria-label="Coming soon games">
-      <summary class="soon-heading"><span><span class="section">Coming soon</span><span class="soon-intro">Next games, in development order</span></span><span class="soon-count">${COMING_SOON.length} planned</span></summary>
-      <h3 class="soon-group-title">Development order</h3>
-      <div class="soon-grid">${comingSoonCards(requested, 1)}</div>
-      <h3 class="soon-group-title soon-more-title">Also on the list</h3>
-      <div class="soon-grid">${comingSoonCards(additional, requested.length + 1)}</div>
+    </article>`).join('')}</div>
       <p class="soon-footnote">Titles are working names. Game rules will be implemented with original artwork and presentation.</p>
     </details>`;
   }
-
 
   return { socialHTML, inviteFriendsHTML, friendsStripHTML, friendsPageHTML, bellHTML, comingSoonHTML };
 };
