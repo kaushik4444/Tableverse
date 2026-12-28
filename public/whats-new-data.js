@@ -60,6 +60,24 @@
         ico: '⚡',
         title: 'Less to download',
         text: 'Signed-in players no longer fetch the whole game list on every visit.'
+      },
+      {
+        level: 'minor',
+        ico: '🎳',
+        title: 'Bowling: pull back and let go',
+        text: 'Slide the ball into place, pull back for speed and to the side for aim, then let go. Everybody at the table can watch you line it up.'
+      },
+      {
+        level: 'minor',
+        ico: '🃏',
+        title: 'Tables that hold still',
+        text: 'On phones the table no longer jumps while you scroll. Big hands lie in rows so you can see every card, and the Mystic Tricks cards are simpler to read.'
+      },
+      {
+        level: 'minor',
+        ico: '🪙',
+        title: 'Coins and ratings after a game',
+        text: 'The game-over card tells you what you earned and why, and skill ratings change after every rated game.'
       }
     ]
   },

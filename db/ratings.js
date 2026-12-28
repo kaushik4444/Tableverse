@@ -5,7 +5,7 @@
  *
  * rebuildRatings() replaces player_ratings and rating_events completely, in one transaction that holds an advisory lock,
  * so two rebuilds cannot interleave. It is deterministic, so running it again gives the same result.
- * rebuildRatingsIncremental() (used after each finished match when RATINGS_LIVE=1) replays only the matches written since the
+ * rebuildRatingsIncremental() (used after each finished match, unless RATINGS_LIVE=0) replays only the matches written since the
  * last rebuild, from the stored state, and checks that against the stored history first. It falls back to a full rebuild when
  * it cannot be sure. Both give the same numbers (tests/ratings-incremental.test.js).
  */
@@ -55,6 +55,21 @@ async function loadMatches(client = db, { since = null, before = null } = {}) {
 async function forfeitRecordedSince(client = db) {
   const { rows } = await client.query("SELECT applied_at FROM schema_migrations WHERE version = '024_match_forfeits.sql'");
   return rows[0] ? rows[0].applied_at : null;
+}
+
+/**
+ * Stores what the replay decided for each match, a batch per statement. One statement per match kept every player in those matches
+ * locked for seconds (a deleted account makes the next rebuild a full one), and deleting an account waited for it.
+ */
+async function markRated(client, results) {
+  for (let i = 0; i < results.length; i += 1000) {
+    const part = results.slice(i, i + 1000);
+    await client.query(
+      `UPDATE matches m SET rated = v.rated, unrated_reason = v.reason, rating_processed = TRUE
+         FROM unnest($1::uuid[], $2::boolean[], $3::text[]) AS v(id, rated, reason) WHERE m.id = v.id`,
+      [part.map((r) => r.id), part.map((r) => r.rated), part.map((r) => r.reason ?? null)],
+    );
+  }
 }
 
 async function insertChunks(client, sql, rowsOf, items) {
@@ -113,9 +128,7 @@ async function fullRebuildInTx(client) {
     (e) => [e.matchId, e.playerId, e.gameId, e.scope, e.delta, e.before, e.after],
     events,
   );
-  for (const r of results) {
-    await client.query('UPDATE matches SET rated = $2, unrated_reason = $3, rating_processed = TRUE WHERE id = $1', [r.id, r.rated, r.reason]);
-  }
+  await markRated(client, results);
   // every deleted seat has now been replayed: the stored ratings reflect it, so later incremental rebuilds need not replay it again
   await client.query('UPDATE match_participants SET deletion_applied = TRUE WHERE player_id IS NULL AND NOT is_bot AND NOT deletion_applied');
   return { mode: 'full', matches: results.length, ratings: ratings.length, events: events.length };
@@ -245,9 +258,7 @@ async function incrementalInTx(client) {
     (r) => [r.playerId, r.gameId, r.scope, r.rating, r.ratedGames],
     ratings,
   );
-  for (const r of fresh) {
-    await client.query('UPDATE matches SET rated = $2, unrated_reason = $3, rating_processed = TRUE WHERE id = $1', [r.id, r.rated, r.reason]);
-  }
+  await markRated(client, fresh);
   return { mode: 'incremental', matches: fresh.length, ratings: ratings.length, events: events.length };
 }
 
@@ -298,9 +309,7 @@ async function forwardInTx(client) {
     (r) => [r.playerId, r.gameId, r.scope, r.rating, r.ratedGames],
     ratings,
   );
-  for (const r of results) {
-    await client.query('UPDATE matches SET rated = $2, unrated_reason = $3, rating_processed = TRUE WHERE id = $1', [r.id, r.rated, r.reason]);
-  }
+  await markRated(client, results);
   return { mode: 'forward', matches: results.length, ratings: ratings.length, events: events.length };
 }
 
@@ -380,9 +389,9 @@ async function ratingOwn({ playerId, gameId, scope }) {
   return { rating: rows[0].rating, ratedGames: rows[0].rated_games };
 }
 
-/** The live switch: ratings are rebuilt after each finished match only when RATINGS_LIVE=1 (off by default). */
+/** The live switch: ratings are brought up to date after each finished match. Only RATINGS_LIVE=0 turns them off. */
 function liveEnabled(env = process.env) {
-  return env.RATINGS_LIVE === '1';
+  return String(env.RATINGS_LIVE === undefined ? '' : env.RATINGS_LIVE).trim() !== '0';
 }
 
 let rebuildQueue = Promise.resolve(true); // rebuilds run one after another, never at the same time; resolves true when settled ok

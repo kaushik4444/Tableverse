@@ -22,13 +22,10 @@
     if (v.n >= 5) tcw = Math.round(tcw * 0.86);
     // Hand: overlap cards when they don't fit, scroll sideways if still too wide.
     const n = v.hand.length;
-    const avail = Math.min(w, 980) - 20;
-    let overlap = -6;
-    if (n > 1 && n * cw + (n - 1) * 6 > avail) {
-      const step = Math.max((avail - cw) / (n - 1), cw * 0.34);
-      overlap = Math.round(cw - step);
-    }
-    return { cw, tcw, overlap };
+    const wide = Math.min(w, 980) - 20;
+    // the page's edges and the hand's own; a phone on its side has the hand in the right-hand column
+    const avail = (h <= 500 && w > h ? Math.max(320, (wide - 24) * 0.9 / 1.9) : wide) - 8;
+    return { cw, tcw, ...pt.fan(n, cw, avail) };
   }
 
   function statusText(v) {
@@ -140,11 +137,10 @@
       for (let i = 0; i <= v.round; i++) {
         btns.push(`<button class="bidbtn ${ui.bid === i ? 'on' : ''}" aria-pressed="${ui.bid === i}" data-wz="pick" data-n="${i}" ${i === v.forbiddenBid ? 'disabled' : ''}>${i}</button>`);
       }
-      const note = v.forbiddenBid !== null ? `<div class="hint">As dealer you can’t bid ${v.forbiddenBid}.</div>` : '';
       const fsNote = v.foresight && v.foresight.length ? '<div class="hint">Foresight: you can’t see your own card.</div>' : '';
-      return `<div class="bidbox"><div class="row" style="justify-content:space-between"><span class="label">Tricks you will win</span>
+      return `<div class="bidbox"><div class="row" style="justify-content:space-between"><span class="label">Tricks you will win${v.forbiddenBid !== null ? `<br>Dealer: any but ${v.forbiddenBid}` : ''}</span>
         <button class="btn small" data-wz="bid" ${ui.bid === null ? 'disabled' : ''}>${ui.bid === null ? 'Pick a number' : `Bid ${ui.bid}`}</button></div>
-        <div class="bidgrid">${btns.join('')}</div>${note}${fsNote}</div>`;
+        <div class="bidgrid">${btns.join('')}</div>${fsNote}</div>`;
     }
     return '';
   }
@@ -160,7 +156,7 @@
           ui.selected === c.id ? 'sel' : '',
           ui.queuedCard === c.id ? 'sel' : '',
         ].join(' ');
-        return cardHTML(c, { tag: 'button', cls: 'hc ' + cls, attrs: `data-wz="card" data-id="${c.id}" aria-pressed="${ui.selected === c.id || ui.queuedCard === c.id}" style="${i ? `margin-left:${-z.overlap}px` : ''}"` });
+        return pt.fanBreak(z, i) + cardHTML(c, { tag: 'button', cls: 'hc ' + cls, attrs: `data-wz="card" data-id="${c.id}" aria-pressed="${ui.selected === c.id || ui.queuedCard === c.id}" style="${pt.fanStyle(z, i)}"` });
       })
       .join('');
   }

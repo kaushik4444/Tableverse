@@ -5,7 +5,8 @@ Built and tested. Whether players can open it is the owner's choice: the game sw
 ## The game
 
 - 2 to 6 players, bots included. A full game of ten frames or a short one, and side bumpers for beginners, are table options.
-- Slide the ball to place it, then flick it up the lane. The direction is the aim, the speed of the flick is the power, and a bend in the flick makes the ball curve. "Fine aim" does the same with sliders, for keyboards and switch controls.
+- Slide the ball to place it, then pull back and let go. How far back is the speed, how far to the side is the aim (the other way, like the striker in Carrom), and the Curve slider bends the ball. There is no Roll button to see: a keyboard or a screen reader finds the sliders and a Roll button as soon as they get focus.
+- While a player lines up, the others see their ball and its line (`aim` messages: checked, at most ten a second, never stored, and they decide nothing).
 - Standard ten-pin scoring (`games/bowling/scoring.js` is the only source of the rules). A tie shares the win.
 
 ## One physics for both sides

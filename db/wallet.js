@@ -75,8 +75,9 @@ async function gameRewards(playerId, matchKey) {
     paid = await claimBadgeCoins(playerId, ids);
   } catch { paid = []; /* the badges are paid the next time the shop opens */ }
   const end = paid.length ? await readState((sql, p) => db.query(sql, p), playerId) : start;
-  if (coinsThisMatch <= 0 && !paid.length) return { coins: 0, total: end.coins, badges: [], team };
-  return { coins: coinsThisMatch, total: end.coins, team, badges: paid.map(defOf).filter(Boolean).map((d) => ({ id: d.id, ...(d.art ? { art: d.art } : {}), name: d.name, text: d.text, coins: d.coins })) };
+  const day = { today: end.earnedToday, cap: DAILY_CAP }; // how much of today's coins is used up, so the card can say why a game paid nothing
+  if (coinsThisMatch <= 0 && !paid.length) return { coins: 0, total: end.coins, badges: [], team, ...day };
+  return { coins: coinsThisMatch, total: end.coins, team, ...day, badges: paid.map(defOf).filter(Boolean).map((d) => ({ id: d.id, ...(d.art ? { art: d.art } : {}), name: d.name, text: d.text, coins: d.coins })) };
 }
 
 /** A month's items are only listed in their month, and always for somebody who owns them. */

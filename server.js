@@ -1990,6 +1990,21 @@ function start(opts = {}) {
       broadcast(room);
     },
 
+    /** The player at the line shows their aim to the table while they line up a ball (Bowling). Nothing is stored and it decides nothing. */
+    aim(p, msg) {
+      const room = rooms.get(p.room);
+      if (!room || room.gameId !== 'bowling' || room.status !== 'playing' || room.paused || !room.game || !awaitingOf(room.game).includes(p.id)) return;
+      const now = Date.now();
+      if (now - (p.lastAim || 0) < 80) return;
+      const n = (key, lo) => (Number.isFinite(msg[key]) ? Math.min(1, Math.max(lo, msg[key])) : null);
+      const out = { t: 'aim', id: p.id, seq: Number.isInteger(msg.seq) ? msg.seq : 0, on: msg.on === true, x: n('x', -1), angle: n('angle', -1), power: n('power', 0), hook: n('hook', -1) };
+      if ([out.x, out.angle, out.power, out.hook].includes(null)) return;
+      p.lastAim = now;
+      for (const m of viewers(room)) {
+        const q = m.id !== p.id && players.get(m.id);
+        if (q && q.connected) send(q.ws, out);
+      }
+    },
     emote(p, msg) {
       const room = rooms.get(p.room);
       if (!room || room.status === 'lobby' || !EMOTES.includes(msg.e)) return;
@@ -2536,6 +2551,7 @@ function start(opts = {}) {
       p.totalsAt = now;
       const gameId = room.gameId;
       const matchId = room.outcome.at;
+      const matchSaved = room.matchSaved;
       const matchKey = room.matchKey; // captured now: the host may start another game while this answer is being prepared
       const ids = room.outcome.xp.filter((x) => x.saved && x.id).map((x) => x.id);
       (async () => {
@@ -2544,13 +2560,17 @@ function start(opts = {}) {
         // out, and a missing promise means nothing was queued: both count as "not saved".
         const saved = await new Promise((resolve) => {
           const timer = setTimeout(() => resolve(null), 3000);
-          Promise.resolve(room.matchSaved).then((res) => { clearTimeout(timer); resolve(res || null); });
+          Promise.resolve(matchSaved).then((res) => { clearTimeout(timer); resolve(res || null); });
         });
         // The coins and new badges this game earned for this player. Only once the game is saved, and a failure here never fails
         // the answer: the coins are simply not shown.
-        const rewards = p.id && ids.includes(p.id) && saved && saved.status !== 'failed'
-          ? await dbWallet.gameRewards(p.id, matchKey).catch((err) => { console.error('[server] game rewards failed:', err.message); return null; })
-          : null;
+        const rewardsOf = () => (p.id && ids.includes(p.id) ? dbWallet.gameRewards(p.id, matchKey).catch((err) => { console.error('[server] game rewards failed:', err.message); return null; }) : null);
+        // A slow save: say so now, and send the coins and ratings as a second message once it is through.
+        if (!saved && matchSaved) {
+          const settling = Promise.resolve(matchSaved).then((res) => (res && res.status !== 'failed' ? (dbRatings.liveEnabled() ? dbRatings.ratingsSettled() : true) : false));
+          return { ratings: {}, pending: true, settling, rewards: null, rewardsOf };
+        }
+        const rewards = saved && saved.status !== 'failed' ? await rewardsOf() : null;
         // Ratings are off: there is nothing to wait for, so the card gets its answer straight away (the save is not needed for it).
         if (!dbRatings.liveEnabled()) return { ratings: {}, rewards };
         if (!saved || saved.status === 'failed') throw new Error('this game is not saved yet');
@@ -2569,15 +2589,17 @@ function start(opts = {}) {
         }
         return { ratings, rewards };
       })().then(
-        ({ ratings, pending, settling, rewards }) => {
+        ({ ratings, pending, settling, rewards, rewardsOf }) => {
         send(p.ws, { t: 'gameTotals', code: room.code, gameId, id: matchId, ratings, pending: Boolean(pending), rewards: rewards || null });
         // The rebuild took longer than the reply window: the final ratings follow as a second message, not a client retry.
         if (pending) {
           // Every path ends with a terminal message (pending: false), even an empty one, so the client never waits on an answer
           // that will not come.
-          const finish = (ratings2, failed = false) => send(p.ws, { t: 'gameTotals', code: room.code, gameId, id: matchId, ratings: ratings2, pending: false, failed: Boolean(failed), rewards: rewards || null });
+          let late = rewards || null;
+          const finish = (ratings2, failed = false) => send(p.ws, { t: 'gameTotals', code: room.code, gameId, id: matchId, ratings: ratings2, pending: false, failed: Boolean(failed), rewards: late });
           settling.then(async (ok) => {
-            finish(ok ? ((await dbRatings.ratingsForMatch({ matchKey, gameId, playerIds: ids })) || {}) : {}, !ok);
+            if (rewardsOf && ok) late = await rewardsOf();
+            finish(ok && dbRatings.liveEnabled() ? ((await dbRatings.ratingsForMatch({ matchKey, gameId, playerIds: ids })) || {}) : {}, !ok);
           }).catch((err) => {
             console.error('[server] final game totals failed:', err.message);
             finish({}, true);
@@ -3523,6 +3545,7 @@ function start(opts = {}) {
     if (production && info && info.mode === 'postgres') emailSender.assertReady();
     if (info && info.mode === 'postgres') {
       matchQueue.replaySpool(); // results a previous run could not save
+      if (dbRatings.liveEnabled() && dbRatings.scheduleLiveRebuild) dbRatings.scheduleLiveRebuild(); // rate the games that were played while the ratings were off
       // a result whose retries ran out (database down for a while) is tried again every 10 minutes, not only at the next start
       spoolTimer = setInterval(() => matchQueue.replaySpool(), 10 * 60 * 1000);
       spoolTimer.unref();

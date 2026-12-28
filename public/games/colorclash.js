@@ -117,10 +117,8 @@
     if (innerHeight <= 620) cw = Math.min(cw, 46);
     else if (innerHeight <= 700) cw = Math.min(cw, 56);
     const n = v.hand.length;
-    const avail = Math.min(w, 980) - 20;
-    let overlap = -6;
-    if (n > 1 && n * cw + (n - 1) * 6 > avail) overlap = Math.round(cw - Math.max((avail - cw) / (n - 1), cw * 0.36));
-    return { cw, overlap };
+    const avail = Math.min(w, 980) - 28; // the page's edges and the hand's own
+    return { cw, ...pt.fan(n, cw, avail) };
   }
 
   function handHTML(v, z) {
@@ -128,7 +126,7 @@
     const sort = v.hand;
     return `<div class="hand"><div class="hand-in" style="--cw:${z.cw}px">${sort.map((c, i) => {
       const cls = ['hc', v.myTurn && c.ok ? 'playable' : '', v.myTurn && !c.ok ? 'dim' : '', ui.pending === c.id ? 'sel' : '', v.drawn === c.id ? 'cc-drawn' : ''].join(' ');
-      return cardHTML(c, cls, `data-cc="play" data-id="${esc(c.id)}" ${v.myTurn && c.ok ? '' : 'aria-disabled="true"'} style="${i ? `margin-left:${-z.overlap}px` : ''}"`, 'button');
+      return pt.fanBreak(z, i) + cardHTML(c, cls, `data-cc="play" data-id="${esc(c.id)}" ${v.myTurn && c.ok ? '' : 'aria-disabled="true"'} style="${pt.fanStyle(z, i)}"`, 'button');
     }).join('')}</div></div>`;
   }
 

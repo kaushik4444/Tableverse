@@ -223,6 +223,8 @@
     },
     // Shared toolbar seed: sound, chat, reactions, game-specific controls, then leave.
     // A solo game is ended, not left: its button says so (the score counts as the game ended)
+    /** Shows the others where this player is aiming (Bowling). Lost when offline: the roll itself is what counts. */
+    sendAim: (aim) => { send({ t: 'aim', ...aim }); },
     toolbarSeed: (midHTML, leaveKey, cls) => { const solo = window.CardTable.soloGame(); return `<div class="${cls || 'row'}" data-table-tools${cls ? '' : ' style="gap:6px"'}>${window.CardTable.sound.button()}${window.CardTable.chat.button()}<button class="btn ghost small" data-act="emotes" aria-label="Send a reaction">${ico('smile')}</button>${midHTML}${solo ? (S.room.daily ? '<button class="btn ghost small" data-act="leave" aria-label="Leave, your grid is kept">Leave</button>' : '<button class="btn ghost small" data-act="leave" aria-label="End game">End game</button>') : `<button class="btn ghost small" data-act="leave" aria-label="Leave table">${ico('close')}</button>`}</div>`; },
   });
 
@@ -579,6 +581,7 @@
   const VR_MIC_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3M4 4l16 16"/></svg>';
   const VR_SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11"/></svg>';
   const VR_SPK_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>';
+  const VR_LIST = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 19.5c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3.2 3.2 0 010 6.2M18 14c2 .8 3.2 2.6 3.5 5"/></svg>'; // two people: this opens the list of who is in voice
   const $voiceRoster = document.createElement('div');
   $voiceRoster.id = 'voiceRoster';
   $voiceRoster.className = 'voice-roster';
@@ -639,7 +642,7 @@
         btn.dataset.label = label;
         btn.setAttribute('aria-label', label);
         btn.title = label;
-        btn.innerHTML = `${VR_MIC}<span class="vr-count" aria-hidden="true">${inVoice}/${total}</span>${muted ? '<span class="vr-dot" aria-hidden="true"></span>' : ''}`;
+        btn.innerHTML = `${VR_LIST}<span class="vr-count" aria-hidden="true">${inVoice}/${total}</span>${muted ? '<span class="vr-dot" aria-hidden="true"></span>' : ''}`;
         btn.classList.toggle('has-muted', muted > 0);
       }
       btn.setAttribute('aria-expanded', String(!!S.rosterOpen));
@@ -2015,6 +2018,9 @@
         if (!S.room) render();
         break;
       }
+      case 'aim':
+        if (CardTable.onAim && S.room) CardTable.onAim(m);
+        break;
       case 'emote':
         showEmote(m.id, m.e, m);
         CardTable.sound.play('emote');
@@ -4498,8 +4504,14 @@
   document.addEventListener('input', (e) => {
     if (e.target && e.target.id === 'gameSearch') { S.gameQuery = e.target.value; drawGameFilters(); }
   });
+  // On a phone a table scrolls inside #app and the page itself stays still (onebox.css, "the still page"): Safari's bars then never
+  // fold away in the middle of a game, so the screen keeps one height and nothing on it changes size.
+  const stillPage = () => document.body.dataset.surface === 'table' && getComputedStyle($app).overflowY === 'auto';
+  const scrollTop = () => (stillPage() ? $app.scrollTop : window.scrollY);
+  const scrollToY = (y) => { if (stillPage()) $app.scrollTop = y; else window.scrollTo(0, y); };
+  $app.addEventListener('scroll', () => { const tk = document.getElementById('turnToken'); if (tk && !tk.hidden) { placeTurnToken(true); } window.dispatchEvent(new Event('scroll')); }, { passive: true });
   function render() {
-    const scrollBefore = window.scrollY, screenBefore = screenKey();
+    const scrollBefore = scrollTop(), screenBefore = screenKey();
     const ae = document.activeElement;
     const focusedId = ae && KEEP_FIELDS.includes(ae.id) ? ae.id : null;
     // A folded panel the person opened (game options, spectators) stays open when the screen redraws, and a changed option
@@ -4514,7 +4526,7 @@
       if (el && el.value !== undefined) saved[id] = { value: el.value, start: el.selectionStart, end: el.selectionEnd };
     }
     if (!S.room || S.room.status !== 'finished') S.endFlow = null;
-    if (document.body.dataset.surface !== (S.room ? 'table' : 'page')) { document.body.dataset.surface = S.room ? 'table' : 'page'; }
+    if (document.body.dataset.surface !== (S.room ? 'table' : 'page')) { document.documentElement.dataset.surface = document.body.dataset.surface = S.room ? 'table' : 'page'; if (S.room) window.scrollTo(0, 0); }
     if (!S.ready && !S.guest && !S.room) {
       paintApp('<div class="page"><div class="brand">' + MARK.replace('tv-mark', 'tv-mark brand-seat') + `<h1>tableverse</h1>${HOP}<p>Setting up the table…</p></div></div>`);
     } else if (!S.room && S.page === 'profile' && guestLockedHere('profiles')) paintApp(topbarHTML() + lockedPageHTML('profiles', 'See player profiles and stats.'));
@@ -4540,7 +4552,7 @@
     if ($chat && S.chatOpen) drawChat();
     showLevelUpDialog();
     for (const id of openFolds) { const d = document.getElementById(id); if (d && d.tagName === 'DETAILS') d.open = true; }
-    if (screenKey() === screenBefore && Math.abs(window.scrollY - scrollBefore) > 1) window.scrollTo(0, scrollBefore);
+    if (screenKey() !== screenBefore) { if (stillPage()) $app.scrollTop = 0; } else if (Math.abs(scrollTop() - scrollBefore) > 1) scrollToY(scrollBefore);
     if (focusedOpt) { const el = $app.querySelector(`[data-opt="${CSS.escape(focusedOpt)}"]`); if (el && el !== document.activeElement) el.focus({ preventScroll: true }); }
     if (focusedSeat) { const el = $app.querySelector(focusedSeat.vid ? `[data-act="${focusedSeat.act}"][data-vid="${CSS.escape(focusedSeat.vid)}"]` : `[data-act="${focusedSeat.act}"]`); if (el && el !== document.activeElement) el.focus({ preventScroll: true }); }
     for (const id of KEEP_FIELDS) {
@@ -4557,13 +4569,13 @@
 
   /** Whose turn it is, as a thing you can see move: a lacquered token slides to that player's place, and the ring on the table takes the
    *  colour of their doll. It lives outside the app root, so a redraw does not restart it. */
-  function placeTurnToken() {
+  function placeTurnToken(scrolled) {
     let tk = document.getElementById('turnToken');
     const seat = S.room && S.room.status === 'playing' ? $app.querySelector('.pt .pseat.turn') : null;
     if (!seat) { if (tk) tk.hidden = true; return; }
     if (!tk) { tk = document.createElement('div'); tk.id = 'turnToken'; tk.hidden = true; tk.setAttribute('aria-hidden', 'true'); document.body.appendChild(tk); }
     const r = (seat.querySelector('.av') || seat).getBoundingClientRect();
-    tk.classList.toggle('jump', tk.hidden); // the first time it appears it is simply there; after that it travels
+    tk.classList.toggle('jump', tk.hidden || scrolled === true); // the first time it appears it is simply there; after that it travels
     tk.style.transform = `translate(${Math.round(r.right + window.scrollX + 6)}px, ${Math.round(r.bottom + window.scrollY - 14)}px)`;
     tk.hidden = false;
     const m = (S.room.members || []).find((x) => x.id === seat.dataset.pid);
@@ -5287,7 +5299,7 @@
         } else setTimeout(() => retryEndTotals(f), 1000); // not connected yet: try again shortly rather than leave the card loading
       }
       if (xpRows.length) {
-        $app.querySelectorAll('.end-xp').forEach((n) => n.remove());
+        $app.querySelectorAll('.end-xp, .end-coins').forEach((n) => n.remove());
         const card = endCardHTML(f);
         const wrap = $app.querySelector('.end-actions-wrap');
         const sheet = $app.querySelector('.overlay .sheet') || $app.querySelector('.ludo-end') || $app.querySelector('.overlay');
@@ -5321,19 +5333,29 @@
     const state = t.gotTotals ? 'ready' : (gaveUp ? 'unavailable' : (t.waiting ? 'pending' : 'loading'));
     // the stored values show as soon as they arrive, also while the settled ones are still pending
     const shown = t.cached && t.cached.ratings ? t.cached.ratings : {};
-    return endRatingHTML(xpRows, statsGame(r.gameId).name, shown, state) + endRewardsHTML(t.cached && t.cached.rewards);
+    return endRewardsHTML(t.cached && t.cached.rewards, xpRows, state) + endRatingHTML(xpRows, statsGame(r.gameId).name, shown, state);
   }
 
-  /** Coins for this game, the new balance, badges this game newly earned, and a way to the Shop. Nothing for guests (no rewards are sent). */
-  function endRewardsHTML(rew) {
-    if (!rew || typeof rew !== 'object') return '';
-    const coins = Math.max(0, Math.round(Number(rew.coins) || 0));
-    const total = Math.max(0, Math.round(Number(rew.total) || 0));
-    const badges = Array.isArray(rew.badges) ? rew.badges : [];
+  /** What this game paid, always in words: the coins, the balance and today's limit, or why there were none. Nothing for somebody who only watched. */
+  function endRewardsHTML(rew, rows, state) {
+    const mine = rows.find((x) => x.id === S.id && !x.isBot);
+    if (!mine) return '';
+    const box = (line, more = '') => `<section class="end-coins" aria-label="Coins and badges"><p class="end-coins-line">${line}</p>${more}</section>`;
+    const n = (x) => Math.max(0, Math.round(Number(x) || 0));
+    if (!mine.saved) return box('With a free account, games like this one earn you coins for the Shop.');
+    if (!rew || typeof rew !== 'object') return box(state === 'loading' || state === 'pending' ? 'Counting your coins…' : 'Your coins could not be counted right now. Your balance is in the Shop.');
+    const coins = n(rew.coins), cap = n(rew.cap), today = n(rew.today);
+    const why = rows.filter((x) => !x.isBot).length < 2 ? 'Coins are for games with at least two people.'
+      : S.room.outcome.endedEarly ? 'Coins are for games played to the end.'
+      : mine.penalised ? 'Coins are for players who stay to the end.'
+      : cap && today >= cap ? `You have earned today’s limit of ${cap} coins.` : '';
     const earned = coins > 0 ? `<b>+${coins} coins</b> from this game` : 'No coins from this game';
-    const team = Number(rew.team) > 0 ? `<p class="end-team">Your team finished the table challenge: <b>+${Math.round(Number(rew.team))} coins</b></p>` : '';
-    const list = badges.length ? `<h3 class="end-badges-title">New badges</h3><ul class="end-badges">${badges.map((b) => `<li>${badgeArt(b.art || b.id)}<b>${esc(b.name)}</b> <small>${esc(b.text)} · +${Math.max(0, Math.round(Number(b.coins) || 0))} coins</small></li>`).join('')}</ul>` : '';
-    return `<section class="end-coins" aria-label="Coins and badges"><p class="end-coins-line">${earned} · you have <b>${total}</b> in total</p>${team}${list}<button type="button" class="btn ghost small end-shop" data-act="endShop">Open the Shop</button></section>`;
+    const line = `${earned} · you have <b>${n(rew.total)}</b> in total`;
+    const day = coins > 0 && cap ? `<p class="end-coins-day">${today} of today’s ${cap} coins earned</p>` : coins <= 0 && why ? `<p class="end-coins-day">${why}</p>` : '';
+    const badges = Array.isArray(rew.badges) ? rew.badges : [];
+    const team = n(rew.team) > 0 ? `<p class="end-team">Your team finished the table challenge: <b>+${n(rew.team)} coins</b></p>` : '';
+    const list = badges.length ? `<h3 class="end-badges-title">New badges</h3><ul class="end-badges">${badges.map((b) => `<li>${badgeArt(b.art || b.id)}<b>${esc(b.name)}</b> <small>${esc(b.text)} · +${n(b.coins)} coins</small></li>`).join('')}</ul>` : '';
+    return box(line, `${day}${team}${list}<button type="button" class="btn ghost small end-shop" data-act="endShop">Open the Shop</button>`);
   }
 
   /** Asks for the ratings again while the game-over card is still waiting, and swaps only the card when the answer is final. */
@@ -5361,6 +5383,7 @@
     if (!S.room || S.room.status !== 'finished' || !f) return false;
     const old = $app.querySelector('.end-xp');
     if (!old) return false;
+    $app.querySelectorAll('.end-coins').forEach((n) => n.remove()); // the card brings its own coins line
     old.outerHTML = endCardHTML(f);
     return true;
   }

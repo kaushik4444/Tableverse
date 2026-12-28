@@ -214,11 +214,9 @@ button.card { cursor: pointer; }
 
 /* The Wizard deck (wizard-cards.js) */
 .card.wc { position: relative; padding: 0; overflow: hidden; }
-.wc.suit-R { --sc: #ff9a85; --wall: #2a0709; } .wc.suit-Y { --sc: #ffcb52; --wall: #2b1c07; } .wc.suit-G { --sc: #6fe3a6; --wall: #06231a; } .wc.suit-B { --sc: #94c1ff; --wall: #0a1a40; } .wc.wizard { --sc: #d3bcff; --wall: #1b0d3c; } .wc.jester { --sc: #ffc08a; --wall: #2a1410; }
-.card.wc:not(.back)::before { content: ''; position: absolute; inset: calc(var(--cw) * .035); z-index: 1; border: max(1px, calc(var(--cw) * .016)) solid var(--sc); border-radius: calc(var(--cw) * .07); opacity: .7; pointer-events: none; }
-.wc-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
-.wc-rk { position: absolute; top: 6%; left: 9%; z-index: 2; display: grid; justify-items: center; gap: 1px; font: 600 calc(var(--cw) * .28)/1 var(--font); letter-spacing: -.04em; color: var(--sc); }
-.wc-rk .em { width: calc(var(--cw) * .17); height: calc(var(--cw) * .17); color: var(--sc); }
+.wc.suit-R { --sc: #c9290f; } .wc.suit-Y { --sc: #96600a; } .wc.suit-G { --sc: #0b7048; } .wc.suit-B { --sc: #1b48c4; } .wc.wizard, .wc.jester { --sc: #fff; }
+.wc-art { position: absolute; bottom: 9%; left: 19%; width: 62%; aspect-ratio: 1; color: var(--sc); } .wc:is(.wizard, .jester) .wc-art { bottom: 12%; left: 11%; width: 78%; }
+.wc-rk { position: absolute; top: 5%; left: 9%; z-index: 2; font: 600 calc(var(--cw) * .4)/1 var(--font); letter-spacing: -.04em; color: var(--sc); }
 .wc-banner { display: none; }
 
 .sico { width: 1.15em; height: 1.15em; vertical-align: -.2em; }

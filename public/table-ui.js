@@ -151,7 +151,21 @@
   return html + '<div class="row" style="margin-top:8px"><button class="btn ghost" data-act="leave">Leave table</button></div>';
 }
 window.CardTable.readyBox = readyBox;
-  window.CardTable.pt = { trickHold, layout, seatHTML, tableHTML, avatarOf, avatarColor, leaderOf, courtHTML };
+  /** How a hand of n cards lies in a width: beside each other when there is room, then overlapping, then in two or three rows,
+   *  so at least 60% of every card shows (its number, its colour and room for a thumb). Cards in rows are a little smaller (44px or more). */
+  function fan(n, cw, avail) {
+    const gap = 6;
+    if (n < 2 || n * cw + (n - 1) * gap <= avail) return { cw, overlap: -gap, per: n };
+    let rows = 1, per = n, step = (avail - cw) / (n - 1);
+    while (step < cw * 0.6 && rows < 3) { rows++; per = Math.ceil(n / rows); step = Math.min(cw + gap, (avail - cw) / Math.max(1, per - 1)); }
+    if (rows > 1) { cw = Math.min(cw, Math.max(44, Math.floor(avail / per) - 2)); step = Math.min(cw + gap, (avail - cw) / Math.max(1, per - 1)); }
+    return { cw, overlap: Math.ceil(cw - step), per };
+  }
+  /** What goes before card i, and its style, for that fan: a new row starts with a break and no overlap. */
+  const fanBreak = (z, i) => (i && i % z.per === 0 ? '<span class="hand-br" aria-hidden="true"></span>' : '');
+  const fanStyle = (z, i) => (i % z.per ? `margin-left:${-z.overlap}px` : '');
+
+  window.CardTable.pt = { fan, fanBreak, fanStyle, trickHold, layout, seatHTML, tableHTML, avatarOf, avatarColor, leaderOf, courtHTML };
   /** A player's name as HTML for the table text: "You" for the viewer, the name (escaped), or "Someone" when the seat is empty. */
   window.CardTable.playerName = (v, i) => (i === v.me ? 'You' : (v.players[i] ? esc(v.players[i].name) : 'Someone'));
 })();

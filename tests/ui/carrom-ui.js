@@ -406,7 +406,7 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
         await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 24, bottom: 20 } });
       }
       await page.mouse.wheel(0, 1000);
-      await page.waitForFunction(() => window.scrollY > 0 && window.scrollY + innerHeight >= document.documentElement.scrollHeight - 1, null, { timeout: 3000 }); // to the end: Safari scrolls smoothly
+      await page.waitForFunction(() => { const s = [document.getElementById('app'), document.scrollingElement].find((e) => e.scrollTop > 0); return s && s.scrollTop + s.clientHeight >= s.scrollHeight - 1; }, null, { timeout: 3000 }); // to the end: Safari scrolls smoothly
       for (const sel of ['.cb-slider', '.cb-tip', '.wz-status > span']) {
         const b = await box(page, sel);
         assert.ok(b.y >= inset.top && b.y + b.height <= 250 - inset.bottom, `${sel} is fully visible at ${width}px after scrolling`);

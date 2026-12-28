@@ -22,6 +22,7 @@ const monthsAgo = (m) => { const d = new Date(Date.now() - m * 30 * DAY); d.setU
   const t = await testdb.create();
   try {
     process.env.DATABASE_URL = t.url;
+    process.env.RATINGS_LIVE = '0'; // each rebuild below is run by hand, so a live one must not get there first
     await require('../db/migrate').migrate();
     const x = await t.client();
     const q = async (sql, params) => (await x.query(sql, params)).rows;
@@ -104,7 +105,12 @@ const monthsAgo = (m) => { const d = new Date(Date.now() - m * 30 * DAY); d.setU
     };
 
     // Production always has rated history before a purge: rate everything once, so the ratings are the stored, complete ones
-    await ratings.rebuildRatings();
+    // the results are stored in batches: one statement per match held every player's row for seconds, and account deletion waited for it
+    const { Client } = require('pg'); const send = Client.prototype.query; let statements = 0;
+    Client.prototype.query = function counted(...args) { statements++; return send.apply(this, args); };
+    try { await ratings.rebuildRatings(); } finally { Client.prototype.query = send; }
+    const stored = Number((await q('SELECT count(*) AS n FROM matches'))[0].n);
+    await test('a full replay needs far fewer statements than there are matches', async () => { assert.ok(stored > 30 && statements < stored / 2, `${statements} statements for ${stored} matches`); });
     const before = await snapshot();
     const due = await retention.dueCounts();
     const totalBefore = (await q('SELECT COUNT(*)::int AS n FROM matches'))[0].n;

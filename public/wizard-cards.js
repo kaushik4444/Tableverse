@@ -1,7 +1,7 @@
-/* The Mystic Tricks deck: a dark card for each of four peoples, with a turned figure lit from behind.
+/* The Mystic Tricks deck: a plain card with one big number and the emblem of its people, readable at any size.
  *   R Humans  a shield      Y Dwarves  a hammer      G Elves  a leaf      B Giants  a mountain
- * The figure grows grander with the number (1-5, 6-10, 11-13), and the emblem under the number means colour is never the only cue.
- * The Mystic and the Fool have pictures of their own. The back is the one the player chose.
+ * The emblem means colour is never the only cue. The Mystic (a hat) and the Fool (a cap) are the two dark cards.
+ * The back is the one the player chose.
  */
 (() => {
   'use strict';
@@ -38,8 +38,8 @@
     if (c.type === 'back') return `<${tag} class="card wc back ${cls}" aria-label="Hidden card" ${attrs}></${tag}>`;
     const special = c.type === 'wizard' ? ['Mystic', 'Z'] : c.type === 'jester' ? ['Fool', 'N'] : null;
     const name = special ? special[0] : `${SUITS[c.suit].one} ${c.rank}`;
-    const corner = (at) => `<span class="wc-rk ${at}">${special ? special[1] : c.rank}${special ? '' : use('wz-' + c.suit, 'em')}</span>`;
-    return `<${tag} class="card wc ${special ? c.type : 'suit-' + c.suit} ${cls}" aria-label="${esc(name)}" ${attrs}><img class="wc-art" src="/cards/mystic/${special ? c.type : c.suit + (c.rank > 10 ? 3 : c.rank > 5 ? 2 : 1)}.webp" alt="" draggable="false" decoding="async">${corner('tl')}<span class="wc-banner">${esc(special ? special[0] : SUITS[c.suit].name)}</span></${tag}>`;
+    const corner = (at) => `<span class="wc-rk ${at}">${special ? special[1] : c.rank}</span>`;
+    return `<${tag} class="card wc ${special ? c.type : 'suit-' + c.suit} ${cls}" aria-label="${esc(name)}" ${attrs}>${use('wz-' + (special ? c.type : c.suit), 'wc-art')}${corner('tl')}<span class="wc-banner">${esc(special ? special[0] : SUITS[c.suit].name)}</span></${tag}>`;
   }
 
   const suitIcon = (s, cls = 'sico') => use('wz-' + s, cls);

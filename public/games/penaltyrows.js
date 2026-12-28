@@ -307,7 +307,7 @@
 
   /** What the last turn did, in words (public facts only). */
   function lastTurnHTML(v) {
-    if (!v.lastTurn.length) return '';
+    if (!v.lastTurn.length) return '<p class="pr-last"><span class="label">Last turn</span> Nobody has played yet</p>'; // its place is kept, so the hand below never moves
     const parts = v.lastTurn.map((e) => {
       const who = nameOf(v, e.by);
       if (e.kind === 'place') return `${who} played ${e.n} on row ${e.row + 1}`;
