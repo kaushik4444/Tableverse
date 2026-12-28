@@ -1,5 +1,16 @@
 # Changelog
 
+## Thirty games, and a Tableverse that runs by itself
+- **Six games:** Pool, Cup Pong, Mindicoat, Wild Weather, Secret Clues and Place Animal Thing. Each has its engine, bots, how-to cards, tips, piece, share picture and tests, and its own access switch in the admin console. The Coming soon section is gone from Home until something is planned again (`COMING_SOON` in `public/home-ui.js`).
+- **Game of the day** (`lib/gameOfDay.js`): one game for everybody each UTC day, 20 coins on top of the daily limit, worked out from the date.
+- **Shop:** items with a `from` date go on sale by themselves, planned until December 2027. The weekly offer takes the item that has waited longest, so none comes back early.
+- **Badges** for the daily puzzle, the game of the day, seasons and friends; more table challenges.
+- **Release notes write themselves** (`scripts/release/notes.js`, `release-notes.yml`, `lib/releaseNotes.js`): see `docs/RELEASES.md`.
+- **Promo videos** from the real games, with their own music: `npm run promo`, or the Promo videos workflow (`docs/PROMO.md`).
+- **Crowded tables:** `tests/ui/extremes-ui.js` plays every game with the most players and the biggest hands, on five screens, and fails when anything is covered, cut or outside. What it found is fixed.
+- **Clean-up jobs are back:** past game nights go after 7 days and unfinished tournaments after 14 (`db/retention.js`).
+- `docs/RUNS_BY_ITSELF.md`: what runs alone and what needs the owner.
+
 ## First fixes after the release of 2026-12-28
 - **Snakes and Ladders:** a walking token shrank to a sliver, because the waiting pegs (`.hop`) and the token shared a class name. The token's class is now `sl-step`.
 - **Poker on phones:** no oval any more. The others sit in rows, then the pot and five larger cards, then you, so a bet, seat or badge never lies on a card. Blinds are shown as bets too. Test: `tests/ui/poker-phone-ui.js`.

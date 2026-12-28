@@ -136,18 +136,13 @@ let incomingReq = []; let incomingInv = []; let outgoing = []; let friendList = 
     await ctx.close();
   });
 
-  await test('home shows a compact friends card and Coming soon games; the full panel lives on #friends', async () => {
+  await test('home shows a compact friends card, and no Coming soon section while nothing is planned; the full panel lives on #friends', async () => {
     const { page, ctx } = await scriptedPage(browser, { messages: msgs });
     await page.goto(url + '/');
     await page.waitForSelector('.friends-strip');
     assert.equal(await page.$('#friends-panel'), null, 'no full friends panel on home');
     assert.match(await page.textContent('.friends-strip'), /friends online|none online|Add friends/);
-    const soon = await page.textContent('.coming-roadmap');
-    for (const n of ['Cup Pong', 'Secret Clues', 'Place Animal Thing', 'Pool']) assert.ok(soon.includes(n), `missing roadmap game: ${n}`);
-    for (const n of ['Bingo', 'Sea Battle', 'Falling Blocks']) assert.ok(!soon.includes(n), `${n} has shipped and is not coming soon`);
-    assert.equal(await page.$('.soon-card button'), null, 'coming-soon cards are not playable');
-    assert.equal(await page.locator('.soon-card').count(), 4, 'only the four planned games are listed (the shipped games are playable now)');
-    assert.deepEqual(await page.locator('.soon-card b').allTextContents(), ['Cup Pong', 'Secret Clues', 'Place Animal Thing', 'Pool'], 'the rendered titles are exactly the four planned games');
+    assert.equal(await page.locator('.coming-roadmap').count(), 0, 'every planned game can be played, so Home has no empty Coming soon section');
     await page.click('.friends-strip [data-act="openFriendsPage"]');
     await page.waitForSelector('#friends-panel');
     assert.equal(new URL(page.url()).hash, '#friends');

@@ -1,6 +1,6 @@
 # "One Box" redesign: review guide
 
-A new look, layout, sound and set of pieces for Tableverse on web, mobile web and the Android app. The idea: one toymaker made all 24 games, and they came in one box. Game rules, server messages, `data-act` names, palette ids and Shop prices are unchanged. The brand is documented in `docs/BRAND.md`.
+A new look, layout, sound and set of pieces for Tableverse on web, mobile web and the Android app. The idea: one toymaker made all 30 games, and they came in one box. Game rules, server messages, `data-act` names, palette ids and Shop prices are unchanged. The brand is documented in `docs/BRAND.md`.
 
 ## Before and after
 
@@ -50,7 +50,7 @@ Automated checks: `npm run build`, `npm test`, `npm run test:ui`. Android: `npx 
 | Styles | `public/onebox.css` holds the design; it is loaded unlayered, after `style.css`, `table.css` and `game-ux.css` (each in a cascade layer), and each game has its own stylesheet after it |
 | Pieces and players | Rendered wooden pieces (`public/pieces/`) and peg dolls (`public/pegs/`) replace the emblems and the drawn characters |
 | Home, game sheet, lobby, sign-in, profile, shop, leaders, friends, settings, admin, mail pages, scorecard | New layout |
-| Table frame and all 24 boards | Redrawn |
+| Table frame and every board | Redrawn |
 | Characters | Made again from separate layers (face, beard, hair, glasses, shirt); more hairstyles and colours; "Surprise me" |
 | Mystic Tricks | Character art on a dark wall, framed in the colour of its people; the number and the emblem stand in the corner |
 | Pieces | 60 small pieces for 12 games in `public/pieces/kit/` |

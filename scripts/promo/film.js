@@ -47,8 +47,8 @@ function script(id, seconds, moment = {}) {
       if (!step(g, views)) break;
       if (!m.find && views.length > m.skip + need) return { m, people, options, views: views.slice(m.skip, m.skip + need + 1) };
       if (m.find && views.length > m.skip + 1 && m.find(views[views.length - 1], views[views.length - 2])) {
-        for (let j = 0; j < (m.after || 0) && !g.isOver(); j++) step(g, views);
-        return { m, seed, people, options, views: views.slice(-2 - (m.after || 0)) };
+        let more = 0; while (more < Math.max(m.after || 0, need - 1) && !g.isOver() && step(g, views)) more++;
+        return { m, seed, people, options, views: views.slice(-2 - more) };
       }
     }
   }

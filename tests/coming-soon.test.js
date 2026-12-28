@@ -12,32 +12,25 @@ const ui = window.TVHomeUI({
   pingBadge: () => '',
   pendingSocial: () => 0,
 });
-const html = ui.comingSoonHTML();
-const buildOrder = ['Cup Pong'];
-const additional = ['Secret Clues', 'Place Animal Thing', 'Pool'];
-assert.equal((html.match(/class="soon-card[ "]/g) || []).length, 4);
-assert.ok(!html.includes('Bowling'), 'Bowling is built, so it is no longer listed');
+// Every planned game has been built, so Home has no Coming soon section. A game that is planned later gets its card again.
+assert.equal(ui.comingSoonHTML(), '', 'nothing is planned, so there is no empty section');
+const planned = [['Marble Run', 'Build the track.', 'In development'], ['Kite Fight', 'Mind the string.'], ['Sock Drawer', 'Find the pair.']];
+const html = ui.comingSoonHTML(planned);
+assert.equal((html.match(/class="soon-card[ "]/g) || []).length, 3);
 assert.doesNotMatch(html, /\p{Extended_Pictographic}/u, 'no emoji is used as an icon');
-assert.ok(!html.includes('Falling Blocks'), 'Falling Blocks has shipped and is not coming soon');
-assert.ok(!html.includes('Sea Battle') && !html.includes('Bingo'), 'shipped games are not listed as coming soon');
-assert.ok(!html.includes('Sudoku'), 'Sudoku is playable now and must not show as coming soon');
 let previous = -1;
-for (const name of [...buildOrder, ...additional]) {
-  const index = html.indexOf(name);
-  assert.ok(index > previous, `roadmap order is wrong or missing: ${name}`);
-  previous = index;
-}
-for (const protectedBrand of ['Beer Pong', 'Monopoly', 'Saboteur', 'Tetris', 'Bullhead', '6 nimmt!', 'UNO', 'CATAN', 'Connect Four', 'Codenames']) {
-  assert.ok(!html.includes(protectedBrand), `protected commercial title should not be displayed: ${protectedBrand}`);
-}
-assert.match(html, /Development order/);
-assert.equal((html.match(/>In development</g) || []).length, 0, 'nothing is in development now');
-assert.ok(!html.includes('Hidden Miners'), 'Hidden Miners is playable, so it is no longer listed');
-assert.ok(!html.includes('Resource Isles'), 'Resource Isles is playable, so it is no longer listed');
-assert.equal((html.match(/>Planned</g) || []).length, 4, 'the other games are planned');
-assert.match(html, /Also on the list/);
-assert.match(html, /4 planned/);
+for (const [name] of planned) { const index = html.indexOf(name); assert.ok(index > previous, `roadmap order is wrong or missing: ${name}`); previous = index; }
+assert.equal((html.match(/>In development</g) || []).length, 1);
+assert.equal((html.match(/>Planned</g) || []).length, 2);
+assert.match(html, /3 planned/);
 assert.match(html, /original artwork and presentation/);
+// Our own names only, in the list of games that players see
+const games = require('../games').list();
+for (const name of ['Cup Pong', 'Pool', 'Secret Clues', 'Place Animal Thing', 'Mindicoat', 'Wild Weather']) assert.ok(games.some((g) => g.name === name), `${name} was planned and can be played now`);
+assert.equal(games.length, 30, 'thirty games in the box');
+for (const protectedBrand of ['Beer Pong', 'Monopoly', 'Saboteur', 'Tetris', 'Bullhead', '6 nimmt!', 'UNO', 'CATAN', 'Connect Four', 'Codenames', 'Frantic', '8 Ball Pool']) {
+  assert.ok(!games.some((g) => `${g.name} ${g.tagline || ''} ${g.blurb || ''}`.includes(protectedBrand)), `protected commercial title should not be displayed: ${protectedBrand}`);
+}
 // What's new: the release history is public/whats-new-data.js; the home page shows the newest release's first three items.
 const releaseSource = fs.readFileSync(require.resolve('../public/whats-new-data.js'), 'utf8');
 const sandbox = { window: {} };

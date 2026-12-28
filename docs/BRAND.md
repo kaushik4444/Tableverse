@@ -1,6 +1,6 @@
 # Tableverse brand: "One Box"
 
-One toymaker made all 24 games, and they came in one box. Everything you play with is turned beech and lacquer; everything you read or press is white paper; everything stands on one plain coloured ground.
+One toymaker made all 30 games, and they came in one box. Everything you play with is turned beech and lacquer; everything you read or press is white paper; everything stands on one plain coloured ground.
 
 The mark is "Your Seat": a round beech table from above, a card in the middle, three seats in cream and yours in yellow. On light grounds the three seats are baize green.
 

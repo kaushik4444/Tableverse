@@ -35,7 +35,7 @@ const KINDS = {
   play(s) {
     const box = el('<div class="scene"></div>'), sq = H < 1500;
     const h = el(`<h1 style="top:${sq ? 56 : 150}px;font-size:${s.words.length > 24 ? 92 : 112}px">${s.words}</h1>`), scr = el(`<div class="screen" style="top:${sq ? 206 : 420}px;${sq ? 'left:290px;width:500px;border-radius:44px' : ''}"><img></div>`), pic = scr.firstElementChild;
-    const side = s.n % 2, p = el(`<img class="piece" src="/pieces/${s.game}.webp" style="right:${sq ? 170 : 16}px;top:${sq ? 130 : 290}px">`);
+    const side = s.n % 2, p = el(`<img class="piece" src="/pieces/${s.game}.webp" style="right:${sq ? 60 : 16}px;top:${sq ? 130 : 290}px">`);
     box.append(scr, p, h);
     return { box, async draw(t) {
       const k = out(span(t, 0, 0.32)); scr.style.transform = `translateY(${(1 - k) * 900}px) rotate(${(1 - k) * (side ? 5 : -5)}deg)`; h.style.transform = `translateY(${(1 - out(span(t, 0.06, 0.34))) * -420}px)`;

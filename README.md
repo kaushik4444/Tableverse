@@ -36,11 +36,11 @@ The games below are open to players unless the owner has set one to owner-only i
 
 Bots can fill open seats so tables can start quickly.
 
-Every game's access, Resource Isles included, is set in the admin console (Games tab); see `docs/PLANNED_GAMES.md`. Bowling is in beta, and its access is set the same way in the admin console. No game is restricted in the code.
+Every game's access, Resource Isles included, is set in the admin console (Games tab); see `docs/PLANNED_GAMES.md`. No game is restricted in the code.
 
 ## Accounts and verification
 
-Tableverse is open to players, with all twenty-two games available.
+Tableverse is open to players, with all thirty games available.
 
 - Playing needs an account, or a guest visit when guest play is switched on (`GUEST_PLAY_ENABLED=true`; see `docs/GUEST_PLAY.md`).
 - A registered account must verify its email before it can join a table. There is no switch for this.
@@ -308,11 +308,9 @@ New endpoints: `GET /api/me/friends`, `GET /api/me/friends/search?username=`, `G
 
 Penalty Rows, Stage 10 and Mind are Tableverse's own games with their own cards, wording and artwork. They are not affiliated with, endorsed by or licensed by the publisher of any similar game. Their internal ids (`penaltyrows`, `stagerummy`, `themind`) are unchanged; Mystic Tricks keeps its id `wizard`, so saved matches, stats and links keep working. See `docs/GAME_NAMES.md`.
 
-## Roadmap (planned, not shipped yet)
+## Roadmap
 
-- Place Animal Thing (rules still to be defined, see `docs/PLANNED_GAMES.md`)
-
-Hidden Miners (the Saboteur game) and Color Clash (the UNO-style game) are shipped. Ludo shipped in v0.8 and is playable now (2–4 players).
+Every planned game has shipped; `docs/PLANNED_GAMES.md` says how the next one starts. What runs by itself, and what needs the owner, is in `docs/RUNS_BY_ITSELF.md`. Promo videos: `docs/PROMO.md`.
 
 ## Database & architecture
 

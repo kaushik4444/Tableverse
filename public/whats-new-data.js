@@ -15,6 +15,36 @@
     items: [
       {
         level: 'major',
+        ico: '🎱',
+        title: 'Six new games',
+        text: 'Pool and Cup Pong, with real rolling and bouncing. Mindicoat, the card game where two teams hunt the tens. Wild Weather, a storm of colour cards. Secret Clues, where one word points your team to several. And Place Animal Thing, a race for words. That makes thirty games in one box.'
+      },
+      {
+        level: 'major',
+        ico: '☀️',
+        title: 'A game of the day',
+        text: 'Every day one game is put forward. Finish it with others and get 20 extra coins, on top of the daily limit. You find it on Home.'
+      },
+      {
+        level: 'major',
+        ico: '🛍️',
+        title: 'New things in the Shop, all year',
+        text: 'Hats, outfits, card backs, dice, pawns, tabletops and colours arrive by themselves through the year. New ones carry a tag, and the Shop tells you what comes next.'
+      },
+      {
+        level: 'minor',
+        ico: '🏅',
+        title: 'More badges',
+        text: 'For the puzzle of the day, the game of the day, whole seasons and a hundred games with friends.'
+      },
+      {
+        level: 'minor',
+        ico: '🃏',
+        title: 'Full tables fit',
+        text: 'With the most players and the biggest hands, every name, number and card stays readable, on a small phone too.'
+      },
+      {
+        level: 'major',
         ico: '📅',
         title: 'Plan a game night',
         text: 'Pick a game, a day and a time, and ask your friends. They say if they can come, everybody gets a reminder, and the table opens by itself. Start one from Home or the Friends page.'
