@@ -31,8 +31,9 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
       const { mid, redrawn } = await page.evaluate(({ start, msg }) => new Promise((resolve, reject) => {
         // The aiming striker is a slider; the playback striker only exists while the shot animates.
         const position = () => {
-          const s = document.querySelector('.cb-svg [data-id="striker"]:not([role="slider"])');
-          return s && s.style.display !== 'none' ? [Number(s.getAttribute('cx')), Number(s.getAttribute('cy'))] : null;
+          if (document.querySelector('.cb-striker')) return null;
+          const s = window.CarromPlayback.discs().find((d) => d.id === 'striker');
+          return s ? [s.x, s.y] : null;
         };
         const deadline = performance.now() + 4000;
         function poll() {

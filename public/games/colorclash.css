@@ -104,3 +104,5 @@
 .cc-game .cc-stock b { color: var(--night); margin-top: 6px; }
 @media (min-width: 900px) { .cc-game .pt-center { display: flex; align-items: center; gap: 28px; max-width: none; } } /* a wide table has room beside the piles, not above and below them */
 @media (min-width: 521px) and (max-width: 899px) and (min-height: 900px) { .cc-game .pt { --pt-min: 500px; } } /* a standing tablet: the piles keep clear of the players above and below */
+@media (max-width: 520px) and (max-height: 700px) { .cc-game .pt[data-n="4"], .cc-game .pt[data-n="6"], .cc-game .pt[data-n="8"], .cc-game .pt[data-n="2"] { --pt-min: 304px; } .cc-game .cc-event-bar { height: 1.4em; } } /* somebody sits right above the piles */
+@media (max-width: 520px) and (min-height: 650px) and (max-height: 700px) { .cc-game .pt:is([data-n="2"], [data-n="4"], [data-n="6"], [data-n="8"]) { --pt-min: 318px; } }

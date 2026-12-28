@@ -1,4 +1,4 @@
-/* Carrom (public/games/carrom.js). The board is an SVG in the server's unit square, so it scales with the table. */
+/* Carrom (public/games/carrom.js). The board is an SVG of the server's unit square at 1000 units a side, so it scales with the table. */
 .cb-seats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .cb-seat { flex: 1 1 140px; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px; border: 0; border-radius: 14px; background: var(--paper); color: var(--night); transition: background-color .25s ease; }
 .cb-seat.turn { background: var(--yellow); }
@@ -10,32 +10,35 @@
 .cb-who small { color: var(--soft); } .cb-seat.turn small { color: var(--night); }
 
 .cb-board-wrap { display: flex; justify-content: center; flex: none; width: 100%; }
-.cb-svg { flex: none; width: min(100%, 520px); height: auto; aspect-ratio: 1; display: block; overflow: visible; touch-action: none; user-select: none; }
-.cb-frame { fill: url(#cb-wood); stroke: #9a6a38; stroke-width: 0.005; }
-.cb-cushion { fill: none; stroke: #9a6a38; stroke-width: 0.012; }
+.cb-svg { flex: none; width: min(100%, 520px); height: auto; aspect-ratio: 1; display: block; overflow: visible; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.cb-frame { fill: url(#cb-wood); stroke: #9a6a38; stroke-width: 5; }
+.cb-cushion { fill: none; stroke: #9a6a38; stroke-width: 12; }
 .cb-board { fill: url(#cb-surface); }
-.cb-bar-outer { fill: none; stroke: #8a4f2a; stroke-width: 0.004; stroke-linecap: round; }
-.cb-base-dot { fill: #e23a1e; stroke: #97230f; stroke-width: 0.003; }
-.cb-base-ring { fill: none; stroke: #8a4f2a; stroke-width: 0.004; }
-.cb-diag { stroke: #8a4f2a; stroke-width: 0.0035; stroke-linecap: round; opacity: .85; }
+.cb-bar-outer { fill: none; stroke: #8a4f2a; stroke-width: 4; stroke-linecap: round; }
+.cb-base-dot { fill: #e23a1e; stroke: #97230f; stroke-width: 3; }
+.cb-base-ring { fill: none; stroke: #8a4f2a; stroke-width: 4; }
+.cb-diag { stroke: #8a4f2a; stroke-width: 3.5; stroke-linecap: round; opacity: .85; }
 .cb-diag-head { fill: #8a4f2a; opacity: .85; }
-.cb-diag-ring { fill: #e8c996; stroke: #8a4f2a; stroke-width: 0.003; }
-.cb-centre { fill: none; stroke: #8a5a3b; stroke-width: 0.006; opacity: .85; }
-.cb-centre-inner { fill: none; stroke: #8a5a3b; stroke-width: 0.0035; opacity: .8; }
-.cb-star { fill: #e23a1e; stroke: #97230f; stroke-width: 0.003; opacity: .85; }
-.cb-hub { fill: #e23a1e; stroke: #97230f; stroke-width: 0.003; }
-.cb-cap { fill: url(#cb-copper); stroke: #5e2c12; stroke-width: 0.004; stroke-linejoin: round; }
+.cb-diag-ring { fill: #e8c996; stroke: #8a4f2a; stroke-width: 3; }
+.cb-centre { fill: none; stroke: #8a5a3b; stroke-width: 6; opacity: .85; }
+.cb-centre-inner { fill: none; stroke: #8a5a3b; stroke-width: 3.5; opacity: .8; }
+.cb-star { fill: #e23a1e; stroke: #97230f; stroke-width: 3; opacity: .85; }
+.cb-hub { fill: #e23a1e; stroke: #97230f; stroke-width: 3; }
+.cb-cap { fill: url(#cb-copper); stroke: #5e2c12; stroke-width: 4; stroke-linejoin: round; }
 .cb-pocket { fill: url(#cb-pocket-g); }
 .cb-pocket-mesh { fill: url(#cb-mesh); }
 .cb-pocket-rim { fill: #4a2a14; }
-.cb-coin { stroke-width: 0.003; }
+.cb-coin { stroke-width: 3; }
 .cb-coin.w { fill: url(#cb-coin-w); stroke: #8f7f58; }
 .cb-coin.b { fill: url(#cb-coin-b); stroke: #000; }
-.cb-queen { fill: url(#cb-queen-g); stroke: #5e0f08; stroke-width: 0.003; }
-.cb-striker { fill: url(#cb-striker-g); stroke: #3a2a0a; stroke-width: 0.004; cursor: grab; touch-action: none; }
-.cb-striker:focus-visible { outline: none; stroke: #fff; stroke-width: 0.008; }
-.cb-aim.idle { visibility: hidden; }
-.cb-aim { stroke: #ffffff; stroke-width: 0.008; stroke-dasharray: 0.03 0.02; stroke-linecap: round; opacity: .9; }
+.cb-queen { fill: url(#cb-queen-g); stroke: #5e0f08; stroke-width: 3; }
+.cb-striker { fill: url(#cb-striker-g); stroke: #3a2a0a; stroke-width: 4; cursor: grab; touch-action: none; }
+.cb-striker:focus-visible { outline: none; stroke: #fff; stroke-width: 8; }
+.cb-aim.idle, .cb-path.idle, .cb-touch.idle { visibility: hidden; }
+/* where the striker will first touch a disc or the cushion */
+.cb-path { stroke: #16182b; stroke-width: 3; stroke-dasharray: 4 10; stroke-linecap: round; opacity: .55; pointer-events: none; }
+.cb-touch { fill: rgba(255, 255, 255, .35); stroke: #16182b; stroke-width: 4; opacity: .8; pointer-events: none; }
+.cb-aim { stroke: #ffffff; stroke-width: 8; stroke-dasharray: 30 20; stroke-linecap: round; opacity: .9; }
 .cb-controls { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .cb-controls .cb-tip { min-height: 3.6em; margin: 12px 0 0; text-align: center; }
 .carrom-game .wz-status { min-height: 3.4em; }
@@ -44,8 +47,19 @@
 
 /* on phones the board takes the page gutter too, so it is as wide as the screen allows */
 @media (max-width: 600px) {
-  .cb-board-wrap { margin: 0 -8px; }
+  .cb-board-wrap { margin: 0 -8px; } .carrom-game .cb-board-wrap { width: calc(100% + 16px); }
 }
+
+/* the discs lie on a canvas over the board (public/games/carrom.js); a finger goes through it to the board */
+.carrom-game .cb-discs { position: absolute; inset: 0; margin: auto; width: auto; max-width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+/* the striker's place is a control for the keyboard: the canvas shows the striker, this shows where the focus is */
+.cb-striker[role="slider"] { fill: transparent; stroke: transparent; }
+.cb-striker[role="slider"]:focus-visible { stroke: #fff; stroke-width: 26; }
+/* what the shot did, over the middle of the board */
+.cb-call { position: absolute; left: 50%; top: 27%; transform: translate(-50%, -50%); z-index: 1; margin: 0; padding: 8px 20px; max-width: 86%; border-radius: 999px; background: var(--night); color: #fff; font-size: 20px; font-weight: 600; line-height: 1.25; text-align: center; pointer-events: none; animation: cb-call .24s ease-out; }
+.cb-call[hidden] { display: none; }
+@keyframes cb-call { from { opacity: 0; transform: translate(-50%, -30%) scale(.94); } }
+@media (prefers-reduced-motion: reduce) { .cb-call { animation: none; } }
 
 /* score pills */
 .cb-score { display: flex; justify-content: center; gap: 10px; margin: 0 0 10px; }
@@ -53,10 +67,15 @@
 .cb-pill b { font-size: 22px; font-variant-numeric: tabular-nums; line-height: 1; }
 .cb-pill small { color: var(--muted); }
 .cb-pill.queen { background: var(--red); color: #fff; --muted: #fff; }
-.cb-pill .cb-colour { width: 20px; height: 20px; }
+.cb-rack { display: flex; align-items: center; gap: 3px; }
+.cb-rack i { width: 13px; height: 13px; border-radius: 50%; background: rgba(22, 24, 43, .13); }
+.cb-rack i.w { background: #f3e9d0; box-shadow: inset 0 0 0 1.5px #8f7f58, 0 1.5px 0 #b9a77d; }
+.cb-rack i.b { background: #30334d; box-shadow: 0 1.5px 0 #05060d; }
+.cb-rack i.q { margin-left: 4px; box-shadow: inset 0 0 0 2px rgba(200, 44, 20, .45); background: none; }
+.cb-rack i.q.on { background: #fff; box-shadow: inset 0 0 0 3px #a4230f; }
 
 /* the striker's track under the board */
-.cb-slider { position: relative; height: 54px; margin: 12px auto 0; width: min(calc(100% - 28px), 460px); touch-action: none; user-select: none; cursor: grab; }
+.cb-slider { position: relative; height: 54px; margin: 12px auto 0; width: min(calc(100% - 28px), 460px); touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab; }
 .cb-slider.off { opacity: .45; cursor: default; pointer-events: none; }
 .cb-track { position: absolute; left: 0; right: 0; top: 8px; bottom: 8px; border-radius: 999px; background: var(--beech); box-shadow: inset 0 3px 0 rgba(122, 78, 34, .35), 0 5px 0 var(--beech-edge); }
 .cb-end { position: absolute; top: 50%; left: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--beech-edge); }
@@ -65,20 +84,21 @@
 .cb-slider:focus-visible { outline: 2px solid var(--gold, #fbbf24); outline-offset: 6px; border-radius: 999px; }
 
 /* aim ring */
-.cb-ring { fill: none; stroke: #fff; stroke-width: 0.006; stroke-dasharray: 0.018 0.014; opacity: .75; transform-box: fill-box; transform-origin: center; animation: cb-pulse 1.6s ease-in-out infinite; pointer-events: none; }
+.cb-ring { fill: none; stroke: #fff; stroke-width: 6; stroke-dasharray: 18 14; opacity: .75; transform-box: fill-box; transform-origin: center; animation: cb-pulse 1.6s ease-in-out infinite; pointer-events: none; }
 .cb-ring.set { animation: none; opacity: .9; }
 @keyframes cb-pulse { 50% { transform: scale(1.18); opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .cb-ring { animation: none; } }
-.cb-aim.dashed { stroke-dasharray: 0.02 0.016; }
-.cb-cross line { stroke: #e0442f; stroke-width: 0.018; stroke-linecap: round; }
+.cb-aim.dashed { stroke-dasharray: 20 16; }
+.cb-cross line { stroke: #e0442f; stroke-width: 18; stroke-linecap: round; }
 
 /* Fit the window when possible; scroll the page when the rows and minimum board height need more room.
    The shot log is in the table's More menu (Log). */
-.carrom-game { box-sizing: border-box; height: 100vh; height: 100dvh; min-height: min-content; display: flex; flex-direction: column; gap: 6px; padding: calc(6px + env(safe-area-inset-top)) 10px calc(6px + env(safe-area-inset-bottom)); overflow: hidden; }
+/* min-height alone, because Safari ignores `min-height: min-content` and cut the controls off on a phone held sideways. */
+.carrom-game { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; -webkit-user-select: none; user-select: none; display: flex; flex-direction: column; gap: 6px; padding: calc(6px + env(safe-area-inset-top)) 10px calc(6px + env(safe-area-inset-bottom)); overflow: hidden; }
 .carrom-game > * { flex: none; }
 /* Keep the SVG's intrinsic size out of the table's minimum height calculation. */
-.carrom-game .cb-board-wrap { flex: 1 1 0; min-height: 120px; contain: size; align-items: center; /* when the screen is short, the board leaves side space: a felt glow there instead of the page's near-black */ }
-.carrom-game .cb-svg { width: auto; max-width: 100%; height: 100%; max-height: 100%; }
+.carrom-game .cb-board-wrap { flex: 1 1 0; min-height: 120px; position: relative; /* when the screen is short, the board leaves side space: a felt glow there instead of the page's near-black */ }
+.carrom-game .cb-svg { position: absolute; inset: 0; margin: auto; width: auto; max-width: 100%; height: 100%; }
 /* Reserve the usual text space so the board stays steady between turns, and grow if the text wraps further. */
 .carrom-game .cb-controls { min-height: 3.6em; }
 .carrom-game .cb-controls .cb-tip { margin: 0; }

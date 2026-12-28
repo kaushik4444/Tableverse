@@ -1,6 +1,6 @@
 /* Poker table. Built on the shared oval table (table.css). Red and black only: spades and clubs black, hearts and diamonds red. */
 .pk { --bw: 46px; --hw: 80px; }
-.pkc { --w: var(--bw, 46px); position: relative; flex: none; width: var(--w); height: calc(var(--w) * 1.4); border-radius: calc(var(--w) * .13); background: var(--card); color: var(--sc, var(--night)); display: flex; flex-direction: column; box-shadow: 0 calc(var(--w) * .045) 0 var(--card-edge), 0 calc(var(--w) * .1) calc(var(--w) * .14) rgba(22, 24, 43, .22); user-select: none; }
+.pkc { --w: var(--bw, 46px); position: relative; flex: none; width: var(--w); height: calc(var(--w) * 1.4); border-radius: calc(var(--w) * .13); background: var(--card); color: var(--sc, var(--night)); display: flex; flex-direction: column; box-shadow: 0 calc(var(--w) * .045) 0 var(--card-edge), 0 calc(var(--w) * .1) calc(var(--w) * .14) rgba(22, 24, 43, .22); -webkit-user-select: none; user-select: none; }
 .pkc .r { align-self: flex-start; margin: calc(var(--w) * .06) 0 0 calc(var(--w) * .1); font: 600 calc(var(--w) * .36) / 1 var(--sans); }
 .pkc .s { margin: auto; padding-bottom: calc(var(--w) * .1); font-size: calc(var(--w) * .6); line-height: 1; }
 .pkc.ps { --sc: #14161b; } .pkc.ph { --sc: #d6303a; } .pkc.pd { --sc: #d6303a; } .pkc.pc { --sc: #14161b; }

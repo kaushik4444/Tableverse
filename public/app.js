@@ -80,6 +80,10 @@
     friendRequests: { incoming: [], outgoing: [] },
     invitations: { incoming: [], outgoing: [] },
     socialLoading: false,
+    season: null, // this month: its theme and the games finished in it
+    plans: null, // game nights and cups, from GET /api/me/plans
+    notify: null, // notifications: { key, prefs, on } (on: this device gets them)
+    daily: null, // the daily puzzle, from GET /api/me/daily (a visitor gets only its number and difficulty, from GET /api/games)
     challenge: null, // this week's table challenge, from GET /api/me/challenge
     socialError: '',
     socialNotice: '',
@@ -219,7 +223,9 @@
     },
     // Shared toolbar seed: sound, chat, reactions, game-specific controls, then leave.
     // A solo game is ended, not left: its button says so (the score counts as the game ended)
-    toolbarSeed: (midHTML, leaveKey, cls) => { const solo = window.CardTable.soloGame(); return `<div class="${cls || 'row'}" data-table-tools${cls ? '' : ' style="gap:6px"'}>${window.CardTable.sound.button()}${window.CardTable.chat.button()}<button class="btn ghost small" data-act="emotes" aria-label="Send a reaction">${ico('smile')}</button>${midHTML}${solo ? '<button class="btn ghost small" data-act="leave" aria-label="End game">End game</button>' : `<button class="btn ghost small" data-act="leave" aria-label="Leave table">${ico('close')}</button>`}</div>`; },
+    /** Shows the others where this player is aiming (Bowling). Lost when offline: the roll itself is what counts. */
+    sendAim: (aim) => { send({ t: 'aim', ...aim }); },
+    toolbarSeed: (midHTML, leaveKey, cls) => { const solo = window.CardTable.soloGame(); return `<div class="${cls || 'row'}" data-table-tools${cls ? '' : ' style="gap:6px"'}>${window.CardTable.sound.button()}${window.CardTable.chat.button()}<button class="btn ghost small" data-act="emotes" aria-label="Send a reaction">${ico('smile')}</button>${midHTML}${solo ? (S.room.daily ? '<button class="btn ghost small" data-act="leave" aria-label="Leave, your grid is kept">Leave</button>' : '<button class="btn ghost small" data-act="leave" aria-label="End game">End game</button>') : `<button class="btn ghost small" data-act="leave" aria-label="Leave table">${ico('close')}</button>`}</div>`; },
   });
 
   const gameMeta = (id) => S.games.find((g) => g.id === id);
@@ -432,7 +438,7 @@
   // Every click that waits on the server puts up the hopping pegs that blocks all other taps until the answer arrives.
   // Socket messages (table actions) clear it when the server answers; HTTP actions use withBusy().
   const BUSY_LABELS = {
-    join: 'Joining table…', create: 'Creating your table…', start: 'Starting the game…', rematch: 'Setting up another game…', sit: 'Taking your seat…', leave: 'Leaving…',
+    join: 'Joining table…', create: 'Creating your table…', start: 'Starting the game…', rematch: 'Setting up another game…', sit: 'Taking your seat…', night: 'Opening the table…', cup: 'Opening the table…', daily: 'Opening your puzzle…', leave: 'Leaving…',
     addBot: 'Adding a bot…', removeBot: 'Removing the bot…', setSeats: 'Updating seats…', setOptions: 'Saving table options…', setVisibility: 'Updating the table…',
     makeHost: 'Making them the host…', kick: 'Removing the player…', block: 'Blocking…', unblock: 'Unblocking…', report: 'Sending your report…',
   };
@@ -575,6 +581,7 @@
   const VR_MIC_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3M4 4l16 16"/></svg>';
   const VR_SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11"/></svg>';
   const VR_SPK_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>';
+  const VR_LIST = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 19.5c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3.2 3.2 0 010 6.2M18 14c2 .8 3.2 2.6 3.5 5"/></svg>'; // two people: this opens the list of who is in voice
   const $voiceRoster = document.createElement('div');
   $voiceRoster.id = 'voiceRoster';
   $voiceRoster.className = 'voice-roster';
@@ -635,7 +642,7 @@
         btn.dataset.label = label;
         btn.setAttribute('aria-label', label);
         btn.title = label;
-        btn.innerHTML = `${VR_MIC}<span class="vr-count" aria-hidden="true">${inVoice}/${total}</span>${muted ? '<span class="vr-dot" aria-hidden="true"></span>' : ''}`;
+        btn.innerHTML = `${VR_LIST}<span class="vr-count" aria-hidden="true">${inVoice}/${total}</span>${muted ? '<span class="vr-dot" aria-hidden="true"></span>' : ''}`;
         btn.classList.toggle('has-muted', muted > 0);
       }
       btn.setAttribute('aria-expanded', String(!!S.rosterOpen));
@@ -761,7 +768,7 @@
     // requests of the previous session must not hold the loading veil into the next sign-in
     reqVeilOwned = false; reqPending.clear(); clearTimeout(reqVeilTimer); reqVeilTimer = null;
     colourEquip = Promise.resolve(); colourEquipPending = 0; // queued colour picks of the previous account are not sent
-    S.banners = []; S.challenge = null;
+    S.banners = []; S.challenge = null; S.daily = null; S.season = null; S.plans = null; S.notify = null;
     S.token = '';
     S.csrf = '';
     S.emailVerified = false;
@@ -781,6 +788,7 @@
   async function doLogoutAll() {
     await withBusy('Logging out everywhere…', async () => {
       try {
+        await dropDevice();
         await postJson('/api/auth/logout-all', {});
       } catch {
         // ignore network failures; clear local state regardless
@@ -798,6 +806,7 @@
   async function doLogout() {
     await withBusy('Logging out…', async () => {
       try {
+        await dropDevice();
         await postJson('/api/auth/logout', {});
       } catch {
         // ignore network failures; clear local state regardless
@@ -1130,14 +1139,24 @@
     const out = await withBusy('Starting your guest visit…', () => postJson('/api/auth/guest', { displayName: name || undefined, avatar: S.avatar || undefined }));
     finishGuestSignIn(out);
   }
-  function openGuestSheet(msg = '') {
+  /** Somebody without an account opened a table link: who is asking, which game, and one button that sits them down as a guest.
+   *  Returns false when that is not possible (guest play is off, the table is private or gone, the game needs an account): they log in instead. */
+  let inviteSit = ''; // the table a new guest chose to sit at: joined without another question once connected
+  function openInviteSheet(code) {
+    const t = tableByCode(code), g = t && gameMeta(t.gameId);
+    if (!S.guestPlay || S.isGuest || !g || !signedOutSees(g)) return false;
+    const watch = t.status === 'playing' || t.members >= t.seats;
+    openGuestSheet('', window.TvGuest.inviteSheetHTML({ host: t.host, game: g.name, table: roundTableHTML(g, t.seats, t.members), seats: seatsLeftText(t), watch, code }));
+    return true;
+  }
+  function openGuestSheet(msg = '', html = '') {
     // the control that started this (even through the login sheet) gets focus back when the guest sheet closes
     const origin = authOpener || document.activeElement;
     closeOverlay();
     const overlay = document.createElement('div');
     overlay.id = 'auth-overlay';
     overlay.className = 'overlay';
-    overlay.innerHTML = window.TvGuest.guestSheetHTML({ hours: S.guestHours }) + (msg ? `<p class="auth-msg" role="status">${esc(msg)}</p>` : '');
+    overlay.innerHTML = (html || window.TvGuest.guestSheetHTML({ hours: S.guestHours })) + (msg ? `<p class="auth-msg" role="status">${esc(msg)}</p>` : '');
     overlay.addEventListener('click', (e) => { if (e.target === overlay) closeOverlay(); });
     // Tab stays inside the sheet, as in the other dialogs
     overlay.addEventListener('keydown', (e) => {
@@ -1225,7 +1244,7 @@
       connectionId += 1;
       retry = 0;
       $banner.hidden = true;
-      send({ t: 'hello' });
+      { const kept = keptGames(); send({ t: 'hello', ...(kept ? { gamesV: kept.v } : {}) }); }
     };
     ws.onmessage = (e) => {
       if (sock !== ws) return;
@@ -1306,6 +1325,8 @@
     const gen = sessionGen;
     if (!quiet) { S.socialLoading = true; S.socialError = ''; }
     loadChallenge();
+    loadDaily();
+    loadPlans();
     try {
       const paths = [
       '/api/me/friends',
@@ -1344,6 +1365,103 @@
       }
       if (!S.room || S.room.status === 'lobby' || after !== before) render(); // in a running game only redraw when the bell count changed
     }
+  }
+
+  async function loadDaily() {
+    const gen = sessionGen;
+    const data = await fetch('/api/me/daily', { credentials: 'same-origin' }).then((r) => r.json()).catch(() => null);
+    if (gen !== sessionGen || !data || !data.ok) return;
+    if (data.season && JSON.stringify(data.season) !== JSON.stringify(S.season)) { S.season = data.season; if (!S.room) render(); }
+    setDaily(data.daily);
+  }
+  function setDaily(next) {
+    if (!next || JSON.stringify(next) === JSON.stringify(S.daily)) return;
+    S.daily = next;
+    if (!S.room || (S.room.daily && S.room.status === 'finished')) render();
+  }
+
+  /** Game nights and cups, for accounts. A paused friends area answers with an error and the card is simply not shown. */
+  async function loadPlans() {
+    const gen = sessionGen;
+    const data = S.isGuest ? null : await fetch('/api/me/plans', { credentials: 'same-origin' }).then((r) => r.json()).catch(() => null);
+    if (gen === sessionGen && data) setPlans(data.ok && Array.isArray(data.nights) && Array.isArray(data.cups) ? { nights: data.nights, cups: data.cups } : null);
+  }
+  let plansTimer = null;
+  function setPlans(next) {
+    clearTimeout(plansTimer);
+    // the card's button changes when a table opens: draw again at that moment
+    const waits = next ? next.nights.map((n) => Date.parse(n.startsAt)).flatMap((t) => [t - plans.OPENS_MS, t]).map((t) => t - Date.now()).filter((t) => t > 0 && t < 6 * 3600000) : [];
+    if (waits.length) plansTimer = setTimeout(() => { if (!S.room) render(); setPlans(S.plans); }, Math.min(...waits) + 500);
+    if (JSON.stringify(next) === JSON.stringify(S.plans)) return;
+    S.plans = next;
+    if (next && !S.room) render();
+  }
+  /** One change to a game night or a cup; the answer is the new list. */
+  async function planPost(path, body, success, label) {
+    return withBusy(label, async () => {
+      try {
+        const out = await postJson(`/api/me/${path}`, body);
+        setPlans({ nights: [], cups: [], ...S.plans, ...(out.nights ? { nights: out.nights } : {}), ...(out.cups ? { cups: out.cups } : {}) });
+        if (success) toast(success);
+        return true;
+      } catch (error) { toast(error.message || 'That did not work. Try again.'); loadPlans(); return false; }
+    });
+  }
+  /** The sheet that plans a night or a cup: at least data-min friends, at most data-max. What went wrong is said in the sheet, and what was picked stays. */
+  function openPlanForm(title, html, path, read, done) {
+    openModal(title, html, (o) => {
+      const form = o.querySelector('#planForm'), min = Number(form.dataset.min), max = Number(form.dataset.max), err = form.querySelector('.plan-error'), key = form.querySelector('[type="submit"]');
+      const picked = () => [...form.querySelectorAll('[name="friend"]:checked')].map((b) => b.value);
+      const check = () => { const n = picked().length; form.querySelectorAll('[name="friend"]').forEach((b) => { b.disabled = n >= max && !b.checked; }); key.disabled = n < min; };
+      form.addEventListener('change', () => { err.hidden = true; check(); });
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (picked().length < min) return;
+        key.disabled = true;
+        try {
+          const out = await withBusy('Asking your friends…', () => postJson(`/api/me/${path}`, { ...read(form), usernames: picked() }));
+          setPlans({ nights: [], cups: [], ...S.plans, ...(out.nights ? { nights: out.nights } : {}), ...(out.cups ? { cups: out.cups } : {}) });
+          closeModal(); toast(done);
+        } catch (error) { err.textContent = error.message || 'That did not work. Try again.'; err.hidden = false; check(); }
+      });
+    });
+  }
+
+  /** Whether this server sends notifications, what this account wants, and whether this device gets them. */
+  async function loadNotify() {
+    if (S.guest || S.isGuest || S.notify) return;
+    const gen = sessionGen, who = S.id;
+    const data = await fetch('/api/me/notify', { credentials: 'same-origin' }).then((r) => r.json()).catch(() => null);
+    if (gen !== sessionGen || !data || !data.ok || !data.prefs) return;
+    const sub = data.key ? await plans.current().catch(() => null) : null;
+    if (sub && store.get('tv_push') !== who) await sub.unsubscribe().catch(() => {}); // it was somebody else's, who did not log out
+    if (gen !== sessionGen) return;
+    S.notify = { key: data.key, prefs: data.prefs, on: Boolean(sub && store.get('tv_push') === who) };
+    if (S.plans && !S.room) render();
+  }
+  async function turnNotify(on) {
+    const n = S.notify; if (!n) return;
+    try {
+      if (on) { const subscription = await plans.subscribe(n.key); await postJson('/api/me/notify/device', { subscription }); store.set('tv_push', S.id); n.on = true; toast('Notifications are on for this device.'); }
+      else { await dropDevice(); n.on = false; toast('Notifications are off for this device.'); }
+    } catch (error) { toast(error.message || 'Could not change notifications on this device.'); }
+    if (!S.room) render();
+  }
+  /** This device stops getting the account's notifications: from Settings, and before logging out. */
+  async function dropDevice() {
+    const sub = await plans.current().catch(() => null);
+    store.set('tv_push', '');
+    if (!sub) return;
+    await postJson('/api/me/notify/off', { endpoint: sub.endpoint }).catch(() => {});
+    await sub.unsubscribe().catch(() => {});
+  }
+  /** A notification or a link that names a game night or a cup (#night=…, #cup=…) goes to its table. */
+  function followPlanLink() {
+    const m = /^(night|cup)=([0-9a-f-]{36})$/i.exec(safeHash());
+    if (!m) return;
+    setHash(S.room ? S.room.code : '');
+    if (S.room && S.room.status === 'playing') { toast('Finish the game you are in first. The table waits for you in your plans.'); return; }
+    send({ t: m[1].toLowerCase(), id: m[2].toLowerCase() });
   }
 
   /** The weekly challenge loads beside the friends list and never holds it up; without an answer its card is simply not shown. */
@@ -1576,6 +1694,27 @@
     if (html) sheet.insertAdjacentHTML('beforeend', html);
   }
 
+  /* The rules and options of the games are long and change only with a release, so the page keeps the last list it was sent with its version.
+   * It names that version when it connects, and the server then sends only each game's switches (see gamesFor in server.js). */
+  let gamesKept = null;
+  function keptGames() {
+    if (!gamesKept) { try { const k = JSON.parse(localStorage.getItem('tv_games') || 'null'); if (k && typeof k.v === 'string' && Array.isArray(k.list) && k.list.length) gamesKept = k; } catch { /* ask for the whole list */ } }
+    return gamesKept;
+  }
+  function takeGames(m) {
+    if (Array.isArray(m.games)) {
+      if (typeof m.gamesV === 'string' && !(gamesKept && gamesKept.v === m.gamesV)) {
+        gamesKept = { v: m.gamesV, list: m.games };
+        try { localStorage.setItem('tv_games', JSON.stringify(gamesKept)); } catch { /* storage is full or off: kept until the page closes */ }
+      }
+      return m.games;
+    }
+    const kept = keptGames();
+    if (!Array.isArray(m.gameSwitches) || !kept || kept.v !== m.gamesV) return S.games || [];
+    const byId = new Map(kept.list.map((g) => [g.id, g]));
+    return m.gameSwitches.filter(([id]) => byId.has(id)).map(([id, access, enabled, beta]) => ({ ...byId.get(id), access, enabled, beta }));
+  }
+
   async function loadSnapshot() {
     S.guest = true;
     S.rejoin = []; // a stale "your game is waiting" banner must not survive into guest browsing
@@ -1583,12 +1722,13 @@
       const r = await fetch('/api/games', { credentials: 'same-origin' });
       const out = await r.json();
       if (out && out.ok) {
-        S.games = out.games || [];
+        S.games = takeGames(out);
         S.gamesLoaded = true; S.gamesFailed = false;
         S.guestPlay = out.guestPlay === true;
         if (Number(out.guestHours) > 0) S.guestHours = Number(out.guestHours);
         syncGuestOption();
         S.publicTables = out.tables || [];
+        if (S.guest) S.daily = out.daily || null;
         S.communityLink = typeof out.communityLink === 'string' ? out.communityLink : '';
         S.instagramLink = typeof out.instagramLink === 'string' ? out.instagramLink : '';
         S.announcement = typeof out.announcement === 'string' ? out.announcement : '';
@@ -1748,7 +1888,7 @@
       }
       case 'games': {
         // the owner switched a game on or off: the home page and the create buttons update at once
-        S.games = m.games;
+        S.games = takeGames(m);
         S.gamesLoaded = true; S.gamesFailed = false;
         render();
         break;
@@ -1788,7 +1928,7 @@
         S.token = '';
         S.guest = false;
         refreshLevel(); // detect levels only after welcome confirms the signed-in account
-        S.games = m.games;
+        S.games = takeGames(m);
         S.gamesLoaded = true; S.gamesFailed = false;
         S.publicTables = m.tables || [];
         S.rejoin = m.rejoin || [];
@@ -1813,6 +1953,8 @@
         render();
         loadRecent();
         loadSocial({ quiet: true });
+        loadNotify();
+        if (document.hidden) send({ t: 'away', on: true });
         loadLockedPageData(); // a guest who confirmed their account while disconnected reconnects as registered
         if (!S.routed) { S.routed = true; applyRoute(); } // open #profile or #u/<name> if that is where the person came in
         const queue = S.pending;
@@ -1820,10 +1962,13 @@
         for (const fn of queue) {
           try { fn(); } catch { /* a stale action must not break the session */ }
         }
+        if (!queue.length) followPlanLink();
         const code = hashCode();
+        const sitAt = inviteSit; inviteSit = '';
         if (code && !S.room && !queue.length) {
           const t = tableByCode(code);
-          askJoinMode(code, t, 'link'); // arrived through a table link (#CODE)
+          if (sitAt === code) joinTable(code, t && (t.status === 'playing' || t.members >= t.seats) ? 'spectate' : 'join', 'link'); // the invitation sheet already asked
+          else askJoinMode(code, t, 'link'); // arrived through a table link (#CODE)
         }
         break;
       }
@@ -1873,6 +2018,9 @@
         if (!S.room) render();
         break;
       }
+      case 'aim':
+        if (CardTable.onAim && S.room) CardTable.onAim(m);
+        break;
       case 'emote':
         showEmote(m.id, m.e, m);
         CardTable.sound.play('emote');
@@ -1917,6 +2065,12 @@
         break;
       case 'notice':
         toast(m.text);
+        break;
+      case 'daily':
+        setDaily(m.daily);
+        break;
+      case 'cups':
+        loadPlans();
         break;
       case 'socialNotice':
         S.socialNotice = m.text || 'You have a new friends update.';
@@ -2023,6 +2177,16 @@
   }
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) document.title = 'Tableverse'; });
+  // the server sends a notification only while nobody looks at the page
+  document.addEventListener('visibilitychange', () => { if (S.ready && ws && ws.readyState === 1) send({ t: 'away', on: document.hidden }); });
+  // a tapped notification opens here when Tableverse is already open (public/sw.js)
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
+    const hash = e.data && e.data.t === 'open' && typeof e.data.hash === 'string' ? e.data.hash : null;
+    if (hash === null || !S.ready) return;
+    if (/^#(night|cup)=/.test(hash)) { try { history.replaceState(null, '', hash); } catch { return; } followPlanLink(); }
+    else if (/^#[A-Z]{6}$/.test(hash)) { if (!S.room) askJoinMode(hash.slice(1), tableByCode(hash.slice(1)), 'link'); }
+    else if (hash === '#friends' && !S.room) openPage('friends');
+  });
 
   document.addEventListener('submit', async (e) => {
     if (e.target.id === 'loginForm') {
@@ -2049,7 +2213,8 @@
       const name = String((document.getElementById('guestName') || {}).value || '').trim();
       const btn = e.target.querySelector('[type="submit"]');
       if (btn) btn.disabled = true;
-      try { await doPlayAsGuest(name); } catch (err) { toast(err.message || 'Could not start your guest visit. Try again.'); if (btn) btn.disabled = false; }
+      inviteSit = e.target.dataset.code || '';
+      try { await doPlayAsGuest(name); } catch (err) { inviteSit = ''; toast(err.message || 'Could not start your guest visit. Try again.'); if (btn) btn.disabled = false; }
     }
     if (e.target.id === 'registerForm') {
       e.preventDefault();
@@ -2160,8 +2325,8 @@
       if (['player', 'games', 'leaders'].includes(routeFromHash().page)) applyRoute(); // public pages open on a fresh visit too
       if (hashCode()) {
         const code = hashCode();
-        openAuthSheet('login', `Log in to join table ${code}.`);
-      }
+        if (!openInviteSheet(code)) openAuthSheet('login', `Log in to join table ${code}.`);
+      } else if (/^(night|cup)=/.test(safeHash())) openAuthSheet('login', 'Log in to go to your table.');
       return;
     }
     if (S.requireEmailVerification && !S.emailVerified) {
@@ -2940,7 +3105,7 @@
     </div>`;
   }
   /**
-   * Leaders: the real skill-rating boards (GET /api/ratings/board), one game at a time, all time or this UTC month.
+   * Leaders: the real skill-rating boards (GET /api/ratings/board), one game at a time: all time, the best ever reached, this UTC month or the last 7 days.
    * Only players who switched the boards on appear, with at least 5 rated games. Public; the server says when ratings are off.
    */
   function leaderGames() { return (S.games || []).filter((g) => !(g.access === 'owner' && S.role !== 'owner')); }
@@ -2968,7 +3133,7 @@
     const L = S.leaders || { game: '', scope: 'lifetime' };
     const games = leaderGames();
     const cur = games.find((g) => g.id === L.game) || games[0];
-    const month = L.scope === 'month', week = L.scope === 'week';
+    const month = L.scope === 'month', week = L.scope === 'week', best = L.scope === 'best';
     const chips = games.map((g) => `<button type="button" class="chip" data-act="leadersGame" data-g="${esc(g.id)}" aria-pressed="${!!cur && g.id === cur.id}">${esc(g.name)}</button>`).join('');
     const seg = (scope, label) => `<button type="button" class="seg-btn" data-act="leadersScope" data-scope="${scope}" aria-pressed="${L.scope === scope}">${label}</button>`;
     const d = L.data;
@@ -2979,13 +3144,13 @@
     else if (d.enabled === false) body = '<p class="hint" role="status">Ratings are paused right now.</p>';
     else if (!(d.board || []).length) body = `<p class="hint" role="status">Nobody has ${week ? 3 : 5} rated ${esc(cur.name)} games ${week ? 'this week' : month ? 'this month' : 'yet'}. Be the first: play, then switch the boards on in your profile.</p>`;
     else body = `<ol class="ld-list">${d.board.map((r, i) => `<li class="${S.username && r.username === S.username ? 'me' : ''}"><span class="ld-rank r${i + 1}">${i + 1}</span><a class="ld-name" href="#u/${encodeURIComponent(r.username)}">${esc(r.displayName)}</a><span class="ld-games">${Number(r.ratedGames)} games</span><b class="ld-rating">${week ? (r.gain > 0 ? '+' : '') + Number(r.gain) : Number(r.rating)}</b></li>`).join('')}</ol>`;
-    const mine = d && !d.failed && d.me && !week ? `<p class="ld-me">Your rating: <b>${Number(d.me.rating)}</b> from ${Number(d.me.ratedGames)} rated games${month ? ' this month' : ''}.</p>` : '';
+    const mine = d && !d.failed && d.me && !week ? `<p class="ld-me">Your ${best ? 'best' : 'rating'}: <b>${Math.round(d.me.rating)}</b> from ${Number(d.me.ratedGames)} rated games${month ? ' this month' : ''}.</p>` : '';
     return `<main class="page leaders" id="leaders">
       <header class="wd-head"><h1>Leaders</h1><p>Skill ratings by game. Everyone starts at 1000; beating stronger players raises yours. Only players who switched the boards on are listed.</p></header>
       <div class="ld-chips" role="group" aria-label="Game">${chips}</div>
       <section class="ld-card" aria-label="${cur ? esc(cur.name) + ' ratings' : 'Ratings'}">
-        <div class="ld-top"><h2>${cur ? esc(cur.name) : ''}</h2><div class="seg" role="group" aria-label="Rating period">${seg('lifetime', 'All time')}${seg('month', 'This month')}${seg('week', 'This week')}</div></div>
-        ${mine}${body}
+        <div class="ld-top"><h2>${cur ? esc(cur.name) : ''}</h2><div class="seg" role="group" aria-label="Rating period">${seg('lifetime', 'All time')}${seg('best', 'Best')}${seg('month', 'This month')}${seg('week', 'This week')}</div></div>
+        ${best ? '<p class="ld-me">The highest rating each player has ever reached.</p>' : ''}        ${mine}${body}
       </section>
     </main>`;
   }
@@ -3013,7 +3178,12 @@
     if (S.page !== 'wardrobe') return;
     const el = document.querySelector('.wd-shop');
     if (!el) return render();
+    // the fitting room changes height when something is put on or back: what you are looking at stays where it is
+    const face = [...el.querySelectorAll('button.wd-hatface')].find((b) => { const y = b.getBoundingClientRect().top; return y > innerHeight * 0.2 && y < innerHeight; });
+    const at = face && face.getBoundingClientRect().top;
     el.outerHTML = shopHTML();
+    const same = face && document.querySelector(`.wd-shop button.wd-hatface[data-kind="${face.dataset.kind}"][data-item="${face.dataset.item}"]`);
+    if (same && window.scrollY > 0) { const by = same.getBoundingClientRect().top - at; if (Math.abs(by) > 1) window.scrollBy({ top: by, behavior: 'instant' }); }
     if (focusSel) { const f = document.querySelector(focusSel); if (f) f.focus({ preventScroll: true }); }
   }
 
@@ -3073,7 +3243,9 @@
         if (!current()) return;
         if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.');
       }
-      shop.data = d; S.hat = d.equipped || null; S.outfit = (d.wear || {}).outfit || null; applyWear(d, mark === colourMark());
+      shop.data = d; S.hat = d.equipped || null; S.outfit = (d.wear || {}).outfit || null;
+      if (busyKey === 'wear' && shop.trying) { delete shop.trying[body.kind]; if (!Object.keys(shop.trying).length) { shop.trying = null; shop.tried = null; } } // worn or taken off for real: no longer tried
+      applyWear(d, mark === colourMark());
       // the colour this action chose is worn here; taking one off goes back to the free default
       if (busyKey === 'wear' && body.kind === 'colour' && rev === colourRev) chooseTheme(body.id ? body.id.slice(7) : 'baize'); // not if a newer pick was made meanwhile
       if (okMsg) toast(okMsg);
@@ -3112,6 +3284,7 @@
     }
     if (/^top-[a-z]+$/.test(w.top || '')) root.setAttribute('data-top', w.top.slice(4)); else root.removeAttribute('data-top');
     S.cheer = w.cheer || null;
+    showTried(); // what is being tried on in the Shop stays on top of it
     if (!colourFresh || colourEquipPending > 0) return; // a pick made or still saving is not overwritten by a read that predates it
     if (w.colour && /^colour-[a-z]+$/.test(w.colour)) { const id = w.colour.slice(7); if (PALETTES.some((p) => p[0] === id) && themeMode() !== id) chooseTheme(id); }
     else if (!FREE_COLOURS.includes(themeMode())) chooseTheme('baize'); // a bought colour this account no longer wears (taken off elsewhere, or another account) is not kept here; a free choice stays
@@ -3141,18 +3314,17 @@
     const shown = (it) => view === 'mine' ? it.owned : view === 'can' ? !it.owned && d.coins >= it.price : true;
     const card = (kind, it, preview) => {
       const worn = wornOf[kind] === it.id;
-      const face = kind === 'colour' ? `<div class="wd-hatface">${preview}</div>` // a theme is shown by its swatch: trying it would repaint the whole app
-        : `<button type="button" class="wd-hatface" data-act="shopTry" data-kind="${kind}" data-item="${esc(it.id)}" aria-pressed="${trying[kind] === it.id}" aria-label="${kind === 'cheer' ? 'Play' : 'Try'} ${esc(it.name)}">${preview}</button>`;
+      const face = `<button type="button" class="wd-hatface" data-act="shopTry" data-kind="${kind}" data-item="${esc(it.id)}" aria-pressed="${trying[kind] === it.id}" aria-label="${kind === 'cheer' ? 'Play' : 'Try'} ${esc(it.name)}">${preview}<span class="wd-eye" aria-hidden="true">${ico(kind === 'cheer' ? 'play' : 'eye')}</span></button>`;
       const save = !it.owned && d.coins < it.price;
-      return `<li class="wd-hat ${worn ? 'on' : ''}" data-kind="${kind}">${face}<b>${esc(it.name)}</b><span class="wd-price">${it.owned ? (worn ? 'Wearing' : 'Owned') : price(it)}</span>${it.owned ? ownBtn(kind, it) : save ? saveBtn(it) : buyBtn(it)}</li>`;
+      return `<li class="wd-hat ${worn ? 'on' : ''}" data-kind="${kind}">${face}<b>${esc(it.name)}</b><span class="wd-price">${it.owned ? (worn ? 'Wearing' : 'Owned') : price(it)}</span>${it.month && !it.owned ? '<span class="wd-month">This month only</span>' : ''}${it.owned ? ownBtn(kind, it) : save ? saveBtn(it) : buyBtn(it)}</li>`;
     };
     const short = (id) => esc(id.slice(id.indexOf('-') + 1));
     const swatch = (c) => { const p = PALETTES.find((x) => 'colour-' + x[0] === c.id); return p ? `<span class="wd-sw" style="--a:${p[2]};--b:${p[3]}" aria-hidden="true"></span>` : null; };
     const SHELVES = [
       ['hat', 'Hats', 'Everybody at the table sees your hat.', d.hats, (h) => avatarFace(cur, h.id)],
       ['outfit', 'Outfits', 'Worn over your shirt, and seen by everybody too.', d.outfits, (o) => avatarFace(cur, undefined, o.id)],
-      ['colour', 'Table themes', 'Baize, Sky and Butter are free. Wearing one of these changes the colours of Tableverse on every device you sign in on.', d.colours, swatch],
-      ['top', 'Tabletops', 'What your table and the wooden boards are made of, on your own screen.', d.tops, (x) => `<span class="wd-top" data-top="${short(x.id)}" aria-hidden="true"></span>`],
+      ['colour', 'Table themes', 'Baize, Sky and Butter are free. Tap one to see all of Tableverse in it. The one you wear follows you to every device you sign in on.', d.colours, swatch],
+      ['top', 'Tabletops', 'What your table and the wooden boards are made of, on your own screen. Tap one, then see it on a table.', d.tops, (x) => `<span class="wd-top" data-top="${short(x.id)}" aria-hidden="true"></span>`],
       ['back', 'Card backs', 'Shown on your own screen at card tables.', d.backs, (b) => `<span class="wd-back" data-back="${short(b.id)}" aria-hidden="true"></span>`],
       ['dice', 'Dice', 'Shown on your own screen in Ludo and Property Rivals.', d.dice, (x) => `<span class="wd-dice" data-dice="${short(x.id)}" aria-hidden="true"><i></i><i></i></span>`],
       ['pawn', 'Pawns', 'Shown on your own screen in board games. Every player keeps their own colour.', d.pawns, (x) => `<span class="wd-pawns" data-pawn="${short(x.id)}" aria-hidden="true"><i></i><i></i><i></i></span>`],
@@ -3172,14 +3344,18 @@
     const wk = d.weekly && byId.get(d.weekly.id);
     const ends = wk ? new Date(d.weekly.until).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) : '';
     const shelfOf = wk && SHELVES.find((s) => s[0] === wk.kind);
-    const week = wk ? `<button type="button" class="wd-week" data-act="${wk.kind === 'colour' ? 'shopJump' : 'shopTry'}" data-kind="${wk.kind}" data-item="${esc(wk.id)}"><span class="wd-week-art">${shelfOf[4](wk) || ''}</span><span><b>This week: ${esc(wk.name)}</b><span>${wk.owned ? 'You already own it' : `${d.weekly.price} coins instead of ${d.weekly.was}`}, until ${esc(ends)}</span></span></button>` : '';
+    const week = wk ? `<button type="button" class="wd-week" data-act="shopTry" data-kind="${wk.kind}" data-item="${esc(wk.id)}"><span class="wd-week-art">${shelfOf[4](wk) || ''}</span><span><b>This week: ${esc(wk.name)}</b><span>${wk.owned ? 'You already own it' : `${d.weekly.price} coins instead of ${d.weekly.was}`}, until ${esc(ends)}</span></span></button>` : '';
+    // this month's theme and the things that are only sold in it
+    const sn = d.season, monthly = sn ? SHELVES.flatMap(([kind, , , items, preview]) => items.filter((it) => it.month && it.id.endsWith('-' + sn.id)).map((it) => `<button type="button" class="wd-month-item" data-act="shopTry" data-kind="${kind}" data-item="${esc(it.id)}">${preview(it)}<b>${esc(it.name)}</b></button>`)) : [];
+    const month = monthly.length ? `<section class="wd-season" aria-label="This month"><img src="/seasons/${esc(sn.id)}.webp" alt="" width="96" height="96"><div><h3>${esc(sn.name)}</h3><p>Only this month, until ${esc(new Date(Date.parse(sn.endsAt) - 1).toLocaleDateString([], { day: 'numeric', month: 'long', timeZone: 'UTC' }))}.</p></div><div class="wd-month-items">${monthly.join('')}</div></section>` : '';
     const jumps = [...(sets ? [['set', 'Sets']] : []), ...SHELVES].map(([k, title]) => `<button type="button" class="chip" data-act="shopJump" data-kind="${k}">${title}</button>`).join('');
     // the fitting room: your doll and your things, with whatever you are trying
     const on = (k) => trying[k] || wornOf[k] || undefined;
     const last = sh.tried && ((d.sets || []).find((s) => s.id === sh.tried) || byId.get(sh.tried));
     const lastBtn = !last ? '' : last.items ? (last.owned ? `<button type="button" class="btn small" data-act="shopWearSet" data-item="${esc(last.id)}" ${sh.busy ? 'disabled' : ''}>Wear the set</button>` : buyBtn(last)) : last.owned ? ownBtn(last.kind, last) : buyBtn(last);
+    const second = !last ? '' : last.kind === 'cheer' ? `<button type="button" class="btn ghost small" data-act="shopTry" data-kind="cheer" data-item="${esc(last.id)}">Play again</button>` : '<button type="button" class="btn ghost small" data-act="shopTable">On a table</button>';
     const fit = `<aside class="wd-fit ${last ? 'trying' : ''}" aria-label="Fitting room"><div class="wd-fit-stage"${on('top') ? ` data-top="${short(on('top'))}"` : ''}>${avatarFace(cur, on('hat'), on('outfit'))}${tableBits({ back: on('back'), dice: on('dice'), pawn: on('pawn') })}</div>
-      <div class="wd-fit-text"><p role="status">${last ? `<b>${esc(last.name)}</b><span class="wd-price">${last.owned ? 'Owned' : `${price(last)}${d.coins < last.price ? `<small>${last.price - d.coins} more to go</small>` : ''}`}</span>` : '<b>Your things</b><span>Tap anything to try it on</span>'}</p>${last ? `<div class="wd-fit-keys">${lastBtn}<button type="button" class="btn ghost small" data-act="shopTryClear">Put it back</button></div>` : ''}</div></aside>`;
+      <div class="wd-fit-text"><p role="status">${last ? `<b>${esc(last.name)}</b><span class="wd-price">${last.owned ? 'Owned' : `${price(last)}${d.coins < last.price ? `<small>${last.price - d.coins} more to go</small>` : ''}`}</span>` : '<b>Your things</b><span>Tap anything to try it on</span>'}</p>${last ? `<div class="wd-fit-keys">${lastBtn}${second}</div><button type="button" class="btn ghost small wd-undo" data-act="shopTryClear" aria-label="Put it back"><span>Put it back</span><i aria-hidden="true">✕</i></button>` : '<button type="button" class="btn ghost small wd-see" data-act="shopTable">See them on a table</button>'}</div></aside>`;
     const goal = goalId && byId.get(goalId);
     const goalHTML = goal && !goal.owned ? `<div class="wd-goal"><span class="wd-goal-art">${goal.kind === 'colour' ? swatch(goal) || '' : (SHELVES.find((s) => s[0] === goal.kind) || [])[4](goal)}</span><div><b>${d.coins >= goal.price ? `You can buy ${esc(goal.name)} now` : `Saving for ${esc(goal.name)}`}</b><progress max="${goal.price}" value="${Math.min(d.coins, goal.price)}" aria-label="Coins saved for ${esc(goal.name)}"></progress><span>${d.coins >= goal.price ? `${goal.price} coins` : `${d.coins} of ${goal.price} coins, ${goal.price - d.coins} to go`}</span></div>${d.coins >= goal.price ? buyBtn(goal) : `<button type="button" class="btn ghost small" data-act="shopSave" data-item="${esc(goal.id)}" aria-pressed="true">Stop saving</button>`}</div>` : '';
     const r = d.rules || { game: 10, win: 10, firstWinBonus: 10 };
@@ -3187,7 +3363,7 @@
       <div class="wd-shop-head"><h2>Shop</h2><span class="wd-coins" role="status" aria-label="${d.coins} coins"><i class="wd-coin" aria-hidden="true"></i><b>${d.coins}</b> coins</span></div>
       <p class="hint">Earn ${r.game} coins for every game you finish with other people and ${r.win} more for a win, plus ${r.firstWinBonus} for your first win each day, up to ${d.dailyCap} a day (${d.earnedToday} so far today). Each badge you earn pays coins once. Games against bots alone do not count.</p>
       ${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : ''}
-      <div class="wd-floor">${fit}<div class="wd-shelves">${week}<nav class="wd-jumps" aria-label="Shelves">${jumps}</nav>
+      <div class="wd-floor">${fit}<div class="wd-shelves">${week}${month}<nav class="wd-jumps" aria-label="Shelves">${jumps}</nav>
       ${goalHTML}<div class="wd-view" role="group" aria-label="Show">${[['all', 'Everything'], ['can', 'I can buy'], ['mine', 'Mine']].map(([k, label]) => `<button type="button" class="chip" data-act="shopView" data-kind="${k}" aria-pressed="${view === k}">${label}</button>`).join('')}</div>
       ${sets && view === 'all' ? `<section class="wd-shelf" id="shelf-set" aria-label="Sets"><h3 class="wd-sub">Sets</h3><p class="hint">A fifth off, and you only pay for what you do not own yet.</p><ul class="wd-sets">${sets}</ul></section>` : ''}
       ${SHELVES.filter((s) => s[3].some(shown)).map(shelf).join('') || `<p class="wd-empty" role="status">${view === 'mine' ? 'Nothing here yet. The first thing you buy shows up on this shelf.' : 'Nothing fits your coins yet. Finish a game with friends to earn some, or pick something to save up for.'}</p>`}</div></div>
@@ -3208,6 +3384,37 @@
     if (!it || it.owned) return '';
     return d.coins >= it.price ? ` Enough for ${it.name}!` : ` ${it.price - d.coins} more for ${it.name}.`;
   }
+  /** What the page shows: what the account wears, with what is being tried on over it. Trying on lasts while the Shop is open: render()
+   *  calls this too, so leaving it, sitting down at a table or signing out puts everything back. Nothing is stored or sent. */
+  const LOOKS = [['back', 'data-back'], ['dice', 'data-dice'], ['pawn', 'data-pawn'], ['top', 'data-top']];
+  let lookTried = false;
+  function showTried() {
+    const sh = S.shop, t = (sh && sh.data && sh.trying) || null, on = Boolean(t && S.page === 'wardrobe' && !S.room);
+    if (!on && !lookTried) return;
+    if (!on && t) { sh.trying = null; sh.tried = null; }
+    lookTried = on;
+    const wear = (sh && sh.data && sh.data.wear) || {}, root = document.documentElement;
+    for (const [kind, attr] of LOOKS) {
+      const m = /^[a-z]+-([a-z]+)$/.exec((on && t[kind]) || wear[kind] || '');
+      if (m) root.setAttribute(attr, m[1]); else root.removeAttribute(attr);
+    }
+    const colour = on && t.colour ? t.colour.slice(7) : null;
+    if (colour !== themeTried) { themeTried = colour; applyTheme(); }
+  }
+  /** Everything being tried on, on a real table: the seats, cards and pieces are the ones the games draw. */
+  function openTablePreview(opener) {
+    const sh = S.shop, d = sh.data, pt = CardTable.pt;
+    if (!d) return;
+    const t = sh.trying || {}, wear = d.wear || {}, on = (k, worn) => t[k] || worn || undefined;
+    const me = S.avatar && (S.avatars || []).includes(window.TvAvatars.baseOf(S.avatar)) ? S.avatar : (S.avatars || [])[0];
+    const others = (S.avatars || []).filter((a) => a !== window.TvAvatars.baseOf(me || '')).slice(0, 3);
+    const seat = (i) => `<div class="pseat${i ? '' : ' me'}"><div class="av"><span class="face char">${i ? avatarFace(others[i - 1] || me) : avatarFace(me, on('hat', d.equipped), on('outfit', wear.outfit))}</span></div><div class="plate"><b>${i ? ['', 'Maya', 'Theo', 'Ines'][i] : 'You'}</b></div></div>`;
+    const table = pt.tableHTML({ n: 4, me: 0, seat, card: () => null, center: `<div class="tp-cards">${'<div class="card back"></div>'.repeat(3)}</div><div class="tp-pawns">${['red', 'blue', 'yel', 'grn'].map((c) => `<i style="background-image:var(--pawn-${c})"></i>`).join('')}</div><div class="tp-dice"><i style="background-image:var(--die5)"></i><i style="background-image:var(--die3)"></i></div>` });
+    const last = sh.tried && ((d.sets || []).find((x) => x.id === sh.tried) || ['hats', 'outfits', 'colours', 'backs', 'dice', 'pawns', 'cheers', 'tops'].flatMap((k) => d[k] || []).find((x) => x.id === sh.tried));
+    const key = last && !last.owned && d.coins >= last.price ? `<button type="button" class="btn" data-modal-act="previewBuy" data-item="${esc(last.id)}">Buy for ${last.price} coins</button>` : '';
+    openModal(last ? last.name : 'Your things', `<div class="tp" role="img" aria-label="A table for four with ${last ? esc(last.name) : 'your things'} on it">${table}</div><p class="tp-note">${last && !last.owned ? (key ? 'Only you see this for now.' : `${last.price} coins. You need ${last.price - d.coins} more.`) : 'This is how your next table looks to you.'}</p>${key}`, (o) => o.querySelector('.modal-sheet').classList.add('tp-sheet'));
+    modalOnClose = () => { const el = (opener && opener.isConnected && opener) || document.querySelector('[data-act="shopTable"]'); if (el) el.focus({ preventScroll: true }); };
+  }
   /** Try something on in the fitting room (nothing is sent). A celebration plays once instead. */
   function shopTry(kind, id) {
     const sh = S.shop, d = sh.data;
@@ -3220,6 +3427,7 @@
     sh.tried = id;
     const cheer = picks.find(([k]) => k === 'cheer');
     if (cheer) playCheer(cheer[1]);
+    showTried();
     paintShop(shopFocusSel(document.activeElement));
   }
   let cheerTimer = 0;
@@ -3505,12 +3713,12 @@
 
   /** Badges on your own profile. The server works them out from your record (lib/achievements.js); this only draws them. */
   const badgeArt = (id) => (/^[a-z0-9-]+$/.test(id || '') ? `<img class="badge-art" src="/badges/${id}.webp" alt="" width="88" height="88" loading="lazy">` : '');
-  const BADGE_GROUPS = [['Playing', 'Playing'], ['Winning', 'Winning'], ['Exploring', 'Exploring the box'], ['Together', 'Together'], ['Daily', 'Day after day'], ['Levels', 'Levels']];
+  const BADGE_GROUPS = [['Playing', 'Playing'], ['Winning', 'Winning'], ['Exploring', 'Exploring the box'], ['Together', 'Together'], ['Daily', 'Day after day'], ['Seasons', 'Seasons'], ['Levels', 'Levels']];
   function badgesHTML(list) {
     if (!Array.isArray(list) || !list.length) return '';
     const got = list.filter((a) => a.earned).length;
     const next = list.filter((a) => !a.earned && a.have > 0).sort((a, b) => b.have / b.need - a.have / a.need)[0];
-    const item = (a) => `<li class="pp-badge ${a.earned ? 'on' : ''}">${badgeArt(a.id)}<b>${esc(a.name)}</b><span class="pp-badge-text">${esc(a.text)}</span>${a.earned ? '<span class="pp-badge-state">Earned</span>' : `<span class="pp-badge-state">${a.have} of ${a.need}</span><span class="pp-badge-bar" aria-hidden="true"><i style="width:${Math.round((a.have / a.need) * 100)}%"></i></span>`}</li>`;
+    const item = (a) => `<li class="pp-badge ${a.earned ? 'on' : ''}">${badgeArt(a.art || a.id)}<b>${esc(a.name)}</b><span class="pp-badge-text">${esc(a.text)}</span>${a.earned ? '<span class="pp-badge-state">Earned</span>' : `<span class="pp-badge-state">${a.have} of ${a.need}</span><span class="pp-badge-bar" aria-hidden="true"><i style="width:${Math.round((a.have / a.need) * 100)}%"></i></span>`}</li>`;
     const known = BADGE_GROUPS.map(([g]) => g);
     const groups = [...BADGE_GROUPS, ...[...new Set(list.map((a) => a.group))].filter((g) => !known.includes(g)).map((g) => [g, g])];
     const shelves = groups.map(([g, title]) => { const l = list.filter((a) => a.group === g); return l.length ? `<h3 class="pp-badge-group">${esc(title)}</h3><ul class="pp-badge-list">${l.map(item).join('')}</ul>` : ''; }).join('');
@@ -3645,7 +3853,9 @@
   const RELEASES = Array.isArray(window.TV_RELEASES) ? window.TV_RELEASES : [];
   const WHATS_NEW_VERSION = RELEASES.length ? RELEASES[0].date : '';
   const challenge = window.TVChallenge({ S, esc });
-  const HU = window.TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial: () => pendingSocial(), challenge });
+  const together = window.TVTogether({ S, esc });
+  const plans = window.TVPlans({ S, esc, gameMeta });
+  const HU = window.TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial: () => pendingSocial(), challenge, plans });
   const { socialHTML, inviteFriendsHTML, friendsStripHTML, friendsPageHTML, bellHTML, comingSoonHTML } = HU;
   /** Friend requests + table invitations waiting for an answer (drives the menu badge and the home strip). */
   const pendingSocial = () => S.friendRequests.incoming.length + S.invitations.incoming.length + ((S.challenge && S.challenge.invites) || []).length;
@@ -3773,6 +3983,7 @@
   }
 
   const modalActions = {
+    previewBuy: (el) => { const item = el.dataset.item; closeModal(); actions.shopBuy({ dataset: { item } }); },
     versionHistory: () => openVersionHistoryDialog(),
     welcomeStart: () => closeModal(),
     cardAdd: () => { const p = S.card && S.card.last; if (p && p.username) cardAction('/api/me/friend-requests', { username: p.username }, 'Friend request sent.', 'Sending request…'); },
@@ -4006,12 +4217,18 @@
   /** What a control is, for finding its replacement after a redraw: tag, action, label and text. */
   const focusSignature = (el) => `${el.tagName}|${el.getAttribute('data-act') || ''}|${el.getAttribute('aria-label') || ''}|${(el.textContent || '').trim().slice(0, 40)}`;
 
+  function confirmPlan(title, text, yes) {
+    modalActions.confirmPlanYes = () => { closeModal(); yes(); };
+    openModal(title, `<p class="hint" style="text-align:left">${esc(text)}</p><div class="row" style="gap:10px;margin-top:14px"><button type="button" class="btn danger" data-modal-act="confirmPlanYes">Call it off</button><button type="button" class="btn ghost" data-modal-close>Keep it</button></div>`);
+  }
+
   /** Settings: the choices a player makes for this device, and the list of recent tables. Account security and deletion stay on the profile's Account tab. */
   function openSettingsDialog() {
-    const appearance = () => `<div class="setting-row colours-row"><div><b>Table theme</b><small>Changes the colours everywhere. Baize, Sky and Butter are free; buy the others in the Shop with coins.</small></div><span class="palette-grid" role="group" aria-label="Table themes">${PALETTES.map(([id, label, bg, pri]) => `${colourOpen(id) ? `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}"><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>` : `<button type="button" class="palette-btn locked" data-modal-act="openShop" data-theme="${id}" aria-label="${label}, locked. Unlock it in the Shop."><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}<small class="palette-lock">Unlock in the Shop</small></button>`}`).join('')}</span></div>`;
+    const appearance = () => `<div class="setting-row colours-row"><div><b>Table theme</b><small>Changes the colours everywhere. Baize, Sky and Butter are free; buy the others in the Shop with coins.</small></div><span class="palette-grid" role="group" aria-label="Table themes">${PALETTES.map(([id, label, bg, pri]) => `${colourOpen(id) ? `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}"><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>` : `<button type="button" class="palette-btn locked" data-modal-act="openShop" data-theme="${id}" aria-label="${label}, locked. Try it in the Shop."><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}<small class="palette-lock">Try in the Shop</small></button>`}`).join('')}</span></div>`;
     const body = () => `${appearance()}
       <div class="setting-row"><div><b>Sound effects</b><small>Card sounds, turn alerts, taps and fanfares. Saved on this device.</small></div><button type="button" class="btn ${CardTable.sound.isMuted() ? 'ghost' : ''} small" data-modal-act="toggleSound" aria-pressed="${!CardTable.sound.isMuted()}">${CardTable.sound.isMuted() ? 'Off' : 'On'}</button></div>
       <div class="setting-row"><div><b>Volume</b><small>How loud the sound effects are. Saved on this device.</small></div><input type="range" min="0" max="100" step="5" value="${CardTable.sound.volume()}" data-volume aria-label="Sound effects volume" style="width:150px"></div>
+      ${plans.settingsHTML()}
       <div class="setting-row"><div><b>Recent tables</b><small>${S.recentTables.length ? `${S.recentTables.length} still open, that you sat at or watched.` : 'Tables you sit at or watch show here while they stay open. A table closes when everyone leaves.'} Clearing removes them from this list; a table you sit at again is added back.</small></div><button type="button" class="btn ghost small" data-modal-act="clearRecent" ${S.recentTables.length ? '' : 'disabled'}>Clear</button></div>`;
     openModal('Settings', body(), (o) => {
       o.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-volume]')) CardTable.sound.setVolume(e.target.value); });
@@ -4039,8 +4256,15 @@
         redraw(el);
       };
       settingsRedraw = redraw;
+      loadNotify().then(() => { if (o.isConnected && S.notify && S.notify.key) redraw(null); });
+      modalActions.notifyOn = modalActions.notifyOff = async (el) => { const on = el.dataset.modalAct === 'notifyOn'; el.disabled = true; await turnNotify(on); if (o.isConnected) { redraw(el); const b = o.querySelector(`[data-modal-act="${S.notify && S.notify.on ? 'notifyOff' : 'notifyOn'}"]`); if (b) b.focus(); } };
+      modalActions.notifyKind = async (el) => {
+        const kind = el.dataset.kind, n = S.notify; if (!n) return;
+        try { n.prefs = (await postJson('/api/me/notify/prefs', { kind, on: !n.prefs[kind] })).prefs; } catch (err) { toast(err.message || 'Could not save that. Try again.'); }
+        if (o.isConnected) redraw(el);
+      };
       modalActions.toggleSound = (el) => { CardTable.sound.toggle(); redraw(el); };
-      modalActions.openShop = () => { closeModal(); S.menuOpen = false; openPage('wardrobe'); };
+      modalActions.openShop = (el) => { closeModal(); S.menuOpen = false; const id = el && el.dataset.theme; if (id) { S.shop.trying = { colour: 'colour-' + id }; S.shop.tried = 'colour-' + id; } openPage('wardrobe'); }; // a locked theme opens the Shop already trying it
       modalActions.clearRecent = async (el) => {
         try {
           await withBusy('Clearing…', () => postJson('/api/me/recent/clear', {}));
@@ -4174,6 +4398,7 @@
   /** Ground colours: [id, name, ground, second colour, light ground?]. Kept on this device; public/palette.js applies it before paint.
    *  The ids are older than the colours: accounts own them (lib/shop.js), so they stay. */
   const PALETTES = [['baize', 'Baize', '#2d5a47', '#f9c846', false], ['sky', 'Sky', '#9fc8ec', '#d8351a', true], ['boxtop', 'Butter', '#fbe8b0', '#d8351a', true], ['walnut', 'Walnut', '#5a382a', '#f9c846', false], ['gabardine', 'Navy', '#23377c', '#f9c846', false], ['oxblood', 'Oxblood', '#7c1f30', '#f9c846', false], ['sage', 'Sage', '#aed0ab', '#d8351a', true], ['slate', 'Slate', '#333c4f', '#f9c846', false]];
+  let themeTried = null; // a table theme being tried on in the Shop: shown, never saved
   let themeChoice = null; // the choice made in this visit, kept even if storage refuses to save it
   function themeMode() {
     if (themeChoice) return themeChoice;
@@ -4182,7 +4407,7 @@
   /** Saves the palette on this device and applies it at once. */
   function chooseTheme(m) { if (!PALETTES.some((p) => p[0] === m)) return; themeChoice = m; try { localStorage.setItem('tv_palette', m); } catch { /* not kept after this visit, but applied now */ } applyTheme(); render(); }
   function applyTheme() {
-    const m = themeMode();
+    const m = themeTried || themeMode();
     const pal = PALETTES.find((p) => p[0] === m) || PALETTES[0];
     const root = document.documentElement;
     root.setAttribute('data-palette', pal[0]);
@@ -4321,8 +4546,15 @@
   document.addEventListener('input', (e) => {
     if (e.target && e.target.id === 'gameSearch') { S.gameQuery = e.target.value; drawGameFilters(); }
   });
+  // On a phone a table scrolls inside #app and the page itself stays still (onebox.css, "the still page"): Safari's bars then never
+  // fold away in the middle of a game, so the screen keeps one height and nothing on it changes size.
+  const stillPage = () => document.body.dataset.surface === 'table' && getComputedStyle($app).overflowY === 'auto';
+  const scrollTop = () => (stillPage() ? $app.scrollTop : window.scrollY);
+  const scrollToY = (y) => { if (stillPage()) $app.scrollTop = y; else window.scrollTo(0, y); };
+  $app.addEventListener('scroll', () => { const tk = document.getElementById('turnToken'); if (tk && !tk.hidden) { placeTurnToken(true); } window.dispatchEvent(new Event('scroll')); }, { passive: true });
   function render() {
-    const scrollBefore = window.scrollY, screenBefore = screenKey();
+    showTried();
+    const scrollBefore = scrollTop(), screenBefore = screenKey();
     const ae = document.activeElement;
     const focusedId = ae && KEEP_FIELDS.includes(ae.id) ? ae.id : null;
     // A folded panel the person opened (game options, spectators) stays open when the screen redraws, and a changed option
@@ -4337,7 +4569,7 @@
       if (el && el.value !== undefined) saved[id] = { value: el.value, start: el.selectionStart, end: el.selectionEnd };
     }
     if (!S.room || S.room.status !== 'finished') S.endFlow = null;
-    if (document.body.dataset.surface !== (S.room ? 'table' : 'page')) { document.body.dataset.surface = S.room ? 'table' : 'page'; }
+    if (document.body.dataset.surface !== (S.room ? 'table' : 'page')) { document.documentElement.dataset.surface = document.body.dataset.surface = S.room ? 'table' : 'page'; if (S.room) window.scrollTo(0, 0); }
     if (!S.ready && !S.guest && !S.room) {
       paintApp('<div class="page"><div class="brand">' + MARK.replace('tv-mark', 'tv-mark brand-seat') + `<h1>tableverse</h1>${HOP}<p>Setting up the table…</p></div></div>`);
     } else if (!S.room && S.page === 'profile' && guestLockedHere('profiles')) paintApp(topbarHTML() + lockedPageHTML('profiles', 'See player profiles and stats.'));
@@ -4363,7 +4595,7 @@
     if ($chat && S.chatOpen) drawChat();
     showLevelUpDialog();
     for (const id of openFolds) { const d = document.getElementById(id); if (d && d.tagName === 'DETAILS') d.open = true; }
-    if (screenKey() === screenBefore && Math.abs(window.scrollY - scrollBefore) > 1) window.scrollTo(0, scrollBefore);
+    if (screenKey() !== screenBefore) { if (stillPage()) $app.scrollTop = 0; } else if (Math.abs(scrollTop() - scrollBefore) > 1) scrollToY(scrollBefore);
     if (focusedOpt) { const el = $app.querySelector(`[data-opt="${CSS.escape(focusedOpt)}"]`); if (el && el !== document.activeElement) el.focus({ preventScroll: true }); }
     if (focusedSeat) { const el = $app.querySelector(focusedSeat.vid ? `[data-act="${focusedSeat.act}"][data-vid="${CSS.escape(focusedSeat.vid)}"]` : `[data-act="${focusedSeat.act}"]`); if (el && el !== document.activeElement) el.focus({ preventScroll: true }); }
     for (const id of KEEP_FIELDS) {
@@ -4380,13 +4612,13 @@
 
   /** Whose turn it is, as a thing you can see move: a lacquered token slides to that player's place, and the ring on the table takes the
    *  colour of their doll. It lives outside the app root, so a redraw does not restart it. */
-  function placeTurnToken() {
+  function placeTurnToken(scrolled) {
     let tk = document.getElementById('turnToken');
     const seat = S.room && S.room.status === 'playing' ? $app.querySelector('.pt .pseat.turn') : null;
     if (!seat) { if (tk) tk.hidden = true; return; }
     if (!tk) { tk = document.createElement('div'); tk.id = 'turnToken'; tk.hidden = true; tk.setAttribute('aria-hidden', 'true'); document.body.appendChild(tk); }
     const r = (seat.querySelector('.av') || seat).getBoundingClientRect();
-    tk.classList.toggle('jump', tk.hidden); // the first time it appears it is simply there; after that it travels
+    tk.classList.toggle('jump', tk.hidden || scrolled === true); // the first time it appears it is simply there; after that it travels
     tk.style.transform = `translate(${Math.round(r.right + window.scrollX + 6)}px, ${Math.round(r.bottom + window.scrollY - 14)}px)`;
     tk.hidden = false;
     const m = (S.room.members || []).find((x) => x.id === seat.dataset.pid);
@@ -4443,6 +4675,8 @@
         </div>
       </section>
       <div class="home-notes">${guestNudge('home')}${bannersHTML()}${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}${welcomeHTML()}</div>
+      ${plans.cardHTML()}
+      <div class="home-pair">${together.dailyCardHTML()}${together.seasonHTML()}</div>
       ${challenge.cardHTML()}
       ${friendsUp ? friendsStripHTML() : ''}
       <div class="home-split">
@@ -4546,6 +4780,13 @@
     // the game's files arrive while people sit down, so pressing Start opens the table at once
     if (window.TvGames) setTimeout(() => { if (S.room && S.room.gameId === r.gameId) window.TvGames.ensure(r.gameId).catch(() => {}); }, 600);
     const g = gameMeta(r.gameId) || { id: r.gameId, name: r.gameId, options: [], seats: { min: r.min, max: r.max }, icon: '🎴' };
+    if (r.cup) { // both seats and the rules are fixed, and the match starts by itself: only the wait is shown
+      paintApp(`<main class="page lobby has-table"><div class="row" style="justify-content:space-between"><button class="btn ghost small lb-back" data-act="leave">${ico('back')}<span>Leave</span></button><h2 class="lb-title">${esc(g.name)}</h2><span class="row" style="gap:6px">${voiceButtonsHTML()}${CardTable.chat.button()}<button class="btn ghost small lb-rules" data-act="rules" data-game="${esc(r.gameId)}" aria-label="Rules">${ico('book')}<span>Rules</span></button></span></div>
+        ${lobbyTableHTML(r, g)}<section class="panel cup-wait" role="status"><h3>Cup match</h3><p>${r.members.length < 2 ? 'Your opponent has been told. The match starts as soon as you are both here.' : 'You are both here. Starting…'}</p></section></main>`);
+      if (r.members.length < 2) return refreshVoiceUI();
+      if (r.hostId === S.id) $app.querySelector('.cup-wait').insertAdjacentHTML('beforeend', '<button class="btn" data-act="start">Start the match</button>');
+      return refreshVoiceUI();
+    }
     const isHost = r.hostId === S.id;
     const n = r.members.length;
     const open = r.seats - n;
@@ -4649,8 +4890,8 @@
     // Hidden until the server has confirmed the ratings are on; a board that belongs to another game is never shown.
     if (P.ratingsEnabled !== true) return '';
     const b = P.ratingBoard && P.ratingBoard.game === P.game ? P.ratingBoard : null;
-    const month = P.ratingScope === 'month';
-    const seg = (scope, label) => `<button type="button" class="seg-btn" data-act="ratingScope" data-scope="${scope}" aria-pressed="${month === (scope === 'month')}">${label}</button>`;
+    const month = P.ratingScope === 'month', best = P.ratingScope === 'best';
+    const seg = (scope, label) => `<button type="button" class="seg-btn" data-act="ratingScope" data-scope="${scope}" aria-pressed="${(month ? 'month' : best ? 'best' : 'lifetime') === scope}">${label}</button>`;
     const rows = !b ? skeletonRows(4, 'Loading ratings…')
       : b.failed ? '<p class="hint" style="text-align:left">Could not load the ratings. Try again in a moment.</p>'
       : (b.board || []).length ? `<ol class="board-list">${b.board.map((r, i) => `<li class="${S.username && r.username === S.username ? 'me' : ''}"><span class="bl-rank">${i + 1}</span><span class="bl-name">${esc(r.displayName)}</span><b class="bl-val">${r.rating}</b><small class="bl-sub">${r.ratedGames} games</small></li>`).join('')}</ol>`
@@ -4659,13 +4900,13 @@
     // Your own rating is shown even when you are not on the boards (the board lists opted-in players only).
     const when = month ? ' this month' : '';
     const mine = P.data && b && b.me !== undefined ? (b.me
-      ? `<p class="hint" style="text-align:left">Your rating: <b>${b.me.rating}</b> from ${b.me.ratedGames} rated games${when}.</p>`
+      ? `<p class="hint" style="text-align:left">Your ${best ? 'best' : 'rating'}: <b>${Math.round(b.me.rating)}</b> from ${b.me.ratedGames} rated games${when}.</p>`
       : `<p class="hint" style="text-align:left">You have no rated games here${when} yet.</p>`) : '';
     const switchBtn = P.data ? `<button type="button" class="btn ghost small" data-act="boardOptIn" aria-pressed="${on}">${on ? 'On: your name is on the boards' : 'Off: your name is not on the boards'}</button>` : '';
     return `<section class="progress-card" aria-label="Skill ratings for ${esc(meta.name)}">
       <h3 class="stat-h">Skill ratings</h3>
       <p class="hint" style="text-align:left">Everyone starts at 1000. Beating stronger players raises your rating, losing to weaker ones lowers it. You get a rating after your first rated game. A player appears on the boards after 5 rated games.</p>
-      <div class="seg" role="group" aria-label="Rating period">${seg('lifetime', 'All time')}${seg('month', 'This month')}</div>
+      <div class="seg" role="group" aria-label="Rating period">${seg('lifetime', 'All time')}${seg('best', 'Best')}${seg('month', 'This month')}</div>
       ${mine}
       ${rows}
       <div class="board-foot">${switchBtn}<small>Your results stay on your profile either way.</small></div>
@@ -4922,7 +5163,8 @@
       act: (action) => { if (isSpectator()) { toast('You are watching this table'); return; } const g = gateInfo(); if (!(g && g.seated && !g.youReady)) send({ t: 'act', action }); },
       ready: () => send({ t: 'ready' }), // this seat is ready for the next round (or the first)
       // a game that redraws its own table (Sudoku does, between app renders) calls this, so the Ready bar and the board lock come back with it
-      refreshReady: () => placeReady(),
+      // a game redrew its own table: the Ready bar goes back, and at the end the shared result (its actions, the XP card) with it
+      refreshReady: () => { if (S.room && S.room.status === 'finished') { if (!$app.classList.contains('endhold') && !$app.querySelector('.end-actions')) endFlow('', true); } else placeReady(); },
       leave: () => (soloGame() ? send({ t: 'leave', endGame: true }) : requestLeave()), // a solo game's button ends it
       rematch: () => send({ t: 'rematch' }),
       showRules: () => showRules(S.room.gameId),
@@ -5005,12 +5247,12 @@
   /** A short burst of falling pieces for the winner (CSS only; off for reduced motion). Spread by index, so it looks the same each time. */
   const CHEER_PAWNS = ['red', 'blue', 'yel', 'grn', 'pur', 'org'];
   function confettiHTML(cheer, count = 36) {
-    const kind = /^cheer-(stars|cards|pawns|coins)$/.test(cheer || '') ? cheer : '';
+    const kind = /^cheer-[a-z]+$/.test(cheer || '') ? cheer : '';
     const pieces = Array.from({ length: kind ? 26 : count }, (_, i) => {
       const x = (i * 37) % 100;
       const d = ((i * 53) % 90) / 100;
       const dx = ((i * 29) % 60) - 30;
-      const r = kind === 'cheer-pawns' ? ((i * 97) % 80) - 40 : ((i * 97) % 720) - 360;
+      const r = kind && !/stars|cards|coins/.test(kind) ? ((i * 97) % 80) - 40 : ((i * 97) % 720) - 360;
       return `<i style="--x:${x}%;--d:${d.toFixed(2)}s;--dx:${dx}px;--r:${r}deg;--c:${CONFETTI_COLORS[i % CONFETTI_COLORS.length]};--p:var(--pawn-${CHEER_PAWNS[i % CHEER_PAWNS.length]})"></i>`;
     }).join('');
     return `<div class="confetti ${kind}" aria-hidden="true">${pieces}</div>`;
@@ -5050,10 +5292,11 @@
       const voters = humans.filter((m) => m.id !== r.hostId).length;
       const votes = (r.votes || []).filter((id) => id !== r.hostId).length;
       const mine = (r.votes || []).includes(S.id);
-      const again = isHost ? '<button class="btn" type="button" data-act="endAgain">Play again</button>'
+      const again = r.cup ? '' : r.daily ? (S.daily && S.daily.mine && S.daily.day === r.daily.day ? '<button class="btn" type="button" data-act="dailyShare">Share your result</button>' : '')
+        : isHost ? '<button class="btn" type="button" data-act="endAgain">Play again</button>'
         : spectator ? ''
         : `<button class="btn${mine ? ' ghost' : ''}" type="button" data-act="endVote">${mine ? 'Voted ✓ (tap to undo)' : 'Vote to play again'}</button>`;
-      const count = voters ? `<span class="hint end-votes">${isHost ? 'Players who want another game' : 'Votes to play again'}: <b>${votes}/${voters}</b></span>` : '';
+      const count = r.cup ? '<span class="hint end-votes">The result is on the cup card in your plans.</span>' : voters ? `<span class="hint end-votes">${isHost ? 'Players who want another game' : 'Votes to play again'}: <b>${votes}/${voters}</b></span>` : '';
       const html = `<div class="row end-actions">${again}<button class="btn ghost" type="button" data-act="endLeave">Leave game</button></div>${count}`;
       for (const b of $app.querySelectorAll('button')) {
         if (!Object.values(b.dataset).includes('again') || b.dataset.act) continue;
@@ -5085,6 +5328,7 @@
       const sheetNow = $app.querySelector('.overlay .sheet') || $app.querySelector('.ludo-end');
       const winners = r.outcome.endedEarly || r.members.length < 2 ? [] : (r.outcome.winners || []).map((w) => r.members.find((m) => m.id === w.id)).filter(Boolean).slice(0, 4);
       if (sheetNow && winners.length && winners.length < r.members.length && !sheetNow.querySelector('.end-stars')) sheetNow.insertAdjacentHTML('afterbegin', `<div class="end-stars" aria-hidden="true">${winners.map((m) => `<span>${avatar(m)}</span>`).join('')}</div>`);
+      if (r.daily) { const row = $app.querySelector('.end-actions-wrap'); if (row) row.insertAdjacentHTML('beforebegin', together.dailyEndHTML()); }
       const tonight = scoreHTML(r, 2), actionsRow = $app.querySelector('.end-actions-wrap');
       if (tonight && !$app.querySelector('.tonight')) { if (actionsRow) actionsRow.insertAdjacentHTML('beforebegin', tonight); else if (sheetNow) sheetNow.insertAdjacentHTML('beforeend', tonight); }
       const xpRows = (r.outcome && r.outcome.xp) || [];
@@ -5098,7 +5342,7 @@
         } else setTimeout(() => retryEndTotals(f), 1000); // not connected yet: try again shortly rather than leave the card loading
       }
       if (xpRows.length) {
-        $app.querySelectorAll('.end-xp').forEach((n) => n.remove());
+        $app.querySelectorAll('.end-xp, .end-coins').forEach((n) => n.remove());
         const card = endCardHTML(f);
         const wrap = $app.querySelector('.end-actions-wrap');
         const sheet = $app.querySelector('.overlay .sheet') || $app.querySelector('.ludo-end') || $app.querySelector('.overlay');
@@ -5132,19 +5376,29 @@
     const state = t.gotTotals ? 'ready' : (gaveUp ? 'unavailable' : (t.waiting ? 'pending' : 'loading'));
     // the stored values show as soon as they arrive, also while the settled ones are still pending
     const shown = t.cached && t.cached.ratings ? t.cached.ratings : {};
-    return endRatingHTML(xpRows, statsGame(r.gameId).name, shown, state) + endRewardsHTML(t.cached && t.cached.rewards);
+    return endRewardsHTML(t.cached && t.cached.rewards, xpRows, state) + endRatingHTML(xpRows, statsGame(r.gameId).name, shown, state);
   }
 
-  /** Coins for this game, the new balance, badges this game newly earned, and a way to the Shop. Nothing for guests (no rewards are sent). */
-  function endRewardsHTML(rew) {
-    if (!rew || typeof rew !== 'object') return '';
-    const coins = Math.max(0, Math.round(Number(rew.coins) || 0));
-    const total = Math.max(0, Math.round(Number(rew.total) || 0));
-    const badges = Array.isArray(rew.badges) ? rew.badges : [];
+  /** What this game paid, always in words: the coins, the balance and today's limit, or why there were none. Nothing for somebody who only watched. */
+  function endRewardsHTML(rew, rows, state) {
+    const mine = rows.find((x) => x.id === S.id && !x.isBot);
+    if (!mine) return '';
+    const box = (line, more = '') => `<section class="end-coins" aria-label="Coins and badges"><p class="end-coins-line">${line}</p>${more}</section>`;
+    const n = (x) => Math.max(0, Math.round(Number(x) || 0));
+    if (!mine.saved) return box('With a free account, games like this one earn you coins for the Shop.');
+    if (!rew || typeof rew !== 'object') return box(state === 'loading' || state === 'pending' ? 'Counting your coins…' : 'Your coins could not be counted right now. Your balance is in the Shop.');
+    const coins = n(rew.coins), cap = n(rew.cap), today = n(rew.today);
+    const why = rows.filter((x) => !x.isBot).length < 2 ? 'Coins are for games with at least two people.'
+      : S.room.outcome.endedEarly ? 'Coins are for games played to the end.'
+      : mine.penalised ? 'Coins are for players who stay to the end.'
+      : cap && today >= cap ? `You have earned today’s limit of ${cap} coins.` : '';
     const earned = coins > 0 ? `<b>+${coins} coins</b> from this game` : 'No coins from this game';
-    const team = Number(rew.team) > 0 ? `<p class="end-team">Your team finished the table challenge: <b>+${Math.round(Number(rew.team))} coins</b></p>` : '';
-    const list = badges.length ? `<h3 class="end-badges-title">New badges</h3><ul class="end-badges">${badges.map((b) => `<li>${badgeArt(b.id)}<b>${esc(b.name)}</b> <small>${esc(b.text)} · +${Math.max(0, Math.round(Number(b.coins) || 0))} coins</small></li>`).join('')}</ul>` : '';
-    return `<section class="end-coins" aria-label="Coins and badges"><p class="end-coins-line">${earned} · you have <b>${total}</b> in total</p>${team}${list}<button type="button" class="btn ghost small end-shop" data-act="endShop">Open the Shop</button></section>`;
+    const line = `${earned} · you have <b>${n(rew.total)}</b> in total`;
+    const day = coins > 0 && cap ? `<p class="end-coins-day">${today} of today’s ${cap} coins earned</p>` : coins <= 0 && why ? `<p class="end-coins-day">${why}</p>` : '';
+    const badges = Array.isArray(rew.badges) ? rew.badges : [];
+    const team = n(rew.team) > 0 ? `<p class="end-team">Your team finished the table challenge: <b>+${n(rew.team)} coins</b></p>` : '';
+    const list = badges.length ? `<h3 class="end-badges-title">New badges</h3><ul class="end-badges">${badges.map((b) => `<li>${badgeArt(b.art || b.id)}<b>${esc(b.name)}</b> <small>${esc(b.text)} · +${n(b.coins)} coins</small></li>`).join('')}</ul>` : '';
+    return box(line, `${day}${team}${list}<button type="button" class="btn ghost small end-shop" data-act="endShop">Open the Shop</button>`);
   }
 
   /** Asks for the ratings again while the game-over card is still waiting, and swaps only the card when the answer is final. */
@@ -5172,6 +5426,7 @@
     if (!S.room || S.room.status !== 'finished' || !f) return false;
     const old = $app.querySelector('.end-xp');
     if (!old) return false;
+    $app.querySelectorAll('.end-coins').forEach((n) => n.remove()); // the card brings its own coins line
     old.outerHTML = endCardHTML(f);
     return true;
   }
@@ -5181,7 +5436,7 @@
   function loadRatingBoard(prof) {
     const id = prof.game;
     const gen = sessionGen;
-    const scope = prof.ratingScope === 'month' ? 'month' : 'lifetime';
+    const scope = ['month', 'best'].includes(prof.ratingScope) ? prof.ratingScope : 'lifetime';
     const boardGen = prof.ratingBoardGen = (prof.ratingBoardGen || 0) + 1;
     prof.ratingBoard = null;
     const current = () => gen === sessionGen && S.profile === prof && prof.game === id && prof.ratingBoardGen === boardGen;
@@ -5230,7 +5485,8 @@
       if (fromWardrobe) { const on = document.querySelector('.wd-pick.on'); if (on) on.focus({ preventScroll: true }); } // the redraw must not drop keyboard focus
     },
     shopTry: (el) => shopTry(el.dataset.kind, el.dataset.item),
-    shopTryClear: () => { S.shop.trying = null; S.shop.tried = null; paintShop('.wd-jumps .chip'); },
+    shopTable: (el) => openTablePreview(el),
+    shopTryClear: () => { S.shop.trying = null; S.shop.tried = null; showTried(); paintShop('.wd-jumps .chip'); },
     shopWearSet: (el) => wearSet(el.dataset.item),
     shopJump: (el) => { const s = document.getElementById('shelf-' + el.dataset.kind); if (s) s.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
     shopBuy: (el) => shopCall('/api/me/shop/buy', { item: el.dataset.item }, 'buy', /^set-/.test(el.dataset.item) ? 'Bought the set. It is all yours.' : 'Bought. Wear it from the shop.'),
@@ -5241,7 +5497,7 @@
     reloadProfile: () => loadProfile(),
     ratingScope: (el) => {
       const P = S.profile; if (!P) return;
-      P.ratingScope = el.dataset.scope === 'month' ? 'month' : 'lifetime'; loadRatingBoard(P); render();
+      P.ratingScope = ['month', 'best'].includes(el.dataset.scope) ? el.dataset.scope : 'lifetime'; loadRatingBoard(P); render();
       // the redraw replaces the period button, so give keyboard focus back to the same period
       document.querySelector(`[data-act="ratingScope"][data-scope="${P.ratingScope}"]`)?.focus({ preventScroll: true });
     },
@@ -5342,7 +5598,7 @@
     },
     openLeadersPage: () => { S.menuOpen = false; S.bellOpen = false; openPage('leaders'); },
     leadersGame: (el) => { S.leaders.game = el.dataset.g; loadLeaders(`[data-act="leadersGame"][data-g="${CSS.escape(el.dataset.g)}"]`); },
-    leadersScope: (el) => { S.leaders.scope = ['month', 'week'].includes(el.dataset.scope) ? el.dataset.scope : 'lifetime'; loadLeaders(`[data-act="leadersScope"][data-scope="${S.leaders.scope}"]`); },
+    leadersScope: (el) => { S.leaders.scope = ['best', 'month', 'week'].includes(el.dataset.scope) ? el.dataset.scope : 'lifetime'; loadLeaders(`[data-act="leadersScope"][data-scope="${S.leaders.scope}"]`); },
     openWardrobePage: () => { S.menuOpen = false; S.bellOpen = false; openPage('wardrobe'); },
     // From the game-over card: the Shop only shows away from a table, so leave the finished table first. The page opens
     // when the server confirms the leave ('left'), the same way a profile opened from a table does.
@@ -5471,6 +5727,25 @@
         await loadSocial({ quiet: true });
         joinAcceptedInvitation({ ...(known || {}), ...(out.invitation || {}), status: (out.invitation && out.invitation.status) || 'accepted' });
       } catch (error) { hideBusy(); S.socialError = error.message || 'Could not accept invitation.'; render(); }
+    },
+    planNight: () => openPlanForm('Plan a game night', plans.nightFormHTML(), 'nights', (f) => ({ gameId: f.elements.game.value, startsAt: new Date(`${f.elements.day.value}T${f.elements.time.value}`).toISOString() }), 'Your friends are asked. You see their answers in your plans.'),
+    planCup: () => openPlanForm('Start a cup', plans.cupFormHTML(), 'cups', (f) => ({ gameId: f.elements.game.value }), 'Your friends are asked. Make the draw when four are in.'),
+    nightGo: (el) => send({ t: 'night', id: el.dataset.id }),
+    nightAnswer: (el) => planPost('nights/answer', { id: el.dataset.id, yes: el.dataset.yes === '1' }, el.dataset.yes === '1' ? 'You are coming.' : 'Your friend knows you can’t come.', 'Sending your answer…'),
+    nightCancel: (el) => confirmPlan('Call off the game night?', 'Everybody you asked hears that it is off.', () => planPost('nights/cancel', { id: el.dataset.id }, 'The game night is off.', 'Calling it off…')),
+    cupGo: (el) => send({ t: 'cup', id: el.dataset.id }),
+    cupAnswer: (el) => planPost('cups/answer', { id: el.dataset.id, yes: el.dataset.yes === '1' }, el.dataset.yes === '1' ? 'You are in.' : '', 'Sending your answer…'),
+    cupBegin: (el) => planPost('cups/begin', { id: el.dataset.id }, 'The draw is made. Good luck.', 'Making the draw…'),
+    cupThrough: (el) => { modalActions.cupThroughYes = (b) => { closeModal(); planPost('cups/through', { id: b.dataset.id, username: b.dataset.username }, 'Done. They go on to the next round.', 'Saving…'); }; openModal('Somebody never came?', plans.throughHTML(el.dataset.id)); },
+    cupCancel: (el) => confirmPlan('Call off the cup?', 'The matches played so far are not kept as a cup.', () => planPost('cups/cancel', { id: el.dataset.id }, 'The cup is off.', 'Calling it off…')),
+    notifyOn: () => turnNotify(true),
+    dailyPlay: () => gateLogin(() => send({ t: 'daily' })),
+    dailyShare: async () => {
+      const text = together.shareText(), url = `${location.origin}/`;
+      if (navigator.share) {
+        try { await navigator.share({ title: 'Tableverse', text, url }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+      }
+      try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Result copied. Paste it anywhere.'); } catch { toast('Could not copy your result on this device.'); }
     },
     challengeInvite: () => openModal('Pick your team', challenge.pickHTML(), (o) => {
       const form = o.querySelector('#challengeForm');

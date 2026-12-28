@@ -1,0 +1,129 @@
+/* What friends plan together: the cards for game nights and cups (Home and the Friends page), the sheets that start one, and notifications on
+ * this device. app.js owns the state (S.plans, from GET /api/me/plans; S.notify, from GET /api/me/notify) and sends the requests. */
+'use strict';
+window.TVPlans = function TVPlans({ S, esc, gameMeta }) {
+  const OPENS_MS = 15 * 60 * 1000; // a night's table opens this long before its time
+  const CUP_GAMES = ['fourinarow', 'chess', 'carrom', 'bowling'];
+  const face = (key) => (window.TvAvatars ? window.TvAvatars.svg(key || '🧙', '') : '');
+  const gameName = (id) => (gameMeta(id) || {}).name || id;
+  const playable = (g) => g && g.enabled !== false;
+  const time = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  function when(d) {
+    const days = Math.round((dayStart(d) - dayStart(new Date())) / 86400000);
+    return `${days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })} at ${time(d)}`;
+  }
+  const isOpen = (n) => Date.parse(n.startsAt) - Date.now() <= OPENS_MS;
+  const names = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`);
+  const button = (act, text, data = {}, cls = '') => `<button type="button" class="${cls || 'btn'}" data-act="${act}"${Object.entries(data).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('')}>${text}</button>`;
+
+  // ---- game nights
+  /** A leaf of a tear-off calendar. Decoration: the line beside it says the day in words. */
+  const leafHTML = (d) => `<div class="gn-leaf" aria-hidden="true"><i>${esc(d.toLocaleDateString([], { weekday: 'short' }))}</i><b>${d.getDate()}</b></div>`;
+  function nightHTML(n) {
+    const at = new Date(n.startsAt), open = isOpen(n), yes = n.guests.filter((g) => g.answer === 'yes'), no = n.guests.filter((g) => g.answer === 'no'), wait = n.guests.filter((g) => g.answer === 'asked');
+    const who = (g) => (g.me ? 'you' : esc(g.name));
+    const coming = [n.mine ? 'you' : esc(n.host.name), ...yes.map(who)];
+    const line = [`Coming: ${names(coming)}.`, wait.length ? `No answer yet: ${names(wait.map(who))}.` : '', no.length ? `Can’t come: ${names(no.map(who))}.` : ''].filter(Boolean).join(' ');
+    const keys = open && n.answer === 'yes' ? button('nightGo', 'Go to the table', { id: n.id })
+      : !n.mine && n.answer === 'asked' ? button('nightAnswer', 'I’m coming', { id: n.id, yes: '1' }) + button('nightAnswer', 'I can’t', { id: n.id }, 'btn ghost') : '';
+    const quiet = n.mine ? button('nightCancel', 'Call it off', { id: n.id }, 'linklike') : n.answer === 'yes' ? button('nightAnswer', 'I can’t come', { id: n.id }, 'linklike') : '';
+    return `<li class="gn-night">${leafHTML(at)}<div class="gn-text"><h3>${esc(gameName(n.gameId))}</h3><p class="gn-when">${esc(open && Date.parse(n.startsAt) <= Date.now() ? 'It is on now' : when(at))}${n.mine ? '' : `, with ${esc(n.host.name)}`}</p><p class="hint">${line}</p><div class="ch-keys">${keys}${quiet}</div></div></li>`;
+  }
+
+  // ---- cups
+  /** The knockout, a column for each round. A name with a peg has won; an open place waits for a winner. */
+  function bracketHTML(c) {
+    const me = (c.players.find((p) => p.me) || {}).username, label = (u) => { const p = c.players.find((x) => x.username === u); return !u ? 'Winner to come' : u === me ? 'You' : esc(p ? p.name : 'Left Tableverse'); };
+    const side = (m, u, first) => `<span class="${u && m.winner === u ? 'won' : u && m.winner ? 'out' : u ? '' : 'open'}">${u || !m.winner || !first ? label(u) : 'Left Tableverse'}${u && m.winner === u ? '<em class="sr-only"> won</em>' : ''}</span>`;
+    return `<div class="cp-tree">${c.rounds.map((r) => `<div class="cp-round"><h4>${esc(r.name)}</h4><ul>${r.matches.map((m) => `<li>${m.bye ? `<span class="won">${label(m.winner)}</span><span class="open">Goes straight on</span>` : side(m, m.a, true) + side(m, m.b, false)}</li>`).join('')}</ul></div>`).join('')}</div>`;
+  }
+  function cupHTML(c) {
+    const player = (u) => c.players.find((p) => p.username === u) || {}, game = esc(gameName(c.gameId)), inn = c.players.filter((p) => p.status === 'in'), asked = c.players.filter((p) => p.status === 'asked');
+    let line, keys = '', body = '';
+    if (c.status === 'open') {
+      line = `In: ${names(inn.map((p) => (p.me ? 'you' : esc(p.name))))}.${asked.length ? ` No answer yet: ${names(asked.map((p) => (p.me ? 'you' : esc(p.name))))}.` : ''}`;
+      if (c.mine) keys = `${inn.length >= 4 ? button('cupBegin', `Make the draw with ${inn.length} players`, { id: c.id }) : `<span class="hint">The draw can be made when four people are in.</span>`}${button('cupCancel', 'Call it off', { id: c.id }, 'linklike')}`;
+      else keys = c.answer === 'in' ? button('cupAnswer', 'I’m out', { id: c.id }, 'linklike') : button('cupAnswer', 'I’m in', { id: c.id, yes: '1' }) + button('cupAnswer', 'Not this time', { id: c.id }, 'btn ghost');
+    } else {
+      body = bracketHTML(c);
+      const w = player(c.winner);
+      line = c.status === 'done' ? (w.me ? 'You won the cup. The badge is on your profile.' : w.name ? `${esc(w.name)} won the cup.` : 'The cup is over.')
+        : c.play ? `You play <b>${esc(player(c.play.against).name || 'the next player')}</b> now.` : c.rounds.some((r) => r.matches.some((m) => m.winner && !m.bye && [m.a, m.b].includes((c.players.find((p) => p.me) || {}).username) && m.winner !== (c.players.find((p) => p.me) || {}).username)) ? 'You are out. The others play on.' : 'You are through. Your next opponent is still playing.';
+      if (c.play) keys = button('cupGo', 'Go to your match', { id: c.id });
+      if (c.mine && c.status === 'playing') keys += button('cupThrough', 'Somebody never came?', { id: c.id }, 'linklike') + button('cupCancel', 'Call it off', { id: c.id }, 'linklike');
+    }
+    return `<li class="cp-cup"><h3>${game} cup</h3><p class="gn-when">${line}</p>${body}<div class="ch-keys">${keys}</div></li>`;
+  }
+
+  /** The cards. On Home only what is planned shows; the Friends page always offers to start something. */
+  function cardHTML({ always = false } = {}) {
+    if (S.guest || S.isGuest) return '';
+    const p = S.plans || { nights: [], cups: [] }, any = p.nights.length || p.cups.length;
+    if (!any && !(always && S.plans && S.friends.length)) return '';
+    const start = `${button('planNight', 'Plan a game night', {}, `btn small${any ? ' ghost' : ''}`)}${S.friends.length >= 3 ? button('planCup', 'Start a cup', {}, 'btn ghost small') : ''}`;
+    return `<section class="home-section challenge plans" aria-label="Plans with friends"><div class="ch-head"><h2 class="section">${any ? 'Your plans' : 'Play at a set time'}</h2></div>
+      ${any ? '' : '<p class="ch-text">Pick a game, a day and a time. Your friends say if they can come, everybody gets a reminder, and the table opens by itself.</p>'}
+      ${any ? `<ul class="gn-list">${p.nights.map(nightHTML).join('')}${p.cups.map(cupHTML).join('')}</ul>` : ''}
+      <div class="ch-keys plan-keys">${start}${any && canAsk() ? button('notifyOn', 'Remind me on this device', {}, 'linklike') : ''}</div></section>`;
+  }
+
+  // ---- the sheets
+  const pad = (n) => String(n).padStart(2, '0');
+  const dayValue = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const friendsHTML = () => `<ul class="ch-pick">${S.friends.map((f) => `<li><label><input type="checkbox" name="friend" value="${esc(f.username)}"><span class="social-avatar">${face(f.avatar)}</span><span><b>${esc(f.display_name || f.username)}</b><small>@${esc(f.username)}</small></span></label></li>`).join('')}</ul>`;
+  function nightFormHTML() {
+    const soon = new Date(Date.now() + 3600000), evening = new Date(); evening.setHours(20, 0, 0, 0);
+    const first = evening - Date.now() > 1800000 ? evening : new Date(evening.getTime() + 86400000), last = new Date(Date.now() + 59 * 86400000);
+    const list = (S.games || []).filter((g) => playable(g) && g.seats && g.seats.max > 1).sort((a, b) => a.name.localeCompare(b.name));
+    return `<form id="planForm" class="plan-form" data-min="1" data-max="11"><label class="label" for="planGame">Game</label><select id="planGame" name="game">${list.map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select>
+      <div class="plan-when"><div><label class="label" for="planDay">Day</label><input id="planDay" name="day" type="date" required min="${dayValue(soon)}" max="${dayValue(last)}" value="${dayValue(first)}"></div><div><label class="label" for="planTime">Time</label><input id="planTime" name="time" type="time" required value="${pad(first.getHours())}:${pad(first.getMinutes())}"></div></div>
+      <fieldset><legend class="label">Who do you ask?</legend>${friendsHTML()}</fieldset><p class="plan-error" role="alert" hidden></p><button type="submit" class="btn" disabled>Ask them</button></form>`;
+  }
+  function cupFormHTML() {
+    const list = CUP_GAMES.map(gameMeta).filter(playable);
+    return `<form id="planForm" class="plan-form" data-min="3" data-max="7"><p class="hint ch-pickline">A knockout for four to eight, two at a table. Win and you go on, lose and you are out. The winner gets a badge.</p><label class="label" for="planGame">Game</label><select id="planGame" name="game">${list.map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select>
+      <fieldset><legend class="label">Ask 3 to 7 friends</legend>${friendsHTML()}</fieldset><p class="plan-error" role="alert" hidden></p><button type="submit" class="btn" disabled>Ask them</button></form>`;
+  }
+  /** Who the host can send through: the people in matches that are waiting to be played. */
+  function throughHTML(id) {
+    const c = ((S.plans || {}).cups || []).find((x) => x.id === id);
+    const open = c ? c.rounds.flatMap((r) => r.matches).filter((m) => !m.winner && m.a && m.b) : [];
+    const name = (u) => esc((c.players.find((p) => p.username === u) || {}).name || u);
+    if (!open.length) return '<p class="hint">No match is waiting right now.</p>';
+    return `<p class="hint ch-pickline">If somebody never came, send the other player on to the next round.</p><ul class="ch-invites">${open.map((m) => `<li class="ch-ask"><span>${name(m.a)} against ${name(m.b)}</span><span class="bell-btns">${[m.a, m.b].map((u) => `<button type="button" class="btn ghost small" data-modal-act="cupThroughYes" data-id="${esc(id)}" data-username="${esc(u)}">${name(u)} goes on</button>`).join('')}</span></li>`).join('')}</ul>`;
+  }
+
+  // ---- notifications on this device
+  const isApp = () => /\bTableverseApp\b/.test(navigator.userAgent || '');
+  const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const appleBrowser = () => /iPad|iPhone|iPod/.test(navigator.userAgent || '') && !(navigator.standalone === true);
+  const canAsk = () => Boolean(S.notify && S.notify.key && !S.notify.on && !isApp() && canPush() && Notification.permission !== 'denied');
+  const bytes = (b64) => Uint8Array.from(atob(b64.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const sameKey = (sub, key) => { const k = sub.options && sub.options.applicationServerKey; return !k || String(new Uint8Array(k)) === String(bytes(key)); };
+  const reg = () => navigator.serviceWorker.getRegistration('/');
+  /** This device's subscription, if there is one. */
+  const current = async () => { if (!canPush() || isApp()) return null; const r = await reg(); return r ? r.pushManager.getSubscription() : null; };
+  /** Asks for permission and subscribes. Must run from a tap. Throws with words for the player. */
+  async function subscribe(key) {
+    if ((await Notification.requestPermission()) !== 'granted') throw new Error('Notifications are blocked for this site. You can allow them in your browser’s settings.');
+    await navigator.serviceWorker.register('/sw.js'); const r = await navigator.serviceWorker.ready;
+    const old = await r.pushManager.getSubscription();
+    if (old && !sameKey(old, key)) await old.unsubscribe();
+    return (await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) })).toJSON();
+  }
+  const KINDS = [['turn', 'It’s your turn', 'When a game waits for you and you are not looking.'], ['friends', 'A friend opened a table', 'At most once every three hours.'], ['invites', 'Invitations and plans', 'Friend requests, table invitations, game nights and cups.']];
+  /** The rows in Settings, or nothing where notifications cannot work. */
+  function settingsHTML() {
+    const n = S.notify;
+    if (!n || !n.key || S.isGuest || isApp()) return '';
+    const row = (title, text, key) => `<div class="setting-row"><div><b>${title}</b><small>${text}</small></div>${key}</div>`;
+    if (!canPush()) return appleBrowser() ? row('Notifications', 'On iPhone and iPad, first add Tableverse to your Home Screen (Share, then Add to Home Screen) and open it from there.', '') : '';
+    if (Notification.permission === 'denied') return row('Notifications', 'They are blocked for this site. Allow them in your browser’s settings, then come back here.', '');
+    const sw = (on, act, extra, label) => `<button type="button" class="btn ${on ? '' : 'ghost'} small" data-modal-act="${act}" ${extra} aria-pressed="${on}" aria-label="${esc(label)}">${on ? 'On' : 'Off'}</button>`;
+    return row('Notifications', 'Reach you on this device when Tableverse is closed.', sw(n.on, n.on ? 'notifyOff' : 'notifyOn', '', 'Notifications on this device'))
+      + (n.on ? KINDS.map(([k, t, d]) => row(t, d, sw(n.prefs[k], 'notifyKind', `data-kind="${k}" data-theme="${k}"`, t))).join('') : '');
+  }
+
+  return { cardHTML, nightFormHTML, cupFormHTML, throughHTML, settingsHTML, isOpen, OPENS_MS, current, subscribe, canAsk };
+};

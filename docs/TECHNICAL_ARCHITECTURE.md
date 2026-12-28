@@ -85,7 +85,8 @@ Browser to Render to the Node process to PostgreSQL is the only data path. Voice
 object in `server.js`: `setName`, `emote`, `voice`, `ice`, `rtc`, `chat`, `report`, `reportPlayer`, `block`, `blocks`, `unblock`, `create`, `join`,
 `block`, `unblock` and `reportPlayer` also accept `{ username }` in place of `{ id }`. The server resolves the name with `db/account.js` `idForUsername`; public profiles never include a player id, so a page only ever sends a username.
 `sit`, `leave`, `addBot`, `removeBot`, `setOptions`, `getStats`, `makeHost`, `kick`, `setVisibility`, `setSeats`, `start`, `act`
-(game actions, carried in an `action` envelope), `rematchVote` and `rematch`. Any other `t` is ignored. A JSON `ping` is not a
+(game actions, carried in an `action` envelope), `rematchVote`, `rematch`, `changeGame` (host, lobby), `daily` (today's puzzle),
+`night` and `cup` (`{ id }`: go to the table of a game night or of your next cup match) and `away` (`{ on }`: the page is in the background). Any other `t` is ignored. A JSON `ping` is not a
 handler, so it is dropped; WebSocket ping/pong are transport control frames. The server validates each message before it changes
 state; the browser is never trusted to enforce a rule.
 
@@ -421,6 +422,7 @@ Tables (from `db/migrations/*.sql`, which run in order and are recorded in `sche
 - Moderation and support: `chat_reports`, `feedback`, `player_blocks`.
 - Admin and communication: `admin_audit_log`, `announcements`, `announcement_dismissals`, `email_broadcasts`, `email_broadcast_recipients`.
 - Guest play: `guest_upgrades` (pending guest-to-account requests, migration 031), `guest_features` (the owner's guest switches, migration 032; locked by default; `updated_by` is the staff account's id, with no foreign key, so it is kept as a plain id when that account is deleted; the table is configuration and is kept by cleanup).
+- Play together (migrations 055 to 058): `daily_results`, `push_subscriptions`, `notify_prefs`, `game_nights`, `game_night_guests`, `cups`, `cup_players`, `cup_matches`, `season_progress`.
 - Analytics: `analytics_daily`, `analytics_active`, `analytics_batches`, `analytics_meta`.
 
 Relationships in short: `players` is the root. `auth_identities`, `auth_sessions` and `auth_devices` reference a player. `matches` has many

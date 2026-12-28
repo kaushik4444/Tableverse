@@ -36,26 +36,15 @@ const clone = (g) => JSON.parse(JSON.stringify(g));
   };
   const standing = (page) => page.getAttribute('.bowling-game', 'data-standing');
   const laneBox = (page) => page.locator('.bw-alley').boundingBox();
-  // During a swipe the page's event times come from a clock that goes `gap` ms per move, so a busy test machine cannot turn a flick
-  // into a slow drag.
-  const swipe = async (page, dx, dy, { steps = 10, bend = 0, gap = 8 } = {}) => {
+  const pull = async (page, dx, dy, { steps = 10, from = [0, 0] } = {}) => {
     const b = await laneBox(page);
-    const sx = b.x + b.width / 2, sy = b.y + b.height * 0.9;
+    const sx = b.x + b.width / 2 + from[0], sy = b.y + b.height * 0.6 + from[1];
     await page.mouse.move(sx, sy);
-    await page.evaluate((ms) => {
-      let now = performance.now();
-      if (window.__hold) { window.__hold(1000); return; } // a second swipe on the same page
-      Object.defineProperty(Event.prototype, 'timeStamp', { configurable: true, get: () => now });
-      window.addEventListener('pointermove', () => { now += ms; }, true);
-      window.__hold = (held) => { now += held; };
-    }, gap);
     await page.mouse.down();
-    for (let i = 1; i <= steps; i++) {
-      const p = i / steps;
-      await page.mouse.move(sx + dx * p + bend * Math.sin(Math.PI * p), sy + dy * p);
-    }
+    for (let i = 1; i <= steps; i++) await page.mouse.move(sx + (dx * i) / steps, sy + (dy * i) / steps);
     return { up: () => page.mouse.up(), sx, sy };
   };
+  const aims = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === 'aim'));
 
   await test('the lane has ten pins, the ball, a scorecard row per player and my turn is announced', async () => {
     const { page, ctx } = await open(build(fresh(3), 3), { width: 1280, height: 800 });
@@ -74,9 +63,9 @@ const clone = (g) => JSON.parse(JSON.stringify(g));
     await ctx.close();
   });
 
-  await test('a swipe up the lane rolls once with a valid shot that names the current seq', async () => {
+  await test('pulling back and letting go rolls once, with a valid shot that names the current seq', async () => {
     const { page, ctx } = await open(build(fresh(2)), { width: 1280, height: 800 });
-    const s = await swipe(page, 0, -250);
+    const s = await pull(page, 0, 120);
     assert.equal((await sent(page)).length, 0, 'nothing is sent while the finger is still down');
     await s.up();
     const acts = await sent(page);
@@ -85,71 +74,69 @@ const clone = (g) => JSON.parse(JSON.stringify(g));
     assert.equal(a.type, 'roll');
     assert.equal(a.seq, 0);
     assert.ok(model.cleanInput(a), 'the shot is valid for the server: ' + JSON.stringify(a));
-    assert.ok(a.power > 0.3, 'a long swipe is a firm roll');
-    assert.ok(Math.abs(a.angle) < 0.05 && Math.abs(a.hook) < 0.2, 'a straight swipe is straight');
+    assert.ok(a.power > 0.3, 'a long pull is a firm roll');
+    assert.ok(Math.abs(a.angle) < 0.05 && a.hook === 0, 'a straight pull is straight');
     // the controls lock until the state changes: a second release cannot roll again
-    await page.mouse.move(s.sx, s.sy); await page.mouse.down(); await page.mouse.move(s.sx, s.sy - 200, { steps: 5 }); await page.mouse.up();
+    await (await pull(page, 0, 120)).up();
     assert.equal((await sent(page)).length, 1, 'no second roll');
     await ctx.close();
   });
 
-  await test('flick direction, speed and curve become angle, power and hook', async () => {
-    const roll = async (dx, dy, bend, steps = 12, gap = 8) => {
+  await test('how far back is the power, how far to the side is the angle (the other way), and the Curve slider is the hook', async () => {
+    const roll = async (dx, dy, curve) => {
       const { page, ctx } = await open(build(fresh(2)), { width: 1280, height: 800 });
-      const s = await swipe(page, dx, dy, { bend, steps, gap });
-      await s.up();
+      if (curve) await page.locator('[data-bw="hook"]').fill(String(curve));
+      await (await pull(page, dx, dy)).up();
       const a = (await sent(page))[0].action;
       await ctx.close();
       return a;
     };
-    const straight = await roll(0, -200, 0);
-    const right = await roll(60, -200, 0);
-    const left = await roll(-60, -200, 0);
-    assert.ok(right.angle > 0.2 && left.angle < -0.2, `angles ${left.angle} ${straight.angle} ${right.angle}`);
-    const slow = await roll(0, -200, 0, 12, 22), fast = await roll(0, -250, 0, 4);
-    assert.ok(fast.power > slow.power + 0.2, `power ${slow.power} ${fast.power}`);
-    // a path that bulges to the left of its chord ends curving right: positive hook
-    const curveR = await roll(0, -250, -45), curveL = await roll(0, -250, 45);
-    assert.ok(curveR.hook > 0.3 && curveL.hook < -0.3, `hook ${curveL.hook} ${curveR.hook}`);
+    const right = await roll(-50, 120), left = await roll(50, 120);
+    assert.ok(right.angle > 0.3 && left.angle < -0.3, `angles ${left.angle} ${right.angle}`);
+    const soft = await roll(0, 50), hard = await roll(0, 170);
+    assert.ok(soft.power < 0.4 && hard.power === 1, `power ${soft.power} ${hard.power}`);
+    assert.equal((await roll(0, 120, 60)).hook, 0.6);
   });
 
-  await test('letting go near where you pressed, or pressing Escape, cancels: nothing is sent', async () => {
+  await test('letting go near where you pressed, pushing forward, or pressing Escape cancels: nothing is sent', async () => {
     const { page, ctx } = await open(build(fresh(2)), { width: 1280, height: 800 });
-    let s = await swipe(page, 0, -200);
-    await page.mouse.move(s.sx + 3, s.sy - 4, { steps: 4 }); // dragged back
+    let s = await pull(page, 0, 120);
+    await page.mouse.move(s.sx + 3, s.sy + 4, { steps: 4 }); // back at the start
     await s.up();
-    assert.equal((await sent(page)).length, 0, 'dragging back cancels');
-    assert.match(await page.textContent('.bw-note'), /flick/i);
-    s = await swipe(page, 0, -200);
+    assert.equal((await sent(page)).length, 0, 'going back to the start cancels');
+    assert.match(await page.textContent('.bw-note'), /pull back/i);
+    s = await pull(page, 0, 120);
     await page.keyboard.press('Escape');
     await s.up();
     assert.equal((await sent(page)).length, 0, 'Escape cancels');
-    s = await swipe(page, 0, 80); // backwards is not a roll
+    s = await pull(page, 0, -120); // forwards is not a roll
     await s.up();
-    assert.equal((await sent(page)).length, 0, 'a downward swipe is not a roll');
+    assert.equal((await sent(page)).length, 0, 'pushing forward is not a roll');
     await ctx.close();
   });
 
-  await test('dragging sideways places the ball and never rolls; a slow drag only aims, and Roll uses it', async () => {
+  await test('dragging sideways places the ball and never rolls; sideways then back does both in one go', async () => {
     const { page, ctx } = await open(build(fresh(2)), { width: 1280, height: 800 });
-    await page.locator('.bw-more summary').click();
-    let s = await swipe(page, -60, 0); await s.up();
+    let s = await pull(page, -60, 0); await s.up();
     assert.equal((await sent(page)).length, 0);
-    assert.ok(Number(await page.inputValue('[data-bw="x"]')) < -10, 'the position slider follows the ball');
-    s = await swipe(page, 40, -160); await page.evaluate(() => window.__hold(400)); await page.mouse.move(s.sx + 41, s.sy - 161); await s.up();
-    assert.equal((await sent(page)).length, 0, 'letting go without speed keeps the aim');
-    assert.match(await page.textContent('.bw-note'), /Aim set/);
-    await page.click('[data-bw-roll]');
+    const x = Number(await page.inputValue('[data-bw="x"]'));
+    assert.ok(x < -10, 'the ball stays where it was put');
+    s = await pull(page, 40, 0);
+    await page.mouse.move(s.sx + 40, s.sy + 120, { steps: 10 }); await s.up();
     const a = (await sent(page))[0].action;
-    assert.ok(a.x < -0.1 && a.angle > 0.2, JSON.stringify(a));
+    assert.ok(a.x * 100 > x + 10, 'the second drag moved the ball first: ' + a.x);
+    assert.ok(a.power > 0.3 && Math.abs(a.angle) < 0.1, JSON.stringify(a));
     await ctx.close();
   });
 
-  await test('the sliders and the Roll button roll without a pointer', async () => {
+  await test('no Roll button is on show; for a keyboard the sliders and a Roll button appear when they get focus', async () => {
     const { page, ctx } = await open(build(fresh(2)), { width: 1280, height: 800 });
-    await page.locator('.bw-more summary').click();
-    await page.locator('[data-bw="power"]').fill('90');
+    const seen = () => page.evaluate(() => { const r = document.querySelector('.bw-keys').getBoundingClientRect(); return r.width > 50 && r.height > 50; });
+    assert.equal(await seen(), false);
     await page.locator('[data-bw="hook"]').fill('-30');
+    await page.locator('[data-bw="x"]').focus();
+    assert.equal(await seen(), true);
+    await page.locator('[data-bw="power"]').fill('90');
     await page.locator('[data-bw="angle"]').fill('10');
     await page.locator('[data-bw="x"]').fill('25');
     await page.locator('[data-bw-roll]').focus();
@@ -160,6 +147,28 @@ const clone = (g) => JSON.parse(JSON.stringify(g));
     await ctx.close();
   });
 
+  await test('the others see the aim: mine is sent while I line up, and theirs moves the ball on my lane', async () => {
+    const mine = await open(build(fresh(2)), { width: 1280, height: 800 });
+    const s = await pull(mine.page, -50, 120);
+    await mine.page.waitForTimeout(150);
+    const last = (await aims(mine.page)).pop();
+    assert.ok(last && last.on && last.seq === 0 && last.power > 0.3 && last.angle > 0.3, JSON.stringify(last));
+    await s.up(); await mine.ctx.close();
+
+    const g = fresh(2); rollAs(g, 'me'); while (g.turn === 0) rollAs(g, 'me');
+    const { page, ctx } = await open(build(g, 2), { width: 1280, height: 800 });
+    const shot = () => page.evaluate(() => document.querySelector('.bw-alley').toDataURL());
+    await page.waitForTimeout(300);
+    const before = await shot();
+    const aim = (id, seq) => page.evaluate((m) => window.__push(m), { t: 'aim', id, seq, on: true, x: 0.5, angle: -0.2, power: 0.8, hook: 0.3 });
+    await aim('p1', g.seq - 1); await page.waitForTimeout(80);
+    assert.equal(await shot(), before, 'an aim for an earlier ball is not shown');
+    await aim('p1', g.seq); await page.waitForTimeout(80);
+    assert.notEqual(await shot(), before, 'their ball and its line are drawn');
+    assert.match(await page.textContent('.wz-status'), /lining it up/);
+    await ctx.close();
+  });
+
   await test('it is not my turn: no pointer or button roll is sent and the controls are off', async () => {
     const g = fresh(2);
     rollAs(g, 'me');
@@ -167,7 +176,7 @@ const clone = (g) => JSON.parse(JSON.stringify(g));
     const { page, ctx } = await open(build(g, 2), { width: 1280, height: 800 });
     assert.match(await page.textContent('.wz-status'), /Bo is up/);
     assert.equal(await page.locator('[data-bw-roll]').isDisabled(), true);
-    const s = await swipe(page, 0, -250); await s.up();
+    const s = await pull(page, 0, 150); await s.up();
     assert.equal((await sent(page)).length, 0);
     await ctx.close();
   });
@@ -246,33 +255,33 @@ const clone = (g) => JSON.parse(JSON.stringify(g));
     await ctx.close();
   });
 
-  await test('360x640 phone: six players, the lane, the controls and Roll all fit on screen with no sideways scroll', async () => {
+  await test('360x640 phone: six players, the lane, and the controls all fit on screen with no sideways scroll', async () => {
     const { page, ctx } = await open(build(fresh(6), 6), { width: 360, height: 640 });
     await page.waitForTimeout(200);
     const r = await page.evaluate(() => {
       const b = (s) => document.querySelector(s).getBoundingClientRect();
-      return { overflowX: document.documentElement.scrollWidth - innerWidth, rollBottom: b('[data-bw-roll]').bottom, laneW: b('.bw-alley').width, laneH: b('.bw-alley').height, laneTop: b('.bw-alley').top, statusBottom: b('.wz-status').bottom, h: innerHeight };
+      return { overflowX: document.documentElement.scrollWidth - innerWidth, rollBottom: b('[data-bw="hook"]').bottom, laneW: b('.bw-alley').width, laneH: b('.bw-alley').height, laneTop: b('.bw-alley').top, statusBottom: b('.wz-status').bottom, h: innerHeight };
     });
     assert.ok(r.overflowX <= 1, `sideways scroll ${r.overflowX}px`);
-    assert.ok(r.rollBottom <= r.h, `Roll button below the screen: ${r.rollBottom} > ${r.h}`);
+    assert.ok(r.rollBottom <= r.h, `Curve slider below the screen: ${r.rollBottom} > ${r.h}`);
     assert.ok(r.laneW >= 40 && r.laneH >= 170, `the lane is usable: ${r.laneW}x${r.laneH}`);
-    const touch = await page.evaluate(() => [...document.querySelectorAll('.bw-roll, .bw-more summary')].map((e) => e.getBoundingClientRect().height));
+    const touch = await page.evaluate(() => [...document.querySelectorAll('[data-bw="hook"]')].map((e) => e.getBoundingClientRect().height));
     assert.ok(touch.every((h) => h >= 44), 'controls are big enough to touch: ' + touch);
     await ctx.close();
   });
 
   // newCDPSession and touch dispatch are Chromium-only: the other engines skip this case rather than fail it
-  if ((process.env.TV_BROWSER || 'chromium') === 'chromium') await test('touch swipe on a phone rolls (real touch events)', async () => {
+  if ((process.env.TV_BROWSER || 'chromium') === 'chromium') await test('a touch pull on a phone rolls (real touch events)', async () => {
     const { page, ctx } = await open(build(fresh(2), 2), { width: 360, height: 640 });
     const cdp = await ctx.newCDPSession(page);
     const b = await laneBox(page);
-    const x = b.x + b.width / 2, y = b.y + b.height * 0.85;
+    const x = b.x + b.width / 2, y = b.y + b.height * 0.5;
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
-    for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + i, y: y - i * 18, id: 1 }] });
+    for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + i, y: y + i * 14, id: 1 }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await page.waitForTimeout(100);
     const acts = await sent(page);
-    assert.equal(acts.length, 1, 'one roll from one touch swipe');
+    assert.equal(acts.length, 1, 'one roll from one touch pull');
     assert.ok(model.cleanInput(acts[0].action) && acts[0].action.power > 0.2);
     await ctx.close();
   });

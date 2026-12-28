@@ -24,7 +24,7 @@ No database is needed: guest play runs in memory.
 
 ```bash
 git fetch origin
-git switch redesign/one-box
+git switch development
 npm ci
 GUEST_PLAY_ENABLED=true PORT=3000 npm start      # Windows PowerShell: $env:GUEST_PLAY_ENABLED="true"; npm start
 ```
@@ -34,7 +34,7 @@ Open http://localhost:3000 and:
 1. **Home** at desktop, 820 px, 390 px and 320 px. Tap a peg under "How many of you?": only games for that many players stay.
 2. **Play as a guest**, tap a game, **Start a table**, then start with bots. Watch the turn token travel around the table. Try Poker, Ludo, Chess and Mystic Tricks.
 3. **Landscape phone** (667 × 375): the top bar and the More menu fit.
-4. **Settings → Table theme**: Baize, Sky and Butter are free; the other five unlock in the Shop.
+4. **Settings → Table theme**: Baize, Sky and Butter are free; the other five are bought in the Shop, where a tap shows the whole app in one first.
 5. **How to play**: the pictures are photographs of the new tables.
 6. **Sound on**: knocks, cards, wins.
 7. **Keyboard**: every control shows a focus ring. **Reduced motion** in the system settings turns the movement off.
@@ -52,7 +52,7 @@ Automated checks: `npm run build`, `npm test`, `npm run test:ui`. Android: `npx 
 | Home, game sheet, lobby, sign-in, profile, shop, leaders, friends, settings, admin, mail pages, scorecard | New layout |
 | Table frame and all 24 boards | Redrawn |
 | Characters | Made again from separate layers (face, beard, hair, glasses, shirt); more hairstyles and colours; "Surprise me" |
-| Mystic Tricks | Dark illustrated cards again, a figure for each people in three ranks |
+| Mystic Tricks | Plain cards: one big number and one big emblem in the colour of its people |
 | Pieces | 60 small pieces for 12 games in `public/pieces/kit/` |
 | Themes | Eight grounds retuned; a ring in the theme's colour on every round table |
 | Admin | A read-only "Shop & badges" tab |

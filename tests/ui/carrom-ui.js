@@ -17,6 +17,11 @@ function msgsFor(g, viewer = 'p0', later = []) {
   m[1].view = E.viewFor(g, viewer);
   return [m[0], m[1], ...later.map((gg) => ({ t: 'state', room: m[1].room, view: E.viewFor(gg, viewer) }))];
 }
+/** The discs as the canvas shows them now: { id, kind, colour, x, y (0..1, down the screen), alpha, sink, lift }. */
+const discs = (page) => page.evaluate(() => window.CarromPlayback.discs().map((d) => ({ ...d })));
+const coins = async (page) => (await discs(page)).filter((d) => d.kind === 'coin').length;
+/** Has the canvas really been painted at a point of the board (0..1)? */
+const painted = (page, x, y) => page.evaluate(([px, py]) => { const c = document.querySelector('.cb-discs'), k = c.width / 1180; return c.getContext('2d').getImageData(Math.round((px * 1000 + 90) * k), Math.round((py * 1000 + 90) * k), 1, 1).data[3] > 200; }, [x, y]);
 const box = (page, sel) => page.locator(sel).first().boundingBox();
 
 (async () => {
@@ -31,9 +36,11 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
 
   await test('board: 18 coins and the queen on the opening layout, the striker on my turn, the whole board on screen', async () => {
     const { page, ctx } = await open(msgsFor(fresh()));
-    assert.equal(await page.locator('.cb-coin').count(), 18);
-    assert.equal(await page.locator('.cb-queen').count(), 1);
-    assert.equal(await page.locator('.cb-striker').count(), 1);
+    assert.equal(await coins(page), 18);
+    assert.equal((await discs(page)).filter((d) => d.kind === 'queen').length, 1);
+    assert.equal((await discs(page)).filter((d) => d.kind === 'striker').length, 1);
+    for (const d of await discs(page)) assert.equal(await painted(page, d.x, d.y), true, `${d.id} is painted where it lies`);
+    assert.equal(await painted(page, 0.5, 0.3), false, 'and nothing where no disc is');
     const onScreen = await page.evaluate(() => { const s = document.querySelector('.cb-svg').getBoundingClientRect(); const b = document.querySelector('.cb-board').getBoundingClientRect(); return b.x >= s.x - 1 && b.y >= s.y - 1 && b.right <= s.right + 1 && b.bottom <= s.bottom + 1 && b.height > 200; });
     assert.equal(onScreen, true, 'the board is drawn inside the table area');
     assert.match(await page.textContent('.wz-status'), /Your turn/);
@@ -56,8 +63,9 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
     await page.mouse.move(sx - 20, sy + 40);
     await page.mouse.down();
     await page.mouse.move(sx - 60, sy + 95, { steps: 6 });
-    await page.mouse.up();
+    assert.equal(await page.evaluate(() => getSelection().isCollapsed), true, 'aiming selects nothing (Safari paints a selection over the board)');
     const [, angle, power] = (await page.textContent('.cb-tip')).match(/Aim (-?\d+)° · power (\d+)%/).map(Number);
+    await page.mouse.up();
     assert.ok(angle > 0, `the flick goes to the player’s right (angle ${angle})`);
     assert.ok(power > 0, `the drag sets a power (${power}%)`);
     const sentNow = await sent(page);
@@ -72,18 +80,47 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
     const { page, ctx } = await open(msgsFor(fresh()));
     const s = await box(page, '.cb-striker');
     const sx = s.x + s.width / 2, sy = s.y + s.height / 2;
-    const at = () => page.evaluate(() => { const e = document.querySelector('.cb-svg [data-id="striker"]:not([role="slider"]), .cb-svg [data-id="striker"]'); return e ? [Number(e.getAttribute('cx')), Number(e.getAttribute('cy'))] : null; });
+    const at = async () => { const d = (await discs(page)).find((q) => q.id === 'striker'); return d ? [d.x, d.y] : null; };
     await page.mouse.move(sx - 20, sy + 40);
     await page.mouse.down();
     await page.mouse.move(sx - 60, sy + 95, { steps: 6 });
     const before = await at();
     await page.mouse.up();
-    // no reply from the server in this test: the striker stays on its aim spot until a shot arrives (no predicted glide)
-    await page.waitForTimeout(120);
-    const moved = await at();
-    assert.ok(before && moved, 'the striker is on the board');
-    assert.ok(Math.hypot(moved[0] - before[0], moved[1] - before[1]) < 0.01, `the striker waits for the server (${before} -> ${moved})`);
-    assert.equal((await sent(page)).length, 1, 'the flick is still sent');
+    // the browser runs the server's own physics, so the shot starts at once; no reply comes in this test
+    await page.waitForFunction((y) => { const d = window.CarromPlayback.discs().find((q) => q.id === 'striker'); return d && d.y < y - 0.05; }, before[1], { timeout: 2000 });
+    assert.equal((await sent(page)).length, 1, 'the flick is sent');
+    assert.equal(await page.locator('.cb-striker').count(), 0, 'and there is no second shot to take meanwhile');
+    await page.waitForFunction(() => /Your turn/.test(document.querySelector('.wz-status').textContent), null, { timeout: 12000 });
+    assert.deepEqual(await at(), before, 'with no answer the striker is back on its place');
+    assert.equal(await coins(page), 18, 'and so are the coins');
+    await ctx.close();
+  });
+
+  await test('my shot goes on without a jump when the server answers, and ends on the server\u2019s board', async () => {
+    const g = fresh(2); const { page, ctx } = await open(msgsFor(g));
+    const s = await box(page, '.cb-striker'), sx = s.x + s.width / 2, sy = s.y + s.height / 2;
+    await page.mouse.move(sx + 10, sy); await page.mouse.down(); await page.mouse.move(sx + 4, sy + 95, { steps: 6 }); await page.mouse.up();
+    const a = (await sent(page)).at(-1).action;
+    assert.equal(E.applyAction(g, 'p0', a).ok, true);
+    await page.waitForFunction(() => { const d = window.CarromPlayback.discs().find((q) => q.id === 'striker'); return d && d.y < 0.8; }, null, { timeout: 2000 });
+    const [was, now] = await page.evaluate((m) => { const at = () => { const d = window.CarromPlayback.discs().find((q) => q.id === 'striker'); return [d.x, d.y]; }; const w = at(); window.__push(m); return [w, at()]; }, { t: 'state', room: msgsFor(g)[1].room, view: E.viewFor(g, 'p0') });
+    assert.ok(Math.hypot(was[0] - now[0], was[1] - now[1]) < 0.12, `the striker goes on from where it was (${was} -> ${now})`);
+    // the last picture before the table is redrawn must already be the server's board: the same physics on both sides
+    const last = await page.evaluate(() => new Promise((resolve) => { let seen = null; const look = () => { const d = window.CarromPlayback.discs(); if (d.some((q) => q.id === 'striker')) { seen = d.map((q) => ({ ...q })); requestAnimationFrame(look); } else resolve(seen); }; look(); }));
+    for (const c of g.coins) { const d = last.find((q) => q.id === c.id); assert.ok(d && Math.hypot(d.x - c.x, 1 - d.y - c.y) < 1e-4, `${c.id} came to rest where the server says`); }
+    await ctx.close();
+  });
+
+  await test('a friend who lines up is seen: their striker on their side, its line, and nothing for an old aim', async () => {
+    const g = fresh(2); g.turn = 1; const { page, ctx } = await open(msgsFor(g));
+    const aim = (seq) => page.evaluate((q) => window.__push({ t: 'aim', id: 'p1', seq: q, on: true, x: 0.5, angle: 0, power: 0.8, hook: 0 }), seq);
+    await aim(5); await page.waitForTimeout(60);
+    assert.equal((await discs(page)).some((d) => d.id === 'striker'), false, 'an aim for another board is not shown');
+    await aim(0); await page.waitForTimeout(60);
+    const d = (await discs(page)).find((q) => q.id === 'striker');
+    assert.ok(d && Math.abs(d.x - 0.35) < 1e-6 && Math.abs(d.y - 0.12) < 1e-6, `on the far baseline, seen from here (${JSON.stringify(d)})`);
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.cb-path')).visibility), 'visible');
+    assert.equal(await page.locator('.cb-striker').count(), 0, 'it is only a picture: nothing of it can be used here');
     await ctx.close();
   });
 
@@ -129,6 +166,19 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
     await page.mouse.up();
     assert.match(await page.textContent('.cb-tip'), /Drag your striker along the baseline/, 'no aim is set');
     assert.equal((await sent(page)).length, 0, 'nothing was sent');
+    await ctx.close();
+  });
+
+  await test('while aiming, a ring shows where the striker first touches: the coin in its way, or the cushion', async () => {
+    const g = fresh(2); const { page, ctx } = await open(msgsFor(g));
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.cb-touch')).visibility), 'hidden', 'nothing before there is an aim');
+    const s = await box(page, '.cb-striker'), sx = s.x + s.width / 2, sy = s.y + s.height / 2;
+    const read = async () => { await page.waitForTimeout(60); return page.evaluate(() => { const t = document.querySelector('.cb-touch'), n = (k) => +t.getAttribute(k); const c = window.CarromPlayback.discs().filter((d) => d.kind !== 'striker').map((d) => Math.hypot(d.x * 1000 - n('cx'), d.y * 1000 - n('cy')) - 26 - d.r * 1000); return { shown: getComputedStyle(t).visibility, x: n('cx'), y: n('cy'), gap: Math.min(...c) }; }); };
+    await page.mouse.move(sx, sy + 20); await page.mouse.down(); await page.mouse.move(sx, sy + 90, { steps: 5 });
+    const hit = await read(); assert.equal(hit.shown, 'visible'); assert.ok(Math.abs(hit.gap) < 1.5, `it rests against a coin (gap ${hit.gap})`);
+    await page.mouse.move(sx + 90, sy + 60, { steps: 5 });
+    await page.waitForFunction((was) => document.querySelector('.cb-touch').getAttribute('cx') !== String(was), hit.x, { timeout: 5000 }); // drawn with the next frame
+    const wall = await read(); assert.ok(Math.abs(wall.x - 26) <= 1 || Math.abs(wall.y - 26) <= 1, `it rests against the cushion (${wall.x}, ${wall.y})`); assert.ok(wall.gap > -1, 'and passes no coin on the way');
     await ctx.close();
   });
 
@@ -184,8 +234,9 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
     const { page, ctx } = await open(msgsFor(g, 'p0'));
     assert.equal(await page.locator('[data-aim]').count(), 0);
     assert.equal(await page.locator('.cb-striker').count(), 0);
+    assert.equal((await discs(page)).filter((d) => d.kind === 'striker').length, 0);
     assert.match(await page.textContent('.wz-status'), /Bo is aiming/);
-    assert.equal(await page.locator('.cb-coin').count(), 18);
+    assert.equal(await coins(page), 18);
     await ctx.close();
   });
 
@@ -200,11 +251,11 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
     await page.evaluate((m) => window.__push(m), { t: 'state', room: first[1].room, view: E.viewFor(g, 'p0') });
     await page.waitForFunction(() => /Shot in play/.test(document.querySelector('.wz-status')?.textContent || ''), null, { timeout: 4000 });
     await page.waitForFunction(() => /is aiming/.test(document.querySelector('.wz-status')?.textContent || ''), null, { timeout: 15000 });
-    assert.equal(await page.locator('.cb-coin').count(), 18, 'the board is redrawn after the shot');
+    assert.equal(await coins(page), 18, 'the board is redrawn after the shot');
     await ctx.close();
   });
 
-  await test('an opposite seat sets up on its own baseline and playback moves, fades and hides disc shades', async () => {
+  await test('an opposite seat sets up on its own baseline; a shot without its start (another version of the physics) plays from the keyframes', async () => {
     const g = fresh(2);
     g.turn = 1;
     const { page, ctx } = await open(msgsFor(g));
@@ -219,27 +270,21 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
         { t: 0.5, d: [striker, ['c1', 0.5, 0.5]] },
         { t: 1, d: [striker] },
       ];
-      view.shot.events = [];
+      view.shot.events = []; delete view.shot.start;
       await page.evaluate((next) => window.__push(next), { t: 'state', room: msgsFor(g)[1].room, view });
-      const read = (id) => page.evaluate((id) => {
-        // the disc group is rebuilt each frame, so a disc that has left the board is absent (null)
-        const info = (el) => (el ? { x: +el.getAttribute('cx'), y: +el.getAttribute('cy'), opacity: +getComputedStyle(el).opacity } : null);
-        return [info(document.querySelector(`.cb-svg [data-id="${id}"]`)), info(document.querySelector(`.cb-svg [data-shade-for="${id}"]`))];
-      }, id);
+      const read = async (id) => (await discs(page)).find((d) => d.id === id) || null;
       await page.clock.runFor(100);
-      const [start] = await read('striker');
+      const start = await read('striker');
       assert.ok(Math.abs(start.x - 0.5) < 0.02 && Math.abs(start.y - 0.12) < 0.001, 'the striker starts near the centre of the opposite baseline');
       await page.clock.runFor(900);
-      const [set] = await read('striker');
+      const set = await read('striker');
       assert.ok(Math.abs(set.x - 0.7) < 0.001 && Math.abs(set.y - start.y) < 0.001, 'the striker slides along that baseline');
       await page.clock.runFor(1000);
-      const [disc, shade] = await read('c1');
+      const disc = await read('c1');
       assert.equal(disc.x, 0.5, 'the coin moved to its second keyframe');
-      assert.ok(disc.opacity > 0 && disc.opacity < 1, 'the pocketed coin is fading');
-      assert.ok(Math.abs(shade.opacity - disc.opacity * 0.45) < 0.001, 'the shade fades from its normal opacity');
-      assert.ok(Math.abs(shade.x - disc.x - 0.004) < 0.0001 && Math.abs(shade.y - disc.y - 0.008) < 0.0001, 'the shade keeps its offset after moving');
+      assert.ok(disc.alpha > 0 && disc.alpha < 1, 'the pocketed coin is fading');
       await page.clock.runFor(330);
-      assert.deepEqual(await read('c1'), [null, null], 'the faded coin is gone from the board');
+      assert.equal(await read('c1'), null, 'the faded coin is gone from the board');
     } finally { await ctx.close(); }
   });
 
@@ -289,12 +334,12 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
     // the host presses Play again while the final shot is still moving
     await page.evaluate((m) => window.__push(m), again);
     await page.waitForFunction(() => /Your turn/.test(document.querySelector('.wz-status')?.textContent || ''), null, { timeout: 4000 });
-    assert.equal(await page.locator('.cb-coin').count(), 18, 'the opening coins, not the old frame');
+    assert.equal(await coins(page), 18, 'the opening coins, not the old frame');
     assert.match(await page.textContent('.cb-tip'), /Drag your striker/, 'the new turn’s tip is there straight away');
     assert.equal(await page.locator('.overlay').count(), 0, 'no result sheet from the old match');
     await page.waitForTimeout(1200); // the old playback would have ended by now: nothing may change the new board
     assert.match(await page.textContent('.cb-tip'), /Drag your striker/);
-    assert.equal(await page.locator('.cb-coin').count(), 18);
+    assert.equal(await coins(page), 18);
     await ctx.close();
   });
 
@@ -313,16 +358,13 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
     await ctx.close();
   });
 
-  await test('a tap on the board sets the aim but does not flick; a cancelled drag does not flick either', async () => {
+  await test('a tap on the board neither flicks nor leaves an aim behind; a cancelled drag does not flick either', async () => {
     const { page, ctx } = await open(msgsFor(fresh()));
     const s = await box(page, '.cb-striker');
     const sx = s.x + s.width / 2, sy = s.y + s.height / 2;
-    const svg = await box(page, '.cb-svg');
-    const tapY = Math.min(sy + 30, svg.y + svg.height - 6); // inside the board, behind the striker
-    assert.ok(tapY > svg.y && tapY < svg.y + svg.height, 'the tap point is on the board');
     const tipBefore = await page.textContent('.cb-tip');
-    await page.mouse.click(sx - 40, tapY);
-    assert.notEqual(await page.textContent('.cb-tip'), tipBefore, 'the tap sets the aim');
+    await page.mouse.click(sx - 40, sy + 20);
+    assert.equal(await page.textContent('.cb-tip'), tipBefore, 'a tap is not a pull');
     assert.equal((await sent(page)).length, 0, 'a tap does not fire');
     await page.mouse.move(sx - 20, sy + 40);
     await page.mouse.down();
@@ -330,7 +372,18 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
     await page.evaluate(() => document.querySelector('.cb-svg').dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: 1 })));
     await page.mouse.up();
     assert.equal((await sent(page)).length, 0, 'a cancelled drag does not fire');
+    assert.equal(await page.textContent('.cb-tip'), tipBefore, 'and leaves no aim behind');
     await ctx.close();
+  });
+
+  await test('a pull may start anywhere on the board: the same pull gives the same shot, so the hand need not cover the striker', async () => {
+    const shots = [];
+    for (const [ox, oy] of [[0, 10], [-90, -150]]) {
+      const { page, ctx } = await open(msgsFor(fresh(2))); const s = await box(page, '.cb-striker'), x = s.x + s.width / 2 + ox, y = s.y + s.height / 2 + oy;
+      await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 20, y + 80, { steps: 6 }); await page.mouse.up();
+      const a = (await sent(page)).at(-1).action; shots.push([a.angle, a.power]); await ctx.close();
+    }
+    assert.ok(Math.abs(shots[0][0] - shots[1][0]) < 0.02 && Math.abs(shots[0][1] - shots[1][1]) < 0.02, JSON.stringify(shots));
   });
 
   await test('the first time: the how-to-play cards open with the real board, step through, keep focus, and do not open again', async () => {
@@ -368,6 +421,16 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
     await ctx.close();
   });
 
+  await test('a shot says what it did: a coin in means another shot, and the rack fills', async () => {
+    const g = fresh(2); g.coins = [{ id: 'w1', kind: 'coin', colour: 'w', x: 0.03, y: 0.03, r: 0.022 }, { id: 'b1', kind: 'coin', colour: 'b', x: 0.5, y: 0.5, r: 0.022 }];
+    const { page, ctx } = await open(msgsFor(g));
+    assert.equal(E.applyAction(g, 'p0', { seq: g.seq, type: 'flick', x: 0.5, angle: 0, power: 0.05 }).ok, true);
+    await page.evaluate((m) => window.__push(m), { t: 'state', room: msgsFor(g)[1].room, view: E.viewFor(g, 'p0') });
+    await page.waitForFunction(() => /Another shot/.test((document.querySelector('.cb-call:not([hidden])') || {}).textContent || ''), null, { timeout: 5000 });
+    assert.equal(await page.locator('.cb-pill.w .cb-rack i.w').count(), 1, 'one coin in the rack of White');
+    await ctx.close();
+  });
+
   await test('phone width (375px): the board is on screen and wide, and the page does not scroll sideways', async () => {
     const { page, ctx } = await open(msgsFor(fresh()), { width: 375, height: 667 });
     const s = await box(page, '.cb-svg');
@@ -386,15 +449,17 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
     for (const width of [320, 650]) {
       const { page, ctx } = await open(msgsFor(fresh()), { width, height: 250 });
       // the safe-area override is a Chromium DevTools call; the other engines check the same layout without it
+      const inset = { top: 0, bottom: 0 };
       if (page.context().browser().browserType().name() === 'chromium') {
+        Object.assign(inset, { top: 24, bottom: 20 });
         const cdp = await ctx.newCDPSession(page);
         await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 24, bottom: 20 } });
       }
       await page.mouse.wheel(0, 1000);
-      await page.waitForFunction(() => window.scrollY > 0, null, { timeout: 1500 });
+      await page.waitForFunction(() => { const s = [document.getElementById('app'), document.scrollingElement].find((e) => e.scrollTop > 0); return s && s.scrollTop + s.clientHeight >= s.scrollHeight - 1; }, null, { timeout: 3000 }); // to the end: Safari scrolls smoothly
       for (const sel of ['.cb-slider', '.cb-tip', '.wz-status > span']) {
         const b = await box(page, sel);
-        assert.ok(b.y >= 24 && b.y + b.height <= 230, `${sel} is fully visible at ${width}px after scrolling`);
+        assert.ok(b.y >= inset.top && b.y + b.height <= 250 - inset.bottom, `${sel} is fully visible at ${width}px after scrolling`);
       }
       const board = await box(page, '.cb-svg');
       assert.ok(board.height > 0, 'the board retains playable space');

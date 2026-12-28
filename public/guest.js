@@ -83,6 +83,21 @@
     </div>`;
   }
 
+  /** Somebody opened a friend's table link without an account: the table, who is asking, a name, and a seat. `table` is ready-made markup. */
+  function inviteSheetHTML({ host = '', game = '', table = '', seats = '', watch = false, code = '' }) {
+    return `<div class="sheet guest-sheet invite-sheet" role="dialog" aria-label="You are invited">
+      <div class="invite-table">${table}</div>
+      <h2>${host ? `${esc(host)} wants you at the table` : 'You are invited to a table'}</h2>
+      <p class="invite-line">${esc(game)}, ${watch ? 'you can watch until a seat is free' : esc(seats.charAt(0).toLowerCase() + seats.slice(1))}. No account needed.</p>
+      <form id="guestForm" class="auth-form" data-code="${esc(code)}">
+        <label class="invite-name" for="guestName">What should we call you?</label>
+        <input id="guestName" type="text" maxlength="20" autocomplete="nickname" placeholder="Guest">
+        <button class="btn big" type="submit">${watch ? 'Watch the game' : 'Take a seat'}</button>
+      </form>
+      <button class="linklike" type="button" data-act="showLogin">I have an account</button>
+    </div>`;
+  }
+
   const hooks = { upgrade: () => {}, dismissed: () => {} };
   document.addEventListener('click', (e) => {
     const el = e.target.closest && e.target.closest('[data-guest-act]');
@@ -102,5 +117,5 @@
     }
   });
 
-  window.TvGuest = { canShow, markShown, dismiss, nudgeHTML, lockedLabel, guestSheetHTML, hooks, DISMISS, SHOW_GAP, KEY };
+  window.TvGuest = { canShow, markShown, dismiss, nudgeHTML, lockedLabel, guestSheetHTML, inviteSheetHTML, hooks, DISMISS, SHOW_GAP, KEY };
 })();

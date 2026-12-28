@@ -31,6 +31,9 @@ Tableverse is a free, beta multiplayer card and board game service, run by {{IMP
 - Your level and your game XP. These are calculated from your finished games. They are shown on your profile, on your public profile, and on your player card when you sit at a table. When a game you played finishes, your lifetime XP in that game is also shown to the other people at that table. Time played and leave counts are not shown publicly.
 - The weekly board, if you turn it on. It is off by default. When it is on, your display name and your game XP in that game are shown to all players for the last 7 days.
 - Your friends, friend requests, blocks, and tables you have recently visited.
+- Your daily puzzle results and the number of games you finished each month. Your friends see your result for the day.
+- Game nights and cups you start or are asked to: the game, the time, the people and their answers, and who won each cup match. Only the people taking part see them.
+- Notifications, only if you turn them on: the address your browser gives us for sending them, two public keys, and which kinds you want. Turning them off or logging out removes the address.
 - Chat messages you send at a table. Chat is kept in memory while a table is open and is not stored as a history, except when a message is reported (see below).
 - A few settings kept in your browser, such as which one-time notices you have already seen. They stay on your device and are not sent to us for tracking.
 
@@ -74,6 +77,7 @@ We use the following providers. Some of them are located outside the European Ec
 - **Resend** (United States): delivers verification and password-reset e-mail. [OWNER: confirm Resend's data processing terms and transfer mechanism. Not verified.]
 - **Google** (global infrastructure): provides Google sign-in, and Google confirmation for account deletion. Google receives the request needed for that step and returns your Google account details to us. Google's own privacy policy applies to Google's handling of your data. [OWNER: confirm Google's data processing terms and transfer mechanism. Not verified.]
 - **Metered** (primary systems in Canada): relays voice traffic when a direct connection cannot be made. Relay processing can occur in regions that serve traffic, including outside the EEA. Used only when voice is switched on. [OWNER: confirm Metered's data processing terms and transfer mechanism before voice is switched on. Not verified.]
+- **Your browser's push service** (for example Google, Mozilla, Apple or Microsoft), only if you turn on notifications: delivers them to your device. The text is encrypted for your browser, so the service cannot read it. [OWNER: confirm the wording before notifications are switched on.]
 - **Google and Cloudflare**: STUN servers used during voice setup. They receive your network address. Used only when voice is switched on.
 
 Copies of your data may also exist in other locations, for example in provider logs, in backups, and in the regions that serve your connection. We do not claim that your data is stored only in the primary location named above.
@@ -110,6 +114,7 @@ The scheduled retention periods below are purge-eligibility thresholds. Housekee
 - **Staff audit log**: eligible for purge after 365 days.
 - **Operational logs held by our hosting provider**: kept for up to 7 days.
 - **Finished match results**: kept for 24 months after the match, and then deleted. Before a match is deleted, a summary of your totals is kept: the number of games, wins, losses and draws, the time played, your XP and level, how often you left early or forfeited, the date of your first and last game in each game type, your best result in each game, your longest run of wins and the run you were on, the days you played, and how many of your games started in each half hour of the day (UTC), so your hour-of-day figures stay the same. The summary has no match identifiers, room codes, opponents or per-match scores. It is deleted with your account. Your match history and recent results show only games from the last 24 months, and the page says so.
+- **Game nights**: deleted a week after they took place. Cups that nobody finished: deleted two weeks after they were started. Finished cups, daily puzzle results and monthly counts: until you delete your account.
 - **Chat reports and player reports**: deleted 12 months after they are resolved, as described in the reports section above.
 - **Owner broadcast e-mail**: none is sent during the beta, so no broadcast history is expected. If broadcasts are used later, this notice will be updated and a retention period set before they are sent.
 - **Database backups**: Neon keeps point-in-time restore history for 6 hours, so data you delete can remain in that history for up to 6 hours. Copies that the owner makes by hand are kept for [OWNER: state how long manual database backup files are kept]. If a database is restored from a backup, data deleted after that backup was taken can reappear.

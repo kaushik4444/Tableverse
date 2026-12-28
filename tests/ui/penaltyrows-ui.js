@@ -494,7 +494,7 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
     await ctx.close();
   });
 
-  await test('the feed sits under the rows and never covers row 4', async () => {
+  await test('the last turn sits under the rows, never covers row 4, and moves nothing when it changes', async () => {
     const pen = (n) => 1 + (n % 5 === 0 ? 1 : 0) + (n % 10 === 0 ? 1 : 0) + (n % 11 === 0 ? 4 : 0);
     const c = (n) => ({ n, p: pen(n) });
     const msgs = tableMessages('penaltyrows', four, { seed: 3 });
@@ -508,12 +508,16 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
     second.view.seq = 2;
     second.view.after = second.view.rows;
     const { page, ctx } = await open([first]);
+    const handTop = () => page.evaluate(() => document.querySelector('.pr-hand').getBoundingClientRect().top);
+    const was = await handTop();
     await page.evaluate((m) => window.__push(m), second);
-    await page.waitForSelector('.pr-feed .gf-item', { timeout: 4000 });
+    await page.waitForFunction(() => /row 1/.test(document.querySelector('.pr-last').textContent), null, { timeout: 8000 });
+    await page.waitForTimeout(400);
+    assert.ok(Math.abs((await handTop()) - was) <= 1, `the hand moved from ${was} to ${await handTop()}`);
     const boxes = await page.evaluate(() => {
       const rows = document.querySelector('.pr-rows').getBoundingClientRect();
-      const feed = document.querySelector('.pr-feed').getBoundingClientRect();
-      const pos = getComputedStyle(document.querySelector('.pr-feed')).position;
+      const feed = document.querySelector('.pr-last').getBoundingClientRect();
+      const pos = getComputedStyle(document.querySelector('.pr-last')).position;
       return { rowsBottom: rows.bottom, feedTop: feed.top, pos };
     });
     assert.notEqual(boxes.pos, 'absolute', 'the feed is in the page flow, not floating over the table');

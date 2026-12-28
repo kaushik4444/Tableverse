@@ -1,7 +1,7 @@
 /* Social and home-page markup: the friends panel and page, the compact friends card, the notification bell and the
  * coming-soon cards. Pure string builders; app.js owns state, rendering and events and passes what they need in. */
 'use strict';
-window.TVHomeUI = function TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial, challenge }) {
+window.TVHomeUI = function TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial, challenge, plans }) {
   /** A small dot on a friend's avatar: mint when online, gold when at a table, hollow when away. */
   const presence = (f) => `<i class="presence ${f.online ? (f.playing ? 'playing' : 'online') : 'off'}" aria-hidden="true"></i>`;
   const presenceText = (f) => (f.online ? (f.playing ? 'Playing' : 'Online') : 'Offline');
@@ -62,7 +62,7 @@ window.TVHomeUI = function TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial
   function avFace(key) { return window.TvAvatars ? window.TvAvatars.svg(key || '🧙', '') : esc(key || '🧙'); }
 
   function friendsPageHTML() {
-    return `<main class="page profile-page friends-page"><a class="back-link" href="/" data-act="goHome">← Back to games</a>${challenge.cardHTML()}${socialHTML()}</main>`;
+    return `<main class="page profile-page friends-page"><a class="back-link" href="/" data-act="goHome">← Back to games</a>${plans.cardHTML({ always: true })}${challenge.cardHTML()}${socialHTML()}</main>`;
   }
 
   /** Notification bell: friend requests and table invitations waiting for an answer, answered in place. */

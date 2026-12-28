@@ -36,10 +36,10 @@
     if (h <= 700) cw = Math.min(cw, 54); // short phones: smaller cards so the table, bid panel and hand fit one screen
     const tcw = w < 480 ? 50 : w < 900 ? 62 : 76;
     const n = v.hand.length;
-    const avail = Math.min(w, 980) - 20;
-    let overlap = -6;
-    if (n > 1 && n * cw + (n - 1) * 6 > avail) overlap = Math.round(cw - Math.max((avail - cw) / (n - 1), cw * 0.34));
-    return { cw, tcw, overlap };
+    const wide = Math.min(w, 980) - 20;
+    // the page's edges and the hand's own; a phone on its side has the hand in the right-hand column
+    const avail = (h <= 500 && w > h ? Math.max(320, (wide - 24) * 0.9 / 1.9) : wide) - 8;
+    return { cw, tcw, ...pt.fan(n, cw, avail) };
   }
 
   function relation(v, i) {
@@ -182,7 +182,7 @@
     return v.hand
       .map((c, i) => {
         const cls = [can && legal.has(c.id) ? 'playable' : '', can && !legal.has(c.id) ? 'dim' : '', ui.selected === c.id || ui.queuedCard === c.id ? 'sel' : ''].join(' ');
-        return cardHTML(c, { tag: 'button', cls: 'hc ' + cls, attrs: `data-t9="card" data-id="${c.id}" aria-pressed="${ui.selected === c.id}" style="${i ? `margin-left:${-z.overlap}px` : ''}"` });
+        return pt.fanBreak(z, i) + cardHTML(c, { tag: 'button', cls: 'hc ' + cls, attrs: `data-t9="card" data-id="${c.id}" aria-pressed="${ui.selected === c.id}" style="${pt.fanStyle(z, i)}"` });
       })
       .join('');
   }

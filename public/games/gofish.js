@@ -124,10 +124,8 @@
     let cw = w < 480 ? 58 : w < 900 ? 72 : 84;
     if (innerHeight <= 700) cw = Math.min(cw, 48); // short phones: the table, the ask and the hand share one screen
     const n = v.hand.length;
-    const avail = Math.min(w, 980) - 20;
-    let overlap = -6;
-    if (n > 1 && n * cw + (n - 1) * 6 > avail) overlap = Math.round(cw - Math.max((avail - cw) / (n - 1), cw * 0.36));
-    return { cw, overlap };
+    const avail = Math.min(w, 980) - 28; // the page's edges and the hand's own
+    return { cw, ...pt.fan(n, cw, avail) };
   }
 
   function handHTML(v, z) {
@@ -138,7 +136,7 @@
     const can = new Set(v.askRanks);
     return `<div class="hand"><div class="hand-in" style="--cw:${z.cw}px">${v.hand.map((c, i) => {
       const cls = ['hc', v.myTurn && can.has(c.rank) ? 'playable' : '', v.myTurn && !can.has(c.rank) ? 'dim' : '', ui.rank === c.rank ? 'sel' : '', fresh && !fresh.has(c.id) ? 'pop' : ''].join(' ');
-      return cardHTML(c, cls, `data-gf="rank" data-rank="${esc(c.rank)}" aria-pressed="${ui.rank === c.rank}" style="${i ? `margin-left:${-z.overlap}px` : ''}"`, 'button');
+      return pt.fanBreak(z, i) + cardHTML(c, cls, `data-gf="rank" data-rank="${esc(c.rank)}" aria-pressed="${ui.rank === c.rank}" style="${pt.fanStyle(z, i)}"`, 'button');
     }).join('')}</div></div>`;
   }
 

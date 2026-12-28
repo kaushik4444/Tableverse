@@ -1,7 +1,7 @@
 'use strict';
 const { choose, skillOf } = require('../botSkill');
 /**
- * Carrom for two to four players. The physics is in physics.js; this file holds the rules and the table state.
+ * Carrom for two to four players. The physics is in public/games/carrom-physics.js (the browser runs it too); this file holds the rules and the table state.
  *
  * Sides and teams: each seat sits on one side of the board. Two players sit opposite each other; three or four take the
  * sides in turn order. Seats 0 and 2 play White and seats 1 and 3 play Black, so partners sit opposite each other and
@@ -21,7 +21,7 @@ const { choose, skillOf } = require('../botSkill');
  *  - Foul: the striker is pocketed. Every coin pocketed on that shot goes back, and one coin the team holds goes back too.
  *  - The striker is taken off the board after each shot and placed again from the baseline each turn.
  */
-const P = require('./physics');
+const P = require('../../public/games/carrom-physics');
 const pacing = require('../pacing');
 
 const COINS_EACH = 9;
@@ -29,6 +29,7 @@ const MAX_SHOTS = 300; // a safety limit against a game that never finishes; it 
 const BASE_Y = 0.12;   // the baseline of each side, in the bottom side's frame
 const STRIKER_X = [0.2, 0.8];
 const COIN_SPACING = 2 * P.RADIUS.coin;
+const HAND = { angle: 0.014, power: 0.08 }; // a fair bot misses by at most 0.8 degrees and a twelfth of the speed (scripts/carrom-sim.js shows what it costs)
 
 /** Rotate a point about the centre by k quarter turns, counter-clockwise (k = 1 moves the bottom side to the right). */
 function rotPoint([x, y], k) {
@@ -113,8 +114,11 @@ function freeSpot(coins, r) {
   return { x: 0.5, y: 0.5 };
 }
 
-/** Plans a flick without changing the game. Returns { error } or { next, shot, winner, extra, nextTurn }. */
-function plan(g, seat, a) {
+/**
+ * Plans a flick without changing the game. Returns { error } or { next, shot, winner, extra, nextTurn }. `quick` is for a bot trying
+ * shots out: the result is the same, without the keyframes.
+ */
+function plan(g, seat, a, { quick = false } = {}) {
   if (!a || typeof a !== 'object' || a.type !== 'flick') return { error: 'Invalid action' };
   const { x, angle, power } = a;
   if (![x, angle, power].every(Number.isFinite)) return { error: 'Invalid action' };
@@ -130,7 +134,7 @@ function plan(g, seat, a) {
   const local = P.flickVelocity(angle, power, forwardOf());
   const [vx, vy] = rotVector([local.vx, local.vy], k);
   const striker = { id: 'striker', kind: 'striker', colour, x: sx, y: sy, vx, vy, r };
-  const res = P.simulate([...g.coins.map((c) => ({ ...c, vx: 0, vy: 0 })), striker]);
+  const res = P.simulate([...g.coins.map((c) => ({ ...c, vx: 0, vy: 0 })), striker], { quick });
 
   const foul = res.pocketed.some((p) => p.kind === 'striker');
   const own = res.pocketed.filter((p) => p.kind === 'coin' && p.colour === colour);
@@ -165,6 +169,9 @@ function plan(g, seat, a) {
   const shot = {
     seat, colour, foul, scored: foul ? 0 : own.length, keyframes: res.keyframes, events: res.events,
     pocketed: res.pocketed.map((p) => ({ id: p.id, kind: p.kind, colour: p.colour })), // the id lets a player who joins mid-shot know the colour of each disc
+    queen: queenHeld === colour && g.queenHeld !== colour ? 'covered' : queenIn && !foul ? 'back' : null, // what became of the queen, for the call over the board
+    // what a phone needs to play this very shot through the same physics; without it (an older app) the keyframes are played
+    start: { v: P.VERSION, striker: [sx, sy, vx, vy], board: g.coins.map((c) => ({ id: c.id, kind: c.kind, colour: c.colour, x: c.x, y: c.y, r: c.r })) },
   };
   const nextTurn = extra ? seat : (seat + 1) % g.players.length;
   return { next: { coins, score, queenHeld, nextId }, shot, winner, extra, nextTurn };
@@ -244,24 +251,75 @@ function viewFor(g, playerId) {
   };
 }
 
+// ---- the bot ----
+
+const REACH = [0.42, 0.98]; // how thin a hit the bot will try: the cosine of the angle it asks the coin to leave at
+const SHOTS_OF = (look) => Math.max(4, Math.round(look * 0.7)); // how many aimed shots it tries out; a few loose ones are added
+
+/** Is the straight way from a to b free for a disc of radius r? `but` are the ids that do not count. */
+function wayClear(coins, a, b, r, but) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+  return coins.every((c) => {
+    if (but.includes(c.id)) return true;
+    const t = Math.max(0, Math.min(1, ((c.x - a[0]) * dx + (c.y - a[1]) * dy) / (l2 || 1)));
+    return Math.hypot(c.x - a[0] - dx * t, c.y - a[1] - dy * t) >= c.r + r;
+  });
+}
+
 /**
- * A simple bot: tries random flicks on a copy of the table and plays the one that pockets the most of its team's coins,
- * avoiding fouls and not pocketing the other colour. Deterministic for a given rng.
+ * The shots a player would see: each coin worth pocketing, each pocket, and the places on the baseline from which the striker meets
+ * the coin where it must. The easiest first: a full hit, a short way to go, nothing in between.
+ */
+function sightings(g, seat) {
+  const colour = colourOf(seat), k = g.sides[seat], R = P.RADIUS.striker;
+  // the board as this seat sees it: its own baseline at the bottom
+  const coins = g.coins.map((c) => { const [x, y] = rotPoint([c.x, c.y], -k); return { ...c, x, y }; });
+  const last = g.score[colour] >= COINS_EACH, out = [];
+  for (const c of coins) {
+    const queen = c.kind === 'queen';
+    if (queen ? g.queenHeld : c.colour !== colour) continue;
+    for (const [px, py] of P.CORNERS) {
+      const aim = [px + (0.5 - px) * 0.05, py + (0.5 - py) * 0.05], gx = aim[0] - c.x, gy = aim[1] - c.y, go = Math.hypot(gx, gy) || 1;
+      const ghost = [c.x - (gx / go) * (c.r + R), c.y - (gy / go) * (c.r + R)];
+      if (ghost[0] < R || ghost[0] > 1 - R || ghost[1] < R || ghost[1] > 1 - R || !wayClear(coins, [c.x, c.y], aim, c.r, [c.id])) continue;
+      for (let i = 0; i <= 12; i++) {
+        const x = STRIKER_X[0] + ((STRIKER_X[1] - STRIKER_X[0]) * i) / 12, dx = ghost[0] - x, dy = ghost[1] - BASE_Y, run = Math.hypot(dx, dy) || 1;
+        const angle = Math.atan2(dx, dy), full = (dx * gx + dy * gy) / (run * go); // 1 is a full hit, 0 only brushes the coin
+        if (Math.abs(angle) > P.ANGLE_LIMIT || full < REACH[0] || !wayClear(coins, [x, BASE_Y], ghost, R, [c.id])) continue;
+        // fast enough for the coin to arrive with a little to spare, after the run up and the thinness of the hit
+        const speed2 = 2 * P.DECEL * (run + (go * 1.25 + 0.12) / (1.9 * full * full));
+        const power = Math.min(1, Math.max(0.08, speed2 / (P.MAX_SPEED * P.MAX_SPEED)));
+        out.push({ x, angle, power, ease: Math.min(full, REACH[1]) * 2 - run * 0.5 - go * 0.9 - Math.abs(x - 0.5) * 0.1 + (queen ? (last || g.score[colour] >= 5 ? 0.5 : -0.2) : 0) });
+      }
+    }
+  }
+  return out.sort((a, b) => b.ease - a.ease);
+}
+
+/**
+ * The bot looks for shots as a player does, tries the best of them out on a copy of the table, picks one, and then plays it with a hand
+ * as steady as its skill. A few loose shots are tried too, for a board (the opening) that offers nothing to aim at.
  */
 function botAction(g, seat, rng) {
-  const cands = [];
-  for (let i = 0; i < skillOf(rng).look; i++) {
-    cands.push({ type: 'flick', x: STRIKER_X[0] + (STRIKER_X[1] - STRIKER_X[0]) * rng(), angle: (rng() * 2 - 1) * 0.9, power: 0.45 + 0.55 * rng(), seq: g.seq });
-  }
+  const skill = skillOf(rng), colour = colourOf(seat), seen = sightings(g, seat), cands = [];
+  // the easiest shots, at most three at the same coin and pocket's worth of angles, so the bot looks around
+  for (const a of seen) { if (cands.length >= SHOTS_OF(skill.look)) break; if (!cands.some((b) => Math.abs(b.x - a.x) < 0.06 && Math.abs(b.angle - a.angle) < 0.03)) cands.push(a); }
+  const loose = Math.max(3, skill.look - cands.length);
+  for (let i = 0; i < loose; i++) cands.push({ x: STRIKER_X[0] + (STRIKER_X[1] - STRIKER_X[0]) * rng(), angle: (rng() * 2 - 1) * 0.9, power: 0.45 + 0.55 * rng() });
   const legal = [];
-  for (const a of cands) {
-    const p = plan(g, seat, a);
+  for (const { x, angle, power } of cands) {
+    const a = { type: 'flick', x, angle, power, seq: g.seq }, p = plan(g, seat, a, { quick: true });
     if (p.error) continue;
-    const other = p.shot.pocketed.filter((x) => x.kind === 'coin' && x.colour !== colourOf(seat)).length;
-    const score = p.shot.scored * 10 - (p.shot.foul ? 12 : 0) - other * 4 + (p.winner !== null ? 50 : 0) + rng() * 0.1;
-    legal.push({ a, score });
+    const other = p.shot.pocketed.filter((c) => c.kind === 'coin' && c.colour !== colour).length;
+    legal.push({ a, score: p.shot.scored * 10 - (p.shot.foul ? 12 : 0) - other * 4 + (p.shot.queen === 'covered' ? 8 : 0) + (p.winner !== null ? 50 : 0) + rng() * 0.1 });
   }
-  if (legal.length) return choose(rng, legal, (s) => s.score).a;
+  if (legal.length) {
+    const { a } = choose(rng, legal, (s) => s.score);
+    // the hand: two throws of the dice make small errors common and large ones rare
+    const shake = (size) => (rng() + rng() - 1) * size * skill.hand;
+    const real = { ...a, angle: Math.max(-P.ANGLE_LIMIT, Math.min(P.ANGLE_LIMIT, a.angle + shake(HAND.angle))), power: Math.max(0.05, Math.min(1, a.power * (1 + shake(HAND.power)))) };
+    return real;
+  }
   // a fine grid across the baseline, both ends included: a narrow gap between coins (about 0.0005 wide) is found, and only clear spots go to the rules
   const [lo, hi] = STRIKER_X, steps = 4000;
   const clear = (x) => {

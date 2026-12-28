@@ -29,7 +29,7 @@ test('the glyphs that are pieces point at pictures that exist', () => {
   for (const n of names) assert.ok(has(`pieces/${n}.webp`), n);
 });
 
-test('Mystic Tricks has a figure for every people and every third of the ranks, and the two special cards', () => {
-  for (const s of ['R', 'Y', 'G', 'B']) for (const t of [1, 2, 3]) assert.ok(has(`cards/mystic/${s}${t}.webp`), s + t);
-  assert.ok(has('cards/mystic/wizard.webp') && has('cards/mystic/jester.webp'));
+test('Mystic Tricks has an emblem for every people and for the two special cards', () => {
+  const src = fs.readFileSync(path.join(pub, 'wizard-cards.js'), 'utf8');
+  for (const s of ['R', 'Y', 'G', 'B', 'wizard', 'jester']) assert.ok(src.includes(`<symbol id="wz-${s}"`), s);
 });

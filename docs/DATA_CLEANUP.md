@@ -48,6 +48,15 @@ this code version.
 | 24d | `player_start_slot` | Per-player counts of purged matches per UTC day and half-hour start slot (migration 051); no match ids | **Empty** | `players` (CASCADE) |
 | 24e | `player_streak_archive` | Per-player win-streak state of purged matches: best run, trailing run, last played time (migration 051) | **Empty** | `players` (CASCADE) |
 | 24g | `player_tallies` | Per-player badge counts: games hosted, games with a friend at the table, run of days the daily goal was met (migration 052); no match, opponent or room | **Empty** | `players` (CASCADE) |
+| 24g1 | `daily_results` | Daily puzzle: per player and UTC day, solved or not, the seconds and the wrong numbers (migration 055) | **Empty** | `players` (CASCADE) |
+| 24g2 | `push_subscriptions` | Browsers that get notifications: per account, the push address the browser gave and its two public keys (migration 056) | **Empty** | `players` (CASCADE) |
+| 24g3 | `notify_prefs` | Which kinds of notifications an account wants (migration 056) | **Empty** | `players` (CASCADE) |
+| 24g4 | `game_night_guests` | Game nights: who was asked and what they answered (migration 056) | **Empty** | `game_nights` (CASCADE), `players` (CASCADE) |
+| 24g5 | `game_nights` | Game nights: the host, the game and the time (migration 056) | **Empty** | `players` (CASCADE) |
+| 24g6 | `cup_matches` | Cups: who met whom in each round and who won (migration 057) | **Empty** | `cups` (CASCADE), `players` (SET NULL) |
+| 24g7 | `cup_players` | Cups: who was asked and who plays (migration 057) | **Empty** | `cups` (CASCADE), `players` (CASCADE) |
+| 24g8 | `cups` | Cups: who started it, the game, how far it is and who won (migration 057) | **Empty** | `players` (CASCADE), `players` (SET NULL) |
+| 24g9 | `season_progress` | Games finished per account and calendar month, for the badge of the month (migration 058) | **Empty** | `players` (CASCADE) |
 | 24h | `table_challenge_games` | How many games of each kind a team finished on each day; no match, player or score (migration 054) | **Empty** | `table_challenges` (CASCADE) |
 | 24i | `table_challenge_members` | Who is on, or was asked onto, a weekly challenge team, who asked, and games played (migration 054) | **Empty** | `table_challenges`, `players` (CASCADE) |
 | 24j | `table_challenges` | One row per team and week: the goal and when it was reached (migration 054) | **Empty** | none |
@@ -254,3 +263,5 @@ Consequence: nothing was deleted and no production data was changed. Any later `
 **Migration 047 (coins and hats) adds one table, `coin_ledger`, and one nullable column, `players.hat`.** The ledger references `players` with `ON DELETE CASCADE`, so an account deletion removes the account's coins and purchases; it holds no name or other personal data (account id, reason, match or hat id, amount, time). It is emptied by the cleanup plan before `players`. `players.hat` is the worn hat id (or NULL) and goes with the account row.
 
 **Migration 054 (weekly table challenge) adds three tables**, `table_challenges`, `table_challenge_members` and `table_challenge_games`. They hold account ids, a week, a goal and counts; no names and no chat. They are emptied before `players`. Teams are also removed eight weeks after their week (`purgeOldChallenges` in `db/tableChallenge.js`).
+
+**Migrations 055 to 058 (daily puzzle, notifications, game nights, cups, seasons) add nine tables**, all emptied before `players`: `daily_results`, `push_subscriptions`, `notify_prefs`, `game_nights`, `game_night_guests`, `cups`, `cup_players`, `cup_matches` and `season_progress`. They hold account ids, dates, games and results; no names, chat or room codes. A push address lets its holder send notifications to one browser, so it is deleted on log-out, on "Log out everywhere", on a password reset, when the push service says it is gone, and with the account. The retention job does not remove past game nights or unfinished cups.

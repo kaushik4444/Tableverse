@@ -5,6 +5,7 @@
  */
 const db = require('./pool');
 const { DAILY_GOAL } = require('../lib/dailyGoal');
+const { seasonOf, NEED } = require('../lib/seasons');
 
 const NONE = Object.freeze({ hosted: 0, withFriends: 0, goalBest: 0 });
 
@@ -34,6 +35,7 @@ async function tallyMatch(client, { completed, tableHumans, participants, log = 
            day_games = CASE WHEN t.day = EXCLUDED.day THEN t.day_games + 1 ELSE 1 END`,
         [p.accountId, shared && p.hosted ? 1 : 0, ids, DAILY_GOAL]
       );
+      await client.query(`INSERT INTO season_progress AS s (player_id, season, games) VALUES ($1, to_char(NOW() AT TIME ZONE 'UTC', 'YYYY-MM'), 1) ON CONFLICT (player_id, season) DO UPDATE SET games = s.games + 1`, [p.accountId]);
       // the goal is met once a day, on the game that reaches it; the run goes on only from the day before
       await client.query(
         `UPDATE player_tallies SET
@@ -54,9 +56,21 @@ async function tallyMatch(client, { completed, tableHumans, participants, log = 
 /** A player's counts for the badges; zeros without a database or before their first counted game. */
 async function getTallies(playerId) {
   if (!db.hasDatabase()) return { ...NONE };
-  const r = await db.query('SELECT hosted, with_friends, goal_best FROM player_tallies WHERE player_id = $1', [playerId]);
-  const t = r.rows[0];
-  return t ? { hosted: t.hosted, withFriends: t.with_friends, goalBest: t.goal_best } : { ...NONE };
+  const [r, months, cups] = await Promise.all([
+    db.query('SELECT hosted, with_friends, goal_best FROM player_tallies WHERE player_id = $1', [playerId]),
+    db.query('SELECT season, games FROM season_progress WHERE player_id = $1 ORDER BY season', [playerId]),
+    db.query('SELECT COUNT(*)::int AS n FROM cups WHERE winner_id = $1', [playerId]),
+  ]);
+  const t = r.rows[0], season = seasonOf().key;
+  if (!months.rows.some((m) => m.season === season)) months.rows.push({ season, games: 0 });
+  return { ...(t ? { hosted: t.hosted, withFriends: t.with_friends, goalBest: t.goal_best } : NONE), cupsWon: cups.rows[0].n, season, seasons: months.rows };
 }
 
-module.exports = { tallyMatch, getTallies };
+/** This month for one player: its theme, the games finished in it, and how many the badge asks for. */
+async function seasonState(playerId, now = Date.now()) {
+  const s = seasonOf(now);
+  const r = await db.query('SELECT games FROM season_progress WHERE player_id = $1 AND season = $2', [playerId, s.key]);
+  return { id: s.id, name: s.name, endsAt: s.endsAt, games: r.rows.length ? r.rows[0].games : 0, need: NEED };
+}
+
+module.exports = { tallyMatch, getTallies, seasonState };

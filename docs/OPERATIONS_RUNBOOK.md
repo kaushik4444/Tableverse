@@ -225,6 +225,14 @@ Voice is off until both of these allow it. Nothing here changes production by it
 - Unknown switch names and non-boolean values are refused with HTTP 400 and change nothing. There is no per-game audio setting.
 - Changes are recorded in the audit log (`site.switch`) with the changer and the switch.
 
+## Release 2026-12-28: what the owner sets (PR #693)
+
+Migrations 055 to 058 run at startup and only add tables. Nothing else is needed to start. Optional:
+
+- **Notifications** are off until the keys are set. Run `npm run push:keys` once, put `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (secret) and `VAPID_SUBJECT` in Render, and redeploy. Keep the keys: new ones end every existing subscription. See `docs/NOTIFICATIONS.md`.
+- **Ratings** are kept up to date by default. `RATINGS_LIVE=0` stops that. Players see them when `leaderboards` is On in the admin console.
+- **Carrom and Bowling** open and close with their switches in the admin console.
+
 ## Voice relay test (staging) — before voice is ever enabled on the live site
 Before any microphone test: in the admin console open **Games & Features** and switch **Audio / Voice enabled** on (a fresh database starts OFF). Then, as the table owner, in the lobby switch **Voice: off at this table** to on. Nobody can join voice until both are on.
 Set `TURN_TTL_SECONDS` before the test call starts: it is read at start-up, and changing it needs a restart, which ends the table and the call.

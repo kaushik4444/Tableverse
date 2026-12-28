@@ -55,7 +55,7 @@ input[type=text]:focus-visible, input[type=email]:focus-visible, input[type=pass
 .public-tables-panel { margin: 16px 0 12px; }
 .social-panel { display: grid; gap: 10px; }
 .social-panel h3 { margin-top: 8px; font-size: 16px; }
-.fs-chip { cursor: pointer; user-select: none; white-space: nowrap; }
+.fs-chip { cursor: pointer; -webkit-user-select: none; user-select: none; white-space: nowrap; }
 .friend-name { cursor: pointer; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; transition: color .15s; }
 .friend-name:hover { color: var(--ink); }
 .social-search label { flex-basis: 100%; text-align: left; font-size: 14px; color: var(--muted); }
@@ -390,7 +390,7 @@ html { scroll-behavior: auto; }
 .game-card .game-off { margin: 0; font-size: 14px; font-weight: 600; }
 /* A page a guest may not use yet: blurred behind one account prompt (lockedPageHTML in app.js) */
 .locked-page { position: relative; min-height: 60vh; }
-.locked-preview { filter: blur(6px); pointer-events: none; user-select: none; padding: 16px; }
+.locked-preview { filter: blur(6px); pointer-events: none; -webkit-user-select: none; user-select: none; padding: 16px; }
 .locked-blur h2 { margin: 0 0 6px; }
 .locked-rows span { display: block; height: 14px; margin: 12px 0; border-radius: 6px; background: currentColor; opacity: .15; }
 .locked-cta { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center; padding: 24px; }

@@ -24,7 +24,7 @@
 .ch-sq.capture::after { content: ''; position: absolute; inset: 5%; border-radius: 50%; border: 5px solid var(--red); z-index: 0; }
 .ch-sq:not(:disabled):hover { filter: brightness(1.06); }
 
-.ch-piece { position: absolute; z-index: 1; left: 50%; bottom: 4%; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: contain; translate: -50% 0; user-select: none; pointer-events: none; }
+.ch-piece { position: absolute; z-index: 1; left: 50%; bottom: 4%; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: contain; translate: -50% 0; -webkit-user-select: none; user-select: none; pointer-events: none; }
 
 .ch-promo { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 10px auto; }
 .ch-promo .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
