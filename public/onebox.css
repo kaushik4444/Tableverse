@@ -1117,3 +1117,5 @@ body .sr .sr-seats { margin-top: 8px; }
   body .prt .pr-rows .pr-pips.pips-wrap .gi { width: 5px; height: 5px; }
   body .prt .pr-pile-n:has(.gi:nth-child(2)) .gi { width: 13px; height: 13px; }
 }
+/* a long name beside "End game" takes two lines instead of being cut */
+@media (max-width: 520px) { .wz-top > .wz-round > b { white-space: normal; text-wrap: balance; line-height: 1; } }
