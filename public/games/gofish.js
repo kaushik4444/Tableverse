@@ -94,7 +94,9 @@
     const lead = pt.leaderOf(v.players.length, (k) => v.players[k].bookCount) === i && v.phase === 'playing';
     const sub = `${p.cards} card${p.cards === 1 ? '' : 's'}`; // the books are shown under the seat
     const html = pt.seatHTML({ pid: p.id, name: p.name, avatar: pt.avatarOf(ctx.room, p.id), sub, turn: i === v.turn && v.phase === 'playing', me: i === v.me, extra: `<div class="gf-backs">${backs}</div>`, under: books, badges: lead ? '<span class="bdg l" title="Most books so far">Lead</span>' : '' });
-    return askable ? html.replace('class="pseat', `data-gf-seat="${esc(p.id)}" class="pseat gf-askable ${ui.target === p.id ? 'gf-picked' : ''}`) : html;
+    // a seat you can ask picks that player; every other seat opens the player's card, as at any table
+    return askable ? html.replace('class="pseat', `data-gf-seat="${esc(p.id)}" aria-pressed="${ui.target === p.id}" class="pseat gf-askable ${ui.target === p.id ? 'gf-picked' : ''}`)
+      .replace(' data-act="playerCard"', '').replace(/(role="button" tabindex="0") aria-label="[^"]*"/, (_, role) => `${role} aria-label="Ask ${esc(p.name)}, ${sub}"`) : html;
   }
 
   /** The events since the box last changed, oldest first, so a fish and the refill after it both show. A re-render of the same
@@ -211,6 +213,18 @@
     const h2 = root.querySelector('.hand');
     if (h2) h2.scrollLeft = scroll;
     root.onclick = onClick;
+    root.onkeydown = onKey;
+  }
+
+  /** A seat you can ask is a button: Enter or Space picks it, and it keeps the focus through the redraw. */
+  function onKey(e) {
+    const seat = e.target.closest && e.target.closest('[data-gf-seat]');
+    if (!seat || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    const id = seat.dataset.gfSeat;
+    onClick(e);
+    const again = [...document.querySelectorAll('[data-gf-seat]')].find((x) => x.dataset.gfSeat === id);
+    if (again) again.focus();
   }
 
   function onClick(e) {

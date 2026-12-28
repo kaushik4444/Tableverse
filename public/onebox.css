@@ -1119,3 +1119,4 @@ body .sr .sr-seats { margin-top: 8px; }
 }
 /* a long name beside "End game" takes two lines instead of being cut */
 @media (max-width: 520px) { .wz-top > .wz-round > b { white-space: normal; text-wrap: balance; line-height: 1 !important; } }
+@media (max-width: 520px) and (max-height: 700px) { body .gf .gf-ask { padding: 0; background: none; box-shadow: none; } .gf:not(:has(.gf-ask)) .wz-status ~ .hand { margin-top: 52px; } } /* Go Fish on a short phone: only the Ask button comes and goes */

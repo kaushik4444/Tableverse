@@ -14,6 +14,7 @@
   - **Snakes and Ladders:** two more boards, a random one, and power squares.
   - **Hidden Miners:** a bigger mine, tunnels that light up, a long mine, other numbers of Saboteurs.
   - **Ludo:** quick starts and partners.
+  - **Go Fish on a short phone:** the hand picks the rank and a seat picks the player, so the ranks and names are not repeated and the whole hand shows. Tapping a player to ask no longer opens their card.
   - **Laptops:** these boards take the whole height with the rest beside them; Go Fish and Stage 10 use the width.
 - **Logo:** curved seats around the round table, one flat drawing for the app, icons and splash screens (`scripts/brand/build-brand.js`).
 - **Game of the day** (`lib/gameOfDay.js`): one game for everybody each UTC day, 20 coins on top of the daily limit, worked out from the date.

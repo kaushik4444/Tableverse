@@ -30,12 +30,8 @@
 @media (max-width: 520px) and (max-height: 700px) {
   .gf .pt { --pt-min: 204px; }
   .gf .wz-status { min-height: 0; padding: 6px 12px; }
-  .gf .gf-ask { gap: 6px; margin-top: 4px; padding: 8px 10px; }
-  .gf .gf-row { gap: 0; }
-  .gf .gf-row .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } /* still read by screen readers */
-  .gf .gf-chip small { display: none; }
-  .gf .gf-chips { gap: 4px; }
-  .gf .gf-chip { min-width: 44px; min-height: 38px; padding: 2px 8px; }
+  .gf .gf-ask { margin-top: 4px; padding: 0; background: none; box-shadow: none; }
+  .gf .gf-row { display: none; } /* a card in the hand picks the rank and a seat picks the player, so they are not shown a second time */
   .gf .gf-ask .btn.big { min-height: 44px; padding-block: 8px; font-size: 16px; }
   .gf .gf-event { font-size: 14px; margin-top: 2px; }
 }
@@ -110,3 +106,4 @@
   body .gf .plate { max-width: none; } body .gf .plate b { overflow: visible; } body .gf .hand { padding-top: 14px; }
 }
 @media (min-width: 900px) and (max-height: 719px) { body .gf .gf-ask:has(.gf-row) { gap: 6px; padding: 10px 14px; } body .gf .gf-row:nth-child(2) .gf-chips { gap: 5px; } .gf .gf-row { gap: 3px; } }
+@media (max-width: 340px) { body .gf .pt-center .gf-stock small { font-size: 12px; } }

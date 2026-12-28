@@ -2256,7 +2256,7 @@
   window.addEventListener('popstate', () => { if (!S.room) applyRoute(); });
 
   document.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.pseat[role="button"]')) { e.preventDefault(); openPlayerCard(e.target.dataset.pid); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.pseat[role="button"]:not([data-gf-seat])')) { e.preventDefault(); openPlayerCard(e.target.dataset.pid); return; }
     if (e.key !== 'Escape') return;
     if (S.auth || document.getElementById('auth-overlay')) closeOverlay();
     else if (document.getElementById('modal-overlay')) closeModal();
