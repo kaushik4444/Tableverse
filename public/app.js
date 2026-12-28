@@ -3105,7 +3105,7 @@
     </div>`;
   }
   /**
-   * Leaders: the real skill-rating boards (GET /api/ratings/board), one game at a time, all time or this UTC month.
+   * Leaders: the real skill-rating boards (GET /api/ratings/board), one game at a time: all time, the best ever reached, this UTC month or the last 7 days.
    * Only players who switched the boards on appear, with at least 5 rated games. Public; the server says when ratings are off.
    */
   function leaderGames() { return (S.games || []).filter((g) => !(g.access === 'owner' && S.role !== 'owner')); }
@@ -3133,7 +3133,7 @@
     const L = S.leaders || { game: '', scope: 'lifetime' };
     const games = leaderGames();
     const cur = games.find((g) => g.id === L.game) || games[0];
-    const month = L.scope === 'month', week = L.scope === 'week';
+    const month = L.scope === 'month', week = L.scope === 'week', best = L.scope === 'best';
     const chips = games.map((g) => `<button type="button" class="chip" data-act="leadersGame" data-g="${esc(g.id)}" aria-pressed="${!!cur && g.id === cur.id}">${esc(g.name)}</button>`).join('');
     const seg = (scope, label) => `<button type="button" class="seg-btn" data-act="leadersScope" data-scope="${scope}" aria-pressed="${L.scope === scope}">${label}</button>`;
     const d = L.data;
@@ -3144,13 +3144,13 @@
     else if (d.enabled === false) body = '<p class="hint" role="status">Ratings are paused right now.</p>';
     else if (!(d.board || []).length) body = `<p class="hint" role="status">Nobody has ${week ? 3 : 5} rated ${esc(cur.name)} games ${week ? 'this week' : month ? 'this month' : 'yet'}. Be the first: play, then switch the boards on in your profile.</p>`;
     else body = `<ol class="ld-list">${d.board.map((r, i) => `<li class="${S.username && r.username === S.username ? 'me' : ''}"><span class="ld-rank r${i + 1}">${i + 1}</span><a class="ld-name" href="#u/${encodeURIComponent(r.username)}">${esc(r.displayName)}</a><span class="ld-games">${Number(r.ratedGames)} games</span><b class="ld-rating">${week ? (r.gain > 0 ? '+' : '') + Number(r.gain) : Number(r.rating)}</b></li>`).join('')}</ol>`;
-    const mine = d && !d.failed && d.me && !week ? `<p class="ld-me">Your rating: <b>${Number(d.me.rating)}</b> from ${Number(d.me.ratedGames)} rated games${month ? ' this month' : ''}.</p>` : '';
+    const mine = d && !d.failed && d.me && !week ? `<p class="ld-me">Your ${best ? 'best' : 'rating'}: <b>${Math.round(d.me.rating)}</b> from ${Number(d.me.ratedGames)} rated games${month ? ' this month' : ''}.</p>` : '';
     return `<main class="page leaders" id="leaders">
       <header class="wd-head"><h1>Leaders</h1><p>Skill ratings by game. Everyone starts at 1000; beating stronger players raises yours. Only players who switched the boards on are listed.</p></header>
       <div class="ld-chips" role="group" aria-label="Game">${chips}</div>
       <section class="ld-card" aria-label="${cur ? esc(cur.name) + ' ratings' : 'Ratings'}">
-        <div class="ld-top"><h2>${cur ? esc(cur.name) : ''}</h2><div class="seg" role="group" aria-label="Rating period">${seg('lifetime', 'All time')}${seg('month', 'This month')}${seg('week', 'This week')}</div></div>
-        ${mine}${body}
+        <div class="ld-top"><h2>${cur ? esc(cur.name) : ''}</h2><div class="seg" role="group" aria-label="Rating period">${seg('lifetime', 'All time')}${seg('best', 'Best')}${seg('month', 'This month')}${seg('week', 'This week')}</div></div>
+        ${best ? '<p class="ld-me">The highest rating each player has ever reached.</p>' : ''}        ${mine}${body}
       </section>
     </main>`;
   }
@@ -4890,8 +4890,8 @@
     // Hidden until the server has confirmed the ratings are on; a board that belongs to another game is never shown.
     if (P.ratingsEnabled !== true) return '';
     const b = P.ratingBoard && P.ratingBoard.game === P.game ? P.ratingBoard : null;
-    const month = P.ratingScope === 'month';
-    const seg = (scope, label) => `<button type="button" class="seg-btn" data-act="ratingScope" data-scope="${scope}" aria-pressed="${month === (scope === 'month')}">${label}</button>`;
+    const month = P.ratingScope === 'month', best = P.ratingScope === 'best';
+    const seg = (scope, label) => `<button type="button" class="seg-btn" data-act="ratingScope" data-scope="${scope}" aria-pressed="${(month ? 'month' : best ? 'best' : 'lifetime') === scope}">${label}</button>`;
     const rows = !b ? skeletonRows(4, 'Loading ratings…')
       : b.failed ? '<p class="hint" style="text-align:left">Could not load the ratings. Try again in a moment.</p>'
       : (b.board || []).length ? `<ol class="board-list">${b.board.map((r, i) => `<li class="${S.username && r.username === S.username ? 'me' : ''}"><span class="bl-rank">${i + 1}</span><span class="bl-name">${esc(r.displayName)}</span><b class="bl-val">${r.rating}</b><small class="bl-sub">${r.ratedGames} games</small></li>`).join('')}</ol>`
@@ -4900,13 +4900,13 @@
     // Your own rating is shown even when you are not on the boards (the board lists opted-in players only).
     const when = month ? ' this month' : '';
     const mine = P.data && b && b.me !== undefined ? (b.me
-      ? `<p class="hint" style="text-align:left">Your rating: <b>${b.me.rating}</b> from ${b.me.ratedGames} rated games${when}.</p>`
+      ? `<p class="hint" style="text-align:left">Your ${best ? 'best' : 'rating'}: <b>${Math.round(b.me.rating)}</b> from ${b.me.ratedGames} rated games${when}.</p>`
       : `<p class="hint" style="text-align:left">You have no rated games here${when} yet.</p>`) : '';
     const switchBtn = P.data ? `<button type="button" class="btn ghost small" data-act="boardOptIn" aria-pressed="${on}">${on ? 'On: your name is on the boards' : 'Off: your name is not on the boards'}</button>` : '';
     return `<section class="progress-card" aria-label="Skill ratings for ${esc(meta.name)}">
       <h3 class="stat-h">Skill ratings</h3>
       <p class="hint" style="text-align:left">Everyone starts at 1000. Beating stronger players raises your rating, losing to weaker ones lowers it. You get a rating after your first rated game. A player appears on the boards after 5 rated games.</p>
-      <div class="seg" role="group" aria-label="Rating period">${seg('lifetime', 'All time')}${seg('month', 'This month')}</div>
+      <div class="seg" role="group" aria-label="Rating period">${seg('lifetime', 'All time')}${seg('best', 'Best')}${seg('month', 'This month')}</div>
       ${mine}
       ${rows}
       <div class="board-foot">${switchBtn}<small>Your results stay on your profile either way.</small></div>
@@ -5436,7 +5436,7 @@
   function loadRatingBoard(prof) {
     const id = prof.game;
     const gen = sessionGen;
-    const scope = prof.ratingScope === 'month' ? 'month' : 'lifetime';
+    const scope = ['month', 'best'].includes(prof.ratingScope) ? prof.ratingScope : 'lifetime';
     const boardGen = prof.ratingBoardGen = (prof.ratingBoardGen || 0) + 1;
     prof.ratingBoard = null;
     const current = () => gen === sessionGen && S.profile === prof && prof.game === id && prof.ratingBoardGen === boardGen;
@@ -5497,7 +5497,7 @@
     reloadProfile: () => loadProfile(),
     ratingScope: (el) => {
       const P = S.profile; if (!P) return;
-      P.ratingScope = el.dataset.scope === 'month' ? 'month' : 'lifetime'; loadRatingBoard(P); render();
+      P.ratingScope = ['month', 'best'].includes(el.dataset.scope) ? el.dataset.scope : 'lifetime'; loadRatingBoard(P); render();
       // the redraw replaces the period button, so give keyboard focus back to the same period
       document.querySelector(`[data-act="ratingScope"][data-scope="${P.ratingScope}"]`)?.focus({ preventScroll: true });
     },
@@ -5598,7 +5598,7 @@
     },
     openLeadersPage: () => { S.menuOpen = false; S.bellOpen = false; openPage('leaders'); },
     leadersGame: (el) => { S.leaders.game = el.dataset.g; loadLeaders(`[data-act="leadersGame"][data-g="${CSS.escape(el.dataset.g)}"]`); },
-    leadersScope: (el) => { S.leaders.scope = ['month', 'week'].includes(el.dataset.scope) ? el.dataset.scope : 'lifetime'; loadLeaders(`[data-act="leadersScope"][data-scope="${S.leaders.scope}"]`); },
+    leadersScope: (el) => { S.leaders.scope = ['best', 'month', 'week'].includes(el.dataset.scope) ? el.dataset.scope : 'lifetime'; loadLeaders(`[data-act="leadersScope"][data-scope="${S.leaders.scope}"]`); },
     openWardrobePage: () => { S.menuOpen = false; S.bellOpen = false; openPage('wardrobe'); },
     // From the game-over card: the Shop only shows away from a table, so leave the finished table first. The page opens
     // when the server confirms the leave ('left'), the same way a profile opened from a table does.

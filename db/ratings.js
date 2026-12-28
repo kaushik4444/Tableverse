@@ -345,6 +345,33 @@ async function ratingBoard({ gameId, scope, limit = BOARD_LIMIT }) {
   return rankRows(rows.map((r) => ({ username: r.username, displayName: r.display_name, rating: r.rating, ratedGames: r.rated_games })), { minRated: MIN_RATED_GAMES, limit });
 }
 
+/** The highest all-time rating a player has reached: from the lifetime ledger, and never below the rating they have now. */
+const BEST_SQL = `GREATEST(pr.rating, COALESCE((SELECT MAX(e.rating_after) FROM rating_events e
+        WHERE e.player_id = pr.player_id AND e.game_id = pr.game_id AND e.scope = 'lifetime'), pr.rating))`;
+
+/** The "best" board for one game: the highest rating each person has reached (the Best of the game-over card). Read only. */
+async function ratingBestBoard({ gameId, limit = BOARD_LIMIT }) {
+  const { rows } = await db.query(
+    `SELECT p.username, p.display_name, ${BEST_SQL} AS best, pr.rated_games
+       FROM player_ratings pr
+       JOIN players p ON p.id = pr.player_id AND p.leaderboard_opt_in
+      WHERE pr.game_id = $1 AND pr.scope = 'lifetime' AND pr.rated_games >= $2
+      ORDER BY best DESC, p.username ASC
+      LIMIT $3`,
+    [String(gameId).slice(0, 40), MIN_RATED_GAMES, limit],
+  );
+  return rankRows(rows.map((r) => ({ username: r.username, displayName: r.display_name, rating: r.best, ratedGames: r.rated_games })), { minRated: MIN_RATED_GAMES, limit });
+}
+
+/** One player's own best for one game, or null without a rated game. Read only. */
+async function ratingOwnBest({ playerId, gameId }) {
+  const { rows } = await db.query(
+    `SELECT ${BEST_SQL} AS best, pr.rated_games FROM player_ratings pr WHERE pr.player_id = $1 AND pr.game_id = $2 AND pr.scope = 'lifetime'`,
+    [playerId, String(gameId).slice(0, 40)],
+  );
+  return rows[0] ? { rating: rows[0].best, ratedGames: rows[0].rated_games } : null;
+}
+
 /**
  * The "this week" board for one game: rating gained over the last 7 days, summed from the lifetime rating ledger, for people who
  * opted in to the boards. Read only; the ratings themselves are not touched.
@@ -476,4 +503,4 @@ async function ratingsForMatch({ matchKey, gameId, playerIds }) {
   return out;
 }
 
-module.exports = { RatingsRefused, PURGE_MARK, ratingsNow, computeRatings, rebuildRatings, rebuildRatingsIncremental, liveEnabled, scheduleLiveRebuild, ratingsSettled, ratingsForMatch, ratingBoard, ratingWeekBoard, ratingOwn, loadMatches, forfeitRecordedSince, LOCK_KEY };
+module.exports = { RatingsRefused, PURGE_MARK, ratingsNow, computeRatings, rebuildRatings, rebuildRatingsIncremental, liveEnabled, scheduleLiveRebuild, ratingsSettled, ratingsForMatch, ratingBoard, ratingWeekBoard, ratingBestBoard, ratingOwn, ratingOwnBest, loadMatches, forfeitRecordedSince, LOCK_KEY };

@@ -69,6 +69,18 @@
       },
       {
         level: 'minor',
+        ico: '🥇',
+        title: 'Best ratings on Leaders',
+        text: 'Leaders now has a Best board: the highest rating each player has ever reached in a game, the same Best you see when a game ends.'
+      },
+      {
+        level: 'minor',
+        ico: '📱',
+        title: 'Steadier on iPhones',
+        text: 'Changing how many are playing on Home and then searching could close the page in Safari. That is fixed, and the Carrom striker’s slider lines up with the board on small phones.'
+      },
+      {
+        level: 'minor',
         ico: '🎳',
         title: 'Bowling: pull back and let go',
         text: 'Slide the ball into place, pull back for speed and to the side for aim, then let go. Everybody at the table can watch you line it up.'

@@ -422,6 +422,7 @@ Tables (from `db/migrations/*.sql`, which run in order and are recorded in `sche
 - Moderation and support: `chat_reports`, `feedback`, `player_blocks`.
 - Admin and communication: `admin_audit_log`, `announcements`, `announcement_dismissals`, `email_broadcasts`, `email_broadcast_recipients`.
 - Guest play: `guest_upgrades` (pending guest-to-account requests, migration 031), `guest_features` (the owner's guest switches, migration 032; locked by default; `updated_by` is the staff account's id, with no foreign key, so it is kept as a plain id when that account is deleted; the table is configuration and is kept by cleanup).
+- Play together (migrations 055 to 058): `daily_results`, `push_subscriptions`, `notify_prefs`, `game_nights`, `game_night_guests`, `cups`, `cup_players`, `cup_matches`, `season_progress`.
 - Analytics: `analytics_daily`, `analytics_active`, `analytics_batches`, `analytics_meta`.
 
 Relationships in short: `players` is the root. `auth_identities`, `auth_sessions` and `auth_devices` reference a player. `matches` has many

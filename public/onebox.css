@@ -109,6 +109,7 @@ input[type=range] { accent-color: var(--red); }
 .chip[aria-pressed="true"] { background: var(--night); color: #fff; }
 html:not([data-theme="light"]) .chip[aria-pressed="true"] { background: var(--yellow); color: var(--night); }
 .seg { display: inline-flex; gap: 2px; padding: 4px; border-radius: var(--r-key); background: var(--paper-2); }
+@media (max-width: 480px) { .ld-top .seg { width: 100%; gap: 0; } .ld-top .seg-btn { flex: 1 1 auto; padding: 0 4px; font-size: 14.5px; white-space: nowrap; } .ld-card { padding: 20px 16px; } }
 .seg-btn { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: none; color: var(--night); font: 500 16px var(--font); }
 .seg-btn[aria-pressed="true"] { background: var(--night); color: #fff; font-weight: 500; }
 
