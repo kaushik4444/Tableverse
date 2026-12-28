@@ -1,0 +1,95 @@
+'use strict';
+// Place Animal Thing in a real browser: typing is never lost, the boxes stay above a phone's keyboard, stop, doubts, scores, all sizes.
+const assert = require('node:assert/strict');
+const { serve, loadPlaywright, sessionOk } = require('./harness');
+const { table, fits, SIZES } = require('./wordgame-table');
+const { chromium } = loadPlaywright();
+let passed = 0, failed = 0;
+async function test(name, fn) { try { await fn(); passed++; console.log('  ok  ' + name); } catch (e) { failed++; console.error('FAIL  ' + name + '\n' + e.stack); } }
+
+(async () => {
+  const { server, url } = await serve({ 'GET /api/auth/session': () => sessionOk() });
+  const browser = await chromium.launch();
+  const open = (n, o) => table(browser, url, 'placeanimal', n, o);
+  const box = (t, i) => t.page.locator('.pa-in').nth(i);
+  const written = (t) => t.page.$$eval('.pa-in', (l) => l.map((i) => i.value));
+
+  await test('the table redraws at every move of the others: the same boxes stay, with text, cursor and focus', async () => {
+    const t = await open(8), L = t.g.view('me').letter;
+    await box(t, 0).click(); await t.page.keyboard.type(L + 'abc');
+    await t.page.evaluate(() => { window.__box = document.querySelector('.pa-in'); window.__blurs = 0; window.__box.addEventListener('blur', () => window.__blurs++); window.__box.setSelectionRange(1, 1); });
+    for (let k = 1; k < 8; k++) { t.step('p' + k); await t.push(); await t.page.keyboard.type(String.fromCharCode(96 + k)); }
+    assert.deepEqual(await t.page.evaluate(() => [document.querySelector('.pa-in') === window.__box, document.activeElement === window.__box, window.__blurs, window.__box.value]), [true, true, 0, L + 'abcdefg' + 'abc']);
+    assert.equal(await t.page.locator('.wz-top').count(), 1); assert.equal(await t.page.locator('.pa-people').count(), 1); assert.equal(await t.page.locator('.ct-timer').count(), 1);
+    assert.deepEqual(t.errors, []); await t.ctx.close();
+  });
+
+  await test('what is typed goes to the server by itself, and comes back after a reload and on another device', async () => {
+    const t = await open(3), L = t.g.view('me').letter;
+    await box(t, 1).fill(L + 'erlin'); await t.page.waitForTimeout(900); await t.sync();
+    assert.equal(t.g.view('me').mine[1], L + 'erlin');
+    await box(t, 2).fill(L + 'ear'); await t.page.reload(); await t.page.waitForSelector('.pa-in');
+    assert.deepEqual(await written(t), ['', L + 'erlin', L + 'ear', ''], 'also the word the server had not heard yet');
+    const d = await t.elsewhere();
+    assert.deepEqual(await written(d), ['', L + 'erlin', '', ''], 'another device gets the server\'s copy');
+    await d.ctx.close();
+    await t.ctx.close();
+  });
+
+  await test('with the keyboard open all four boxes and the button stay in the half of the screen that is left', async () => {
+    for (const [w, h, left] of [[393, 659, 360], [320, 568, 272], [844, 390, 215]]) {
+      const t = await open(8, { size: [w, h] });
+      await box(t, 3).click(); await t.page.waitForTimeout(80);
+      const bottom = await t.page.evaluate(() => Math.max(...[...document.querySelectorAll('.pa-in, .pa-stop .btn')].map((e) => e.getBoundingClientRect().bottom)));
+      const top = await t.page.evaluate(() => document.querySelector('.pa-letter').getBoundingClientRect().top);
+      assert.ok(top >= -4 && bottom <= left, `${w}x${h}: from ${top} to ${bottom}, ${left} is free`); await t.ctx.close();
+    }
+  });
+
+  await test('Enter walks to the next empty box; Stop appears when four words fit the letter; the last seconds count down and send at once', async () => {
+    const t = await open(2), L = t.g.view('me').letter;
+    await box(t, 0).click();
+    for (let i = 0; i < 3; i++) { await t.page.keyboard.type(L + 'ooo'); await t.page.keyboard.press('Enter'); }
+    assert.equal(await t.page.locator('.pa-big').count(), 0); await t.page.keyboard.type('9wrong'); assert.equal(await t.page.locator('.pa-line.off').count(), 1); assert.equal(await t.page.locator('.pa-big').count(), 0);
+    await box(t, 3).fill(L + 'ooo'); await t.page.click('.pa-big'); await t.sync();
+    assert.equal(t.g.view('me').phase, 'grace'); assert.ok(await box(t, 0).isDisabled()); assert.match(await t.page.textContent('.pa-hurry'), /You called stop/);
+    await t.ctx.close();
+    const u = await open(2), M = u.g.view('me').letter;
+    await box(u, 0).click(); await u.page.keyboard.type(M + 'aa');
+    u.g.act('p1', { type: 'finish', round: 1, answers: Array(4).fill(M + 'ooo') }); await u.push();
+    assert.equal(await u.page.evaluate(() => document.activeElement.className), 'pa-in', 'still typing');
+    await u.page.waitForTimeout(250); await u.sync(); assert.equal(u.g.view('me').mine[0], M + 'aa');
+    const a = Number(await u.page.textContent('.pa-secs')); await u.page.waitForTimeout(1300); assert.ok(Number(await u.page.textContent('.pa-secs')) < a);
+    await u.ctx.close();
+  });
+
+  await test('answers are shown as text, never as markup; a tap doubts one, and enough doubts strike it out', async () => {
+    const t = await open(3), L = t.g.view('me').letter;
+    t.g.act('p1', { type: 'draft', round: 1, answers: [`${L}<img src=x>&"'`, L + 'x', '', ''] });
+    for (const id of ['me', 'p1', 'p2']) t.g.act(id, { type: 'endTurn' }); await t.push();
+    assert.equal(await t.page.locator('.pa-answers .pa-text img').count(), 0); assert.ok((await t.page.textContent('[data-doubt="1.0"]')).includes('<img src=x>'));
+    await t.page.click('[data-doubt="1.0"]'); assert.deepEqual(await t.sync(), [{ type: 'doubt', seat: 1, box: 0 }]);
+    assert.match(await t.page.textContent('[data-doubt="1.0"]'), /1\/2/);
+    t.g.act('p2', { type: 'doubt', seat: 1, box: 0 }); await t.push(); assert.equal(await t.page.locator('[data-doubt="1.0"].out').count(), 1);
+    assert.equal(await t.page.locator('.pa-list [data-doubt^="0."]').count(), 0, 'not your own');
+    await t.page.click('[data-pa="next"]'); assert.equal(await t.page.locator('.pa-tabs .on').textContent(), 'Place');
+    await t.page.click('[data-pa="done"]'); assert.deepEqual(await t.sync(), [{ type: 'done' }]); assert.deepEqual(t.errors, []); await t.ctx.close();
+  });
+
+  await test('all sizes with 8 players: writing, checking and scores fit, and the answers can be read before Ready', async () => {
+    await Promise.all(SIZES.map(async (size) => {
+      for (const phase of ['write', 'check', 'roundEnd']) {
+        const t = await open(8, { size, until: (v) => v.phase === phase });
+        if (phase === 'roundEnd') {
+          await t.push({ gate: { ready: [], waiting: ['me', 'p1'] } });
+          if (size[0] < 900) { await t.page.click('[data-tab="2"]'); assert.equal(await t.page.locator('.pa-tabs .on').textContent(), 'Place'); }
+          assert.equal(await t.page.locator('.pa-col.show .pa-pts, .pa-col .pa-pts').first().count(), 1);
+        }
+        assert.deepEqual(await fits(t.page, '.pa button, .pa-in'), { wide: false, small: 0 }, `${phase} ${size.join('x')}`); await t.ctx.close();
+      }
+    }));
+  });
+
+  await browser.close(); server.close();
+  console.log(`\n${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0);
+})();

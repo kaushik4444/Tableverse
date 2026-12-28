@@ -92,3 +92,16 @@ Tetris, Bullhead Run (the removed working title for what is now Penalty Rows), B
 - The owner named the game Falling Blocks (2026-11-27). A final name check is still needed before any release, as for every name in this table.
 - Tetris is a registered trademark. The game uses no Tetris name, logo or art. Its wells, colours, garbage rules and screens are Tableverse's own (`games/fallingblocks/`, `public/games/fallingblocks.*`).
 - Owner to confirm: the seven block shapes are the standard free-form set (I, O, T, S, Z, J, L). They are not Tetris artwork, but the piece set is the part of this idea that the planned list asks to keep distinct.
+
+## Secret Clues
+
+- "Secret Clues" is a plain description of the game: two teams, one-word clues, a hidden key. Giving one-word clues for words on a shared board is a game mechanic. The published game best known for it, and its name, are not used anywhere in the game, its rules or its art.
+- The word list (over 300 everyday words) and the links between words were written for Tableverse (`games/secretclues/words.js`), not taken from another game. Our own terms are used throughout: clue giver, guessers, key, trap, nobody's word. The teams' marks (disc and triangle), the tray and the pictures are Tableverse's own.
+- The in-app rules end with the line that says the game is not affiliated with any publisher.
+- Not verified: a trademark search for the name in the target markets, before any public release (owner).
+
+## Place Animal Thing
+
+- Name, Place, Animal, Thing is a traditional paper game with no owner, played under many names. The game uses a short form of the plain words of its boxes. Trade names of published category games are not used.
+- The bots' word lists, the box sets and the wording of the rules were written for Tableverse (`games/placeanimal/words.js`). They hold general words, place names and first names, and no brand names.
+- Not verified: a trademark search for the name in the target markets, before any public release (owner).

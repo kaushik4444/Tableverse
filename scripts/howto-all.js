@@ -21,6 +21,8 @@ const SHOTS = {
   fourinarow: [0, 'over', 10],
   gofish: [0, 6, 13, 24, 34, 'over'],
   hiddenminers: [0, 8, 14, 20, 28, 34, 40],
+  secretclues: [0, { steps: 4, seed: 5 }, { steps: 4, seed: 6 }, { steps: 47, seed: 1 }, { steps: 61, seed: 13 }, { steps: 71, seed: 2 }, { steps: 35, seed: 1 }, { steps: 29, seed: 5 }],
+  placeanimal: [4, { steps: 61, seed: 1 }, { steps: 39, seed: 1 }, { steps: 43, seed: 1 }, 'over', { steps: 5, seed: 1, opts: { boxes: 'day' } }],
   ludo: [4, 24, 60, 110, 170],
   memorymatch: [0, solo(6), 9, 16, 'over'],
   penaltyrows: [0, 4, 16, 24, 32, 44, 52, 60],
@@ -39,9 +41,9 @@ const SHOTS = {
 
 const want = process.argv.slice(2);
 const jobs = Object.entries(SHOTS).filter(([id]) => !want.length || want.includes(id)).flatMap(([id, cards]) => cards.map((c, i) => {
-  const { steps, seats, seed = 3 } = typeof c === 'object' ? c : { steps: c };
+  const { steps, seats, seed = 3, opts = {} } = typeof c === 'object' ? c : { steps: c };
   return [id, String(steps === 'over' ? 5000 : steps), path.join(__dirname, '..', 'public', 'howto', id, `${i}.jpg`), String(seed),
-    ...(steps === 'over' ? ['--no-sheet'] : []), ...(seats ? [`--seats=${seats}`] : [])];
+    ...(steps === 'over' ? ['--no-sheet'] : []), ...(seats ? [`--seats=${seats}`] : []), ...Object.entries(opts).map(([k, v]) => `--opt.${k}=${v}`)];
 }));
 let failed = 0;
 const next = () => new Promise((done) => {
