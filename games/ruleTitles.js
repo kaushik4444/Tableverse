@@ -8,7 +8,7 @@ module.exports = {
   sudoku: ['The grid', 'Filling in', 'Mistakes', 'Undo', 'Winning', 'Bots'],
   dotsboxes: ['Turns', 'Closing a box', 'Passing the turn', 'Winning', 'Chains'],
   seabattle: ['The seas', 'Firing', 'Hits and sinking', 'Turns', 'Winning'],
-  memorymatch: ['Turns', 'Playing alone', 'A pair', 'A miss', 'Winning'],
+  memorymatch: ['Turns', 'Playing alone', 'A pair', 'A miss', 'Winning', 'Three of a kind', 'Swapping cards'],
   fallingblocks: ['The well', 'Playing alone', 'Dropping a block', 'Locking in place', 'Clearing rows and garbage', 'Topping out and winning', 'Bot speed'],
   bowling: ['The game', 'Rolling', 'Scoring', 'Control', 'Winning'],
   resourceisles: ['Setting up', 'Rolling', 'A seven', 'Building', 'Development cards', 'Largest army', 'Trading', 'The bank', 'Points'],

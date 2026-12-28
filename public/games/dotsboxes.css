@@ -3,7 +3,7 @@
 .db .s0 { --c: var(--db-0); } .db .s1 { --c: var(--db-1); } .db .s2 { --c: var(--db-2); } .db .s3 { --c: var(--db-3); }
 /* The board is as big as the screen allows both ways: --bw its side, --f its frame, --cell one box. Upright: players above, the status below.
    On a wide screen the board takes the whole height and the rest stands beside it. */
-body .wz.db { --f: 18px; --rows: 1; --bw: min(100vw - 36px - 2 * var(--f), 100dvh - 170px - 2 * var(--f) - 54px * var(--rows), 760px); --cell: calc(var(--bw) / var(--n)); --side: clamp(270px, 30vw, 360px);
+body .wz.db { --f: 18px; --rows: 1; --bw: min(100vw - 36px - 2 * var(--f), 100dvh - 170px - 2 * var(--f) - 54px * var(--rows), 760px); --cell: calc(var(--bw) / var(--n)); --side: clamp(320px, 29vw, 380px);
   max-width: none; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center; gap: 8px; }
 body .wz.db:is([data-seats="3"], [data-seats="4"]) { --rows: 2; }
 .db > * { width: min(100%, max(var(--bw) + 2 * var(--f), 320px)); min-width: 0; box-sizing: border-box; } .db > .overlay, .db > .ready-slot { width: auto; }
@@ -51,7 +51,7 @@ body .db .wz-status { height: 48px; min-height: 0; padding-block: 4px; box-sizin
   .db .db-board { grid-area: board; width: var(--bw); margin: 0; align-self: center; translate: 0 -5px; }
 }
 @media (min-aspect-ratio: 11/10) and (min-height: 501px) {
-  .db .wz-round { min-width: 0; } .db .wz-round .label { display: block; font-size: 15px; } .db .wz-round .label .dot-sep { display: none; }
+  body .wz.db > .wz-top > .wz-round { flex: 1 1 0; min-width: 0; } .db .wz-round b { white-space: nowrap; } .db .wz-round .label { display: block; font-size: 15px; } .db .wz-round .label .dot-sep { display: none; }
   .db .db-seats, .db .db-seats[data-n] { grid-template-columns: minmax(0, 1fr); gap: 8px; } .db .db-seat { height: 68px; padding-inline: 16px; gap: 14px; } .db .db-who b { font-size: 18px; } .db .db-swatch { width: 26px; height: 26px; } .db .db-count { font-size: 32px; }
 }
 @media (min-aspect-ratio: 11/10) and (max-height: 500px) { body .wz.db { --side: minmax(0, 1fr); --f: 16px; --bw: min(100dvh - 60px, 48vw); gap: 6px 14px; } body .wz.db > .wz-top > .wz-round { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; } .db .wz-round b { display: block; overflow: hidden; text-overflow: ellipsis; } .db .wz-round .label { display: none; } }
