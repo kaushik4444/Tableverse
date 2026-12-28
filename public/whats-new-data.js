@@ -51,6 +51,12 @@
       },
       {
         level: 'minor',
+        ico: '👀',
+        title: 'Try it before you buy it',
+        text: 'Tap a table theme in the Shop to see all of Tableverse in it, then choose On a table to see your cards, dice, pawns and tabletop together. Nothing is bought until you say so.'
+      },
+      {
+        level: 'minor',
         ico: '🔗',
         title: 'Invite links open at the table',
         text: 'A friend without an account can sit down from your link as a guest, with tips for their first game, where guest play is on.'

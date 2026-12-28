@@ -165,6 +165,74 @@ function mkState() {
       });
     }
 
+    await run('a table theme can be seen everywhere before it is bought; putting it back, leaving the Shop and reloading all undo it', async () => {
+      const L = require('../../lib/shop'); const sent = [];
+      const list = (items) => items.map((i) => ({ ...i, owned: false }));
+      const own = [], worn = { colour: null };
+      const full = () => ({ ok: true, coins: 190, equipped: null, wear: { ...worn }, earnedToday: 0, dailyCap: 100, hats: list(L.HATS), colours: L.COLOURS.map((c) => ({ ...c, owned: own.includes(c.id) })), backs: list(L.BACKS), dice: list(L.DICE), pawns: list(L.PAWNS), tops: list(L.TOPS), cheers: list(L.CHEERS) });
+      const s = await serve({
+        'GET /api/auth/session': () => sessionOk({ welcome: false }), 'GET /api/me/shop': full,
+        'POST /api/me/shop/buy': ({ body }) => { const { item } = JSON.parse(body); sent.push(item); own.push(item); return full(); },
+        'POST /api/me/shop/equip': ({ body }) => { const { kind, id } = JSON.parse(body); sent.push(kind + ':' + id); worn[kind] = id; return { ok: true, kind, id }; },
+      });
+      const p = await scriptedPage(browser, { viewport: { width: 390, height: 800 }, messages: [welcome({ id: 'me', name: 'Aarav', games: games.list(), avatar: '🧙', avatars: AV })] });
+      try {
+        const pg = p.page;
+        const look = () => pg.evaluate(() => { const r = document.documentElement; return [r.dataset.palette, r.dataset.theme || 'dark', r.dataset.top || '', r.dataset.back || '', localStorage.getItem('tv_palette') || ''].join(' '); });
+        const face = (id) => `.wd-shelf [data-act="shopTry"][data-item="${id}"]`;
+        const tap = async (id) => {
+          await pg.evaluate((q) => document.querySelector(q).scrollIntoView({ block: 'center', behavior: 'instant' }), face(id));
+          const y = (await pg.locator(face(id)).boundingBox()).y;
+          await pg.click(face(id));
+          assert.ok(Math.abs((await pg.locator(face(id)).boundingBox()).y - y) <= 1, `${id} stays under the finger`);
+        };
+        await pg.goto(s.url + '/#wardrobe'); await pg.waitForSelector('.wd-hats li');
+        assert.equal(await look(), 'baize dark   ');
+        await tap('colour-sage');
+        assert.equal(await look(), 'sage light   ', 'shown on the whole page, and not saved');
+        assert.equal(await pg.getAttribute(face('colour-sage'), 'aria-pressed'), 'true');
+        assert.match(await pg.locator('.wd-fit [role="status"]').textContent(), /Sage mist.*30 more to go/s);
+        await tap('top-marble'); await tap('back-sunburst');
+        assert.equal(await look(), 'sage light marble sunburst ', 'things tried on add up');
+
+        await pg.click('[data-act="shopTable"]'); await pg.waitForSelector('.tp .pt');
+        const box = await pg.evaluate(() => {
+          const q = (x) => [...document.querySelectorAll('.tp ' + x)], r = (e) => e.getBoundingClientRect(), hit = (a, b) => a.left < b.right - 2 && b.left < a.right - 2 && a.top < b.bottom - 2 && b.top < a.bottom - 2;
+          const things = [...q('.tp-cards'), ...q('.tp-pawns'), ...q('.tp-dice')].map(r), seats = q('.pseat .av').map(r), frame = r(document.querySelector('.tp'));
+          return { covered: things.some((a, i) => things.some((b, j) => i < j && hit(a, b)) || seats.some((b) => hit(a, b))), out: [...things, ...seats].some((b) => b.left < frame.left || b.right > frame.right || b.top < frame.top || b.bottom > frame.bottom), seats: seats.length, act: document.querySelectorAll('.tp [data-act], .tp button').length };
+        });
+        assert.deepEqual(box, { covered: false, out: false, seats: 4, act: 0 }, 'every piece can be seen, and the picture has nothing to press');
+        assert.equal(await pg.locator('[data-modal-act="previewBuy"]').count(), 1, 'the last thing tried can be bought from there');
+        await pg.keyboard.press('Escape');
+        assert.equal(await pg.evaluate(() => document.activeElement.dataset.act), 'shopTable', 'focus returns to the button');
+
+        await pg.click('[data-act="shopTryClear"]');
+        assert.equal(await look(), 'baize dark   ', 'put back');
+        await tap('colour-oxblood');
+        await pg.click('.v2-bar [data-act="goHome"]');
+        await pg.waitForFunction(() => document.documentElement.dataset.palette === 'baize', null, { timeout: 3000 });
+        await pg.click('.v2-bar [data-act="openWardrobePage"]'); await pg.waitForSelector('.wd-hats li');
+        assert.equal(await pg.locator('.wd-fit.trying').count(), 0, 'leaving the Shop ends the try-on');
+        await tap('colour-oxblood'); await pg.reload(); await pg.waitForSelector('.wd-hats li');
+        assert.equal(await look(), 'baize dark   ', 'a reload does not keep it');
+        assert.deepEqual(sent, [], 'nothing was sent');
+
+        // a locked theme in Settings opens the Shop with that theme on
+        await pg.evaluate(() => { document.querySelector('[data-act="toggleMenu"]').click(); document.querySelector('[data-act="openSettings"]').click(); });
+        await pg.click('#modal-overlay [data-modal-act="openShop"][data-theme="gabardine"]');
+        await pg.waitForFunction(() => document.documentElement.dataset.palette === 'gabardine' && document.querySelector('.wd-fit.trying'), null, { timeout: 5000 });
+
+        // bought from the table view, then worn: only now it is kept
+        await pg.click('[data-act="shopTable"]'); await pg.click('[data-modal-act="previewBuy"]');
+        await pg.waitForSelector('.wd-fit [data-act="shopWear"][data-item="colour-gabardine"]');
+        await pg.click('.wd-fit [data-act="shopWear"][data-item="colour-gabardine"]');
+        await pg.waitForFunction(() => localStorage.getItem('tv_palette') === 'gabardine', null, { timeout: 5000 });
+        assert.deepEqual(sent, ['colour-gabardine', 'colour:colour-gabardine']);
+        assert.equal(await pg.locator('.wd-fit.trying').count(), 0, 'what is worn is no longer being tried');
+        await pg.click('.v2-bar [data-act="goHome"]'); await pg.waitForTimeout(200);
+        assert.match(await look(), /^gabardine /, 'and it stays');
+      } finally { await p.ctx.close(); s.server.close(); }
+    });
     await run('the fitting room: trying on sends nothing, sets and the weekly offer show their price, and a set can be bought and worn', async () => {
       const L = require('../../lib/shop');
       const own = ['chef'], worn = { hat: null }; let purse = 400; const sent = [];

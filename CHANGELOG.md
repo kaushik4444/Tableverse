@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased (on `development`, not yet on `main`)
+- **Shop previews** (branch `feature/shop-previews`, on top of `feature/carrom-rebuild`; screen only, no server change)
+  - Tapping a table theme shows all of Tableverse in it. `showTried()` in `public/app.js` puts tabletops, card backs, dice, pawns and themes that are being tried on over what is worn; nothing is sent or stored, and leaving the Shop, putting it back or a reload undoes it.
+  - "On a table" (`shopTable`) opens everything being tried on at a real table, with a Buy button. An eye marks what can be tried; a celebration can be played again.
+  - A locked theme in Settings opens the Shop already trying it. The shelves no longer move when the fitting room changes height.
+  - Test: `tests/ui/shop-ui.js`.
 - **Carrom, rebuilt** (branch `feature/carrom-rebuild`, on top of `feature/play-together`; rules and messages unchanged, see `docs/CARROM_DESIGN.md`)
   - One physics file for the server and the browser (`public/games/carrom-physics.js`, was `games/carrom/physics.js`): spin, friction between discs and with the edge, softer touches; exact arithmetic only.
   - A shot carries its start (`shot.start`), so phones run it themselves and your own starts as you let go. The keyframes are still sent for older apps.

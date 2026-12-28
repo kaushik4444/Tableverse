@@ -3178,7 +3178,12 @@
     if (S.page !== 'wardrobe') return;
     const el = document.querySelector('.wd-shop');
     if (!el) return render();
+    // the fitting room changes height when something is put on or back: what you are looking at stays where it is
+    const face = [...el.querySelectorAll('button.wd-hatface')].find((b) => { const y = b.getBoundingClientRect().top; return y > innerHeight * 0.2 && y < innerHeight; });
+    const at = face && face.getBoundingClientRect().top;
     el.outerHTML = shopHTML();
+    const same = face && document.querySelector(`.wd-shop button.wd-hatface[data-kind="${face.dataset.kind}"][data-item="${face.dataset.item}"]`);
+    if (same && window.scrollY > 0) { const by = same.getBoundingClientRect().top - at; if (Math.abs(by) > 1) window.scrollBy({ top: by, behavior: 'instant' }); }
     if (focusSel) { const f = document.querySelector(focusSel); if (f) f.focus({ preventScroll: true }); }
   }
 
@@ -3238,7 +3243,9 @@
         if (!current()) return;
         if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.');
       }
-      shop.data = d; S.hat = d.equipped || null; S.outfit = (d.wear || {}).outfit || null; applyWear(d, mark === colourMark());
+      shop.data = d; S.hat = d.equipped || null; S.outfit = (d.wear || {}).outfit || null;
+      if (busyKey === 'wear' && shop.trying) { delete shop.trying[body.kind]; if (!Object.keys(shop.trying).length) { shop.trying = null; shop.tried = null; } } // worn or taken off for real: no longer tried
+      applyWear(d, mark === colourMark());
       // the colour this action chose is worn here; taking one off goes back to the free default
       if (busyKey === 'wear' && body.kind === 'colour' && rev === colourRev) chooseTheme(body.id ? body.id.slice(7) : 'baize'); // not if a newer pick was made meanwhile
       if (okMsg) toast(okMsg);
@@ -3277,6 +3284,7 @@
     }
     if (/^top-[a-z]+$/.test(w.top || '')) root.setAttribute('data-top', w.top.slice(4)); else root.removeAttribute('data-top');
     S.cheer = w.cheer || null;
+    showTried(); // what is being tried on in the Shop stays on top of it
     if (!colourFresh || colourEquipPending > 0) return; // a pick made or still saving is not overwritten by a read that predates it
     if (w.colour && /^colour-[a-z]+$/.test(w.colour)) { const id = w.colour.slice(7); if (PALETTES.some((p) => p[0] === id) && themeMode() !== id) chooseTheme(id); }
     else if (!FREE_COLOURS.includes(themeMode())) chooseTheme('baize'); // a bought colour this account no longer wears (taken off elsewhere, or another account) is not kept here; a free choice stays
@@ -3306,8 +3314,7 @@
     const shown = (it) => view === 'mine' ? it.owned : view === 'can' ? !it.owned && d.coins >= it.price : true;
     const card = (kind, it, preview) => {
       const worn = wornOf[kind] === it.id;
-      const face = kind === 'colour' ? `<div class="wd-hatface">${preview}</div>` // a theme is shown by its swatch: trying it would repaint the whole app
-        : `<button type="button" class="wd-hatface" data-act="shopTry" data-kind="${kind}" data-item="${esc(it.id)}" aria-pressed="${trying[kind] === it.id}" aria-label="${kind === 'cheer' ? 'Play' : 'Try'} ${esc(it.name)}">${preview}</button>`;
+      const face = `<button type="button" class="wd-hatface" data-act="shopTry" data-kind="${kind}" data-item="${esc(it.id)}" aria-pressed="${trying[kind] === it.id}" aria-label="${kind === 'cheer' ? 'Play' : 'Try'} ${esc(it.name)}">${preview}<span class="wd-eye" aria-hidden="true">${ico(kind === 'cheer' ? 'play' : 'eye')}</span></button>`;
       const save = !it.owned && d.coins < it.price;
       return `<li class="wd-hat ${worn ? 'on' : ''}" data-kind="${kind}">${face}<b>${esc(it.name)}</b><span class="wd-price">${it.owned ? (worn ? 'Wearing' : 'Owned') : price(it)}</span>${it.month && !it.owned ? '<span class="wd-month">This month only</span>' : ''}${it.owned ? ownBtn(kind, it) : save ? saveBtn(it) : buyBtn(it)}</li>`;
     };
@@ -3316,8 +3323,8 @@
     const SHELVES = [
       ['hat', 'Hats', 'Everybody at the table sees your hat.', d.hats, (h) => avatarFace(cur, h.id)],
       ['outfit', 'Outfits', 'Worn over your shirt, and seen by everybody too.', d.outfits, (o) => avatarFace(cur, undefined, o.id)],
-      ['colour', 'Table themes', 'Baize, Sky and Butter are free. Wearing one of these changes the colours of Tableverse on every device you sign in on.', d.colours, swatch],
-      ['top', 'Tabletops', 'What your table and the wooden boards are made of, on your own screen.', d.tops, (x) => `<span class="wd-top" data-top="${short(x.id)}" aria-hidden="true"></span>`],
+      ['colour', 'Table themes', 'Baize, Sky and Butter are free. Tap one to see all of Tableverse in it. The one you wear follows you to every device you sign in on.', d.colours, swatch],
+      ['top', 'Tabletops', 'What your table and the wooden boards are made of, on your own screen. Tap one, then see it on a table.', d.tops, (x) => `<span class="wd-top" data-top="${short(x.id)}" aria-hidden="true"></span>`],
       ['back', 'Card backs', 'Shown on your own screen at card tables.', d.backs, (b) => `<span class="wd-back" data-back="${short(b.id)}" aria-hidden="true"></span>`],
       ['dice', 'Dice', 'Shown on your own screen in Ludo and Property Rivals.', d.dice, (x) => `<span class="wd-dice" data-dice="${short(x.id)}" aria-hidden="true"><i></i><i></i></span>`],
       ['pawn', 'Pawns', 'Shown on your own screen in board games. Every player keeps their own colour.', d.pawns, (x) => `<span class="wd-pawns" data-pawn="${short(x.id)}" aria-hidden="true"><i></i><i></i><i></i></span>`],
@@ -3337,7 +3344,7 @@
     const wk = d.weekly && byId.get(d.weekly.id);
     const ends = wk ? new Date(d.weekly.until).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) : '';
     const shelfOf = wk && SHELVES.find((s) => s[0] === wk.kind);
-    const week = wk ? `<button type="button" class="wd-week" data-act="${wk.kind === 'colour' ? 'shopJump' : 'shopTry'}" data-kind="${wk.kind}" data-item="${esc(wk.id)}"><span class="wd-week-art">${shelfOf[4](wk) || ''}</span><span><b>This week: ${esc(wk.name)}</b><span>${wk.owned ? 'You already own it' : `${d.weekly.price} coins instead of ${d.weekly.was}`}, until ${esc(ends)}</span></span></button>` : '';
+    const week = wk ? `<button type="button" class="wd-week" data-act="shopTry" data-kind="${wk.kind}" data-item="${esc(wk.id)}"><span class="wd-week-art">${shelfOf[4](wk) || ''}</span><span><b>This week: ${esc(wk.name)}</b><span>${wk.owned ? 'You already own it' : `${d.weekly.price} coins instead of ${d.weekly.was}`}, until ${esc(ends)}</span></span></button>` : '';
     // this month's theme and the things that are only sold in it
     const sn = d.season, monthly = sn ? SHELVES.flatMap(([kind, , , items, preview]) => items.filter((it) => it.month && it.id.endsWith('-' + sn.id)).map((it) => `<button type="button" class="wd-month-item" data-act="shopTry" data-kind="${kind}" data-item="${esc(it.id)}">${preview(it)}<b>${esc(it.name)}</b></button>`)) : [];
     const month = monthly.length ? `<section class="wd-season" aria-label="This month"><img src="/seasons/${esc(sn.id)}.webp" alt="" width="96" height="96"><div><h3>${esc(sn.name)}</h3><p>Only this month, until ${esc(new Date(Date.parse(sn.endsAt) - 1).toLocaleDateString([], { day: 'numeric', month: 'long', timeZone: 'UTC' }))}.</p></div><div class="wd-month-items">${monthly.join('')}</div></section>` : '';
@@ -3346,8 +3353,9 @@
     const on = (k) => trying[k] || wornOf[k] || undefined;
     const last = sh.tried && ((d.sets || []).find((s) => s.id === sh.tried) || byId.get(sh.tried));
     const lastBtn = !last ? '' : last.items ? (last.owned ? `<button type="button" class="btn small" data-act="shopWearSet" data-item="${esc(last.id)}" ${sh.busy ? 'disabled' : ''}>Wear the set</button>` : buyBtn(last)) : last.owned ? ownBtn(last.kind, last) : buyBtn(last);
+    const second = !last ? '' : last.kind === 'cheer' ? `<button type="button" class="btn ghost small" data-act="shopTry" data-kind="cheer" data-item="${esc(last.id)}">Play again</button>` : '<button type="button" class="btn ghost small" data-act="shopTable">On a table</button>';
     const fit = `<aside class="wd-fit ${last ? 'trying' : ''}" aria-label="Fitting room"><div class="wd-fit-stage"${on('top') ? ` data-top="${short(on('top'))}"` : ''}>${avatarFace(cur, on('hat'), on('outfit'))}${tableBits({ back: on('back'), dice: on('dice'), pawn: on('pawn') })}</div>
-      <div class="wd-fit-text"><p role="status">${last ? `<b>${esc(last.name)}</b><span class="wd-price">${last.owned ? 'Owned' : `${price(last)}${d.coins < last.price ? `<small>${last.price - d.coins} more to go</small>` : ''}`}</span>` : '<b>Your things</b><span>Tap anything to try it on</span>'}</p>${last ? `<div class="wd-fit-keys">${lastBtn}<button type="button" class="btn ghost small" data-act="shopTryClear">Put it back</button></div>` : ''}</div></aside>`;
+      <div class="wd-fit-text"><p role="status">${last ? `<b>${esc(last.name)}</b><span class="wd-price">${last.owned ? 'Owned' : `${price(last)}${d.coins < last.price ? `<small>${last.price - d.coins} more to go</small>` : ''}`}</span>` : '<b>Your things</b><span>Tap anything to try it on</span>'}</p>${last ? `<div class="wd-fit-keys">${lastBtn}${second}</div><button type="button" class="btn ghost small wd-undo" data-act="shopTryClear" aria-label="Put it back"><span>Put it back</span><i aria-hidden="true">✕</i></button>` : '<button type="button" class="btn ghost small wd-see" data-act="shopTable">See them on a table</button>'}</div></aside>`;
     const goal = goalId && byId.get(goalId);
     const goalHTML = goal && !goal.owned ? `<div class="wd-goal"><span class="wd-goal-art">${goal.kind === 'colour' ? swatch(goal) || '' : (SHELVES.find((s) => s[0] === goal.kind) || [])[4](goal)}</span><div><b>${d.coins >= goal.price ? `You can buy ${esc(goal.name)} now` : `Saving for ${esc(goal.name)}`}</b><progress max="${goal.price}" value="${Math.min(d.coins, goal.price)}" aria-label="Coins saved for ${esc(goal.name)}"></progress><span>${d.coins >= goal.price ? `${goal.price} coins` : `${d.coins} of ${goal.price} coins, ${goal.price - d.coins} to go`}</span></div>${d.coins >= goal.price ? buyBtn(goal) : `<button type="button" class="btn ghost small" data-act="shopSave" data-item="${esc(goal.id)}" aria-pressed="true">Stop saving</button>`}</div>` : '';
     const r = d.rules || { game: 10, win: 10, firstWinBonus: 10 };
@@ -3376,6 +3384,37 @@
     if (!it || it.owned) return '';
     return d.coins >= it.price ? ` Enough for ${it.name}!` : ` ${it.price - d.coins} more for ${it.name}.`;
   }
+  /** What the page shows: what the account wears, with what is being tried on over it. Trying on lasts while the Shop is open: render()
+   *  calls this too, so leaving it, sitting down at a table or signing out puts everything back. Nothing is stored or sent. */
+  const LOOKS = [['back', 'data-back'], ['dice', 'data-dice'], ['pawn', 'data-pawn'], ['top', 'data-top']];
+  let lookTried = false;
+  function showTried() {
+    const sh = S.shop, t = (sh && sh.data && sh.trying) || null, on = Boolean(t && S.page === 'wardrobe' && !S.room);
+    if (!on && !lookTried) return;
+    if (!on && t) { sh.trying = null; sh.tried = null; }
+    lookTried = on;
+    const wear = (sh && sh.data && sh.data.wear) || {}, root = document.documentElement;
+    for (const [kind, attr] of LOOKS) {
+      const m = /^[a-z]+-([a-z]+)$/.exec((on && t[kind]) || wear[kind] || '');
+      if (m) root.setAttribute(attr, m[1]); else root.removeAttribute(attr);
+    }
+    const colour = on && t.colour ? t.colour.slice(7) : null;
+    if (colour !== themeTried) { themeTried = colour; applyTheme(); }
+  }
+  /** Everything being tried on, on a real table: the seats, cards and pieces are the ones the games draw. */
+  function openTablePreview(opener) {
+    const sh = S.shop, d = sh.data, pt = CardTable.pt;
+    if (!d) return;
+    const t = sh.trying || {}, wear = d.wear || {}, on = (k, worn) => t[k] || worn || undefined;
+    const me = S.avatar && (S.avatars || []).includes(window.TvAvatars.baseOf(S.avatar)) ? S.avatar : (S.avatars || [])[0];
+    const others = (S.avatars || []).filter((a) => a !== window.TvAvatars.baseOf(me || '')).slice(0, 3);
+    const seat = (i) => `<div class="pseat${i ? '' : ' me'}"><div class="av"><span class="face char">${i ? avatarFace(others[i - 1] || me) : avatarFace(me, on('hat', d.equipped), on('outfit', wear.outfit))}</span></div><div class="plate"><b>${i ? ['', 'Maya', 'Theo', 'Ines'][i] : 'You'}</b></div></div>`;
+    const table = pt.tableHTML({ n: 4, me: 0, seat, card: () => null, center: `<div class="tp-cards">${'<div class="card back"></div>'.repeat(3)}</div><div class="tp-pawns">${['red', 'blue', 'yel', 'grn'].map((c) => `<i style="background-image:var(--pawn-${c})"></i>`).join('')}</div><div class="tp-dice"><i style="background-image:var(--die5)"></i><i style="background-image:var(--die3)"></i></div>` });
+    const last = sh.tried && ((d.sets || []).find((x) => x.id === sh.tried) || ['hats', 'outfits', 'colours', 'backs', 'dice', 'pawns', 'cheers', 'tops'].flatMap((k) => d[k] || []).find((x) => x.id === sh.tried));
+    const key = last && !last.owned && d.coins >= last.price ? `<button type="button" class="btn" data-modal-act="previewBuy" data-item="${esc(last.id)}">Buy for ${last.price} coins</button>` : '';
+    openModal(last ? last.name : 'Your things', `<div class="tp" role="img" aria-label="A table for four with ${last ? esc(last.name) : 'your things'} on it">${table}</div><p class="tp-note">${last && !last.owned ? (key ? 'Only you see this for now.' : `${last.price} coins. You need ${last.price - d.coins} more.`) : 'This is how your next table looks to you.'}</p>${key}`, (o) => o.querySelector('.modal-sheet').classList.add('tp-sheet'));
+    modalOnClose = () => { const el = (opener && opener.isConnected && opener) || document.querySelector('[data-act="shopTable"]'); if (el) el.focus({ preventScroll: true }); };
+  }
   /** Try something on in the fitting room (nothing is sent). A celebration plays once instead. */
   function shopTry(kind, id) {
     const sh = S.shop, d = sh.data;
@@ -3388,6 +3427,7 @@
     sh.tried = id;
     const cheer = picks.find(([k]) => k === 'cheer');
     if (cheer) playCheer(cheer[1]);
+    showTried();
     paintShop(shopFocusSel(document.activeElement));
   }
   let cheerTimer = 0;
@@ -3943,6 +3983,7 @@
   }
 
   const modalActions = {
+    previewBuy: (el) => { const item = el.dataset.item; closeModal(); actions.shopBuy({ dataset: { item } }); },
     versionHistory: () => openVersionHistoryDialog(),
     welcomeStart: () => closeModal(),
     cardAdd: () => { const p = S.card && S.card.last; if (p && p.username) cardAction('/api/me/friend-requests', { username: p.username }, 'Friend request sent.', 'Sending request…'); },
@@ -4183,7 +4224,7 @@
 
   /** Settings: the choices a player makes for this device, and the list of recent tables. Account security and deletion stay on the profile's Account tab. */
   function openSettingsDialog() {
-    const appearance = () => `<div class="setting-row colours-row"><div><b>Table theme</b><small>Changes the colours everywhere. Baize, Sky and Butter are free; buy the others in the Shop with coins.</small></div><span class="palette-grid" role="group" aria-label="Table themes">${PALETTES.map(([id, label, bg, pri]) => `${colourOpen(id) ? `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}"><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>` : `<button type="button" class="palette-btn locked" data-modal-act="openShop" data-theme="${id}" aria-label="${label}, locked. Unlock it in the Shop."><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}<small class="palette-lock">Unlock in the Shop</small></button>`}`).join('')}</span></div>`;
+    const appearance = () => `<div class="setting-row colours-row"><div><b>Table theme</b><small>Changes the colours everywhere. Baize, Sky and Butter are free; buy the others in the Shop with coins.</small></div><span class="palette-grid" role="group" aria-label="Table themes">${PALETTES.map(([id, label, bg, pri]) => `${colourOpen(id) ? `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}"><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>` : `<button type="button" class="palette-btn locked" data-modal-act="openShop" data-theme="${id}" aria-label="${label}, locked. Try it in the Shop."><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}<small class="palette-lock">Try in the Shop</small></button>`}`).join('')}</span></div>`;
     const body = () => `${appearance()}
       <div class="setting-row"><div><b>Sound effects</b><small>Card sounds, turn alerts, taps and fanfares. Saved on this device.</small></div><button type="button" class="btn ${CardTable.sound.isMuted() ? 'ghost' : ''} small" data-modal-act="toggleSound" aria-pressed="${!CardTable.sound.isMuted()}">${CardTable.sound.isMuted() ? 'Off' : 'On'}</button></div>
       <div class="setting-row"><div><b>Volume</b><small>How loud the sound effects are. Saved on this device.</small></div><input type="range" min="0" max="100" step="5" value="${CardTable.sound.volume()}" data-volume aria-label="Sound effects volume" style="width:150px"></div>
@@ -4223,7 +4264,7 @@
         if (o.isConnected) redraw(el);
       };
       modalActions.toggleSound = (el) => { CardTable.sound.toggle(); redraw(el); };
-      modalActions.openShop = () => { closeModal(); S.menuOpen = false; openPage('wardrobe'); };
+      modalActions.openShop = (el) => { closeModal(); S.menuOpen = false; const id = el && el.dataset.theme; if (id) { S.shop.trying = { colour: 'colour-' + id }; S.shop.tried = 'colour-' + id; } openPage('wardrobe'); }; // a locked theme opens the Shop already trying it
       modalActions.clearRecent = async (el) => {
         try {
           await withBusy('Clearing…', () => postJson('/api/me/recent/clear', {}));
@@ -4357,6 +4398,7 @@
   /** Ground colours: [id, name, ground, second colour, light ground?]. Kept on this device; public/palette.js applies it before paint.
    *  The ids are older than the colours: accounts own them (lib/shop.js), so they stay. */
   const PALETTES = [['baize', 'Baize', '#2d5a47', '#f9c846', false], ['sky', 'Sky', '#9fc8ec', '#d8351a', true], ['boxtop', 'Butter', '#fbe8b0', '#d8351a', true], ['walnut', 'Walnut', '#5a382a', '#f9c846', false], ['gabardine', 'Navy', '#23377c', '#f9c846', false], ['oxblood', 'Oxblood', '#7c1f30', '#f9c846', false], ['sage', 'Sage', '#aed0ab', '#d8351a', true], ['slate', 'Slate', '#333c4f', '#f9c846', false]];
+  let themeTried = null; // a table theme being tried on in the Shop: shown, never saved
   let themeChoice = null; // the choice made in this visit, kept even if storage refuses to save it
   function themeMode() {
     if (themeChoice) return themeChoice;
@@ -4365,7 +4407,7 @@
   /** Saves the palette on this device and applies it at once. */
   function chooseTheme(m) { if (!PALETTES.some((p) => p[0] === m)) return; themeChoice = m; try { localStorage.setItem('tv_palette', m); } catch { /* not kept after this visit, but applied now */ } applyTheme(); render(); }
   function applyTheme() {
-    const m = themeMode();
+    const m = themeTried || themeMode();
     const pal = PALETTES.find((p) => p[0] === m) || PALETTES[0];
     const root = document.documentElement;
     root.setAttribute('data-palette', pal[0]);
@@ -4511,6 +4553,7 @@
   const scrollToY = (y) => { if (stillPage()) $app.scrollTop = y; else window.scrollTo(0, y); };
   $app.addEventListener('scroll', () => { const tk = document.getElementById('turnToken'); if (tk && !tk.hidden) { placeTurnToken(true); } window.dispatchEvent(new Event('scroll')); }, { passive: true });
   function render() {
+    showTried();
     const scrollBefore = scrollTop(), screenBefore = screenKey();
     const ae = document.activeElement;
     const focusedId = ae && KEEP_FIELDS.includes(ae.id) ? ae.id : null;
@@ -5442,7 +5485,8 @@
       if (fromWardrobe) { const on = document.querySelector('.wd-pick.on'); if (on) on.focus({ preventScroll: true }); } // the redraw must not drop keyboard focus
     },
     shopTry: (el) => shopTry(el.dataset.kind, el.dataset.item),
-    shopTryClear: () => { S.shop.trying = null; S.shop.tried = null; paintShop('.wd-jumps .chip'); },
+    shopTable: (el) => openTablePreview(el),
+    shopTryClear: () => { S.shop.trying = null; S.shop.tried = null; showTried(); paintShop('.wd-jumps .chip'); },
     shopWearSet: (el) => wearSet(el.dataset.item),
     shopJump: (el) => { const s = document.getElementById('shelf-' + el.dataset.kind); if (s) s.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
     shopBuy: (el) => shopCall('/api/me/shop/buy', { item: el.dataset.item }, 'buy', /^set-/.test(el.dataset.item) ? 'Bought the set. It is all yours.' : 'Bought. Wear it from the shop.'),
