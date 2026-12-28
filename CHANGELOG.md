@@ -28,6 +28,7 @@
     - Mystic Tricks cards are plain: one big number, one big emblem (`public/wizard-cards.js`; the pictures in `public/cards/mystic/` are gone).
     - Bowling: slide to place, pull back and let go. The Roll button is gone from sight (keyboards and screen readers still get one). New message `aim`: the table sees the player line up.
     - How to play pictures stay inside their box; the voice list has its own icon and readable names.
+    - Home no longer crashes in Safari after changing how many are playing and searching (`.pegs .tvav`: no `filter` transition).
     - Tests: `tests/aim-socket.test.js`, `tests/ui/still-table-ui.js`, `tests/ui/still-turns-ui.js`.
   - Tests: `tests/together.pg.test.js`, `tests/cup.test.js`, `tests/seasons.test.js`, `tests/web-push.test.js`, `tests/service-worker-push.test.js`, `tests/ui/plans-ui.js`, `tests/ui/season-ui.js`.
 - Redesign, "One Box" (`public/onebox.css`, `public/app.js`, every `public/games/*.js|css`, `public/pieces/`, `public/pegs/`, `public/sound.js`, brand assets): a new look, layout, piece set and sound for the whole product. Game rules, server messages, `data-act` names, palette ids and Shop prices are unchanged. Review guide: `docs/redesign/README.md`; brand: `docs/BRAND.md`.

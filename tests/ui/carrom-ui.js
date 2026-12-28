@@ -177,6 +177,7 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
     await page.mouse.move(sx, sy + 20); await page.mouse.down(); await page.mouse.move(sx, sy + 90, { steps: 5 });
     const hit = await read(); assert.equal(hit.shown, 'visible'); assert.ok(Math.abs(hit.gap) < 1.5, `it rests against a coin (gap ${hit.gap})`);
     await page.mouse.move(sx + 90, sy + 60, { steps: 5 });
+    await page.waitForFunction((was) => document.querySelector('.cb-touch').getAttribute('cx') !== String(was), hit.x, { timeout: 5000 }); // drawn with the next frame
     const wall = await read(); assert.ok(Math.abs(wall.x - 26) <= 1 || Math.abs(wall.y - 26) <= 1, `it rests against the cushion (${wall.x}, ${wall.y})`); assert.ok(wall.gap > -1, 'and passes no coin on the way');
     await ctx.close();
   });
