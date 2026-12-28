@@ -68,11 +68,12 @@ for (const entry of games.list()) {
         // a garbage action from the awaited seat, a random seat and the server must be rejected without side effects
         if (steps % 11 === 0) {
           const who = [aw[0], players[Math.floor(probe() * n)].id, null, 'stranger'][steps % 4];
-          const before = JSON.stringify(g.view(players[0].id));
+          const look = () => JSON.stringify(g.view(players[0].id)).replace(/"graceMs":\d+/, ''); // the seconds left run on by themselves
+          const before = look();
           const bad = GARBAGE[Math.floor(probe() * GARBAGE.length)];
           let res;
           assert.doesNotThrow(() => { res = g.act(who, bad); }, `${label}: act(${JSON.stringify(bad)}) threw`);
-          if (res && res.ok === false) assert.equal(JSON.stringify(g.view(players[0].id)), before, `${label}: a rejected action changed the game`);
+          if (res && res.ok === false) assert.equal(look(), before, `${label}: a rejected action changed the game`);
           if (res && res.ok) continue; // a garbage action that happened to be legal (e.g. an empty "ready"): fine, keep going
         }
         if (!aw.length) {
