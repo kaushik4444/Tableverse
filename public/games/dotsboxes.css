@@ -1,37 +1,57 @@
 /* Dots and Boxes. Builds on table.css and the wz frame. Seat colours come from --c; the board is a square of percentages. */
 .db { --db-0: #1d4ed8; --db-1: #e23a1e; --db-2: #0f8a5a; --db-3: #f6b100; --ink-dot: rgba(255, 255, 255, .85); }
 .db .s0 { --c: var(--db-0); } .db .s1 { --c: var(--db-1); } .db .s2 { --c: var(--db-2); } .db .s3 { --c: var(--db-3); }
-.db .db-seats { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
-.db .db-seat { flex: 1 1 calc(50% - 8px); display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px; border: 0; border-radius: 14px; background: var(--paper); color: var(--night); transition: background-color .25s ease; }
-.db .db-seat.turn { background: var(--yellow); }
-.db .db-seat.won { background: var(--yellow); }
-.db .db-swatch { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 34% 26%, color-mix(in srgb, var(--c) 55%, #fff) 0 8%, var(--c) 42%, color-mix(in srgb, var(--c) 78%, #000) 100%); }
-.db .db-who { display: grid; min-width: 0; }
+/* The board is as big as the screen allows both ways: --bw its side, --f its frame, --cell one box. Upright: players above, the status below.
+   On a wide screen the board takes the whole height and the rest stands beside it. */
+body .wz.db { --f: 18px; --rows: 1; --bw: min(100vw - 36px - 2 * var(--f), 100dvh - 170px - 2 * var(--f) - 54px * var(--rows), 760px); --cell: calc(var(--bw) / var(--n)); --side: clamp(270px, 30vw, 360px);
+  max-width: none; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center; gap: 8px; }
+body .wz.db:is([data-seats="3"], [data-seats="4"]) { --rows: 2; }
+.db > * { width: min(100%, max(var(--bw) + 2 * var(--f), 320px)); min-width: 0; box-sizing: border-box; } .db > .overlay, .db > .ready-slot { width: auto; }
+.db .db-seats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.db .db-seat { display: flex; align-items: center; gap: 8px; min-width: 0; height: 48px; box-sizing: border-box; padding: 4px 10px; border: 0; border-radius: 14px; background: var(--paper); color: var(--night); transition: background-color .25s ease; }
+.db .db-seats[data-n="3"] .db-seat:first-child { grid-column: 1 / -1; }
+.db .db-seat.turn, .db .db-seat.won { background: var(--yellow); }
+.db .db-swatch { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 34% 26%, color-mix(in srgb, var(--c) 55%, #fff) 0 8%, var(--c) 42%, color-mix(in srgb, var(--c) 78%, #000) 100%); }
+.db .db-who { flex: 1; display: grid; min-width: 0; line-height: 1.15; }
 .db .db-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.db .db-who small { color: var(--soft); font-size: 15px; } .db .db-seat:is(.turn, .won) small { color: var(--night); }
-.db .db-board { position: relative; width: min(calc(100% - 64px), 380px); aspect-ratio: 1; margin: 34px auto 44px; } /* 18px below: the bottom row's 44px tap bands reach 22px under the board, so the status line stays clear of them on short phones */
-@media (min-width: 700px) { .db .db-board { width: min(calc(100% - 64px), 460px); } }
-.db .db-board::before { content: ''; position: absolute; inset: -26px; border-radius: 26px; background: var(--top-art) center / cover; box-shadow: 0 10px 0 var(--beech-edge), 0 24px 26px rgba(22, 24, 43, .18); }
-.db .db-dot { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; --c: #23253a; background: radial-gradient(circle at 34% 26%, color-mix(in srgb, var(--c) 55%, #fff) 0 8%, var(--c) 42%, color-mix(in srgb, var(--c) 78%, #000) 100%); box-shadow: 0 2px 0 rgba(74, 46, 18, .45); pointer-events: none; z-index: 2; }
+.db .db-seat small { color: var(--soft); font-size: 15px; } .db .db-seat:is(.turn, .won) small { color: var(--night); }
+.db .db-score { flex: none; display: grid; justify-items: center; line-height: 1; } .db .db-score small { font-size: 13px; } .db .db-count { font-size: 23px; font-weight: 600; font-variant-numeric: tabular-nums; }
+body .db .wz-status { height: 48px; min-height: 0; padding-block: 4px; box-sizing: border-box; overflow: hidden; }
+.db .db-board { position: relative; width: var(--bw); min-width: 0; aspect-ratio: 1; margin: var(--f) auto calc(var(--f) + 12px); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.db .db-board.live { touch-action: none; } /* a finger on the board chooses a line; it does not scroll the page */
+.db .db-board::before { content: ''; position: absolute; inset: calc(-1 * var(--f)); border-radius: 22px; background: var(--top-art) center / cover; box-shadow: 0 10px 0 var(--beech-edge); }
+.db .db-dot { --d: clamp(9px, var(--cell) * .24, 20px); position: absolute; width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); border-radius: 50%; --c: #23253a; background: radial-gradient(circle at 34% 26%, color-mix(in srgb, var(--c) 55%, #fff) 0 8%, var(--c) 42%, color-mix(in srgb, var(--c) 78%, #000) 100%); box-shadow: 0 2px 0 rgba(74, 46, 18, .45); pointer-events: none; z-index: 2; }
 /* a closed box: its owner's pawn, with the owner's letter in the corner so colour is not the only cue */
-.db .db-box { position: absolute; box-sizing: border-box; background: color-mix(in srgb, var(--c) 45%, #fff); color: var(--night); font: 600 13px/1 var(--font); border-radius: 4px; pointer-events: none; padding: 10px 0 0 11px; }
+.db .db-box { position: absolute; box-sizing: border-box; background: color-mix(in srgb, var(--c) 45%, #fff); color: var(--night); font: 600 clamp(10px, calc(var(--cell) * .2), 18px)/1 var(--font); border-radius: 4px; pointer-events: none; padding: calc(var(--cell) * .13) 0 0 calc(var(--cell) * .14); }
 .db .db-box img { position: absolute; inset: 14% 12% 10%; width: 76%; height: 76%; object-fit: contain; }
-.db .db-line { position: absolute; border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; }
+.db .db-line { --t: clamp(6px, var(--cell) * .14, 13px); --band: clamp(44px, calc(var(--cell) * .6), 64px); position: absolute; border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; }
 .db .db-line:disabled { cursor: default; }
 /* a 44px tap band across the line, centred on it */
-.db .db-line.db-h { height: 44px; transform: translateY(-50%); }
-.db .db-line.db-v { width: 44px; transform: translateX(-50%); }
+.db .db-line.db-h { height: var(--band); transform: translateY(-50%); }
+.db .db-line.db-v { width: var(--band); transform: translateX(-50%); }
 /* a solid line: the seat colour once drawn, a clear grey until then (no transparency, so it stays visible on the dark board) */
-.db .db-line::after { content: ''; position: absolute; background: var(--c, #b07a3f); border-radius: 4px; transition: background-color .15s ease; }
-.db .db-line.db-h::after { left: 0; right: 0; top: 50%; height: 10px; transform: translateY(-50%); }
-.db .db-line.db-v::after { top: 0; bottom: 0; left: 50%; width: 10px; transform: translateX(-50%); }
-.db .db-line:not(:disabled):not(.on):hover::after, .db .db-line:not(:disabled):not(.on):focus-visible::after { background: #fff; }
-/* a drawn line gets a dark edge, so it reads apart from the coloured boxes it touches */
+.db .db-line::after { content: ''; position: absolute; background: var(--ln, #b07a3f); border-radius: 4px; transition: background-color .15s ease; }
+.db .db-line.db-h::after { left: 0; right: 0; top: 50%; height: var(--t); transform: translateY(-50%); }
+.db .db-line.db-v::after { top: 0; bottom: 0; left: 50%; width: var(--t); transform: translateX(-50%); }
+.db .db-line.on { --ln: var(--c); }
+/* the line that would be drawn: in the player's own colour, wider, with a light edge */
+.db .db-line:is(.aim, :not(:disabled):focus-visible) { z-index: 3; } .db .db-line:is(.aim, :not(:disabled):focus-visible)::after { background: var(--c); box-shadow: 0 0 0 3px #fff; }
+/* a drawn line gets a dark edge, so it reads apart from the coloured boxes it touches; the last one stands out with a dark and a light ring */
 .db .db-line.on::after { box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 62%, #000); }
+.db .db-line.on.last { z-index: 1; } .db .db-line.on.last::after { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--night); }
 .db .db-line:focus-visible { outline: 3px solid var(--gold, #f2c14e); outline-offset: 2px; border-radius: 6px; }
-.db .db-line.on.last::after { box-shadow: 0 0 0 3px #fff; }
-@media (max-height: 700px) {
-  .db .db-seat { padding: 6px 8px; }
-  .db .db-board { width: min(calc(100% - 60px), 270px); margin: 28px auto 40px; }
+@media (prefers-reduced-motion: no-preference) { .db .db-box.new img { animation: db-land .5s var(--out) backwards .08s; } }
+@keyframes db-land { from { translate: 0 -90%; opacity: 0; } 55% { translate: 0 0; opacity: 1; scale: 1.12 .84; } 75% { scale: .95 1.07; } }
+
+@media (max-width: 520px) { body .wz.db { --f: 15px; } }
+@media (min-aspect-ratio: 11/10) {
+  body .wz.db { --f: 24px; --bw: min(100dvh - 76px, 100vw - var(--side) - 110px); grid-template-columns: calc(var(--bw) + 2 * var(--f)) var(--side); grid-template-rows: auto auto auto minmax(0, 1fr); grid-template-areas: 'board top' 'board seats' 'board status' 'board .'; justify-content: center; align-content: stretch; gap: 10px 28px; height: 100dvh; min-height: 0; padding-block: 8px; }
+  .db > * { width: 100%; }
+  .db .wz-top { grid-area: top; } .db .db-seats { grid-area: seats; } .db .wz-status { grid-area: status; }
+  .db .db-board { grid-area: board; width: var(--bw); margin: 0; align-self: center; translate: 0 -5px; }
 }
-@media (min-width: 700px) and (min-height: 900px) { .db .db-board { width: min(calc(100% - 64px), 640px, calc(100dvh - 420px)); } } /* a tablet has room for a bigger board */
+@media (min-aspect-ratio: 11/10) and (min-height: 501px) {
+  .db .wz-round { min-width: 0; } .db .wz-round .label { display: block; font-size: 15px; } .db .wz-round .label .dot-sep { display: none; }
+  .db .db-seats, .db .db-seats[data-n] { grid-template-columns: minmax(0, 1fr); gap: 8px; } .db .db-seat { height: 68px; padding-inline: 16px; gap: 14px; } .db .db-who b { font-size: 18px; } .db .db-swatch { width: 26px; height: 26px; } .db .db-count { font-size: 32px; }
+}
+@media (min-aspect-ratio: 11/10) and (max-height: 500px) { body .wz.db { --side: minmax(0, 1fr); --f: 16px; --bw: min(100dvh - 60px, 48vw); gap: 6px 14px; } body .wz.db > .wz-top > .wz-round { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; } .db .wz-round b { display: block; overflow: hidden; text-overflow: ellipsis; } .db .wz-round .label { display: none; } }

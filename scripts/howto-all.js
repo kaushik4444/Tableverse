@@ -17,7 +17,7 @@ const SHOTS = {
   chess: [0, 8, 20, 34, 44, { steps: 30, opts: { clock: '5+0' } }],
   colorclash: [0, 5, 11, 17, 24, 32],
   cuppong: [0, 1, 4, 7, 10, 'over'],
-  dotsboxes: [0, 14, 22, 'over'],
+  dotsboxes: [0, 14, 22, 'over', 27],
   fallingblocks: [2, solo(8), 20, 34, 50, 70, 90],
   fourinarow: [0, 'over', 10],
   gofish: [0, 6, 13, 24, 34, 'over'],
