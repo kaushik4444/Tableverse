@@ -431,7 +431,8 @@ function table(setup = () => {}, { viewer = 'me', placing = false, placed = fals
     await page.waitForSelector('.sb-shell', { state: 'attached', timeout: 2000 });
     assert.match(await page.locator('.wz-status').innerText(), /You fired/);
     await page.waitForFunction(() => /Bo is aiming/.test(document.querySelector('.wz-status').innerText), null, { timeout: 3000 });
-    assert.equal(await page.locator('.sb-shell').count(), 0);
+    // the words run on a timer and the shell on its animation, so on a slow machine the shell may go a frame later
+    await page.waitForSelector('.sb-shell', { state: 'detached', timeout: 2000 });
     assert.equal(await page.locator('.sb-board.attack .sb-cell.miss').count(), 1);
     await ctx.close();
   });
