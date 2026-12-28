@@ -33,6 +33,13 @@ The games below are open to players unless the owner has set one to owner-only i
 - **Bingo** (2–8): every player has a 5×5 card and numbers are called one at a time. A ball rolls across the table for each number; you keep track and mark your own card (nothing on the card shows which numbers were called), then shout Bingo first. Choose *Winning pattern* (any line or the full card), *Pace*, and *Mark for me*. Bots mark and call Bingo themselves.
 - **Sudoku** (1–8): everybody gets the same puzzle on their own grid; the first grid filled in correctly wins. Each player has 3 lives: a wrong number shows red at once and costs one, and the third takes you out of the race (alone, it is game over). Each player has 3 undos, and each one takes back only the last move. Playing alone also gives a solo rating per difficulty, separate from race play (a solve within par moves it up; a game over moves it down). Easy, medium or hard, bots fill at a chosen speed, and you see only how many squares each player has right and their lives.
 - **Resource Isles** (3–6): settle an archipelago, gather what the dice bring, build roads and cities, and be first to the points. Three or four players play the island; five or six play the larger archipelago. Pick 8, 10, 12 or 14 points to win and a card limit from 5 to 9. Trade with the bank or other players, decline offers you do not want, and play development cards. The robber moves first, then you pick who to take a card from. A turn that runs out is skipped.
+- **Bowling** (2–6): ten frames with real rolling pins. Slide the ball into place, pull back and let go; the pull sets power and angle.
+- **Pool** (2): eight-ball with plain and striped balls. Tap or slide to aim, pull the cue back, add spin. Fouls give the white in hand; the 8 needs a called pocket (can be switched off).
+- **Cup Pong** (2–4): lob the ball into the other side's lemonade cups. 6 or 10 cups, pairs or everyone for themselves, bounce shots, balls back and one last chance.
+- **Mindicoat** (4): the Indian classic of catching tens. Two teams, thirteen tricks, two ways to find the trump; all four tens are a mindicoat, all thirteen tricks a whitewash.
+- **Wild Weather** (2–8): our own shedding game. Match colour or number, play nasty tricks, and turn over weather that hits the whole table.
+- **Secret Clues** (4–8): two teams, 25 words and one secret key. One word and a number point your team to its words. Our own word list; a bot can give the clues.
+- **Place Animal Thing** (2–8): one letter, four empty boxes: a name, a place, an animal and a thing. Unique answers score more, and the table can question a doubtful one.
 
 Bots can fill open seats so tables can start quickly.
 
