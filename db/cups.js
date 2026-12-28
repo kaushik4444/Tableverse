@@ -139,6 +139,5 @@ async function callOff(playerId, id) {
   return { gameId: r.rows[0].game_id, playerIds: people };
 }
 
-const purgeStale = async (now = Date.now()) => (await db.query("DELETE FROM cups WHERE status <> 'done' AND created_at < $1", [new Date(now - 14 * DAY)])).rowCount;
 
-module.exports = { MAX_OPEN, cupsOf, open, answer, begin, nextFor, result, walkover, callOff, purgeStale };
+module.exports = { MAX_OPEN, cupsOf, open, answer, begin, nextFor, result, walkover, callOff };

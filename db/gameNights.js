@@ -92,6 +92,5 @@ async function upcoming(now = Date.now()) {
 /** Marks a step as done and says whether this call was the one that did it, so two servers never both remind. */
 const mark = async (id, step) => (await db.query(`UPDATE game_nights SET ${step === 'opened' ? 'opened_at' : 'reminded_at'} = NOW() WHERE id = $1 AND ${step === 'opened' ? 'opened_at' : 'reminded_at'} IS NULL`, [id])).rowCount > 0;
 
-const purgePast = async (now = Date.now()) => (await db.query('DELETE FROM game_nights WHERE starts_at < $1', [new Date(now - 7 * DAY)])).rowCount;
 
-module.exports = { MAX_OPEN, MAX_GUESTS, LASTS, nightsOf, plan, answer, callOff, nightFor, upcoming, mark, purgePast };
+module.exports = { MAX_OPEN, MAX_GUESTS, LASTS, nightsOf, plan, answer, callOff, nightFor, upcoming, mark };
