@@ -62,7 +62,7 @@ function clockTable(setup = () => {}, { viewer = 'me', pieces = ['T', 'O', 'L', 
     await ctx.close();
   });
 
-  await test('the piece in hand and the next two are shown, and the names are listed for everybody', async () => {
+  await test('the next three pieces are shown, and the names are listed for everybody', async () => {
     const { page, ctx } = await open(table());
     assert.equal(await page.locator('.fb-next .fb-pv').count(), 3);
     assert.match(await page.locator('.fb-seats').innerText(), /Aarav \(you\)/);
@@ -77,14 +77,16 @@ function clockTable(setup = () => {}, { viewer = 'me', pieces = ['T', 'O', 'L', 
     const before = await ghostColumns();
     assert.equal(before.length, 4, 'a landing preview of four cells');
     await page.locator('[data-fb="right"]').click();
-    assert.deepEqual((await sent(page)).at(-1).action, { type: 'right', piece: 0 }, 'the move is sent, not drawn ahead');
+    assert.deepEqual((await sent(page)).at(-1).action, { type: 'right', piece: 0 }, 'the move is sent');
+    assert.ok(Math.min(...(await ghostColumns())) === Math.min(...before) + 1, 'and shown at once, before the server has answered');
     c.act('me', { type: 'right', piece: 0 });
     await page.evaluate((m) => window.__push(m), c.state());
-    assert.ok(Math.min(...(await ghostColumns())) === Math.min(...before) + 1, 'the preview moved with the block');
+    assert.ok(Math.min(...(await ghostColumns())) === Math.min(...before) + 1, 'the preview stays with the block when the server agrees: the move is not made twice');
     await page.locator('[data-fb="rotate"]').click();
     assert.equal(c.act('me', (await sent(page)).at(-1).action).ok, true);
     await page.locator('[data-fb="right"]').click();
     assert.equal(c.act('me', (await sent(page)).at(-1).action).ok, true);
+    const shown = Math.min(...(await ghostColumns()));
     // Drop before either move is reflected in a new browser view.
     await page.locator('[data-fb="drop"]').click();
     assert.equal(c.act('me', (await sent(page)).at(-1).action).ok, true, 'the first drop lands the block');
@@ -93,7 +95,8 @@ function clockTable(setup = () => {}, { viewer = 'me', pieces = ['T', 'O', 'L', 
     assert.equal(c.act('me', act).ok, true, 'a second drop on the landed block locks it');
     assert.equal(c.g.event.type, 'lock');
     assert.equal(c.g.event.rot, 1, 'the turn the server applied');
-    assert.equal(c.g.event.x, 5, 'the column the server applied');
+    assert.equal(c.g.event.x, 6, 'the column the server applied: two steps, and a turn about the middle of the block');
+    assert.equal(c.g.event.x, shown, 'where the page showed the block before the server had answered');
     await ctx.close();
   });
 

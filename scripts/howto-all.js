@@ -18,7 +18,8 @@ const SHOTS = {
   colorclash: [0, 5, 11, 17, 24, 32],
   cuppong: [0, 1, 4, 7, 10, 'over'],
   dotsboxes: [0, 14, 22, 'over'],
-  fallingblocks: [2, solo(8), 20, 34, 50, 70, 90],
+  fallingblocks: [{ steps: 900, seats: 2, seed: 1 }, { steps: 800, seats: 1, opts: { goal: 'rows40' } }, { steps: 400, seats: 2, seed: 4, act: 'right,turn' }, { steps: 1200, seats: 2, seed: 5, act: 'hold,drop-current,drop-current' }, { steps: 1000, seats: 2, seed: 6, act: 'drop-current' },
+    { steps: 520, seats: 1, opts: { speed: 'clock' } }, { steps: 2823, seats: 2, seed: 2 }, { steps: 2262, seats: 2, seed: 5 }, { steps: 700, seats: 2, seed: 1, act: Array(18).fill('drop-current').join() }, { steps: 1800, seats: 4, seed: 1 }],
   fourinarow: [0, 'over', 10],
   gofish: [0, 6, 13, 24, 34, 'over'],
   hiddenminers: [0, 8, 14, 20, 28, 34, 40],
@@ -45,9 +46,9 @@ const SHOTS = {
 
 const want = process.argv.slice(2);
 const jobs = Object.entries(SHOTS).filter(([id]) => !want.length || want.includes(id)).flatMap(([id, cards]) => cards.map((c, i) => {
-  const { steps, seats, seed = 3, opts = {} } = typeof c === 'object' ? c : { steps: c };
+  const { steps, seats, seed = 3, opts = {}, act } = typeof c === 'object' ? c : { steps: c };
   return [id, String(steps === 'over' ? 5000 : steps), path.join(__dirname, '..', 'public', 'howto', id, `${i}.jpg`), String(seed),
-    ...(steps === 'over' ? ['--no-sheet'] : []), ...(seats ? [`--seats=${seats}`] : []), ...Object.entries(opts).map(([k, v]) => `--opt.${k}=${v}`)];
+    ...(steps === 'over' ? ['--no-sheet'] : []), ...(seats ? [`--seats=${seats}`] : []), ...(act ? [`--act=${typeof act === 'string' ? act : JSON.stringify(act)}`] : []), ...Object.entries(opts).map(([k, v]) => `--opt.${k}=${v}`)];
 }));
 let failed = 0;
 const next = () => new Promise((done) => {
