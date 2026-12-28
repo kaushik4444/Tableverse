@@ -32,6 +32,6 @@ module.exports = {
   colorclash: ['The deck', 'Your turn', 'Action cards', 'One card left', 'Scoring a round', 'Winning', 'About Color Clash'],
   mindicoat: ['Teams and cards', 'The four tens', 'Playing a trick', 'Finding the trump', 'Winning a hand', 'Points'],
   wildweather: ['The cards', 'Your turn', 'Specials', 'Black cards', 'The Umbrella', 'Storms', 'Scoring', 'About Wild Weather'],
-  tictactoe: ['Taking turns', 'Winning', 'A draw'],
-  fourinarow: ['Dropping discs', 'Winning', 'A draw'],
+  tictactoe: ['Taking turns', 'Winning', 'A draw', 'Nine boards', 'A match'],
+  fourinarow: ['Dropping discs', 'Winning', 'A draw', 'Pop out', 'A match'],
 };
