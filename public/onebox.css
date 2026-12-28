@@ -210,7 +210,8 @@ html:not([data-theme="light"]) .chip[aria-pressed="true"] { background: var(--ye
 .ask-row .linklike { font-size: 16px; margin-block: -10px; }
 .pegs { display: flex; margin: -4px 0 0 -4px; }
 .pegs button { position: relative; flex: 1 1 0; min-width: 0; max-width: 58px; height: 76px; padding: 6px 4px 0; border: 0; background: none; cursor: pointer; }
-.pegs .tvav { transition: transform .28s var(--out), opacity .2s, filter .2s; transform-origin: 50% 100%; }
+/* the grey switches at once: Safari's engine crashes the page when a filter and a transform fade together here */
+.pegs .tvav { transition: transform .28s var(--out), opacity .2s; transform-origin: 50% 100%; }
 .pegs button:not(.in) .tvav { opacity: .34; filter: grayscale(1); }
 .pegs button[aria-pressed="true"] .tvav { transform: translateY(-7px) scale(1.12); }
 .pegs button:active .tvav { transform: scale(.94); }
