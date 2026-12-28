@@ -20,7 +20,7 @@ const games = require('../../games');
 const FORMATS = { vertical: 1920, square: 1080 };
 const LINES = { // a few words for the video; a game without its own line uses its name
   bowling: 'Bowl a strike', carrom: 'Flick the striker', wizard: 'Call your tricks', colorclash: 'Clash of colours', ludo: 'Race them home', poker: 'Hold your nerve', chess: 'Take the king', pool: 'Sink the eight', cuppong: 'Land the last cup',
-  wildweather: 'Weather the storm', mindicoat: 'Catch the tens', snakesladders: 'Mind the snakes', fourinarow: 'Get four in a row', bingo: 'Shout bingo', gofish: 'Go fish', resourceisles: 'Settle the isles', propertyrivals: 'Own the city', secretclues: 'Give a good clue', placeanimal: 'Think fast',
+  wildweather: 'Ride the storm', mindicoat: 'Catch the tens', snakesladders: 'Mind the snakes', fourinarow: 'Get four in a row', bingo: 'Shout bingo', gofish: 'Go fish', resourceisles: 'Settle the isles', propertyrivals: 'Own the city', secretclues: 'Give a good clue', placeanimal: 'Think fast',
   twentynine: 'Bid. Bluff. Win.', themind: 'No talking', penaltyrows: 'Dodge the bombs', stagerummy: 'Ten stages', hiddenminers: 'Trust nobody', sudoku: 'Fill the grid', dotsboxes: 'Close the box', seabattle: 'Sink the fleet', fallingblocks: 'Clear the rows', memorymatch: 'Find the pair', tictactoe: 'Three in a row',
 };
 const GROUNDS = ['red', 'sky', 'navy', 'butter', 'plum', 'pink', 'lagoon', 'walnut'];

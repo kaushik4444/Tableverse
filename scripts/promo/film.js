@@ -22,6 +22,8 @@ const MOMENTS = {
   colorclash: { seats: 4, skip: 16, every: 520 }, ludo: { seats: 4, skip: 70, every: 520 }, gofish: { seats: 4, skip: 16, every: 800 },
   snakesladders: { seats: 4, skip: 20, every: 900 }, chess: { seats: 2, skip: 22, every: 560 }, fallingblocks: { seats: 2, skip: 60, every: 130 },
   fourinarow: { seats: 2, skip: 8, every: 520 }, tictactoe: { seats: 2, skip: 1, every: 420 }, memorymatch: { seats: 2, skip: 9, every: 520 }, bingo: { seats: 4, skip: 14, every: 520 },
+  pool: { seats: 2, first: 200, every: 5200, find: (v) => v.shot && !v.shot.foul && v.shot.down.length > 0 }, cuppong: { seats: 2, first: 350, every: 2600, skip: 2, find: (v) => v.shot && v.shot.cup !== null && v.shot.cup !== undefined && v.throws < 7 },
+  wildweather: { seats: 4, first: 300, every: 900, find: (v) => v.event && v.event.weather && v.hand.length > 3 && v.round === 1 }, mindicoat: { seats: 4, skip: 14, every: 520 }, secretclues: { seats: 6, skip: 8, every: 900 }, placeanimal: { seats: 4, skip: 6, every: 900 },
   resourceisles: { seats: 4, skip: 60, every: 420 }, propertyrivals: { seats: 4, skip: 60, every: 620 }, dotsboxes: { seats: 2, skip: 16, every: 340 }, seabattle: { seats: 2, skip: 40, every: 420 },
 };
 
