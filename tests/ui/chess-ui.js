@@ -180,6 +180,63 @@ const msgsFor = (g, viewer = 'me') => { const m = tableMessages('chess', [{ id: 
     await ctx.close();
   });
 
+  const point = async (page, n) => { const b = await page.locator(`[data-sq="${sq(n)}"]`).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  const seatText = (page) => page.$$eval('.ch-board [data-sq]', (all) => all.map((e) => (e.querySelector('.ch-piece') ? e.querySelector('.ch-piece').getAttribute('src').slice(-7, -5) : '')).join());
+
+  await test('dragging: the piece follows the pointer and the drop sends the move; a drop elsewhere puts it back', async () => {
+    const { page, ctx } = await open(msgsFor(game({ colour: 'host' })));
+    const [x, y] = await point(page, 'e2'), [x2, y2] = await point(page, 'e4'), [x3, y3] = await point(page, 'e5');
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x3, y3, { steps: 5 });
+    assert.equal(await page.locator('.ch-held').count(), 1, 'the piece is in the hand'); assert.equal(await page.locator('.ch-sq.dot').count(), 2, 'its squares are marked');
+    await page.mouse.up(); assert.equal(await page.locator('.ch-held').count(), 0); assert.equal((await sent(page)).length, 0, 'e5 is out of reach');
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x2, y2, { steps: 5 }); await page.mouse.up();
+    assert.deepEqual((await sent(page)).map((m) => m.action), [{ type: 'move', from: sq('e2'), to: sq('e4'), promo: null }]);
+    assert.equal(await page.locator(`[data-sq="${sq('e4')}"] .ch-piece`).count(), 1, 'the move is shown at once');
+    await ctx.close();
+  });
+
+  await test('looking back: earlier positions can be stepped through, no move can be made there, and a new move does not end the look', async () => {
+    const g = game({ colour: 'host', moves: [['me', 'e2', 'e4'], ['p1', 'd7', 'd5'], ['me', 'e4', 'd5']] });
+    const { page, ctx } = await open(msgsFor(g), { width: 1280, height: 720 });
+    const live = await seatText(page);
+    await page.click('[data-ch="prev"]');
+    assert.equal(await page.locator(`[data-sq="${sq('d5')}"] img[src$="bp.webp"]`).count(), 1, 'the pawn is not taken yet');
+    assert.match(await page.textContent('.wz-status'), /Looking back/); assert.equal(await page.locator('[data-sq]:not(:disabled)').count(), 0);
+    E.applyAction(g, 'p1', { type: 'move', from: sq('d8'), to: sq('d5') });
+    await page.evaluate((m) => window.__push(m), msgsFor(g)[1]);
+    assert.match(await page.textContent('.wz-status'), /it is your move/, 'the game goes on behind the look');
+    await page.click('[data-ply="1"]'); assert.equal(await page.locator(`[data-sq="${sq('d7')}"] .ch-piece`).count(), 1);
+    await page.click('[data-ch="last"]'); assert.notEqual(await seatText(page), live); assert.match(await page.textContent('.wz-status'), /Your move/);
+    await ctx.close();
+  });
+
+  await test('draw offer: offering, the answer keys and declining', async () => {
+    const g = game({ colour: 'host', moves: [['me', 'e2', 'e4'], ['p1', 'e7', 'e5']] });
+    const { page, ctx } = await open(msgsFor(g));
+    await page.click('[data-ch="offer"]'); assert.deepEqual((await sent(page)).at(-1).action, { type: 'offerDraw' });
+    E.applyAction(g, 'p1', { type: 'offerDraw' }); await page.evaluate((m) => window.__push(m), msgsFor(g)[1]);
+    assert.match(await page.textContent('.wz-status'), /Bo offers a draw/); assert.equal(await page.locator('[data-ch="accept"]').count(), 1);
+    await page.click('[data-ch="decline"]'); assert.deepEqual((await sent(page)).at(-1).action, { type: 'declineDraw' });
+    await ctx.close();
+  });
+
+  await test('clocks: both are shown, only the running one counts down, and material taken is counted', async () => {
+    const g = E.createGame(players, { colour: 'host', clock: '5+0' }, () => 0.1);
+    for (const [who, a, b] of [['me', 'e2', 'e4'], ['p1', 'd7', 'd5'], ['me', 'e4', 'd5'], ['p1', 'g8', 'f6']]) assert.ok(E.applyAction(g, who, { type: 'move', from: sq(a), to: sq(b) }).ok);
+    const { page, ctx } = await open(msgsFor(g));
+    assert.equal(await page.locator('.ch-clock').count(), 2); await page.waitForTimeout(1300);
+    const [far, near] = await page.$$eval('.ch-clock', (l) => l.map((e) => e.textContent));
+    assert.match(far, /^(5:00|4:59)$/); assert.match(near, /^4:5[789]$/); assert.equal(await page.textContent('.ch-card.near .ch-ahead'), '+1');
+    await ctx.close();
+  });
+
+  for (const [width, height] of [[360, 640], [393, 659], [768, 1024], [1280, 720], [1440, 900]]) await test(`${width}x${height}: board, players, status, moves and keys are on the screen together`, async () => {
+    const { page, ctx } = await open(msgsFor(game({ colour: 'host', moves: [['me', 'e2', 'e4'], ['p1', 'e7', 'e5']] })), { width, height });
+    for (const s of ['.ch-board', '.ch-card.far', '.ch-card.near', '.wz-status', '.ch-moves', '.ch-acts']) { const b = await page.locator(s).boundingBox(); assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= width && b.y + b.height <= height, `${s} ${JSON.stringify(b)}`); }
+    if (width >= 1280) assert.ok((await page.locator('.ch-board').boundingBox()).height > height * 0.9, 'the board takes nearly the whole height');
+    await ctx.close();
+  });
+
   await closeOpenContexts();
   await browser.close();
   server.close();

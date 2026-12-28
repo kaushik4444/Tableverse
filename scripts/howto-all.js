@@ -14,7 +14,7 @@ const SHOTS = {
   bingo: [0, 8, 20, 'over', 30],
   bowling: [0, 1, 3, 8, 'over'],
   carrom: [0, 1, 4, 8, 12, 16],
-  chess: [0, 8, 20, 34],
+  chess: [0, 8, 20, 34, 44, { steps: 30, opts: { clock: '5+0' } }],
   colorclash: [0, 5, 11, 17, 24, 32],
   cuppong: [0, 1, 4, 7, 10, 'over'],
   dotsboxes: [0, 14, 22, 'over'],
