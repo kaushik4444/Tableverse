@@ -23,6 +23,7 @@ const SHOTS = {
   hiddenminers: [0, 8, 14, 20, 28, 34, 40],
   ludo: [4, 24, 60, 110, 170],
   memorymatch: [0, solo(6), 9, 16, 'over'],
+  mindicoat: [0, { steps: 27, seed: 4 }, { steps: 11, seed: 1 }, { steps: 17, seed: 4 }, { steps: 100, seed: 5 }, { steps: 52, seed: 5 }],
   penaltyrows: [0, 4, 16, 24, 32, 44, 52, 60],
   poker: [0, 2, 8, 14, 22, 30, 38],
   propertyrivals: [0, 12, 40, 70, 110, 160],
@@ -34,6 +35,7 @@ const SHOTS = {
   themind: [0, 3, 4, 5, 12, 14],
   tictactoe: [0, 'over', { steps: 'over', seed: 1 }],
   twentynine: [0, 6, 14, 24, 32, 44, 60],
+  wildweather: [0, 14, { steps: 20, seed: 2 }, { steps: 19, seed: 5 }, { steps: 2, seed: 4 }, { steps: 52, seed: 1 }, { steps: 47, seed: 4 }, { steps: 45, seed: 2 }],
   wizard: [0, 9, 19, 34, 62],
 };
 

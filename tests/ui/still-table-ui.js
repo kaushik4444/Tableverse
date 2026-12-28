@@ -61,7 +61,7 @@ const mind = (v) => { v.hand = [4, 9, 15, 22, 31, 38, 44, 57, 63, 71, 88, 96]; }
     await ctx.close();
   });
 
-  for (const [id, n, change, sel] of [['wizard', 3, wizardHand, '.hand-in .card'], ['colorclash', 4, more('hand', 16), '.hand-in .card'], ['gofish', 3, more('hand', 18), '.hand-in .card'], ['themind', 3, mind, '.tm-hand-in > :not(.hand-br)']]) {
+  for (const [id, n, change, sel] of [['wizard', 3, wizardHand, '.hand-in .card'], ['colorclash', 4, more('hand', 16), '.hand-in .card'], ['wildweather', 4, more('hand', 26), '.hand-in .card'], ['gofish', 3, more('hand', 18), '.hand-in .card'], ['themind', 3, mind, '.tm-hand-in > :not(.hand-br)']]) {
     await test(`${id}: a crowded hand shows at least 60% of every card and is not cut off`, async () => {
       const { page, ctx } = await open(table(id, n, change));
       const boxes = await page.$$eval(sel, (els) => els.map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: Math.round(r.top), w: r.width }; }));

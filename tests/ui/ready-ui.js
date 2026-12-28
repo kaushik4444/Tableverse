@@ -40,6 +40,8 @@ function atPhase(gameId, n, phase) {
     ['stagerummy', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Stage 10 round summary'],
     ['penaltyrows', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Penalty Rows round summary'],
     ['colorclash', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Color Clash round summary'],
+    ['wildweather', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Wild Weather round summary'],
+    ['mindicoat', 4, 'handEnd', '[data-ready-here] [data-act="readyUp"]', 'the Mindicoat hand summary'],
     ['hiddenminers', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Hidden Miners round summary'],
   ];
   for (const [gameId, n, phase, selector, label] of cases) {

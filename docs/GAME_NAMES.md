@@ -22,6 +22,8 @@ each name in the target markets (a trademark search or a short lawyer review is 
 | Ludo | Ludo | Low | Generic/traditional name. ("Parcheesi" and "Mensch ärgere dich nicht" are brands/trade names: do not use them.) |
 | Go Fish | Go Fish | Low | Traditional children's game. Do not use publisher card artwork. |
 | Snakes and Ladders | Snakes and Ladders | Low | Traditional. **Do not use "Chutes and Ladders"** (Hasbro/Milton Bradley trademark). Own board layout is used. |
+| Mindicoat | Mindicoat | Low | Traditional Indian card game, also written Mendikot or Mindi Coat, close to Dehla Pakad. A generic name with no known owner. Standard cards. See its section below. |
+| Wild Weather | Wild Weather | **Not verified** (two plain words) | Our own game, name, cards and wording. See its section below. |
 | Property Rivals | Property Rivals | Low | Neutral name. Avoid "Monopoly", "Free Parking" etc. and the original board, token and card wording. |
 | Tic-Tac-Toe | Tic-Tac-Toe | Low | Generic. |
 | Four in a Row | Four in a Row | Low-medium | "Connect Four" is a Hasbro trademark; we use the generic descriptive name only. Keep it that way. |
@@ -30,11 +32,22 @@ each name in the target markets (a trademark search or a short lawyer review is 
 
 ## Non-affiliation
 
-The in-app rules of Penalty Rows, Stage 10 and Mind say that they are Tableverse's own games, not affiliated with, endorsed by or licensed by the publisher of any similar game. Keep that line, and do not use any publisher's logo, artwork, packaging or rule-book text. The rename itself contacted no publisher and changed no legal setting or legal text.
+The in-app rules of Penalty Rows, Stage 10, Mind and Wild Weather say that they are Tableverse's own games, not affiliated with, endorsed by or licensed by the publisher of any similar game. Keep that line, and do not use any publisher's logo, artwork, packaging or rule-book text. The rename itself contacted no publisher and changed no legal setting or legal text.
 
 ## Color Clash
 
 Color Clash is Tableverse's own colour-and-number shedding game. Its cards, colour names (Ruby, Sun, Leaf, Sea), action names (Stop, Flip, Take 2, Wild, Wild Take 4), artwork and rules text are written for Tableverse; the 104-card deck and scoring are our own design. The in-app rules end with the non-affiliation line. Name-risk check: "Uno" is a protected title and stays on the never-use list; "Color Clash" was chosen because it names the idea without borrowing that title. Re-check before any marketing use.
+
+## Mindicoat
+
+Mindicoat is a traditional partnership game from India about catching the four tens. The name is the common name of the game and is written in several ways (Mindicoat, Mendikot, Mindi Coat); no publisher is known to own it. The rules are public. The table, the wording and the pictures are Tableverse's own, and the cards are the standard deck that 29 and Poker use. Not verified: a register search in India before a commercial launch.
+
+## Wild Weather
+
+Wild Weather is Tableverse's own shedding game for two to eight players: colours, numbers, specials, and a weather deck that hits the whole table. Shedding cards by colour or number, trading hands and event cards are game mechanics that many published games share; copyright and trademark do not protect them. What is ours: the name, the four colours (Sun, Rain, Breeze, Dusk), the card names (Detour, Trade Winds, Downpour, Parcel, Forecast, Cloudburst, Umbrella, Storm), the sixteen kinds of weather, the numbers in the deck, the scoring, the rules text and every picture (rendered for Tableverse). The in-app rules end with the non-affiliation line.
+
+- Keep names, card names, event names and wording of published games with event cards out of the game, its rules and its marketing. Never call it "like" one of them.
+- Not verified: "Wild Weather" is two plain words, so check the target markets for games with that title before a public release.
 
 ## Hidden Miners
 
@@ -50,7 +63,7 @@ Bingo is Tableverse's own number-calling card game. "Bingo" is a generic word fo
 ## Never use
 
 Phase 10, Saboteur (as a game title), 6 nimmt!, Category 5, The Mind (as a title), Connect Four, Chutes and Ladders, Monopoly, Uno, Parcheesi, Scrabble, Catan, Cluedo,
-Tetris, Bullhead Run (the removed working title for what is now Penalty Rows), Beer Pong (as a *brand*-style product name), and any publisher's art or rule-book text.
+Tetris, Frantic, Bullhead Run (the removed working title for what is now Penalty Rows), Beer Pong (as a *brand*-style product name), and any publisher's art or rule-book text.
 
 ## Other things to keep clean
 

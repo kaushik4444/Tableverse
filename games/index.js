@@ -15,6 +15,8 @@ const registry = {
   chess: require('./chess'),
   carrom: require('./carrom'),
   colorclash: require('./colorclash'),
+  mindicoat: require('./mindicoat'),
+  wildweather: require('./wildweather'),
   bingo: require('./bingo'),
   sudoku: require('./sudoku'),
   dotsboxes: require('./dotsboxes'),
