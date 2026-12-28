@@ -87,7 +87,7 @@ Tetris, Frantic, Bullhead Run (the removed working title for what is now Penalty
 - A name check is still needed before any release, as for every name in this table. "Sea Battle" is a generic phrase, but check it in the target markets.
 ## Memory Match
 
-- Memory Match is a generic name for a card-pair game, so the game keeps it. The cards use generic fruit, plant and creature symbols drawn from standard emoji, and the card back and layout are Tableverse's own (`games/memorymatch/`).
+- Memory Match is a generic name for a card-pair game, so the game keeps it. The cards use generic fruit, plant and creature pictures modelled for Tableverse (`public/pieces/memory`), and the card back and layout are Tableverse's own (`games/memorymatch/`).
 ## Resource Isles (owner use; access set by the admin game switch)
 
 - "Resource Isles" is Tableverse's working name for its own three-to-six-player hex-island game (`games/resourceisles/`, `public/games/resourceisles.*`). The name is a descriptive phrase, not a brand. "Catan" is on the never-use list, and it is not used anywhere in the game, its art or its rules text.
