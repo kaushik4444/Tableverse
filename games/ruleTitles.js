@@ -18,7 +18,7 @@ module.exports = {
   ludo: ['The board', 'Getting out', 'Moving', 'Capturing', 'Winning'],
   gofish: ['The deal', 'Asking', 'Go Fish', 'Books', 'Sitting out', 'Winning'],
   bingo: ['The card', 'Calling', 'Marking', 'Bingo', 'Bots'],
-  snakesladders: ['Rolling', 'Ladders and snakes', 'Bonus rolls', 'Finishing', 'Winning'],
+  snakesladders: ['Rolling', 'Ladders and snakes', 'Bonus rolls', 'Finishing', 'The boards', 'Power squares', 'Winning'],
   propertyrivals: ['The world tour', 'Buying and rent', 'Building', 'Cards and taxes', 'Mortgages', 'Going broke'],
   penaltyrows: ['Goal', 'Setup', 'Placing a card', 'Below every row', 'Scoring a round', 'Winning', 'Table options', 'Special bombs', 'About Penalty Rows'],
   stagerummy: ['Goal', 'Sets and runs', 'Your turn', 'Skip cards', 'Going out', 'The stages', 'Winning', 'About Stage 10'],

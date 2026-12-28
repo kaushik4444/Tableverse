@@ -195,10 +195,68 @@ test('bots: only the player to move has an action, and bots finish games for eve
   }
 });
 
+const boardOf = (b) => ({ ...b.ladders, ...b.snakes });
+const sane = (b, name) => {
+  const ends = Object.entries(boardOf(b)).flatMap(([a, c]) => [+a, c]);
+  assert.equal(new Set(ends).size, ends.length, `${name}: no square is used twice, so nothing leads into anything else`);
+  assert.ok(!ends.includes(100) && !ends.includes(1), `${name}: 1 and 100 are free`);
+  for (const [a, c] of Object.entries(b.ladders)) assert.ok(c - a > 8 || Math.floor((c - 1) / 10) > Math.floor((a - 1) / 10), `${name}: a ladder goes up`);
+  for (const [a, c] of Object.entries(b.snakes)) assert.ok(c < +a, `${name}: a snake goes down`);
+  const heads = Object.keys(b.snakes).map(Number);
+  for (let n = 1; n <= 95; n++) assert.ok(heads.filter((h) => h >= n && h < n + 6).length <= 4, `${name}: some roll always gets past the snakes`);
+  for (const [n, kind] of Object.entries(b.power)) { assert.ok(E.POWERS.includes(kind)); assert.ok(!ends.includes(+n), `${name}: power square ${n} is clear`); }
+  const need = E.averageRolls(b.ladders, b.snakes);
+  assert.ok(need > 28 && need < 60, `${name}: ${need.toFixed(1)} rolls on average`);
+};
+test('every fixed board is sound, and the classic one is unchanged', () => {
+  for (const [name, b] of Object.entries(E.BOARDS)) { sane(b, name); assert.equal(Object.keys(b.power).length, 8); }
+  assert.deepEqual(E.BOARDS.classic.ladders, { 4: 25, 9: 31, 20: 41, 28: 55, 40: 62, 51: 72, 63: 81, 71: 91 });
+  const v = E.viewFor(E.createGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], {}), 'a');
+  assert.deepEqual(v.snakes, E.SNAKES); assert.deepEqual(v.power, {}, 'no power squares unless asked for');
+});
+test('random boards are sound, different from game to game, and the same for everybody at the table', () => {
+  let s = 7; const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  const seen = new Set();
+  for (let i = 0; i < 150; i++) { const b = E.randomBoard(r); sane(b, `random ${i}`); seen.add(JSON.stringify(boardOf(b))); }
+  assert.ok(seen.size > 145);
+  const g = E.createGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], { board: 'random' }, r);
+  assert.deepEqual(E.viewFor(g, 'a').ladders, E.viewFor(g, 'watcher').ladders);
+  assert.equal(E.createGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], { board: '__proto__' }, r).options.board, 'classic');
+});
+test('power squares: a shield turns away one snake, dice give another roll, arrows swap with the next player ahead', () => {
+  const start = (dice) => { const g = E.createGame(['a', 'b', 'c'].map((id) => ({ id, name: id })), { power: true }, () => (dice - 1) / 6 + 0.01); return g; };
+  const roll = (g, id, dice) => { g.rng = () => (dice - 1) / 6 + 0.01; return E.applyAction(g, id, { type: 'roll' }); };
+  const g = start(1);
+  g.pos = [20, 0, 0]; roll(g, 'a', 2);
+  assert.equal(g.shield[0], true, 'square 22'); assert.equal(E.viewFor(g, 'b').players[0].shield, true, 'everybody sees it');
+  g.turn = 0; g.pos[0] = 25; roll(g, 'a', 2);
+  assert.equal(g.pos[0], 27, 'the snake on 27 is turned away'); assert.equal(g.shield[0], false, 'once'); assert.equal(g.lastRoll.shielded, true);
+  g.turn = 0; g.pos[0] = 25; roll(g, 'a', 2);
+  assert.equal(g.pos[0], 5, 'and not a second time');
+  g.turn = 1; g.pos = [5, 12, 60]; roll(g, 'b', 1);
+  assert.equal(g.pos[1], 13); assert.equal(g.turn, 1, 'b rolls again');
+  g.pos = [50, 34, 60]; roll(g, 'b', 1);
+  assert.deepEqual(g.pos, [35, 50, 60], 'b swaps with a, the nearest ahead'); assert.deepEqual(g.lastRoll.swap, { with: 0, at: 50 });
+  g.turn = 2; g.pos = [5, 6, 66]; roll(g, 'c', 1);
+  assert.deepEqual(g.pos, [5, 6, 67], 'nobody ahead: c stays'); assert.equal(g.turn, 0);
+});
+test('every board finishes with and without power squares, and every seat wins its share', () => {
+  let s = 99; const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  for (const board of ['classic', 'garden', 'temple', 'random']) for (const power of [false, true]) {
+    const wins = [0, 0, 0];
+    for (let k = 0; k < 300; k++) {
+      const g = E.createGame(['a', 'b', 'c'].map((id) => ({ id, name: id })), { board, power }, r);
+      let n = 0; while (g.phase !== 'gameOver') { assert.ok(++n < 2000, `${board}: too long`); assert.ok(E.applyAction(g, E.awaiting(g)[0], E.botAction(g, E.awaiting(g)[0])).ok); }
+      wins[g.winner]++;
+    }
+    assert.ok(Math.min(...wins) > 65, `${board} ${power}: ${wins}`);
+  }
+});
+
 test('plugin: registered, 2-6 seats, time limit and both options, rules present', () => {
   assert.equal(games.get('snakesladders'), plugin);
   assert.deepEqual(plugin.seats, { min: 2, max: 6, default: 4 });
-  assert.deepEqual(plugin.options.map((o) => o.key), ['exactFinish', 'sixAgain', 'timeLimit']);
+  assert.deepEqual(plugin.options.map((o) => o.key), ['exactFinish', 'sixAgain', 'board', 'power', 'timeLimit']);
   assert.ok(plugin.rules.length >= 4);
   assert.deepEqual([0, 1, 2, 3, 4, 5].map((i) => plugin.seatLabel(i)), ['Red', 'Blue', 'Green', 'Yellow', 'Orange', 'Purple']);
   const listed = games.list().find((x) => x.id === 'snakesladders');

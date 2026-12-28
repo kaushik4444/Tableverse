@@ -1098,7 +1098,6 @@ button.wd-hatface[aria-pressed="true"] .wd-eye { top: 6px; right: 6px; backgroun
 @media (max-width: 340px) {
   .cb-pill .cb-rack { min-width: 0; flex: 1 1 0; overflow: hidden; }
   body .prt .pr-pips.pips-wrap { width: 5.6em; font-size: 5px; bottom: 0; line-height: 1; } body .ri .ri-seats:has(> :nth-child(5)) .ri-body { gap: 3px; } body .ri .ri-seats:has(> :nth-child(5)) .ri-stat { font-size: 12px; gap: 1px; }
-  body .sl .sl-panel { grid-template-columns: auto minmax(0, 1fr); } body .sl .sl-panel .sl-roll { grid-column: 1 / -1; width: 100%; }
 }
 body .sr .sr-seats { margin-top: 8px; }
 /* a phone on its side: the variant line would lie under the seats */

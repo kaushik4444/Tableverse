@@ -17,6 +17,13 @@ module.exports = {
   options: [
     { key: 'exactFinish', type: 'boolean', label: 'Exact roll to finish', desc: 'You need the exact number to land on 100. Turn it off and any roll that reaches 100 wins.', default: true },
     { key: 'sixAgain', type: 'boolean', label: 'Roll again on a six', desc: 'A six that moves you gives another roll. A six that does not fit ends your turn. Three sixes in a row end your turn.', default: true },
+    { key: 'board', type: 'select', label: 'Board', default: 'classic', choices: [
+      { value: 'classic', label: 'Classic', desc: 'Eight ladders and nine snakes, the same every time.' },
+      { value: 'garden', label: 'Garden', desc: 'Many short ladders and snakes: the lead keeps changing.' },
+      { value: 'temple', label: 'Temple', desc: 'Few of them, and all long. One snake near the top goes a very long way down.' },
+      { value: 'random', label: 'Random', desc: 'A new board every game, checked so it is neither too long nor too quick.' },
+    ] },
+    { key: 'power', type: 'boolean', label: 'Power squares', desc: 'Eight marked squares give a shield against your next snake, another roll, or a swap with the next player ahead.', default: false },
     TIME_LIMIT_OPTION,
   ],
   rules: [
@@ -24,6 +31,8 @@ module.exports = {
     'If you land on the foot of a ladder, climb to its top. If you land on a snake’s head, slide down to its tail. Ladders and snakes only work when you land exactly on their start.',
     'With “Roll again on a six” on, a six that moves you gives you another roll, and a third six in a row ends your turn without a move. With “Exact roll to finish” on, a six that would overshoot 100 ends your turn.',
     'With “Exact roll to finish” on, you must land on 100 exactly. If your roll is too big you stay where you are. With it off, any roll that reaches 100 wins.',
+    'There are four boards. Classic, Garden (many short ladders and snakes) and Temple (a few long ones) are always the same. Random is a new board every game, the same for everyone at the table.',
+    'With “Power squares” on, landing exactly on a marked square does something. Shield: your next snake is turned away. Dice: roll again. Arrows: you swap places with the next player ahead of you; if nobody is ahead, nothing happens.',
     'The first player to reach square 100 wins. The others are placed by how far they got.',
   ],
 
