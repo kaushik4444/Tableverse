@@ -6,7 +6,7 @@
   /** The Tableverse lockup: the red pawn and the name in lower case (docs/BRAND.md). */
   // the mark, "Your Seat": the table from above, with your seat in the colour of the main key (the same drawing as scripts/brand/build-brand.js)
   const HOP = '<span class="hop" aria-hidden="true"><i></i><i></i><i></i></span>'; // the waiting pegs
-  const MARK = '<svg class="tv-mark" viewBox="0 0 100 100" width="40" height="40" aria-hidden="true" focusable="false"><g class="s"><rect x="33" y="3" width="34" height="15" rx="7.5"/><rect x="3" y="33" width="15" height="34" rx="7.5"/><rect x="82" y="33" width="15" height="34" rx="7.5"/></g><rect class="y seat-halo" x="33" y="82" width="34" height="15" rx="7.5"/><circle class="t2" cx="50" cy="51.5" r="28.5"/><circle class="t" cx="50" cy="49.5" r="28.5"/><g transform="rotate(14 50 49.500)"><rect class="c" x="40" y="36" width="20" height="27" rx="4"/><circle class="d" cx="50" cy="49.5" r="4.6"/></g></svg>';
+  const MARK = '<svg class="tv-mark" viewBox="0 0 100 100" width="40" height="40" aria-hidden="true" focusable="false"><path class="s" d="M27.93 8.5A47 47 0 0 1 72.07 8.5A7 7 0 0 1 65.49 20.86A33 33 0 0 0 34.51 20.86A7 7 0 0 1 27.93 8.5ZM91.5 27.93A47 47 0 0 1 91.5 72.07A7 7 0 0 1 79.14 65.49A33 33 0 0 0 79.14 34.51A7 7 0 0 1 91.5 27.93ZM8.5 72.07A47 47 0 0 1 8.5 27.93A7 7 0 0 1 20.86 34.51A33 33 0 0 0 20.86 65.49A7 7 0 0 1 8.5 72.07Z"/><path class="y seat-halo" d="M72.07 91.5A47 47 0 0 1 27.93 91.5A7 7 0 0 1 34.51 79.14A33 33 0 0 0 65.49 79.14A7 7 0 0 1 72.07 91.5Z"/><circle class="t" cx="50" cy="50" r="28.5"/><g transform="rotate(-14 50 50)"><rect class="c" x="39" y="35" width="22" height="30" rx="4.5"/><circle class="d" cx="50" cy="50" r="6"/></g></svg>';
   const BRAND = MARK + '<span>tableverse</span>';
   const ico = (n, c) => (window.TvIcons ? window.TvIcons.svg(n, c) : '');
   const store = {
@@ -230,7 +230,7 @@
 
   const gameMeta = (id) => S.games.find((g) => g.id === id);
   // the game's own piece, a render from public/pieces; a game without one falls back to its SVG mark (public/game-marks.js), then its icon
-  const PIECES = new Set(['bingo', 'bowling', 'carrom', 'chess', 'colorclash', 'dotsboxes', 'fallingblocks', 'fourinarow', 'gofish', 'hiddenminers', 'ludo', 'memorymatch', 'penaltyrows', 'poker', 'propertyrivals', 'resourceisles', 'seabattle', 'snakesladders', 'stagerummy', 'sudoku', 'themind', 'tictactoe', 'twentynine', 'wizard']);
+  const PIECES = new Set(['bingo', 'bowling', 'carrom', 'chess', 'colorclash', 'cuppong', 'dotsboxes', 'fallingblocks', 'fourinarow', 'gofish', 'hiddenminers', 'ludo', 'memorymatch', 'mindicoat', 'penaltyrows', 'placeanimal', 'poker', 'pool', 'propertyrivals', 'resourceisles', 'seabattle', 'secretclues', 'snakesladders', 'stagerummy', 'sudoku', 'themind', 'tictactoe', 'twentynine', 'wildweather', 'wizard']);
   const gameMark = (g) => (PIECES.has(g.id) ? `<img class="gpiece" src="/pieces/${g.id}.webp" alt="" width="480" height="480" loading="lazy" decoding="async">` : window.GameMarks ? window.GameMarks.html(g.id, g.icon || '') : esc(g.icon || '🎴'));
   /** The account reminder for a guest on this page (lib/guest.js decides whether it may show now); '' for everybody else. */
   const guestNudge = (ctx) => (S.isGuest && window.TvGuest ? window.TvGuest.nudgeHTML(ctx, { guest: true, hours: S.guestHours }) : '');
@@ -306,7 +306,7 @@
         <div class="gs-actions row">
           <button class="btn" type="button" data-act="create" data-game="${esc(g.id)}"${open || guestLockedFor(g) ? '' : ' aria-disabled="true"'}${!open && !guestLockedFor(g) && g.access === 'admins' ? ` title="${DEV_OFF_TEXT}"` : ''}>Start a table</button>
           <button class="btn ghost" type="button" data-act="rules" data-game="${esc(g.id)}">How to play</button>
-          ${open && g.seats.max > 1 && (g.options || []).some((o) => o.key === 'bots') ? `<button class="btn ghost" type="button" data-act="learn" data-game="${esc(g.id)}">Play the bots</button>` : ''}
+          ${open && g.seats.max > 1 ? `<button class="btn ghost" type="button" data-act="learn" data-game="${esc(g.id)}">Play the bots</button>` : ''}
         </div>
         ${g.id === 'wizard' ? `<p class="game-extra">${S.guest ? '<button type="button" class="linklike" data-act="showLogin">Log in for the offline scorecard</button>' : '<a href="/scorecard.html?game=wizard">Offline scorecard</a>'}</p>` : ''}
       </section>`;
@@ -768,7 +768,7 @@
     // requests of the previous session must not hold the loading veil into the next sign-in
     reqVeilOwned = false; reqPending.clear(); clearTimeout(reqVeilTimer); reqVeilTimer = null;
     colourEquip = Promise.resolve(); colourEquipPending = 0; // queued colour picks of the previous account are not sent
-    S.banners = []; S.challenge = null; S.daily = null; S.season = null; S.plans = null; S.notify = null;
+    S.banners = []; S.challenge = null; S.daily = null; S.gameDay = null; S.season = null; S.plans = null; S.notify = null;
     S.token = '';
     S.csrf = '';
     S.emailVerified = false;
@@ -1372,6 +1372,7 @@
     const data = await fetch('/api/me/daily', { credentials: 'same-origin' }).then((r) => r.json()).catch(() => null);
     if (gen !== sessionGen || !data || !data.ok) return;
     if (data.season && JSON.stringify(data.season) !== JSON.stringify(S.season)) { S.season = data.season; if (!S.room) render(); }
+    if (JSON.stringify(data.gameDay || null) !== JSON.stringify(S.gameDay || null)) { S.gameDay = data.gameDay || null; if (!S.room) render(); }
     setDaily(data.daily);
   }
   function setDaily(next) {
@@ -1406,6 +1407,11 @@
         return true;
       } catch (error) { toast(error.message || 'That did not work. Try again.'); loadPlans(); return false; }
     });
+  }
+  /** Planning without enough friends: says how many it takes and goes to the Friends page. */
+  function needFriends(title, cup) {
+    modalActions.plansFriends = () => { closeModal(); openPage('friends'); };
+    openModal(title, plans.needFriendsHTML(cup));
   }
   /** The sheet that plans a night or a cup: at least data-min friends, at most data-max. What went wrong is said in the sheet, and what was picked stays. */
   function openPlanForm(title, html, path, read, done) {
@@ -1728,7 +1734,7 @@
         if (Number(out.guestHours) > 0) S.guestHours = Number(out.guestHours);
         syncGuestOption();
         S.publicTables = out.tables || [];
-        if (S.guest) S.daily = out.daily || null;
+        if (S.guest) { S.daily = out.daily || null; S.gameDay = out.gameDay || null; }
         S.communityLink = typeof out.communityLink === 'string' ? out.communityLink : '';
         S.instagramLink = typeof out.instagramLink === 'string' ? out.instagramLink : '';
         S.announcement = typeof out.announcement === 'string' ? out.announcement : '';
@@ -2250,7 +2256,7 @@
   window.addEventListener('popstate', () => { if (!S.room) applyRoute(); });
 
   document.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.pseat[role="button"]')) { e.preventDefault(); openPlayerCard(e.target.dataset.pid); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.pseat[role="button"]:not([data-gf-seat])')) { e.preventDefault(); openPlayerCard(e.target.dataset.pid); return; }
     if (e.key !== 'Escape') return;
     if (S.auth || document.getElementById('auth-overlay')) closeOverlay();
     else if (document.getElementById('modal-overlay')) closeModal();
@@ -3311,12 +3317,12 @@
     const goalId = savingFor();
     const saveBtn = (it) => `<button type="button" class="btn ghost small" data-act="shopSave" data-item="${esc(it.id)}" aria-pressed="${goalId === it.id}" aria-label="${goalId === it.id ? 'Stop saving' : 'Save'} for ${esc(it.name)}">${goalId === it.id ? 'Saving' : 'Save up'}</button>`;
     const view = sh.view || 'all';
-    const shown = (it) => view === 'mine' ? it.owned : view === 'can' ? !it.owned && d.coins >= it.price : true;
+    const shown = (it) => view === 'new' ? Boolean(it.fresh || it.month) : view === 'mine' ? it.owned : view === 'can' ? !it.owned && d.coins >= it.price : true;
     const card = (kind, it, preview) => {
       const worn = wornOf[kind] === it.id;
       const face = `<button type="button" class="wd-hatface" data-act="shopTry" data-kind="${kind}" data-item="${esc(it.id)}" aria-pressed="${trying[kind] === it.id}" aria-label="${kind === 'cheer' ? 'Play' : 'Try'} ${esc(it.name)}">${preview}<span class="wd-eye" aria-hidden="true">${ico(kind === 'cheer' ? 'play' : 'eye')}</span></button>`;
       const save = !it.owned && d.coins < it.price;
-      return `<li class="wd-hat ${worn ? 'on' : ''}" data-kind="${kind}">${face}<b>${esc(it.name)}</b><span class="wd-price">${it.owned ? (worn ? 'Wearing' : 'Owned') : price(it)}</span>${it.month && !it.owned ? '<span class="wd-month">This month only</span>' : ''}${it.owned ? ownBtn(kind, it) : save ? saveBtn(it) : buyBtn(it)}</li>`;
+      return `<li class="wd-hat ${worn ? 'on' : ''}" data-kind="${kind}">${face}<b>${esc(it.name)}</b><span class="wd-price">${it.owned ? (worn ? 'Wearing' : 'Owned') : price(it)}</span>${it.month && !it.owned ? '<span class="wd-month">This month only</span>' : it.fresh && !it.owned ? '<span class="wd-month">New</span>' : ''}${it.owned ? ownBtn(kind, it) : save ? saveBtn(it) : buyBtn(it)}</li>`;
     };
     const short = (id) => esc(id.slice(id.indexOf('-') + 1));
     const swatch = (c) => { const p = PALETTES.find((x) => 'colour-' + x[0] === c.id); return p ? `<span class="wd-sw" style="--a:${p[2]};--b:${p[3]}" aria-hidden="true"></span>` : null; };
@@ -3348,6 +3354,7 @@
     // this month's theme and the things that are only sold in it
     const sn = d.season, monthly = sn ? SHELVES.flatMap(([kind, , , items, preview]) => items.filter((it) => it.month && it.id.endsWith('-' + sn.id)).map((it) => `<button type="button" class="wd-month-item" data-act="shopTry" data-kind="${kind}" data-item="${esc(it.id)}">${preview(it)}<b>${esc(it.name)}</b></button>`)) : [];
     const month = monthly.length ? `<section class="wd-season" aria-label="This month"><img src="/seasons/${esc(sn.id)}.webp" alt="" width="96" height="96"><div><h3>${esc(sn.name)}</h3><p>Only this month, until ${esc(new Date(Date.parse(sn.endsAt) - 1).toLocaleDateString([], { day: 'numeric', month: 'long', timeZone: 'UTC' }))}.</p></div><div class="wd-month-items">${monthly.join('')}</div></section>` : '';
+    const next = d.next ? `<p class="wd-next">Next in the Shop: <b>${esc(d.next.name)}</b>, on ${esc(new Date(d.next.on).toLocaleDateString([], { day: 'numeric', month: 'long', timeZone: 'UTC' }))}.</p>` : '';
     const jumps = [...(sets ? [['set', 'Sets']] : []), ...SHELVES].map(([k, title]) => `<button type="button" class="chip" data-act="shopJump" data-kind="${k}">${title}</button>`).join('');
     // the fitting room: your doll and your things, with whatever you are trying
     const on = (k) => trying[k] || wornOf[k] || undefined;
@@ -3361,10 +3368,10 @@
     const r = d.rules || { game: 10, win: 10, firstWinBonus: 10 };
     return `<section class="wd-shop" aria-label="Shop">
       <div class="wd-shop-head"><h2>Shop</h2><span class="wd-coins" role="status" aria-label="${d.coins} coins"><i class="wd-coin" aria-hidden="true"></i><b>${d.coins}</b> coins</span></div>
-      <p class="hint">Earn ${r.game} coins for every game you finish with other people and ${r.win} more for a win, plus ${r.firstWinBonus} for your first win each day, up to ${d.dailyCap} a day (${d.earnedToday} so far today). Each badge you earn pays coins once. Games against bots alone do not count.</p>
+      <p class="hint">Earn ${r.game} coins for every game you finish with other people and ${r.win} more for a win, plus ${r.firstWinBonus} for your first win each day, up to ${d.dailyCap} a day (${d.earnedToday} so far today). The game of the day pays 20 on top. Each badge you earn pays coins once. Games against bots alone do not count.</p>
       ${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : ''}
-      <div class="wd-floor">${fit}<div class="wd-shelves">${week}${month}<nav class="wd-jumps" aria-label="Shelves">${jumps}</nav>
-      ${goalHTML}<div class="wd-view" role="group" aria-label="Show">${[['all', 'Everything'], ['can', 'I can buy'], ['mine', 'Mine']].map(([k, label]) => `<button type="button" class="chip" data-act="shopView" data-kind="${k}" aria-pressed="${view === k}">${label}</button>`).join('')}</div>
+      <div class="wd-floor">${fit}<div class="wd-shelves">${week}${month}${next}<nav class="wd-jumps" aria-label="Shelves">${jumps}</nav>
+      ${goalHTML}<div class="wd-view" role="group" aria-label="Show">${[['all', 'Everything'], ['new', 'New'], ['can', 'I can buy'], ['mine', 'Mine']].map(([k, label]) => `<button type="button" class="chip" data-act="shopView" data-kind="${k}" aria-pressed="${view === k}">${label}</button>`).join('')}</div>
       ${sets && view === 'all' ? `<section class="wd-shelf" id="shelf-set" aria-label="Sets"><h3 class="wd-sub">Sets</h3><p class="hint">A fifth off, and you only pay for what you do not own yet.</p><ul class="wd-sets">${sets}</ul></section>` : ''}
       ${SHELVES.filter((s) => s[3].some(shown)).map(shelf).join('') || `<p class="wd-empty" role="status">${view === 'mine' ? 'Nothing here yet. The first thing you buy shows up on this shelf.' : 'Nothing fits your coins yet. Finish a game with friends to earn some, or pick something to save up for.'}</p>`}</div></div>
     </section>`;
@@ -3853,7 +3860,7 @@
   const RELEASES = Array.isArray(window.TV_RELEASES) ? window.TV_RELEASES : [];
   const WHATS_NEW_VERSION = RELEASES.length ? RELEASES[0].date : '';
   const challenge = window.TVChallenge({ S, esc });
-  const together = window.TVTogether({ S, esc });
+  const together = window.TVTogether({ S, esc, gameMark: (g) => gameMark(g) });
   const plans = window.TVPlans({ S, esc, gameMeta });
   const HU = window.TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial: () => pendingSocial(), challenge, plans });
   const { socialHTML, inviteFriendsHTML, friendsStripHTML, friendsPageHTML, bellHTML, comingSoonHTML } = HU;
@@ -3902,7 +3909,7 @@
    */
   function unifyToolbar() {
     const bar = $app.querySelector('.wz-top > .row, .ludo-tools');
-    if (!bar) return;
+    if (!bar || bar.dataset.kept) return; // kept: a game that changes its table in place (Falling Blocks) left this bar as it was
     const isLeave = (b) => Object.values(b.dataset).includes('leave');
     const leave = [...bar.querySelectorAll('button')].find(isLeave);
     const chat = bar.querySelector('.chat-btn');
@@ -4224,7 +4231,7 @@
 
   /** Settings: the choices a player makes for this device, and the list of recent tables. Account security and deletion stay on the profile's Account tab. */
   function openSettingsDialog() {
-    const appearance = () => `<div class="setting-row colours-row"><div><b>Table theme</b><small>Changes the colours everywhere. Baize, Sky and Butter are free; buy the others in the Shop with coins.</small></div><span class="palette-grid" role="group" aria-label="Table themes">${PALETTES.map(([id, label, bg, pri]) => `${colourOpen(id) ? `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}"><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>` : `<button type="button" class="palette-btn locked" data-modal-act="openShop" data-theme="${id}" aria-label="${label}, locked. Try it in the Shop."><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}<small class="palette-lock">Try in the Shop</small></button>`}`).join('')}</span></div>`;
+    const appearance = () => `<div class="setting-row colours-row"><div><b>Table theme</b><small>Changes the colours everywhere. Baize, Sky and Butter are free; buy the others in the Shop with coins.</small></div><span class="palette-grid" role="group" aria-label="Table themes">${PALETTES.filter(([id]) => colourOpen(id) || !(Date.now() < Date.parse(ARRIVES[id]))).map(([id, label, bg, pri]) => `${colourOpen(id) ? `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}"><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>` : `<button type="button" class="palette-btn locked" data-modal-act="openShop" data-theme="${id}" aria-label="${label}, locked. Try it in the Shop."><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}<small class="palette-lock">Try in the Shop</small></button>`}`).join('')}</span></div>`;
     const body = () => `${appearance()}
       <div class="setting-row"><div><b>Sound effects</b><small>Card sounds, turn alerts, taps and fanfares. Saved on this device.</small></div><button type="button" class="btn ${CardTable.sound.isMuted() ? 'ghost' : ''} small" data-modal-act="toggleSound" aria-pressed="${!CardTable.sound.isMuted()}">${CardTable.sound.isMuted() ? 'Off' : 'On'}</button></div>
       <div class="setting-row"><div><b>Volume</b><small>How loud the sound effects are. Saved on this device.</small></div><input type="range" min="0" max="100" step="5" value="${CardTable.sound.volume()}" data-volume aria-label="Sound effects volume" style="width:150px"></div>
@@ -4355,6 +4362,18 @@
 
   /** Every date, newest first. Major updates are shown; minor updates are behind "Show minor updates" (voice items only when voice chat is on). */
   let historyLoaded = false;
+  /** Notes that were written after this version was built (GET /api/release-notes): each joins its date, once. */
+  async function addLiveNotes() {
+    const out = await fetch('/api/release-notes', { credentials: 'same-origin', signal: AbortSignal.timeout ? AbortSignal.timeout(4000) : undefined }).then((r) => r.json()).catch(() => null);
+    if (!out || !Array.isArray(out.releases)) return;
+    const all = window.TV_RELEASES, had = new Set(all.flatMap((r) => r.items.map((i) => i.title.toLowerCase())));
+    for (const r of out.releases) {
+      const items = r.items.filter((i) => !had.has(i.title.toLowerCase()) || i.title === 'Small fixes and improvements').map((i) => ({ ...i, ico: esc(i.ico) }));
+      const day = all.find((x) => x.date === r.date);
+      if (items.length && day) day.items = day.items.concat(items); else if (items.length) all.push({ date: r.date, items });
+    }
+    all.sort((a, b) => (!a.date ? 1 : !b.date ? -1 : a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  }
   function openVersionHistoryDialog() {
     if (!historyLoaded) { // the older dates are a file of their own: every other visit does without them
       openModal('Version history', loadingBlock('Loading the history…'));
@@ -4362,7 +4381,7 @@
       const script = document.createElement('script');
       const show = () => { if (dialog.isConnected) openVersionHistoryDialog(); };
       script.src = '/whats-new-history.js';
-      script.onload = () => { historyLoaded = true; show(); };
+      script.onload = async () => { historyLoaded = true; await addLiveNotes(); show(); };
       script.onerror = () => { script.remove(); if (dialog.isConnected) openModal('Version history', '<p class="hint">The history could not be loaded. Check your connection and try again.</p>'); };
       document.body.appendChild(script);
       return;
@@ -4397,7 +4416,8 @@
   let lastAppHtml = null;
   /** Ground colours: [id, name, ground, second colour, light ground?]. Kept on this device; public/palette.js applies it before paint.
    *  The ids are older than the colours: accounts own them (lib/shop.js), so they stay. */
-  const PALETTES = [['baize', 'Baize', '#2d5a47', '#f9c846', false], ['sky', 'Sky', '#9fc8ec', '#d8351a', true], ['boxtop', 'Butter', '#fbe8b0', '#d8351a', true], ['walnut', 'Walnut', '#5a382a', '#f9c846', false], ['gabardine', 'Navy', '#23377c', '#f9c846', false], ['oxblood', 'Oxblood', '#7c1f30', '#f9c846', false], ['sage', 'Sage', '#aed0ab', '#d8351a', true], ['slate', 'Slate', '#333c4f', '#f9c846', false]];
+  const ARRIVES = { lagoon: '2027-03-15', rose: '2027-07-01' }; // the day a colour comes to the Shop (lib/shop.js); Settings shows it from then on
+  const PALETTES = [['baize', 'Baize', '#2d5a47', '#f9c846', false], ['sky', 'Sky', '#9fc8ec', '#d8351a', true], ['boxtop', 'Butter', '#fbe8b0', '#d8351a', true], ['walnut', 'Walnut', '#5a382a', '#f9c846', false], ['gabardine', 'Navy', '#23377c', '#f9c846', false], ['oxblood', 'Oxblood', '#7c1f30', '#f9c846', false], ['sage', 'Sage', '#aed0ab', '#d8351a', true], ['slate', 'Slate', '#333c4f', '#f9c846', false], ['plum', 'Plum', '#54305f', '#f9c846', false], ['lagoon', 'Lagoon', '#17586a', '#f9c846', false], ['rose', 'Rose', '#f3c3cc', '#d8351a', true]];
   let themeTried = null; // a table theme being tried on in the Shop: shown, never saved
   let themeChoice = null; // the choice made in this visit, kept even if storage refuses to save it
   function themeMode() {
@@ -4438,7 +4458,7 @@
     return devOff ? `<p class="game-off" role="status">${DEV_OFF_TEXT}</p>` : '<p class="game-off" role="status">Unavailable right now.</p>';
   }
   // The shelf: every game this viewer may see, in three bands. The first game of a band is shown large. A game not named here goes to the last band.
-  const BANDS = [['Cards', ['poker', 'colorclash', 'wizard', 'twentynine', 'themind', 'gofish', 'penaltyrows', 'stagerummy', 'hiddenminers']], ['Boards', ['ludo', 'chess', 'snakesladders', 'propertyrivals', 'carrom', 'seabattle', 'resourceisles', 'dotsboxes']], ['Quick ones', ['bowling', 'fourinarow', 'bingo', 'sudoku', 'fallingblocks', 'memorymatch', 'tictactoe']]];
+  const BANDS = [['Cards', ['poker', 'colorclash', 'wildweather', 'wizard', 'twentynine', 'mindicoat', 'themind', 'gofish', 'penaltyrows', 'stagerummy', 'hiddenminers']], ['Boards', ['ludo', 'chess', 'snakesladders', 'propertyrivals', 'carrom', 'pool', 'seabattle', 'resourceisles', 'dotsboxes']], ['Quick ones', ['bowling', 'cuppong', 'fourinarow', 'bingo', 'sudoku', 'fallingblocks', 'memorymatch', 'tictactoe', 'placeanimal', 'secretclues']]];
   const shelfGames = () => (S.games || []).filter((g) => !(g.access === 'owner' && S.role !== 'owner'));
   /** The number of players picked with the pegs (S.gameSeats), 0 when nobody has said. */
   const groupSize = () => Number(S.gameSeats) || 0;
@@ -4455,7 +4475,7 @@
         <span class="gt-art" aria-hidden="true">${gameMark(g)}</span>
         <span class="gt-name">${esc(g.name)}</span>
         <span class="gt-seats">${esc(range(g.seats))}</span>${lead ? `<span class="gt-line">${esc(g.tagline)}</span>` : ''}
-        ${g.beta ? '<span class="beta-tag">Beta</span>' : ''}${open ? '' : '<span class="gt-off">Unavailable</span>'}
+        ${g.beta ? '<span class="beta-tag">Beta</span>' : S.gameDay && S.gameDay.id === g.id && open ? '<span class="beta-tag day-tag">Today</span>' : ''}${open ? '' : '<span class="gt-off">Unavailable</span>'}
       </button>`;
   }
   function gameTilesHTML() {
@@ -4675,8 +4695,9 @@
         </div>
       </section>
       <div class="home-notes">${guestNudge('home')}${bannersHTML()}${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}${welcomeHTML()}</div>
-      ${plans.cardHTML()}
-      <div class="home-pair">${together.dailyCardHTML()}${together.seasonHTML()}</div>
+      ${plans.planned() ? plans.cardHTML() : ''}
+      <div class="home-pair">${together.gameDayHTML()}${together.dailyCardHTML()}${together.seasonHTML()}</div>
+      ${plans.planned() ? '' : plans.cardHTML()}
       ${challenge.cardHTML()}
       ${friendsUp ? friendsStripHTML() : ''}
       <div class="home-split">
@@ -4740,7 +4761,7 @@
   /** A chip in the top-right of every game showing the current settings in one line; tapping it opens the full list. */
   function addSettingsChip() {
     const r = S.room; const g = r && gameMeta(r.gameId);
-    if (!g || !r.options) return;
+    if (!g || !r.options || $app.querySelector('.wz-top > .row[data-kept] .gs-chip')) return;
     const summary = optionsSummary(g, r);
     const chip = document.createElement('button');
     chip.type = 'button'; chip.className = 'btn ghost small gs-chip'; chip.dataset.act = 'gameSettings';
@@ -5150,7 +5171,7 @@
     const focusedResultAction = document.activeElement?.closest('.end-actions button, .end-bar button')?.dataset.act;
     const r = S.room;
     if (r.status === 'finished' && (!S.endFlow || S.endFlow.code !== r.code)) S.endFlow = { code: r.code, start: Date.now() - Math.max(0, (r.outcome && r.outcome.sinceMs) || 0) + Math.max(0, (r.outcome && r.outcome.playMs) || 0), timer: null };
-    const resultVisible = r.status !== 'finished' || Date.now() - S.endFlow.start >= END_BOARD_MS + END_WINNER_MS;
+    const resultVisible = r.status !== 'finished' || (r.outcome && r.outcome.endedEarly) || Date.now() - S.endFlow.start >= END_BOARD_MS + END_WINNER_MS; // whoever pressed End game has seen the board: the result comes at once
     plugin.render($app, S.view, {
       resultVisible,
       room: S.room,
@@ -5297,7 +5318,8 @@
         : spectator ? ''
         : `<button class="btn${mine ? ' ghost' : ''}" type="button" data-act="endVote">${mine ? 'Voted ✓ (tap to undo)' : 'Vote to play again'}</button>`;
       const count = r.cup ? '<span class="hint end-votes">The result is on the cup card in your plans.</span>' : voters ? `<span class="hint end-votes">${isHost ? 'Players who want another game' : 'Votes to play again'}: <b>${votes}/${voters}</b></span>` : '';
-      const html = `<div class="row end-actions">${again}<button class="btn ghost" type="button" data-act="endLeave">Leave game</button></div>${count}`;
+      const ended = r.outcome && r.outcome.endedEarly ? '<b class="end-early" role="status">Game ended</b>' : '';
+      const html = `${ended}<div class="row end-actions">${again}<button class="btn ghost" type="button" data-act="endLeave">Leave game</button></div>${count}`;
       for (const b of $app.querySelectorAll('button')) {
         if (!Object.values(b.dataset).includes('again') || b.dataset.act) continue;
         const row = b.closest('.row') || b.parentElement;
@@ -5397,8 +5419,9 @@
     const day = coins > 0 && cap ? `<p class="end-coins-day">${today} of today’s ${cap} coins earned</p>` : coins <= 0 && why ? `<p class="end-coins-day">${why}</p>` : '';
     const badges = Array.isArray(rew.badges) ? rew.badges : [];
     const team = n(rew.team) > 0 ? `<p class="end-team">Your team finished the table challenge: <b>+${n(rew.team)} coins</b></p>` : '';
+    const spot = n(rew.gameDay) > 0 ? `<p class="end-team">Game of the day: <b>+${n(rew.gameDay)} coins</b> of these</p>` : '';
     const list = badges.length ? `<h3 class="end-badges-title">New badges</h3><ul class="end-badges">${badges.map((b) => `<li>${badgeArt(b.art || b.id)}<b>${esc(b.name)}</b> <small>${esc(b.text)} · +${n(b.coins)} coins</small></li>`).join('')}</ul>` : '';
-    return box(line, `${day}${team}${list}<button type="button" class="btn ghost small end-shop" data-act="endShop">Open the Shop</button>`);
+    return box(line, `${day}${spot}${team}${list}<button type="button" class="btn ghost small end-shop" data-act="endShop">Open the Shop</button>`);
   }
 
   /** Asks for the ratings again while the game-over card is still waiting, and swaps only the card when the answer is final. */
@@ -5728,8 +5751,8 @@
         joinAcceptedInvitation({ ...(known || {}), ...(out.invitation || {}), status: (out.invitation && out.invitation.status) || 'accepted' });
       } catch (error) { hideBusy(); S.socialError = error.message || 'Could not accept invitation.'; render(); }
     },
-    planNight: () => openPlanForm('Plan a game night', plans.nightFormHTML(), 'nights', (f) => ({ gameId: f.elements.game.value, startsAt: new Date(`${f.elements.day.value}T${f.elements.time.value}`).toISOString() }), 'Your friends are asked. You see their answers in your plans.'),
-    planCup: () => openPlanForm('Start a cup', plans.cupFormHTML(), 'cups', (f) => ({ gameId: f.elements.game.value }), 'Your friends are asked. Make the draw when four are in.'),
+    planNight: () => plans.lacksFriends(false) ? needFriends('Plan a game night', false) : openPlanForm('Plan a game night', plans.nightFormHTML(), 'nights', (f) => ({ gameId: f.elements.game.value, startsAt: new Date(`${f.elements.day.value}T${f.elements.time.value}`).toISOString() }), 'Your friends are asked. You see their answers in your plans.'),
+    planCup: () => plans.lacksFriends(true) ? needFriends('Start a tournament', true) : openPlanForm('Start a tournament', plans.cupFormHTML(), 'cups', (f) => ({ gameId: f.elements.game.value }), 'Your friends are asked. Make the draw when four are in.'),
     nightGo: (el) => send({ t: 'night', id: el.dataset.id }),
     nightAnswer: (el) => planPost('nights/answer', { id: el.dataset.id, yes: el.dataset.yes === '1' }, el.dataset.yes === '1' ? 'You are coming.' : 'Your friend knows you can’t come.', 'Sending your answer…'),
     nightCancel: (el) => confirmPlan('Call off the game night?', 'Everybody you asked hears that it is off.', () => planPost('nights/cancel', { id: el.dataset.id }, 'The game night is off.', 'Calling it off…')),

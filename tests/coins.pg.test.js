@@ -101,6 +101,23 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
         if (equip) await equip;
       }
     });
+    await test('the game of the day pays 20 once, on top of the cap, and counts for its badge', async () => {
+      const d = await mk('dayone'), { gameOfDay } = require('../lib/gameOfDay'), wallet2 = require('../db/wallet'), pool = require('../db/pool');
+      await require('../lib/gameFlags').load?.();
+      const spot = gameOfDay(Date.now(), () => true), other = require('../lib/gameOfDay').LIST.find((g) => g !== spot.id);
+      const pay = (gameId, matchId) => pool.withTransaction((c) => wallet2.awardForMatch(c, { matchId, gameId, completed: true, tableHumans: 2, participants: [{ accountId: d }] }));
+      const flags = require('../lib/gameFlags'), was = flags.isEnabled; flags.isEnabled = () => true;
+      try {
+        assert.deepEqual(await pay(other, 'gd-0'), { [d]: 10 }); assert.equal(await wallet2.gameDayDone(d, spot.day), false);
+        assert.deepEqual(await pay(spot.id, 'gd-1'), { [d]: 30 }, '10 for the game and 20 for the day');
+        assert.deepEqual(await pay(spot.id, 'gd-2'), { [d]: 10 }, 'once a day'); assert.equal(await wallet2.gameDayDone(d, spot.day), true);
+        const e = await mk('daycap'); await q("INSERT INTO coin_ledger (player_id, reason, ref, delta) VALUES ($1, 'game', 'full', 100)", [e]);
+        assert.deepEqual(await pool.withTransaction((c) => wallet2.awardForMatch(c, { matchId: 'gd-3', gameId: spot.id, completed: true, tableHumans: 2, participants: [{ accountId: e }] })), { [e]: 20 }, 'also when the day is full');
+        assert.equal((await wallet2.shopState(e)).earnedToday, 100, 'it does not use up the cap');
+        assert.deepEqual(await pool.withTransaction((c) => wallet2.awardForMatch(c, { matchId: 'gd-4', gameId: spot.id, completed: true, tableHumans: 1, participants: [{ accountId: e }] })), {}, 'not against bots');
+      } finally { flags.isEnabled = was; }
+      assert.equal((await require('../db/tallies').getTallies(d)).gameDays, 1);
+    });
     await test('the first-win bonus is paid once a day, counts toward the cap, and badges pay once', async () => {
       const d = await mk('bonus');
       await play([P(d, 0, { isWinner: true }), P(bob, 1)]);

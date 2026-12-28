@@ -5,7 +5,7 @@ const { serve, scriptedPage, loadPlaywright, sessionOk, welcome } = require('./h
 const games = require('../../games');
 const { chromium } = loadPlaywright();
 
-const CASES = [['sudoku', 4], ['bingo', 4], ['dotsboxes', 4], ['fallingblocks', 4], ['seabattle', 2], ['memorymatch', 4], ['resourceisles', 4], ['wizard', 4], ['twentynine', 4], ['poker', 4], ['themind', 3], ['ludo', 4], ['gofish', 4], ['snakesladders', 4], ['propertyrivals', 4], ['penaltyrows', 4], ['stagerummy', 4], ['colorclash', 4], ['hiddenminers', 4], ['tictactoe', 2], ['fourinarow', 2]];
+const CASES = [['sudoku', 4], ['bingo', 4], ['dotsboxes', 4], ['fallingblocks', 4], ['seabattle', 2], ['memorymatch', 4], ['resourceisles', 4], ['wizard', 4], ['twentynine', 4], ['poker', 4], ['themind', 3], ['ludo', 4], ['gofish', 4], ['snakesladders', 4], ['propertyrivals', 4], ['penaltyrows', 4], ['stagerummy', 4], ['colorclash', 4], ['wildweather', 4], ['mindicoat', 4], ['hiddenminers', 4], ['secretclues', 4], ['placeanimal', 4], ['tictactoe', 2], ['fourinarow', 2]];
 const NAMES = ['Aarav', 'Bo', 'Cy', 'Di', 'Eve', 'Fay'];
 function build(gameId, n, untilMine = false) {
   const def = games.get(gameId);
@@ -79,7 +79,7 @@ async function homeCheck(browser, url) {
     const budget = 1350 + Math.ceil(r.games / 3) * 200;
     assert.ok(r.h <= budget, `the home page stays short on a phone (${r.h}px, budget ${budget}px for ${r.games} games)`);
     assert.equal(r.soonOpen, false, 'the roadmap starts folded');
-    assert.equal(r.soonCards, parseInt(r.soonCount, 10), 'the roadmap lists every planned game');
+    assert.equal(r.soonCards, parseInt(r.soonCount || 0, 10), 'the roadmap lists every planned game');
     assert.equal(r.emptyBlock, false, 'no empty open-tables block');
     console.log('  ok  home is compact: ' + r.h + 'px, roadmap folded, no empty blocks'); passed++;
   } catch (e) { failed++; console.error('FAIL  home\n' + (e.stack || e)); }

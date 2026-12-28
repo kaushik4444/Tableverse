@@ -76,7 +76,8 @@
       if (img) now.set(sq.dataset.sq, img.getAttribute('src'));
     }
     const flipped = board.classList.contains('flip');
-    const moved = men && side === flipped ? [...now].filter(([k, src]) => men.get(k) !== src) : [];
+    // a piece that was dragged is already where it belongs (public/games/chess.js marks that board)
+    const moved = men && side === flipped && !board.dataset.still ? [...now].filter(([k, src]) => men.get(k) !== src) : [];
     if (moved.length && moved.length <= 2) { // more than a castling is a new position, not a move
       for (const [k, src] of moved) {
         const img = at.get(k).querySelector('.ch-piece');

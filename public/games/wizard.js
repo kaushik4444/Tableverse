@@ -76,7 +76,7 @@
     if (v.trumpCard) {
       card = `<div class="tcard">${cardHTML(v.trumpCard)}</div>`;
       cap = v.phase === 'chooseTrump' ? '<b>Mystic turned up</b><br>dealer picks trump' : v.trumpSuit ? 'Trump<br>' + suitPill(v.trumpSuit) : '<b>No trump</b>';
-    } else cap = '<b>No trump</b><br>last round';
+    } else cap = '<b>No trump</b><br> last round';
     return `${card}<div class="cap">${cap}</div>`;
   }
 

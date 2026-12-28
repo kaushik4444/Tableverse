@@ -1,5 +1,6 @@
 'use strict';
-const { slips, choose } = require('../botSkill');
+const { SKILLS, skillOf, slips, choose } = require('../botSkill');
+const { rankGrid, rankNine, boxAt, spotAt, cellAt } = require('./bot');
 /**
  * Line games: Tic-Tac-Toe and Four in a Row (with a Five in a Row option) on one engine (rules only, no sockets, no timers).
  * Two players take turns putting a piece on a rows x cols grid; the first to get `win` in a straight line (across, down
@@ -9,6 +10,10 @@ const { slips, choose } = require('../botSkill');
  * The board is a flat array of length rows*cols (row-major, row 0 on top); each cell is null or the seat (0 or 1).
  * Option `starter`: 'random' (default), 'host' (seat 0) or 'guest' (seat 1) decides who moves first.
  * Option `line` (Four in a Row only): '4' (default, 7x6 grid) or '5' (connect five on a bigger 9x8 grid).
+ * Option `pop` (Four in a Row only): on your turn you may also take one of your own discs out of the bottom row; the discs above it fall one down.
+ * Option `boards` (Tic-Tac-Toe only): 'nine' is nine small boards in a 9x9 grid. The square you choose sends the other player to the board in the
+ * same place; a line in a small board wins that board, and three boards in a line win the game.
+ * Option `match`: '1' (default), '3' or '5' games. The start alternates; the match ends as soon as nobody can catch up.
  */
 const VARIANTS = {
   tictactoe: { id: 'tictactoe', name: 'Tic-Tac-Toe', rows: 3, cols: 3, win: 3, gravity: false },
@@ -16,8 +21,12 @@ const VARIANTS = {
 };
 /** Four in a Row with `line: '5'` becomes Five in a Row on a bigger grid. */
 const LINE5 = { name: 'Five in a Row', rows: 8, cols: 9, win: 5 };
+/** Tic-Tac-Toe with `boards: 'nine'`. */
+const NINE = { name: 'Nine Boards', rows: 9, cols: 9, nine: true };
+const POP_LIMIT = 150; // with pop out a game could go on for ever: after this many turns it is a draw
 const variantFor = (id, options) => {
   const v = VARIANTS[id];
+  if (v && id === 'tictactoe' && options && options.boards === 'nine') return { ...v, ...NINE };
   return v && id === 'fourinarow' && options && String(options.line) === '5' ? { ...v, ...LINE5 } : v;
 };
 const DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
@@ -32,13 +41,17 @@ function createGame(variantId, players, options = {}, rng = Math.random) {
   if (players.length !== 2) throw new Error(`${v.name} is for exactly 2 players`);
   const starter = ['host', 'guest'].includes(options && options.starter) ? options.starter : 'random';
   const first = starter === 'host' ? 0 : starter === 'guest' ? 1 : (rng() < 0.5 ? 0 : 1);
+  const match = ['3', '5'].includes(String(options && options.match)) ? Number(options.match) : 1;
   return {
     game: v.id, v: { ...v }, n: 2, rng, // a copy: the variant table is shared by every table of this game
     players: players.map((p) => ({ id: p.id, name: p.name })),
-    options: { starter, line: String(v.win) },
+    options: { starter, line: String(v.win), match: String(match), pop: v.gravity && !!(options && (options.pop === true || options.pop === 'true')), boards: v.nine ? 'nine' : 'one' },
+    match: { games: match, no: 1, wins: [0, 0], draws: 0 }, gameWinner: null,
     board: Array(v.rows * v.cols).fill(null),
-    turn: first, first, moves: 0,
-    phase: 'playing', // playing | gameOver
+    turn: first, first, moves: 0, // moves: pieces on the board
+    turns: 0, seen: {}, // pop out: turns taken, and how often each position has been on the board
+    boxes: v.nine ? Array(9).fill(null) : null, active: null, boxLine: [], // nine boards: who won each one (2: full, nobody), where to play (null: anywhere)
+    phase: 'playing', // playing | between (two games of a match) | gameOver
     winner: null, // seat, or null for a draw / while playing
     line: [], last: null, event: null, log: [], seq: 0, version: 0,
   };
@@ -68,16 +81,30 @@ function lineThrough(board, v, cell) {
 }
 
 function legalCells(g) {
+  if (g.phase !== 'playing') return [];
+  if (g.v.nine) return g.board.map((x, k) => (x === null && g.boxes[boxAt(k)] === null && (g.active === null || g.active === boxAt(k)) ? k : -1)).filter((k) => k >= 0);
   if (g.v.gravity) { const out = []; for (let c = 0; c < g.v.cols; c++) { const k = dropCell(g, c); if (k >= 0) out.push(k); } return out; }
   const out = []; for (let k = 0; k < g.board.length; k++) if (g.board[k] === null) out.push(k); return out;
 }
 
+/** The columns whose bottom disc belongs to the seat (pop out only). */
+function popCols(g, seat) {
+  if (!g.options.pop || g.phase !== 'playing') return [];
+  const out = [];
+  for (let c = 0; c < g.v.cols; c++) if (g.board[(g.v.rows - 1) * g.v.cols + c] === seat) out.push(c);
+  return out;
+}
+
 function applyAction(g, playerId, action) {
+  // between two games of a match the table goes on by itself (index.js, autoAction)
+  if (playerId === null && action && action.type === 'next') return g.phase === 'between' ? nextGame(g) : { ok: false, error: 'The game is not over' };
   const who = indexOf(g, playerId);
   if (who < 0) return { ok: false, error: 'You are not a player in this game' };
   if (g.phase === 'gameOver') return { ok: false, error: 'The game is over' };
+  if (g.phase === 'between') return { ok: false, error: 'The next game is about to start' };
   if (g.turn !== who) return { ok: false, error: 'Not your turn' };
   if (!action || typeof action !== 'object') return { ok: false, error: 'Unknown action' };
+  if (action.type === 'pop' && g.options.pop) return popDisc(g, who, action.col);
   let cell;
   if (g.v.gravity) {
     if (action.type !== 'drop') return { ok: false, error: 'Unknown action' };
@@ -88,24 +115,85 @@ function applyAction(g, playerId, action) {
     cell = action.cell;
     if (!Number.isInteger(cell) || cell < 0 || cell >= g.board.length) return { ok: false, error: 'No such square' };
     if (g.board[cell] !== null) return { ok: false, error: 'That square is taken' };
+    if (g.v.nine && !legalCells(g).includes(cell)) return { ok: false, error: 'You have to play in the marked board' };
   }
   g.board[cell] = who; g.moves++; g.last = cell;
+  if (g.v.nine) return nineMove(g, who, cell);
   g.line = lineThrough(g.board, g.v, cell);
-  if (g.line.length) {
-    g.phase = 'gameOver'; g.winner = who;
-    emit(g, { type: 'win', by: who, cell }); say(g, who, `made ${g.v.win} in a row`, 'win');
-  } else if (g.moves === g.board.length) {
-    g.phase = 'gameOver'; g.winner = null;
-    emit(g, { type: 'draw', by: who, cell }); say(g, who, 'filled the board: a draw', 'draw');
-  } else {
-    g.turn = 1 - who;
-    emit(g, { type: 'move', by: who, cell });
+  if (g.line.length) return endGame(g, who, who, { cell });
+  if (g.moves === g.board.length && !popCols(g, 1 - who).length) return endGame(g, who, null, { cell });
+  return pass(g, who, { type: 'move', cell });
+}
+
+/** The turn goes to the other player. With pop out, a position that comes back a third time, or a very long game, is a draw. */
+function pass(g, who, event) {
+  g.turn = 1 - who; g.turns++; g.version++;
+  if (g.options.pop) {
+    const key = `${g.turn}${g.board.map((x) => (x === null ? '-' : x)).join('')}`;
+    g.seen[key] = (g.seen[key] || 0) + 1;
+    if (g.seen[key] >= 3 || g.turns >= POP_LIMIT) return endGame(g, who, null, event);
   }
-  g.version++;
+  emit(g, { by: who, ...event });
   return { ok: true };
 }
 
-const awaiting = (g) => (g.phase === 'gameOver' ? [] : [g.players[g.turn].id]);
+/** Pop out: the disc leaves the bottom row and the column falls one down. When both sides get a line by it, the one who popped wins. */
+function popDisc(g, who, col) {
+  if (!popCols(g, who).includes(col)) return { ok: false, error: 'You can only take out your own disc from the bottom row' };
+  const { rows, cols } = g.v;
+  for (let r = rows - 1; r > 0; r--) g.board[r * cols + col] = g.board[(r - 1) * cols + col];
+  g.board[col] = null; g.moves--; g.last = null;
+  const lines = [[], []];
+  for (let r = 0; r < rows; r++) { const k = r * cols + col, owner = g.board[k]; if (owner !== null && !lines[owner].length) lines[owner] = lineThrough(g.board, g.v, k); }
+  const winner = lines[who].length ? who : lines[1 - who].length ? 1 - who : null;
+  if (winner !== null) { g.line = lines[winner]; return endGame(g, who, winner, { pop: true, col }); }
+  return pass(g, who, { type: 'pop', col });
+}
+
+/** Nine boards: a line wins the small board, three boards in a line win the game, and the square sends the other player on. */
+function nineMove(g, who, cell) {
+  const box = boxAt(cell), own = Array.from({ length: 9 }, (_, i) => g.board[cellAt(box, i)]);
+  if (lineThrough(own, VARIANTS.tictactoe, spotAt(cell)).length) g.boxes[box] = who; else if (own.every((x) => x !== null)) g.boxes[box] = 2;
+  if (g.boxes[box] === who) {
+    g.boxLine = lineThrough(g.boxes, VARIANTS.tictactoe, box);
+    if (g.boxLine.length) { g.active = null; return endGame(g, who, who, { cell }); }
+    say(g, who, 'won a board', 'win');
+  }
+  if (g.boxes.every((x) => x !== null)) { g.active = null; return endGame(g, who, null, { cell }); }
+  g.active = g.boxes[spotAt(cell)] === null ? spotAt(cell) : null;
+  return pass(g, who, { type: 'move', cell, ...(g.boxes[box] !== null ? { box } : {}) });
+}
+
+/** A game is over: `winner` is a seat or null. It ends the match, or the next game follows. */
+function endGame(g, by, winner, event) {
+  const m = g.match;
+  g.gameWinner = winner; g.version++;
+  if (winner === null) m.draws++; else m.wins[winner]++;
+  const what = g.v.nine ? 'won three boards in a line' : `made ${g.v.win} in a row`;
+  if (winner !== null) say(g, winner, what, 'win'); else say(g, by, g.moves === g.board.length ? 'filled the board: a draw' : 'ended the game: a draw', 'draw');
+  const { type, ...rest } = event;
+  if (m.no < m.games && Math.abs(m.wins[0] - m.wins[1]) <= m.games - m.no) {
+    g.phase = 'between';
+    emit(g, { type: 'game', by, winner, ...rest });
+    return { ok: true };
+  }
+  g.phase = 'gameOver';
+  g.winner = m.wins[0] === m.wins[1] ? null : m.wins[0] > m.wins[1] ? 0 : 1;
+  emit(g, { type: g.winner === null ? 'draw' : 'win', by, ...rest });
+  if (m.games > 1) g.log.push({ by: null, card: g.winner === null ? `The match is a draw, ${m.wins[0]} to ${m.wins[1]}` : `${g.players[g.winner].name} won the match, ${m.wins[g.winner]} to ${m.wins[1 - g.winner]}`, kind: 'info' });
+  return { ok: true };
+}
+
+/** The next game of the match: an empty board, and the other seat begins. */
+function nextGame(g) {
+  g.match.no++; g.first = 1 - g.first;
+  Object.assign(g, { board: Array(g.v.rows * g.v.cols).fill(null), turn: g.first, moves: 0, turns: 0, seen: {}, boxes: g.v.nine ? Array(9).fill(null) : null, active: null, boxLine: [], phase: 'playing', gameWinner: null, line: [], last: null });
+  g.version++;
+  emit(g, { type: 'next', by: g.first });
+  return { ok: true };
+}
+
+const awaiting = (g) => (g.phase === 'playing' ? [g.players[g.turn].id] : []);
 
 // ------------------------------------------------------------------------------------------------ bots (public information only)
 
@@ -129,51 +217,33 @@ function cellScore(board, v, cell, me) {
   return total - centre * 0.01;
 }
 
-/** Negamax with alpha-beta. Scores are from the point of view of `me` (the player to move). */
-function search(board, v, me, depth, alpha, beta, count) {
-  const moves = [];
-  if (v.gravity) { for (let c = 0; c < v.cols; c++) for (let r = v.rows - 1; r >= 0; r--) if (board[r * v.cols + c] === null) { moves.push(r * v.cols + c); break; } }
-  else for (let k = 0; k < board.length; k++) if (board[k] === null) moves.push(k);
-  if (!moves.length) return 0;
-  moves.sort((a, b) => Math.abs((a % v.cols) - (v.cols - 1) / 2) - Math.abs((b % v.cols) - (v.cols - 1) / 2));
-  let best = -Infinity;
-  for (const k of moves) {
-    board[k] = me;
-    let score;
-    if (lineThrough(board, v, k).length) score = 1000 + depth;
-    else if (depth <= 1) score = 0;
-    else score = -search(board, v, 1 - me, depth - 1, -beta, -alpha, count);
-    board[k] = null;
-    if (score > best) best = score;
-    if (best > alpha) alpha = best;
-    if (alpha >= beta) break;
-  }
-  return best;
-}
+/** How far each skill looks ahead, and how many positions and milliseconds it may use at most. */
+const LEVELS = {
+  easy: { grid: { depth: 2, nodes: 20000, ms: 20 }, nine: { depth: 1, nodes: 20000, ms: 20 } },
+  fair: { grid: { depth: 5, nodes: 60000, ms: 35 }, nine: { depth: 3, nodes: 60000, ms: 35 } },
+  sharp: { grid: { depth: 40, nodes: 400000, ms: 60 }, nine: { depth: 30, nodes: 400000, ms: 60 } },
+};
 
 function botAction(g, playerId) {
   const me = indexOf(g, playerId);
-  if (me < 0 || g.phase === 'gameOver' || g.turn !== me) return null;
-  const cells = legalCells(g);
-  const act = (k) => (g.v.gravity ? { type: 'drop', col: k % g.v.cols } : { type: 'place', cell: k });
-  const board = g.board.slice();
-  // 1. win now, 2. block their win (a weaker bot sometimes does not see it)
-  const blind = slips(g.rng, 'blind');
-  for (const who of blind ? [me] : [me, 1 - me]) for (const k of cells) { board[k] = who; const hit = lineThrough(board, g.v, k).length; board[k] = null; if (hit) return act(k); }
-  // 3. look ahead (tic-tac-toe to the end, Four/Five in a Row five plies), ties broken by the pattern score
-  const depth = blind ? 2 : g.v.id === 'tictactoe' ? 9 : 5;
-  const value = (k) => {
-    board[k] = me;
-    const s = -search(board, g.v, 1 - me, depth - 1, -Infinity, Infinity, 0) + cellScore(g.board, g.v, k, me) * 0.0001;
-    board[k] = null;
-    return s;
-  };
-  return act(choose(g.rng, cells, value));
+  if (me < 0 || g.phase !== 'playing' || g.turn !== me) return null;
+  const skill = skillOf(g.rng), level = skill === SKILLS.easy ? LEVELS.easy : skill === SKILLS.sharp ? LEVELS.sharp : LEVELS.fair;
+  const act = (m) => (!g.v.gravity ? { type: 'place', cell: m } : m < 0 ? { type: 'pop', col: -1 - m } : { type: 'drop', col: m % g.v.cols });
+  const blind = slips(g.rng, 'blind'); // a weaker bot sometimes looks no further than its own move
+  const plain = g.v.id === 'tictactoe' && !g.v.nine; // short enough to be played out by everybody who looks
+  const all = plain || level !== LEVELS.sharp; // every move with its own score, for a bot that may take a lesser one
+  const limit = plain ? { depth: blind ? 1 : 9, nodes: 100000, ms: 40 } : g.v.nine ? level.nine : level.grid;
+  const how = blind ? { ...limit, depth: 1 } : limit;
+  const { moves } = g.v.nine ? rankNine(g.board, g.boxes, g.active, me, how, { all }) : rankGrid(g.board, g.v, me, how, { pop: g.options.pop, all });
+  if (moves.length < 2) return moves.length ? act(moves[0].move) : null;
+  if (!all) return act(moves[slips(g.rng) ? 1 : 0].move); // only its first move has an exact score
+  const place = new Map(moves.map((x) => [x.move, x.score + (g.v.nine || x.move < 0 ? 0 : cellScore(g.board, g.v, x.move, me) * 0.000001)]));
+  return act(choose(g.rng, moves.map((x) => x.move), (m) => place.get(m)));
 }
 
 function viewFor(g, playerId) {
   const me = indexOf(g, playerId);
-  const myTurn = g.phase !== 'gameOver' && me >= 0 && g.turn === me;
+  const myTurn = g.phase === 'playing' && me >= 0 && g.turn === me;
   return {
     game: g.v.id, me, n: 2, name: g.v.name,
     rows: g.v.rows, cols: g.v.cols, win: g.v.win, gravity: g.v.gravity,
@@ -183,8 +253,11 @@ function viewFor(g, playerId) {
     myTurn,
     // the cells a move can go to (for gravity games, the landing cell of each open column)
     legal: myTurn ? legalCells(g) : [],
+    pop: g.options.pop, pops: myTurn ? popCols(g, me) : [],
+    nine: g.v.nine === true, boxes: g.boxes && g.boxes.slice(), active: g.active, boxLine: g.boxLine.slice(),
+    match: g.match.games > 1 ? { ...g.match, wins: g.match.wins.slice() } : null, gameWinner: g.gameWinner,
     event: g.event, log: g.log.slice(-30),
   };
 }
 
-module.exports = { VARIANTS, variantFor, createGame, applyAction, awaiting, botAction, viewFor, dropCell, lineThrough, legalCells };
+module.exports = { VARIANTS, variantFor, createGame, applyAction, awaiting, botAction, viewFor, dropCell, lineThrough, legalCells, popCols };

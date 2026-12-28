@@ -12,6 +12,8 @@ const { createCloseCounter } = require('./lib/closeCounter');
 const { seatPlayers, arrangeMembers, shuffleMembers } = require('./lib/seatOrder');
 const games = require('./games');
 const daily = require('./lib/dailyPuzzle');
+const { gameOfDay } = require('./lib/gameOfDay');
+const { createReleaseNotes } = require('./lib/releaseNotes');
 const dbDaily = require('./db/daily');
 const dbNights = require('./db/gameNights');
 const dbCups = require('./db/cups');
@@ -115,6 +117,8 @@ const DEFAULT_MAX_SPECTATORS = 20;
 const CHAT_KEEP = 60; // messages remembered per table
 const TIME_BONUS_CAP_MS = 60 * 1000; // trade moves add at most a minute to a turn in all, and never leave more than a minute on the clock
 const AVATARS = ['🧙', '🧝', '🧛', '🧞', '🦊', '🐺', '🦉', '🐉', '🦄', '🐙', '🐸', '🦁', '🐼', '🐯', '🦅', '🐲', '🦸', '🦹', '🦇', '⚡', '🔨', '🦾', '🤖', '👽', '🎬', '🍿', '🏹', '💎', '🧲', '🌟', '👑', '🥷'];
+/** Games in which the others see a player line up a shot (the `aim` message). */
+const AIMED = new Set(['bowling', 'carrom', 'pool', 'cuppong']);
 const EMOTES = ['👍', '👏', '😂', '🤣', '😮', '😱', '😡', '🤔', '🔥', '😎', '🥳', '😜', '😭', '🙌', '💪', '🤝', '👀', '😴', '🏆', '💀', '🎉'];
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -223,6 +227,7 @@ function start(opts = {}) {
   const ICE_REFRESH_MIN_MS = 20000; // a browser may ask for fresh logins at most this often (see the 'ice' handler)
   assertSafeDebugConfig(env); // refuses test mode or a non-production NODE_ENV on a hosted deployment, before anything listens
   const production = env.NODE_ENV === 'production';
+  const releaseNotes = createReleaseNotes({ env });
   const trustProxy = opts.trustProxy ?? parseTrustProxy(env.TRUST_PROXY, production); // behind Render's proxy the client address is in X-Forwarded-For
   // Origins are compared exactly as browsers send them: lower case, no trailing slash ("https://www.example.com/" never matches).
   const allowedOrigins = String(opts.allowedOrigins ?? env.ALLOWED_ORIGINS ?? '').split(',')
@@ -761,8 +766,9 @@ function start(opts = {}) {
     }
     // Public snapshot for visitors: the home page shows the game list and the table directory without a session or a socket.
     if (rel === '/api/games') {
-      return sendPublicJson(req, res, { ok: true, gamesV: gamesVersion, games: gameListFor(games.list()), tables: publicTables(), daily: daily.puzzleOf(), announcement, guestPlay: guestPolicy.guestPlayEnabled(env), guestHours: guestPolicy.guestTtlHours(env), communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags });
+      return sendPublicJson(req, res, { ok: true, gamesV: gamesVersion, games: gameListFor(games.list()), tables: publicTables(), daily: daily.puzzleOf(), gameDay: gameOfDay(), announcement, guestPlay: guestPolicy.guestPlayEnabled(env), guestHours: guestPolicy.guestTtlHours(env), communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags });
     }
+    if (rel === '/api/release-notes') return sendPublicJson(req, res, { ok: true, releases: releaseNotes.list() }); // notes written after this build
     if (rel.includes('\0')) {
       res.writeHead(400);
       return res.end();
@@ -1376,10 +1382,13 @@ function start(opts = {}) {
   function publicState(g) {
     try { const v = g.view(null) || {}; return { phase: v.phase, multiplier: v.multiplier || 1, turn: v.turn, batch: v.batch }; } catch (_) { return {}; }
   }
+  /** A game with a clock of its own (Chess) says how long the player to move has left; while it runs it takes the place of the table's turn limit. */
+  const ownClockMs = (g) => (g && typeof g.clockMs === 'function' ? g.clockMs() : null);
   function touchTimer(room) {
     if (room.paused) return; // the clock is stopped; resumeGame restarts it
     const g = room.game;
-    const limit = limitMs(room);
+    const own = ownClockMs(g);
+    const limit = own === null ? limitMs(room) : own;
     const now = awaitingOf(g);
     const prev = room.waiting || [];
     // A batch is one set of people answering the same question. A change of phase or multiplier (a double, a redouble, or the
@@ -1390,7 +1399,8 @@ function start(opts = {}) {
     const sameBatch = room.waitingKey === key && now.length > 0 && now.every((id) => prev.includes(id)) && (batched || prev.length > 1);
     room.waitingKey = key;
     const humanWaiting = now.some((id) => room.members.some((m) => m.id === id && !m.bot));
-    if (!limit || !humanWaiting || room.gate) room.deadline = null; // while the table waits for Ready there is no turn clock
+    if ((!limit && own === null) || !humanWaiting || room.gate) room.deadline = null; // while the table waits for Ready there is no turn clock
+    else if (own !== null) room.deadline = Date.now() + own;
     else if (!sameBatch || !room.deadline) {
       const walkHold = typeof g.holdMs === 'function' ? g.holdMs() : 0;
       room.deadline = Date.now() + Math.max(0, (room.pauseUntil || 0) - Date.now(), walkHold) + limit;
@@ -1562,7 +1572,9 @@ function start(opts = {}) {
       if (typeof g.pauseClock === 'function') g.pauseClock(Date.now());
       return;
     }
-    if (typeof g.resumeClock === 'function') g.resumeClock(Date.now()); // someone is back: the time away is not counted
+    const resumed = typeof g.resumeClock === 'function' && g.resumeClock(Date.now()) === true; // someone is back: the time away is not counted
+    if (room.deadline && ownClockMs(g) !== null) room.deadline = Date.now() + ownClockMs(g); // and the game's own clock went on from where it stopped
+    if (resumed) broadcast(room); // a clock that is shown to the players runs again
     // Ready-up: the first round, and each round boundary (the game waits only for its "continue"), wait until everybody has pressed Ready.
     const boundaryAuto = typeof g.autoAction === 'function' ? g.autoAction() : null;
     const boundary = !!boundaryAuto && boundaryAuto.type === 'continue';
@@ -1618,7 +1630,8 @@ function start(opts = {}) {
         delay = Math.max(who.bot ? (botMs !== null ? botMs : rand(botDelay[0], botDelay[1])) : absentMs, pause);
         run = () => {
           const pre = publicState(g);
-          const r = g.act(who.id, g.botAction(who.id));
+          // a game where a bot must not write for a person (Place Animal Thing) says what an absent seat does instead
+          const r = g.act(who.id, !who.bot && typeof g.absentAction === 'function' ? g.absentAction(who.id) : g.botAction(who.id));
           // one bot turn, however many moves it took: counted when the person's turn ends (or they are no longer awaited, as in a simultaneous bid)
           if (r && r.ok && (turnPassed(pre, publicState(g)) || !awaitingOf(g).includes(who.id))) noteBotTurnFor(room, who);
           return r;
@@ -1640,10 +1653,10 @@ function start(opts = {}) {
             const m = room.members.find((x) => x.id === id);
             // a person still at the table is only skipped or given the forced moves (the game's timeoutAction); an absent seat is played in full by a bot
             const timed = m && !m.bot && isConnected(m) && typeof g.timeoutAction === 'function';
-            const move = timed ? g.timeoutAction(id) : g.botAction(id);
+            const move = timed ? g.timeoutAction(id) : m && !m.bot && typeof g.absentAction === 'function' ? g.absentAction(id) : g.botAction(id);
             const r = g.act(id, move);
             if (!r.ok) res = r;
-            else if (m && !m.bot) {
+            else if (m && !m.bot && !(timed && move.timeUp)) { // timeUp: the time simply ended for somebody who took part, so there is nothing to tell or count
               const skipped = move.type === 'endTurn';
               sys(room, skipped ? `⏱ ${m.name} ran out of time, so the turn was skipped.` : `⏱ ${m.name} ran out of time. A bot played for them.`);
               const q = players.get(id);
@@ -1990,15 +2003,16 @@ function start(opts = {}) {
       broadcast(room);
     },
 
-    /** A player shows their aim to the table while they line up a ball (Bowling) or the striker (Carrom). Nothing is stored and it decides nothing. */
+    /** A player shows their aim to the table while they line up a ball (Bowling), the striker (Carrom), the cue (Pool) or a throw (Cup Pong). Nothing is stored and it decides nothing. */
     aim(p, msg) {
       const room = rooms.get(p.room);
-      if (!room || !['bowling', 'carrom'].includes(room.gameId) || room.status !== 'playing' || room.paused || !room.game || !awaitingOf(room.game).includes(p.id)) return;
+      if (!room || !AIMED.has(room.gameId) || room.status !== 'playing' || room.paused || !room.game || !awaitingOf(room.game).includes(p.id)) return;
       const now = Date.now();
       if (now - (p.lastAim || 0) < 80) return;
       const n = (key, lo) => (Number.isFinite(msg[key]) ? Math.min(1, Math.max(lo, msg[key])) : null);
       const out = { t: 'aim', id: p.id, seq: Number.isInteger(msg.seq) ? msg.seq : 0, on: msg.on === true, x: n('x', -1), angle: n('angle', -1), power: n('power', 0), hook: n('hook', -1) };
       if ([out.x, out.angle, out.power, out.hook].includes(null)) return;
+      if (Number.isFinite(msg.y)) out.y = n('y', -1); // Pool: how far along the table the white is set down
       p.lastAim = now;
       for (const m of viewers(room)) {
         const q = m.id !== p.id && players.get(m.id);
@@ -2763,7 +2777,7 @@ function start(opts = {}) {
         room.visibility = 'private'; // one seat, and nobody can be invited to it
         room.daily = puzzle;
         room.seats = 1;
-        room.options = { ...room.options, difficulty: puzzle.difficulty };
+        room.options = { ...room.options, difficulty: puzzle.difficulty, hints: false }; // the same for everybody: no hints
       });
       const room = rooms.get(p.room);
       if (!room || p.room === before || !room.daily || room.hostId !== p.id) return; // refused: the reason was sent
@@ -2946,7 +2960,8 @@ function start(opts = {}) {
       const room = hostRoom(p, 'finished');
       if (!room) return;
       if (refuseGame(p, room.gameId)) return;
-      room.daily = null; // another round at this table is an ordinary Sudoku
+      if (room.daily) room.options = { ...room.options, hints: true };
+      room.daily = null; // another round at this table is an ordinary Sudoku, hints included
       // Anyone who lost access to a private table while the game was running leaves now, before the next round forms.
       await enforceAccess(room);
       if (refuseGame(p, room.gameId)) return; // it may have been switched off while the access check ran
@@ -3431,6 +3446,7 @@ function start(opts = {}) {
       }
     }
   }, 1000);
+  releaseNotes.start();
   const gc = setInterval(() => {
     const now = Date.now();
     for (const room of rooms.values()) {

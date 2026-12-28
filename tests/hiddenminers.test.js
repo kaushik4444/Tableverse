@@ -252,6 +252,61 @@ test('plugin: interface, registry and rules', () => {
   assert.equal(inst.view('p0').players[0].name, 'Former player');
 });
 
+test('the long mine: two more columns and nine more tunnel pieces; the usual one is unchanged', () => {
+  const g = fresh(5, { mine: 'long' });
+  const v = e.viewFor(g, 'p0');
+  assert.equal(v.W, 11); assert.ok(v.goals.every((q) => q.x === 10));
+  const d = e.buildDeck('long');
+  assert.equal(d.length, e.buildDeck().length + 9); assert.equal(new Set(d.map((c) => c.id)).size, d.length);
+  g.board.set('9,2', { id: 'x', mask: 10, cut: false, x: 9, y: 2 });
+  for (let x = 1; x < 9; x++) g.board.set(`${x},2`, { id: `m${x}`, mask: 10, cut: false, x, y: 2 });
+  assert.ok(e.canPlace(g, 13, 9, 2) === false && e.canPlace(g, 5, 9, 1) === false, 'taken, and not joined');
+  assert.equal(e.viewFor(fresh(5), 'p0').W, 9);
+  assert.equal(e.viewFor(fresh(5, { mine: 'constructor' }), 'p0').W, 9, 'an unknown value is the usual mine');
+});
+test('just one Saboteur: one at every size of table, and a shorter deck from five players up', () => {
+  for (const n of [3, 4, 5, 6, 7, 8]) {
+    const g = fresh(n, { saboteurs: 'one' }), plain = fresh(n);
+    assert.equal(g.roles.filter((r) => r === 'saboteur').length, 1);
+    assert.equal(plain.deck.length - g.deck.length, e.LONE_CUT[n] || 0);
+    assert.deepEqual(e.viewFor(g, 'p0').saboteurs, { min: 1, max: 1 });
+  }
+});
+test('a secret number of Saboteurs: the usual number or one fewer, and no view gives it away before the round ends', () => {
+  const seen = new Set();
+  for (let k = 0; k < 60; k++) {
+    const g = fresh(5, { saboteurs: 'secret' });
+    const real = g.roles.filter((r) => r === 'saboteur').length; seen.add(real);
+    for (const id of ['p0', 'p1', 'watcher']) {
+      const v = e.viewFor(g, id);
+      assert.deepEqual(v.saboteurs, { min: 1, max: 2 });
+      assert.match(v.log[0].card, /1 or 2 Saboteurs among 5/);
+      assert.equal(v.deck, fresh(5).deck.length, 'nor does the size of the deck');
+      assert.equal(v.roundResult, null);
+    }
+  }
+  assert.deepEqual([...seen].sort(), [1, 2]);
+});
+test('no Saboteur at all and no gold: nobody scores', () => {
+  let g; do { g = fresh(3, { saboteurs: 'secret', rounds: '1' }); } while (g.roles.includes('saboteur'));
+  g.deck = []; g.hands = g.hands.map((h, i) => (i === g.turn ? [tile('z', 10)] : []));
+  assert.equal(e.applyAction(g, `p${g.turn}`, { type: 'discard', card: 'z' }).ok, true);
+  assert.deepEqual(g.roundResult.gains, [0, 0, 0]);
+  assert.match(g.log.at(-1).card, /no Saboteur at all/);
+});
+test('bots finish every mode with legal moves, and neither side always wins', () => {
+  for (const options of [{ mine: 'long' }, { saboteurs: 'one' }, { saboteurs: 'secret' }, { mine: 'long', saboteurs: 'one' }]) for (const n of [3, 5, 8]) {
+    let diggers = 0;
+    for (let k = 0; k < 24; k++) {
+      const g = fresh(n, { ...options, rounds: '1' });
+      let steps = 0;
+      while (g.phase === 'playing') { assert.ok(++steps < 400); const id = e.awaiting(g)[0]; const r = e.applyAction(g, id, e.botAction(g, id)); assert.ok(r.ok, r.error); }
+      if (g.roundResult.side === 'diggers') diggers++;
+    }
+    assert.ok(diggers > 1 && diggers < 23, `${JSON.stringify(options)} ${n}: ${diggers} of 24`);
+  }
+});
+
 test('history: every move is public, names who did it, and the tally counts it for the round', () => {
   const g = fresh(4, {}, 41);
   const who = g.turn;

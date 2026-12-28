@@ -154,6 +154,7 @@
     () => felt(bingoCard(60, 14, 24, [4, 19, 33, 52, 70], 0) + T(160, 138, 'A full line wins', 15, C.ink), 150),
     () => felt(`<circle cx="160" cy="62" r="34" fill="${C.paper}"/>` + T(160, 52, 'B', 11, '#9a3412') + T(160, 74, '4', 24, C.ink)
       + arrow(200, 62, 236, 62) + bingoCard(244, 36, 13, [4], undefined) + T(160, 128, 'Mark it once it is called', 14, C.ink), 140),
+    null, null, null, // the called numbers, the patterns and two cards have their photographs
     () => felt(T(160, 60, 'BINGO!', 38, C.gold) + T(160, 98, 'Shout it when your line is full', 15, C.ink), 130),
   ]);
   // Sudoku: a 9x9 grid with thicker lines between the boxes; the picture shows givens, the player's right and wrong numbers
@@ -183,6 +184,7 @@
       if (k === 3) return { n: ANSWER[k] };
       return null;
     }), 115, 10, 10) + T(160, 102, 'Red is wrong, gold is yours', 9, C.ink)),
+    null, null, null, null, // notes, mistakes, undo and hints have their photographs
     () => felt(sudokuGrid(Array.from({ length: 81 }, (_, k) => ({ n: ANSWER[k], given: PUZZLE[k] !== '0' })), 115, 10, 10) + T(160, 102, '🏆', 16, C.ink)),
   ]);
 
@@ -219,6 +221,40 @@
     () => felt(mmGrid(facedown().map((c, i) => (i === 1 || i === 6 ? { face: '⭐', fill: '#f8fafc' } : c))) + T(160, 122, 'Turn two cards over to find a pair', 10, C.ink)),
     () => felt(mmGrid(facedown().map((c, i) => (i === 1 || i === 6 ? { face: '⭐', fill: '#1D4ED8' } : i === 0 ? { face: '🍎', fill: '#E23A1E' } : c))) + T(160, 122, 'A pair is yours: play again', 10, C.ink)),
     () => felt(mmGrid(Array.from({ length: 8 }, (_, i) => ({ face: ['⭐', '🍎', '🌙', '🍀'][i % 4], fill: i < 4 ? '#1D4ED8' : '#E23A1E', opacity: 0.8 }))) + T(160, 122, '🏆 The most pairs wins', 10, C.ink)),
+  ]);
+
+  // Pool: a piece of the green cloth with its balls, big enough to read the numbers and the stripes
+  const PB = ['#F6F1E4', '#F6B100', '#1D4ED8', '#E23A1E', '#6D3FB4', '#E8752A', '#0F8A5A', '#7A2B2B', '#16182B'];
+  const pb = (n, x, y, r = 11) => {
+    const col = n === 0 ? PB[0] : PB[n > 8 ? n - 8 : n], w = r * 0.78;
+    return `<circle cx="${x + 2}" cy="${y + 3}" r="${r}" fill="rgba(0,0,0,.25)"/><circle cx="${x}" cy="${y}" r="${r}" fill="${n > 8 ? PB[0] : col}" stroke="rgba(255,255,255,.55)" stroke-width="1"/>${n > 8 ? `<path d="M${x - w} ${y - r * 0.62} L${x + w} ${y - r * 0.62} A${r} ${r} 0 0 1 ${x + w} ${y + r * 0.62} L${x - w} ${y + r * 0.62} A${r} ${r} 0 0 1 ${x - w} ${y - r * 0.62}Z" fill="${col}"/>` : ''}${n ? `<circle cx="${x}" cy="${y}" r="${r * 0.55}" fill="#fff"/>${T(x, y + 0.5, String(n), r * 0.75, C.ink)}` : ''}`;
+  };
+  const hole = (x, y) => `<circle cx="${x}" cy="${y}" r="15" fill="${C.ink}"/>`;
+  const cloth = (inner, holes = [[24, 20], [296, 20]]) => svg(320, 140, `<rect width="320" height="140" rx="14" fill="${C.felt}"/><rect x="14" y="10" width="292" height="120" rx="6" fill="#128A5E"/>${holes.map(([x, y]) => hole(x, y)).join('')}${inner}`);
+  const cueTo = (x, y, a, len = 92) => `<g transform="translate(${x} ${y}) rotate(${a})"><rect x="16" y="-2.5" width="${len}" height="5" rx="2.5" fill="#F0D29C"/><rect x="${16 + len * 0.6}" y="-3" width="${len * 0.4}" height="6" rx="3" fill="${C.red}"/><rect x="16" y="-2.5" width="4" height="5" rx="1.5" fill="${C.blue}"/></g>`;
+  const dash = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="2.5" stroke-dasharray="6 5" stroke-linecap="round"/>`;
+  A.pool = pick([
+    () => cloth([1, 2, 3, 4, 5, 6, 7].map((n, i) => pb(n, 82 + i * 26, 42)).join('') + [9, 10, 11, 12, 13, 14, 15].map((n, i) => pb(n, 82 + i * 26, 72)).join('') + pb(8, 160, 104) + pb(0, 126, 104), []),
+    () => cloth(dash(150, 86, 206, 60) + arrow(222, 52, 278, 27, '#fff') + pb(3, 216, 55) + pb(0, 140, 90) + cueTo(140, 90, 155, 80)),
+    () => cloth(`<circle cx="104" cy="70" r="42" fill="${PB[0]}"/><circle cx="104" cy="92" r="9" fill="${C.red}"/>` + T(222, 40, 'High: runs on', 14, '#fff') + T(222, 70, 'Low: comes back', 14, '#fff') + T(222, 100, 'Side: turns off', 14, '#fff'), []),
+    () => cloth(pb(2, 72, 78, 17) + pb(5, 112, 78, 17) + pb(10, 208, 78, 17) + pb(13, 248, 78, 17) + T(92, 42, 'plain', 15, '#fff') + T(228, 42, 'striped', 15, '#fff') + T(160, 78, 'or', 14, '#fff'), []),
+    () => cloth(dash(188, 78, 42, 29) + pb(0, 44, 30) + pb(6, 232, 60) + pb(12, 262, 92) + T(160, 112, 'Foul: the white fell', 14, '#fff')),
+    () => cloth(`<circle cx="296" cy="20" r="20" fill="none" stroke="${C.yellow}" stroke-width="4"/>` + dash(150, 92, 200, 66) + arrow(216, 58, 272, 31, '#fff') + pb(8, 210, 61) + pb(0, 140, 97) + cueTo(140, 97, 153, 70)),
+  ]);
+
+  // Cup Pong: lemonade cups on the wooden table, seen a little from above
+  const cup = (x, y, col = C.red, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><ellipse cx="2" cy="33" rx="13" ry="4" fill="rgba(0,0,0,.2)"/><path d="M-15 0 L-11 32 A11 4 0 0 0 11 32 L15 0Z" fill="${col}"/><path d="M-13.6 10 L-12 23 A12 4 0 0 0 12 23 L13.6 10 A13.6 4.500 0 0 1 -13.6 10Z" fill="#fff"/><circle cx="0" cy="19" r="4.200" fill="${C.yellow}"/><ellipse rx="15" ry="5" fill="#fff"/><ellipse rx="12.500" ry="3.800" fill="${C.yellow}"/></g>`;
+  const cups = (x, y, col, gone = [], k = 1) => [[-32, 0], [0, 0], [32, 0], [-16, 13], [16, 13], [0, 26]].map(([dx, dy], i) => (gone.includes(i) ? '' : cup(x + dx * k, y + dy * k, col, k))).join('');
+  const pong = (x, y, r = 8) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#FF8A2A"/><circle cx="${x - r * 0.3}" cy="${y - r * 0.35}" r="${r * 0.3}" fill="#FFD0A3"/>`;
+  const wood = (inner) => svg(320, 140, `<rect width="320" height="140" rx="14" fill="#A9D2F5"/><path d="M0 62 H320 V126 A14 14 0 0 1 306 140 H14 A14 14 0 0 1 0 126Z" fill="${C.felt}"/>${inner}`);
+  const flight = (d) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>`;
+  A.cuppong = pick([
+    () => wood(cups(88, 44, C.red) + cups(232, 44, C.blue) + pong(160, 104)),
+    () => wood(cup(238, 58) + cup(270, 58) + flight('M84 96 Q150 -20 236 50') + arrow(84, 96, 46, 122, C.red) + pong(84, 96)),
+    () => wood(cups(210, 44, C.blue, [1]) + pong(74, 96) + pong(104, 104) + T(88, 76, 'two balls', 13, C.ink)),
+    () => wood(flight('M40 40 Q92 30 130 108 Q170 20 222 52') + cup(226, 58) + cup(262, 58) + pong(130, 108) + T(280, 36, '2 cups', 14, C.ink)),
+    () => wood(cup(44, 50, C.blue) + cup(108, 50, C.blue) + cup(76, 82, C.blue) + arrow(142, 88, 178, 88, C.red) + cup(222, 60, C.blue) + cup(254, 60, C.blue) + cup(238, 74, C.blue)),
+    () => wood(cup(60, 60) + cup(92, 60) + cup(76, 74) + cup(228, 60, C.blue) + cup(260, 60, C.blue) + cup(244, 74, C.blue) + T(160, 34, 'One last chance', 15, C.ink) + pong(160, 100)),
   ]);
 
   // Bowling: a lane seen from above, the pins at the far end, the swipe that rolls the ball and the scorecard marks
@@ -272,6 +308,25 @@
     () => felt(T(160, 55, 'winner scores other hands', 18, C.ink) + T(160, 85, 'highest total wins', 14, C.mint)),
     () => felt(T(160, 65, '🏆', 44, C.ink)),
   ]);
+  const tens = (n) => ['s', 'h', 'c', 'd'].slice(0, n).map((s) => pc('10', s));
+  A.mindicoat = pick([
+    () => felt(fan([pc('A', 's'), pc('K', 's'), pc('Q', 's'), pc('J', 's'), pc('10', 's')], 66, 52)),
+    () => felt(fan(tens(4), 66, 56)),
+    () => felt(fan([pc('K', 'h'), pc('10', 'h'), pc('4', 'h'), pc('A', 'h')], 66, 56) + T(160, 20, 'the ace wins the ten', 13, C.ink)),
+    () => felt(card(120, 65, '♠', C.ink, { sub: 'trump', w: 52, h: 70 }) + T(222, 65, 'cannot follow', 13, C.ink)),
+    () => felt(T(160, 65, '3 tens beat 1', 24, C.ink)),
+    () => felt(T(160, 40, 'hand 1', 18, C.ink) + T(160, 66, 'mindicoat 2', 18, C.ink) + T(160, 92, 'whitewash 3', 18, C.ink)),
+  ]);
+  const wx = (names) => felt(names.map((n, k) => `<image href="/pieces/weather/${n}.webp" x="${160 - names.length * 38 + k * 76}" y="30" width="72" height="72"/>`).join(''));
+  A.wildweather = pick([
+    () => felt(card(100, 65, '7', '#16182b', { bg: '#f9b915' }) + card(145, 65, '2', '#fff', { bg: '#1d5fd8' }) + card(190, 65, '9', '#fff', { bg: '#0c7a4f' }) + card(235, 65, '4', '#fff', { bg: '#b92f78' })),
+    () => felt(card(120, 65, '5', '#fff', { bg: '#1d5fd8' }) + arrow(150, 65, 175, 65) + card(210, 65, '5', '#fff', { bg: '#b92f78' })),
+    () => wx(['detour', 'trade', 'pour', 'parcel']),
+    () => wx(['forecast', 'burst']),
+    () => wx(['umbrella']),
+    () => wx(['storm', 'tornado', 'rainbow']),
+    () => felt(T(160, 65, 'lowest total wins', 22, C.ink)),
+  ]);
   A.stagerummy = pick([
     () => felt(T(160, 65, 'Stage 1 → 10', 26, C.ink)),
     () => felt(card(60, 65, '8', '#E23A1E', { sub: '●', w: 34, h: 48 }) + card(98, 65, '8', C.ink, { sub: '■', w: 34, h: 48 }) + card(136, 65, '8', C.ink, { sub: '▲', w: 34, h: 48 }) + [4, 5, 6, 7].map((n, k) => card(190 + k * 34, 65, n, '#fff', { bg: C.blue, w: 34, h: 48 })).join('') + T(98, 108, 'set', 12, C.mint) + T(253, 108, 'run', 12, C.mint), 130),
@@ -302,6 +357,26 @@
     () => felt(T(160, 65, 'move log', 24, C.ink)),
     () => felt(T(160, 65, '🏆', 44, C.ink)),
   ]);
+  const clueTiles = (own) => svg(320, 150, `<rect x="30" y="8" width="260" height="134" rx="16" fill="${C.felt}"/>${own.map((o, i) => { const x = 42 + (i % 5) * 48, y = 20 + Math.floor(i / 5) * 40; return `<rect x="${x}" y="${y}" width="44" height="32" rx="5" fill="${[C.blue, C.red, '#d8c6a8', C.dark, C.paper][o]}"/>${o === 0 ? `<circle cx="${x + 22}" cy="${y + 16}" r="7" fill="#fff"/>` : o === 1 ? `<path d="M${x + 22} ${y + 8}l9 16h-18z" fill="#fff"/>` : o === 3 ? T(x + 22, y + 17, '✕', 18, C.yellow) : o === 4 ? `<rect x="${x + 9}" y="${y + 14}" width="26" height="4" rx="2" fill="${C.dark}"/>` : ''}`; }).join('')}`);
+  A.secretclues = pick([
+    () => clueTiles([4, 4, 0, 4, 4, 1, 4, 4, 0, 4, 4, 4, 1, 4, 4]),
+    () => clueTiles([0, 1, 2, 0, 1, 2, 0, 3, 1, 0, 1, 0, 2, 0, 1]),
+    () => felt(T(160, 65, 'OCEAN 3', 30, C.blue)),
+    () => clueTiles([4, 4, 0, 4, 4, 4, 0, 4, 4, 4, 4, 4, 0, 4, 4]),
+    () => clueTiles([4, 2, 0, 4, 4, 4, 0, 4, 1, 4, 4, 4, 4, 4, 4]),
+    () => clueTiles([0, 0, 0, 4, 0, 4, 0, 3, 4, 0, 0, 4, 0, 4, 4]),
+    () => felt(T(160, 65, 'best of 3', 28, C.ink)),
+    () => felt(T(160, 65, '?', 60, C.red)),
+  ]);
+  const slip = (lines) => svg(320, 150, `<rect x="60" y="6" width="200" height="138" rx="8" fill="#fffdf6"/><path d="M82 6v138" stroke="#ef8f8f" stroke-width="2"/>${lines.map((l, i) => `<path d="M92 ${38 + i * 32}h154" stroke="#a9cbeb" stroke-width="2"/><text x="94" y="${32 + i * 32}" font-size="18" fill="${C.blue}" font-family="system-ui,sans-serif" font-weight="600">${l}</text>`).join('')}`);
+  A.placeanimal = pick([
+    () => slip(['Bella', 'Berlin', 'Bear', 'Bucket']),
+    () => felt(T(160, 65, 'Stop!', 40, C.red)),
+    () => slip(['Bella', 'Berlin', 'Bzzzt ✕', 'Bucket']),
+    () => slip(['Bella  10', 'Berlin  5', 'Bear  5', '–  0']),
+    () => felt(T(160, 65, '1.  2.  3.', 30, C.ink)),
+    () => slip(['Bread', 'Baker', 'Boots', 'Blender']),
+  ]);
   A.propertyrivals = pick([
     () => svg(320, 150, `<rect x="30" y="8" width="260" height="134" rx="14" fill="${C.felt}"/>${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${42 + i * 30}" y="16" width="26" height="26" rx="4" fill="${[C.red, C.blue, C.green, C.yellow][i % 4]}"/><rect x="${42 + i * 30}" y="108" width="26" height="26" rx="4" fill="${[C.blue, C.yellow, C.red, C.green][i % 4]}"/>`).join('')}${T(160, 75, '🎲', 36, C.ink)}`),
     () => felt(T(160, 50, 'Buy it', 22, C.ink) + T(160, 86, 'others pay you rent', 14, C.mint)),
@@ -325,10 +400,10 @@
   ];
   // a stack that has reached the top of the well: grey rows up to the top, with the top row marked red
   const fbTop = () => felt(fbWell([0, 1, 2, 3].flatMap((r) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((c) => (c === 4 && r === 0 ? '' : fbCell(c, r, '#6b7080')))).join('') + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((c) => (c === 4 ? '' : fbCell(c, 0, '#E23A1E', 0.9))).join('') + T(160, 116, 'Stack at the top: out', 10, C.ink)));
-  // one picture per rule card: the well and dropping, clearing, topping out, then garbage and bot speed
-  // card 6: bots fall at the same speed as the player's well
+  // one picture per rule card, in card order (null: the photograph only)
+  // the last card: bots fall at the same speed as the player's well
   const fbBots = () => felt(fbWell([[4, 1], [5, 1], [4, 2], [5, 2]].map(([c, r]) => fbCell(c, r, '#F6B100')).join('') + [1, 2, 3, 4].map((c) => fbCell(c, 8, '#7A4FCF')).join('') + T(160, 116, 'Bots fall at your speed', 10, C.ink)));
-  A.fallingblocks = pick([fbPics[0], fbPics[0], fbPics[1], fbTop, fbPics[2], null, fbBots]);
+  A.fallingblocks = pick([fbPics[0], fbPics[1], fbPics[0], null, fbPics[0], null, fbPics[2], fbPics[1], fbTop, fbBots]);
   for (const game of Object.keys(window.CardTable.howtoImages || {})) {
     const drawn = A[game];
     A[game] = (i, g) => photoOf(game, i) || (drawn ? drawn(i, g) : '');

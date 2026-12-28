@@ -1,5 +1,38 @@
 # Changelog
 
+## Thirty games, and a Tableverse that runs by itself
+- **Six games:** Pool, Cup Pong, Mindicoat, Wild Weather, Secret Clues and Place Animal Thing. Each has its engine, bots, how-to cards, tips, piece, share picture and tests, and its own access switch in the admin console. The Coming soon section is gone from Home until something is planned again (`COMING_SOON` in `public/home-ui.js`).
+- **Twelve games reworked.** Classic rules stay the default; every new mode is an option.
+  - **Falling Blocks:** hold, turning both ways, lowering, swipes, rising speed, combos, rows that wait before they arrive, and goals of 20 or 40 rows. Moves show at once and the server confirms them (`public/games/fallingblocks-rules.js` is shared).
+  - **Sudoku:** notes, hints that explain themselves, numbers left, and Together, one grid for everybody. The puzzle of the day has no hints.
+  - **Bingo:** your card first, six patterns, two cards each, a board of called numbers.
+  - **Chess:** clocks run by the server (`clockMs` hook), draw offers, dragging, looking back through the moves, and a stronger bot (`games/chess/search.js`).
+  - **Dots and Boxes:** 7 × 7 and 10 × 10, a line preview, and a bot that counts chains.
+  - **Memory Match:** the fruit and animals are back as solid pieces (`public/pieces/memory`), three more picture sets, three of a kind, swapping cards, 80 cards. Its best score counts Pairs only.
+  - **Tic-Tac-Toe and Four in a Row:** best of 3 or 5, nine boards, pop out.
+  - **Sea Battle:** salvo, a scout plane, both seas large on a laptop.
+  - **Snakes and Ladders:** two more boards, a random one, and power squares.
+  - **Hidden Miners:** a bigger mine, tunnels that light up, a long mine, other numbers of Saboteurs.
+  - **Ludo:** quick starts and partners.
+  - **Go Fish on a short phone:** the hand picks the rank and a seat picks the player, so the ranks and names are not repeated and the whole hand shows. Tapping a player to ask no longer opens their card.
+  - **Laptops:** these boards take the whole height with the rest beside them; Go Fish and Stage 10 use the width.
+- **Logo:** curved seats around the round table, one flat drawing for the app, icons and splash screens (`scripts/brand/build-brand.js`).
+- **Game of the day** (`lib/gameOfDay.js`): one game for everybody each UTC day, 20 coins on top of the daily limit, worked out from the date.
+- **Shop:** items with a `from` date go on sale by themselves, planned until December 2027. The weekly offer takes the item that has waited longest, so none comes back early.
+- **Badges** for the daily puzzle, the game of the day, seasons and friends; more table challenges.
+- **Release notes write themselves** (`scripts/release/notes.js`, `release-notes.yml`, `lib/releaseNotes.js`): see `docs/RELEASES.md`.
+- **Promo videos** from the real games, with their own music: `npm run promo`, or the Promo videos workflow (`docs/PROMO.md`).
+- **Crowded tables:** `tests/ui/extremes-ui.js` plays every game with the most players and the biggest hands, on five screens, and fails when anything is covered, cut or outside. What it found is fixed.
+- **Clean-up jobs are back:** past game nights go after 7 days and unfinished tournaments after 14 (`db/retention.js`).
+- `docs/RUNS_BY_ITSELF.md`: what runs alone and what needs the owner.
+
+## First fixes after the release of 2026-12-28
+- **Snakes and Ladders:** a walking token shrank to a sliver, because the waiting pegs (`.hop`) and the token shared a class name. The token's class is now `sl-step`.
+- **Poker on phones:** no oval any more. The others sit in rows, then the pot and five larger cards, then you, so a bet, seat or badge never lies on a card. Blinds are shown as bets too. Test: `tests/ui/poker-phone-ui.js`.
+- **End game** in a solo game shows the result at once, instead of after the four seconds a finished game takes.
+- **Play the bots** is offered for every game with two seats or more. Bingo and Snakes and Ladders were left out, because they have no bot skill to choose.
+- **Game nights and tournaments** can be started from Home, also before anything is planned. With too few friends, the keys say how many it takes and lead to the Friends page. "Start a cup" is now "Start a tournament".
+
 ## Release 2026-12-28 (PR #693)
 - **Shop previews** (screen only, no server change)
   - Tapping a table theme shows all of Tableverse in it. `showTried()` in `public/app.js` puts tabletops, card backs, dice, pawns and themes that are being tried on over what is worn; nothing is sent or stored, and leaving the Shop, putting it back or a reload undoes it.
@@ -27,7 +60,7 @@
     - Game over always says something about coins: how many, today's limit, or why there were none (`endRewardsHTML`). A slow save sends them as a second message instead of leaving them out.
     - The still page (`public/onebox.css`): on a touch screen a table scrolls inside `#app`, so Safari's bars stay put and the table no longer changes height under your finger. Controls, played cards and status lines that come and go keep their room, so the hand and the board stay put (Penalty Rows, Poker, Go Fish, Chess).
     - Crowded hands lie in two or three rows with at least 60% of each card showing (`CardTable.pt.fan`): Mystic Tricks, 29, Color Clash, Go Fish and The Mind.
-    - Mystic Tricks cards are plain: one big number, one big emblem (`public/wizard-cards.js`; the pictures in `public/cards/mystic/` are gone).
+    - Mystic Tricks cards show one figure on a dark wall with one big number (`public/wizard-cards.js`, pictures in `public/cards/mystic/`).
     - Bowling: slide to place, pull back and let go. The Roll button is gone from sight (keyboards and screen readers still get one). New message `aim`: the table sees the player line up.
     - How to play pictures stay inside their box; the voice list has its own icon and readable names.
     - Home no longer crashes in Safari after changing how many are playing and searching (`.pegs .tvav`: no `filter` transition).

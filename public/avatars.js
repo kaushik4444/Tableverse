@@ -18,10 +18,10 @@
   // the shop hats (ids and prices live in lib/shop.js; tests/coins.test.js keeps the two lists identical): a worn one replaces the doll's own hat.
   // Under any hat the doll wears the 'capd' version of its hair: only what shows below the brim (CAPD names the style to draw).
   var SHOP = ['beanie', 'cap', 'headband', 'chef', 'beret', 'hardhat', 'leaf', 'top', 'wizard', 'horns', 'star', 'crown', 'ears', 'antenna', 'feather', 'visor', 'horseshoe', 'bolt',
-    'party', 'bowler', 'headphones', 'mushroom', 'propeller', 'pirate', 'viking', 'halo'];
+    'party', 'bowler', 'headphones', 'mushroom', 'propeller', 'pirate', 'viking', 'halo', 'catears', 'cowboy', 'cake', 'sunhat', 'graduate', 'antlers'];
   var CAPD = [0, 1, 2, 3, 4, 0, 2, 4, 8, 0];
   // the shop outfits (lib/shop.js, ids 'wear-<name>'): one layer over the body, under the head
-  var WEAR = ['stripes', 'bowtie', 'scarf', 'apron', 'dungarees', 'medal', 'raincoat', 'cape', 'tux', 'robe'];
+  var WEAR = ['stripes', 'bowtie', 'scarf', 'apron', 'dungarees', 'medal', 'raincoat', 'cape', 'tux', 'robe', 'sweater', 'sash', 'garland', 'shirt'];
   function config(key, name) {
     var idx = MAP[key];
     if (idx === undefined) idx = hash(key || name || '?') % 32;

@@ -55,3 +55,13 @@ jobs:
           PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
           RELEASE_MERGE_METHOD: ${{ vars.RELEASE_MERGE_METHOD }}
         run: node scripts/release/promote.js
+
+      # The merge above was made with the workflow's own token, so it does not start release-notes.yml: the notes are written here.
+      - name: Write the player notes
+        if: success() && (github.event_name == 'schedule' || !inputs.dry_run)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git fetch --tags origin main
+          git checkout --detach origin/main
+          node scripts/release/notes.js

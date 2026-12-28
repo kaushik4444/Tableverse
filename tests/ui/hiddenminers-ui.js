@@ -313,6 +313,84 @@ function scene(n, edit) {
     assert.equal(wide.more, wide.scrollable, 'the fade is on exactly when the hand scrolls');
   });
 
+  await test('tapping the chosen piece turns it; a place that only fits the other way is marked and turns it too', async () => {
+    const { page, ctx } = await open(scene(4, (v) => { v.hand[0] = { id: 't1', k: 'tile', mask: 3, cut: false, ok: true }; v.spots = { t1: [[2, 2, 1], [1, 3, 0]] }; }));
+    await page.click('.hm-card[data-id="t1"]');
+    assert.equal(await page.locator('.hm-cell.spot').getAttribute('data-y'), '3');
+    assert.equal(await page.locator('.hm-cell.other').count(), 1);
+    await page.click('.hm-card[data-id="t1"]');
+    assert.equal(await page.locator('.hm-cell.spot').getAttribute('data-x'), '2', 'turned');
+    await page.click('.hm-cell.other');
+    assert.equal(await page.locator('.hm-cell.spot').getAttribute('data-y'), '3', 'and back');
+    assert.equal((await sent(page)).length, 0, 'turning sends nothing');
+    await ctx.close();
+  });
+
+  const drag = async (page, id, to) => {
+    const from = await page.locator(`.hm-card[data-id="${id}"]`).boundingBox();
+    await page.mouse.move(from.x + from.width / 2, from.y + 20); await page.mouse.down();
+    await page.mouse.move(from.x + from.width / 2, from.y - 30, { steps: 4 });
+    const b = await page.locator(to).first().boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 5 });
+    await page.mouse.up();
+  };
+  await test('dragging: a piece onto a place, a break onto a miner, a repair onto a tool; dropped elsewhere nothing is sent', async () => {
+    for (const viewport of [{ width: 393, height: 659 }, { width: 1280, height: 720 }]) {
+      const { page, ctx } = await open(scene(4), viewport);
+      await drag(page, 't1', '.hm-youare');
+      assert.equal((await sent(page)).length, 0);
+      assert.equal(await page.locator('.hm-ghost').count(), 0, 'the lifted card is put down');
+      await drag(page, 't1', '.hm-cell.spot');
+      assert.deepEqual((await sent(page)).at(-1).action, { type: 'tile', card: 't1', x: 2, y: 2, flip: false });
+      await drag(page, 'b1', '.hm-p.target');
+      assert.deepEqual((await sent(page)).at(-1).action, { type: 'break', card: 'b1', target: 1 });
+      await drag(page, 'r1', '.hm-tool.fixable');
+      assert.deepEqual((await sent(page)).at(-1).action, { type: 'repair', card: 'r1', target: 1, tool: 'pick' });
+      await ctx.close();
+    }
+  });
+
+  await test('light: a tunnel joined to the start is lit, one that is cut off is dark', async () => {
+    const { page, ctx } = await open(scene(4, (v) => { v.board.push({ x: 4, y: 2, mask: 10, cut: false }); }));
+    assert.equal(await page.locator('.hm-cell.lit').count(), 2);
+    assert.equal(await page.locator('.hm-cell.dark').count(), 1);
+    await ctx.close();
+  });
+
+  await test('the gold is seen before the summary: the light runs, the chamber opens, then everybody’s role is shown in two groups', async () => {
+    const { page, ctx } = await open(scene(4));
+    const end = scene(4, (v) => {
+      for (let x = 2; x < 8; x++) v.board.push({ x, y: 2, mask: 10, cut: false });
+      v.goals = v.goals.map((q, i) => ({ ...q, revealed: true, gold: i === 1 }));
+      v.phase = 'roundEnd'; v.myTurn = false; v.roundResult = { round: 1, side: 'diggers', finder: 1, roles: ['digger', 'digger', 'saboteur', 'digger'], gains: [3, 4, 0, 3], gold: 1 };
+      v.event = { seq: 9, type: 'roundEnd', side: 'diggers', round: 1, by: 1, x: 7, y: 2, revealed: [1], goldIndex: 1 };
+    })[1];
+    end.room.gate = { ready: [], waiting: end.room.members.map((p) => p.id) };
+    await page.evaluate((m) => window.__push(m), end);
+    await page.waitForTimeout(200);
+    assert.equal(await page.locator('.overlay').count(), 0, 'not yet');
+    assert.equal(await page.locator('.hm-cell.goal.opening').count(), 3);
+    await page.waitForSelector('.overlay .hm-final', { timeout: 6000 });
+    assert.deepEqual(await page.locator('.hm-final h3').allTextContents(), ['Round 1: the Saboteur', 'The Diggers']);
+    assert.match(await page.locator('.hm-final ul').first().innerText(), /Charlotte/);
+    await ctx.close();
+  });
+
+  await test('the mine, your cards and the status are on one screen with eight miners; choosing a card moves nothing; both mines', async () => {
+    for (const W of [9, 11]) for (const [width, height] of [[360, 640], [393, 659], [768, 1024], [1280, 720], [1440, 900]]) {
+      const { page, ctx } = await open(scene(8, (v) => { v.W = W; v.goals = v.goals.map((q) => ({ ...q, x: W - 1 })); }), { width, height });
+      const top = () => page.evaluate(() => ['.hm-board', '.wz-status', '.hm-hand'].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().top)));
+      const before = await top();
+      for (const id of ['r1', 't1']) { await page.click(`.hm-card[data-id="${id}"]`); assert.deepEqual(await top(), before, `${id} at ${width}`); }
+      for (const sel of ['.hm-board', '.wz-status', '.hm-hand', '.hm-players', '.hm-controls']) {
+        const b = await page.locator(sel).boundingBox();
+        assert.ok(b.x >= 0 && b.x + b.width <= width + 1 && b.y >= 0 && b.y + b.height <= height + 1, `${sel} at ${width}x${height}, ${W} wide: ${JSON.stringify(b)}`);
+      }
+      if (width === 1280) assert.ok((await page.locator('.hm-board').boundingBox()).width > 800, 'the mine is the main thing on a laptop');
+      await ctx.close();
+    }
+  });
+
   await browser.close(); server.close();
   console.log(`\n${passed} passed, ${failed} failed`);
   if (failed) process.exit(1);

@@ -30,11 +30,21 @@ const people = ['zoe', 'max', 'ida', 'ben'].map((u, i) => ({ id: 'f' + i, userna
   const guest = (u, answer, me = false) => ({ username: u, name: u[0].toUpperCase() + u.slice(1), avatar: '🦊', answer, me });
   const night = (o) => ({ id: NIGHT, gameId: 'ludo', startsAt: new Date(Date.now() + 26 * 3600000).toISOString(), mine: false, answer: 'asked', host: { username: 'zoe', name: 'Zoe', avatar: '🦊' }, guests: [guest('aarav', 'asked', true), guest('max', 'yes'), guest('ida', 'no')], ...o });
 
-  await test('nothing planned: Home stays as it was, and the Friends page offers to plan', async () => {
+  await test('nothing planned: Home and the Friends page both offer a game night and a tournament', async () => {
     const { page, ctx } = await home();
-    await page.waitForSelector('.friends-strip'); assert.equal(await page.locator('.plans').count(), 0);
+    await page.waitForSelector('.home .plans [data-act="planNight"]'); assert.equal(await page.locator('.home .plans [data-act="planCup"]').count(), 1);
+    await page.click('.home .plans [data-act="planCup"]'); await page.waitForSelector('#planForm'); await page.keyboard.press('Escape'); await page.waitForSelector('#planForm', { state: 'detached' });
     await page.click('.friends-strip .fs-title'); await page.waitForSelector('.plans [data-act="planNight"]'); assert.equal(await page.locator('.plans [data-act="planCup"]').count(), 1);
     await ctx.close();
+  });
+  await test('without enough friends the same keys say how many it takes and lead to the Friends page', async () => {
+    const all = people.splice(0); people.push(all[0]);
+    const { page, ctx } = await home({ viewport: { width: 393, height: 659 } });
+    try {
+      await page.click('.home .plans [data-act="planCup"]'); await page.waitForSelector('[data-modal-act="plansFriends"]');
+      assert.match(await page.textContent('.modal-sheet'), /at least 3 friends[\s\S]*You have 1 so far/);
+      await page.click('[data-modal-act="plansFriends"]'); await page.waitForSelector('.friends-page .plans');
+    } finally { people.splice(0, people.length, ...all); await ctx.close(); }
   });
   await test('planning: a friend has to be picked, the time is sent as a moment, and a refusal keeps what was filled in', async () => {
     const { page, ctx } = await home({ viewport: { width: 360, height: 740 } });

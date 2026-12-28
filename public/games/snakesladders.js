@@ -5,7 +5,7 @@
   const { esc } = window.CardTable;
   const STEP_MS = 480, JUMP_MS = 1400; // slow enough to count every square; the server waits for the same times (games/snakesladders/engine.js)
   /** shown[i] is where player i's token is drawn right now; it walks square by square towards the real position. */
-  const ui = { ctx: null, latest: null, root: null, roomCode: null, seq: null, rollSeq: null, tumble: false, shown: [], timer: null, animating: false };
+  const ui = { ctx: null, latest: null, root: null, roomCode: null, seq: null, rollSeq: null, tumble: false, shown: [], timer: null, animating: false, walker: -1, ride: 0, was: [] };
   const shownPos = (v, i) => (ui.shown[i] === undefined ? v.players[i].pos : ui.shown[i]);
   const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 
@@ -17,19 +17,35 @@
     const c = r % 2 ? 9 - c0 : c0;
     return { x: c * 10 + 5, y: (9 - r) * 10 + 5 };
   }
-  /** Tokens sharing a square are spread in a small ring so none is hidden. */
-  function offset(slot, count) {
-    if (count <= 1) return [0, 0];
-    const a = (slot / count) * Math.PI * 2 - Math.PI / 2;
-    const r = count > 4 ? 3.2 : 2.6; // six tokens need a wider ring so none sits on another
-    return [Math.cos(a) * r, Math.sin(a) * r];
+  /** Tokens sharing a square stand in a small group, each a little smaller, so every one can be seen and told apart. */
+  const GROUP = { 1: [[0, 0]], 2: [[-2.3, .5], [2.3, .5]], 3: [[-2.5, 1.6], [2.5, 1.6], [0, -1.8]], 4: [[-2.4, -1.6], [2.4, -1.6], [-2.4, 2], [2.4, 2]], 5: [[-2.9, -1.7], [0, -1.7], [2.9, -1.7], [-1.5, 2.1], [1.5, 2.1]], 6: [[-2.9, -1.7], [0, -1.7], [2.9, -1.7], [-2.9, 2.1], [0, 2.1], [2.9, 2.1]] };
+  const SHRINK = { 1: 1, 2: .8, 3: .7, 4: .66, 5: .56, 6: .56 };
+  /** Where each token stands now: [{ x, y, k }] in percent of the board and its size. A token on its way over a square does not push the others aside. */
+  function spots(v) {
+    const at = new Map(), walking = (i) => ui.animating && ui.walker === i;
+    v.players.forEach((p, i) => { const n = shownPos(v, i); if (n > 0 && !walking(i)) at.set(n, [...(at.get(n) || []), i]); });
+    return v.players.map((p, i) => {
+      const n = shownPos(v, i), c = centre(n, i);
+      if (n <= 0) return { ...c, k: .8 };
+      const group = walking(i) ? [i] : at.get(n), [ox, oy] = GROUP[group.length][group.indexOf(i)];
+      return { x: c.x + ox, y: c.y + oy, k: SHRINK[group.length] };
+    });
   }
+  const POWER = { shield: { icon: 'shield', name: 'Shield', say: 'a shield against your next snake' }, extra: { icon: 'dice', name: 'Roll again', say: 'another roll' }, swap: { icon: 'swap', name: 'Swap', say: 'swap places with the next player ahead' } };
+  /** The three signs on power squares, drawn here so they read at any size. */
+  const SIGN = {
+    shield: '<path d="M12 2.500 20 5.500v6c0 5-3.400 8.400-8 10-4.600-1.600-8-5-8-10v-6z"/>',
+    extra: '<path fill-rule="evenodd" d="M6 3.500h12A2.500 2.500 0 0 1 20.500 6v12a2.500 2.500 0 0 1-2.500 2.500H6A2.500 2.500 0 0 1 3.500 18V6A2.500 2.500 0 0 1 6 3.500zM8.200 6.500a1.700 1.700 0 1 0 0 3.400 1.700 1.700 0 0 0 0-3.400zm7.600 0a1.700 1.700 0 1 0 0 3.400 1.700 1.700 0 0 0 0-3.400zM12 10.300a1.700 1.700 0 1 0 0 3.400 1.700 1.700 0 0 0 0-3.400zm-3.800 3.800a1.700 1.700 0 1 0 0 3.400 1.700 1.700 0 0 0 0-3.400zm7.600 0a1.700 1.700 0 1 0 0 3.400 1.700 1.700 0 0 0 0-3.400z"/>',
+    swap: '<path d="M15 3.500 21 8l-6 4.500v-3H4v-3h11zM9 11.500v3h11v3H9v3L3 16z"/>',
+  };
+  const sign = (kind, cls = '') => `<svg class="sl-sign ${kind} ${cls}" viewBox="0 0 24 24" aria-hidden="true"><g>${SIGN[kind]}</g></svg>`;
 
-  function squares() {
+  function squares(v) {
     let out = '';
     for (let n = 100; n >= 1; n--) {
       const r = Math.floor((n - 1) / 10), c0 = (n - 1) % 10, c = r % 2 ? 9 - c0 : c0;
-      out += `<div class="sl-sq ${(r + c) % 2 ? 'alt' : ''} ${n === 100 ? 'goal' : ''}" style="grid-row:${10 - r};grid-column:${c + 1}"><i>${n === 100 ? gi('flag') : n}</i></div>`;
+      const kind = v.power && v.power[n];
+      out += `<div class="sl-sq ${(r + c) % 2 ? 'alt' : ''} ${n === 100 ? 'goal' : ''} ${kind ? `power ${kind}` : ''}" style="grid-row:${10 - r};grid-column:${c + 1}"${kind ? ` role="img" aria-label="Square ${n}: ${POWER[kind].say}" title="${POWER[kind].name}: ${POWER[kind].say}"` : ''}>${kind ? sign(kind) : ''}<i>${n === 100 ? gi('flag') : n}</i></div>`;
     }
     return out;
   }
@@ -49,12 +65,17 @@
   /* A turned wooden snake, like the one on Home: a round lacquered body with painted rings, thin at the tail, and a round head
      seen from above with two eyes. The head sits on the square where the snake starts (the higher square), the tail on the
      square it slides to. */
-  function snakeSVG(head, tail, i) {
+  /** The line down the middle of a snake: a function of t, 0 at the tail and 1 at the head. The token rides the same line. */
+  function snakeLine(head, tail, i) {
     const p = centre(head), q = centre(tail);
     const dx = p.x - q.x, dy = p.y - q.y, len = Math.hypot(dx, dy) || 1;
     const ux = dx / len, uy = dy / len, nx = -uy, ny = ux; // u: tail to head, n: its normal
     const waves = Math.max(1, Math.round(len / 20)) / 2 + 0.5, amp = Math.min(3.6, 1.4 + len / 18) * (i % 2 ? -1 : 1);
     const at = (t) => { const bend = Math.sin(t * waves * 2 * Math.PI) * amp * Math.min(1, (1 - t) * 4, 0.35 + t * 4); return [q.x + dx * t + nx * bend, q.y + dy * t + ny * bend]; };
+    return { at, len };
+  }
+  function snakeSVG(head, tail, i) {
+    const p = centre(head), { at, len } = snakeLine(head, tail, i);
     const N = Math.max(28, Math.round(len * 1.6)), C = Array.from({ length: N + 1 }, (_, k) => at(k / N));
     const w = (k) => 0.35 + 1.45 * Math.min(1, Math.pow(k / N, 0.55) * 1.15); // half the body's width: a thin tail that fills out soon
     const side = (k, s) => { const A = C[Math.max(0, k - 1)], B = C[Math.min(N, k + 1)], tx = B[0] - A[0], ty = B[1] - A[1], l = Math.hypot(tx, ty) || 1; return [C[k][0] - (ty / l) * w(k) * s, C[k][1] + (tx / l) * w(k) * s]; };
@@ -77,18 +98,12 @@
   function board(v) {
     const lad = Object.entries(v.ladders).map(([a, b], i) => ladderSVG(+a, +b, i)).join('');
     const snk = Object.entries(v.snakes).map(([a, b], i) => snakeSVG(+a, +b, i)).join('');
-    const pos = (i) => shownPos(v, i);
-    const at = new Map();
-    v.players.forEach((p, i) => at.set(pos(i), [...(at.get(pos(i)) || []), i]));
+    const stand = spots(v);
     const tokens = v.players.map((p, i) => {
-      const group = at.get(pos(i));
-      const slot = group.indexOf(i);
-      const c = centre(pos(i), i);
-      const [ox, oy] = pos(i) > 0 ? offset(slot, group.length) : [0, 0];
-      const turn = i === v.turn && v.phase !== 'gameOver';
-      return `<span data-i="${i}" class="sl-token ${p.color} ${i === v.me ? 'me' : ''} ${turn ? 'turn' : ''}" style="left:${c.x + ox}%;top:${c.y + oy}%" role="img" aria-label="${esc(p.name)} on ${pos(i) ? 'square ' + pos(i) : 'the start'}"></span>`;
+      const n = shownPos(v, i), s = stand[i], turn = i === v.turn && v.phase !== 'gameOver';
+      return `<span data-i="${i}" class="sl-token ${p.color} ${i === v.me ? 'me' : ''} ${turn ? 'turn' : ''}" style="left:${s.x}%;top:${s.y}%;--k:${s.k}" role="img" aria-label="${esc(p.name)} on ${n ? 'square ' + n : 'the start'}">${p.shield ? sign('shield', 'held') : ''}</span>`;
     }).join('');
-    return `<div class="sl-board-wrap"><div class="sl-board" role="group" aria-label="Board, 100 squares"><div class="sl-grid">${squares()}</div>
+    return `<div class="sl-board-wrap"><div class="sl-board ${esc((v.options && v.options.board) || 'classic')}" role="group" aria-label="Board, 100 squares"><div class="sl-grid">${squares(v)}</div>
       <svg class="sl-art" viewBox="0 0 100 100" aria-hidden="true">${lad}${snk}</svg>${tokens}<span class="sl-start-label">Start</span></div></div>`;
   }
 
@@ -105,23 +120,23 @@
     return v.myTurn ? 'Your turn: roll the dice' : `${esc(v.players[v.turn].name)} is rolling`;
   }
 
+  /** What just happened, in one line. It stands in the roll panel, which keeps its height, so the words never move the board. */
   function feedback(v) {
     const last = (v.log || []).slice(-1)[0];
-    if (ui.animating && v.lastRoll) return `<div class="sl-feedback" role="status"><span>${gi('die')}</span><b>${esc(v.players[v.lastRoll.by].name)} rolled a ${v.lastRoll.dice}…</b></div>`;
-    if (!last) return `<div class="sl-feedback start"><span>${gi('die')}</span><b>Roll to start. First to square 100 wins.</b></div>`;
-    const icon = gi({ ladder: 'ladder', snake: 'snake', miss: 'skip', win: 'trophy' }[last.kind] || 'die');
-    return `<div class="sl-feedback ${esc(last.kind || '')}" role="status"><span>${icon}</span><b>${esc(last.by)} ${esc(last.card)}</b></div>`;
+    if (ui.animating && v.lastRoll) return `<div class="sl-feedback" role="status"><b>${esc(v.players[v.lastRoll.by].name)} rolled a ${v.lastRoll.dice}…</b></div>`;
+    if (!last) return `<div class="sl-feedback start"><b>Roll to start. First to square 100 wins.</b></div>`;
+    return `<div class="sl-feedback ${esc(last.kind || '')}" role="status"><b>${esc(last.by)} ${esc(last.card).replace(/^rolled a \d(?: and |, )/, '<span class="sl-rolled">$&</span>')}</b></div>`;
   }
 
   function players(v) {
     const lead = window.CardTable.pt.leaderOf(v.players.length, (k) => shownPos(v, k)) ;
-    return `<ol class="sl-players">${v.players.map((p, i) => `<li data-vid="${esc(p.id)}" data-pid="${esc(p.id)}" class="${i === v.turn && v.phase !== 'gameOver' ? 'on' : ''} ${i === v.me ? 'you' : ''}"><span class="sl-dot ${p.color}" aria-hidden="true"></span><span class="sl-pname">${i === lead && v.phase !== 'gameOver' ? `<span class="crown" title="In the lead">${gi('crown')}</span> ` : ''}${esc(p.name)}${i === v.me ? ' <small>(you)</small>' : ''}</span><span class="sl-pos">${p.pos ? 'Square ' + p.pos : 'Start'}</span></li>`).join('')}</ol>`;
+    return `<ol class="sl-players">${v.players.map((p, i) => `<li data-vid="${esc(p.id)}" data-pid="${esc(p.id)}" class="${i === v.turn && v.phase !== 'gameOver' ? 'on' : ''} ${i === v.me ? 'you' : ''}"><span class="sl-dot ${p.color}" aria-hidden="true"></span><span class="sl-pname">${i === lead && v.phase !== 'gameOver' ? `<span class="crown" title="In the lead">${gi('crown')}</span> ` : ''}${esc(p.name)}${i === v.me ? ' <small>(you)</small>' : ''}</span>${p.shield ? `<span class="sl-held" title="Holds a shield">${sign('shield')}<span class="sr-only">holds a shield</span></span>` : ''}<span class="sl-pos">${shownPos(v, i) ? `<span class="sl-w">Square </span>${shownPos(v, i)}` : 'Start'}</span></li>`).join('')}</ol>`;
   }
 
   function panel(v, tumble) {
     const roll = v.me >= 0 && v.phase !== 'gameOver'
       ? `<button type="button" class="btn big sl-roll" data-sl="roll" ${v.canRoll && !ui.animating ? '' : 'disabled'}>${v.canRoll ? (ui.animating ? 'Moving…' : 'Roll the dice') : 'Waiting for ' + esc(v.players[v.turn].name)}</button>` : '';
-    return `<div class="sl-panel">${die(v, tumble)}<div class="sl-panel-copy">${v.lastRoll ? `<b>${esc(v.players[v.lastRoll.by].name)} rolled a ${v.lastRoll.dice}</b>` : '<b>No rolls yet</b>'}<small>${v.options.sixAgain ? 'A six rolls again.' : 'One roll per turn.'}${v.options.exactFinish ? ' Land on 100 exactly.' : ''}</small></div>${roll}</div>`;
+    return `<div class="sl-panel">${die(v, tumble)}<div class="sl-panel-copy">${feedback(v)}<small>${v.options.sixAgain ? 'A six rolls again.' : 'One roll per turn.'}${v.options.exactFinish ? ' Land on 100 exactly.' : ''}</small></div>${roll}</div>`;
   }
 
   function overlay(v) {
@@ -137,28 +152,47 @@
   function placeTokens() {
     const v = ui.latest;
     if (!v || !ui.root) return;
-    const at = new Map();
-    v.players.forEach((p, i) => at.set(shownPos(v, i), [...(at.get(shownPos(v, i)) || []), i]));
+    const stand = spots(v);
     ui.root.querySelectorAll('.sl-token').forEach((el) => {
-      const i = Number(el.dataset.i), n = shownPos(v, i), group = at.get(n);
-      const c = centre(n, i);
-      const [ox, oy] = n > 0 ? offset(group.indexOf(i), group.length) : [0, 0];
-      const moved = el.style.left !== (c.x + ox) + '%' || el.style.top !== (c.y + oy) + '%';
-      el.style.left = (c.x + ox) + '%'; el.style.top = (c.y + oy) + '%';
-      if (moved && !ui.root.querySelector('.sl-jumping')) { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); }
+      const s = stand[Number(el.dataset.i)];
+      const moved = el.style.left !== s.x + '%' || el.style.top !== s.y + '%';
+      el.style.left = s.x + '%'; el.style.top = s.y + '%'; el.style.setProperty('--k', s.k);
+      if (moved && Number(el.dataset.i) === ui.walker && !ui.root.querySelector('.sl-jumping')) { el.classList.remove('sl-step'); void el.offsetWidth; el.classList.add('sl-step'); }
     });
   }
-  function stopAnimation() { clearTimeout(ui.timer); ui.timer = null; ui.animating = false; ui.shown = []; }
+  /**
+   * The ride: the token follows the snake's own curve down, or the ladder rung by rung up. Only its left and top are written, frame by
+   * frame, and the timer of the walk puts it on its last square whatever happens to the frames, so it can never be lost on the way.
+   */
+  function ride(i, from, to, ms) {
+    const v = ui.latest, snakes = Object.keys(v.snakes).map(Number), k = snakes.indexOf(from);
+    const line = k >= 0 && v.snakes[from] === to ? snakeLine(from, to, k).at : null;
+    const a = centre(from), b = centre(to), t0 = performance.now(), run = ++ui.ride;
+    const frame = () => {
+      const el = ui.root && ui.root.querySelector(`.sl-token[data-i="${i}"]`);
+      if (run !== ui.ride || !el || !ui.animating) return;
+      const t = Math.min(1, (performance.now() - t0) / (ms - 120));
+      let x, y;
+      if (line) { const e = t * t * (3 - 2 * t); [x, y] = line(1 - e); } // slow off the head, slow at the tail
+      else { const n = Math.max(3, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 5)), s = t * n, f = s - Math.floor(s), e = Math.min(1, (Math.floor(s) + Math.min(1, f * 1.6)) / n); x = a.x + (b.x - a.x) * e; y = a.y + (b.y - a.y) * e; }
+      el.classList.add('riding'); // no glide of its own: every frame says where it is
+      el.style.left = x + '%'; el.style.top = y + '%';
+      if (t < 1) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+  function stopAnimation() { clearTimeout(ui.timer); ui.timer = null; ui.animating = false; ui.walker = -1; ui.ride++; ui.shown = []; }
   /** Walk the token from where it was to where the dice sent it, then slide any ladder or snake. */
   function animate(e) {
     const path = [];
     for (let n = e.from + 1; n <= (e.landed || e.from); n++) path.push({ n, ms: STEP_MS });
-    if (e.landed !== undefined && e.to !== e.landed) path.push({ n: e.to, ms: JUMP_MS });
+    if (e.landed !== undefined && e.to !== e.landed) path.push({ n: e.to, ms: JUMP_MS, from: e.landed, swap: e.swap || null });
     stopAnimation();
     const snd = window.CardTable.sound;
     if (snd) snd.play('dice'); // the die is thrown even when the token cannot move (an overshoot at the end)
     if (!path.length) return;
-    ui.animating = true; ui.shown[e.by] = e.from;
+    ui.animating = true; ui.walker = e.by; ui.shown[e.by] = e.from;
+    if (e.swap) ui.shown[e.swap.with] = e.swap.at; // the other token waits on its square until the swap
     const next = () => {
       const step = path.shift();
       // finish through the app's rerender, so the app-level chrome (settings chip, toolbar) is rebuilt too
@@ -168,13 +202,18 @@
       const board = ui.root && ui.root.querySelector('.sl');
       if (!board) { stopAnimation(); return; }
       board.classList.toggle('sl-jumping', step.ms === JUMP_MS);
-      ui.shown[e.by] = step.n; placeTokens();
+      ui.shown[e.by] = step.n;
+      if (step.swap) ui.shown[step.swap.with] = step.from;
+      if (step.ms === JUMP_MS && !step.swap) ride(e.by, step.from, step.n, JUMP_MS); else placeTokens();
       if (snd && step.ms === STEP_MS) snd.play('card');
+      if (snd && step.ms === JUMP_MS) snd.play(step.n > step.from ? 'collect' : 'fall');
       ui.timer = setTimeout(next, step.ms + (path.length ? 0 : 500)); // a beat after the last square before the turn moves on
     };
     ui.timer = setTimeout(next, 450); // let the die tumble first
   }
 
+  /** How long the walk of a roll takes on this screen: the end of the game waits for it. */
+  const walkMs = (e) => (!ui.animating || !e || e.landed === undefined ? 0 : 450 + (e.landed - e.from) * STEP_MS + (e.to !== e.landed ? JUMP_MS : 0));
   function react(v) {
     const e = v.event;
     const snd = window.CardTable.sound;
@@ -187,9 +226,8 @@
     ui.seq = e.seq;
     if (!snd) return;
     const last = (v.log || []).slice(-1)[0];
-    if (v.phase === 'gameOver') snd.play(v.winner === v.me ? 'win' : 'lose');
-    else if (last && last.kind === 'ladder') snd.play('collect');
-    else snd.play('card');
+    if (v.phase === 'gameOver') setTimeout(() => snd.play(v.winner === v.me ? 'win' : 'lose'), walkMs(v.lastRoll));
+    else if (!ui.animating) snd.play(last && last.kind === 'ladder' ? 'collect' : 'card');
   }
 
   function render(root, v, ctx) {
@@ -209,7 +247,6 @@
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-sl="rules">Rules</button>', 'sl')}
       </div>
       <div class="wz-status ${v.myTurn && v.phase !== 'gameOver' ? 'mine' : ''}"><span>${guidance(v)}</span></div>
-      ${feedback(v)}
       <div class="sl-layout"><main class="sl-play">${board(v)}</main><aside class="sl-side">${panel(v, ui.tumble)}${players(v)}</aside></div>
       ${overlay(v)}
     </div>`;

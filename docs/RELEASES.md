@@ -61,6 +61,30 @@ This is separate from a merge-blocking review requirement: the automatic request
 
 There is no fallback reviewer. When Copilot's monthly quota is used up, its review check does not complete, so scheduled releases wait until the quota resets. A blocked release fails the run (red) with `Release blocked: …`, so a blocked release is never shown as a completed one.
 
+## Release notes
+
+Every time something new reaches `main`, `scripts/release/notes.js` writes what players will notice. Nobody has to start it: `release-notes.yml` runs it after a normal merge, and the daily release runs it after its own merge (GitHub does not start workflows for merges made with the workflow's own token).
+
+Where the words come from, in this order:
+
+1. What was added to `public/whats-new-data.js` since the last notes.
+2. The lines under **For players** in the pull requests that came in (the pull request template has the section), or in a commit message:
+
+   ```
+   ## For players
+   - 🎱 **Pool is here**: Two players, eight balls. (big)
+   - Faster loading: Tables open sooner.
+   ```
+
+   `(big)` makes it a headline. `None` says there is nothing.
+3. If neither says anything but `public/` or `games/` changed: "Small fixes and improvements".
+
+Lines about work that players cannot see (the admin console, tests, dependencies) are left out.
+
+The result is a GitHub Release named `notes-<date>-<commit>`: text to read or to copy into a post, and the same notes as data. The running server reads the releases once an hour (`lib/releaseNotes.js`, `GET /api/release-notes`) and **What's new, All versions** shows them, each title once. Nothing is committed, so the branch rules stay as they are, and if GitHub does not answer the app shows the notes it was built with. `RELEASE_NOTES=0` turns the reading off; `releaseNotes` in `package.json` names the repository.
+
+See what a release would say before merging: `npm run release:notes -- origin/main HEAD`. Write the notes again by hand: Actions, **Release notes**, **Run workflow**; a second run for the same commit writes nothing.
+
 ## Merge history
 
 Releases use a **merge commit**, so `main` keeps `development`'s history. Each release's merge commit has `development` as a

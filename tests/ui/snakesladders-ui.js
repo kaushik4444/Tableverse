@@ -189,6 +189,69 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
     await ctx.close();
   });
 
+  await test('a walking token keeps its size on every square (the waiting pegs once shared its class name)', async () => {
+    const messages = tableMessages('snakesladders', four), v = messages[1].view;
+    v.players[0].pos = 20;
+    const { page, ctx } = await open(messages);
+    const next = JSON.parse(JSON.stringify(v));
+    next.players[0].pos = 24; next.turn = 1; next.canRoll = false; next.lastRoll = { seq: ((v.lastRoll || {}).seq || 0) + 1, by: 0, dice: 4, from: 20, landed: 24, to: 24 };
+    const size = () => page.evaluate(() => { const c = getComputedStyle(document.querySelector('.sl-token[data-i="0"]'), '::after'); return [Math.round(parseFloat(c.width)), Math.round(parseFloat(c.height)), c.backgroundImage]; });
+    const before = await size();
+    await page.evaluate((m) => window.__push(m), { t: 'state', room: messages[1].room, view: next });
+    await page.waitForSelector('.sl-token.sl-step[data-i="0"]', { timeout: 5000 });
+    for (let i = 0; i < 5; i++) { assert.deepEqual(await size(), before, 'mid-walk'); await page.waitForTimeout(150); }
+    await ctx.close();
+  });
+
+  const show = async (page, msgs, view) => page.evaluate((m) => window.__push(m), { t: 'state', room: msgs[1].room, view });
+  await test('a token rides the snake along its body, in full view the whole way', async () => {
+    const msgs = tableMessages('snakesladders', four), v = msgs[1].view; v.players[0].pos = 84;
+    const { page, ctx } = await open(msgs);
+    const next = JSON.parse(JSON.stringify(v));
+    next.players[0].pos = 49; next.lastRoll = { seq: 9, by: 0, dice: 3, from: 84, landed: 87, to: 49, via: 'snake' };
+    await show(page, msgs, next);
+    await page.waitForSelector('.sl.sl-jumping', { timeout: 5000 });
+    const seen = new Set();
+    for (let i = 0; i < 14; i++) {
+      const at = await page.evaluate(() => { const t = document.querySelector('.sl-token[data-i="0"]'), b = document.querySelector('.sl-board').getBoundingClientRect(), r = t.getBoundingClientRect(), c = getComputedStyle(t); return { x: Math.round(((r.left + r.width / 2 - b.left) / b.width) * 100), y: Math.round(((r.top + r.height / 2 - b.top) / b.height) * 100), w: r.width, shown: c.visibility === 'visible' && Number(c.opacity) === 1 }; });
+      assert.ok(at.shown && at.w > 5 && at.x > 0 && at.x < 100 && at.y > 0 && at.y < 100, `on the board and visible: ${JSON.stringify(at)}`);
+      seen.add(`${at.x},${at.y}`); await page.waitForTimeout(80);
+    }
+    assert.ok(seen.size >= 6, `it moved along (${seen.size} places)`);
+    await page.waitForFunction(() => document.querySelector('.sl-token[data-i="0"]').getAttribute('aria-label') === 'Aarav on square 49', null, { timeout: 4000 });
+    await ctx.close();
+  });
+  await test('six tokens on one square are all seen: each has its own place and none is covered by more than half', async () => {
+    const msgs = tableMessages('snakesladders', [...four, { name: 'Eve' }, { name: 'Finn' }]), v = msgs[1].view; v.players.forEach((p) => { p.pos = 44; });
+    const { page, ctx } = await open(msgs, { width: 393, height: 659 });
+    const boxes = await page.locator('.sl-token').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width]; }));
+    for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) assert.ok(Math.hypot(boxes[i][0] - boxes[j][0], boxes[i][1] - boxes[j][1]) > boxes[i][2] * 0.8, `${i} and ${j}`);
+    await ctx.close();
+  });
+  await test('power squares carry a sign and a name, and a shield is shown on its token and in the list', async () => {
+    const { page, ctx } = await open(tableMessages('snakesladders', four).map((m) => (m.t === 'state' ? { ...m, view: { ...m.view, power: engine.BOARDS.classic.power, players: m.view.players.map((p, i) => ({ ...p, shield: i === 1 })) } } : m)));
+    assert.equal(await page.locator('.sl-sq.power .sl-sign').count(), 8);
+    assert.match(await page.locator('.sl-sq.swap').first().getAttribute('aria-label'), /swap places/);
+    assert.equal(await page.locator('.sl-token .held').count(), 1);
+    assert.equal(await page.locator('.sl-players .sl-held').count(), 1);
+    await ctx.close();
+  });
+  await test('board, roll button, status and all six players are on one screen, and the panel keeps its height', async () => {
+    const six = ['Maximiliana', 'Christopher W', 'Annabel-Rose', 'Bartholomew', 'Wilhelmina G', 'Montgomery'].map((name) => ({ name }));
+    for (const [width, height] of [[360, 640], [393, 659], [768, 1024], [1280, 720], [1440, 900]]) {
+      const msgs = tableMessages('snakesladders', six), { page, ctx } = await open(msgs, { width, height });
+      for (const sel of ['.sl-play', '[data-sl="roll"]', '.wz-status', '.sl-players']) {
+        const b = await page.locator(sel).boundingBox();
+        assert.ok(b.x >= 0 && b.x + b.width <= width + 1 && b.y >= 0 && b.y + b.height <= height, `${sel} at ${width}x${height}: ${JSON.stringify(b)}`);
+      }
+      const top = async () => (await page.locator('.sl-players').boundingBox()).y, before = await top();
+      await show(page, msgs, { ...msgs[1].view, log: [{ by: 'Christopher W', card: 'rolled a 5 and swapped with Wilhelmina G: now on 81', kind: 'swap' }] });
+      await page.waitForTimeout(100);
+      assert.ok(Math.abs((await top()) - before) < 2, `nothing moves at ${width}`);
+      await ctx.close();
+    }
+  });
+
   await browser.close(); server.close();
   console.log(`\n${passed} passed, ${failed} failed`);
   if (failed) process.exitCode = 1;

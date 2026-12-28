@@ -13,7 +13,7 @@ assert.deepEqual([seasonOf(at(2026, 12, 31) + 86399999).key, seasonOf(at(2027, 1
 assert.deepEqual([badgeOf('season-2027-02').name, badgeOf('season-2027-02').art, badgeOf('season-2027-13'), badgeOf('x')], ['Paper hearts 2027', 'season-hearts', null, null]);
 assert.equal(defOf('season-2027-02').coins, badgeOf('2027-02').coins); assert.equal(defOf('nope'), undefined);
 // earned in its month, for good; a past month that was not reached is not shown; this month shows how far it is
-const list = achievementsFor({ tallies: { season: '2027-03', seasons: [{ season: '2027-01', games: NEED + 9 }, { season: '2027-02', games: NEED - 1 }, { season: '2027-03', games: 4 }] } }).filter((a) => a.group === 'Seasons');
+const list = achievementsFor({ tallies: { season: '2027-03', seasons: [{ season: '2027-01', games: NEED + 9 }, { season: '2027-02', games: NEED - 1 }, { season: '2027-03', games: 4 }] } }).filter((a) => /^season-/.test(a.id));
 assert.deepEqual(list.map((a) => [a.id, a.earned, a.have]), [['season-2027-01', true, NEED], ['season-2027-03', false, 4]]);
 // each month sells its own card back and celebration, at full price, and nothing seasonal is ever the item of the week or in a set
 const monthly = [...shop.ITEM_BY_ID.values()].filter((i) => i.month);

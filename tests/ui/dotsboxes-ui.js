@@ -2,7 +2,7 @@
 // Dots and Boxes in a real browser: the board, tapping a line on your turn, the turn rules, closed boxes in the seat colour,
 // the result sheet, a phone-width check that every line can be tapped, and watchers.
 const assert = require('node:assert/strict');
-const { serve, scriptedPage, loadPlaywright, welcome, sessionOk } = require('./harness');
+const { finger, serve, scriptedPage, loadPlaywright, welcome, sessionOk } = require('./harness');
 const games = require('../../games');
 const E = require('../../games/dotsboxes/engine');
 const { chromium } = loadPlaywright();
@@ -130,6 +130,31 @@ function table(setup = () => {}, { viewer = 'me', size = '4' } = {}) {
     const { page, ctx } = await open(table(undefined, { viewer: 'nobody' }));
     assert.equal(await page.locator('button.db-line:not([disabled])').count(), 0);
     assert.match(await page.locator('.wz-status').innerText(), /Watching/);
+    await ctx.close();
+  });
+
+  await test('a finger shows the line before it is drawn: sliding moves it to another line, and letting go draws that one; off the board draws nothing', async () => {
+    const { page, ctx } = await open(table(), { width: 393, height: 659 });
+    const board = await page.locator('.db-board').boundingBox(), cell = board.width / 4;
+    const send = await finger(ctx, page), touch = (type, x, y) => send(type, type === 'touchEnd' ? null : { x, y });
+    const aim = () => page.evaluate(() => { const e = document.querySelector('.db-line.aim'); return e && e.getAttribute('aria-label'); });
+    await touch('touchStart', board.x + cell * 1.5, board.y + cell + 6);
+    assert.equal(await aim(), 'Horizontal line, row 2, column 2, not drawn');
+    await touch('touchMove', board.x + cell * 1.9, board.y + cell * 1.5);
+    assert.equal(await aim(), 'Vertical line, row 2, column 3, not drawn'); assert.equal((await sent(page)).length, 0, 'nothing is drawn yet');
+    await touch('touchEnd'); await page.waitForTimeout(100);
+    const index = Number(await page.getByRole('button', { name: 'Vertical line, row 2, column 3, not drawn' }).getAttribute('data-line'));
+    assert.deepEqual((await sent(page)).map((m) => m.action), [{ type: 'line', index }], 'once');
+    await touch('touchStart', board.x + cell * 1.5, board.y + cell); await touch('touchMove', board.x + cell * 1.5, board.y + board.height + 90);
+    assert.equal(await aim(), null); await touch('touchEnd'); await page.waitForTimeout(100); assert.equal((await sent(page)).length, 1);
+    await ctx.close();
+  });
+
+  for (const [width, height] of [[360, 640], [393, 659], [768, 1024], [1280, 720], [1440, 900]]) for (const size of ['4', '10']) await test(`${width}x${height}, ${size} x ${size}: the whole board, the scores and the status are on the screen together`, async () => {
+    const { page, ctx } = await open(table(undefined, { size }), { width, height });
+    const board = await page.locator('.db-board').boundingBox();
+    for (const s of ['.db-board', '.db-seats', '.wz-status']) { const b = await page.locator(s).boundingBox(); assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= width && b.y + b.height <= height, `${s} ${JSON.stringify(b)}`); }
+    if (width >= 1280) assert.ok(board.height > height * 0.85, 'the board takes nearly the whole height'); else assert.ok(board.width > width * 0.8);
     await ctx.close();
   });
 

@@ -22,7 +22,7 @@ function atPhase(gameId, n, phase) {
   for (let i = 0; i < 20000; i++) {
     if (g.view('me').phase === phase) return { g, extras };
     const auto = typeof g.autoAction === 'function' ? g.autoAction() : null;
-    if (auto && auto.type === 'continue') { g.act(null, auto); continue; }
+    if (auto && (auto.type === 'continue' || !g.awaiting().length)) { g.act(null, auto); continue; }
     const id = g.awaiting()[0];
     if (!id) break;
     g.act(id, g.botAction(id));
@@ -40,7 +40,11 @@ function atPhase(gameId, n, phase) {
     ['stagerummy', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Stage 10 round summary'],
     ['penaltyrows', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Penalty Rows round summary'],
     ['colorclash', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Color Clash round summary'],
+    ['wildweather', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Wild Weather round summary'],
+    ['mindicoat', 4, 'handEnd', '[data-ready-here] [data-act="readyUp"]', 'the Mindicoat hand summary'],
     ['hiddenminers', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Hidden Miners round summary'],
+    ['secretclues', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Secret Clues round summary'],
+    ['placeanimal', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Place Animal Thing round summary'],
   ];
   for (const [gameId, n, phase, selector, label] of cases) {
     await test(`${label}: its button is Ready and sends the ready message`, async () => {

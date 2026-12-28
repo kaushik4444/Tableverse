@@ -1,0 +1,44 @@
+name: Promo videos
+
+# Films the real games for social media (docs/PROMO.md). The videos are kept with the run, under Artifacts; nothing is posted or committed.
+on:
+  workflow_dispatch:
+    inputs:
+      games:
+        description: 'Games, by id, with commas (bowling,carrom). Empty: the big video.'
+        default: ''
+      format:
+        type: choice
+        options: [vertical, square]
+        default: vertical
+  schedule:
+    - cron: '0 7 1 * *'
+
+permissions:
+  contents: read
+
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm install --no-save playwright@1.61.0 && npx playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Film
+        env:
+          GAMES: ${{ inputs.games }}
+          FORMAT: ${{ inputs.format || 'vertical' }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ -n "$GAMES" ]; then node scripts/promo/make.js --game "$GAMES" --format "$FORMAT"; else node scripts/promo/make.js --format "$FORMAT"; fi
+          if [ "$EVENT" = schedule ]; then node scripts/promo/make.js --game "$(node -p "const g=require('./games').list();g[(new Date().getUTCFullYear()*12+new Date().getUTCMonth())%g.length].id")"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: promo-videos
+          path: promo/
+          retention-days: 60

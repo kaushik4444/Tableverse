@@ -308,6 +308,8 @@ async function purgeMatchesBatch({ batch = BATCH_MATCHES } = {}) {
 async function runRetention({ maxBatches = MAX_BATCHES_PER_RUN } = {}) {
   const reports = await purgeResolvedReports();
   await require('./tableChallenge').purgeOldChallenges(); // teams of weeks long past
+  await require('./gameNights').purgePast(); // game nights a week after they took place
+  await require('./cups').purgeStale(); // cups nobody finished in two weeks
   let matches = 0;
   let archivedRows = 0;
   let batches = 0;
