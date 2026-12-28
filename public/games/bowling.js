@@ -443,8 +443,10 @@
     const wait = 100 - (Date.now() - (ui.told || 0));
     if (wait <= 0) go(); else ui.tellTimer = setTimeout(go, wait);
   }
-  /** Another player's aim arrived (app.js). */
+  /** Another player's aim arrived (app.js). Carrom listens for the same message, so whoever listened before still hears it. */
+  const heardBefore = window.CardTable.onAim;
   window.CardTable.onAim = (m) => {
+    if (heardBefore) heardBefore(m);
     if (!ui.v || !ui.root || !ui.root.isConnected) return;
     const was = peerAim(ui.v);
     ui.peer = m;

@@ -11,8 +11,8 @@
   };
   // files that have a stylesheet of their own (wizard and twentynine style themselves inside table.css)
   const HAS_CSS = new Set(['poker', 'themind', 'ludo', 'gofish', 'colorclash', 'hiddenminers', 'propertyrivals', 'penaltyrows', 'stagerummy', 'linegames', 'chess', 'carrom', 'snakesladders', 'bingo', 'fallingblocks', 'sudoku', 'dotsboxes', 'seabattle', 'memorymatch', 'resourceisles', 'bowling']);
-  // scripts a game needs before its own (the pin physics, which the server runs too)
-  const FIRST = { bowling: ['bowling-physics'] };
+  // scripts a game needs before its own (the physics, which the server runs too)
+  const FIRST = { bowling: ['bowling-physics'], carrom: ['carrom-physics'] };
   const loading = {};   // file -> promise while its script and stylesheet load (cleared on failure, so it can retry)
   const loaded = {};    // file -> true once both the script and the stylesheet have loaded
   const scripts = {};   // file -> promise for its script tag; kept after success so a retry never runs the script twice

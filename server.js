@@ -1990,10 +1990,10 @@ function start(opts = {}) {
       broadcast(room);
     },
 
-    /** The player at the line shows their aim to the table while they line up a ball (Bowling). Nothing is stored and it decides nothing. */
+    /** A player shows their aim to the table while they line up a ball (Bowling) or the striker (Carrom). Nothing is stored and it decides nothing. */
     aim(p, msg) {
       const room = rooms.get(p.room);
-      if (!room || room.gameId !== 'bowling' || room.status !== 'playing' || room.paused || !room.game || !awaitingOf(room.game).includes(p.id)) return;
+      if (!room || !['bowling', 'carrom'].includes(room.gameId) || room.status !== 'playing' || room.paused || !room.game || !awaitingOf(room.game).includes(p.id)) return;
       const now = Date.now();
       if (now - (p.lastAim || 0) < 80) return;
       const n = (key, lo) => (Number.isFinite(msg[key]) ? Math.min(1, Math.max(lo, msg[key])) : null);

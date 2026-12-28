@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased (on `development`, not yet on `main`)
+- **Carrom, rebuilt** (branch `feature/carrom-rebuild`, on top of `feature/play-together`; rules and messages unchanged, see `docs/CARROM_DESIGN.md`)
+  - One physics file for the server and the browser (`public/games/carrom-physics.js`, was `games/carrom/physics.js`): spin, friction between discs and with the edge, softer touches; exact arithmetic only.
+  - A shot carries its start (`shot.start`), so phones run it themselves and your own starts as you let go. The keyframes are still sent for older apps.
+  - Discs on a canvas with a side, a shadow and a face that turns; coins drop into the pockets and are set down when they go back; a call over the board says what a shot did; racks of nine show the score. The board is centred on phones.
+  - Aiming: a pull may start anywhere on the board, in tenths of a degree; the line shows the first touch and the way the coin leaves. Others see it (`aim`, shared with Bowling).
+  - Bots look for a coin and a pocket and miss by as much as their skill (`scripts/carrom-sim.js`).
 - **Play together** (branch `feature/play-together`, migrations 055 to 058, all additive)
   - Daily puzzle: one Sudoku a day (`lib/dailyPuzzle.js`, `db/daily.js`, `daily_results`), a streak, friends' results and a spoiler-free result to share. Message `daily`, route `GET /api/me/daily`. Tests: `tests/daily-puzzle*.test.js`, `tests/ui/daily-ui.js`.
   - Notifications: standard web push with no new dependency (`lib/webPush.js`, `lib/notifier.js`, `db/notify.js`, `public/sw.js`, `push_subscriptions`, `notify_prefs`). Three kinds (your turn, a friend's new table, invitations and plans), each with a switch. Sent only while nobody looks at the page (new message `away`). Off until `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` are set (`npm run push:keys`). Not available inside the Android app. See `docs/NOTIFICATIONS.md`.

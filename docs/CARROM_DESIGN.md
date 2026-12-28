@@ -1,44 +1,54 @@
-# Carrom: design note (built)
+# Carrom: how it works
 
-Status: built and on `development` (merged in #302 and #331). Owner decision (2026-11-28): open to players for the beta launch; the admin console's Games tab must show it as Enabled. Two to four players in teams, drag-to-aim with a striker slider. Physics, rules, board and tests are in `games/carrom/` and `public/games/carrom.js`.
+Built and open to players (the owner's switch is in the admin console, Games tab). Two to four players in teams, bots included.
 
-## Decisions
+## One physics for both sides
 
-- **Authoritative server simulation.** The server runs the physics and sends the result to the clients as keyframes.
-  Clients only animate them. This keeps the outcome identical for every player and stops a client from cheating.
-  The physics module must be pure (no I/O, no clock) and take the rng from the table, like the other games.
-- **Fixed time step.** Step at 1/240 s until every disc slows below a small threshold or 20 simulated seconds pass.
-  Sample keyframes at about 20 per second and round positions to 3 decimals, so the payload stays small.
-- **Turn input.** The player aims by an angle and a power, and flicks the striker along the baseline. The striker's
-  position along the baseline is also chosen by the player.
-- **Shared physics note.** `docs/PLANNED_GAMES.md` says the physics decision should be shared with the other physics
-  games (Ball Pong, Pool, Bowling). Decide the module shape once, for those games too, before building carrom.
+`public/games/carrom-physics.js` simulates the striker and the coins. The server runs a shot to decide it; every phone runs the same shot to draw it, so the coins you see fall are the coins that count.
 
-## Scope (as built)
+- It uses only `+ - * /` and `Math.sqrt` on simulated values, which are exact in every JavaScript engine (the sine of an aim is summed by hand). A test keeps it that way: a last digit that differs between two phones grows into a different break.
+- Discs bounce and rub. A thin hit turns both and throws the coin a little off the line of centres; a soft touch is deader than a hard one; sliding and spinning share the friction of the board. The striker is 2.6 times as heavy as a coin.
+- A fixed step of 1/240 s, until every disc has stopped or 20 seconds have passed. Speed grows with the square root of power, so the distance the striker slides grows in a straight line with the pull. A full flick slides about 2.7 board lengths.
+- Raise `VERSION` in that file whenever a shot could come out differently.
 
-- Two to four players. With four, partners sit opposite each other and share a colour: seats 0 and 2 play White,
-  seats 1 and 3 play Black. Three players are also allowed (seats 0 and 2 White, seat 1 Black).
-- Each seat's shot is given in its own frame. The server simulates in the bottom side's frame and rotates each shot into
-  place, so every seat plays from its own baseline.
-- Scoring is per team (colour). Pocketing one of your own coins gives another shot. Coins of the other colour go back to
-  the centre.
-- The queen is covered when your team pockets it in the same shot as one of its coins, or once it holds all nine. A
-  covered queen is held by the team; an uncovered one goes back to the centre.
-- Foul: pocketing the striker. The coins of that shot go back, and one coin the team holds goes back too.
-- Win: the team pockets all nine of its coins with the queen held. Resignation and a 300-shot move limit (a draw) also end
-  a game.
-- The bot tries 16 random flicks on a copy of the table and plays the best.
+## Who decides what
 
-## Aiming (as built)
+- The client sends only `{ x, angle, power, seq }`. The server checks them, runs the shot and applies the rules (`games/carrom/engine.js`).
+- `shot.start` is the board before the shot and the striker's place and speed: all a phone needs. `shot.keyframes` (30 a second) and `shot.events` are still sent, for an app with another version of the physics.
+- Your own shot starts as you let go. The server's answer finds it already moving; if the shot was refused, the striker goes back to its place. When a shot is over the table always shows the server's board.
+- After a reconnect the last shot is not played again.
 
-Drag the striker along your baseline to place it. Then drag back from the board and let go to flick. The further you
-drag, the harder the flick (within 75 degrees for the angle). Speed grows with the square root of power, so the distance the
-striker slides grows in a straight line with power. At full power the striker slides about 2.7 board lengths (`MAX_SPEED` 2.8 units per second in `games/carrom/physics.js`), so it crosses the board, bounces off the far end and comes back to the near end. There are no sliders: the keyboard does the same job (← → place, Shift+←
-→ turn, ↑ ↓ power, Enter fires).
+## Rules (simplified on purpose)
 
-## Open questions
+- With four, partners sit opposite each other and share a colour: seats 0 and 2 play White, seats 1 and 3 Black. Three may play too (seats 0 and 2 White, seat 1 Black). Each seat plays from its own baseline.
+- Pocketing one of your own coins gives another shot. Coins of the other colour go back to the centre.
+- The queen is covered when your team pockets it in the same shot as one of its coins, or once it holds all nine. An uncovered queen goes back.
+- Pocketing the striker is a foul: the coins of that shot go back, and one coin the team holds goes back too.
+- The first team with all nine coins and the queen wins. Resigning, and a limit of 300 shots (a draw), also end a game.
 
-- The physics module is `games/carrom/physics.js`. Ball Pong, Pool and Bowling should reuse it or copy its approach; the
-  module has not been generalised yet.
-- Friction, restitution and mass values are tuned by hand; the tests check distances, not match play.
-- The rules are simplified on purpose: no break rules, no penalty for the queen, and no timer per shot.
+## Aiming
+
+- The slider under the board places the striker. A pull that starts anywhere on the board aims it, so the hand never has to cover it: how far is the speed, and the striker goes the other way, at most 75 degrees to a side. A tap does nothing.
+- The line shows the striker's way to its first touch and which way that coin leaves. It is the physics itself, run up to that touch.
+- Keyboard, on the striker: left and right place it, Shift turns it, up and down set the power, Enter flicks.
+- While a player lines up, the others see their striker and its line (`aim` messages, shared with Bowling: checked, at most ten a second, never stored).
+
+## The bot
+
+It looks for shots as a player does: each coin worth pocketing, each pocket, and the places on the baseline from which the striker meets the coin where it must. It tries the easiest out on a copy of the table, picks one, and plays it with a hand as steady as its skill.
+
+`node scripts/carrom-sim.js` plays games between bots. Last run, 14 games a pair:
+
+| Bots | Shots a game | Scoring shots |
+|---|---|---|
+| Easy | 99 | 18% |
+| Fair | 67 | 25% |
+| Sharp | 53 | 32% |
+
+## Drawing
+
+The board is SVG, the discs lie on a canvas over it (`public/games/carrom.js`), each a face that turns with its spin, a side, a shadow and a light that stays. Browser tests ask `window.CarromPlayback.discs()` what the canvas shows.
+
+## Files
+
+`games/carrom/` (`engine.js`, `index.js`), `public/games/carrom-physics.js`, `public/games/carrom.js` and `.css`, `scripts/carrom-sim.js`. Tests: `tests/carrom-*.test.js`, `tests/aim-socket.test.js`, `tests/ui/carrom*-ui.js`.

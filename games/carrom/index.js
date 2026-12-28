@@ -1,5 +1,5 @@
 'use strict';
-/** Carrom: two players, one colour each. Physics and rules live in physics.js and engine.js. */
+/** Carrom: two players, one colour each. The rules live in engine.js, the physics in public/games/carrom-physics.js. */
 const engine = require('./engine');
 const { scrubText, scrubDeep } = require('../scrub');
 const { TIME_LIMIT_OPTION } = require('../common');
@@ -15,7 +15,7 @@ module.exports = {
   stats: { kind: 'none', bestLabel: null, bestOf: null },
   rules: [
     'Two to four players. With four, partners sit opposite each other and play the same colour: White for the first and third seats, Black for the second and fourth.',
-    'On your turn, set the striker along your baseline with the Striker slider. Then drag on the board: drag back from the striker and let go to flick. The further you drag, the harder the flick. The arrow shows where it will go.',
+    'On your turn, set the striker along your baseline with the Striker slider. Then pull back anywhere on the board and let go to flick: the striker goes the other way. The further you pull, the harder the flick. The line shows what the striker meets first, and the arrow which way that coin leaves.',
     'Pocket your team\u2019s coins in the corners. Pocketing one of your own coins gives you another shot. Coins of the other colour go back to the centre.',
     'The queen is covered when your team pockets it in the same shot as one of its coins, or once it has all nine. A covered queen is held by the team. An uncovered queen goes back to the centre.',
     'Pocketing the striker is a foul: the coins of that shot go back, and one coin your team holds goes back too.',

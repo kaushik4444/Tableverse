@@ -54,6 +54,17 @@ function connect(port, token) {
     assert.equal(up.aims.length, 0, 'nobody else can aim, and nobody hears their own');
     assert.equal(up.view.seq, 0, 'aiming never rolls');
     a.ws.close(); b.ws.close();
+
+    // Carrom sends the same message; a game that has no aim to show passes nothing on
+    for (const [gameId, heard] of [['carrom', 1], ['chess', 0]]) {
+      const c = connect(srv.port, await mk(`Cat${gameId}`)); const d = connect(srv.port, await mk(`Dan${gameId}`));
+      await until(() => c.id && d.id, 'welcome'); c.send({ t: 'create', gameId, visibility: 'public' });
+      await until(() => c.room, 'table'); d.send({ t: 'join', code: c.room.code }); await until(() => d.room, 'joined'); c.send({ t: 'start' });
+      await until(() => c.view && d.view && c.view.phase === 'playing', 'started');
+      const [mover, watcher] = c.view.myTurn ? [c, d] : [d, c];
+      mover.send({ t: 'aim', on: true, seq: 0, x: 0.5, angle: 0.1, power: 0.6, hook: 0 }); await sleep(200);
+      assert.equal(watcher.aims.length, heard, gameId); c.ws.close(); d.ws.close();
+    }
     console.log('aim socket: all tests passed');
   } finally { clearTimeout(guard); await srv.close(); }
 })().then(() => process.exit(0), (e) => { console.error(e); process.exit(1); });

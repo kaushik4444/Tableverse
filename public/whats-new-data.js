@@ -46,8 +46,8 @@
       {
         level: 'major',
         ico: '🎯',
-        title: 'Carrom, fixed on iPhone',
-        text: 'The board stays whole while you aim and while the coins move. A ring now shows where your striker will touch first.'
+        title: 'Carrom, rebuilt',
+        text: 'Coins spin, rub and drop into the pockets like real ones, and your shot starts the moment you let go. Pull back from anywhere on the board to aim, see which way the coin will leave, and watch your friends line up. The computer players now aim properly.'
       },
       {
         level: 'minor',

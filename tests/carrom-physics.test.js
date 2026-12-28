@@ -2,7 +2,7 @@
 // Carrom physics: flicks, friction, cushions, pockets, collisions, settling and determinism. The physics is pure, so no server is needed.
 require('./helpers/env');
 const assert = require('node:assert/strict');
-const P = require('../games/carrom/physics');
+const P = require('../public/games/carrom-physics');
 
 let passed = 0;
 function test(name, fn) { try { fn(); passed++; console.log('  ok  ' + name); } catch (e) { console.error('FAIL  ' + name + '\n' + e.stack); process.exitCode = 1; } }
@@ -149,12 +149,36 @@ test('a coin driven into the cushion by the striker makes a cushion sound, not o
   assert.ok(r.events.some(([, kind]) => kind === P.CUSHION_HIT), 'a cushion impact is reported');
 });
 
+test('only arithmetic that is exact in every browser, so every phone sees the shot the server ran', () => {
+  const code = require('node:fs').readFileSync(require('node:path').join(__dirname, '../public/games/carrom-physics.js'), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+  assert.deepEqual([...new Set(code.match(/Math\.\w+/g))].sort(), ['Math.abs', 'Math.max', 'Math.min', 'Math.round', 'Math.sqrt']);
+  assert.ok(!/\*\*|Date|performance|random/.test(code));
+  for (const a of [-1.3, -0.4, 0, 0.7, 1.3]) { const f = P.flickVelocity(a, 1); assert.ok(Math.hypot(f.vx / P.MAX_SPEED - Math.sin(a), f.vy / P.MAX_SPEED - Math.cos(a)) < 1e-14); }
+});
+
+test('a thin hit turns both discs and throws the coin a little off the line of centres; a full hit does neither', () => {
+  const hit = (dx) => { const s = P.create([{ id: 's', kind: 'striker', x: 0.5, y: 0.3, vx: 0, vy: 1.5, r: 0.026 }, { id: 'c', kind: 'coin', x: 0.5 + dx, y: 0.5, vx: 0, vy: 0, r: 0.022 }]); while (!s.events.length) s.step(); return s.discs; };
+  const [, full] = hit(0); assert.equal(full.w, 0); assert.ok(Math.abs(full.vx) < 1e-12);
+  const [striker, coin] = hit(0.03);
+  assert.ok(Math.abs(coin.w) > 1 && Math.abs(striker.w) > 0.3, `both turn (${coin.w}, ${striker.w})`);
+  const along = Math.atan2(coin.x - striker.x, coin.y - striker.y), went = Math.atan2(coin.vx, coin.vy);
+  assert.ok(along - went > 0.01 && along - went < 0.2, `thrown towards the way the striker was going (${along - went})`);
+});
+
+test('the first touch of an aim is the coin the shot really hits, and the way it really leaves', () => {
+  const board = [{ id: 'a', kind: 'coin', x: 0.4, y: 0.6, r: 0.022 }, { id: 'b', kind: 'coin', x: 0.52, y: 0.5, r: 0.022 }], me = { id: 'striker', kind: 'striker', x: 0.5, y: 0.12, r: 0.026, ...P.flickVelocity(0, 0.5) };
+  const t = P.firstTouch([...board, me]);
+  assert.equal(t.disc, 'b'); assert.ok(t.go.x > 0 && t.go.y > 0);
+  assert.ok(Math.abs(Math.hypot(t.at.x - 0.52, t.at.y - 0.5) - 0.048) < 0.002);
+  assert.equal(P.firstTouch([me]).disc, null);
+});
+
 console.log(`\n${passed} carrom physics tests passed`);
 
 // A full-power straight flick from the baseline crosses the board, bounces off the far end and comes back past the
 // middle towards the player's own end (it must not stop short on the way back).
 {
-  const P2 = require('../games/carrom/physics');
+  const P2 = require('../public/games/carrom-physics');
   const start = { id: 's', kind: 'striker', x: 0.5, y: 0.12, vx: 0, vy: 0, r: P2.RADIUS.striker, colour: 'w' };
   const v = P2.flickVelocity(0, 1, 1);
   const out = P2.simulate([{ ...start, vx: v.vx, vy: v.vy }]);

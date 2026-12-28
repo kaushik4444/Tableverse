@@ -35,8 +35,8 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
         const t0 = performance.now();
         await new Promise((resolve) => {
           const tick = () => {
-            const s = document.querySelector('.cb-svg [data-id="striker"]');
-            if (s) { const b = s.getBoundingClientRect(); out.push({ t: performance.now() - t0, x: b.left + b.width / 2, y: b.top + b.height / 2 }); }
+            const s = window.CarromPlayback.discs().find((d) => d.id === 'striker');
+            if (s) out.push({ t: performance.now() - t0, x: board.left + s.x * board.width, y: board.top + s.y * board.height });
             if (performance.now() - t0 < 1300) requestAnimationFrame(tick); else resolve();
           };
           requestAnimationFrame(tick);
