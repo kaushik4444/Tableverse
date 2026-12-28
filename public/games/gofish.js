@@ -124,7 +124,7 @@
     let cw = w < 480 ? 58 : w < 900 ? 72 : 84;
     if (innerHeight <= 700) cw = Math.min(cw, 48); // short phones: the table, the ask and the hand share one screen
     const n = v.hand.length;
-    const avail = Math.min(w, 980) - 28; // the page's edges and the hand's own
+    const avail = w >= 900 ? Math.min(w - 40, 1380) - 400 - 24 - 28 : Math.min(w, 980) - 28; // the page's edges and the hand's own; on a laptop the hand lies under the table, beside the ask
     return { cw, ...pt.fan(n, cw, avail) };
   }
 

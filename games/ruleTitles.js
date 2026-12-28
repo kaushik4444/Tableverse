@@ -15,7 +15,7 @@ module.exports = {
   twentynine: ['Teams and cards', 'Card points', 'The deal and the bid', 'Trump', 'Playing tricks', 'Marriage', 'Scoring'],
   poker: ['The game', 'Blinds', 'Betting rounds', 'All-in', 'Showdown', 'Hand ranking', 'Winning'],
   themind: ['The cards', 'No talking', 'Mistakes', 'Throwing star', 'Levels and lives', 'Winning', 'About Mind'],
-  ludo: ['The board', 'Getting out', 'Moving', 'Capturing', 'Winning'],
+  ludo: ['The board', 'Getting out', 'Moving', 'Capturing', 'Winning', 'Tokens', 'Partners'],
   gofish: ['The deal', 'Asking', 'Go Fish', 'Books', 'Sitting out', 'Winning'],
   bingo: ['The card', 'Calling and marking', 'The called numbers', 'What a Bingo is', 'Two cards', 'Winning', 'Bots'],
   snakesladders: ['Rolling', 'Ladders and snakes', 'Bonus rolls', 'Finishing', 'The boards', 'Power squares', 'Winning'],

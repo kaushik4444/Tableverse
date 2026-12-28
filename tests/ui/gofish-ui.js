@@ -238,6 +238,23 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
     await ctx.close();
   });
 
+  await test('on a laptop six long names each stand on one line, uncut, and the whole table is on one screen', async () => {
+    const { tableMessages: seated } = require('./harness');
+    const six = ['Maximiliana', 'Christopher W', 'Annabel-Rose', 'Bartholomew', 'Wilhelmina G', 'Montgomery'].map((name) => ({ name }));
+    for (const [width, height] of [[1280, 720], [1440, 900]]) {
+      const { page, ctx } = await scriptedPage(browser, { messages: seated('gofish', six), viewport: { width, height } });
+      await page.goto(url + '/'); await page.waitForSelector('.wz-status');
+      const names = await page.locator('.plate b').evaluateAll((els) => els.map((e) => ({ text: e.textContent, cut: e.scrollWidth > e.clientWidth + 1, lines: Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).fontSize)) })));
+      assert.equal(names.length, 6);
+      for (const n of names) assert.ok(!n.cut && n.lines <= 1, `${n.text} at ${width}: ${JSON.stringify(n)}`);
+      for (const sel of ['.wz-status', '.hand', '.pt', '.gf-ask .btn.big']) {
+        const b = await page.locator(sel).first().boundingBox();
+        assert.ok(b && b.y >= 0 && b.y + b.height <= height + 1 && b.x + b.width <= width, `${sel} at ${width}x${height}: ${JSON.stringify(b)}`);
+      }
+      await ctx.close();
+    }
+  });
+
   await browser.close(); server.close();
   console.log(`\n${passed} passed, ${failed} failed`);
   if (failed) process.exitCode = 1;

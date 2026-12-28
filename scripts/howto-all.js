@@ -25,7 +25,7 @@ const SHOTS = {
   hiddenminers: [0, 8, 14, 20, 28, 34, { steps: 24, opts: { mine: 'long' } }, { steps: 12, opts: { saboteurs: 'secret' } }, 40, 4],
   secretclues: [0, { steps: 4, seed: 5 }, { steps: 4, seed: 6 }, { steps: 47, seed: 1 }, { steps: 61, seed: 13 }, { steps: 71, seed: 2 }, { steps: 35, seed: 1 }, { steps: 29, seed: 5 }],
   placeanimal: [4, { steps: 61, seed: 1 }, { steps: 39, seed: 1 }, { steps: 43, seed: 1 }, 'over', { steps: 5, seed: 1, opts: { boxes: 'day' } }],
-  ludo: [4, 24, 60, 110, 170],
+  ludo: [4, 24, 60, 110, 170, { steps: 40, opts: { start: 'two' } }, { steps: 200, opts: { teams: true } }],
   memorymatch: [0, solo(6), 9, 16, 'over', { steps: 22, opts: { mode: 'triples', set: 'nature' } }, { steps: 14, opts: { mode: 'swap', set: 'pawns', size: '4x6' } }],
   mindicoat: [0, { steps: 27, seed: 4 }, { steps: 11, seed: 1 }, { steps: 17, seed: 4 }, { steps: 100, seed: 5 }, { steps: 52, seed: 5 }],
   penaltyrows: [0, 4, 16, 24, 32, 44, 52, 60],
