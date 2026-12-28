@@ -5,6 +5,9 @@
  */
 const under = (dir, list) => list.split(', ').map((x) => { const [file, name] = x.split(':'); return `${dir}/${file}|${name}`; });
 
+// the pictures the game began with, now solid pieces; the first 24 are the original ones
+const garden = under('memory', 'apple:Apple, pear:Pear, orange:Orange, lemon:Lemon, watermelon:Watermelon, grapes:Grapes, strawberry:Strawberry, cherries:Cherries, peach:Peach, kiwi:Kiwi, corn:Corn, carrot:Carrot, mushroom:Mushroom, cactus:Cactus, sunflower:Sunflower, clover:Clover, moon:Moon, star:Star, frog:Frog, butterfly:Butterfly, turtle:Turtle, octopus:Octopus, fox:Fox, bee:Bee, blossom:Blossom, pineapple:Pineapple, coconut:Coconut, aubergine:Aubergine, broccoli:Broccoli, tomato:Tomato, ladybird:Ladybird, fish:Fish, banana:Banana, pumpkin:Pumpkin, penguin:Penguin, pig:Pig, duck:Duck, snail:Snail, whale:Whale, pepper:Pepper');
+
 const toys = [
   ...under('toys', 'chef:Chef hat, top:Top hat, wizard:Wizard hat, crown:Crown, mushroom:Mushroom cap, propeller:Propeller cap, pirate:Pirate hat, viking:Viking helmet, party:Party hat, headphones:Headphones, house:House, knight:Chess knight, ship:Ship, snake:Snake and ladder, chips:Poker chips, pins:Bowling pins, bingo:Bingo balls, trophy:Trophy, coin:Coin, cat:Cat, rocket:Rocket, die:Red die, ears:Bunny ears, leaf:Leaf cap'),
   ...under('toys', 'star:Star, royal:Royal pawn, nightdie:Black die, pawn:Green pawn, cap:Blue cap, antenna:Robot antenna, hardhat:Hard hat, token:Turn token'),
@@ -23,7 +26,7 @@ const pawns = [
   'chess-wk|White chess king', 'chess-wn|White chess knight', 'chess-bk|Black chess king', 'chess-bn|Black chess knight',
 ];
 
-const SETS = { toys, nature, pawns };
+const SETS = { garden, toys, nature, pawns };
 const nameOf = (symbol) => String(symbol).split('|').pop();
 /** The pictures a board of `count` different ones may use: the plain toys come first, so a small board never shows the look-alikes among them. */
 const pool = (set, count) => { const all = SETS[set]; return set === 'pawns' ? all : count <= 24 ? all.slice(0, 24) : count <= 32 ? all.slice(0, 32) : all; };

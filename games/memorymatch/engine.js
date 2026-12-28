@@ -23,7 +23,7 @@ const SIZES = { '4x4': [4, 4], '4x6': [4, 6], '6x6': [6, 6], '8x8': [8, 8], '8x1
 const TRIPLE_SIZES = { '4x4': [3, 6], '4x6': [4, 6], '6x6': [6, 6], '8x8': [7, 9], '8x10': [8, 9] };
 const MODES = ['pairs', 'triples', 'swap'];
 const SWAP_AFTER = 3; // misses between two swaps
-const SYMBOLS = SETS.toys;
+const SYMBOLS = SETS.garden;
 
 const emit = (g, e) => { g.event = { seq: ++g.seq, ...e }; };
 const say = (g, by, text, kind = 'info') => { g.log.push({ by: g.players[by].name, card: text, kind }); if (g.log.length > 60) g.log.shift(); };
@@ -38,7 +38,7 @@ function createGame(players, options = {}, rng = Math.random) {
   if (players.length < 1 || players.length > 4) throw new Error('Memory Match is for 1 to 4 players');
   const size = Object.prototype.hasOwnProperty.call(SIZES, options.size) ? options.size : '6x6';
   const mode = MODES.includes(options.mode) ? options.mode : 'pairs';
-  const set = Object.prototype.hasOwnProperty.call(SETS, options.set) ? options.set : 'toys';
+  const set = Object.prototype.hasOwnProperty.call(SETS, options.set) ? options.set : 'garden';
   const alike = mode === 'triples' ? 3 : 2;
   const [rows, cols] = (mode === 'triples' ? TRIPLE_SIZES : SIZES)[size];
   const total = rows * cols;

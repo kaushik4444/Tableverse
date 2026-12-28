@@ -16,7 +16,8 @@ const MODE = { key: 'mode', type: 'select', label: 'Game', default: 'pairs', cho
   { value: 'triples', label: 'Three of a kind', desc: 'Every picture is there three times. Turn over up to three cards; the turn ends at the first one that does not match. Some boards have a few more or fewer cards.' },
   { value: 'swap', label: 'Swapping cards', desc: 'Pairs, but after every third miss two face-down cards change places. Everybody sees which two.' },
 ] };
-const SET = { key: 'set', type: 'select', label: 'Pictures', default: 'toys', choices: [
+const SET = { key: 'set', type: 'select', label: 'Pictures', default: 'garden', choices: [
+  { value: 'garden', label: 'Fruit and animals', desc: 'Cherries, frogs, foxes and friends.' },
   { value: 'toys', label: 'Toy box', desc: 'Hats, dice, ships and other toys.' },
   { value: 'nature', label: 'Sea and weather', desc: 'Fish, crabs, clouds and rainbows.' },
   { value: 'pawns', label: 'Look-alikes', desc: 'Pawns that differ only by their colour or their shape. Harder to remember.' },

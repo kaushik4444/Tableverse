@@ -169,7 +169,7 @@ test('picture sets: at least 40 different pictures with different names, and eve
   }
   const g = E.createGame(P(2), { size: '8x10', set: 'nature' }, rng(3));
   assert.ok(g.cards.every((s) => SETS.nature.includes(s)));
-  assert.equal(E.createGame(P(2), { set: 'constructor' }, rng(3)).options.set, 'toys', 'an unknown set is the toy box');
+  assert.equal(E.createGame(P(2), { set: 'constructor' }, rng(3)).options.set, 'garden', 'an unknown set is fruit and animals');
 });
 
 test('three of a kind: every picture three times, the turn ends at the first card that differs, and the third alike wins the set', () => {

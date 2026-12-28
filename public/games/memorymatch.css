@@ -22,12 +22,14 @@ body .mm .wz-status { height: 48px; min-height: 0; padding-block: 4px; box-sizin
 
 .mm .mm-board { display: grid; grid-template-columns: repeat(var(--cols), var(--cw)); grid-auto-rows: var(--ch); gap: var(--g); width: var(--bw); margin: 0 auto 10px; padding: var(--f); border-radius: 22px; background: var(--top-art) center / cover; box-shadow: 0 10px 0 var(--beech-edge); perspective: 900px; }
 .mm .mm-card { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 12px; box-sizing: border-box; font-size: clamp(20px, 6vw, 30px); line-height: 1; transform-style: preserve-3d; }
-.mm .mm-card.down { background: #e23a1e; color: #fff; box-shadow: inset 0 2px rgba(255, 255, 255, .3), 0 4px 0 #97230f; cursor: pointer; transition: translate .16s var(--out); }
+.mm .mm-card.down { background: #27366b; color: #fff; box-shadow: inset 0 2px rgba(255, 255, 255, .22), 0 4px 0 #141d40; cursor: pointer; transition: translate .16s var(--out); }
 @media (hover: hover) { .mm .mm-card.down:not(:disabled):hover { translate: 0 -3px; } }
 .mm .mm-card.down:not(:disabled):active { translate: 0 2px; }
 .mm .mm-card.down:disabled { cursor: default; }
 .mm .mm-card.down:focus-visible { outline: 3px solid var(--gold, #f2c14e); outline-offset: 2px; translate: 0 -3px; }
-.mm .mm-back { width: 46%; max-height: 60%; aspect-ratio: 1; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .55); box-sizing: border-box; }
+/* the back: a four-pointed star in a thin frame */
+.mm .mm-back { position: absolute; inset: 7%; border: 2px solid rgba(255, 255, 255, .2); border-radius: 8px; box-sizing: border-box; }
+.mm .mm-back::after { content: ''; position: absolute; left: 50%; top: 50%; width: min(52%, calc(var(--cw) * .44)); aspect-ratio: 1; transform: translate(-50%, -50%); background: var(--yellow); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
 .mm .mm-toy { display: block; width: 88%; height: 88%; object-fit: contain; min-height: 0; }
 .mm .mm-tag { position: absolute; left: 6%; top: 5%; font: 600 clamp(11px, calc(var(--cw) * .2), 18px)/1 var(--font); font-style: normal; color: var(--night); }
 .mm .mm-card.up { background: var(--card); color: var(--night); box-shadow: 0 4px 0 var(--card-edge); }
@@ -38,7 +40,7 @@ body .mm .wz-status { height: 48px; min-height: 0; padding-block: 4px; box-sizin
 @media (prefers-reduced-motion: no-preference) {
   /* a card turns over about its own middle: the red back (::before) lies behind the picture and faces us for the first half */
   .mm .mm-card.turn { z-index: 2; animation: mm-turn .42s cubic-bezier(.3, .7, .3, 1); }
-  .mm .mm-card.turn::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #e23a1e; transform: rotateY(180deg) translateZ(1px); backface-visibility: hidden; }
+  .mm .mm-card.turn::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #27366b; transform: rotateY(180deg) translateZ(1px); backface-visibility: hidden; }
   .mm .mm-card.back { animation: mm-back .3s ease-out; }
   /* a set won: its cards jump together and land in the player's colour */
   .mm .mm-card.paired { z-index: 2; animation: mm-paired .62s cubic-bezier(.3, .7, .3, 1); }
