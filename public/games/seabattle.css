@@ -9,38 +9,54 @@
 .sb .sb-who { display: grid; min-width: 0; }
 .sb .sb-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb .sb-who small { color: var(--soft); font-size: 15px; } .sb .sb-seat:is(.turn, .won) small { color: var(--night); }
-.sb .sb-boards { display: flex; flex-direction: column; align-items: center; gap: 22px; margin-top: 16px; }
 .sb .sb-board { display: flex; flex-direction: column; align-items: center; }
-/* placing: the chooser and the controls sit under the sea, so the sea is smaller to fit a phone screen */
-.sb[data-placing="1"] .sb-grid { width: min(90vw, 420px, 46vh); }
 .sb .sb-grid { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 2px; width: min(90vw, 360px); aspect-ratio: 1; padding: 8px; box-sizing: border-box; background: #1d4ed8; border-radius: 18px; box-shadow: 0 0 0 7px var(--beech), 0 14px 0 2px var(--beech-edge); }
 .sb .sb-cell { display: block; min-width: 0; min-height: 0; border: 0; padding: 0; margin: 0; border-radius: 3px; background: var(--sb-sea); position: relative; }
 .sb .sb-cell.open { cursor: pointer; }
 .sb .sb-cell:disabled { cursor: default; }
 .sb .sb-cell.open:not(:disabled):hover, .sb .sb-cell.open:not(:disabled):focus-visible { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); }
-.sb .sb-cell.sel { box-shadow: inset 0 0 0 3px var(--gold, #f2c14e); }
+.sb .sb-cell.sel { background: var(--yellow); }
+.sb .sb-cell.sel::after { content: ''; position: absolute; inset: 22%; border-radius: 50%; box-shadow: 0 0 0 2px var(--night); background: radial-gradient(circle, var(--night) 0 26%, transparent 30%); }
+.sb .sb-cell.look { box-shadow: inset 0 0 0 3px #fff !important; }
 .sb .sb-cell.open:focus-visible { outline: 3px solid var(--gold, #f2c14e); outline-offset: 1px; }
 .sb .sb-cell.ship { background: var(--sb-ship); }
 .sb .sb-cell.hit { background: #5f8cf0; } .sb .sb-cell.miss::after, .sb .sb-cell.water.miss::after { content: ''; position: absolute; inset: 27%; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff 0 20%, #e8ecf5 50%, #b4bed2 100%); box-shadow: 0 1px 2px rgba(10, 18, 60, .4); }
 /* a hit: a red peg in the square; a sunk ship's squares turn dark red under theirs */
 .sb .sb-cell.hit::after, .sb .sb-cell.sunk::after { content: ''; position: absolute; inset: 14%; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #ffb7a6 0 9%, #e23a1e 38%, #a92410 100%); box-shadow: 0 2px 2px rgba(10, 18, 60, .45); }
-/* a new shot: a peg drops into the square once, then shows its colour */
-.sb .sb-cell.fresh::before { content: ''; position: absolute; inset: 14%; z-index: 2; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff 0 9%, #cfd6e6 42%, #8f9ab4 100%); animation: sb-bomb .45s cubic-bezier(.4, 1.5, .6, 1) both; }
-.sb .sb-cell.fresh.miss::after, .sb .sb-cell.fresh.hit::after, .sb .sb-cell.fresh.sunk::after { animation: sb-mark .25s ease-out .45s both; }
-@keyframes sb-bomb { 0% { transform: translateY(-160%); opacity: 1; } 75% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(0); opacity: 0; } }
+/* a new shot: the peg shows when its shell lands (--d), with a splash of rings on water or a burst on a ship */
+.sb .sb-cell.fresh { z-index: 5 !important; }
+.sb .sb-cell.fresh::after { animation: sb-mark .28s cubic-bezier(.3, 1.6, .5, 1) var(--d, 0ms) both; }
+.sb .sb-cell.fresh::before { content: ''; position: absolute; inset: -20%; z-index: 2; border-radius: 50%; pointer-events: none; }
+.sb .sb-cell.fresh.miss::before { border: 3px solid #fff; box-shadow: 0 0 0 5px rgba(255, 255, 255, .35), inset 0 0 0 5px rgba(255, 255, 255, .35); animation: sb-splash .7s ease-out var(--d, 0ms) both; }
+.sb .sb-cell.fresh:is(.hit, .sunk)::before { inset: -45%; border-radius: 0; background: #f6b100; clip-path: polygon(50% 0, 61% 27%, 88% 12%, 76% 40%, 100% 50%, 76% 61%, 88% 88%, 61% 75%, 50% 100%, 39% 75%, 12% 88%, 24% 61%, 0 50%, 24% 40%, 12% 12%, 39% 27%); animation: sb-burst .5s ease-out var(--d, 0ms) both; }
+@keyframes sb-splash { 0% { transform: scale(.2); opacity: 0; } 15% { opacity: 1; } 100% { transform: scale(1.7); opacity: 0; } }
+@keyframes sb-burst { 0% { transform: scale(.2); opacity: 0; } 25% { transform: scale(1.15) rotate(12deg); opacity: 1; } 60% { opacity: 1; } 100% { transform: scale(.7) rotate(26deg); opacity: 0; } }
 @keyframes sb-mark { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) { .sb .sb-cell.fresh::before { display: none; } .sb .sb-cell.fresh.miss::after, .sb .sb-cell.fresh.hit::after, .sb .sb-cell.fresh.sunk::after { animation: none; } }
+/* a ship that goes down: seen whole for a moment, it rolls and sinks, and the wreck is left */
+.sb .sb-hull.going { z-index: 6; animation: sb-down 1.15s ease-in var(--d, 0ms) both; }
+.sb .sb-hull.wreck.fresh { animation: sb-wreck .4s ease-out calc(var(--d, 0ms) + 800ms) both; }
+@keyframes sb-down { 0% { opacity: 0; transform: none; } 12% { opacity: 1; transform: rotate(-2deg); } 26% { transform: rotate(2.5deg); } 45% { opacity: 1; transform: rotate(-3deg) translateY(4%); } 100% { opacity: 0; transform: rotate(8deg) translateY(22%) scale(.86); } }
+@keyframes sb-wreck { from { opacity: 0; } to { opacity: 1; } }
+/* a shell in the air (moved by seabattle.js) */
+.sb .sb-shell { position: absolute; left: 0; top: 0; z-index: 9; aspect-ratio: 1; border-radius: 50%; background: #16182b; box-shadow: inset 3px 3px 0 -1px #5a6080, 0 10px 6px -2px rgba(10, 18, 60, .4); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .sb .sb-cell.fresh::before, .sb .sb-hull.going { display: none; } .sb .sb-cell.fresh::after, .sb .sb-hull.wreck.fresh { animation: none; } }
 /* while placing, a placed ship takes the press so it can be dragged; no page scroll while dragging */
 .sb .sb-grid { -webkit-user-select: none; user-select: none; }
 .sb .sb-grid.placing .sb-hull { pointer-events: auto; cursor: grab; touch-action: none; z-index: 4; }
 .sb .sb-grid.placing .sb-hull.picked { cursor: grabbing; }
-.sb .sb-controls { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
-.sb .sb-controls .btn { min-width: 88px; min-height: 44px; }
-.sb .sb-controls { flex-wrap: wrap; }
+/* the ship in your hand, and the squares it would take: ticked where it fits, crossed out where it cannot go */
+.sb .sb-grid.placing .sb-hull.held { z-index: 6; pointer-events: none; }
+.sb .sb-grid.placing .sb-hull.held svg { transform: scale(1.04); }
+.sb .sb-grid.placing .sb-hull.clash { opacity: .8; }
+.sb .sb-grid.placing .sb-cell.fits { background: #9fe0bb; box-shadow: inset 0 0 0 2px #fff; }
+.sb .sb-grid.placing .sb-cell.clash { z-index: 7; background: linear-gradient(45deg, transparent 44%, #fff 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #fff 44% 56%, transparent 56%), rgba(216, 53, 26, .72); }
+.sb .sb-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sb .sb-controls .sb-turn { padding-block: 0; display: grid; align-content: center; justify-items: center; line-height: 1.1; } .sb .sb-turn small { font-size: 14px; font-weight: 500; }
+.sb .sb-controls .btn { min-width: 0; min-height: 46px; padding-inline: 8px; white-space: nowrap; }
 /* the other sea: a sunk ship's hull lies under the squares, which keep their burst marks, so the wreck is seen whole */
 .sb .sb-board.attack .sb-cell { position: relative; z-index: 3; }
 .sb .sb-board.attack .sb-cell.wrecked { background: transparent; }
-.sb .sb-cap { margin-top: 20px; font-size: 16px; text-align: center; }
+.sb .sb-cap { margin-top: 18px; font-size: 16px; line-height: 20px; text-align: center; color: var(--on); }
 /* my sea: squares sit above the hulls, so a hit or a miss is drawn over the ship it lands on */
 .sb .sb-board.mine .sb-cell { position: relative; z-index: 3; }
 .sb .sb-board.mine .sb-cell.ship { background: transparent; }
@@ -61,24 +77,75 @@
 .sb .sb-hull.sunk .flame, .sb .sb-hull.sunk .smoke { filter: none; }
 @media (prefers-reduced-motion: reduce) { .sb .sb-hull.sunk .flame, .sb .sb-hull.sunk .smoke { animation: none; } }
 .sb .sb-hull.picked svg { filter: sepia(.45) saturate(1.6) brightness(1.15) drop-shadow(0 2px 1.5px rgba(0, 0, 0, .35)); }
-/* while the battle is on, my fleet is a small sea that stays in view under the attack sea (beside it on a wide screen): no switching */
-.sb .sb-board.mine .sb-grid { width: min(42vw, 160px); gap: 1px; padding: 4px; border-radius: 10px; box-shadow: 0 0 0 5px var(--beech), 0 10px 0 1px var(--beech-edge); }
-/* the placing sea is drawn with .sb-board.mine too, so it needs this longer selector to keep its size; 270 px keeps each square at 24 px or more */
-.sb .sb-board.mine .sb-grid.placing { width: min(90vw, 420px, max(46vh, 270px)); } /* about 34 px squares on a 390 x 844 phone */
-.sb .sb-board.mine .sb-cell { border-radius: 1px; }
+.sb .sb-board.mine .sb-cell { border-radius: 2px; }
+/* the ships that got away, shown when the game is over */
+.sb .sb-hull.away { z-index: 4; } .sb .sb-hull.away::after { content: ''; position: absolute; inset: 0; border: 2px dashed #fff; border-radius: 8px; }
+/* where a scout plane flew */
+.sb .sb-scout { position: relative; z-index: 4; border: 3px dashed #fff; border-radius: 10px; pointer-events: none; }
+.sb .sb-scout b { position: absolute; right: -9px; top: -11px; min-width: 26px; padding: 0 5px; box-sizing: border-box; border-radius: 13px; background: var(--paper); color: var(--night); font-size: 17px; line-height: 26px; text-align: center; box-shadow: 0 2px 0 var(--paper-line); }
+
+/* the ships still out there */
+.sb .sb-side { grid-area: side; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sb .sb-roster { padding: 10px 12px; border-radius: 16px; background: var(--paper); color: var(--night); }
+.sb .sb-roster h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb .sb-roster ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.sb .sb-roster li { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 28px; font-size: 16px; }
+.sb .sb-roster i { position: relative; display: block; width: calc(var(--l) * 13px); height: calc(var(--w) * 13px); }
+.sb .sb-roster svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.sb .sb-roster small { font-size: 15px; color: var(--soft); }
+.sb .sb-roster .down :is(span, small) { color: var(--soft); } .sb .sb-roster .down span { text-decoration: line-through; }
+.sb .sb-roster .down svg { opacity: .38; } .sb .sb-roster .down i::after { content: ''; position: absolute; left: -3px; right: -3px; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 2px; background: #97230f; rotate: -9deg; }
+.sb .sb-acts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.sb .sb-acts .btn { min-width: 0; min-height: 46px; padding-inline: 6px; white-space: nowrap; }
+.sb .sb-final { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.sb .sb-final li { display: grid; gap: 2px; padding: 9px 12px; border-radius: 12px; background: var(--paper-2); text-align: left; } .sb .sb-final li.win { background: var(--sun); }
+.sb .sb-final span { font-size: 16px; }
+
+/* The table. On a phone their sea has the width, and under it yours stands beside the list of their ships and the buttons.
+   --s is the width of a sea; the status keeps two lines of room, so it never moves the seas. */
+body .sb { gap: 6px; }
+.sb .sb-seats { margin: 0; }
+.sb .wz-status { margin-top: auto; min-height: 50px; box-sizing: border-box; }
+.sb .sb-boards { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "theirs theirs" "mine side"; gap: 20px 20px; align-items: center; justify-items: center; margin: 10px 7px 6px; --s: min(100vw - 40px, 100dvh - 390px); --m: min(38vw, 148px); }
+.sb .sb-board.attack { grid-area: theirs; } .sb .sb-board.mine { grid-area: mine; } .sb .sb-side { width: 100%; }
+.sb .sb-grid { width: max(200px, var(--s)); padding: 5px; }
+.sb .sb-board.mine .sb-grid { width: var(--m); gap: 1px; padding: 4px; border-radius: 10px; box-shadow: 0 0 0 5px var(--beech), 0 9px 0 1px var(--beech-edge); }
 .sb .sb-board.mine .sb-hull { margin: 1px; }
-.sb .sb-board.mine .sb-cell.hit::after, .sb .sb-board.mine .sb-cell.sunk::after, .sb .sb-board.mine .sb-cell.miss::after, .sb .sb-board.mine .sb-cell.fresh::before { font-size: 9px; }
-/* placing: the ship chooser and the placement buttons */
-@media (min-width: 700px) {
-  .sb .sb-boards { flex-direction: row; justify-content: center; align-items: flex-start; gap: 28px; }
-  /* a wide screen: the attack sea uses the room (about 44 px squares on a 1366 x 768 laptop), the fleet beside it */
-  .sb .sb-grid { width: min(40vw, 440px, 60vh); }
-  .sb .sb-board.mine .sb-grid { width: min(22vw, 240px, 34vh); }
+/* while placing, your own sea is the big one; the squares stay 24 px or more */
+.sb[data-placing="1"]:not([data-watch]) .sb-boards { grid-template-columns: minmax(0, 1fr); grid-template-areas: "mine" "side"; --s: min(100vw - 40px, 100dvh - 290px, 560px); }
+.sb .sb-board.mine .sb-grid.placing { width: max(270px, var(--s)); gap: 2px; padding: 5px; border-radius: 18px; box-shadow: 0 0 0 7px var(--beech), 0 14px 0 2px var(--beech-edge); }
+/* two watched seas share the width */
+.sb[data-watch] .sb-boards { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: none; --s: calc((100vw - 60px) / 2); } .sb[data-watch] .sb-board.attack { grid-area: auto; } .sb[data-watch] .sb-side { grid-area: 2 / 1 / 3 / -1; } .sb[data-watch] .sb-grid { width: max(130px, var(--s)); gap: 1px; }
+@media (max-width: 699px) {
+  .sb .sb-seat { padding: 6px 10px; } .sb .sb-you, .sb .sb-col { display: none; }
+  .sb .sb-roster { padding: 8px 10px; } .sb .sb-side { gap: 8px; }
+  .sb .sb-roster h3 { font-size: 15px; margin-bottom: 4px; }
+  /* the ships alone, in two rows; their names are read out */
+  .sb .sb-roster ul { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; } .sb .sb-roster li { display: block; min-height: 0; } .sb .sb-roster li :is(span, small) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .sb .sb-roster i { width: calc(var(--l) * 13px); height: calc(var(--w) * 13px); }
+  .sb[data-placing="1"] .sb-roster { display: none; }
+  .sb .sb-board.attack .sb-cap { position: absolute; clip-path: inset(50%); } .sb[data-watch] .sb-board.attack .sb-cap { position: static; clip-path: none; font-size: 14px; max-width: calc(50vw - 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sb .sb-board.mine .sb-cap { margin-top: 13px; font-size: 14px; line-height: 16px; white-space: nowrap; }
 }
-@media (max-height: 700px) {
-  .sb .sb-grid { width: min(80vw, 236px); }
-  .sb .sb-board.mine .sb-grid { width: min(34vw, 120px); }
-  /* placing on a short phone: the chooser, controls and status need the room, so the sea is smaller (CI fonts run taller).
-     Below about 400 px of height the page scrolls to reach the controls. */
-      .sb .sb-seat { padding: 4px 6px; }
+@media (max-width: 699px) and (max-height: 700px) { .sb .sb-boards { --s: min(100vw - 40px, 100dvh - 370px); --m: 124px; margin-top: 8px; } .sb .sb-seat { padding: 3px 10px; } .sb .sb-seat small { line-height: 1.2; } .sb .sb-swatch { width: 18px; height: 18px; } }
+/* a tablet held upright: the same order, with room for the names */
+@media (min-width: 700px) and (max-width: 899px) and (min-height: 700px) { .sb .sb-boards { --s: min(100vw - 40px, 100dvh - 566px, 640px); --m: 260px; } }
+/* a laptop, or a phone on its side: both seas the same size, side by side, with the ships and the buttons between them */
+@media (min-width: 900px), (min-width: 600px) and (max-height: 500px) {
+  body .wz.sb { width: min(100%, 1420px); max-width: none; }
+  .sb .sb-boards, .sb[data-watch] .sb-boards { grid-template-columns: auto minmax(190px, 250px) auto; grid-template-areas: "theirs side mine"; justify-content: space-between; gap: 24px; margin: 14px 9px 4px; --s: min((100vw - 300px) / 2, 100dvh - 258px, 640px); }
+  .sb[data-watch] .sb-side { grid-area: 1 / 2; } .sb[data-watch] .sb-board.attack:first-child { grid-area: 1 / 1; } .sb[data-watch] .sb-board.attack:last-child { grid-area: 1 / 3; }
+  .sb .sb-grid, .sb .sb-board.mine .sb-grid, .sb[data-watch] .sb-grid { width: var(--s); gap: 2px; padding: 8px; border-radius: 18px; box-shadow: 0 0 0 7px var(--beech), 0 14px 0 2px var(--beech-edge); }
+  .sb .sb-board.mine .sb-hull { margin: 2px; }
+  .sb .sb-seat.theirs { order: -1; } /* each name stands over its own sea */
+  .sb .sb-cap { margin-top: 22px; }
+  .sb .sb-acts { grid-auto-flow: row; }
+  .sb[data-placing="1"]:not([data-watch]) .sb-boards { grid-template-columns: auto minmax(260px, 340px); grid-template-areas: "mine side"; justify-content: center; gap: 48px; --s: min(100vw - 460px, 100dvh - 230px, 700px); }
+  .sb .sb-board.mine .sb-grid.placing { width: var(--s); padding: 8px; }
+}
+@media (min-width: 600px) and (max-height: 500px) {
+  .sb .sb-boards, .sb[data-watch] .sb-boards { grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; margin-top: 8px; --s: min((100vw - 230px) / 2, 100dvh - 184px); }
+  .sb .sb-cap { position: absolute; clip-path: inset(50%); } .sb .sb-seat { padding: 2px 10px; } .sb .wz-status { min-height: 40px; padding-block: 4px; }
+  .sb .sb-roster { padding: 6px 8px; } .sb .sb-roster h3 { font-size: 14px; } .sb .sb-roster ul { display: flex; flex-wrap: wrap; gap: 4px 8px; } .sb .sb-roster li { display: block; min-height: 0; } .sb .sb-roster li :is(span, small) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } .sb .sb-roster i { width: calc(var(--l) * 9px); height: calc(var(--w) * 9px); }
+  .sb[data-placing="1"]:not([data-watch]) .sb-boards { --s: max(270px, 100dvh - 170px); } .sb[data-placing="1"] .sb-roster { display: none; }
 }

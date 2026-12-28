@@ -7,11 +7,19 @@ const { choose } = require('../botSkill');
  * to reach one of three goal chambers: only one holds gold. Diggers want the gold; Saboteurs want the tunnel to fail.
  * On your turn play one card (a tunnel piece, break or repair a tool, scout a chamber, or collapse a piece) or throw one away,
  * then draw. If the deck and every hand run out before the gold is reached the Saboteurs win the round.
+ *
+ * Two options change the balance and were tuned by playing thousands of games between bots: `mine` ('long' is two columns longer and
+ * brings its own extra cards) and `saboteurs` ('one': a lone Saboteur at any size of table, with a shorter deck to make up for it;
+ * 'secret': the usual number or one fewer, and nobody is told which).
  */
 const W = 9;
 const H = 5;
 const START = { x: 0, y: 2 };
 const GOALS = [{ x: 8, y: 0 }, { x: 8, y: 2 }, { x: 8, y: 4 }];
+const MINES = { usual: { W: 9, extra: 0 }, long: { W: 11, extra: 9 } }; // extra: tunnel pieces added to the deck
+const SABS = ['usual', 'one', 'secret'];
+const SECRET_FEWER = 1 / 3; // how often a secret number is one below the usual
+const LONE_CUT = { 5: 12, 6: 15, 7: 15, 8: 17 }; // cards set aside, unseen, when one Saboteur faces a table that usually has two or three
 const TOOLS = ['lamp', 'pick', 'cart'];
 const TOOL_NAMES = { lamp: 'Lamp', pick: 'Pick', cart: 'Cart' };
 const N = 1; const E = 2; const S = 4; const WE = 8;
@@ -45,9 +53,9 @@ function record(g, who, entry) {
 const say = (g, by, text, kind) => { g.log.push({ by: by === null ? 'Table' : g.players[by].name, card: text, kind }); if (g.log.length > 60) g.log.shift(); };
 const flipMask = (m) => ((m << 2) | (m >> 2)) & 15;
 const key = (x, y) => `${x},${y}`;
-const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+const inside = (g, x, y) => x >= 0 && y >= 0 && x < g.W && y < H;
 
-function buildDeck() {
+function buildDeck(mine = 'usual') {
   const d = [];
   const add = (n, make) => { for (let i = 0; i < n; i++) d.push({ id: '', ...make }); };
   for (const m of [5, 10]) add(5, { k: 'tile', mask: m, cut: false });
@@ -59,6 +67,9 @@ function buildDeck() {
   add(1, { k: 'repair', tools: ['lamp', 'pick'] }); add(1, { k: 'repair', tools: ['pick', 'cart'] }); add(1, { k: 'repair', tools: ['cart', 'lamp'] });
   add(6, { k: 'scout' });
   add(3, { k: 'collapse' });
+  // the long mine needs more tunnel: straight pieces, bends and junctions in turn
+  const more = [10, 5, 15, 3, 10, 14, 6, 10, 11];
+  for (let i = 0; i < MINES[mine].extra; i++) add(1, { k: 'tile', mask: more[i], cut: false });
   d.forEach((c, i) => { c.id = `${c.k[0]}${i}`; });
   return d;
 }
@@ -75,12 +86,15 @@ function createGame(players, options, rng = Math.random) {
   const n = players.length;
   if (n < MIN_PLAYERS || n > MAX_PLAYERS) throw new Error('Hidden Miners is for 3 to 8 players');
   const rounds = options && ROUNDS.includes(options.rounds) ? options.rounds : '3';
+  const mine = options && Object.hasOwn(MINES, options.mine) ? options.mine : 'usual';
+  const saboteurs = options && SABS.includes(options.saboteurs) ? options.saboteurs : 'usual';
   const g = {
     game: 'hiddenminers',
     n,
     players: players.map((p) => ({ id: p.id, name: p.name })),
     rng,
-    options: { rounds },
+    options: { rounds, mine, saboteurs },
+    W: MINES[mine].W,
     scores: players.map(() => 0),
     round: 0,
     deck: [],
@@ -108,12 +122,13 @@ function createGame(players, options, rng = Math.random) {
 
 function startRound(g) {
   g.round++;
-  g.deck = shuffle(buildDeck(), g.rng);
+  g.deck = shuffle(buildDeck(g.options.mine), g.rng);
   g.discards = 0;
   g.board = new Map([[key(START.x, START.y), { id: 'start', mask: 15, cut: false, x: START.x, y: START.y }]]);
   const gold = Math.floor(g.rng() * GOALS.length);
-  g.goals = GOALS.map((p, i) => ({ ...p, gold: i === gold, revealed: false }));
-  const sab = SABOTEURS[g.n];
+  g.goals = GOALS.map((p, i) => ({ ...p, x: g.W - 1, gold: i === gold, revealed: false }));
+  const usual = SABOTEURS[g.n], mode = g.options.saboteurs;
+  const sab = mode === 'one' ? 1 : mode === 'secret' && g.rng() < SECRET_FEWER ? usual - 1 : usual;
   const roles = shuffle([...Array(g.n)].map((_, i) => (i < sab ? 'saboteur' : 'digger')), g.rng);
   g.roles = roles;
   g.broken = g.players.map(() => []);
@@ -121,8 +136,16 @@ function startRound(g) {
   g.tally = g.players.map(() => ({ tunnels: 0, deadEnds: 0, breaks: 0, repairs: 0, scouts: 0, collapses: 0, discards: 0 }));
   g.hands = g.players.map(() => []);
   for (let k = 0; k < HAND[g.n]; k++) for (let i = 0; i < g.n; i++) g.hands[i].push(g.deck.pop());
+  if (mode === 'one') g.deck.splice(0, LONE_CUT[g.n] || 0);
   g.turn = (g.round - 1) % g.n;
-  say(g, null, `Round ${g.round}: roles are secret. ${sab} Saboteur${sab > 1 ? 's' : ''} among ${g.n} miners`, 'round');
+  const many = saboteurCount(g); // never the real number when it is secret
+  say(g, null, `Round ${g.round}: roles are secret. ${many.min === many.max ? `${many.max} Saboteur${many.max > 1 ? 's' : ''}` : many.min ? `${many.min} or ${many.max} Saboteurs` : 'One Saboteur, or none at all,'} among ${g.n} miners`, 'round');
+}
+
+/** What everybody may know about how many Saboteurs there are. */
+function saboteurCount(g) {
+  const usual = SABOTEURS[g.n], mode = g.options.saboteurs;
+  return mode === 'one' ? { min: 1, max: 1 } : { min: mode === 'secret' ? usual - 1 : usual, max: usual };
 }
 
 const cellAt = (g, x, y) => {
@@ -142,7 +165,7 @@ function reach(g) {
     for (const d of DIRS) {
       if (!(c.mask & d.bit)) continue;
       const x = c.x + d.dx; const y = c.y + d.dy;
-      if (!inside(x, y) || seen.has(key(x, y))) continue;
+      if (!inside(g, x, y) || seen.has(key(x, y))) continue;
       const nb = cellAt(g, x, y);
       if (!nb || !(nb.mask & d.opp)) continue;
       seen.add(key(x, y));
@@ -154,7 +177,7 @@ function reach(g) {
 
 /** A piece fits when its sides match every neighbour (open to open, closed to closed) and it joins a tunnel running from the start. */
 function canPlace(g, mask, x, y, seen = reach(g)) {
-  if (!inside(x, y) || cellAt(g, x, y)) return false;
+  if (!inside(g, x, y) || cellAt(g, x, y)) return false;
   let joined = false;
   for (const d of DIRS) {
     const nb = cellAt(g, x + d.dx, y + d.dy);
@@ -170,7 +193,7 @@ function spotsFor(g, card) {
   const seen = reach(g);
   const out = [];
   const masks = card.mask === flipMask(card.mask) ? [[card.mask, 0]] : [[card.mask, 0], [flipMask(card.mask), 1]];
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  for (let y = 0; y < H; y++) for (let x = 0; x < g.W; x++) {
     for (const [m, f] of masks) if (canPlace(g, m, x, y, seen)) out.push([x, y, f]);
   }
   return out;
@@ -195,7 +218,7 @@ function endRound(g, side, finder, reveal) {
   if (side === 'diggers' && finder !== undefined) gains[finder] += 1; // whoever opens the gold earns 1 more, even a Saboteur who gave the Diggers the win
   gains.forEach((v, i) => { g.scores[i] += v; });
   g.roundResult = { round: g.round, side, finder: finder === undefined ? null : finder, roles: g.roles.slice(), gains, gold: g.goals.findIndex((q) => q.gold) };
-  say(g, null, side === 'diggers' ? `The Diggers found the gold in round ${g.round}` : `The Saboteurs won round ${g.round}`, 'end');
+  say(g, null, side === 'diggers' ? `The Diggers found the gold in round ${g.round}` : sabCount ? `The Saboteurs won round ${g.round}` : `The gold stayed hidden in round ${g.round}, and there was no Saboteur at all`, 'end');
   pacing.hold(g, ROUND_MS);
   if (g.round >= Number(g.options.rounds)) {
     g.phase = 'gameOver';
@@ -390,8 +413,9 @@ function viewFor(g, playerId) {
     game: 'hiddenminers',
     me,
     n: g.n,
-    W,
+    W: g.W,
     H,
+    saboteurs: saboteurCount(g),
     options: { ...g.options },
     phase: g.phase,
     round: g.round,
@@ -423,4 +447,4 @@ function results(g) {
   return g.players.map((_, i) => ({ score: g.scores[i], winner: g.phase === 'gameOver' && g.winners.includes(i) }));
 }
 
-module.exports = { W, H, START, GOALS, TOOLS, TOOL_NAMES, SABOTEURS, HAND, MIN_PLAYERS, MAX_PLAYERS, ROUNDS, flipMask, label, buildDeck, canPlace, legalMoves, createGame, applyAction, awaiting, botAction, viewFor, results };
+module.exports = { MINES, SABS, LONE_CUT, W, H, START, GOALS, TOOLS, TOOL_NAMES, SABOTEURS, HAND, MIN_PLAYERS, MAX_PLAYERS, ROUNDS, flipMask, label, buildDeck, canPlace, legalMoves, createGame, applyAction, awaiting, botAction, viewFor, results };

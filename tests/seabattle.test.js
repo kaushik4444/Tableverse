@@ -259,6 +259,67 @@ test('bots place a fleet and ready up on their own', () => {
   assert.equal(E.botAction(g, 'a'), null, 'a ready bot has nothing to do');
 });
 
+test('salvo: one shot for each ship afloat, all at once, and the turn always passes', () => {
+  const g = E.createGame(P(), { fire: 'salvo' }, rng()); readyUp(g);
+  g.fleets[1] = [{ cells: [0, 1], hits: 0 }, { cells: [50, 51, 52], hits: 0 }];
+  assert.equal(E.viewFor(g, 'a').shotsNow, 5);
+  const act = (id, cells) => E.applyAction(g, id, { type: 'salvo', cells });
+  for (const bad of [[1, 2, 3, 4], [1, 1, 2, 3, 4], [1, 2, 3, 4, 100], [1, 2, 3, 4, '5'], null, [1, 2, 3, 4, 5, 6]]) assert.equal(act('a', bad).ok, false, JSON.stringify(bad));
+  assert.equal(g.shots[1].filter(Boolean).length, 0, 'a refused salvo fires nothing');
+  assert.equal(act('a', [0, 1, 50, 70, 99]).ok, true);
+  assert.equal(g.turn, 1, 'a hit does not keep the turn');
+  assert.deepEqual(g.event.shots.map((s) => s.result), ['hit', 'sunk', 'hit', 'miss', 'miss']);
+  assert.equal(g.sunk[0], 1);
+  g.fleets[1][0].hits = 2; // b has one ship left of its two
+  assert.equal(E.shotsFor(g, 1), 1, 'fewer ships, fewer shots');
+  assert.equal(act('b', [99]).ok, true);
+  assert.equal(act('a', [51, 52, 60, 61, 62]).ok, true);
+  assert.equal(g.phase, 'gameOver'); assert.equal(g.winner, 0);
+});
+test('a salvo cannot be fired in the classic game', () => {
+  const g = known();
+  assert.equal(E.applyAction(g, 'a', { type: 'salvo', cells: [3] }).ok, false);
+  assert.equal(E.applyAction(g, 'a', { type: 'scout', r: 1, c: 1 }).ok, false, 'nor the plane flown without its option');
+});
+test('the scout plane: once, on your turn, without using it; the number is only for its owner', () => {
+  const g = E.createGame(P(), { scout: true }, rng()); readyUp(g);
+  g.fleets[1] = [{ cells: [0, 1], hits: 0 }, { cells: [50, 51, 52], hits: 0 }];
+  assert.equal(E.applyAction(g, 'b', { type: 'scout', r: 0, c: 0 }).ok, false, 'not b’s turn');
+  assert.equal(E.applyAction(g, 'a', { type: 'scout', r: 0, c: 0 }).ok, true);
+  assert.equal(g.turn, 0, 'a still fires');
+  assert.equal(E.applyAction(g, 'a', { type: 'scout', r: 5, c: 1 }).ok, false, 'once a game');
+  assert.deepEqual(E.viewFor(g, 'a').scouted[0], { k: 0, cells: [0, 1, 10, 11], count: 2 });
+  for (const other of ['b', 'nobody']) {
+    const v = E.viewFor(g, other);
+    assert.equal(v.scouted[0].count, null, `${other} is not told the number`);
+    assert.ok(!('count' in v.event) && !/2/.test(v.log.at(-1).card.replace(/[A-J]\d+/, '')), 'nor in the event or the log');
+  }
+});
+test('ships that were not sunk are shown only when the game is over', () => {
+  const g = known();
+  for (const id of ['a', 'b', 'nobody']) assert.equal(E.viewFor(g, id).survivors, null);
+  g.fleets[1] = [{ cells: [0, 1], hits: 1 }];
+  fire(g, 'a', 1);
+  assert.equal(E.viewFor(g, 'nobody').survivors[0].length, 5);
+});
+test('a sharp bot weighs whole fleets: with a miss on one side it follows the line of hits the other way', () => {
+  const g = known();
+  for (const k of [44, 45]) g.shots[1][k] = 'hit';
+  g.shots[1][43] = 'miss'; g.shots[1][34] = g.shots[1][54] = 'miss';
+  const r = rng(9); r.skill = { slip: 0, reach: 1, blind: 0, forget: 0 };
+  const a = E.botAction(g, 'a', r);
+  assert.ok([46, 47].includes(a.r * 10 + a.c), `it fired at ${a.r * 10 + a.c}`);
+});
+test('bots finish every mode, legally', () => {
+  for (const fire of ['classic', 'salvo']) for (const scout of [false, true]) for (const bots of ['easy', 'fair', 'sharp']) {
+    const g = require('../games').get('seabattle').create(P(), { fire, scout, bots }, rng(31));
+    let flown = 0;
+    for (let i = 0; i < 400 && !g.isOver(); i++) { const id = g.awaiting()[0], a = g.botAction(id); if (a.type === 'scout') flown++; const r = g.act(id, a); assert.ok(r.ok, `${fire} ${scout} ${bots}: ${r.error}`); }
+    assert.ok(g.isOver(), `${fire} ${scout} ${bots}`);
+    assert.ok(scout ? flown <= 2 : flown === 0);
+  }
+});
+
 console.log(`\n${passed} Sea Battle tests passed`);
 
 test('placing time limit: when the clock runs out a bot finishes a partly placed fleet and readies it, and the other player still places', () => {
