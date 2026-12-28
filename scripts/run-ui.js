@@ -1,7 +1,7 @@
 'use strict';
 // Runs the browser UI checks (the files named in package.json's test:ui) several at a time, and prints a summary.
-// Each file starts its own server on a free port and its own browser, so they do not share state. Like `npm run test:ui`,
-// no new file starts after one has failed; the files already running finish, and the output of each failed file is printed.
+// Each file starts its own server on a free port and its own browser, so they do not share state. Unlike `npm run test:ui`,
+// every file runs, also after one has failed, and the output of each failed file is printed.
 // UI_JOBS sets how many run at once (default: the CPU count, at most 4).
 const { spawn } = require('child_process');
 const os = require('os');
@@ -40,7 +40,7 @@ function runOne(file) {
 async function main() {
   const workers = [];
   const pump = async () => {
-    while (next < files.length && failed.length === 0) {
+    while (next < files.length) { // a failure does not stop the others: one run shows everything that is wrong
       const file = files[next++];
       const { code, out } = await runOne(file);
       if (code === 0) {
@@ -49,6 +49,10 @@ async function main() {
       } else {
         failed.push(file);
         console.log(`FAIL ${file} (exit ${code})`);
+        if (process.env.GITHUB_ACTIONS) { // shown on the pull request itself, without opening the log
+          const why = out.split('\n').filter((l) => /FAIL|Error/.test(l)).slice(0, 4).join(' | ').slice(0, 600);
+          console.log(`::error file=${file}::${why.replace(/%/g, '%25').replace(/\r/g, '')}`);
+        }
         // print the whole output: a file such as admin-ui.js keeps going after a failed check, so the failing check can be early
         for (const line of out.split('\n').map((l) => l.trimEnd()).filter(Boolean)) console.log(`     ${line.slice(0, 300)}`);
       }

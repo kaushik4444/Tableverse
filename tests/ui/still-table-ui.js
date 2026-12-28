@@ -37,7 +37,7 @@ const mind = (v) => { v.hand = [4, 9, 15, 22, 31, 38, 44, 57, 63, 71, 88, 96]; }
 
   await test('a table on a phone: the page cannot scroll, the table inside it can, and a new state keeps the place', async () => {
     const messages = table('gofish', 3, more('hand', 24));
-    const { page, ctx } = await open(messages);
+    const { page, ctx } = await open(messages, { width: 393, height: 440 });
     const at = () => page.evaluate(() => { const a = document.getElementById('app'); return { page: document.documentElement.scrollHeight - innerHeight, room: a.scrollHeight - a.clientHeight, top: a.scrollTop, y: scrollY, wide: a.scrollWidth - a.clientWidth }; });
     let r = await at();
     assert.ok(r.page <= 0, `the page is ${r.page}px taller than the screen`);

@@ -98,4 +98,23 @@ async function closeOpenContexts() {
   for (const c of [...openContexts]) { openContexts.delete(c); await c.close().catch(() => {}); }
 }
 
-module.exports = { tableMessages, serve, scriptedPage, loadPlaywright, welcome, sessionOk, PUBLIC, closeOpenContexts };
+/** One finger on the glass: finger('touchStart' | 'touchMove' | 'touchEnd', { x, y }). Chromium gets real touch input. The other engines
+ *  have no such input in Playwright, so the page gets the pointer events that a finger makes there. */
+async function finger(ctx, page) {
+  if ((process.env.TV_BROWSER || 'chromium') === 'chromium') {
+    const cdp = await ctx.newCDPSession(page);
+    return (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
+  }
+  let last = null, down = null;
+  return async (type, p) => {
+    last = p || last;
+    if (type === 'touchStart') down = last;
+    await page.evaluate(({ name, at, from }) => {
+      // like a real finger, a touch keeps sending to the element it started on
+      const el = document.elementFromPoint(from.x, from.y) || document.body;
+      el.dispatchEvent(new PointerEvent(name, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: at.x, clientY: at.y, buttons: name === 'pointerup' ? 0 : 1 }));
+    }, { name: { touchStart: 'pointerdown', touchMove: 'pointermove', touchEnd: 'pointerup' }[type], at: last, from: down });
+  };
+}
+
+module.exports = { finger, tableMessages, serve, scriptedPage, loadPlaywright, welcome, sessionOk, PUBLIC, closeOpenContexts };

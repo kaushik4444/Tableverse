@@ -2,7 +2,7 @@
 // Dots and Boxes in a real browser: the board, tapping a line on your turn, the turn rules, closed boxes in the seat colour,
 // the result sheet, a phone-width check that every line can be tapped, and watchers.
 const assert = require('node:assert/strict');
-const { serve, scriptedPage, loadPlaywright, welcome, sessionOk } = require('./harness');
+const { finger, serve, scriptedPage, loadPlaywright, welcome, sessionOk } = require('./harness');
 const games = require('../../games');
 const E = require('../../games/dotsboxes/engine');
 const { chromium } = loadPlaywright();
@@ -136,8 +136,7 @@ function table(setup = () => {}, { viewer = 'me', size = '4' } = {}) {
   await test('a finger shows the line before it is drawn: sliding moves it to another line, and letting go draws that one; off the board draws nothing', async () => {
     const { page, ctx } = await open(table(), { width: 393, height: 659 });
     const board = await page.locator('.db-board').boundingBox(), cell = board.width / 4;
-    const cdp = await ctx.newCDPSession(page);
-    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const send = await finger(ctx, page), touch = (type, x, y) => send(type, type === 'touchEnd' ? null : { x, y });
     const aim = () => page.evaluate(() => { const e = document.querySelector('.db-line.aim'); return e && e.getAttribute('aria-label'); });
     await touch('touchStart', board.x + cell * 1.5, board.y + cell + 6);
     assert.equal(await aim(), 'Horizontal line, row 2, column 2, not drawn');

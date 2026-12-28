@@ -1,7 +1,7 @@
 'use strict';
 // Tic-Tac-Toe and Four in a Row (four or five) in a real browser: tapping, wins, draws, spectators, small screens.
 const assert = require('node:assert/strict');
-const { serve, scriptedPage, loadPlaywright, tableMessages, sessionOk } = require('./harness');
+const { finger, serve, scriptedPage, loadPlaywright, tableMessages, sessionOk } = require('./harness');
 const { chromium } = loadPlaywright();
 
 let passed = 0; let failed = 0;
@@ -221,7 +221,7 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
   await test('the next disc waits above the column: with a finger it slides along, and letting go drops it once', async () => {
     const { page, ctx } = await open(real('fourinarow', {}), { width: 393, height: 659 });
     const mid = async (c) => { const b = await page.locator(`.lg-col[data-col="${c}"]`).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
-    const cdp = await ctx.newCDPSession(page), touch = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
+    const touch = await finger(ctx, page);
     await touch('touchStart', await mid(1)); assert.equal(await page.locator('.lg-ready .lg-piece').count(), 1); assert.equal(await page.locator('.lg-col[data-col="1"] .lg-cell.land').count(), 1);
     await touch('touchMove', await mid(5)); assert.equal(await page.locator('.lg-col[data-col="5"] .lg-cell.land').count(), 1); assert.equal((await sent(page)).length, 0);
     await touch('touchEnd'); await page.waitForTimeout(150); assert.deepEqual((await sent(page)).map((m) => m.action), [{ type: 'drop', col: 5 }]);
