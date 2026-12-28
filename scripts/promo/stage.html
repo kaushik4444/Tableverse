@@ -1,0 +1,87 @@
+<!doctype html><meta charset="utf-8"><title>Promo stage</title>
+<style>
+@font-face { font-family: Jost; font-weight: 100 900; src: url(/fonts/jost.woff2); }
+* { box-sizing: border-box; } body { margin: 0; overflow: hidden; background: #2d5a47; font-family: Jost; font-weight: 600; color: #fbf4e2; letter-spacing: -.02em; }
+#stage { position: relative; width: 1080px; height: var(--h); overflow: hidden; }
+.scene, .ground { position: absolute; inset: 0; } .scene { visibility: hidden; } .scene.on { visibility: visible; }
+h1 { position: absolute; left: 70px; right: 70px; margin: 0; text-align: center; line-height: 1.02; text-wrap: balance; }
+.top { position: absolute; border-radius: 50%; background: url(/pieces/beech.webp) center / cover #edc38f; box-shadow: 0 34px 0 #9a6a38, 0 90px 70px rgba(0, 0, 0, .22); }
+.bit { position: absolute; width: 226px; height: 226px; object-fit: contain; filter: drop-shadow(0 12px 8px rgba(22, 24, 43, .28)); }
+.screen { position: absolute; left: 120px; width: 840px; border-radius: 64px; overflow: hidden; box-shadow: 0 0 0 14px #fff, 0 60px 90px rgba(0, 0, 0, .3); background: #2d5a47; } .screen img { display: block; width: 100%; }
+.piece { position: absolute; width: 290px; height: 290px; object-fit: contain; filter: drop-shadow(0 26px 18px rgba(0, 0, 0, .34)); }
+.doll svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; overflow: visible; } .doll { position: absolute; }
+.pill { position: absolute; left: 80px; right: 80px; height: 212px; display: flex; align-items: center; gap: 34px; padding: 0 44px; border-radius: 48px; background: #fff; color: #16182b; font-size: 72px; box-shadow: 0 14px 0 #d9d6cc; } .pill img { width: 164px; height: 164px; object-fit: contain; margin: -20px 0; }
+.mark { position: absolute; left: 50%; } .cap { font-size: 74px; } .url { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 26px 58px 30px; border-radius: 40px; background: #f9c846; color: #16182b; font-size: 62px; box-shadow: 0 14px 0 #c08d10; }
+</style><div id="stage"></div><script src="/avatars.js"></script>
+<script>
+// Everything on the stage is a function of the time, so any frame can be drawn on its own: window.build(plan), then await window.seek(seconds).
+const G = { baize: ['#2d5a47', '#fbf4e2'], sky: ['#9fc8ec', '#16182b'], butter: ['#fbe8b0', '#16182b'], red: ['#d8351a', '#fff'], navy: ['#1d2f63', '#fff'], plum: ['#54305f', '#fbf0ff'], lagoon: ['#17586a', '#ecfaff'], pink: ['#f3c3cc', '#16182b'], walnut: ['#5a382a', '#fff'] };
+const clamp = (x) => Math.max(0, Math.min(1, x)), span = (t, a, b) => clamp((t - a) / (b - a)), out = (x) => 1 - (1 - x) ** 3, back = (x) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
+const el = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; };
+const stage = document.getElementById('stage'); let scenes = [], H = 1920;
+const MARK = (id) => `<svg viewBox="0 0 100 100" width="100%" height="100%" overflow="visible"><g id="${id}"><rect data-s x="33" y="3" width="34" height="15" rx="7.5" fill="#fbf4e2"/><rect data-s x="82" y="33" width="15" height="34" rx="7.5" fill="#fbf4e2"/><rect data-s x="3" y="33" width="15" height="34" rx="7.5" fill="#fbf4e2"/><rect data-s x="33" y="82" width="34" height="15" rx="7.5" fill="#f9c846"/><circle cx="50" cy="51.5" r="28.5" fill="#9a6a38"/><circle cx="50" cy="49.5" r="28.5" fill="#edc38f"/><g transform="rotate(14 50 49.5)"><rect x="40" y="36" width="20" height="27" rx="4" fill="#fff"/><circle cx="50" cy="49.5" r="4.6" fill="#d8351a"/></g></g></svg>`;
+
+const KINDS = {
+  /** Every game's piece drops onto one table; the number counts along. */
+  pieces(s) {
+    const box = el('<div class="scene"></div>'), D = H > 1500 ? 1420 : 1180, top = H > 1500 ? 560 : 330;
+    box.append(el(`<div class="top" style="left:${540 - D / 2}px;top:${top}px;width:${D}px;height:${D}px"></div>`));
+    const n = s.games.length, cols = 5, rows = Math.ceil(n / cols), dx = 200, dy = Math.min(206, (H > 1500 ? 1200 : 700) / rows);
+    const bits = s.games.map((g, i) => { const r = Math.floor(i / cols), inRow = r === rows - 1 ? n - r * cols : cols, x = 540 + (i % cols - (inRow - 1) / 2) * dx, y = top + (H > 1500 ? D / 2 : 400) + (r - (rows - 1) / 2) * dy; const b = el(`<img class="bit" src="/pieces/${g}.webp" style="left:${x - 113}px;top:${y - 113}px">`); box.append(b); return b; });
+    const h = el(`<h1 style="top:${H > 1500 ? 190 : 60}px;font-size:150px"><span></span> games.<br>One box.</h1>`), num = h.firstElementChild; box.append(h);
+    return { box, draw(t) { let shown = 0; bits.forEach((b, i) => { const a = -0.25 + i * (s.len - 1.35) / n, k = span(t, a, a + 0.26); if (t >= a + 0.2) shown = i + 1; b.style.opacity = k > 0 ? 1 : 0; b.style.transform = `translateY(${-(1 - k * k) * 620}px) scale(${1 + (1 - k) * 0.5}) rotate(${(1 - k) * (i % 2 ? 24 : -24)}deg)`; if (k === 1) { const q = span(t, a + 0.26, a + 0.46); b.style.transform = `scale(${1 + Math.sin(q * Math.PI) * 0.07}, ${1 - Math.sin(q * Math.PI) * 0.1})`; } }); num.textContent = shown || 1; } };
+  },
+  /** A real game being played, with a few words over it. */
+  play(s) {
+    const box = el('<div class="scene"></div>'), sq = H < 1500;
+    const h = el(`<h1 style="top:${sq ? 56 : 150}px;font-size:${s.words.length > 24 ? 92 : 112}px">${s.words}</h1>`), scr = el(`<div class="screen" style="top:${sq ? 206 : 420}px;${sq ? 'left:290px;width:500px;border-radius:44px' : ''}"><img></div>`), pic = scr.firstElementChild;
+    const side = s.n % 2, p = el(`<img class="piece" src="/pieces/${s.game}.webp" style="right:${sq ? 170 : 16}px;top:${sq ? 130 : 290}px">`);
+    box.append(scr, p, h);
+    return { box, async draw(t) {
+      const k = out(span(t, 0, 0.32)); scr.style.transform = `translateY(${(1 - k) * 900}px) rotate(${(1 - k) * (side ? 5 : -5)}deg)`; h.style.transform = `translateY(${(1 - out(span(t, 0.06, 0.34))) * -420}px)`;
+      const b = span(t, 0.22, 0.62); p.style.transform = `translateY(${(1 - out(clamp(b * 1.6))) * 520}px) scale(${b > 0 ? back(b) : 0.3}) rotate(${(side ? -1 : 1) * (8 - 8 * b)}deg)`;
+      const f = Math.max(0, Math.min(s.frames - 1, Math.floor(t * s.fps + 0.001)));
+      if (pic.dataset.f !== String(f)) { pic.dataset.f = f; pic.src = `/film/${s.film}/${String(f).padStart(5, '0')}.jpg`; await pic.decode(); }
+    } };
+  },
+  /** One player, a new outfit on every beat. */
+  dress(s) {
+    const box = el('<div class="scene"></div>'), W = 640, hgt = W * 250 / 176, y = H > 1500 ? 760 : 380;
+    box.append(el(`<h1 style="top:${H > 1500 ? 190 : 60}px;font-size:130px">${s.words}</h1>`), el(`<div class="top" style="left:-160px;top:${y + hgt - 190}px;width:1400px;height:${1400 * .5}px"></div>`));
+    const dolls = s.looks.map(([key, hat, wear]) => { const d = el(`<div class="doll" style="left:${540 - W / 2}px;top:${y}px;width:${W}px;height:${hgt}px">${TvAvatars.svg(key, 'x', hat, wear)}</div>`); box.append(d); return d; });
+    return { box, draw(t) { const i = Math.min(dolls.length - 1, Math.floor(t / s.each)), k = span(t - i * s.each, 0, 0.3); dolls.forEach((d, j) => { d.style.visibility = j === i ? '' : 'hidden'; const q = Math.sin(k * Math.PI); d.style.transformOrigin = '50% 100%'; d.style.transform = `scale(${1 + q * 0.07}, ${1 - q * 0.09}) translateY(${i || k === 1 ? 0 : (1 - out(k)) * -900}px)`; }); } };
+  },
+  /** What the app does beside the games: one line lands on every beat. */
+  list(s) {
+    const box = el('<div class="scene"></div>'), y = H > 1500 ? 600 : 330, step = H > 1500 ? 256 : 178;
+    box.append(el(`<h1 style="top:${H > 1500 ? 210 : 70}px;font-size:124px">${s.words}</h1>`));
+    const rows = s.rows.map(([pic, text], i) => { const p = el(`<div class="pill" style="top:${y + i * step}px;${step < 200 ? 'height:148px' : ''}"><img src="${pic}">${text}</div>`); box.append(p); return p; });
+    return { box, draw(t) { rows.forEach((p, i) => { const k = span(t, 0.1 + i * s.each, 0.42 + i * s.each); p.style.transform = `translateX(${(1 - back(k)) * (i % 2 ? 1100 : -1100)}px)`; p.style.opacity = k > 0 ? 1 : 0; }); } };
+  },
+  /** The seats come to the table; yours is last. */
+  end(s) {
+    const box = el('<div class="scene"></div>'), y = H > 1500 ? 380 : 70, W = H > 1500 ? 560 : 340;
+    box.append(el(`<div class="mark" style="top:${y}px;width:${W}px;height:${W}px;margin-left:${-W / 2}px">${MARK('m')}</div>`));
+    const name = el(`<h1 style="top:${y + W + 50}px;font-size:150px">tableverse</h1>`), cap = el(`<h1 class="cap" style="top:${y + W + (H > 1500 ? 250 : 215)}px">Your friends. Your games.<br>One table.</h1>`), url = el(`<div class="url" style="top:${y + W + (H > 1500 ? 460 : 410)}px">playtableverse.com</div>`); box.append(name, cap, url);
+    const seats = [...box.querySelectorAll('[data-s]')], from = [[0, -90], [90, 0], [-90, 0], [0, 90]];
+    return { box, draw(t) { seats.forEach((r, i) => { const k = back(span(t, 0.05 + i * 0.15, 0.4 + i * 0.15)); r.setAttribute('transform', `translate(${from[i][0] * (1 - k)} ${from[i][1] * (1 - k)})`); r.setAttribute('opacity', k > 0.05 ? 1 : 0); });
+      [name, cap].forEach((e, i) => { const k = out(span(t, 0.55 + i * 0.25, 0.95 + i * 0.25)); e.style.opacity = k; e.style.transform = `translateY(${(1 - k) * 60}px)`; }); const u = span(t, 1.15, 1.5); url.style.opacity = u > 0 ? 1 : 0; url.style.transform = `translateX(-50%) scale(${0.7 + 0.3 * back(u)})`; } };
+  },
+};
+window.build = async (plan) => {
+  H = plan.height; stage.style.setProperty('--h', H + 'px'); stage.textContent = '';
+  let at = 0;
+  scenes = plan.scenes.map((s, n) => { const [bg, ink] = G[s.ground || 'baize'], ground = el(`<div class="ground" style="background:${bg}"></div>`), v = KINDS[s.kind]({ n, ...s }); v.box.style.color = ink; stage.append(ground, v.box); const o = { ...v, ground, at, len: s.len }; at += s.len; return o; });
+  await document.fonts.load('600 80px Jost');
+  await Promise.all([...document.images].filter((i) => i.getAttribute('src')).map((i) => i.decode().catch(() => { throw new Error('missing picture ' + i.src); })));
+};
+/** A new ground opens from the middle like a table being laid, a moment before its scene begins. */
+window.seek = async (t) => {
+  const i = Math.max(0, scenes.findLastIndex((s) => t >= s.at));
+  await Promise.all(scenes.map(async (s, j) => {
+    const next = j === i + 1, k = next ? span(t, s.at - 0.2, s.at) : 1;
+    s.ground.style.visibility = j === i || (next && k > 0) ? '' : 'hidden'; s.ground.style.clipPath = next ? `circle(${k * k * 1150}px at 50% 50%)` : '';
+    s.box.classList.toggle('on', j === i); if (j === i) await s.draw(t - s.at);
+  }));
+};
+</script>
