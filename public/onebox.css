@@ -888,7 +888,7 @@ button.wd-hatface[aria-pressed="true"] .wd-eye { top: 6px; right: 6px; backgroun
 .pt-felt::before { content: ''; position: absolute; inset: 3.4%; border-radius: 50%; border: clamp(5px, .9vw, 9px) solid var(--ground); box-shadow: 0 1px 0 rgba(255, 255, 255, .35), inset 0 1px 1px rgba(22, 24, 43, .3); }
 
 /* ---------- each game's own pieces (/pieces/kit) ---------- */
-.card.wc:not(.back) { background: var(--card); box-shadow: 0 calc(var(--cw) * .04) 0 #c9c3b4; } .card.wc.wizard { background: #4c2b9c; box-shadow: 0 calc(var(--cw) * .04) 0 #2f1a66; } .card.wc.jester { background: #23253a; box-shadow: 0 calc(var(--cw) * .04) 0 #0b0c16; }
+.card.wc:not(.back) { background: var(--wall, var(--card)); box-shadow: 0 calc(var(--cw) * .04) 0 #c9c3b4; } .card.wc.wizard { background: #4c2b9c; box-shadow: 0 calc(var(--cw) * .04) 0 #2f1a66; } .card.wc.jester { background: #23253a; box-shadow: 0 calc(var(--cw) * .04) 0 #0b0c16; }
 .gi[src*="/kit/"] { object-fit: contain; }
 .gf-sea { position: absolute; left: 50%; top: 54%; width: 88%; height: auto; transform: translate(-50%, -50%); pointer-events: none; }
 .gf .gf-books span { display: inline-flex; align-items: center; gap: 1px; } .gf-books .gf-sea { position: static; width: 18px; transform: none; }
