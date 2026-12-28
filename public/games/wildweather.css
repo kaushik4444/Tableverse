@@ -1,0 +1,138 @@
+/* Wild Weather: four skies for card faces, the black cards, the weather, the piles in the middle, the sheet for cards that ask something. */
+.ww-S { --c: #f9b915; --on-c: #16182b; } .ww-R { --c: #1d5fd8; --on-c: #fff; } .ww-B { --c: #0c7a4f; --on-c: #fff; } .ww-D { --c: #b92f78; --on-c: #fff; } .ww-K { --c: #262a48; --on-c: #fff; }
+.ww-shape { width: 1em; height: 1em; flex: none; }
+
+/* ---- the cards: a little sky in every colour */
+body .card.ww { isolation: isolate; overflow: hidden; background: var(--c); color: var(--on-c); box-shadow: inset 0 0 0 calc(var(--cw) * .055) var(--card), 0 calc(var(--cw) * .045) 0 var(--card-edge), 0 calc(var(--cw) * .1) calc(var(--cw) * .14) rgba(22, 24, 43, .22); }
+.card.ww::before { content: ''; position: absolute; inset: calc(var(--cw) * .055); z-index: -1; border-radius: calc(var(--cw) * .07); background: center / cover no-repeat; }
+.card.ww-S::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 88'%3E%3Cg fill='%23ffd968'%3E%3Ccircle cx='30' cy='88' r='30'/%3E%3Cpath d='M27 50h6l-1-20h-4zM6 60l4-4-15-14-3 3zM54 60l-4-4 15-14 3 3zM15 52l5-3-9-18-4 2zM45 52l-5-3 9-18 4 2z'/%3E%3C/g%3E%3C/svg%3E"); }
+.card.ww-R::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 88'%3E%3Cpath d='M12 18l-5 13M30 10l-5 13M50 20l-5 13M18 40l-5 13M39 36l-5 13M55 47l-5 13M8 62l-5 13M28 62l-5 13M46 68l-5 13' stroke='%234b86ee' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.card.ww-B::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 88'%3E%3Cpath d='M-4 24h36c12 0 12-15 1-14M-4 45h50c13 0 13 15 1 14M-4 66h26c11 0 11 14 1 13' fill='none' stroke='%232f9c70' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.card.ww-D::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 88'%3E%3Cg fill='%23d75a9b'%3E%3Cpath d='M0 74c10-12 20-12 30-3s20 6 30-6v23H0z'/%3E%3Ccircle cx='12' cy='30' r='2'/%3E%3Ccircle cx='49' cy='14' r='2'/%3E%3Ccircle cx='47' cy='48' r='1.6'/%3E%3Ccircle cx='22' cy='54' r='1.5'/%3E%3Ccircle cx='31' cy='9' r='1.5'/%3E%3C/g%3E%3C/svg%3E"); }
+.card.ww-K::before { background-image: radial-gradient(120% 70% at 50% 110%, #4a5284 0 55%, transparent 56%), linear-gradient(#262a48, #1a1d35); }
+body .card.ww .rk { display: grid; justify-items: center; gap: 1px; color: var(--on-c); font-size: calc(var(--cw) * .28); line-height: 1; z-index: 1; }
+body .card.ww .rk .ww-shape { width: calc(var(--cw) * .17); height: calc(var(--cw) * .17); }
+.card.ww .rk img { width: calc(var(--cw) * .3); height: calc(var(--cw) * .3); object-fit: contain; margin: calc(var(--cw) * -.03); }
+body .card.ww .pip { color: var(--on-c); opacity: 1; font-weight: 600; font-size: calc(var(--cw) * .66); text-shadow: none; }
+.card.ww .pip::after { content: none !important; }
+.card.ww-s:not(.ww-K) .pip { inset: 24% 13% 23%; border-radius: 50%; background: #d3e8f6; }
+.card.ww-K .pip { inset: 20% 7% 20%; }
+.card.ww .pip img { width: 90%; height: 90%; object-fit: contain; }
+.card.ww-s .rk { opacity: 1; }
+.card.ww .ww-name { position: absolute; left: 0; right: 0; bottom: calc(var(--cw) * .1); text-align: center; font: 600 calc(var(--cw) * .145)/1.1 var(--font); letter-spacing: -.01em; white-space: nowrap; }
+body .card.ww-back { background: var(--tv-back) !important; box-shadow: inset 0 0 0 calc(var(--cw) * .055) var(--card), 0 2px 0 var(--card-edge) !important; }
+.card.ww-back::before { content: ''; position: absolute; inset: calc(var(--cw) * .055); background: url("/pieces/weather/clearsky.webp") center / 82% no-repeat; }
+.card.ww-back .pip, .card.ww-back::after { display: none; }
+.ww-game .card.slot { background: transparent; border: 2px dashed var(--line); box-shadow: none; }
+.ww-game .hc.dim { filter: none; }
+.ww-game .hc.dim::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; background: rgba(169, 176, 196, .5); }
+body .ww-game .hc.ww-drawn { outline: 4px solid var(--yellow, #f9c846); outline-offset: 0; transform: translateY(-10px); }
+.ww-game .hc.ww-new { outline: 3px solid #fff; outline-offset: -1px; }
+
+/* ---- the weather card that is held up */
+.ww-sky { display: grid; justify-items: center; gap: 4px; width: 190px; padding: 14px 14px 12px; border-radius: 18px; background: #7db4ea; color: #16182b; box-shadow: inset 0 0 0 6px #fff, 0 5px 0 #d9d3c6; }
+.ww-sky img { width: 146px; height: 146px; object-fit: contain; }
+.ww-sky b { font: 600 24px/1.1 var(--font); letter-spacing: -.02em; }
+.ww-sky:is(.ww-sky-lightning, .ww-sky-tornado, .ww-sky-hail, .ww-sky-fog) { background: #5d6a94; color: #fff; }
+.ww-sky:is(.ww-sky-heatwave, .ww-sky-drought, .ww-sky-mirage) { background: #ffd98a; }
+.ww-sky:is(.ww-sky-frost, .ww-sky-snowdrift) { background: #4f8fd0; color: #fff; }
+.gf-spot-card:has(.ww-sky) { transform: none; margin: 0 0 12px; display: grid; justify-items: center; }
+.gf-spot:has(.ww-sky) { box-sizing: border-box; width: min(340px, 90vw); max-width: none; }
+@media (max-height: 500px) { .ww-sky { grid-auto-flow: column; align-items: center; gap: 14px; width: auto; padding: 8px 22px 8px 14px; } .gf-spot .ww-sky img { width: 104px; height: 104px; } }
+
+/* ---- the middle of the table */
+.ww-tablewrap { position: relative; }
+.ww-game .ww-mid { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.ww-game .ww-stock { display: grid; justify-items: center; gap: 2px; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: default; pointer-events: auto; }
+.ww-game .ww-stock .card, .ww-game .ww-discard .card { --cw: calc(var(--cw0, 62px) * .9); }
+.ww-game .ww-stock .card { --cw: calc(var(--cw0, 62px) * .78); }
+.ww-game .ww-stock.ready { cursor: pointer; }
+.ww-game .ww-stock.ready .card { outline: 4px solid var(--red); outline-offset: 2px; }
+.ww-game .ww-stock b { margin-top: 6px; font-size: 18px; line-height: 1; color: var(--night); }
+.ww-game .ww-discard { position: relative; display: grid; justify-items: center; }
+.ww-game .ww-dir { position: absolute; right: -18px; top: -12px; font-size: 24px; line-height: 1; color: var(--night); }
+.ww-need { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 28px; margin-top: 6px; color: var(--night); font-size: 15px; white-space: nowrap; }
+.ww-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px 2px 7px; border-radius: 999px; background: var(--c); color: var(--on-c); font-weight: 600; font-size: 15px; line-height: 1.3; vertical-align: baseline; }
+.ww-num { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 4px; box-sizing: border-box; border-radius: 7px; background: #fff; color: #16182b; font-size: 17px; line-height: 1; box-shadow: 0 1px 0 var(--card-edge); }
+.ww-num.ww-kind { font-size: 14px; padding: 0 8px; }
+.ww-any { padding: 3px 12px; border-radius: 999px; background: var(--sun, #f9c846); color: #16182b; }
+.ww-need { position: relative; }
+.ww-lasting { position: absolute; left: 50%; top: calc(100% + 5px); transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 1px 12px 1px 4px; border-radius: 999px; background: #16182b; color: #fff; font-size: 14px; line-height: 1.2; white-space: nowrap; }
+.ww-lasting img { width: 26px; height: 26px; object-fit: contain; }
+.ww-game .ww-land { animation: ww-land .34s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes ww-land { from { transform: translateY(-26px) rotate(-8deg) scale(1.12); opacity: .6; } to { transform: none; opacity: 1; } }
+
+.ww-game .ww-event { box-sizing: border-box; height: 3.9em; margin: 6px 0 0; max-width: 620px; overflow: hidden; line-height: 1.3; color: var(--on); font-size: 16px; font-weight: 600; } /* a fixed height: a longer sentence never moves the hand */
+.ww-game .ww-event .ww-chip { font-size: 13px; padding: 0 8px 0 5px; }
+.ww-game .bdg.ww-last { background: #c9301a; color: #fff; }
+.ww-game .bdg.ww-frozen { background: #1d5fd8; color: #fff; }
+.ww-game .wz-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; padding-bottom: 6px; }
+.ww-game .wz-status .btn.small { flex: none; min-height: 34px; padding: 4px 16px; }
+.ww-log { margin-top: 8px; }
+.ww-log ol { margin: 6px 0 0; padding-left: 20px; font-size: 13px; }
+
+/* ---- the sheet */
+.ww-ask { max-width: 520px; }
+.ww-ask-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; margin-bottom: 14px; }
+.ww-ask-top h2 { margin: 0 0 4px; } .ww-ask-top p { margin: 0; }
+.card.ww-ask-card { --cw: 58px; }
+.ww-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.ww-who { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-height: 46px; padding: 9px 11px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); color: var(--night); font: inherit; text-align: left; cursor: pointer; }
+.ww-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ww-who span { flex: none; font-size: 13px; }
+.ww-who.on { border-color: var(--night); background: var(--sun, #f9c846); }
+.ww-colours { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.ww-numbers { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
+.ww-pick { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 48px; border: 0; border-radius: 12px; background: var(--c); color: var(--on-c); font: 600 17px var(--font); cursor: pointer; }
+.ww-pick.ww-nr { --c: #fff; --on-c: #16182b; font-size: 20px; padding: 0; box-shadow: inset 0 0 0 2px var(--line); }
+.ww-pick.on { box-shadow: inset 0 0 0 3px #16182b; }
+@media (hover: hover) { .ww-pick:hover { box-shadow: inset 0 0 0 3px #16182b; } }
+.ww-give { display: flex; flex-wrap: wrap; row-gap: 12px; margin: 6px 0 16px; padding-top: 10px; }
+.ww-give .hand-br { flex-basis: 100%; height: 0; }
+.ww-give .card { flex: none; }
+.ww-give .card.sel { transform: translateY(-8px); outline: 4px solid #16182b; }
+.ww-ask-end { gap: 10px; }
+.ww-final { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; }
+.ww-final li { display: grid; grid-template-columns: minmax(0, 1fr) auto 48px; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: var(--lift); }
+.ww-final li.head { padding-block: 0; background: none; font-size: 14px; grid-template-columns: minmax(0, 1fr) auto auto; }
+.ww-final li.win { background: var(--sun); color: #16182b; }
+.ww-final strong { font-size: 20px; text-align: right; }
+
+/* ---- a phone on its side: the table on the left, what happened and the hand on the right */
+@media (orientation: landscape) and (max-height: 500px) {
+  body .wz.ww-game { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 24px; height: 100dvh; min-height: 0; max-width: none; --av: 26px; }
+  .ww-game > .wz-top { grid-column: 1 / -1; } .ww-game > .ww-tablewrap { display: grid; margin-inline: 14px; min-width: 0; }
+  body .wz.ww-game .pt { --pt-min: 260px; min-height: 0; } body .wz.ww-game .pt-seat { width: 92px !important; } .ww-game .plate { max-width: 92px; padding-inline: 5px; } .ww-game .plate b { font-size: 13px; } .ww-game .plate span { font-size: 12px; }
+  .ww-game > .ww-side { min-width: 0; overflow-y: auto; }
+  .ww-game .ww-stock .card, .ww-game .ww-discard .card { --cw: 34px !important; } .ww-need { margin-top: 2px !important; }
+}
+
+/* ---- room for the piles between the seats */
+.ww-game .cc-backs { display: none; }
+@media (max-width: 520px) { .ww-game .plate { max-width: 92px; } .ww-game .plate span { font-size: 12px; } .ww-numbers { grid-template-columns: repeat(5, minmax(0, 1fr)); } .ww-colours { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) and (min-height: 780px) { .ww-game .pt { --pt-min: 400px; } }
+@media (max-width: 520px) and (min-height: 680px) and (max-height: 779px) { .ww-game .pt { --pt-min: 340px; } }
+@media (max-width: 520px) and (min-height: 701px) { .ww-game .plate span { white-space: normal; line-height: 1.1; } }
+@media (max-width: 420px) { .ww-game .ww-mid { gap: 10px; } .ww-game .ww-stock .card, .ww-game .ww-discard .card { --cw: calc(var(--cw0, 62px) * .72); } }
+@media (max-width: 420px), (max-height: 640px) {
+  .ww-game .ww-log { margin-top: 2px; } .ww-game .ww-log .btn { min-height: 30px; padding: 2px 10px; }
+  .ww-game .ww-event { height: 2.6em; font-size: 14px; }
+  .ww-game .wz-status { margin-top: 2px; padding-top: 2px; padding-bottom: 2px; }
+  .ww-need { min-height: 24px; margin-top: 3px; font-size: 13px; gap: 4px; } .ww-need .ww-chip { font-size: 13px; padding: 1px 8px 1px 5px; } .ww-num { min-width: 22px; height: 22px; font-size: 14px; }
+}
+@media (max-height: 640px) { .ww-game .ww-stock .card, .ww-game .ww-discard .card { --cw: calc(var(--cw0, 62px) * .72); } .ww-game .ww-stock b { font-size: 14px; } .ww-game .ww-dir { right: -14px; top: -9px; font-size: 19px; } }
+@media (max-width: 520px) and (max-height: 700px) { .ww-game .pt { --pt-min: 300px; } .ww-game .pt:is([data-n="2"], [data-n="4"], [data-n="6"], [data-n="8"]) { --pt-min: 318px; } .ww-sky img { width: 110px; height: 110px; } .ww-sky { width: 160px; } }
+@media (min-width: 900px) { .ww-game .pt-center { max-width: none; } }
+@media (min-width: 900px) and (min-height: 760px) { .ww-game .pt { --pt-min: 400px; } }
+@media (min-width: 900px) and (max-height: 860px) { body .wz.ww-game .pt { --pt-min: 340px; } .ww-game .ww-event { height: 2.7em; } }
+@media (min-width: 521px) and (max-width: 899px) and (min-height: 900px) { .ww-game .pt { --pt-min: 500px; } }
+@media (prefers-reduced-motion: reduce) { .ww-game .ww-land { animation: none; } }
+@media (max-width: 520px) and (max-height: 600px) { body .ww-game .pt[data-n] { --pt-min: 272px; --av: 28px; } body .ww-game .wz-status { box-sizing: border-box; min-height: 44px; font-size: 15px; line-height: 1.15; } }
+@media (max-width: 380px) { .ww-fits { display: none; } }
+@media (max-width: 520px), (max-height: 500px) { .ww-lasting { gap: 4px; padding: 0 8px 0 2px; font-size: 12px; } .ww-lasting img { width: 20px; height: 20px; } .ww-lasting span { font-size: 0; } .ww-lasting span::first-letter { font-size: 13px; } }
+.ww-ask .ww-ask-end { position: sticky; bottom: calc(-1 * var(--sheet-pad, 16px)); z-index: 5; margin-inline: -4px; padding: 10px 4px; background: linear-gradient(transparent, #fff 12px); }
+/* "Fits Sun or Trade Winds" is the widest line: it may take two lines, so it never runs under the seats beside it */
+.ww-need:has(.ww-kind) { flex-wrap: wrap; row-gap: 3px; max-width: 200px; margin-inline: auto; }
+@media (max-width: 520px) { .ww-need:has(.ww-kind) { max-width: 165px; } .ww-need:has(.ww-kind) .ww-fits { display: none; } }
+@media (max-width: 380px) { .ww-game .pt[data-n="7"] .badges:has(.ww-frozen), .ww-game .pt[data-n="8"] .badges:has(.ww-frozen) { z-index: 5; bottom: calc(100% - 34px) !important; } } /* on the doll, clear of the plate above */
+@media (max-width: 380px) and (min-height: 601px) and (max-height: 660px) { body .ww-game .pt { margin-bottom: 0; } body .ww-game .wz-status { min-height: 44px; padding-block: 4px; } }

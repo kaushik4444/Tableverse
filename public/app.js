@@ -230,7 +230,7 @@
 
   const gameMeta = (id) => S.games.find((g) => g.id === id);
   // the game's own piece, a render from public/pieces; a game without one falls back to its SVG mark (public/game-marks.js), then its icon
-  const PIECES = new Set(['bingo', 'bowling', 'carrom', 'chess', 'colorclash', 'dotsboxes', 'fallingblocks', 'fourinarow', 'gofish', 'hiddenminers', 'ludo', 'memorymatch', 'penaltyrows', 'poker', 'propertyrivals', 'resourceisles', 'seabattle', 'snakesladders', 'stagerummy', 'sudoku', 'themind', 'tictactoe', 'twentynine', 'wizard']);
+  const PIECES = new Set(['bingo', 'bowling', 'carrom', 'chess', 'colorclash', 'dotsboxes', 'fallingblocks', 'fourinarow', 'gofish', 'hiddenminers', 'ludo', 'memorymatch', 'mindicoat', 'penaltyrows', 'poker', 'propertyrivals', 'resourceisles', 'seabattle', 'snakesladders', 'stagerummy', 'sudoku', 'themind', 'tictactoe', 'twentynine', 'wildweather', 'wizard']);
   const gameMark = (g) => (PIECES.has(g.id) ? `<img class="gpiece" src="/pieces/${g.id}.webp" alt="" width="480" height="480" loading="lazy" decoding="async">` : window.GameMarks ? window.GameMarks.html(g.id, g.icon || '') : esc(g.icon || '🎴'));
   /** The account reminder for a guest on this page (lib/guest.js decides whether it may show now); '' for everybody else. */
   const guestNudge = (ctx) => (S.isGuest && window.TvGuest ? window.TvGuest.nudgeHTML(ctx, { guest: true, hours: S.guestHours }) : '');
@@ -4445,7 +4445,7 @@
     return devOff ? `<p class="game-off" role="status">${DEV_OFF_TEXT}</p>` : '<p class="game-off" role="status">Unavailable right now.</p>';
   }
   // The shelf: every game this viewer may see, in three bands. The first game of a band is shown large. A game not named here goes to the last band.
-  const BANDS = [['Cards', ['poker', 'colorclash', 'wizard', 'twentynine', 'themind', 'gofish', 'penaltyrows', 'stagerummy', 'hiddenminers']], ['Boards', ['ludo', 'chess', 'snakesladders', 'propertyrivals', 'carrom', 'seabattle', 'resourceisles', 'dotsboxes']], ['Quick ones', ['bowling', 'fourinarow', 'bingo', 'sudoku', 'fallingblocks', 'memorymatch', 'tictactoe']]];
+  const BANDS = [['Cards', ['poker', 'colorclash', 'wildweather', 'wizard', 'twentynine', 'mindicoat', 'themind', 'gofish', 'penaltyrows', 'stagerummy', 'hiddenminers']], ['Boards', ['ludo', 'chess', 'snakesladders', 'propertyrivals', 'carrom', 'seabattle', 'resourceisles', 'dotsboxes']], ['Quick ones', ['bowling', 'fourinarow', 'bingo', 'sudoku', 'fallingblocks', 'memorymatch', 'tictactoe']]];
   const shelfGames = () => (S.games || []).filter((g) => !(g.access === 'owner' && S.role !== 'owner'));
   /** The number of players picked with the pegs (S.gameSeats), 0 when nobody has said. */
   const groupSize = () => Number(S.gameSeats) || 0;

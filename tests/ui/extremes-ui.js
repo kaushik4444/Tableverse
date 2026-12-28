@@ -13,7 +13,7 @@ const NAMES = ['Maximiliana', 'Christopher W', 'Annabel-Rose', 'Bartholomew', 'W
 const SIZES = [[393, 659], [360, 640], [320, 568], [844, 390], [1280, 720]];
 const SEEDS = { hiddenminers: 2, resourceisles: 2, propertyrivals: 2, carrom: 1, bowling: 1, chess: 1, sudoku: 1, fallingblocks: 1 };
 // hands that grow past what bots let happen: a person who keeps drawing can hold this many
-const GROW = { colorclash: 24, gofish: 18 };
+const GROW = { colorclash: 24, gofish: 18, wildweather: 26 };
 const random = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 /** Bots play whole games; the moment with the longest hand and the one with the most on the table are kept. */
@@ -90,6 +90,7 @@ function look() {
 const FINE = [
   [/./, /^covered: span\.rk\.br/], // the second, upside-down number of a card in a fan; the first one is what must show
   [/./, /^covered: i\. .* by button\.card/], // the suit under that second number
+  [/^mindicoat$/, /^covered: i\. .* by (span\.pip|div\.card|img\.court)/], // the suit under that second number, in the hand and in a trick on the smallest phones
   [/^gofish$/, /^covered: span\. "\w+" by image/], // the clear top of the next doll's picture
   [/^resourceisles$/, /^covered: text\.ri-num/], // the clear shape that takes the tap, and the robber on his land
   [/^(propertyrivals|snakesladders)$/, /by span\.(pr-tok|sl-token|pr-owner)/], // a piece stands on its square
@@ -101,7 +102,7 @@ const FINE = [
   const jobs = [];
   for (const def of games.list()) {
     if (process.env.UI_GAME && !process.env.UI_GAME.split(',').includes(def.id)) continue;
-    const seats = [def.seats.max, ...({ wizard: [3], themind: [2], stagerummy: [2], colorclash: [2], gofish: [2] }[def.id] || [])];
+    const seats = [def.seats.max, ...({ wizard: [3], themind: [2], stagerummy: [2], colorclash: [2], wildweather: [2], gofish: [2] }[def.id] || [])];
     for (const n of seats) for (const [w, h] of SIZES) jobs.push({ id: def.id, n, w, h });
   }
   const kept = new Map(); let failed = 0, checked = 0;

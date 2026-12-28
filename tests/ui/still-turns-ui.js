@@ -18,6 +18,8 @@ const CASES = [
   ['poker', 4, '.pk-hand', '.pk-actions, .pk-wait', 14],
   ['ludo', 4, '.ludo-board', '.ludo-board', 30],
   ['colorclash', 4, '.hand', '.hand', 30],
+  ['wildweather', 4, '.hand', '.hand', 30],
+  ['mindicoat', 4, '.hand', '.hand', 24],
 ];
 
 (async () => {

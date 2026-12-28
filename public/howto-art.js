@@ -272,6 +272,25 @@
     () => felt(T(160, 55, 'winner scores other hands', 18, C.ink) + T(160, 85, 'highest total wins', 14, C.mint)),
     () => felt(T(160, 65, '🏆', 44, C.ink)),
   ]);
+  const tens = (n) => ['s', 'h', 'c', 'd'].slice(0, n).map((s) => pc('10', s));
+  A.mindicoat = pick([
+    () => felt(fan([pc('A', 's'), pc('K', 's'), pc('Q', 's'), pc('J', 's'), pc('10', 's')], 66, 52)),
+    () => felt(fan(tens(4), 66, 56)),
+    () => felt(fan([pc('K', 'h'), pc('10', 'h'), pc('4', 'h'), pc('A', 'h')], 66, 56) + T(160, 20, 'the ace wins the ten', 13, C.ink)),
+    () => felt(card(120, 65, '♠', C.ink, { sub: 'trump', w: 52, h: 70 }) + T(222, 65, 'cannot follow', 13, C.ink)),
+    () => felt(T(160, 65, '3 tens beat 1', 24, C.ink)),
+    () => felt(T(160, 40, 'hand 1', 18, C.ink) + T(160, 66, 'mindicoat 2', 18, C.ink) + T(160, 92, 'whitewash 3', 18, C.ink)),
+  ]);
+  const wx = (names) => felt(names.map((n, k) => `<image href="/pieces/weather/${n}.webp" x="${160 - names.length * 38 + k * 76}" y="30" width="72" height="72"/>`).join(''));
+  A.wildweather = pick([
+    () => felt(card(100, 65, '7', '#16182b', { bg: '#f9b915' }) + card(145, 65, '2', '#fff', { bg: '#1d5fd8' }) + card(190, 65, '9', '#fff', { bg: '#0c7a4f' }) + card(235, 65, '4', '#fff', { bg: '#b92f78' })),
+    () => felt(card(120, 65, '5', '#fff', { bg: '#1d5fd8' }) + arrow(150, 65, 175, 65) + card(210, 65, '5', '#fff', { bg: '#b92f78' })),
+    () => wx(['detour', 'trade', 'pour', 'parcel']),
+    () => wx(['forecast', 'burst']),
+    () => wx(['umbrella']),
+    () => wx(['storm', 'tornado', 'rainbow']),
+    () => felt(T(160, 65, 'lowest total wins', 22, C.ink)),
+  ]);
   A.stagerummy = pick([
     () => felt(T(160, 65, 'Stage 1 → 10', 26, C.ink)),
     () => felt(card(60, 65, '8', '#E23A1E', { sub: '●', w: 34, h: 48 }) + card(98, 65, '8', C.ink, { sub: '■', w: 34, h: 48 }) + card(136, 65, '8', C.ink, { sub: '▲', w: 34, h: 48 }) + [4, 5, 6, 7].map((n, k) => card(190 + k * 34, 65, n, '#fff', { bg: C.blue, w: 34, h: 48 })).join('') + T(98, 108, 'set', 12, C.mint) + T(253, 108, 'run', 12, C.mint), 130),

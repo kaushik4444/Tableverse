@@ -59,6 +59,17 @@
       [mine, '.hand', 'Play a card that matches the colour or the number on the pile. First to empty their hand wins.'],
       [(v) => v.myTurn && v.canDraw && v.discards > 3, '.cc-stock', 'Nothing fits? Draw a card.'],
     ],
+    mindicoat: [
+      [phase('hideTrump'), '.hand', 'Tap a card of the suit you hold most of and lay it aside. That suit is the hidden trump.'],
+      [phase('playing'), '.hand', 'Tap a card to play it. Follow the suit that was led if you can. The highest card wins the trick.'],
+      [(v) => v.myTurn && v.phase === 'playing' && v.trickNo > 0, '.mc-strip', 'Only the four tens count. Win the tricks they are played in, and keep your own ten for a trick your team wins.'],
+      [(v) => v.myTurn && v.makesTrump, '.hand', 'You cannot follow suit, so the card you play now decides the trump. Pick a suit you hold plenty of.'],
+    ],
+    wildweather: [
+      [phase('playing'), '.hand', 'Play a card with the same colour or number. Black cards fit on anything. Get rid of them all.'],
+      [(v) => v.myTurn && v.phase === 'playing' && v.canDraw && !v.hand.some((c) => c.ok), '.ww-stock', 'Nothing fits? Draw a card.'],
+      [(v) => v.myTurn && v.phase === 'playing' && v.hand.some((c) => c.k === 'storm' && c.ok), '.hand', 'A Storm turns over the weather, and that hits everybody at the table. You too.'],
+    ],
     bingo: [[(v) => v.phase === 'playing', '.bg-card', 'When your number is called, tap it on your card. A full line wins.']],
     sudoku: [[(v) => v.phase === 'playing', '.su-board', 'Tap an empty square, then a number. Every row, column and box needs 1 to 9 once.']],
     dotsboxes: [
