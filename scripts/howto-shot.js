@@ -64,7 +64,11 @@ while (moves < target && !g.isOver()) {
 }
 // --act=hold,turn: moves of your own before the picture (a JSON list for actions with more in them)
 if (flags.act) for (const a of flags.act.startsWith('[') ? JSON.parse(process.argv.find((x) => x.startsWith('--act=')).slice(6)) : flags.act.split(',').map((type) => ({ type }))) {
-  const v = g.view('me'), r = g.act('me', { ...(v.players[v.me] && Number.isInteger(v.players[v.me].pieces) ? { piece: v.players[v.me].pieces } : {}), ...a });
+  const v = g.view('me');
+  // Sudoku: `nth` is the nth square still open; { type: 'bot' } plays what a bot would, or with `wrong` another number there
+  if (Number.isInteger(a.nth)) { const k = v.puzzle.map((x, n) => (x || v.board[n] ? -1 : n)).filter((n) => n >= 0)[a.nth]; a.r = Math.floor(k / 9); a.c = k % 9; }
+  if (a.type === 'bot') { const b = g.botAction('me'); Object.assign(a, b, a.wrong ? { v: (b.v % 9) + 1 } : {}); }
+  const r = g.act('me', { ...(v.players[v.me] && Number.isInteger(v.players[v.me].pieces) ? { piece: v.players[v.me].pieces } : {}), ...a });
   if (!r || r.ok === false) console.error(GAME, 'refused', a, r && r.error);
 }
 

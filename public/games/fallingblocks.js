@@ -315,7 +315,7 @@
     if (v.me < 0) return 'Watching the game';
     const p = v.players[v.me];
     if (p.out) return 'You are out. Watch the others finish';
-    if (ui.gated) return 'Press Ready to start. Nothing moves until everybody is ready';
+    if (ui.gated) return 'Press Ready to start building';
     if (p.incoming) return `${plural(p.incoming, 'row')} waiting. Clear rows to stop ${p.incoming === 1 ? 'it' : 'them'}`;
     if (heightOf(ui.L ? ui.L.board : v.boards[v.me]) >= DANGER) return 'Your stack is nearly at the top';
     if (p.pieces < 4 && window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return 'Slide to move, tap to turn, flick down to drop';

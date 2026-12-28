@@ -183,6 +183,7 @@
       if (k === 3) return { n: ANSWER[k] };
       return null;
     }), 115, 10, 10) + T(160, 102, 'Red is wrong, gold is yours', 9, C.ink)),
+    null, null, null, null, // notes, mistakes, undo and hints have their photographs
     () => felt(sudokuGrid(Array.from({ length: 81 }, (_, k) => ({ n: ANSWER[k], given: PUZZLE[k] !== '0' })), 115, 10, 10) + T(160, 102, '🏆', 16, C.ink)),
   ]);
 

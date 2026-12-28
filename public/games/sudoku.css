@@ -1,58 +1,80 @@
-/* Sudoku table: a progress line per player, your 9x9 grid and the number pad. Uses the shared tokens and the wz frame (style.css). */
-.su .su-prog { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
-.su .su-prog li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(60px, 96px) 40px; align-items: center; gap: 8px; font-size: 16px; color: var(--ink); }
-.su .su-prog li.me b { color: var(--hot); }
-.su .su-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.su .su-who small { color: var(--muted); }
-.su .su-tag { margin-right: 4px; }
-.su .su-bar { height: 12px; border-radius: 999px; background: var(--paper); overflow: hidden; }
-.su .su-bar i { display: block; height: 100%; border-radius: inherit; background: #1d4ed8; transition: width .4s ease; }
-.su .su-prog li.done .su-bar i { background: #0f8a5a; }
-.su .su-count { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
-.su .su-board { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); width: min(100%, 420px); aspect-ratio: 1; margin: 16px auto 20px; border: 0; border-radius: 12px; overflow: hidden; background: var(--card); color: var(--night); --ink: var(--night); --line: #d9cbb5; box-shadow: 0 0 0 8px var(--beech), 0 16px 0 2px var(--beech-edge); }
-.su .su-c { display: grid; place-items: center; min-width: 0; margin: 0; padding: 0; border: 0; border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line); background: transparent; color: #1d4ed8; font: 500 clamp(18px, 5.6vw, 26px) var(--font);
-  font-variant-numeric: tabular-nums; line-height: 1; }
-.su .su-c.su-cb { border-right: 2px solid #7a5a35; }
-.su .su-c.su-rb { border-bottom: 2px solid #7a5a35; }
-.su .su-c:nth-child(9n) { border-right: 0; }
-.su .su-c:nth-last-child(-n + 9) { border-bottom: 0; }
-.su .su-c.su-clue { color: var(--ink); font-weight: 600; }
-.su .su-c.su-ok { color: var(--good); }
-.su .su-c.su-bad { color: #fff; background: var(--red); }
-.su .su-c.su-answer { color: var(--hot); opacity: .75;  }
-.su .su-c.su-sel { background: var(--yellow); box-shadow: none; }
-button.su-c { cursor: pointer; }
-button.su-c:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
-.su .su-pad { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; width: min(100%, 420px); margin: 10px auto 0; }
-.su .su-n { min-height: 48px; padding: 0; font-size: 22px; font-weight: 600; }
+/* Sudoku: the grid, the pad and the players. On a phone they are one column that fits the screen; on a laptop the grid stands on the left at
+ * full height and everything else is beside it. --bw is the width of the grid: as large as the height left over allows. */
+.wz.su { --extra: 0px; --bw: min(calc(100vw - 40px), calc(100dvh - 318px - var(--extra)), 560px); display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center; row-gap: 8px; }
+.wz.su:not(.solo) { --extra: 20px; } .wz.su.many { --extra: 46px; } .wz.su.shared { --extra: 40px; } .wz.su.shared.many { --extra: 58px; }
+.wz.su > * { width: 100%; min-width: 0; box-sizing: border-box; margin-block: 0; }
+
+/* ---------- the grid ---------- */
+.wz.su > .su-board { display: grid; grid-template: repeat(9, minmax(0, 1fr)) / repeat(9, minmax(0, 1fr)); width: var(--bw); aspect-ratio: 1; margin: 7px 0 16px; border-radius: 10px; overflow: hidden; background: var(--card); color: var(--night); box-shadow: 0 0 0 7px var(--beech), 0 13px 0 2px var(--beech-edge); touch-action: manipulation; }
+.su .su-c { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; margin: 0; padding: 0; border: solid #d9cbb5; border-width: 0 1px 1px 0; border-radius: 0; background: transparent; color: #1d4ed8; font: 500 calc(var(--bw) / 15.5)/1 var(--font); font-variant-numeric: tabular-nums; -webkit-user-select: none; user-select: none; }
+.su .su-c.su-cb { border-right: 2px solid #7a5a35; } .su .su-c.su-rb { border-bottom: 2px solid #7a5a35; }
+.su .su-c:nth-child(9n) { border-right: 0; } .su .su-c:nth-last-child(-n + 9) { border-bottom: 0; }
+.su .su-c.su-clue { color: var(--night); font-weight: 600; } .su .su-c.su-ok { color: #0a6b43; } .su .su-c.su-wait { color: #5b6478; }
+/* the chosen square: its row, column and box are tinted, and the same number everywhere is ringed as well as tinted */
+.su .su-c.su-peer { background: #f1ead9; }
+.su .su-c.su-same { background: #ffe7a3; box-shadow: inset 0 0 0 2px #a87400; font-weight: 700; }
+.su .su-c.su-sel { background: var(--yellow); box-shadow: inset 0 0 0 3px var(--night); }
+.su .su-c.su-bad { color: #fff; background: var(--red); text-decoration: underline; text-underline-offset: 2px; }
+.su .su-c.su-hinted { box-shadow: inset 0 0 0 4px #1d4ed8; } 
+.su .su-c.su-answer { color: #8a5a00; } .su .su-c:focus-visible { outline: 3px solid #1d4ed8; outline-offset: -3px; }
+.su button.su-c, .su.playing .su-c { cursor: pointer; }
+.su .su-notes { display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); width: 100%; height: 100%; padding: 1px; box-sizing: border-box; color: #3d465c; font: 600 max(9px, calc(var(--bw) / 33))/1 var(--font); }
+.su .su-notes i { display: grid; place-items: center; font-style: normal; } .su .su-notes i.on { border-radius: 3px; background: var(--night); color: #fff; }
+@keyframes su-fresh { from { background: var(--yellow); } } .su .su-c.su-fresh { animation: su-fresh 1.4s ease-out; }
+
+/* ---------- status, lives, tools and the pad ---------- */
+.wz.su > .wz-status { height: 46px; min-height: 0; padding: 0 14px; align-content: center; }
+.wz.su > .wz-status > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 15px; line-height: 1.2; }
+.wz.su > .su-tools { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); align-items: center; gap: 6px; max-width: 560px; }
+.su .su-tools .btn { min-width: 0; min-height: 44px; padding: 0 4px; font-size: 15px; white-space: nowrap; }
+.su .su-tools .su-notes-btn[aria-pressed="true"] { background: var(--yellow); color: var(--night); }
+.su .su-own { display: grid; justify-items: center; line-height: 1.1; padding-inline: 2px; }
+.su .su-hearts { color: #ff9d8a; font-size: 18px; letter-spacing: 1px; line-height: 1; } .su .su-clock { color: var(--on); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+html[data-theme="light"] .su .su-hearts { color: #b3210a; }
+.wz.su > .su-pad { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; max-width: 560px; }
+.su .su-n { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 44px; padding: 0 2px; font-size: 16px; }
+.su .su-n b { font-size: 23px; font-weight: 600; line-height: 1; } .su .su-n small { font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; }
+.su .su-n.su-small b { font-size: 17px; } .su .su-n[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--night); }
+.wz.su > .su-solo { color: var(--muted); font-size: 14px; text-align: center; }
+
+/* ---------- the players: a compact strip on a phone, a list on a laptop ---------- */
+.su .su-side { display: grid; gap: 5px; }
+.su .su-prog li { position: relative; }
+.su .su-prog { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 4px 8px; margin: 0; padding: 0; }
+.wz.su.solo .su-side { display: none; }
+.wz.su.many .su-prog { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.su .su-prog li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 4px; min-width: 0; color: var(--on); font-size: 13px; line-height: 1.15; }
+.su .su-who { display: flex; align-items: center; min-width: 0; gap: 2px; } .su .su-who b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; } .su .su-prog li.me b { font-weight: 700; }
+.su .su-who small, .su .su-lives { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* said to a screen reader; there is no room to show it here */ .su .su-tag { flex: none; display: inline-flex; }
+.su .su-count { grid-area: 1 / 2; font-variant-numeric: tabular-nums; } .su .su-prog li.out .su-count { padding-inline: 4px; border-radius: 5px; background: var(--night); color: #fff; }
+.su .su-bar { height: 5px; border-radius: 99px; background: rgba(255, 255, 255, .28); overflow: hidden; } .su .su-prog .su-bar { grid-column: 1 / -1; }
+html[data-theme="light"] .su .su-bar { background: rgba(22, 24, 43, .18); }
+.su .su-bar i { display: block; height: 100%; border-radius: inherit; background: var(--yellow); transition: width .4s ease; } .su .su-prog li.done .su-bar i { background: #fff; }
+.su .su-team { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; color: var(--on); font-size: 14px; } .su .su-team .su-bar { height: 10px; }
+.wz.su.shared .su-prog .su-bar { display: none; }
+@media (max-height: 700px) and (max-width: 699px) { .wz.su { row-gap: 6px; --bw: min(calc(100vw - 32px), calc(100dvh - 306px - var(--extra))); } }
+@media (min-width: 600px) and (max-width: 899px) and (min-height: 800px) { .wz.su { --bw: min(calc(100vw - 60px), calc(100dvh - 380px - var(--extra)), 640px); row-gap: 12px; } .su .su-prog li, .su .su-team { font-size: 16px; } .wz.su > .wz-status > span { font-size: 18px; } .su .su-n small { font-size: 14px; } .wz.su > .su-pad, .wz.su > .su-tools { max-width: 640px; } .su .su-n, .su .su-tools .btn { min-height: 54px; font-size: 18px; } }
+
+/* ---------- a laptop, and a phone on its side: the grid on the left, the rest beside it ---------- */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  .wz.su { --bw: min(calc(100dvh - 112px), 700px); width: 100%; max-width: 1180px; grid-template-columns: calc(var(--bw) + 14px) minmax(0, 440px); grid-template-rows: auto auto auto auto auto minmax(0, 1fr); justify-content: center; column-gap: 32px; row-gap: 14px; }
+  .wz.su > .wz-top { grid-column: 1 / -1; } .wz.su > .su-board { grid-column: 1; grid-row: 2 / 8; margin: 7px 7px 15px; align-self: start; }
+  .wz.su > :not(.wz-top, .su-board, .overlay) { grid-column: 2; }
+  .wz.su > .wz-status { grid-row: 2; height: 62px; margin-top: 0; } .wz.su > .wz-status > span { font-size: 18px; } .wz.su > .su-tools { grid-row: 3; } .wz.su > .su-pad { grid-row: 4; } .wz.su > .su-side { grid-row: 5; } .wz.su > .su-solo { grid-row: 6; text-align: left; }
+}
+@media (min-width: 900px) and (min-height: 501px) {
+  .su .su-n, .su .su-tools .btn { min-height: 56px; } .su .su-tools .btn { font-size: 17px; } .su .su-hearts { font-size: 24px; } .su .su-clock { font-size: 20px; } .wz.su > .su-tools { gap: 10px; }
+  .wz.su > .su-pad { gap: 10px; } .su .su-n { flex-direction: column; gap: 2px; } .su .su-n b { font-size: 26px; } .su .su-n small { font-size: 13px; }
+  .wz.su .su-prog, .wz.su.many .su-prog { grid-template-columns: minmax(0, 1fr); gap: 7px; } .wz.su .su-prog li { grid-template-columns: minmax(0, 1fr) 110px 48px; gap: 10px; font-size: 17px; } .wz.su .su-prog .su-bar { grid-area: 1 / 2; height: 10px; } .wz.su:not(.shared) .su-count { grid-area: 1 / 3; } .su .su-count { text-align: right; }
+  .su .su-who { gap: 6px; } .su .su-who small, .su .su-lives { position: static; width: auto; height: auto; clip-path: none; overflow: visible; } .su .su-who small { color: var(--muted); font-size: 15px; white-space: nowrap; } .su .su-lives { flex: none; color: #ff9d8a; font-size: 14px; } html[data-theme="light"] .su .su-lives { color: #b3210a; }
+  .wz.su.shared .su-prog li { grid-template-columns: minmax(0, 1fr) 48px; } .su .su-team { font-size: 17px; }
+  .wz.su.solo > .su-pad { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wz.su.solo .su-n { min-height: clamp(60px, 11vh, 92px); } .wz.su.solo .su-n b { font-size: 34px; } .wz.su.solo .su-n small { font-size: 15px; } .wz.su.solo .su-erase { grid-column: 1 / -1; min-height: 52px; }
+  .wz.su.many { row-gap: 10px; } .wz.su.many .su-prog { gap: 4px; } .wz.su.many .su-prog li { font-size: 16px; } .wz.su.many .su-n, .wz.su.many .su-tools .btn { min-height: 48px; }
+}
+@media (orientation: landscape) and (max-height: 500px) { .wz.su { --bw: calc(100dvh - 92px); row-gap: 5px; column-gap: 18px; } .wz.su > .wz-status { height: 40px; } .wz.su > .wz-status > span { font-size: 14px; } .su .su-prog li { font-size: 12px; } .wz.su > .su-solo { display: none; } }
+
+/* ---------- the result ---------- */
 .su .su-final { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
-.su .su-final li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--lift); }
-.su .su-final li.win { background: var(--yellow); }
+.su .su-final li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--lift); } .su .su-final li.win { background: var(--yellow); color: var(--night); }
 .su-spot-ico { font-size: 44px; line-height: 1; }
-/* short phones (360 x 640): the progress lines, the grid and the pad fit one screen */
-@media (max-height: 700px) {
-  .su .su-prog { gap: 2px; margin-top: 4px; }
-  .su .su-prog li { font-size: 14px; }
-  .su .su-board { margin: 12px auto 16px; }
-  .su .su-pad { margin-top: 6px; gap: 4px; }
-  .su .su-n { min-height: 34px; font-size: 16px; }
-}
-/* lives (hearts) and undo, above the pad */
-.su .su-lives { margin-left: 6px; color: var(--red); letter-spacing: 1px; font-size: 15px; }
-.su .su-prog li.out { opacity: .6; }
-.su .su-prog li.out .su-bar i { background: #64748b; }
-.su .su-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: min(100%, 420px); margin: 10px auto 0; }
-.su .su-hearts { color: var(--red); font-size: 24px; letter-spacing: 3px; line-height: 1; }
-.su .su-undo { min-height: 36px; }
-/* short phones: the lives and undo row and a slightly smaller grid keep the whole table on one screen */
-@media (max-height: 700px) {
-  .su .su-board { width: min(calc(100% - 16px), 272px); }
-  .su .su-tools { margin-top: 4px; width: min(100%, 296px); }
-  .su .su-undo { min-height: 30px; }
-  .su .su-hearts { font-size: 17px; }
-  .su .su-pad { width: min(100%, 296px); margin-top: 4px; }
-}
-.su .su-solo { font-size: 12px; color: var(--muted); }
-html:not([data-theme="light"]) .su :is(.su-hearts, .su-lives) { color: #ff9d8a; }
-html[data-theme="light"] .su :is(.su-lives, .su-hearts) { color: #b3210a; }
+@media (prefers-reduced-motion: reduce) { .su .su-bar i { transition: none; } .su .su-c.su-fresh { animation: none; box-shadow: inset 0 0 0 2px #a87400; } }

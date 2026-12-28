@@ -5,7 +5,7 @@
  */
 module.exports = {
   wizard: ['The deck', 'Trump', 'Predict, then play', 'Winning a trick', 'Scoring'],
-  sudoku: ['The grid', 'Filling in', 'Mistakes', 'Undo', 'Winning', 'Bots'],
+  sudoku: ['The grid', 'Filling in', 'Notes', 'Mistakes', 'Undo', 'Hints', 'Winning', 'Together', 'Bots'],
   dotsboxes: ['Turns', 'Closing a box', 'Passing the turn', 'Winning'],
   seabattle: ['The seas', 'Firing', 'Hits and sinking', 'Turns', 'Winning'],
   memorymatch: ['Turns', 'Playing alone', 'A pair', 'A miss', 'Winning'],

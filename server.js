@@ -2771,7 +2771,7 @@ function start(opts = {}) {
         room.visibility = 'private'; // one seat, and nobody can be invited to it
         room.daily = puzzle;
         room.seats = 1;
-        room.options = { ...room.options, difficulty: puzzle.difficulty };
+        room.options = { ...room.options, difficulty: puzzle.difficulty, hints: false }; // the same for everybody: no hints
       });
       const room = rooms.get(p.room);
       if (!room || p.room === before || !room.daily || room.hostId !== p.id) return; // refused: the reason was sent
@@ -2954,7 +2954,8 @@ function start(opts = {}) {
       const room = hostRoom(p, 'finished');
       if (!room) return;
       if (refuseGame(p, room.gameId)) return;
-      room.daily = null; // another round at this table is an ordinary Sudoku
+      if (room.daily) room.options = { ...room.options, hints: true };
+      room.daily = null; // another round at this table is an ordinary Sudoku, hints included
       // Anyone who lost access to a private table while the game was running leaves now, before the next round forms.
       await enforceAccess(room);
       if (refuseGame(p, room.gameId)) return; // it may have been switched off while the access check ran
