@@ -159,11 +159,12 @@
 window.CardTable.readyBox = readyBox;
   /** How a hand of n cards lies in a width: beside each other when there is room, then overlapping, then in two or three rows,
    *  so at least 60% of every card shows (its number, its colour and room for a thumb). Cards in rows are a little smaller (44px or more). */
-  function fan(n, cw, avail) {
+  function fan(n, cw, avail, shown = 0.6) {
     const gap = 6;
     if (n < 2 || n * cw + (n - 1) * gap <= avail) return { cw, overlap: -gap, per: n };
     let rows = 1, per = n, step = (avail - cw) / (n - 1);
-    while (step < cw * 0.6 && rows < 3) { rows++; per = Math.ceil(n / rows); step = Math.min(cw + gap, (avail - cw) / Math.max(1, per - 1)); }
+    // `shown`: the part of each card that must stay visible before the hand moves to a second row
+    while (step < cw * shown && rows < 3) { rows++; per = Math.ceil(n / rows); step = Math.min(cw + gap, (avail - cw) / Math.max(1, per - 1)); }
     if (rows > 1) { cw = Math.min(cw, Math.max(44, Math.floor(avail / per) - 2)); step = Math.min(cw + gap, (avail - cw) / Math.max(1, per - 1)); }
     return { cw, overlap: Math.ceil(cw - step), per };
   }

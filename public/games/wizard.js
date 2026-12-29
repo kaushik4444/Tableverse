@@ -25,7 +25,8 @@
     const wide = Math.min(w, 980) - 20;
     // the page's edges and the hand's own; a phone on its side has the hand in the right-hand column
     const avail = (h <= 500 && w > h ? Math.max(320, (wide - 24) * 0.9 / 1.9) : wide) - 8;
-    return { cw, tcw, ...pt.fan(n, cw, avail) };
+    // 85%: a card that shows less than that overlaps too much to read, so the hand moves to two balanced rows (7 cards on a phone: 4 + 3)
+    return { cw, tcw, ...pt.fan(n, cw, avail, 0.85) };
   }
 
   function statusText(v) {
