@@ -6,6 +6,7 @@
   "releaseNotes": "kaushik4444/Tableverse",
   "scripts": {
     "promo": "node scripts/promo/make.js",
+    "promo:voice-setup": "node scripts/promo/voice.js",
     "release:notes": "node scripts/release/notes.js --print",
     "build": "node scripts/check-syntax.js",
     "start": "node server.js",

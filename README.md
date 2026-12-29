@@ -77,6 +77,16 @@ Tableverse is open to players, with all thirty games available.
 - **Blocking**: a block hides the other player's table chat and voice, and stops invitations between you. A block never removes anyone from a table, so you can still share one.
 - Cookie-based auth (`HttpOnly` session cookie), CSRF double-submit protection, rate limits, one active session per account.
 
+## Release 2026-12-29: a new logo and promo videos (PR #698)
+
+Game rules are unchanged.
+
+- **New logo.** A card and a red die lie on the round table, in the app, the icons, the splash screens, the sharing pictures and the promo videos. The Android launcher icon changes with the next app version.
+- **Promo videos.** `npm run promo` films the real games, with three long videos of ten games each, a slide naming every game, and an optional voice-over (`npm run promo:voice-setup` once, then `--voice male|female|both`). The monthly workflow makes the next one. See [docs/PROMO.md](docs/PROMO.md).
+- **Brand.** [docs/BRAND.md](docs/BRAND.md) describes the new mark. The square icon for profile pictures is `public/icon-maskable-512.png`, full-bleed on baize with no transparent corners.
+
+After the release: install a new Android build to see the launcher icon; the web app and the sharing pictures update at once.
+
 ## Release 2026-12-28: play together, Carrom and Shop previews (PR #693)
 
 Game rules are unchanged.

@@ -2,7 +2,7 @@
 
 One toymaker made all 30 games, and they came in one box. Everything you play with is turned beech and lacquer; everything you read or press is white paper; everything stands on one plain coloured ground.
 
-The mark is "Your Seat": a round beech table from above, a card in the middle, three curved seats in cream and yours in yellow. On light grounds the three seats are baize green.
+The mark is "Your Seat": a round beech table from above with a card and a red die on it, three curved seats in cream and yours in yellow. On light grounds the three seats are baize green.
 
 The caption is: Your friends. Your games. One table. The wordmark is `tableverse` in lower case, Jost 600, supplied as outlines so it never waits for a font.
 
@@ -53,5 +53,5 @@ The pictures that chats show for a shared game (`public/share/<game>.jpg`) come 
 
 ## Rules
 - Keep clear space of one seat's length around the mark.
-- Do not recolour the table or the card, turn the mark, or put it on a photograph. Your seat is always the one at the bottom.
+- Do not recolour the table, the card or the die, turn the mark, or put it on a photograph. Your seat is always the one at the bottom.
 - On narrow guest top bars and landscape phones the bar shows the mark alone.

@@ -19,13 +19,17 @@ const MOMENTS = {
   bowling: { seats: 2, first: 150, every: 5200, find: (v) => v.shot && v.shot.strike },
   carrom: { seats: 2, first: 250, every: 4200, find: (v) => v.shot && !v.shot.foul && v.shot.pocketed.some((p) => (p.id || p) !== 'striker') && v.board.length > 11 },
   wizard: { seats: 4, after: 3, every: 480, find: (v) => v.hand.length > 5 && v.phase === 'playing' && (v.trick || []).length === 1 }, twentynine: { seats: 4, skip: 24, every: 560 }, poker: { seats: 5, after: 3, every: 620, find: (v) => (v.board || v.community || []).length === 3 && !v.players[0].folded },
-  colorclash: { seats: 4, skip: 16, every: 520 }, ludo: { seats: 4, skip: 70, every: 520 }, gofish: { seats: 4, skip: 16, every: 800 },
-  snakesladders: { seats: 4, skip: 20, every: 900 }, chess: { seats: 2, skip: 22, every: 560 }, fallingblocks: { seats: 2, skip: 60, every: 130 },
-  fourinarow: { seats: 2, skip: 8, every: 520 }, tictactoe: { seats: 2, skip: 1, every: 420 }, memorymatch: { seats: 2, skip: 9, every: 520 }, bingo: { seats: 4, skip: 14, every: 520 },
+  colorclash: { seats: 4, skip: 16, every: 520 }, ludo: { seats: 4, skip: 70, every: 520 }, gofish: { seats: 4, skip: 16, every: 800, find: (v) => v.event && v.event.type === 'take' && v.event.count > 1 && v.hand.length > 3 },
+  snakesladders: { seats: 4, skip: 12, first: 300, every: 1700, find: (v, was) => v.phase === 'playing' && v.players.some((p, i) => Math.abs(p.pos - was.players[i].pos) > 14) }, chess: { seats: 2, skip: 22, every: 560 }, fallingblocks: { seats: 2, skip: 60, every: 130 },
+  fourinarow: { seats: 2, skip: 8, every: 520 }, tictactoe: { seats: 2, skip: 1, every: 420 }, memorymatch: { seats: 2, skip: 14, every: 620, find: (v) => v.event && v.event.type === 'match' }, bingo: { seats: 4, skip: 24, every: 700, options: { autoMark: true } },
   pool: { seats: 2, first: 200, every: 5200, find: (v) => v.shot && !v.shot.foul && v.shot.down.length > 0 }, cuppong: { seats: 2, first: 350, every: 2600, skip: 2, find: (v) => v.shot && v.shot.cup !== null && v.shot.cup !== undefined && v.throws < 7 },
-  wildweather: { seats: 4, first: 300, every: 900, find: (v) => v.event && v.event.weather && v.hand.length > 3 && v.round === 1 }, mindicoat: { seats: 4, skip: 14, every: 520 }, secretclues: { seats: 6, skip: 8, every: 900 }, placeanimal: { seats: 4, skip: 6, every: 900 },
-  resourceisles: { seats: 4, skip: 60, every: 420 }, propertyrivals: { seats: 4, skip: 60, every: 620 }, dotsboxes: { seats: 2, skip: 16, every: 340 }, seabattle: { seats: 2, skip: 40, every: 420 },
+  wildweather: { seats: 4, first: 300, every: 900, find: (v) => v.event && v.event.weather && v.hand.length > 3 && v.round === 1 }, mindicoat: { seats: 4, skip: 14, every: 520 }, secretclues: { seats: 6, skip: 8, every: 900 }, placeanimal: { seats: 4, first: 700, every: 2600, find: (v) => v.phase === 'roundEnd' },
+  resourceisles: { seats: 4, skip: 60, every: 420 }, propertyrivals: { seats: 4, skip: 60, every: 700, find: (v) => v.event && v.event.type === 'rent' },
+  hiddenminers: { seats: 5, skip: 30, every: 620 }, themind: { seats: 3, seed: 11, skip: 3, every: 560, find: (v) => v.phase === 'playing' && v.level >= 2 && v.event && v.event.type === 'play' && v.hand.length > 0 },
+  penaltyrows: { seats: 4, first: 300, every: 2400, find: (v, was) => v.phase === 'choose' && v.turn !== was.turn && v.turn > 3 }, dotsboxes: { seats: 2, skip: 16, every: 340 }, seabattle: { seats: 2, skip: 40, every: 420 },
 };
+
+const PACE = 1.7;
 
 /** One move by whoever is next; its view joins the list. */
 function step(g, views) {
@@ -40,6 +44,7 @@ function step(g, views) {
 /** The views to show, in order: the engine plays with bots until the moment, then on. */
 function script(id, seconds, moment = {}) {
   const def = games.get(id), m = { skip: 12, every: 600, first: 250, seats: def.seats.default, ...MOMENTS[id], ...moment };
+  if (m.every < 1000) { m.every *= PACE; m.first *= PACE; } // one move at a time is easier to follow; a rolling ball keeps its own speed
   const options = { ...Object.fromEntries((def.options || []).filter((o) => o.default !== undefined).map((o) => [o.key, o.default])), timeLimit: 'off', ...m.options };
   const people = PEOPLE.slice(0, m.seats).map(([name, avatar], i) => ({ id: i ? 'p' + i : 'me', name, avatar }));
   const need = Math.ceil((seconds * 1000 - m.first) / m.every) + 1;
