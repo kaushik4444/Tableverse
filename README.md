@@ -39,7 +39,7 @@ The games below are open to players unless the owner has set one to owner-only i
 - **Mindicoat** (4): the Indian classic of catching tens. Two teams, thirteen tricks, two ways to find the trump; all four tens are a mindicoat, all thirteen tricks a whitewash.
 - **Wild Weather** (2–8): our own shedding game. Match colour or number, play nasty tricks, and turn over weather that hits the whole table.
 - **Secret Clues** (4–8): two teams, 25 words and one secret key. One word and a number point your team to its words. Our own word list; a bot can give the clues.
-- **Place Animal Thing** (2–8): one letter, four empty boxes: a name, a place, an animal and a thing. Unique answers score more, and the table can question a doubtful one.
+- **Place Animal Thing** (2–8): one letter, four empty boxes: a name, a place, an animal and a thing. Unique answers score more. A word that is not on the list counts only when more than half of the other players approve it.
 
 Bots can fill open seats so tables can start quickly.
 
