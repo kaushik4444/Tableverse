@@ -412,7 +412,7 @@ button.fs-chip:hover { background: var(--paper-2); }
 .tb-signing .hop { font-size: 13px; }
 .loading, .pcard-loading { gap: 14px; color: inherit; font-size: 17px; }
 .load-game { display: grid; justify-items: center; align-content: center; gap: 14px; min-height: 86dvh; text-align: center; }
-.lg-piece { width: min(46vw, 210px); animation: tv-set .5s var(--out) both; } .lg-piece :is(img, svg) { display: block; width: 100%; height: auto; }
+.load-piece { width: min(46vw, 210px); animation: tv-set .5s var(--out) both; } .load-piece :is(img, svg) { display: block; width: 100%; height: auto; }
 @keyframes tv-set { from { opacity: 0; transform: translateY(-26px); } }
 .lg-line { margin: 0; font: 600 22px/1.2 var(--font); } .lg-tip { max-width: 38ch; margin: 0; color: var(--muted); font-size: 17px; text-wrap: balance; }
 /* the shape of what is coming: quiet bars in the colour of the ground or the paper they stand on */
@@ -426,7 +426,7 @@ button.fs-chip:hover { background: var(--paper-2); }
 .sk-shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; } .sk-shop i { height: 190px; border-radius: 20px; }
 @media (prefers-reduced-motion: reduce) {
   .hop i { animation: tv-breathe 1.6s ease-in-out infinite; } .hop i:nth-child(2) { animation-delay: .25s; } .hop i:nth-child(3) { animation-delay: .5s; }
-  .busy-block, .lg-piece { animation: none; }
+  .busy-block, .load-piece { animation: none; }
 }
 
 /* sign in */

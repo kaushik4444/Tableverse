@@ -3,6 +3,7 @@
 ## A card and a die on the table, and promo videos with a voice
 - **Logo:** a card and a red die lie on the round table now, in the app, every icon, the splash screens, the share picture and the videos. The Android icon changes with the next app version.
 - The big video is about a minute long, names all thirty games, and has slower moves, softer changes and calmer music.
+- **No more flicker:** when a screen is drawn again, the figures and pieces that did not change stay as they are instead of loading once more (`public/motion.js`). In Tic-Tac-Toe and Four in a Row only the new piece moves; before, all of them dropped in again after every move.
 - **Three big promo videos** (`npm run promo -- --part all`): each has its own opening and ten games, so together they show all 30 being played. The monthly job makes the next one each month.
 - **Voice-over:** `npm run promo -- --voice male|female|both`, after `npm run promo:voice-setup` once. An open voice that runs on the computer itself; a line for every game (`SAY` in `scripts/promo/voice.js`), or your own with `--say`. The monthly workflow makes both. `docs/PROMO.md` has steps for an AI agent.
 

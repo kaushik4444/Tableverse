@@ -65,8 +65,9 @@ function script(id, seconds, moment = {}) {
 /** Runs in the page: every animation moves on by dt milliseconds and stands still again. */
 function moveOn(dt) {
   const seen = window.__film || (window.__film = new Map());
+  const now = window.__filmed = (window.__filmed || 0) + dt; // an endless one keeps the beat through a redraw, as in the app (motion.js)
   for (const a of document.getAnimations()) {
-    const t = seen.has(a) ? seen.get(a) + dt : 0;
+    const t = seen.has(a) ? seen.get(a) + dt : a.effect.getTiming().iterations === Infinity ? now : 0;
     seen.set(a, t);
     try {
       const end = a.effect.getComputedTiming().endTime;
