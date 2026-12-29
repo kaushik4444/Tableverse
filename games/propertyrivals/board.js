@@ -120,6 +120,6 @@ const FUND = [
 ];
 
 // How long a token takes per square on every client, and the pause after it lands (kept in step with public/games/propertyrivals.js)
-const WALK_STEP_MS = 480, WALK_SETTLE_MS = 2200;
+const WALK_STEP_MS = 620, WALK_SETTLE_MS = 2200;
 
 module.exports = { WALK_STEP_MS, WALK_SETTLE_MS, GROUPS, SQUARES, SIZE, LOCKUP, START_SALARY, LOCKUP_FINE, SURPRISE, FUND, buyable, groupSquares, portSquares, utilitySquares, mortgageValue, unmortgageCost };

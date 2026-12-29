@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const pacing = require('../games/pacing');
 const games = require('../games');
+const { WALK_STEP_MS: STEP } = require('../games/propertyrivals/board');
 
 let passed = 0;
 const test = (name, fn) => { try { fn(); passed++; console.log('  ok  ' + name); } catch (e) { console.error('FAIL  ' + name + '\n' + e.stack); process.exitCode = 1; } };
@@ -27,8 +28,8 @@ test('Property Rivals: a longer walk holds the bots for longer', () => {
     return pacing.remaining(g);
   };
   const short = play(1, 2), long = play(5, 6);
-  assert.ok(short >= 3 * 480, `short walk holds ${short}`);
-  assert.ok(long > short + 7 * 480, `an 11-square walk holds much longer: ${long} vs ${short}`);
+  assert.ok(short >= 3 * STEP, `short walk holds ${short}`);
+  assert.ok(long > short + 7 * STEP, `an 11-square walk holds much longer: ${long} vs ${short}`);
 });
 
 test('Property Rivals: long card advances reserve the full walk', () => {
@@ -37,7 +38,7 @@ test('Property Rivals: long card advances reserve the full walk', () => {
   g.players[0].pos = 5;
   E.pass(g, 0, 20);
   const hold = pacing.remaining(g);
-  assert.ok(hold > 20 * 480 + 2200 - 50, `20-square walk holds ${hold}`);
+  assert.ok(hold > 20 * STEP + 2200 - 50, `20-square walk holds ${hold}`);
 });
 
 test('Snakes and Ladders: the hold covers the walk and a snake or ladder slide', () => {
