@@ -1,5 +1,9 @@
 # Changelog
 
+## Promo videos: slower, and with a voice
+- The big video is a minute long, with slower moves, softer changes and calmer music.
+- **Voice-over:** `npm run promo -- --voice male|female|both`, after `npm run promo:voice-setup` once. An open voice that runs on the computer itself; a line for every game (`SAY` in `scripts/promo/voice.js`), or your own with `--say`. The monthly workflow makes both. `docs/PROMO.md` has steps for an AI agent.
+
 ## Thirty games, and a Tableverse that runs by itself
 - **Six games:** Pool, Cup Pong, Mindicoat, Wild Weather, Secret Clues and Place Animal Thing. Each has its engine, bots, how-to cards, tips, piece, share picture and tests, and its own access switch in the admin console. The Coming soon section is gone from Home until something is planned again (`COMING_SOON` in `public/home-ui.js`).
 - **Twelve games reworked.** Classic rules stay the default; every new mode is an option.

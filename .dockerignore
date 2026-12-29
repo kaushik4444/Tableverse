@@ -2,3 +2,5 @@ node_modules
 .git
 tests
 *.zip
+.promo-voice
+promo

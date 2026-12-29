@@ -5,7 +5,8 @@
  *   npm run promo                          the big one: every game, the players, what else there is
  *   npm run promo -- --game bowling        eleven seconds about one game (several: --game bowling,carrom)
  *   npm run promo -- --all                 one for every game
- *   options: --format vertical|square      --out <folder> (default: promo)      --fps 30
+ *   npm run promo -- --voice male          also with a voice-over (male, female or both); first once: npm run promo:voice-setup
+ *   options: --say <lines.json> (your own words, {"bowling": "..."})   --format vertical|square      --out <folder> (default: promo)      --fps 30
  * Needs Playwright (as the browser tests do) and ffmpeg.
  */
 const fs = require('node:fs');
@@ -15,6 +16,7 @@ const { execFileSync } = require('node:child_process');
 const { serve, loadPlaywright, sessionOk } = require('../../tests/ui/harness');
 const { film } = require('./film');
 const { wav, BEAT } = require('./music');
+const { VOICES, speak, ready } = require('./voice');
 const games = require('../../games');
 
 const FORMATS = { vertical: 1920, square: 1080 };
@@ -80,12 +82,18 @@ async function main(argv = process.argv.slice(2)) {
   if (!FORMATS[format]) throw new Error('--format is vertical or square');
   const ids = argv.includes('--all') ? games.list().map((g) => g.id) : String(opt('game', '')).split(',').filter(Boolean);
   for (const id of ids) if (!has(id)) throw new Error(`There is no game called "${id}". The games: ${games.list().map((g) => g.id).join(', ')}`);
+  const voice = opt('voice', ''), voices = voice === 'both' ? Object.keys(VOICES) : voice ? [voice] : [], words = opt('say', '') ? JSON.parse(fs.readFileSync(opt('say'), 'utf8')) : {};
+  if (argv.includes('--voice') && !(voices.length && voices.every((v) => VOICES[v]))) throw new Error(`--voice is ${Object.keys(VOICES).join(', ')} or both`);
+  if (voices.length && !ready()) throw new Error('The voice is not set up yet. Run once: npm run promo:voice-setup');
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'tv-promo-'));
   const { server, url } = await serve({ 'GET /api/auth/session': () => sessionOk(), 'GET /api/auth/csrf': () => ({ csrfToken: 'x' }) });
   const browser = await loadPlaywright().chromium.launch(process.env.TV_CHROME ? { executablePath: process.env.TV_CHROME } : {});
   try {
     const jobs = ids.length ? ids.map((id, i) => [id, oneGame(id, i)]) : [['overview', overview()]];
-    for (const [name, scenes] of jobs) console.log(await make(name, scenes, { format, out, fps, browser, url, work }));
+    for (const [name, scenes] of jobs) {
+      const video = await make(name, scenes, { format, out, fps, browser, url, work }); console.log(video);
+      for (const who of voices) console.log(speak(video, scenes, who, { words, work }));
+    }
   } finally { await browser.close(); server.close(); fs.rmSync(work, { recursive: true, force: true }); }
 }
 module.exports = { overview, oneGame, LINES };

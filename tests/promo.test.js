@@ -7,6 +7,7 @@ const games = require('../games');
 const { overview, oneGame, LINES } = require('../scripts/promo/make');
 const { script } = require('../scripts/promo/film');
 const { wav, BEAT } = require('../scripts/promo/music');
+const { SAY, lines } = require('../scripts/promo/voice');
 const ids = games.list().map((g) => g.id), big = overview();
 
 assert.deepEqual([...big.find((s) => s.kind === 'pieces').games].sort(), [...ids].sort(), 'the opening shows every game once');
@@ -21,4 +22,11 @@ for (const id of ids) {
 for (const s of big) for (const [pic] of s.rows || []) assert.ok(fs.existsSync(path.join(__dirname, '../public', pic)), pic);
 const sound = wav(4, [{ at: 0.5, kind: 'knock' }, { at: 1, kind: 'swish' }, { at: 2, kind: 'chime' }]);
 assert.equal(sound.readUInt32LE(40) / (44100 * 4) >= 4, true); assert.ok(sound.subarray(44).some((b) => b !== 0));
+// the voice-over: a line for every scene and every game, one after the other, each inside its own scene
+for (const id of [...ids, 'pieces', 'dress', 'list', 'end']) assert.ok(SAY[id], `${id} has something to say`);
+for (const id of ids) assert.ok(SAY[id].length <= 50, `${id}: a line this long does not fit its scene`);
+assert.match(SAY.pieces, ids.length === 30 ? /^Thirty games/ : /^(?!Thirty)/, 'the opening says how many games there are');
+const said = lines(big); assert.equal(said.length, big.length);
+said.forEach((l, i) => { assert.ok(l.end > l.at + 2); if (i) assert.ok(l.at > said[i - 1].end); });
+assert.equal(lines(big, { bowling: 'Ten pins!' })[1].say, 'Ten pins!');
 console.log('promo: ok');
