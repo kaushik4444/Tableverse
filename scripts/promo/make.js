@@ -3,7 +3,7 @@
 /**
  * Makes promo videos from the real games, with pictures and sound, ready for Instagram, TikTok or YouTube (docs/PROMO.md).
  *   npm run promo                          the big one: every game, the players, what else there is
- *   npm run promo -- --game bowling        ten seconds about one game (several: --game bowling,carrom)
+ *   npm run promo -- --game bowling        eleven seconds about one game (several: --game bowling,carrom)
  *   npm run promo -- --all                 one for every game
  *   options: --format vertical|square      --out <folder> (default: promo)      --fps 30
  * Needs Playwright (as the browser tests do) and ffmpeg.
@@ -14,7 +14,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { serve, loadPlaywright, sessionOk } = require('../../tests/ui/harness');
 const { film } = require('./film');
-const { wav } = require('./music');
+const { wav, BEAT } = require('./music');
 const games = require('../../games');
 
 const FORMATS = { vertical: 1920, square: 1080 };
@@ -27,20 +27,21 @@ const GROUNDS = ['red', 'sky', 'navy', 'butter', 'plum', 'pink', 'lagoon', 'waln
 const PALETTE = 'baize';
 
 const has = (id) => games.list().some((g) => g.id === id);
-const play = (id, len, i) => ({ kind: 'play', game: id, len, words: LINES[id] || games.get(id).name, ground: GROUNDS[i % GROUNDS.length] });
-/** The big one. The games in it are the ones that look best in two seconds; new ones join when they exist. */
+/** Lengths are in beats, so every scene ends on the music. */
+const play = (id, beats, i) => ({ kind: 'play', game: id, len: beats * BEAT, words: LINES[id] || games.get(id).name, ground: GROUNDS[i % GROUNDS.length] });
+/** The big one, a minute long: each scene stays long enough to read the words and follow a move or two. */
 function overview() {
   const list = games.list().map((g) => g.id), first = ['bowling', 'chess', 'ludo', 'poker', 'carrom'];
-  const show = [['bowling', 2.5], ['wizard', 1.5], ['pool', 2.5], ['colorclash', 1.5], ['ludo', 1.5], ['cuppong', 2], ['carrom', 2], ['wildweather', 1.5], ['poker', 1.5], ['chess', 1.5]].filter(([id]) => has(id));
+  const show = [['bowling', 7], ['wizard', 6], ['pool', 8], ['colorclash', 6], ['ludo', 6], ['cuppong', 6], ['carrom', 7], ['wildweather', 5], ['poker', 5], ['chess', 6]].filter(([id]) => has(id));
   return [
-    { kind: 'pieces', len: 3, games: [...first, ...list.filter((id) => !first.includes(id))] },
-    ...show.map(([id, len], i) => play(id, len, i)),
-    { kind: 'dress', len: 2.5, each: 0.5, words: 'Dress your player', ground: 'butter', looks: [['🦊', 'catears', 'wear-sweater'], ['🐸', 'cowboy', 'wear-sash'], ['🦄', 'crown', 'wear-cape'], ['🐼', 'chef', 'wear-apron'], ['🧙', 'wizard', 'wear-robe']] },
-    { kind: 'list', len: 3, each: 0.5, words: 'Bring everyone', ground: 'navy', rows: [['/badges/host-1.webp', 'Plan a game night'], ['/badges/cup-1.webp', 'Run a tournament'], ['/pieces/coin.webp', 'A game of the day'], ['/pieces/die5.webp', 'Bots fill the seats']] },
-    { kind: 'end', len: 3.5, ground: 'baize' },
+    { kind: 'pieces', len: 7 * BEAT, games: [...first, ...list.filter((id) => !first.includes(id))] },
+    ...show.map(([id, beats], i) => play(id, beats, i)),
+    { kind: 'dress', len: 10 * BEAT, each: 2 * BEAT, words: 'Dress your player', ground: 'butter', looks: [['🦊', 'catears', 'wear-sweater'], ['🐸', 'cowboy', 'wear-sash'], ['🦄', 'crown', 'wear-cape'], ['🐼', 'chef', 'wear-apron'], ['🧙', 'wizard', 'wear-robe']] },
+    { kind: 'list', len: 10 * BEAT, each: 2 * BEAT, words: 'Bring everyone', ground: 'navy', rows: [['/badges/host-1.webp', 'Plan a game night'], ['/badges/cup-1.webp', 'Run a tournament'], ['/pieces/coin.webp', 'A game of the day'], ['/pieces/die5.webp', 'Bots fill the seats']] },
+    { kind: 'end', len: 7 * BEAT, ground: 'baize' },
   ];
 }
-const oneGame = (id, i) => [{ ...play(id, 6, i), words: LINES[id] || games.get(id).name }, { kind: 'end', len: 3.5, ground: 'baize' }];
+const oneGame = (id, i) => [{ ...play(id, 11, i), words: LINES[id] || games.get(id).name }, { kind: 'end', len: 7 * BEAT, ground: 'baize' }];
 
 async function make(name, scenes, { format, out, fps, browser, url, work }) {
   const height = FORMATS[format], total = scenes.reduce((n, s) => n + s.len, 0), dir = path.join(work, name); fs.mkdirSync(path.join(dir, 'frames'), { recursive: true });
@@ -48,14 +49,14 @@ async function make(name, scenes, { format, out, fps, browser, url, work }) {
   await Promise.all(plays.map(async (s) => { s.film = `${name}/film/${s.game}`; s.fps = fps; s.frames = await film(browser, url, s.game, { seconds: s.len, fps, dir: path.join(work, s.film), scale: 840 / 390, palette: PALETTE }); }));
   const cues = []; let at = 0;
   for (const s of scenes) {
-    if (at) cues.push({ at: at - 0.2, kind: 'swish' });
-    if (s.kind === 'pieces') s.games.forEach((_, i) => cues.push({ at: 0.01 + i * (s.len - 1.35) / s.games.length, kind: 'knock', n: i % 12 }));
-    if (s.kind === 'play') cues.push({ at: at + 0.3, kind: 'knock', n: 2 });
+    if (at) cues.push({ at: at - 0.3, kind: 'swish' });
+    if (s.kind === 'pieces') s.games.forEach((_, i) => cues.push({ at: 0.01 + i * (s.len - 1.8) / s.games.length, kind: 'knock', n: i % 12 }));
+    if (s.kind === 'play') cues.push({ at: at + 0.45, kind: 'knock', n: 2 });
     if (s.kind === 'dress' || s.kind === 'list') for (let k = 0; k < s.len / s.each - 0.01 && k < (s.rows || s.looks).length; k++) cues.push({ at: at + k * s.each + 0.25, kind: 'knock', n: 4 + k * 2 });
-    if (s.kind === 'end') { [0, 1, 2, 3].forEach((k) => cues.push({ at: at + 0.25 + k * 0.15, kind: 'knock', n: k * 3 })); cues.push({ at: at + 0.75, kind: 'chime' }); }
+    if (s.kind === 'end') { [0, 1, 2, 3].forEach((k) => cues.push({ at: at + (0.25 + k * 0.15) * 1.6, kind: 'knock', n: k * 3 })); cues.push({ at: at + 0.75 * 1.6, kind: 'chime' }); }
     at += s.len;
   }
-  fs.writeFileSync(path.join(dir, 'sound.wav'), wav(total, cues, { calmFrom: total - 3.5 }));
+  fs.writeFileSync(path.join(dir, 'sound.wav'), wav(total, cues, { calmFrom: total - scenes[scenes.length - 1].len }));
   const frames = Math.round(total * fps), hands = Math.min(6, Math.max(2, os.cpus().length >> 2));
   await Promise.all(Array.from({ length: hands }, async (_, h) => {
     const page = await browser.newPage({ viewport: { width: 1080, height } });
@@ -69,7 +70,7 @@ async function make(name, scenes, { format, out, fps, browser, url, work }) {
   const file = path.join(out, `tableverse-${name}-${format}.mp4`);
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(dir, 'frames/%05d.jpg'), '-i', path.join(dir, 'sound.wav'), '-vf', 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-af', 'loudnorm=I=-15:TP=-1.2:LRA=9', '-c:a', 'aac', '-b:a', '192k', '-ar', '44100', '-movflags', '+faststart', '-shortest', file]);
-  fs.copyFileSync(path.join(dir, 'frames', `${String(Math.round((scenes[0].kind === 'pieces' ? 2.4 : 1.2) * fps)).padStart(5, '0')}.jpg`), file.replace(/\.mp4$/, '-cover.jpg'));
+  fs.copyFileSync(path.join(dir, 'frames', `${String(Math.round((scenes[0].kind === 'pieces' ? scenes[0].len - 0.6 : 1.5) * fps)).padStart(5, '0')}.jpg`), file.replace(/\.mp4$/, '-cover.jpg'));
   return file;
 }
 

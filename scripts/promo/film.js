@@ -27,6 +27,8 @@ const MOMENTS = {
   resourceisles: { seats: 4, skip: 60, every: 420 }, propertyrivals: { seats: 4, skip: 60, every: 620 }, dotsboxes: { seats: 2, skip: 16, every: 340 }, seabattle: { seats: 2, skip: 40, every: 420 },
 };
 
+const PACE = 1.7;
+
 /** One move by whoever is next; its view joins the list. */
 function step(g, views) {
   const ids = [].concat(g.awaiting() || []); let r = null;
@@ -40,6 +42,7 @@ function step(g, views) {
 /** The views to show, in order: the engine plays with bots until the moment, then on. */
 function script(id, seconds, moment = {}) {
   const def = games.get(id), m = { skip: 12, every: 600, first: 250, seats: def.seats.default, ...MOMENTS[id], ...moment };
+  if (m.every < 1000) { m.every *= PACE; m.first *= PACE; } // one move at a time is easier to follow; a rolling ball keeps its own speed
   const options = { ...Object.fromEntries((def.options || []).filter((o) => o.default !== undefined).map((o) => [o.key, o.default])), timeLimit: 'off', ...m.options };
   const people = PEOPLE.slice(0, m.seats).map(([name, avatar], i) => ({ id: i ? 'p' + i : 'me', name, avatar }));
   const need = Math.ceil((seconds * 1000 - m.first) / m.every) + 1;
