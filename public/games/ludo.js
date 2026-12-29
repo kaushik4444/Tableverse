@@ -234,7 +234,7 @@
     const yards = b.yards.map((y, k) => {
       const on = used(k);
       const holes = y.slots.map((q) => `<circle cx="${f(q[0])}" cy="${f(q[1])}" r="${f(b.size * 0.4)}" fill="${on ? SEAT[k].dark : '#94a3b8'}" opacity="${on ? 0.3 : 0.4}"/>`).join('');
-      // the outer yard of the seat whose turn it is blinks, like the square yard on the four-player board
+      // the outer yard of the seat whose turn it is is marked by its colour; it does not blink, like the square yard on the four-player board
       const yardFill = on ? SEAT[k].hex : '#cbd5e1';
       return `<g><path class="${k === turnK ? 'ludo-turn-home' : ''}" d="${softTriPath(y.tri, 3)}" fill="${yardFill}" stroke="${yardFill}" stroke-width="3" stroke-linejoin="round"/><circle cx="${f(y.c[0])}" cy="${f(y.c[1])}" r="${f(y.r)}" fill="#fff" opacity="${on ? 0.92 : 0.6}"/>${holes}</g>`;
     }).join('');
@@ -258,7 +258,7 @@
 
   function boardSVG(v) {
     const seats = seatsFor(v.n);
-    // whose turn it is: that seat's home blinks, so the board shows the turn without glowing tokens
+    // whose turn it is: that seat's home is marked (no blinking, no flicker), so the board shows the turn without glowing tokens
     const p = v.players && v.players[v.turn];
     const turnK = v.phase === 'gameOver' || !p ? -1 : (Number.isInteger(p.seat) ? p.seat : seats[v.turn]);
     return v.board ? hexSVG(v.board, seats, turnK) : crossSVG(seats, turnK);
