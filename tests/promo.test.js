@@ -4,15 +4,19 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const games = require('../games');
-const { overview, oneGame, LINES } = require('../scripts/promo/make');
+const { PARTS, overview, oneGame, LINES } = require('../scripts/promo/make');
 const { script } = require('../scripts/promo/film');
 const { wav, BEAT } = require('../scripts/promo/music');
+const { SAY, lines } = require('../scripts/promo/voice');
 const ids = games.list().map((g) => g.id), big = overview();
 
 assert.deepEqual([...big.find((s) => s.kind === 'pieces').games].sort(), [...ids].sort(), 'the opening shows every game once');
+assert.deepEqual(big.find((s) => s.kind === 'names').games.map((g) => g.id).sort(), [...ids].sort(), 'every game is named once');
 for (const s of [...big, ...oneGame('chess', 0)]) assert.equal((s.len / BEAT) % 1, 0, `${s.kind} ends on a beat`);
+assert.deepEqual(Object.values(PARTS).flat().map(([id]) => id).sort(), [...ids].sort(), 'the three films together play every game once: add a new game to PARTS');
+for (const p of [2, 3]) { const f = overview(p), t = f.reduce((n, s) => n + s.len, 0); assert.ok(t <= 70, `part ${p}: ${t} seconds`); for (const s of f) { assert.equal((s.len / BEAT) % 1, 0); for (const [pic] of s.rows || []) assert.ok(fs.existsSync(path.join(__dirname, '../public', pic)), pic); } assert.equal(lines(f).length, f.length); assert.notEqual(lines(f)[0].say, lines(big)[0].say, 'its own opening'); assert.ok(lines(f)[0].say.includes('Welcome to Tableverse')); }
 const total = big.reduce((n, s) => n + s.len, 0);
-assert.ok(total >= 15 && total <= 60, `${total} seconds`);
+assert.ok(total >= 15 && total <= 70, `${total} seconds`);
 for (const id of ids) {
   assert.ok(LINES[id] && LINES[id].length <= 22, `${id} has a short line`);
   assert.ok(fs.existsSync(path.join(__dirname, '../public/pieces', `${id}.webp`)), `${id} has a piece`);
@@ -21,4 +25,11 @@ for (const id of ids) {
 for (const s of big) for (const [pic] of s.rows || []) assert.ok(fs.existsSync(path.join(__dirname, '../public', pic)), pic);
 const sound = wav(4, [{ at: 0.5, kind: 'knock' }, { at: 1, kind: 'swish' }, { at: 2, kind: 'chime' }]);
 assert.equal(sound.readUInt32LE(40) / (44100 * 4) >= 4, true); assert.ok(sound.subarray(44).some((b) => b !== 0));
+// the voice-over: a line for every scene and every game, one after the other, each inside its own scene
+for (const id of [...ids, 'pieces', 'names', 'dress', 'list', 'end']) assert.ok(SAY[id], `${id} has something to say`);
+for (const id of ids) assert.ok(SAY[id].length <= 50, `${id}: a line this long does not fit its scene`);
+assert.match(SAY.pieces, ids.length === 30 ? /^Thirty games/ : /^(?!Thirty)/, 'the opening says how many games there are');
+const said = lines(big); assert.equal(said.length, big.length);
+said.forEach((l, i) => { assert.ok(l.end > l.at + 2); if (i) assert.ok(l.at > said[i - 1].end); });
+assert.equal(lines(big, { bowling: 'Ten pins!' })[1].say, 'Ten pins!');
 console.log('promo: ok');

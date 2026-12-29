@@ -19,7 +19,7 @@ const G = { baize: ['#2d5a47', '#fbf4e2'], sky: ['#9fc8ec', '#16182b'], butter: 
 const clamp = (x) => Math.max(0, Math.min(1, x)), span = (t, a, b) => clamp((t - a) / (b - a)), out = (x) => 1 - (1 - x) ** 3, back = (x) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
 const el = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; };
 const stage = document.getElementById('stage'); let scenes = [], H = 1920;
-const MARK = (id) => `<svg viewBox="0 0 100 100" width="100%" height="100%" overflow="visible"><g id="${id}"><path data-s d="M27.93 8.5A47 47 0 0 1 72.07 8.5A7 7 0 0 1 65.49 20.86A33 33 0 0 0 34.51 20.86A7 7 0 0 1 27.93 8.5Z" fill="#fbf4e2"/><path data-s d="M91.5 27.93A47 47 0 0 1 91.5 72.07A7 7 0 0 1 79.14 65.49A33 33 0 0 0 79.14 34.51A7 7 0 0 1 91.5 27.93Z" fill="#fbf4e2"/><path data-s d="M8.5 72.07A47 47 0 0 1 8.5 27.93A7 7 0 0 1 20.86 34.51A33 33 0 0 0 20.86 65.49A7 7 0 0 1 8.5 72.07Z" fill="#fbf4e2"/><path data-s d="M72.07 91.5A47 47 0 0 1 27.93 91.5A7 7 0 0 1 34.51 79.14A33 33 0 0 0 65.49 79.14A7 7 0 0 1 72.07 91.5Z" fill="#f9c846"/><circle cx="50" cy="50" r="28.5" fill="#edc38f"/><g transform="rotate(-14 50 50)"><rect x="39" y="35" width="22" height="30" rx="4.5" fill="#fff"/><circle cx="50" cy="50" r="6" fill="#d8351a"/></g></g></svg>`;
+const MARK = (id) => `<svg viewBox="0 0 100 100" width="100%" height="100%" overflow="visible"><g id="${id}"><path data-s d="M27.93 8.5A47 47 0 0 1 72.07 8.5A7 7 0 0 1 65.49 20.86A33 33 0 0 0 34.51 20.86A7 7 0 0 1 27.93 8.5Z" fill="#fbf4e2"/><path data-s d="M91.5 27.93A47 47 0 0 1 91.5 72.07A7 7 0 0 1 79.14 65.49A33 33 0 0 0 79.14 34.51A7 7 0 0 1 91.5 27.93Z" fill="#fbf4e2"/><path data-s d="M8.5 72.07A47 47 0 0 1 8.5 27.93A7 7 0 0 1 20.86 34.51A33 33 0 0 0 20.86 65.49A7 7 0 0 1 8.5 72.07Z" fill="#fbf4e2"/><path data-s d="M72.07 91.5A47 47 0 0 1 27.93 91.5A7 7 0 0 1 34.51 79.14A33 33 0 0 0 65.49 79.14A7 7 0 0 1 72.07 91.5Z" fill="#f9c846"/><circle cx="50" cy="50" r="28.5" fill="#edc38f"/><g transform="translate(43 48) rotate(-14)"><rect fill="#fff" x="-11" y="-15" width="22" height="30" rx="4.4"/><circle fill="#d8351a" cx="-3" cy="-4" r="4.6"/></g><g transform="translate(60 58) rotate(12)"><rect fill="#d8351a" x="-9.25" y="-9.25" width="18.5" height="18.5" rx="4.4"/><circle fill="#fff" cx="-4.6" cy="-4.6" r="2.1"/><circle fill="#fff" cx="0" cy="0" r="2.1"/><circle fill="#fff" cx="4.6" cy="4.6" r="2.1"/></g></g></svg>`;
 
 const KINDS = {
   /** Every game's piece drops onto one table; the number counts along. */
@@ -29,7 +29,23 @@ const KINDS = {
     const n = s.games.length, cols = 5, rows = Math.ceil(n / cols), dx = 200, dy = Math.min(206, (H > 1500 ? 1200 : 700) / rows);
     const bits = s.games.map((g, i) => { const r = Math.floor(i / cols), inRow = r === rows - 1 ? n - r * cols : cols, x = 540 + (i % cols - (inRow - 1) / 2) * dx, y = top + (H > 1500 ? D / 2 : 400) + (r - (rows - 1) / 2) * dy; const b = el(`<img class="bit" src="/pieces/${g}.webp" style="left:${x - 113}px;top:${y - 113}px">`); box.append(b); return b; });
     const h = el(`<h1 style="top:${H > 1500 ? 190 : 60}px;font-size:150px"><span></span> games.<br>One box.</h1>`), num = h.firstElementChild; box.append(h);
-    return { box, draw(t) { let shown = 0; bits.forEach((b, i) => { const a = -0.25 + i * (s.len - 1.35) / n, k = span(t, a, a + 0.26); if (t >= a + 0.2) shown = i + 1; b.style.opacity = k > 0 ? 1 : 0; b.style.transform = `translateY(${-(1 - k * k) * 620}px) scale(${1 + (1 - k) * 0.5}) rotate(${(1 - k) * (i % 2 ? 24 : -24)}deg)`; if (k === 1) { const q = span(t, a + 0.26, a + 0.46); b.style.transform = `scale(${1 + Math.sin(q * Math.PI) * 0.07}, ${1 - Math.sin(q * Math.PI) * 0.1})`; } }); num.textContent = shown || 1; } };
+    return { box, draw(t) { let shown = 0; bits.forEach((b, i) => { const a = -0.25 + i * (s.len - 1.8) / n, k = span(t, a, a + 0.26); if (t >= a + 0.2) shown = i + 1; b.style.opacity = k > 0 ? 1 : 0; b.style.transform = `translateY(${-(1 - k * k) * 620}px) scale(${1 + (1 - k) * 0.5}) rotate(${(1 - k) * (i % 2 ? 24 : -24)}deg)`; if (k === 1) { const q = span(t, a + 0.26, a + 0.46); b.style.transform = `scale(${1 + Math.sin(q * Math.PI) * 0.07}, ${1 - Math.sin(q * Math.PI) * 0.1})`; } }); num.textContent = shown || 1; } };
+  },
+  /** Friends come to the table, one after the other. */
+  arrive(s) {
+    const box = el('<div class="scene"></div>'), tall = H > 1500, W = tall ? 300 : 236, hgt = W * 250 / 176, y = tall ? 820 : 420;
+    box.append(el(`<h1 style="top:${tall ? 200 : 60}px;font-size:${tall ? 146 : 116}px">Welcome to<br>Tableverse</h1>`));
+    const spots = [[540, 0, 1], [342, 40, 1], [738, 40, 1], [165, 130, 1.06], [915, 130, 1.06]];
+    const dolls = s.looks.map(([key, hat, wear], i) => { const [x, dy, k] = spots[i]; const d = el(`<div class="doll" style="left:${x - W * k / 2}px;top:${y + dy}px;width:${W * k}px;height:${hgt * k}px">${TvAvatars.svg(key, 'x', hat, wear)}</div>`); box.append(d); return d; });
+    box.append(el(`<div class="top" style="left:-110px;top:${y + hgt * .74}px;width:1300px;height:${tall ? 760 : 560}px"></div>`));
+    return { box, draw(t) { dolls.forEach((d, i) => { const k = span(t, 0.2 + i * s.each, 0.75 + i * s.each), hop = Math.abs(Math.sin(k * Math.PI * 2)) * (1 - k * .5) * 90, land = Math.sin(span(t, 0.75 + i * s.each, 0.98 + i * s.each) * Math.PI); d.style.opacity = k > 0 ? 1 : 0; d.style.transformOrigin = '50% 100%'; d.style.transform = `translate(${(1 - out(k)) * (i % 2 ? -760 : 760)}px, ${-hop}px) scale(${1 + land * .05}, ${1 - land * .07})`; }); } };
+  },
+  /** The games of this film are dealt onto the ground like cards. */
+  deal(s) {
+    const box = el('<div class="scene"></div>'), tall = H > 1500, cols = tall ? 3 : 5, w = tall ? 300 : 186, h = w * 1.22, gx = tall ? 26 : 16, y = tall ? 470 : 340, n = s.games.length;
+    box.append(el(`<h1 style="top:${tall ? 130 : 56}px;font-size:${tall ? 136 : 108}px">${s.words}</h1>`));
+    const cards = s.games.map((g, i) => { const r = Math.floor(i / cols), inRow = Math.min(cols, n - r * cols), x = 540 + (i % cols - (inRow - 1) / 2) * (w + gx) - w / 2, c = el(`<div style="position:absolute;left:${x}px;top:${y + r * (h + (tall ? -18 : 22))}px;width:${w}px;height:${tall ? h - 44 : h}px;border-radius:${w * .13}px;background:#fff;color:#16182b;box-shadow:0 ${w * .035}px 0 #0003;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${w * .02}px;font:600 ${w * .112}px Jost;text-align:center;line-height:1.05"><img src="/pieces/${g.id}.webp" style="width:${w * .66}px;height:${w * .66}px">${g.name}</div>`); box.append(c); return c; });
+    return { box, draw(t) { cards.forEach((c, i) => { const a = 0.15 + i * s.each, k = out(span(t, a, a + 0.5)); c.style.opacity = t > a ? 1 : 0; c.style.transform = `translate(${(1 - k) * (540 - parseFloat(c.style.left) - w / 2)}px, ${(1 - k) * 1500}px) rotate(${(1 - k) * 200 + (i * 37 % 7 - 3) * .8}deg)`; }); } };
   },
   /** A real game being played, with a few words over it. */
   play(s) {
@@ -38,25 +54,32 @@ const KINDS = {
     const side = s.n % 2, p = el(`<img class="piece" src="/pieces/${s.game}.webp" style="right:${sq ? 60 : 16}px;top:${sq ? 130 : 290}px">`);
     box.append(scr, p, h);
     return { box, async draw(t) {
-      const k = out(span(t, 0, 0.32)); scr.style.transform = `translateY(${(1 - k) * 900}px) rotate(${(1 - k) * (side ? 5 : -5)}deg)`; h.style.transform = `translateY(${(1 - out(span(t, 0.06, 0.34))) * -420}px)`;
-      const b = span(t, 0.22, 0.62); p.style.transform = `translateY(${(1 - out(clamp(b * 1.6))) * 520}px) scale(${b > 0 ? back(b) : 0.3}) rotate(${(side ? -1 : 1) * (8 - 8 * b)}deg)`;
+      const k = out(span(t, 0, 0.55)); scr.style.transform = `translateY(${(1 - k) * 900}px) rotate(${(1 - k) * (side ? 5 : -5)}deg)`; h.style.transform = `translateY(${(1 - out(span(t, 0.1, 0.6))) * -420}px)`;
+      const b = span(t, 0.35, 0.9); p.style.transform = `translateY(${(1 - out(clamp(b * 1.6))) * 520}px) scale(${b > 0 ? back(b) : 0.3}) rotate(${(side ? -1 : 1) * (8 - 8 * b)}deg)`;
       const f = Math.max(0, Math.min(s.frames - 1, Math.floor(t * s.fps + 0.001)));
       if (pic.dataset.f !== String(f)) { pic.dataset.f = f; pic.src = `/film/${s.film}/${String(f).padStart(5, '0')}.jpg`; await pic.decode(); }
     } };
+  },
+  /** Every game by name, with its piece: they come in as a wave from the top. */
+  names(s) {
+    const box = el('<div class="scene"></div>'), tall = H > 1500, cols = tall ? 2 : 3, rows = Math.ceil(s.games.length / cols), y = tall ? 400 : 200, dy = Math.min(tall ? 86 : 80, (tall ? 1300 : 830) / rows), w = (1080 - 100) / cols, px = tall ? 44 : 27;
+    box.append(el(`<h1 style="top:${tall ? 170 : 50}px;font-size:${tall ? 124 : 96}px">${s.words}</h1>`));
+    const bits = s.games.map((g, i) => { const c = Math.floor(i / rows), r = i % rows; const b = el(`<div style="position:absolute;left:${(tall ? 60 : 50) + c * w}px;top:${y + r * dy}px;width:${w - 10}px;height:${dy}px;display:flex;align-items:center;gap:${px * .32}px;font:600 ${px}px Jost;white-space:nowrap"><img src="/pieces/${g.id}.webp" style="width:${dy * .92}px;height:${dy * .92}px;flex:none">${g.name}</div>`); box.append(b); return [b, r + c * 2]; });
+    return { box, draw(t) { bits.forEach(([b, n]) => { const k = out(span(t, 0.15 + n * 0.07, 0.55 + n * 0.07)); b.style.opacity = k; b.style.transform = `translateX(${(1 - k) * -70}px)`; }); } };
   },
   /** One player, a new outfit on every beat. */
   dress(s) {
     const box = el('<div class="scene"></div>'), W = 640, hgt = W * 250 / 176, y = H > 1500 ? 760 : 380;
     box.append(el(`<h1 style="top:${H > 1500 ? 190 : 60}px;font-size:130px">${s.words}</h1>`), el(`<div class="top" style="left:-160px;top:${y + hgt - 190}px;width:1400px;height:${1400 * .5}px"></div>`));
     const dolls = s.looks.map(([key, hat, wear]) => { const d = el(`<div class="doll" style="left:${540 - W / 2}px;top:${y}px;width:${W}px;height:${hgt}px">${TvAvatars.svg(key, 'x', hat, wear)}</div>`); box.append(d); return d; });
-    return { box, draw(t) { const i = Math.min(dolls.length - 1, Math.floor(t / s.each)), k = span(t - i * s.each, 0, 0.3); dolls.forEach((d, j) => { d.style.visibility = j === i ? '' : 'hidden'; const q = Math.sin(k * Math.PI); d.style.transformOrigin = '50% 100%'; d.style.transform = `scale(${1 + q * 0.07}, ${1 - q * 0.09}) translateY(${i || k === 1 ? 0 : (1 - out(k)) * -900}px)`; }); } };
+    return { box, draw(t) { const i = Math.min(dolls.length - 1, Math.floor(t / s.each)), k = span(t - i * s.each, 0, 0.42); dolls.forEach((d, j) => { d.style.visibility = j === i ? '' : 'hidden'; const q = Math.sin(k * Math.PI); d.style.transformOrigin = '50% 100%'; d.style.transform = `scale(${1 + q * 0.07}, ${1 - q * 0.09}) translateY(${i || k === 1 ? 0 : (1 - out(k)) * -900}px)`; }); } };
   },
   /** What the app does beside the games: one line lands on every beat. */
   list(s) {
     const box = el('<div class="scene"></div>'), y = H > 1500 ? 600 : 330, step = H > 1500 ? 256 : 178;
     box.append(el(`<h1 style="top:${H > 1500 ? 210 : 70}px;font-size:124px">${s.words}</h1>`));
     const rows = s.rows.map(([pic, text], i) => { const p = el(`<div class="pill" style="top:${y + i * step}px;${step < 200 ? 'height:148px' : ''}"><img src="${pic}">${text}</div>`); box.append(p); return p; });
-    return { box, draw(t) { rows.forEach((p, i) => { const k = span(t, 0.1 + i * s.each, 0.42 + i * s.each); p.style.transform = `translateX(${(1 - back(k)) * (i % 2 ? 1100 : -1100)}px)`; p.style.opacity = k > 0 ? 1 : 0; }); } };
+    return { box, draw(t) { rows.forEach((p, i) => { const k = span(t, 0.1 + i * s.each, 0.6 + i * s.each); p.style.transform = `translateX(${(1 - back(k)) * (i % 2 ? 1100 : -1100)}px)`; p.style.opacity = k > 0 ? 1 : 0; }); } };
   },
   /** The seats come to the table; yours is last. */
   end(s) {
@@ -64,7 +87,7 @@ const KINDS = {
     box.append(el(`<div class="mark" style="top:${y}px;width:${W}px;height:${W}px;margin-left:${-W / 2}px">${MARK('m')}</div>`));
     const name = el(`<h1 style="top:${y + W + 50}px;font-size:150px">tableverse</h1>`), cap = el(`<h1 class="cap" style="top:${y + W + (H > 1500 ? 250 : 215)}px">Your friends. Your games.<br>One table.</h1>`), url = el(`<div class="url" style="top:${y + W + (H > 1500 ? 460 : 410)}px">playtableverse.com</div>`); box.append(name, cap, url);
     const seats = [...box.querySelectorAll('[data-s]')], from = [[0, -90], [90, 0], [-90, 0], [0, 90]];
-    return { box, draw(t) { seats.forEach((r, i) => { const k = back(span(t, 0.05 + i * 0.15, 0.4 + i * 0.15)); r.setAttribute('transform', `translate(${from[i][0] * (1 - k)} ${from[i][1] * (1 - k)})`); r.setAttribute('opacity', k > 0.05 ? 1 : 0); });
+    return { box, draw(time) { const t = time / 1.6; seats.forEach((r, i) => { const k = back(span(t, 0.05 + i * 0.15, 0.4 + i * 0.15)); r.setAttribute('transform', `translate(${from[i][0] * (1 - k)} ${from[i][1] * (1 - k)})`); r.setAttribute('opacity', k > 0.05 ? 1 : 0); });
       [name, cap].forEach((e, i) => { const k = out(span(t, 0.55 + i * 0.25, 0.95 + i * 0.25)); e.style.opacity = k; e.style.transform = `translateY(${(1 - k) * 60}px)`; }); const u = span(t, 1.15, 1.5); url.style.opacity = u > 0 ? 1 : 0; url.style.transform = `translateX(-50%) scale(${0.7 + 0.3 * back(u)})`; } };
   },
 };
@@ -73,13 +96,14 @@ window.build = async (plan) => {
   let at = 0;
   scenes = plan.scenes.map((s, n) => { const [bg, ink] = G[s.ground || 'baize'], ground = el(`<div class="ground" style="background:${bg}"></div>`), v = KINDS[s.kind]({ n, ...s }); v.box.style.color = ink; stage.append(ground, v.box); const o = { ...v, ground, at, len: s.len }; at += s.len; return o; });
   await document.fonts.load('600 80px Jost');
+  await Promise.all([...document.querySelectorAll('svg image')].map((i) => { const p = new Image(); p.src = i.href.baseVal; return p.decode().catch(() => { throw new Error('missing picture ' + p.src); }); }));
   await Promise.all([...document.images].filter((i) => i.getAttribute('src')).map((i) => i.decode().catch(() => { throw new Error('missing picture ' + i.src); })));
 };
 /** A new ground opens from the middle like a table being laid, a moment before its scene begins. */
 window.seek = async (t) => {
   const i = Math.max(0, scenes.findLastIndex((s) => t >= s.at));
   await Promise.all(scenes.map(async (s, j) => {
-    const next = j === i + 1, k = next ? span(t, s.at - 0.2, s.at) : 1;
+    const next = j === i + 1, k = next ? span(t, s.at - 0.35, s.at) : 1;
     s.ground.style.visibility = j === i || (next && k > 0) ? '' : 'hidden'; s.ground.style.clipPath = next ? `circle(${k * k * 1150}px at 50% 50%)` : '';
     s.box.classList.toggle('on', j === i); if (j === i) await s.draw(t - s.at);
   }));

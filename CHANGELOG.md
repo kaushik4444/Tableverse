@@ -1,5 +1,11 @@
 # Changelog
 
+## A card and a die on the table, and promo videos with a voice
+- **Logo:** a card and a red die lie on the round table now, in the app, every icon, the splash screens, the share picture and the videos. The Android icon changes with the next app version.
+- The big video is about a minute long, names all thirty games, and has slower moves, softer changes and calmer music.
+- **Three big promo videos** (`npm run promo -- --part all`): each has its own opening and ten games, so together they show all 30 being played. The monthly job makes the next one each month.
+- **Voice-over:** `npm run promo -- --voice male|female|both`, after `npm run promo:voice-setup` once. An open voice that runs on the computer itself; a line for every game (`SAY` in `scripts/promo/voice.js`), or your own with `--say`. The monthly workflow makes both. `docs/PROMO.md` has steps for an AI agent.
+
 ## Thirty games, and a Tableverse that runs by itself
 - **Six games:** Pool, Cup Pong, Mindicoat, Wild Weather, Secret Clues and Place Animal Thing. Each has its engine, bots, how-to cards, tips, piece, share picture and tests, and its own access switch in the admin console. The Coming soon section is gone from Home until something is planned again (`COMING_SOON` in `public/home-ui.js`).
 - **Twelve games reworked.** Classic rules stay the default; every new mode is an option.

@@ -63,9 +63,12 @@ test('the old emoji mark is not used by any public page or script', () => {
 test('the mark is one drawing: the builder, the app, the first page and the promo film agree', () => {
   const paths = (t) => (t.match(/M[\d. ]+A47 47[^"MZ]*Z/g) || []).sort();
   const want = paths(read('brand/symbol.svg')); assert.equal(want.length, 4, 'four seats');
+  // the card and the die: every place, size and turn, without the colours (a file uses fills, the page uses classes)
+  const onTable = (t) => [...t.slice(t.indexOf('r="28.5"')).matchAll(/(?:transform|x|y|cx|cy|r|rx|width|height)="([^"]+)"/g)].map((m) => m[1]).slice(1, 28);
+  const thing = onTable(read('brand/symbol.svg')); assert.ok(thing.includes('translate(43 48) rotate(-14)') && thing.includes('translate(60 58) rotate(12)'), 'a card and a die');
   const svgAt = (t, from) => t.slice(t.indexOf(from), t.indexOf('</svg>', t.indexOf(from)));
   for (const [name, t] of [['app.js', svgAt(read('app.js'), '<svg class="tv-mark"')], ['index.html', svgAt(read('index.html'), '<svg class="tv-mark')], ['icon.svg', read('icon.svg')],
-    ['the promo film', svgAt(fs.readFileSync(path.join(__dirname, '..', 'scripts/promo/stage.html'), 'utf8'), 'const MARK')]]) assert.deepEqual(paths(t), want, name);
+    ['the promo film', svgAt(fs.readFileSync(path.join(__dirname, '..', 'scripts/promo/stage.html'), 'utf8'), 'const MARK')]]) { assert.deepEqual(paths(t), want, name); assert.deepEqual(onTable(t), thing, name + ': what lies on the table'); }
 });
 
 test('the loading pulse has a target and respects reduced motion', () => {

@@ -1,9 +1,9 @@
 'use strict';
 /**
  * The music and the sounds of a promo video, made here note by note from the game's own two instruments: a wooden bar and a knock on wood
- * (public/sound.js). Nothing is sampled or licensed, so a video can be posted anywhere. 120 beats a minute: one beat is half a second.
+ * (public/sound.js). Nothing is sampled or licensed, so a video can be posted anywhere. 96 beats a minute: one beat is five eighths of a second.
  */
-const RATE = 44100, BEAT = 0.5;
+const RATE = 44100, BEAT = 0.625;
 let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
 function mixer(seconds) {
