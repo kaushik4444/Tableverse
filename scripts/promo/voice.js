@@ -56,10 +56,10 @@ async function setup() {
 
 /** Which line is said when: [{ say, at, end }], in seconds. words: lines that replace SAY, by scene kind or game id. */
 function lines(scenes, words = {}) {
-  const all = { ...SAY, ...words }, out = []; let at = 0;
+  const out = []; let at = 0;
   for (const s of scenes) {
-    const say = all[s.kind === 'play' ? s.game : s.kind];
-    if (say) out.push({ say, at: at + (s.kind === 'end' || s.kind === 'pieces' ? 0.15 : 0.4), end: at + s.len - 0.05 });
+    const key = s.kind === 'play' ? s.game : s.kind, say = words[key] || s.say || SAY[key];
+    if (say) out.push({ say, at: at + (s.kind === 'end' || !at ? 0.15 : 0.4), end: at + s.len - 0.05 });
     at += s.len;
   }
   return out;

@@ -7,6 +7,11 @@ on:
       games:
         description: 'Games, by id, with commas (bowling,carrom). Empty: the big video.'
         default: ''
+      part:
+        description: 'Which big video: each plays ten other games'
+        type: choice
+        options: ['1', '2', '3', all]
+        default: '1'
       format:
         type: choice
         options: [vertical, square]
@@ -25,7 +30,7 @@ permissions:
 jobs:
   film:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,12 +44,15 @@ jobs:
       - name: Film
         env:
           GAMES: ${{ inputs.games }}
+          PART: ${{ inputs.part }}
           FORMAT: ${{ inputs.format || 'vertical' }}
           EVENT: ${{ github.event_name }}
           VOICE: ${{ inputs.voice || 'both' }}
         run: |
           voice=(); if [ "$VOICE" != none ]; then voice=(--voice "$VOICE"); fi
-          if [ -n "$GAMES" ]; then node scripts/promo/make.js --game "$GAMES" --format "$FORMAT" "${voice[@]}"; else node scripts/promo/make.js --format "$FORMAT" "${voice[@]}"; fi
+          # every month the next of the three big videos
+          if [ -z "$PART" ]; then PART=$(node -p "(new Date().getUTCFullYear()*12+new Date().getUTCMonth())%3+1"); fi
+          if [ -n "$GAMES" ]; then node scripts/promo/make.js --game "$GAMES" --format "$FORMAT" "${voice[@]}"; else node scripts/promo/make.js --part "$PART" --format "$FORMAT" "${voice[@]}"; fi
           if [ "$EVENT" = schedule ]; then node scripts/promo/make.js --game "$(node -p "const g=require('./games').list();g[(new Date().getUTCFullYear()*12+new Date().getUTCMonth())%g.length].id")" "${voice[@]}"; fi
       - uses: actions/upload-artifact@v4
         with:

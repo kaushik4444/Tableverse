@@ -31,6 +31,22 @@ const KINDS = {
     const h = el(`<h1 style="top:${H > 1500 ? 190 : 60}px;font-size:150px"><span></span> games.<br>One box.</h1>`), num = h.firstElementChild; box.append(h);
     return { box, draw(t) { let shown = 0; bits.forEach((b, i) => { const a = -0.25 + i * (s.len - 1.8) / n, k = span(t, a, a + 0.26); if (t >= a + 0.2) shown = i + 1; b.style.opacity = k > 0 ? 1 : 0; b.style.transform = `translateY(${-(1 - k * k) * 620}px) scale(${1 + (1 - k) * 0.5}) rotate(${(1 - k) * (i % 2 ? 24 : -24)}deg)`; if (k === 1) { const q = span(t, a + 0.26, a + 0.46); b.style.transform = `scale(${1 + Math.sin(q * Math.PI) * 0.07}, ${1 - Math.sin(q * Math.PI) * 0.1})`; } }); num.textContent = shown || 1; } };
   },
+  /** Friends come to the table, one after the other. */
+  arrive(s) {
+    const box = el('<div class="scene"></div>'), tall = H > 1500, W = tall ? 300 : 236, hgt = W * 250 / 176, y = tall ? 820 : 420;
+    box.append(el(`<h1 style="top:${tall ? 200 : 60}px;font-size:${tall ? 146 : 116}px">Welcome to<br>Tableverse</h1>`));
+    const spots = [[540, 0, 1], [342, 40, 1], [738, 40, 1], [165, 130, 1.06], [915, 130, 1.06]];
+    const dolls = s.looks.map(([key, hat, wear], i) => { const [x, dy, k] = spots[i]; const d = el(`<div class="doll" style="left:${x - W * k / 2}px;top:${y + dy}px;width:${W * k}px;height:${hgt * k}px">${TvAvatars.svg(key, 'x', hat, wear)}</div>`); box.append(d); return d; });
+    box.append(el(`<div class="top" style="left:-110px;top:${y + hgt * .74}px;width:1300px;height:${tall ? 760 : 560}px"></div>`));
+    return { box, draw(t) { dolls.forEach((d, i) => { const k = span(t, 0.2 + i * s.each, 0.75 + i * s.each), hop = Math.abs(Math.sin(k * Math.PI * 2)) * (1 - k * .5) * 90, land = Math.sin(span(t, 0.75 + i * s.each, 0.98 + i * s.each) * Math.PI); d.style.opacity = k > 0 ? 1 : 0; d.style.transformOrigin = '50% 100%'; d.style.transform = `translate(${(1 - out(k)) * (i % 2 ? -760 : 760)}px, ${-hop}px) scale(${1 + land * .05}, ${1 - land * .07})`; }); } };
+  },
+  /** The games of this film are dealt onto the ground like cards. */
+  deal(s) {
+    const box = el('<div class="scene"></div>'), tall = H > 1500, cols = tall ? 3 : 5, w = tall ? 300 : 186, h = w * 1.22, gx = tall ? 26 : 16, y = tall ? 470 : 340, n = s.games.length;
+    box.append(el(`<h1 style="top:${tall ? 130 : 56}px;font-size:${tall ? 136 : 108}px">${s.words}</h1>`));
+    const cards = s.games.map((g, i) => { const r = Math.floor(i / cols), inRow = Math.min(cols, n - r * cols), x = 540 + (i % cols - (inRow - 1) / 2) * (w + gx) - w / 2, c = el(`<div style="position:absolute;left:${x}px;top:${y + r * (h + (tall ? -18 : 22))}px;width:${w}px;height:${tall ? h - 44 : h}px;border-radius:${w * .13}px;background:#fff;color:#16182b;box-shadow:0 ${w * .035}px 0 #0003;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${w * .02}px;font:600 ${w * .112}px Jost;text-align:center;line-height:1.05"><img src="/pieces/${g.id}.webp" style="width:${w * .66}px;height:${w * .66}px">${g.name}</div>`); box.append(c); return c; });
+    return { box, draw(t) { cards.forEach((c, i) => { const a = 0.15 + i * s.each, k = out(span(t, a, a + 0.5)); c.style.opacity = t > a ? 1 : 0; c.style.transform = `translate(${(1 - k) * (540 - parseFloat(c.style.left) - w / 2)}px, ${(1 - k) * 1500}px) rotate(${(1 - k) * 200 + (i * 37 % 7 - 3) * .8}deg)`; }); } };
+  },
   /** A real game being played, with a few words over it. */
   play(s) {
     const box = el('<div class="scene"></div>'), sq = H < 1500;
@@ -80,6 +96,7 @@ window.build = async (plan) => {
   let at = 0;
   scenes = plan.scenes.map((s, n) => { const [bg, ink] = G[s.ground || 'baize'], ground = el(`<div class="ground" style="background:${bg}"></div>`), v = KINDS[s.kind]({ n, ...s }); v.box.style.color = ink; stage.append(ground, v.box); const o = { ...v, ground, at, len: s.len }; at += s.len; return o; });
   await document.fonts.load('600 80px Jost');
+  await Promise.all([...document.querySelectorAll('svg image')].map((i) => { const p = new Image(); p.src = i.href.baseVal; return p.decode().catch(() => { throw new Error('missing picture ' + p.src); }); }));
   await Promise.all([...document.images].filter((i) => i.getAttribute('src')).map((i) => i.decode().catch(() => { throw new Error('missing picture ' + i.src); })));
 };
 /** A new ground opens from the middle like a table being laid, a moment before its scene begins. */

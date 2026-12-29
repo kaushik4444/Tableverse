@@ -4,7 +4,8 @@ Videos for Instagram, TikTok and YouTube are made from the real games: the real 
 
 | Command | What it makes |
 |---|---|
-| `npm run promo` | The big one, about a minute: every game, the players, what else there is |
+| `npm run promo` | The first big one, about a minute: ten games, the names of all of them, the players, what else there is |
+| `npm run promo -- --part 2` | The second: friends come to the table, ten other games. `--part 3` deals the last ten like cards; `--part all` makes all three |
 | `npm run promo -- --game bowling` | Eleven seconds about one game (several: `--game bowling,carrom`) |
 | `npm run promo -- --all` | One for every game |
 
@@ -43,6 +44,7 @@ A new game joins by itself: its piece falls onto the table, and `--game <id>` wo
 - `LINES` in `scripts/promo/make.js`: the few words over the game.
 - `SAY` in `scripts/promo/voice.js`: what the voice says.
 - `MOMENTS` in `scripts/promo/film.js`: which moment is filmed (a strike, a pocketed coin).
+- `PARTS` in `scripts/promo/make.js`: which ten games are in which big video. Together they show every game once; the test asks for a new game to be added.
 - `overview()` in `scripts/promo/make.js`: the order and length of the scenes. Lengths are in beats (96 a minute), so a scene always ends with the music. `PACE` in `film.js` is how slowly the moves follow each other.
 
 The names in the videos (Maya, Leo and so on) are invented. No real player, name or picture is ever used.

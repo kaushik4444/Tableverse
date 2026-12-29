@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const games = require('../games');
-const { overview, oneGame, LINES } = require('../scripts/promo/make');
+const { PARTS, overview, oneGame, LINES } = require('../scripts/promo/make');
 const { script } = require('../scripts/promo/film');
 const { wav, BEAT } = require('../scripts/promo/music');
 const { SAY, lines } = require('../scripts/promo/voice');
@@ -13,6 +13,8 @@ const ids = games.list().map((g) => g.id), big = overview();
 assert.deepEqual([...big.find((s) => s.kind === 'pieces').games].sort(), [...ids].sort(), 'the opening shows every game once');
 assert.deepEqual(big.find((s) => s.kind === 'names').games.map((g) => g.id).sort(), [...ids].sort(), 'every game is named once');
 for (const s of [...big, ...oneGame('chess', 0)]) assert.equal((s.len / BEAT) % 1, 0, `${s.kind} ends on a beat`);
+assert.deepEqual(Object.values(PARTS).flat().map(([id]) => id).sort(), [...ids].sort(), 'the three films together play every game once: add a new game to PARTS');
+for (const p of [2, 3]) { const f = overview(p), t = f.reduce((n, s) => n + s.len, 0); assert.ok(t <= 70, `part ${p}: ${t} seconds`); for (const s of f) { assert.equal((s.len / BEAT) % 1, 0); for (const [pic] of s.rows || []) assert.ok(fs.existsSync(path.join(__dirname, '../public', pic)), pic); } assert.equal(lines(f).length, f.length); assert.notEqual(lines(f)[0].say, lines(big)[0].say, 'its own opening'); assert.ok(lines(f)[0].say.includes('Welcome to Tableverse')); }
 const total = big.reduce((n, s) => n + s.len, 0);
 assert.ok(total >= 15 && total <= 70, `${total} seconds`);
 for (const id of ids) {
