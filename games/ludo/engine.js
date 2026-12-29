@@ -89,11 +89,16 @@ function newPosFor(g, playerIdx, p, dice) {
 function legalMoves(g, playerIdx) {
   const dice = g.dice;
   if (dice === null) return [];
-  const out = [], owner = moverFor(g, playerIdx);
+  const out = [], owner = moverFor(g, playerIdx), { lap } = g.geo, intoHome = new Set();
   for (let t = 0; t < g.count; t++) {
-    const np = newPosFor(g, owner, g.tokens[owner][t], dice);
-    if (np !== null) out.push({ token: t, to: np });
+    const from = g.tokens[owner][t];
+    const np = newPosFor(g, owner, from, dice);
+    if (np === null) continue;
+    out.push({ token: t, to: np });
+    if (from >= 0 && from < lap && np >= lap) intoHome.add(t);
   }
+  // Capture first: no token turns into its home column until its player has captured. If that leaves no other move, the rule is waived, so nobody is stuck.
+  if (g.killToHome && !g.kills[owner] && out.some((m) => !intoHome.has(m.token))) return out.filter((m) => !intoHome.has(m.token));
   return out;
 }
 
@@ -133,6 +138,7 @@ function applyMove(g, by, playerIdx, tokenIdx, np) { // `by` rolled, `playerIdx`
     }
   }
 
+  if (captured.length) g.kills[playerIdx] += captured.length;
   if (np === finished) {
     g.log.push({ by: g.players[by].name, card: by === playerIdx ? 'got a token home' : `got a token home for ${g.players[playerIdx].name}`, kind: 'home' });
   }
@@ -158,17 +164,31 @@ function finishTeam(g, playerIdx) {
   emit(g, { type: 'won', by: playerIdx });
 }
 
+const homeCount = (g, i) => g.tokens[i].filter((x) => x === g.geo.finished).length;
+
+/** Does the game end now? Partners finish as a pair (finishTeam). Otherwise: when the first player is home ('first'), or when every person is home, so the bots stop (with no people at all, when every player is home). */
+function endsNow(g) {
+  if (g.teams) return false;
+  if (g.endRule === 'first') return true;
+  const people = g.players.map((_, i) => i).filter((i) => g.humans[i]);
+  const pool = people.length ? people : g.players.map((_, i) => i);
+  return pool.every((i) => g.finishedOrder.includes(i));
+}
+
+/** Places everyone still playing by how many tokens they have home (ties by seat), so the table has a full order. */
+function settle(g) {
+  const rest = g.players.map((_, i) => i).filter((i) => !g.finishedOrder.includes(i))
+    .sort((a, b) => homeCount(g, b) - homeCount(g, a) || a - b);
+  g.finishedOrder.push(...rest);
+  g.winner = g.finishedOrder[0];
+  g.phase = 'gameOver';
+}
+
 function finishPlayer(g, playerIdx) {
   if (g.finishedOrder.includes(playerIdx)) return;
   g.finishedOrder.push(playerIdx);
-  if (g.finishedOrder.length === g.n - 1) {
-    // the last remaining player is also done by elimination
-    const last = g.players.findIndex((_, i) => !g.finishedOrder.includes(i));
-    if (last >= 0) g.finishedOrder.push(last);
-  }
-  if (g.finishedOrder.length === g.n) {
-    g.winner = g.finishedOrder[0];
-    g.phase = 'gameOver';
+  if (endsNow(g)) {
+    settle(g);
     emit(g, { type: 'won', by: playerIdx });
   } else {
     emit(g, { type: 'finished', by: playerIdx, place: g.finishedOrder.length });
@@ -200,6 +220,12 @@ function createGame(playerList, options = {}, rng = Math.random) {
     start: ['two', 'out'].includes(options.start) ? options.start : 'full',
     count: options.start === 'two' ? 2 : TOKENS, // tokens each
     teams: options.teams === true && n === 4,
+    // "Capture first": a token may turn into its home column only after its player has captured (off by default)
+    killToHome: options.killToHome === true,
+    kills: playerList.map(() => 0), // captures made by each player
+    // "Game ends": 'all' (default) plays on until every person is home; 'first' ends as soon as one player is home
+    endRule: options.end === 'first' ? 'first' : 'all',
+    humans: playerList.map((p) => !p.bot), // bots take seats for people who left; the game ends when every person is home
     lastMove: null,
     rng,
     tokens: playerList.map(() => Array.from({ length: options.start === 'two' ? 2 : TOKENS }, (_, t) => (options.start === 'out' && t === 0 ? 0 : -1))),
@@ -273,8 +299,12 @@ function applyAction(g, playerId, action) {
       const token = action.token;
       if (!Number.isInteger(token) || token < 0 || token >= g.count) return { ok: false, error: 'Bad token' };
       const owner = moverFor(g, who);
-      const np = newPosFor(g, owner, g.tokens[owner][token], g.dice);
-      if (np === null) return { ok: false, error: 'Cannot move that token' };
+      const legal = legalMoves(g, who).find((m) => m.token === token);
+      if (!legal) {
+        const blocked = newPosFor(g, owner, g.tokens[owner][token], g.dice) !== null;
+        return { ok: false, error: blocked ? 'That token needs a capture before it can turn into its home column' : 'Cannot move that token' };
+      }
+      const np = legal.to;
       const justSix = g.dice === 6;
       const result = applyMove(g, who, owner, token, np);
       g.dice = null;

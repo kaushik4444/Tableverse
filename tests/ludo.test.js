@@ -177,8 +177,8 @@ test('home column: exact count needed to finish; overshoot is illegal', async ()
   must(g, 'p0', { type: 'move', token: 3 });
   assert.equal(g.tokens[0][3], 56, 'finished by exact count');
   assert.ok(g.finishedOrder.includes(0));
-  assert.equal(g.winner, 0);
-  assert.equal(g.phase, 'gameOver');
+  assert.notEqual(g.phase, 'gameOver', 'the game goes on until everyone is home (Game ends: everyone)');
+  assert.equal(g.turn, 1, 'the other player rolls next');
 });
 
 test('third consecutive six forfeits the roll and ends the turn immediately', async () => {
@@ -628,6 +628,69 @@ test('buildMatchRecord: ludo produces one record with all seats and scores', asy
     const scores = rec.participants.map((p) => p.score);
     assert.ok(scores.every((s) => Number.isFinite(s)));
   });
+
+test('capture first: a token cannot turn into its home column until its player has captured, unless no other move is left', async () => {
+  const g = E.createGame(people(2), { killToHome: true }, mulberry32(1));
+  readyAll(g);
+  const lap = g.geo.lap, finished = g.geo.finished;
+  g.tokens[0] = [lap - 2, 10, -1, -1]; g.tokens[1] = [30, -1, -1, -1];
+  g.phase = 'moving'; g.turn = 0; g.dice = 4; g.sixes = 0;
+  assert.deepEqual(E.legalMoves(g, 0).map((m) => m.token), [1], 'token 0 would enter the home column: blocked');
+  assert.equal(E.applyAction(g, 'p0', { type: 'move', token: 0 }).ok, false, 'the move itself is refused');
+  assert.equal(g.tokens[0][0], lap - 2, 'nothing moved');
+  g.kills[0] = 1;
+  assert.deepEqual(E.legalMoves(g, 0).map((m) => m.token), [0, 1], 'after a capture both are allowed');
+  // the only move is into the home column: the rule waives itself, so the player is never stuck
+  const h = E.createGame(people(2), { killToHome: true }, mulberry32(1));
+  readyAll(h);
+  h.tokens[0] = [lap - 2, -1, -1, -1]; h.tokens[1] = [30, -1, -1, -1];
+  h.phase = 'moving'; h.turn = 0; h.dice = 4; h.sixes = 0;
+  must(h, 'p0', { type: 'move', token: 0 });
+  assert.equal(h.tokens[0][0], lap + 2, 'the only move is allowed');
+});
+
+test('capture first is off by default: any token can go home without a capture', async () => {
+  const g = E.createGame(people(2), {}, mulberry32(1));
+  readyAll(g);
+  g.tokens[0] = [50, 10, -1, -1];
+  g.phase = 'moving'; g.turn = 0; g.dice = 2; g.sixes = 0;
+  assert.deepEqual(E.legalMoves(g, 0).map((m) => m.token), [0, 1]);
+});
+
+test('game ends: "first" ends the game when one player is home, and the others are placed by tokens home', async () => {
+  const g = E.createGame(people(3), { end: 'first' }, mulberry32(1));
+  readyAll(g);
+  const f = g.geo.finished;
+  g.tokens[0] = [f, f, f, f - 1]; g.tokens[1] = [f, 10, -1, -1]; g.tokens[2] = [20, -1, -1, -1];
+  g.phase = 'moving'; g.turn = 0; g.dice = 1; g.sixes = 0;
+  must(g, 'p0', { type: 'move', token: 3 });
+  assert.equal(g.phase, 'gameOver');
+  assert.equal(g.winner, 0);
+  assert.deepEqual(g.finishedOrder, [0, 1, 2], 'second is the one with more tokens home');
+});
+
+test('game ends: "all" plays on for the others, but a single person still playing stops the bots once they are home', async () => {
+  const people1 = [{ id: 'me', name: 'Me' }, { id: 'bot', name: 'Bot', bot: true }];
+  const g = E.createGame(people1, {}, mulberry32(1));
+  readyAll(g);
+  const f = g.geo.finished;
+  g.tokens[0] = [f, f, f, f - 1]; g.tokens[1] = [40, -1, -1, -1];
+  g.phase = 'moving'; g.turn = 0; g.dice = 1; g.sixes = 0;
+  must(g, 'me', { type: 'move', token: 3 });
+  assert.equal(g.phase, 'gameOver', 'the only person is home: the bot does not play the rest');
+  assert.equal(g.winner, 0);
+  assert.deepEqual(g.finishedOrder, [0, 1]);
+});
+
+test('game ends: "all" with two people keeps playing until the second person is home', async () => {
+  const g = E.createGame(people(2), {}, mulberry32(1));
+  readyAll(g);
+  const f = g.geo.finished;
+  g.tokens[0] = [f, f, f, f - 1]; g.tokens[1] = [40, -1, -1, -1];
+  g.phase = 'moving'; g.turn = 0; g.dice = 1; g.sixes = 0;
+  must(g, 'p0', { type: 'move', token: 3 });
+  assert.notEqual(g.phase, 'gameOver', 'p1 is still playing');
+});
 })().then(() => {
   console.log(`\n${passed} ludo tests passed`);
 }, (e) => { console.error(e); process.exitCode = 1; });
