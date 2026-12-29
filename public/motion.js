@@ -103,4 +103,49 @@
     arrivals(); sudokuWave(); clearedRows(); chessSlide();
   }
   new MutationObserver(look).observe(document.body, { childList: true, subtree: true });
+
+  /* Pictures that stay. A new <img> or SVG <image> is empty for a moment while the browser fetches and decodes it, even from its cache, so
+   * a whole-table redraw made every figure and piece blink. After a redraw, each picture that was already shown takes its place again. */
+  const PICTURES = 'svg.tvav, img, image';
+  const drawnAs = new WeakMap(); // picture -> its markup as it was drawn, before anything (a motion class) was added to it
+  const pictures = (el) => [...el.querySelectorAll(PICTURES)].filter((p) => p.localName !== 'image' || !p.closest('.tvav'));
+  const LINES = '.pr-news, .pr-callout'; // a line of words fades in when it is first shown; the same line drawn again goes on from where it was
+  const since = new WeakMap();
+  let looping = false;
+  /** Endless animations keep one common beat, so a redraw does not start them again. */
+  function keepBeat() {
+    looping = false;
+    for (const a of document.getAnimations()) if (a.animationName && a.startTime !== 0 && a.effect.getTiming().iterations === Infinity) a.startTime = 0;
+  }
+  /** Runs write(), which draws the inside of `el` again, and puts the unchanged pictures back. */
+  function redraw(el, write) {
+    const shown = new Map();
+    for (const p of pictures(el)) { const k = drawnAs.get(p) || p.outerHTML; if (shown.has(k)) shown.get(k).push(p); else shown.set(k, [p]); }
+    const lines = new Map([...el.querySelectorAll(LINES)].map((n) => [n.textContent, since.get(n)]));
+    const result = write();
+    for (const n of el.querySelectorAll(LINES)) {
+      const at = lines.get(n.textContent), now = performance.now();
+      since.set(n, at === undefined ? now : at);
+      if (at !== undefined) n.style.animationDelay = `${Math.round(at - now)}ms`;
+    }
+    for (const p of pictures(el)) {
+      const k = drawnAs.get(p) || p.outerHTML, was = shown.get(k);
+      drawnAs.set(p, k);
+      const old = was && was.find((o) => !o.isConnected);
+      if (p.isConnected && old) {
+        was.splice(was.indexOf(old), 1);
+        for (const { name } of [...old.attributes]) if (!p.hasAttribute(name)) old.removeAttribute(name);
+        for (const { name, value } of [...p.attributes]) if (old.getAttribute(name) !== value) old.setAttribute(name, value);
+        p.replaceWith(old);
+      }
+    }
+    if (!looping) { looping = true; requestAnimationFrame(keepBeat); }
+    return result;
+  }
+  /** Makes every later `el.innerHTML = ...` such a redraw: the app and all the games draw this way. */
+  function hold(el) {
+    const own = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+    Object.defineProperty(el, 'innerHTML', { configurable: true, get() { return own.get.call(el); }, set(html) { redraw(el, () => own.set.call(el, html)); } });
+  }
+  window.TvStill = { redraw, hold };
 })();

@@ -65,12 +65,14 @@ function script(id, seconds, moment = {}) {
 /** Runs in the page: every animation moves on by dt milliseconds and stands still again. */
 function moveOn(dt) {
   const seen = window.__film || (window.__film = new Map());
+  const now = window.__filmed = (window.__filmed || 0) + dt; // an endless one keeps the beat through a redraw, as in the app (motion.js)
   for (const a of document.getAnimations()) {
-    const t = seen.has(a) ? seen.get(a) + dt : 0;
+    if (seen.get(a) === 'over') continue; // one that holds its last picture is still listed: it must not start again
+    const t = seen.has(a) ? seen.get(a) + dt : a.effect.getTiming().iterations === Infinity ? now : 0;
     seen.set(a, t);
     try {
       const end = a.effect.getComputedTiming().endTime;
-      if (t >= end) { a.finish(); seen.delete(a); } else { a.pause(); a.currentTime = t; }
+      if (t >= end) { seen.set(a, 'over'); a.finish(); } else { a.pause(); a.currentTime = t; }
     } catch { /* it ended by itself */ }
   }
 }
