@@ -4,7 +4,13 @@
 - **Logo:** a card and a red die lie on the round table now, in the app, every icon, the splash screens, the share picture and the videos. The Android icon changes with the next app version.
 - The big video is about a minute long, names all thirty games, and has slower moves, softer changes and calmer music.
 - **No more flicker:** when a screen is drawn again, the figures and pieces that did not change stay as they are instead of loading once more (`public/motion.js`). In Tic-Tac-Toe and Four in a Row only the new piece moves; before, all of them dropped in again after every move.
-- **Ludo:** the active player's home no longer blinks and walkable tokens no longer bob up and down, so the colours stop flickering.
+- **Ludo:** the active player's home no longer blinks and walkable tokens no longer bob up and down, so the colours stop flickering. A dark ring that stands still shows whose turn it is.
+- **Ludo, two new options:** Capture first (a token goes home only after its player has captured) and Game ends (when everyone is home, or the first player). The table says which token has to wait. A person who leaves is not waited for: when everybody still there is home, the game ends (`setSeatBot`).
+- **Leaving when your own game is over costs nothing.** Home in Ludo, or out in Poker, Property Rivals, Falling Blocks and Cup Pong: you keep your result, and leaving no longer cancels the game for the others (`isDone` hook, `room.leftDone`).
+- **Mystic Tricks and Mind:** a big hand on a phone no longer hides its cards: two rows in Mystic Tricks, smaller cards in one row in Mind, so Play stays on the screen.
+- **Sea Battle:** ships no longer make rows of the grid taller, in the sea you attack and in your own.
+- **Property Rivals:** a token walks at the speed the table waits for (620 ms a square). A card that sends it right round the board takes no longer than 20 squares.
+- **Place Animal Thing:** a word outside the list needs the approval of more than half of the others. Every country and many big cities are on the list now, and an answer that is still waiting says so instead of being crossed out.
 - **Three big promo videos** (`npm run promo -- --part all`): each has its own opening and ten games, so together they show all 30 being played. The monthly job makes the next one each month.
 - **Voice-over:** `npm run promo -- --voice male|female|both`, after `npm run promo:voice-setup` once. An open voice that runs on the computer itself; a line for every game (`SAY` in `scripts/promo/voice.js`), or your own with `--say`. The monthly workflow makes both. `docs/PROMO.md` has steps for an AI agent.
 

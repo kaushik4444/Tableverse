@@ -89,6 +89,9 @@ module.exports = {
       forcedPlay: () => engine.forcedPlay(g),
       autoAction: () => null,
       setPacingScale: (scale) => pacing.setScale(g, scale),
+      isDone: (id) => engine.isDone(g, id),
+      // a seat went to a bot, or its person came back: the game ends when every person is home
+      setSeatBot: (id, bot) => engine.setSeatBot(g, id, bot),
       isOver: () => g.phase === 'gameOver',
       // first to finish all four tokens wins; score is placement (first = n, ... last = 1)
       results: () => {

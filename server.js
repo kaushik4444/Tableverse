@@ -1064,7 +1064,7 @@ function start(opts = {}) {
   /** A bot is playing this seat for a person: they left the running game, or they have been offline long enough for the server to play for them. */
   const isStandIn = (room, m) => {
     if (room.status !== 'playing') return false;
-    if (m.bot) return !!(room.leftEarly && room.leftEarly.has(m.id));
+    if (m.bot) return !!((room.leftEarly && room.leftEarly.has(m.id)) || (room.leftDone && room.leftDone.has(m.id)));
     const q = players.get(m.id);
     return !!q && !q.connected && Date.now() - (q.lastSeen || 0) >= absentMs;
   };
@@ -1113,7 +1113,7 @@ function start(opts = {}) {
       // Per person: who has a penalty pending, and how many times each person has left this game. The client works out what
       // leaving means for its own player from this (a rejoin does not reset the count; the third leave is final).
       gate: room.status === 'playing' ? readyGate.readyState(room, isConnected) : null,
-      leaveInfo: room.status === 'playing' ? { abandoned: Boolean(room.abandoned), pending: [...(room.forfeits || [])], counts: Object.fromEntries(room.leaveCounts || []) } : null,
+      leaveInfo: room.status === 'playing' ? { abandoned: Boolean(room.abandoned), pending: [...(room.forfeits || [])], counts: Object.fromEntries(room.leaveCounts || []), done: room.members.filter((m) => isDone(room, m.id)).map((m) => m.id) } : null,
       rejoinWindowSeconds: Math.round(rejoinWindowMs / 1000), // how long a person who leaves may take the seat back
       now: Date.now(), // lets clients correct for clock differences
     };
@@ -1504,6 +1504,11 @@ function start(opts = {}) {
     if (room.game && typeof room.game.setSeatBot === 'function') room.game.setSeatBot(m.id, m.bot === true);
   }
 
+  /** The running game is already over for this player (home, out of chips, bankrupt): leaving then costs nothing. */
+  function isDone(room, id) {
+    return Boolean(room.game && !room.abandoned && typeof room.game.isDone === 'function' && room.game.isDone(id));
+  }
+
   /** A bot has played this person's turn (they are away, or ran out of the table's time). After three in a row they are removed. */
   function noteBotTurnFor(room, m) {
     if (!m || m.bot || !room.members.includes(m)) return;
@@ -1781,7 +1786,7 @@ function start(opts = {}) {
       // Leaving a game that other people are still playing counts as a loss for the leaver. Leaving a game against bots
       // only does not. A second leaver makes the game "abandoned": the people still playing get no result for it.
       // The window is the time left of a total: it counts while this person is away, so each leave has its own deadline.
-      const deadline = voluntaryLeave(room, room.members[i], Date.now(), rejoinWindowMs); // a bot takes over the seat; the player can take it back in time
+      const deadline = voluntaryLeave(room, room.members[i], Date.now(), rejoinWindowMs, isDone(room, p.id)); // a bot takes over the seat; the player can take it back in time
       syncSeatBot(room, room.members[i]);
       scheduleRejoinExpiryRefresh(deadline - Date.now() + 1); // when this window closes, the home screens drop the "take your seat back" offer
       sys(room, `🚪 ${p.name} left the game. A bot took over the seat.`);
@@ -1810,6 +1815,7 @@ function start(opts = {}) {
       (room.hosts || (room.hosts = new Set())).add(heir.id);
       sys(room, `👑 ${heir.name} took a seat and is now the host`);
     } else if (wasHost) ensureHost(room, { leaving: p.id });
+    if (room.status === 'playing' && room.game && room.game.isOver()) return afterChange(room); // the game was only waiting for the person who left
     broadcast(room);
     schedule(room);
   }
@@ -2870,6 +2876,7 @@ function start(opts = {}) {
       // Only seated people who are connected now earn time. A person who drops in the lobby starts when they come back (see hello).
       for (const m of room.seated) if (!m.bot && isConnected(m)) startPlay(room, m.id, room.startedAt);
       room.leftEarly = new Set();
+      room.leftDone = new Set();
       room.idleTurns = new Map();
       if (!def.ownReadyUp && !room.daily) readyGate.startGate(room); // the first round waits until everybody has pressed Ready (a game with its own ready step does not)
       room.forfeits = new Set();
@@ -2974,7 +2981,7 @@ function start(opts = {}) {
       room.paused = false; room.pausedLeft = null;
       room.votes = new Set(); room.outcome = null;
       // A bot-held seat whose player left during the game is no longer theirs: free it, so they can sit down.
-      room.members = room.members.filter((m) => !(m.bot && room.leftEarly && room.leftEarly.has(m.id)));
+      room.members = room.members.filter((m) => !(m.bot && ((room.leftEarly && room.leftEarly.has(m.id)) || (room.leftDone && room.leftDone.has(m.id)))));
       // Spectators stay spectators: watching is a choice. They take an open seat themselves with `sit`.
       broadcast(room);
     },

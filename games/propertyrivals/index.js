@@ -62,6 +62,7 @@ module.exports = {
       holdMs: () => pacing.remaining(g),
       setPacingScale: (scale) => pacing.setScale(g, scale),
       autoAction: () => null,
+      isDone: (id) => { const p = g.players.find((x) => x.id === id); return Boolean(p && p.bankrupt); },
       isOver: () => g.phase === 'gameOver',
       // the score is each player's net worth at the end; the winner is the last player standing (or the richest in a timed game)
       // place: the order players went out (last out is last); players still in are ranked by net worth among themselves

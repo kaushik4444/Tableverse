@@ -87,6 +87,7 @@ module.exports = {
       awaiting: () => engine.awaiting(g),
       botAction: (playerId) => engine.botAction(g, playerId),
       autoAction: () => (g.phase === 'handEnd' ? { type: 'continue' } : g.phase === 'runout' ? { type: 'deal' } : null),
+      isDone: (id) => { const p = g.players.find((x) => x.id === id); return Boolean(p && p.out); }, // out of chips
       isOver: () => g.phase === 'gameOver',
       // chips at the end; the biggest stack wins (ties share the win)
       results: () => players.map((_, i) => {

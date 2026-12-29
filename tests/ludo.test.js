@@ -352,7 +352,7 @@ test('renderer: 5-6 players get the hexagon board, every token lands inside it',
   }
 });
 
-test('hexagon: no move buttons under the board; a legal token is marked on the board and the active home blinks', async () => {
+test('hexagon: no move buttons under the board; a legal token is marked on the board and the active home has a ring', async () => {
   const reg = {};
   const cardTable = { esc: (x) => String(x), toast() {}, sound: { button: () => '' }, chat: { button: () => '' },
     toolbarSeed: (mid) => mid, register: (id, r) => { reg[id] = r; } };
@@ -365,17 +365,18 @@ test('hexagon: no move buttons under the board; a legal token is marked on the b
   reg.ludo.render(html, v, { isHost: false, act() {}, showRules() {}, rematch() {}, leave() {} });
   assert.ok(!html.innerHTML.includes('ludo-pick'), 'no yellow move buttons under the board');
   for (const t of v.legalTokens) assert.ok(html.innerHTML.includes(`class="ludo-token`) && html.innerHTML.includes(`data-lt="tok:${t}"`), `token ${t} is tappable on the board`);
-  assert.ok(html.innerHTML.includes('ludo-turn-home'), 'the active player\'s home blinks');
-  // six players: only the active yard's triangle carries the blink class (its outline is the seat colour)
-  const blinking = [...html.innerHTML.matchAll(/<path class="ludo-turn-home" d="[^"]*" fill="[^"]*" stroke="[^"]*" stroke-width="([\d.]+)"/g)];
-  assert.equal(blinking.length, 1, 'exactly one triangle blinks on the six-player board');
-  assert.equal(blinking[0][1], '3', 'the blinking triangle is the yard outline, not an inner piece');
+  assert.equal(html.innerHTML.split('class="ludo-turn-ring"').length, 2, 'one ring marks the active player\'s home');
+  // six players: only the active yard's triangle carries the turn class (its outline is the seat colour)
+  const marked = [...html.innerHTML.matchAll(/<path class="ludo-turn-home" d="[^"]*" fill="[^"]*" stroke="[^"]*" stroke-width="([\d.]+)"/g)];
+  assert.equal(marked.length, 1, 'exactly one triangle is marked on the six-player board');
+  assert.equal(marked[0][1], '3', 'the marked triangle is the yard outline, not an inner piece');
   const five = E.createGame(people(4), {}, mulberry32(4));
   five.phase = 'moving'; five.turn = 0; five.dice = 6;
   const sq = { innerHTML: '', querySelectorAll: () => [], onclick: null, offsetWidth: 0 };
   reg.ludo.render(sq, E.viewFor(five, 'p0'), { isHost: false, act() {}, showRules() {}, rematch() {}, leave() {} });
   assert.ok(!sq.innerHTML.includes('ludo-pick'), 'the cross board has no move buttons either');
-  assert.ok(sq.innerHTML.includes('ludo-turn-home'), 'the cross board blinks the active home too');
+  assert.equal(sq.innerHTML.split('class="ludo-turn-ring"').length, 2, 'the cross board marks the active home too');
+  assert.ok(!/ludo-turn[^}]*animation/.test(fs.readFileSync(require.resolve('../public/games/ludo.css'), 'utf8').replace(/animation: none/g, '')), 'and the mark does not blink');
 });
 
 test('geometry: a lap is 51 ring squares, then a 5-square home column, then home (56)', async () => {
@@ -690,6 +691,42 @@ test('game ends: "all" with two people keeps playing until the second person is 
   g.phase = 'moving'; g.turn = 0; g.dice = 1; g.sixes = 0;
   must(g, 'p0', { type: 'move', token: 3 });
   assert.notEqual(g.phase, 'gameOver', 'p1 is still playing');
+});
+
+test('a person who leaves is no longer waited for: with everybody else home, the game ends; who came back is waited for again', async () => {
+  const at = (bots) => {
+    const g = E.createGame(people(3).map((p, i) => ({ ...p, bot: bots.includes(i) })), {}, mulberry32(1)), f = g.geo.finished;
+    readyAll(g);
+    g.tokens[0] = [f, f, f, f - 1]; g.tokens[1] = [40, -1, -1, -1]; g.tokens[2] = [f, 3, -1, -1];
+    g.phase = 'moving'; g.turn = 0; g.dice = 1; g.sixes = 0;
+    must(g, 'p0', { type: 'move', token: 3 });
+    return g;
+  };
+  const g = at([2]);
+  assert.notEqual(g.phase, 'gameOver');
+  assert.equal(E.isDone(g, 'p0'), true); assert.equal(E.isDone(g, 'p1'), false);
+  E.setSeatBot(g, 'p1', true);
+  assert.equal(g.phase, 'gameOver', 'only bots were still playing');
+  assert.deepEqual(g.finishedOrder, [0, 2, 1]);
+  const h = at([1, 2].slice(0, 0));
+  E.setSeatBot(h, 'p1', true); assert.notEqual(h.phase, 'gameOver', 'p2 is a person and still playing');
+  E.setSeatBot(h, 'p1', false); E.setSeatBot(h, 'p2', true);
+  assert.notEqual(h.phase, 'gameOver', 'p1 came back');
+  const k = at([2]);
+  E.setSeatBot(k, 'p0', true);
+  assert.notEqual(k.phase, 'gameOver', 'the winner went home; p1 plays on');
+});
+
+test('capture first: the page is told which tokens wait and who still needs a capture', async () => {
+  const g = E.createGame(people(2), { killToHome: true }, mulberry32(1));
+  readyAll(g);
+  g.tokens[0] = [g.geo.lap - 2, 10, -1, -1];
+  g.phase = 'moving'; g.turn = 0; g.dice = 4; g.sixes = 0;
+  const v = E.viewFor(g, 'p0');
+  assert.deepEqual(v.held, [0]); assert.deepEqual(v.needsCapture, [true, true]);
+  assert.deepEqual(E.viewFor(g, 'p1').held, [], 'only on your own move');
+  g.kills[0] = 1;
+  assert.deepEqual(E.viewFor(g, 'p0').held, []);
 });
 })().then(() => {
   console.log(`\n${passed} ludo tests passed`);

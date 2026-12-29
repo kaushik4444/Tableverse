@@ -8,7 +8,8 @@
     disp: {}, plans: {}, stepTimer: null, card: null, returnSq: null, bankruptArmed: null };
   // the event a bankruptcy first tap was made on: a later event (a payment, a new debt) makes the first tap count again
   const armKey = (v) => (v.event ? v.event.seq : 0);
-  const STEP_MS = 620; // one square per step, the same on every walk: slow enough to follow every tile (the server waits for the same time: games/propertyrivals/board.js)
+  const STEP_MS = 620; // one square per step, the same on every walk of up to 20 squares: slow enough to follow every tile (the server waits for the same time: games/propertyrivals/board.js)
+  const LONG = 20, stepMs = (n) => (n > LONG ? Math.round((LONG * STEP_MS) / n) : STEP_MS); // a card can send a token right round the board: never longer than 20 steps
   const DWELL_MS = 800; // the token rests on the square it lands on before the text and buttons follow
   const DIE = [1, 2, 3, 4, 5, 6].reduce((all, n) => { all[n] = `<i class="pr-die" style="background-image:var(--die${n})"></i>`; return all; }, ['']);
   const ICON = { start: gi('arrow'), fund: gi('fund'), surprise: gi('ask'), tax: gi('tax'), lockup: gi('lock'), rest: gi('cup'), golockup: gi('guard'), port: gi('anchor'), utility: gi('bulb') };
@@ -39,7 +40,7 @@
       const card = v.lastCard && v.lastCard.by === i ? v.lastCard.text : '';
       if (p.inLockup && to === 10) { ui.disp[p.id] = to; delete ui.plans[p.id]; return; } // sent to the lockup: no walking there
       const back = /back/i.test(card) && bwd <= 4;
-      ui.plans[p.id] = { to, dir: back ? -1 : 1, ms: STEP_MS, last: Date.now() };
+      ui.plans[p.id] = { to, dir: back ? -1 : 1, ms: stepMs(back ? bwd : fwd), last: Date.now() };
     });
     if (Object.keys(ui.plans).length && !ui.stepTimer) ui.stepTimer = setInterval(stepTokens, 60);
   }

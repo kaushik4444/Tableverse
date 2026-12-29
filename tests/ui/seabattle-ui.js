@@ -121,6 +121,12 @@ function table(setup = () => {}, { viewer = 'me', placing = false, placed = fals
     assert.ok(m.y >= a.y + a.height - 1, 'below the attack sea on a phone');
     assert.ok(m.x >= 0 && m.x + m.width <= 360, 'inside the screen');
     assert.equal(await page.locator('.sb-board.mine .sb-hull').count(), 5, 'the five hulls are drawn in the small sea');
+    for (const width of [390, 1200]) { // a ship on a row must not make that row higher than the open sea beside it
+      const was = page.viewportSize(); await page.setViewportSize({ width, height: 800 });
+      const rows = await page.locator('.sb-board.mine .sb-grid').evaluate((el) => getComputedStyle(el).gridTemplateRows.split(' ').map(parseFloat));
+      assert.ok(Math.max(...rows) - Math.min(...rows) < 0.6, `every row of your own sea is the same height at ${width}px: ${rows}`);
+      await page.setViewportSize(was);
+    }
     const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
     assert.ok(scroll <= 360, `page is ${scroll}px wide`);
     await ctx.close();

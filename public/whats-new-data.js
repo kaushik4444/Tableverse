@@ -18,6 +18,30 @@
         ico: '🎲',
         title: 'A new logo',
         text: 'A card and a red die lie on the round table now. The mark is on the app icon, the splash screens and the sharing pictures. The Android icon changes with the next app version.'
+      },
+      {
+        level: 'major',
+        ico: '🎲',
+        title: 'Ludo your way',
+        text: 'Two new table options. Capture first: your tokens can go home only after you have sent one back. Game ends: play until everyone is home, or stop when the first player is. A steady ring shows whose turn it is.'
+      },
+      {
+        level: 'major',
+        ico: '🚪',
+        title: 'Done early? Leave with your result',
+        text: 'When you are home in Ludo, or out in Poker, Property Rivals, Falling Blocks or Cup Pong, you can leave the table. You keep your place, it is no loss, and the others play on.'
+      },
+      {
+        level: 'minor',
+        ico: '🃏',
+        title: 'Big hands are easy to read on a phone',
+        text: 'In Mystic Tricks and Mind your cards no longer cover each other\'s numbers.'
+      },
+      {
+        level: 'minor',
+        ico: '✏️',
+        title: 'Fairer words in Place Animal Thing',
+        text: 'A word that is not on the list counts when more than half of the other players approve it. Every country is on the list now.'
       }
     ]
   },

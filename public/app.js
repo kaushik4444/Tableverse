@@ -167,9 +167,9 @@
   /** Other people are still playing this game with us: leaving then counts as a loss. Against bots only it does not. */
   const otherHumansPlaying = () => !!(S.room && S.room.status === 'playing' && !isSpectator() && (S.room.members || []).some((m) => m.id !== S.id && !m.bot));
   /** What leaving now does, as the server decides it: 'counts' (a loss), 'abandons' (the game is abandoned, only final penalties count) or 'abandoned'. */
-  const leaveInfo = () => (S.room && S.room.leaveInfo) || { abandoned: false, pending: [], counts: {} };
-  /** What leaving now does for this player: 'counts' (a loss), 'abandons' (someone else's penalty is pending) or 'abandoned'. */
-  const leaveState = () => { const li = leaveInfo(); if (li.abandoned) return 'abandoned'; return li.pending.some((id) => id !== S.id) ? 'abandons' : 'counts'; };
+  const leaveInfo = () => (S.room && S.room.leaveInfo) || { abandoned: false, pending: [], counts: {}, done: [] };
+  /** What leaving now does for this player: 'done' (their own game is over: they keep the result), 'counts' (a loss), 'abandons' (someone else's penalty is pending) or 'abandoned'. */
+  const leaveState = () => { const li = leaveInfo(); if ((li.done || []).includes(S.id)) return 'done'; if (li.abandoned) return 'abandoned'; return li.pending.some((id) => id !== S.id) ? 'abandons' : 'counts'; };
   /** How many times this player has left this game. The third leave is final: its penalty stays even after a rejoin. */
   const leavesSoFar = () => leaveInfo().counts[S.id] || 0;
   /** Extra sentence for the prompt when this leave would be the third (or a later) one. */
@@ -177,6 +177,7 @@
   /** One sentence for the profile and leave prompts, matching what leaving now actually does. */
   const leaveConsequence = () => {
     const state = leaveState();
+    if (state === 'done') return ' Your part of this game is over, so leaving costs nothing and you keep your result.';
     if (state === 'abandons') return ' Another player has already left, so leaving now abandons the game: only non-final penalties are removed; final penalties still count.';
     if (state === 'abandoned') return ' The game is already abandoned, so leaving costs nothing.';
     return ' Leaving counts as a loss for you.';
@@ -200,6 +201,7 @@
   function requestLeave() {
     if (!otherHumansPlaying()) { leaveNow(); return; }
     const state = leaveState();
+    if (state === 'done') { leaveNow(); return; } // home or out already: the result stands, so there is nothing to warn about
     if (state === 'abandoned') {
       openModal('Leave game?', '<p class="hint">The game is already abandoned, so leaving costs nothing. A bot takes your seat, and the others keep playing. You can watch the game from the home screen.</p><div class="row" style="margin-top:12px;gap:10px"><button type="button" class="btn ghost small" data-modal-close>Stay</button><button type="button" class="btn danger" data-modal-act="leaveGameConfirm">Leave</button></div>');
       return;

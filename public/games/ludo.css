@@ -51,8 +51,8 @@
 .ludo-token.legal::before { content: ''; position: absolute; inset: -46%; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .16em var(--night); }
 @media (hover: hover) { .ludo-token.legal:hover { transform: translate(-50%, -50%) scale(1.14); } }
 .ludo-token:focus-visible { outline: 3px solid var(--night); outline-offset: 5px; }
-/* the active player's home is marked by its class only: no blinking, so its colour does not flicker; legal tokens get a plain white ring, no glow */
-.ludo-turn-home { opacity: 1; }
+/* the home of the player whose turn it is has a dark ring around its middle. It stands still: a home that blinks makes the colours flicker. Legal tokens get a plain white ring, no glow */
+.ludo-turn-ring { fill: none; stroke: var(--night); }
 
 /* players */
 .ludo-players { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -93,7 +93,7 @@
   .ludo-player b small { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ludo-token, .ludo-die.rolling, .ludo-turn-home { animation: none; transition: none; }
+  .ludo-token, .ludo-die.rolling { animation: none; transition: none; }
 }
 
 /* A token that can be walked is raised above the others; it does not bob up and down on a loop */

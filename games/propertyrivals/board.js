@@ -120,6 +120,8 @@ const FUND = [
 ];
 
 // How long a token takes per square on every client, and the pause after it lands (kept in step with public/games/propertyrivals.js)
-const WALK_STEP_MS = 620, WALK_SETTLE_MS = 2200;
+const WALK_STEP_MS = 620, WALK_SETTLE_MS = 2200, WALK_LONG = 20;
+/** How long a token rests on each square of a walk. Past WALK_LONG squares (only a card sends it that far) the whole walk takes no longer than that many steps, so nobody waits half a minute. */
+const walkStepMs = (steps) => (steps > WALK_LONG ? Math.round((WALK_LONG * WALK_STEP_MS) / steps) : WALK_STEP_MS);
 
-module.exports = { WALK_STEP_MS, WALK_SETTLE_MS, GROUPS, SQUARES, SIZE, LOCKUP, START_SALARY, LOCKUP_FINE, SURPRISE, FUND, buyable, groupSquares, portSquares, utilitySquares, mortgageValue, unmortgageCost };
+module.exports = { walkStepMs, WALK_STEP_MS, WALK_SETTLE_MS, GROUPS, SQUARES, SIZE, LOCKUP, START_SALARY, LOCKUP_FINE, SURPRISE, FUND, buyable, groupSquares, portSquares, utilitySquares, mortgageValue, unmortgageCost };

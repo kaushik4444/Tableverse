@@ -465,6 +465,31 @@ for (const abandoned of [false, true]) {
   });
 }
 
+test('somebody whose own game is over leaves without a penalty, keeps the result, and does not abandon the game', () => {
+  const r = table(['A', 'B', 'C'], ['D']);
+  departure(r, 'B', 1000); // a real leave: B's loss is pending
+  voluntaryLeave(r, r.members.find((m) => m.id === 'A'), 2000, 60000, true);
+  assert.equal(r.abandoned || false, false, 'the game still counts for C');
+  assert.deepEqual([...r.forfeits], ['B']);
+  const rec = buildMatchRecord(r, { results: () => [{ score: 4, winner: true }, { score: 1 }, { score: 3 }, { score: 2 }] });
+  const a = rec.participants.find((p) => p.playerId === 'A');
+  assert.deepEqual([a.isWinner, a.isBot, a.leftEarly, a.forfeit, a.score], [true, false, false, false, 4]);
+  assert.equal(rec.tableHumans, 3);
+  reclaimSeat(r, r.members.find((m) => m.id === 'A'), 3000);
+  assert.equal(r.leftDone.has('A'), false);
+});
+
+test('every game that knocks players out or lets them finish early says who is done', () => {
+  const games = require('../games');
+  for (const id of ['ludo', 'poker', 'propertyrivals', 'fallingblocks', 'cuppong']) {
+    const g = games.get(id).create(['a', 'b', 'c', 'd'].map((x) => ({ id: x, name: x })), {}, () => 0.4);
+    assert.equal(typeof g.isDone, 'function', id);
+    for (const x of ['a', 'd', 'nobody']) assert.equal(g.isDone(x), false, `${id}: ${x} is still playing`);
+  }
+  const E = require('../games/poker').create(['a', 'b', 'c'].map((x) => ({ id: x, name: x })), {}, () => 0.4);
+  assert.equal(E.isDone('b'), false);
+});
+
 test('shutdown preserves a final penalty from an abandoned running game', () => {
   const { buildShutdownForfeitRecords } = require('../db/matchRecord');
   const r = table(['A', 'B', 'C'], []);

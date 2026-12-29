@@ -4,7 +4,7 @@
  * all four may call stop, the others get a few more seconds, then the table checks the answers. A word from the game's list counts;
  * any other word counts only when more than half of the other players approve it, so random letters do not score.
  */
-const { BOX, SETS, KNOWN, BY_LETTER, EASY_LETTERS, ALL_LETTERS, plain } = require('./words');
+const { BOX, SETS, KNOWN, knows, BY_LETTER, EASY_LETTERS, ALL_LETTERS, plain } = require('./words');
 const { skillOf, pickOne } = require('../botSkill');
 const pacing = require('../pacing');
 
@@ -58,7 +58,7 @@ function fault(g, seat, b) {
   if (!plain(a)) return 'blank';
   if (!startsRight(a, g.letter)) return 'letter';
   // a word from the game's own list always counts; any other word needs more than half of the others to approve it
-  if (KNOWN[g.boxes[b]].has(plain(a))) return null;
+  if (knows(g.boxes[b], a)) return null;
   const yes = (g.approvals[`${seat}.${b}`] || []).length;
   return yes >= needed(g) ? null : 'out';
 }
@@ -129,7 +129,7 @@ function applyAction(g, playerId, a, rng) {
     if (s === seat) return { ok: false, error: 'You cannot approve your own answer' };
     const text = plain(g.answers[s][b]);
     if (!text || !startsRight(g.answers[s][b], g.letter)) return { ok: false, error: 'That answer scores nothing already' };
-    if (KNOWN[g.boxes[b]].has(text)) return { ok: false, error: 'The game knows this word already' };
+    if (knows(g.boxes[b], text)) return { ok: false, error: 'The game knows this word already' };
     const k = `${s}.${b}`, list = g.approvals[k] || [];
     g.approvals[k] = list.includes(seat) ? list.filter((x) => x !== seat) : [...list, seat];
     return { ok: true };
@@ -152,7 +152,7 @@ const CLASH = {
 };
 function looksWrong(box, text) {
   const p = plain(text);
-  if (KNOWN[box].has(p)) return false;
+  if (knows(box, text)) return false;
   if (/(.)\1\1/u.test(p) || (/^[a-z]+$/.test(p) && (p.length < 2 || !/[aeiouy]/.test(p) || /[bcdfghjklmnpqrstvwxz]{6}/.test(p)))) return true; // keys hit at random
   return CLASH[box].some((other) => KNOWN[other].has(p));
 }
@@ -186,7 +186,7 @@ function botAction(g, playerId, rng) {
     // a bot approves a word it does not know only when it looks like a word; it never approves a random string
     g.seats.forEach((_, s) => g.boxes.forEach((box, b) => {
       const text = g.answers[s][b];
-      if (s === seat || !plain(text) || !startsRight(text, g.letter) || KNOWN[box].has(plain(text))) return;
+      if (s === seat || !plain(text) || !startsRight(text, g.letter) || knows(box, text)) return;
       if (!looksWrong(box, text) && rng() >= blind) g.judged[seat].push({ s, b });
     }));
   }
@@ -221,7 +221,7 @@ function viewFor(g, playerId) {
     needed: needed(g),
     sheet: open ? null : g.answers.map((row, s) => row.map((text, b) => {
       const yes = g.approvals[`${s}.${b}`] || [];
-      return { text, fault: fault(g, s, b), known: KNOWN[g.boxes[b]].has(plain(text)), votes: yes.length, mine: me >= 0 && yes.includes(me), ...(g.points ? { points: g.points[s][b] } : {}) };
+      return { text, fault: fault(g, s, b), known: knows(g.boxes[b], text), votes: yes.length, mine: me >= 0 && yes.includes(me), ...(g.points ? { points: g.points[s][b] } : {}) };
     })),
     event: g.event, winners: [...g.winners], log: g.log.slice(-60),
   };

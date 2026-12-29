@@ -195,6 +195,20 @@ function finishPlayer(g, playerIdx) {
   }
 }
 
+/** All of this player's own tokens are home, and nothing they do changes the game any more (a partner still rolls for the pair). */
+const isDone = (g, id) => { const i = indexOf(g, id); return i >= 0 && !g.teams && g.finishedOrder.includes(i); };
+
+/** The seat was taken by a bot, or its person is back. When everybody who is left is home already, the bots do not play the rest. */
+function setSeatBot(g, id, bot) {
+  const i = indexOf(g, id);
+  if (i < 0) return;
+  g.humans[i] = !bot;
+  if (!['rolling', 'moving'].includes(g.phase) || !g.finishedOrder.length || !g.humans.includes(true) || !endsNow(g)) return;
+  settle(g);
+  emit(g, { type: 'won', by: g.winner });
+  bump(g);
+}
+
 function endTurn(g) {
   // Players who have finished all four tokens are removed from the turn rotation.
   for (let step = 0; step < g.n; step++) {
@@ -399,6 +413,12 @@ function botAction(g, playerId) {
   return null;
 }
 
+/** The tokens that could move with this roll if their player had captured already. */
+function heldTokens(g, i) {
+  const owner = moverFor(g, i), legal = new Set(legalMoves(g, i).map((m) => m.token));
+  return g.tokens[owner].map((p, t) => t).filter((t) => !legal.has(t) && newPosFor(g, owner, g.tokens[owner][t], g.dice) !== null);
+}
+
 /** Everybody who won: one player, or both partners. */
 const winnersOf = (g) => (g.phase !== 'gameOver' ? [] : g.teams ? g.finishedOrder.slice(0, 2) : [g.winner]);
 
@@ -420,6 +440,10 @@ function viewFor(g, playerId) {
       finished: g.tokens[i].every((x) => x === g.geo.finished),
     })),
     count: g.count,
+    // "Capture first": who still needs a capture, and whether it holds back one of your tokens right now
+    captureFirst: g.killToHome,
+    needsCapture: g.killToHome ? g.kills.map((k) => k === 0) : null,
+    held: g.killToHome && !over && me >= 0 && g.phase === 'moving' && g.turn === me ? heldTokens(g, me) : [],
     start: g.start,
     teams: g.teams,
     mover: me >= 0 ? moverFor(g, me) : -1, // whose tokens the legal token numbers refer to
@@ -451,5 +475,5 @@ function viewFor(g, playerId) {
 
 module.exports = {
   TOKENS, TRACK, LAP, HOME_COL, FINISHED, STARTS, SAFE, COLORS, SEAT_COLORS, SEATS_FOR, GEOMETRY, geometryFor, absPos,
-  createGame, applyAction, awaitingList, botAction, viewFor, newPosFor, legalMoves, forcedPlay, moverFor, winnersOf,
+  createGame, applyAction, setSeatBot, isDone, awaitingList, botAction, viewFor, newPosFor, legalMoves, forcedPlay, moverFor, winnersOf,
 };

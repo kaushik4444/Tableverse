@@ -72,6 +72,7 @@ module.exports = {
       syncBots: (ids) => engine.syncBots(g, ids),
       pauseClock: (now) => engine.pauseClock(g, now),
       resumeClock: (now) => engine.resumeClock(g, now),
+      isDone: (id) => Boolean(g.out[g.players.findIndex((p) => p.id === id)]), // their blocks reached the top
       isOver: () => g.phase === 'gameOver',
       endEarly: () => { g.endedEarly = true; g.phase = 'gameOver'; }, // a solo player ended the game: it is over, like a finished one
       results: () => engine.results(g),

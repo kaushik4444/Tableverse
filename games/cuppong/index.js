@@ -55,6 +55,7 @@ module.exports = {
       holdMs: () => pacing.remaining(g), // a bot's next throw waits until the last one has been played out
       setPacingScale: (scale) => pacing.setScale(g, scale),
       autoAction: () => null,
+      isDone: (id) => { const p = g.players.find((x) => x.id === id); return Boolean(p && g.sides[p.side].out); }, // their side has no cups left
       isOver: () => g.phase === 'gameOver',
       results: () => engine.results(g),
     };
