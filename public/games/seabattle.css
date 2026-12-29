@@ -64,8 +64,10 @@
 /* a ship is one hull across its squares, with a bow at the right (or the bottom) and a deck line */
 /* A ship is top-down art (SVG, see SHIP_ART in seabattle.js) laid over its squares. A sunk ship is tinted red; the
    picked ship is tinted gold so it reads as selected. */
-.sb .sb-hull { position: relative; z-index: 2; pointer-events: none; margin: 2px; }
-.sb .sb-hull svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, .35)); }
+/* no margin on a hull: a margin makes its box bigger than the squares it spans, and the grid then grows those rows
+   (a sunk ship made two rows taller). The 2px inset is on the art instead, so the hull is drawn the same. */
+.sb .sb-hull { position: relative; z-index: 2; pointer-events: none; margin: 0; }
+.sb .sb-hull svg { position: absolute; left: 2px; top: 2px; width: calc(100% - 4px); height: calc(100% - 4px); overflow: visible; filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, .35)); }
 .sb .sb-board.attack .sb-cell.wrecked::after { opacity: .35; font-size: clamp(9px, 2.6vw, 12px); }
 /* the char is on the two wreck halves only: a filter on the whole svg would also darken the flames */
 .sb .sb-hull.sunk svg { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .55)); }

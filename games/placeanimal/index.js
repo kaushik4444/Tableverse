@@ -28,7 +28,7 @@ module.exports = {
   rules: [
     'Every round brings a new letter. Fill each of the four boxes on your own screen with a word that begins with it: a name, a place, an animal and a thing.',
     'The first player with all four boxes filled may call stop. Everybody else then has 8 seconds to finish. If you run out of ideas, say that is all you have and wait for the others.',
-    'Then all answers are turned over. Tap an answer of somebody else if you doubt it. When more than half of the other players doubt it, it does not count. With two players a word the game knows always counts.',
+    'Then all answers are turned over. A word from the game\'s list always counts. Any other word counts only when more than half of the other players tap it to approve it. With two players, the other player must approve it. Random letters never count.',
     'A word nobody else has in that box scores 10. If two or more players wrote the same word, they score 5 each. An empty box, a wrong letter or a word the table turned down scores 0.',
     'After the last round the highest total wins. Players with the same total share the win.',
     'The host can choose other boxes (food, jobs, clothes, nature and more), the number of rounds, hard letters and the time to write.',

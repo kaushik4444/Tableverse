@@ -1,5 +1,5 @@
 'use strict';
-// Place Animal Thing in a real browser: typing is never lost, the boxes stay above a phone's keyboard, stop, doubts, scores, all sizes.
+// Place Animal Thing in a real browser: typing is never lost, the boxes stay above a phone's keyboard, stop, approvals, scores, all sizes.
 const assert = require('node:assert/strict');
 const { serve, loadPlaywright, sessionOk } = require('./harness');
 const { table, fits, SIZES } = require('./wordgame-table');
@@ -63,15 +63,18 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
     await u.ctx.close();
   });
 
-  await test('answers are shown as text, never as markup; a tap doubts one, and enough doubts strike it out', async () => {
+  await test('answers are shown as text, never as markup; a word not on the list needs approvals, and a tap approves it', async () => {
     const t = await open(3), L = t.g.view('me').letter;
     t.g.act('p1', { type: 'draft', round: 1, answers: [`${L}<img src=x>&"'`, L + 'x', '', ''] });
     for (const id of ['me', 'p1', 'p2']) t.g.act(id, { type: 'endTurn' }); await t.push();
-    assert.equal(await t.page.locator('.pa-answers .pa-text img').count(), 0); assert.ok((await t.page.textContent('[data-doubt="1.0"]')).includes('<img src=x>'));
-    await t.page.click('[data-doubt="1.0"]'); assert.deepEqual(await t.sync(), [{ type: 'doubt', seat: 1, box: 0 }]);
-    assert.match(await t.page.textContent('[data-doubt="1.0"]'), /1\/2/);
-    t.g.act('p2', { type: 'doubt', seat: 1, box: 0 }); await t.push(); assert.equal(await t.page.locator('[data-doubt="1.0"].out').count(), 1);
-    assert.equal(await t.page.locator('.pa-list [data-doubt^="0."]').count(), 0, 'not your own');
+    assert.equal(await t.page.locator('.pa-answers .pa-text img').count(), 0); assert.ok((await t.page.textContent('[data-approve="1.0"]')).includes('<img src=x>'));
+    assert.equal(await t.page.locator('[data-approve="1.0"].out').count(), 1, 'nobody has approved it yet');
+    await t.page.click('[data-approve="1.0"]'); assert.deepEqual(await t.sync(), [{ type: 'approve', seat: 1, box: 0 }]);
+    assert.match(await t.page.textContent('[data-approve="1.0"]'), /1\/2/);
+    t.g.act('p2', { type: 'approve', seat: 1, box: 0 }); await t.push();
+    assert.equal(await t.page.locator('[data-approve="1.0"].out').count(), 0, 'two of three approve it, so it stands');
+    assert.match(await t.page.textContent('[data-approve="1.0"]'), /2\/2/);
+    assert.equal(await t.page.locator('.pa-list [data-approve^="0."]').count(), 0, 'not your own');
     await t.page.click('[data-pa="next"]'); assert.equal(await t.page.locator('.pa-tabs .on').textContent(), 'Place');
     await t.page.click('[data-pa="done"]'); assert.deepEqual(await t.sync(), [{ type: 'done' }]); assert.deepEqual(t.errors, []); await t.ctx.close();
   });
