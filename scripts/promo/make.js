@@ -31,13 +31,14 @@ const PALETTE = 'baize';
 const has = (id) => games.list().some((g) => g.id === id);
 /** Lengths are in beats, so every scene ends on the music. */
 const play = (id, beats, i) => ({ kind: 'play', game: id, len: beats * BEAT, words: LINES[id] || games.get(id).name, ground: GROUNDS[i % GROUNDS.length] });
-/** The big one, a minute long: each scene stays long enough to read the words and follow a move or two. */
+/** The big one, about a minute long: each scene stays long enough to read the words and follow a move or two. */
 function overview() {
   const list = games.list().map((g) => g.id), first = ['bowling', 'chess', 'ludo', 'poker', 'carrom'];
   const show = [['bowling', 7], ['wizard', 6], ['pool', 8], ['colorclash', 6], ['ludo', 6], ['cuppong', 6], ['carrom', 7], ['wildweather', 5], ['poker', 5], ['chess', 6]].filter(([id]) => has(id));
   return [
     { kind: 'pieces', len: 7 * BEAT, games: [...first, ...list.filter((id) => !first.includes(id))] },
     ...show.map(([id, beats], i) => play(id, beats, i)),
+    { kind: 'names', len: 9 * BEAT, words: 'All 30 games'.replace('30', list.length), ground: 'lagoon', games: games.list().map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)) },
     { kind: 'dress', len: 10 * BEAT, each: 2 * BEAT, words: 'Dress your player', ground: 'butter', looks: [['🦊', 'catears', 'wear-sweater'], ['🐸', 'cowboy', 'wear-sash'], ['🦄', 'crown', 'wear-cape'], ['🐼', 'chef', 'wear-apron'], ['🧙', 'wizard', 'wear-robe']] },
     { kind: 'list', len: 10 * BEAT, each: 2 * BEAT, words: 'Bring everyone', ground: 'navy', rows: [['/badges/host-1.webp', 'Plan a game night'], ['/badges/cup-1.webp', 'Run a tournament'], ['/pieces/coin.webp', 'A game of the day'], ['/pieces/die5.webp', 'Bots fill the seats']] },
     { kind: 'end', len: 7 * BEAT, ground: 'baize' },

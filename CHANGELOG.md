@@ -1,7 +1,7 @@
 # Changelog
 
 ## Promo videos: slower, and with a voice
-- The big video is a minute long, with slower moves, softer changes and calmer music.
+- The big video is about a minute long, names all thirty games, and has slower moves, softer changes and calmer music.
 - **Voice-over:** `npm run promo -- --voice male|female|both`, after `npm run promo:voice-setup` once. An open voice that runs on the computer itself; a line for every game (`SAY` in `scripts/promo/voice.js`), or your own with `--say`. The monthly workflow makes both. `docs/PROMO.md` has steps for an AI agent.
 
 ## Thirty games, and a Tableverse that runs by itself

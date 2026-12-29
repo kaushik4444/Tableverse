@@ -11,9 +11,10 @@ const { SAY, lines } = require('../scripts/promo/voice');
 const ids = games.list().map((g) => g.id), big = overview();
 
 assert.deepEqual([...big.find((s) => s.kind === 'pieces').games].sort(), [...ids].sort(), 'the opening shows every game once');
+assert.deepEqual(big.find((s) => s.kind === 'names').games.map((g) => g.id).sort(), [...ids].sort(), 'every game is named once');
 for (const s of [...big, ...oneGame('chess', 0)]) assert.equal((s.len / BEAT) % 1, 0, `${s.kind} ends on a beat`);
 const total = big.reduce((n, s) => n + s.len, 0);
-assert.ok(total >= 15 && total <= 60, `${total} seconds`);
+assert.ok(total >= 15 && total <= 70, `${total} seconds`);
 for (const id of ids) {
   assert.ok(LINES[id] && LINES[id].length <= 22, `${id} has a short line`);
   assert.ok(fs.existsSync(path.join(__dirname, '../public/pieces', `${id}.webp`)), `${id} has a piece`);
@@ -23,7 +24,7 @@ for (const s of big) for (const [pic] of s.rows || []) assert.ok(fs.existsSync(p
 const sound = wav(4, [{ at: 0.5, kind: 'knock' }, { at: 1, kind: 'swish' }, { at: 2, kind: 'chime' }]);
 assert.equal(sound.readUInt32LE(40) / (44100 * 4) >= 4, true); assert.ok(sound.subarray(44).some((b) => b !== 0));
 // the voice-over: a line for every scene and every game, one after the other, each inside its own scene
-for (const id of [...ids, 'pieces', 'dress', 'list', 'end']) assert.ok(SAY[id], `${id} has something to say`);
+for (const id of [...ids, 'pieces', 'names', 'dress', 'list', 'end']) assert.ok(SAY[id], `${id} has something to say`);
 for (const id of ids) assert.ok(SAY[id].length <= 50, `${id}: a line this long does not fit its scene`);
 assert.match(SAY.pieces, ids.length === 30 ? /^Thirty games/ : /^(?!Thirty)/, 'the opening says how many games there are');
 const said = lines(big); assert.equal(said.length, big.length);

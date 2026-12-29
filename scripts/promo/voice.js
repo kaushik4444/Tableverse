@@ -22,6 +22,7 @@ const VOICES = { male: 'am_fenrir', female: 'af_heart' };
 /** What is said. A game's line must fit a scene of three seconds; the exclamation marks are what makes the voice excited. */
 const SAY = {
   pieces: 'Thirty games! One box! This... is Tableverse!',
+  names: 'And there is so much more! Which one will you play first?',
   dress: 'Dress up your player. A crown? A wizard hat? Oh, you look amazing!',
   list: 'Plan a game night. Run a tournament. No friends online? Bots fill the seats!',
   end: 'Your friends. Your games. One table! Play Tableverse, dot com!',

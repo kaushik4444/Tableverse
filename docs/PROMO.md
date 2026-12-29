@@ -4,7 +4,7 @@ Videos for Instagram, TikTok and YouTube are made from the real games: the real 
 
 | Command | What it makes |
 |---|---|
-| `npm run promo` | The big one, a minute: every game, the players, what else there is |
+| `npm run promo` | The big one, about a minute: every game, the players, what else there is |
 | `npm run promo -- --game bowling` | Eleven seconds about one game (several: `--game bowling,carrom`) |
 | `npm run promo -- --all` | One for every game |
 
@@ -28,7 +28,7 @@ The words are in `SAY` in `scripts/promo/voice.js`: one line for each scene and 
 { "pieces": "Game night? We have thirty!", "bowling": "Strike!", "end": "Tableverse, dot com. See you there!" }
 ```
 
-The keys are `pieces` (the opening), `dress`, `list`, `end`, and any game id. Exclamation marks and short sentences make it sound excited. A line that is too long for its scene is said a little faster; if it still does not fit, the command stops and says which line.
+The keys are `pieces` (the opening), `names` (the list of every game), `dress`, `list`, `end`, and any game id. Exclamation marks and short sentences make it sound excited. A line that is too long for its scene is said a little faster; if it still does not fit, the command stops and says which line.
 
 ## For an AI agent
 

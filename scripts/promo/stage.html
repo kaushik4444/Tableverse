@@ -44,6 +44,13 @@ const KINDS = {
       if (pic.dataset.f !== String(f)) { pic.dataset.f = f; pic.src = `/film/${s.film}/${String(f).padStart(5, '0')}.jpg`; await pic.decode(); }
     } };
   },
+  /** Every game by name, with its piece: they come in as a wave from the top. */
+  names(s) {
+    const box = el('<div class="scene"></div>'), tall = H > 1500, cols = tall ? 2 : 3, rows = Math.ceil(s.games.length / cols), y = tall ? 400 : 200, dy = Math.min(tall ? 86 : 80, (tall ? 1300 : 830) / rows), w = (1080 - 100) / cols, px = tall ? 44 : 27;
+    box.append(el(`<h1 style="top:${tall ? 170 : 50}px;font-size:${tall ? 124 : 96}px">${s.words}</h1>`));
+    const bits = s.games.map((g, i) => { const c = Math.floor(i / rows), r = i % rows; const b = el(`<div style="position:absolute;left:${(tall ? 60 : 50) + c * w}px;top:${y + r * dy}px;width:${w - 10}px;height:${dy}px;display:flex;align-items:center;gap:${px * .32}px;font:600 ${px}px Jost;white-space:nowrap"><img src="/pieces/${g.id}.webp" style="width:${dy * .92}px;height:${dy * .92}px;flex:none">${g.name}</div>`); box.append(b); return [b, r + c * 2]; });
+    return { box, draw(t) { bits.forEach(([b, n]) => { const k = out(span(t, 0.15 + n * 0.07, 0.55 + n * 0.07)); b.style.opacity = k; b.style.transform = `translateX(${(1 - k) * -70}px)`; }); } };
+  },
   /** One player, a new outfit on every beat. */
   dress(s) {
     const box = el('<div class="scene"></div>'), W = 640, hgt = W * 250 / 176, y = H > 1500 ? 760 : 380;
