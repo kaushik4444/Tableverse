@@ -1,5 +1,27 @@
 # Changelog
 
+## One game-over screen, music, and every rule checked
+- **Game over:** one screen for all thirty games (`arrangeEnd` in `public/app.js`). Who won, then what you earned: coins and what they were for, your rating change, your level with its bar, today's goal and new badges. Then the scores, tonight at the table and everybody's ratings. Two columns on a wide screen, the actions always in view, and Table folds it away to look at the final board.
+- **Table music:** quiet wooden bars, made while you play (`public/music.js`). Off until you turn it on in Settings, with its own volume. It rests while you are in a voice call, muted or away.
+- **Sound on iPhone:** after a call or a lock screen the sounds come back at the next tap, and cues from before the first tap no longer play in a bunch.
+- **Rules:** every engine was played against its own rule text by thousands of bot games. Fixed, each with a test (`tests/rules-fixes.test.js`):
+  - **Carrom:** once either team has covered the queen, the first to clear its nine wins; before, a team could be left unable to win. With three players Black, who is alone, shoots every second turn.
+  - **Cup Pong:** only the two sides that cleared each other give up a second last chance; when a rival leaves during a last chance, that side stands up three cups; places at the throw limit are right.
+  - **Poker:** players who go out are placed by how long they lasted, and a big blind who is short does not lower the price to call.
+  - **Property Rivals:** 2,000 starting coins with a goal of 2,000 no longer ends the game on the first turn (the goal is 3,000 then); whoever is in debt cannot build or redeem first.
+  - **Ludo, Snakes and Ladders:** players who are level share their place, and so their rating points.
+  - **Go Fish:** the private card you draw is not announced when Fish your wish is off.
+  - Rule texts and first-game tips say what the games do, with every option.
+- **Everything in its place:** Home, Games, Friends, Leaders, Shop and Profile were sorted again, so each thing has one home and nothing is shown twice.
+- **Color Clash Overload:** a merciless mode with bigger draw cards, stacking and a hand limit, next to new options for the pile and for drawing.
+- **Moves in the Shop:** your character can hop, twirl, levitate, turn a somersault and more on your turn, when you win, on the winners' stand and on your profile. Everybody sees it (`MOVES` in `lib/shop.js`, column `doll_move`, migration 059). Reduced motion keeps everybody still.
+- **More in the Shop:** four hats, two outfits, four card backs, two dice, ducks and ghosts as pawns, balloons, bubbles and crowns to win with, two tabletops and three sets. Some arrive by themselves in January, February and June 2027.
+- **The menu at the table** is in three groups: the game, sound and look, and inviting. Sound and look opens a sheet over the game: volumes, music, a buzz on your turn, and your own card backs, dice, pawns, tabletops and moves to swap without leaving.
+- **Chat:** a line above the messages you have not read, a button down to the newest ones, a highlight when somebody says your name, and one-tap phrases in table chat.
+- **Daily puzzle and game of the day** say when the next one comes in your own time. Every day still starts at midnight UTC for everybody.
+- **Admin console:** Popular games shows finished and started games in one row ("12 of 15") and says which days it counts. Counting itself is right and now has a test (`tests/finished-count-server.test.js`).
+- **Tablets, foldables and large screens:** tables use the height there is, six at Mystic Tricks no longer overlap, the weather and the pot are not covered, and the header fits between 520 and 600 pixels. `UI_SIZES=768x1024,1920x1080 node tests/ui/extremes-ui.js` checks any size.
+
 ## A card and a die on the table, and promo videos with a voice
 - **Logo:** a card and a red die lie on the round table now, in the app, every icon, the splash screens, the share picture and the videos. The Android icon changes with the next app version.
 - The big video is about a minute long, names all thirty games, and has slower moves, softer changes and calmer music.

@@ -29,12 +29,12 @@ function createGame(players, { cups = 6, teams = true, last = true, rng = Math.r
   const n = players.length, pairs = n === 4 && teams;
   return {
     players: players.map((p, seat) => ({ id: p.id, name: p.name, seat, side: pairs ? seat % 2 : seat })),
-    sides: Array.from({ length: pairs ? 2 : n }, (_, s) => ({ cups: rackOf(SIZES[cups]), out: false, closed: false, thrown: 0, at: (s + 1) % (pairs ? 2 : n) })),
+    sides: Array.from({ length: pairs ? 2 : n }, (_, s) => ({ cups: rackOf(SIZES[cups]), out: false, extra: false, closed: false, thrown: 0, at: (s + 1) % (pairs ? 2 : n) })),
     size: cups, pairs, lastOn: last, rng,
     turn: Math.floor(rng() * (pairs ? 2 : n)), // the side whose turn it is
     ball: 1, hits: 0,   // balls thrown this turn, and how many went in. The very first turn is one ball, so that going first is no gift
     last: null,         // { side, against }: a side with no cups left has its last chance
-    extra: false,       // both racks were cleared: three cups each and no more last chances
+    // a side's `extra`: it and its rival cleared each other, so it stands on three new cups and gets no second last chance
     outs: [],           // the sides in the order they went out
     phase: 'playing', winner: null, draw: false, reason: null,
     throws: 0, seq: 0, shot: null, log: [],
@@ -65,6 +65,9 @@ function goOut(g, side, by) {
   const left = alive(g);
   if (left.length === 1) finish(g, left[0], 'every other cup is gone'); else startTurn(g, nextAlive(g, by));
 }
+
+/** Three new cups for a side that cleared its rival's rack (or whose rival left) while it had none. */
+function freshCups(g, side) { Object.assign(g.sides[side], { cups: rackOf(2), closed: true, extra: true }); }
 
 const sameSpots = (a, b) => a.every((c) => b.some(([x, y]) => Math.abs(c.x - x) < 0.001 && Math.abs(c.y - y) < 0.001));
 function canClose(g) {
@@ -99,6 +102,7 @@ function applyAction(g, playerId, action) {
     if (g.sides[me.side].out) return { ok: false, error: 'You are out already' };
     g.seq += 1; g.shot = null;
     if (alive(g).length === 2) { g.sides[me.side].out = true; g.outs.push(me.side); finish(g, alive(g)[0], 'resignation'); return { ok: true }; }
+    if (inLast && inLast.side !== me.side) freshCups(g, inLast.side); // the rack it had to clear has gone, so its last chance came good
     if (inLast || wasTurn === me.side) goOut(g, me.side, inLast && inLast.side !== me.side ? me.side : wasTurn);
     else { g.sides[me.side].out = true; g.sides[me.side].cups = []; g.outs.push(me.side); for (const s of g.sides) if (g.sides[s.at].out) s.at = nextAlive(g, g.sides.indexOf(s)); }
     return { ok: true };
@@ -140,11 +144,11 @@ function applyAction(g, playerId, action) {
   if (!foe.cups.length) {
     shot.cleared = true;
     if (g.last) { // the last chance came good
-      shot.extra = true; g.last = null; g.extra = true;
-      for (const s of [turnSide, at]) { g.sides[s].cups = rackOf(2); g.sides[s].closed = true; }
+      shot.extra = true; g.last = null;
+      for (const s of [turnSide, at]) freshCups(g, s);
       g.log.push('Both racks cleared: three cups each');
       startTurn(g, at);
-    } else if (g.lastOn && !g.extra) {
+    } else if (g.lastOn && !foe.extra) {
       g.last = { side: at, against: turnSide }; g.turn = at; g.ball = 0; g.hits = 0;
       g.log.push(`One last chance for ${sideName(g, at)}`);
     } else { shot.out = at; goOut(g, at, turnSide); }
@@ -164,9 +168,9 @@ function applyAction(g, playerId, action) {
   return { ok: true };
 }
 
-/** One entry a seat. Sides that went out earlier score lower, so three or four on their own are placed in order. */
+/** One entry a seat. Sides that went out earlier score lower, and one still standing at the throw limit above them all, so three or four on their own are placed in order. */
 function results(g) {
-  const rank = g.sides.map((s, i) => (g.draw ? 0 : i === g.winner ? g.sides.length - 1 : Math.max(0, g.outs.indexOf(i))));
+  const rank = g.sides.map((s, i) => (g.draw ? 0 : i === g.winner ? g.sides.length - 1 : g.sides[i].out ? g.outs.indexOf(i) : g.outs.length));
   return g.players.map((p) => ({ score: rank[p.side], winner: !g.draw && p.side === g.winner, draw: g.draw }));
 }
 
@@ -177,9 +181,9 @@ function viewFor(g, playerId) {
     players: g.players.map((p) => ({ id: p.id, name: p.name, seat: p.seat, side: p.side })),
     me, mySide: me >= 0 ? g.players[me].side : null,
     myTurn: playing && me >= 0 && me === up, turn: up,
-    sides: g.sides.map((s, i) => ({ name: sideName(g, i), cups: s.cups.map((c) => ({ ...c })), out: s.out, closed: s.closed })),
+    sides: g.sides.map((s, i) => ({ name: sideName(g, i), cups: s.cups.map((c) => ({ ...c })), out: s.out, closed: s.closed, extra: s.extra })),
     side: playing ? g.turn : null, at: playing ? targetOf(g) : null,
-    size: g.size, pairs: g.pairs, extra: g.extra,
+    size: g.size, pairs: g.pairs, extra: g.sides.some((s) => s.extra && !s.out),
     ball: g.ball, ballsLeft: playing ? (g.last ? null : 2 - g.ball) : 0,
     last: playing && g.last ? { ...g.last } : null,
     canClose: canClose(g),

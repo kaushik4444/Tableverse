@@ -96,8 +96,14 @@
   const bars = (rows, empty) => rows.length
     ? `<div class="ad-bars">${rows.map((r) => { const max = Math.max(...rows.map((x) => x.total), 1); return `<div class="ad-bar"><span>${esc(r.name)}</span><i style="width:${Math.max(2, Math.round((r.total / max) * 100))}%"></i><span>${r.total}</span></div>`; }).join('')}</div>`
     : `<p class="ad-muted">${esc(empty)}</p>`;
-  // game rows from the analytics carry internal ids: show the names players see
-  const gameRows = (rows) => (rows || []).map((r) => ({ ...r, name: gname(r.name) }));
+  /** One bar a game: how many were finished, and how many were started in the same days. A game nobody finished is listed too. */
+  const finishedBars = (finished, started) => {
+    const by = new Map();
+    for (const [rows, key] of [[finished, 'done'], [started, 'begun']]) for (const r of rows || []) by.set(r.name, { done: 0, begun: 0, ...by.get(r.name), [key]: r.total });
+    const rows = [...by].map(([id, r]) => ({ name: gname(id), ...r })).sort((a, b) => b.done - a.done || b.begun - a.begun);
+    const max = Math.max(...rows.map((r) => r.done), 1);
+    return rows.length ? `<div class="ad-bars">${rows.map((r) => `<div class="ad-bar"><span>${esc(r.name)}</span><i style="width:${Math.max(2, Math.round((r.done / max) * 100))}%"></i><span>${r.done}${r.begun ? ` <small class="ad-muted">of ${r.begun}</small>` : ''}</span></div>`).join('')}</div>` : '<p class="ad-muted">No games yet.</p>';
+  };
   // One wait look for every view: the hopping pegs and a word, never a bare line of text or an empty panel.
   const LOADING = '<p class="ad-muted ad-loading" data-loading role="status"><span class="hop" aria-hidden="true"><i></i><i></i><i></i></span> Loading…</p>';
   const WAIT = '<p class="ad-muted ad-loading" role="status"><span class="hop" aria-hidden="true"><i></i><i></i><i></i></span> Loading…</p>';
@@ -154,8 +160,9 @@
       <h3>Feedback by category</h3>${bars(o.feedbackBy || [], 'No feedback in this range.')}
       <h3>Sessions per day</h3>${spark(o.series.session || [], 'Sessions per day')}
       <h3>Games finished per day</h3>${spark(o.series.game_finished || [], 'Games finished per day')}
-      <h3>Popular games <small class="ad-muted">finished</small></h3>${bars(gameRows(o.popularGames), 'No finished games yet.')}
-      <h3>Started games</h3>${bars(gameRows(o.startedGames), 'No games started yet.')}
+      <h3>Popular games <small class="ad-muted">finished, of all that were started</small></h3>
+      <p class="ad-muted">Counted in ${Number(o.days) === 1 ? rangeLabel(o.days, true) : `the last ${rangeLabel(o.days)}`} only (days are UTC), so a number can stay level or fall as older days drop out. A game counts as finished when it is played to its end. One that everybody leaves early is only started.</p>
+      ${finishedBars(o.popularGames, o.startedGames)}
       <h3>Errors per day</h3>${lineChart(o.series.error || (o.labels || []).map(() => 0), o.labels || [], 'Errors')}
       <h3>Errors by kind</h3>${bars(o.errors, 'No errors recorded.')}
       <h3>Invites, sharing and guests</h3>
@@ -553,7 +560,7 @@
   }
 
   // Shop and badges: what coins are earned for, what sells, what is worn, which badges are reached. Totals only.
-  const KIND_NAMES = { hat: 'Hat', outfit: 'Outfit', colour: 'Table theme', top: 'Tabletop', back: 'Card back', dice: 'Dice', pawn: 'Pawns', cheer: 'Win celebration' };
+  const KIND_NAMES = { hat: 'Hat', outfit: 'Outfit', move: 'Move', colour: 'Table theme', top: 'Tabletop', back: 'Card back', dice: 'Dice', pawn: 'Pawns', cheer: 'Win celebration' };
   async function shopTab(days = 30, kind = '') {
     const gen = state.gen;
     const o = await api(`/api/admin/economy?days=${days}`);

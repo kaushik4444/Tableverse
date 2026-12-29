@@ -300,12 +300,17 @@
   ]);
   const CC = { r: '#E23A1E', b: '#3b82f6', g: '#22c55e', y: '#eab308' };
   const cc = (x, face, k, rot = 0) => card(x, 65, face, '#fff', { bg: CC[k], rot, w: 44, h: 62 });
+  const kit = (names) => felt(names.map((n, k) => `<image href="/pieces/kit/act-${n}.webp" x="${160 - names.length * 30 + k * 60}" y="37" width="56" height="56"/>`).join(''));
   A.colorclash = pick([
     () => felt(cc(100, '7', 'r', -6) + cc(160, '2', 'b') + cc(220, '9', 'g', 6)),
     () => felt(cc(120, '5', 'r') + arrow(150, 65, 175, 65) + cc(210, '8', 'r')),
     () => felt(cc(100, '⊘', 'g') + cc(160, '⇄', 'b') + cc(220, '+2', 'y')),
     () => felt(T(160, 65, 'One card left!', 16, C.ink)),
     () => felt(T(160, 55, 'winner scores other hands', 18, C.ink) + T(160, 85, 'highest total wins', 14, C.mint)),
+    () => felt(cc(100, '+2', 'y') + cc(160, '+2', 'r') + arrow(188, 65, 212, 65) + T(252, 65, 'draw 4', 20, C.ink)),
+    () => felt(cc(90, '3', 'b', -4) + cc(130, '8', 'y') + cc(170, '5', 'g') + arrow(198, 65, 220, 65) + cc(252, '4', 'r')),
+    () => kit(['freeze', 'clear', 'swap', 'take10', 'hunt']),
+    () => felt(T(160, 65, 'no cards left', 20, C.ink)),
     () => felt(T(160, 65, '🏆', 44, C.ink)),
   ]);
   const tens = (n) => ['s', 'h', 'c', 'd'].slice(0, n).map((s) => pc('10', s));

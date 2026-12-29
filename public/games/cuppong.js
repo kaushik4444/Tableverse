@@ -144,7 +144,7 @@
 
   /** A rack in small: the triangle it began as, with the cups that are left filled in. */
   function rackHTML(v, s) {
-    const n = s.cups.length, all = v.extra ? 3 : v.size, rows = all === 10 ? [4, 3, 2, 1] : all === 6 ? [3, 2, 1] : [2, 1]; let i = 0;
+    const n = s.cups.length, all = s.extra ? 3 : v.size, rows = all === 10 ? [4, 3, 2, 1] : all === 6 ? [3, 2, 1] : [2, 1]; let i = 0;
     return `<span class="cu-rack" aria-hidden="true">${rows.map((k) => `<span>${Array.from({ length: k }, () => `<i class="${i++ < n ? 'on' : ''}"></i>`).join('')}</span>`).join('')}</span>`;
   }
   function sidesHTML(v) {

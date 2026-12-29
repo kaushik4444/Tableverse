@@ -43,8 +43,8 @@ module.exports = {
       label: 'Game ends',
       default: 'all',
       choices: [
-        { value: 'all', label: 'When every place is decided', desc: 'Play on for second and third place, until only one player is left. Bots stop once every person is home.' },
-        { value: 'first', label: 'When the first player is home', desc: 'The game ends as soon as one player has all tokens home. The others are placed by how many tokens they have home.' },
+        { value: 'all', label: 'When every place is decided', desc: 'Play on for second and third place, until only one player is left. Bots stop once every person is home. With Partners on, a game always ends when a pair is home.' },
+        { value: 'first', label: 'When the first player is home', desc: 'The game ends as soon as one player has all tokens home. The others are placed by how many tokens they have home. Not used with Partners.' },
       ],
     },
     {
@@ -97,8 +97,8 @@ module.exports = {
       results: () => {
         // partners share their place: both of a pair won, both of the other pair came second
         if (g.teams) return g.players.map((_, i) => { const won = engine.winnersOf(g).includes(i); return { score: g.phase !== 'gameOver' || !won ? g.n - 1 : g.n, winner: won, best: won ? 1 : 2 }; });
-        const place = (i) => g.finishedOrder.indexOf(i);
-        return g.players.map((_, i) => ({ score: g.n - place(i), winner: g.winner === i, best: place(i) + 1 }));
+        const places = engine.placesOf(g);
+        return places.map((place, i) => ({ score: g.n + 1 - place, winner: g.winner === i, best: place }));
       },
     };
   },

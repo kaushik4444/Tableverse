@@ -41,7 +41,8 @@ function createGame(players, options, rng = Math.random) {
     game: 'propertyrivals',
     n,
     rng,
-    options: { startCash, auction: o.auction !== false, jackpot: o.jackpot === true, rounds: GAME_LENGTHS.includes(String(o.rounds)) ? String(o.rounds) : 'off', goal: NET_WORTH_GOALS[String(o.rounds)] || 0 },
+    options: { startCash, auction: o.auction !== false, jackpot: o.jackpot === true, rounds: GAME_LENGTHS.includes(String(o.rounds)) ? String(o.rounds) : 'off', // a goal everybody meets with their starting coins would end the game on the first turn: the next one up is played
+      goal: startCash >= (NET_WORTH_GOALS[String(o.rounds)] || Infinity) ? NET_WORTH_GOALS.nw3000 : NET_WORTH_GOALS[String(o.rounds)] || 0 },
     players: players.map((p, i) => ({ id: p.id, name: p.name, token: TOKENS[i], cash: startCash, pos: 0, inLockup: false, lockTries: 0, keeps: [], bankrupt: false, place: null })),
     land: B.SQUARES.map((s) => (B.buyable(s) ? { owner: -1, houses: 0, mortgaged: false } : null)),
     turn: 0,
@@ -248,12 +249,12 @@ function land(g, i, { fromCard = false, doubleRent = false } = {}) {
     if (l.owner !== i && !l.mortgaged) {
       const rent = rentOf(g, p.pos, g.dice[0] + g.dice[1]) * (doubleRent ? 2 : 1);
       emit(g, { type: 'rent', by: i, to: l.owner, square: p.pos, amount: rent });
-      say(g, i, `paid ${rent} rent to ${g.players[l.owner].name} for ${s.name}`, 'rent');
+      say(g, i, `${p.cash >= rent ? 'paid' : 'has to pay'} ${rent} rent to ${g.players[l.owner].name} for ${s.name}`, 'rent');
       charge(g, i, l.owner, rent);
     }
     return;
   }
-  if (s.type === 'tax') { say(g, i, `paid ${s.amount} ${s.name.toLowerCase()}`, 'tax'); charge(g, i, -3, s.amount); }
+  if (s.type === 'tax') { say(g, i, `${p.cash >= s.amount ? 'paid' : 'has to pay'} ${s.amount} ${s.name.toLowerCase()}`, 'tax'); charge(g, i, -3, s.amount); }
   else if (s.type === 'surprise') drawCard(g, i, 'surprise');
   else if (s.type === 'fund') drawCard(g, i, 'fund');
   else if (s.type === 'golockup') sendToLockup(g, i);

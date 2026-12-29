@@ -21,7 +21,7 @@ module.exports = {
         { value: 'off', label: 'Until one player is left', desc: 'The classic game: it can take a very long time, and with cautious players it may never end.' },
         { value: '30', label: 'Short: 30 rounds', desc: 'After 30 rounds the richest player wins (cash, properties and buildings).' },
         { value: '60', label: 'Medium: 60 rounds', desc: 'After 60 rounds the richest player wins.' },
-        { value: 'nw2000', label: 'First to 2,000 net worth', desc: 'The game ends at the end of the turn in which someone reaches 2,000 net worth (cash, properties and buildings). The richest player wins.' },
+        { value: 'nw2000', label: 'First to 2,000 net worth', desc: 'The game ends at the end of the turn in which someone reaches 2,000 net worth (cash, properties and buildings). The richest player wins. With 2,000 starting coins the goal is 3,000.' },
         { value: 'nw3000', label: 'First to 3,000 net worth', desc: 'The game ends at the end of the turn in which someone reaches 3,000 net worth (cash, properties and buildings). The richest player wins.' },
       ],
     },

@@ -38,13 +38,43 @@ function finishedTable() {
       const rewards = { coins: 25, total: 340, badges: [{ id: 'games-10', name: 'Regular', text: 'Finish 10 games', coins: 20 }] };
       await page.evaluate((m) => window.__push(m), { t: 'gameTotals', code: 'ENDRWD', id: at, ratings: {}, pending: false, rewards });
       await page.waitForSelector('.end-coins', { timeout: 5000 });
-      const text = await page.textContent('.end-coins');
+      const text = await page.textContent('.end-gains');
       assert.match(text, /\+25 coins from this game/);
       assert.match(text, /340/);
-      assert.match(text, /New badges/);
+      assert.match(text, /New badge/);
       assert.match(text, /Regular/);
       assert.match(text, /\+20 coins/);
       await ctx.close();
+    });
+
+    await test('one order for every game: who won, what you earned, then the rest, with the actions in view; the table can be looked at', async () => {
+      for (const [w, h] of [[390, 664], [360, 640], [1440, 900], [667, 375]]) {
+        const { at, messages } = finishedTable();
+        const { page, ctx } = await scriptedPage(browser, { viewport: { width: w, height: h }, messages });
+        await page.goto(srv.url + '/');
+        await page.waitForSelector('.end-xp', { timeout: 12000, state: 'attached' });
+        const q = { rated: true, reason: null, matchDelta: 18, monthDelta: 18, monthRating: 1040, lifetimeRating: 1180, bestRating: 1204 };
+        await page.evaluate((m) => window.__push(m), { t: 'gameTotals', code: 'ENDRWD', id: at, ratings: { me: q, p1: { ...q, matchDelta: -18 } }, pending: false, rewards: { coins: 25, total: 340, badges: [] } });
+        await page.waitForSelector('.end-rate', { timeout: 5000, state: 'attached' });
+        await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity)); // the sheet has arrived
+        const r = await page.evaluate(() => {
+          const y = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; }, foot = y('.end-foot');
+          return { rate: document.querySelector('.end-rate').textContent, top: y('.end-top').top, title: y('.end-title').bottom, gains: y('.end-gains').top, foot: foot.bottom, tall: innerHeight, sheets: document.querySelectorAll('.end-sheet').length, gainsN: document.querySelectorAll('.end-gains').length,
+            leave: document.querySelectorAll('.end-sheet [data-act="endLeave"]').length, wide: document.documentElement.scrollWidth > innerWidth + 1,
+            stick: [...document.querySelectorAll('.end-tile, .end-foot button, .end-peek')].filter((e) => e.scrollWidth > e.clientWidth + 1).length };
+        });
+        assert.match(r.rate, /\+18 rating.*1180 now/);
+        assert.equal(r.sheets, 1); assert.equal(r.gainsN, 1); assert.equal(r.leave, 1, 'one way to leave');
+        assert.ok(r.foot <= r.tall + 1, `the actions are on screen at ${w}x${h}`);
+        assert.ok(w < 600 ? r.gains >= r.title : r.gains < r.title, `what you earned is under the winner on a phone and beside them on a wide screen (${w})`);
+        assert.equal(r.wide, false); assert.equal(r.stick, 0, 'no text runs out of its tile');
+        await page.click('.end-peek');
+        assert.equal(await page.isVisible('.end-sheet'), false);
+        await page.click('.end-back');
+        assert.equal(await page.isVisible('.end-sheet'), true);
+        assert.equal(await page.locator('.end-back').count(), 0);
+        await ctx.close();
+      }
     });
 
     await test('no rewards from the server: the card says so in words, and a game that paid nothing says why', async () => {

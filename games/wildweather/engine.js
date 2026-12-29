@@ -38,7 +38,7 @@ const WEATHER = [
   { id: 'rainbow', name: 'Rainbow', text: 'Whoever holds all four colours throws away one card of each.' },
   { id: 'fog', name: 'Fog', text: 'For one round of the table, nobody can see how many cards the others hold.', lasts: true },
   { id: 'crosswind', name: 'Crosswind', text: 'The direction of play turns round.' },
-  { id: 'drought', name: 'Drought', text: 'For one round of the table, nobody can draw. If nothing fits, you pass.', lasts: true },
+  { id: 'drought', name: 'Drought', text: 'For one round of the table, nobody can draw on their turn. If nothing fits, you pass. Cards that make you draw still do.', lasts: true },
   { id: 'clearsky', name: 'Clear Sky', text: 'Whoever has the most cards throws away three.' },
   { id: 'frost', name: 'Frost', text: 'Everybody freezes, except whoever played the Storm: they go again.' },
   { id: 'hail', name: 'Hail', text: 'Everybody with four cards or fewer draws two.' },

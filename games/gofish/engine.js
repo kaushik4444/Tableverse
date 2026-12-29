@@ -130,11 +130,11 @@ function ask(g, who, targetId, rank) {
     g.hands[who].push(card);
     g.lacks[who].clear(); // a new card: anything may be in there
     sortHand(g.hands[who]);
-    const wish = card.rank === rank;
+    const wish = card.rank === rank && !!g.options.wishAgain; // only then does the draw matter, and only then is it told
     g.lastDraw = { seq: g.seq + 1, by: who, card };
     emit(g, { type: 'fish', by: who, target: t, rank, wish });
     say(g, who, `asked ${g.players[t].name} for ${rankWord(rank)}: Go Fish${wish ? ' (drew the very card!)' : ''}`, 'fish');
-    again = wish && g.options.wishAgain;
+    again = wish;
   } else {
     emit(g, { type: 'fish', by: who, target: t, rank, wish: false, empty: true });
     say(g, who, `asked ${g.players[t].name} for ${rankWord(rank)}: Go Fish (the stock is empty)`, 'fish');

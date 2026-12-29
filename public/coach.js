@@ -61,7 +61,7 @@
     placeanimal: [
       [phase('write'), '.pa-paper', 'Fill the four lines with words that begin with the letter on the wooden block.'],
       [(v) => v.myTurn && v.phase === 'write' && v.players[v.me].filled === v.boxes.length, '.pa-stop', 'All full? Call stop, and the others have 8 seconds left.'],
-      [phase('check'), '.pa-answers', 'Tap an answer if you do not believe it. It is turned down when more than half of the others agree.'],
+      [phase('check'), '.pa-answers', 'Is a word not on the list, but right? Tap it to approve it. It counts when more than half of the other players do.'],
     ],
     chess: [[mine, '.ch-board', 'Tap a piece to see where it can go, then tap the square. Trap the king to win.']],
     pool: [[mine, '.pl-pull', 'Tap the table to aim, slide to turn the line. Then pull the cue down and let go.'], [mine, '.pl-spin', 'Touch the ball here to give the white some spin.']],
@@ -69,6 +69,8 @@
     carrom: [[mine, '.cb-slider', 'Slide the striker along the line, then pull back and let go. Pocket the coins of your own colour.']],
     colorclash: [
       [mine, '.hand', 'Play a card that matches the colour or the number on the pile. First to empty their hand wins.'],
+      [(v) => v.myTurn && v.pile, '.hand, .cc-stock', 'Take cards are piling up. Answer with one as big or bigger, or draw them all.'],
+      [(v) => v.myTurn && v.hand.some((c) => c.k === 'swap'), '.hand', 'Swap changes your whole hand for another player\'s. Best when they hold fewer cards.'],
       [(v) => v.myTurn && v.canDraw && v.discards > 3, '.cc-stock', 'Nothing fits? Draw a card.'],
     ],
     mindicoat: [
@@ -82,7 +84,10 @@
       [(v) => v.myTurn && v.phase === 'playing' && v.canDraw && !v.hand.some((c) => c.ok), '.ww-stock', 'Nothing fits? Draw a card.'],
       [(v) => v.myTurn && v.phase === 'playing' && v.hand.some((c) => c.k === 'storm' && c.ok), '.hand', 'A Storm turns over the weather, and that hits everybody at the table. You too.'],
     ],
-    bingo: [[(v) => v.phase === 'playing', '.bg-card', 'When your number is called, tap it on your card. A full line wins.']],
+    bingo: [
+      [(v) => v.phase === 'playing' && !v.options.autoMark, '.bg-card', 'When your number is called, tap it on your card. Shout Bingo as soon as your pattern is full.'],
+      [(v) => v.phase === 'playing' && v.options.autoMark, '.bg-card', 'Your numbers are marked for you. Shout Bingo as soon as your pattern is full.'],
+    ],
     sudoku: [[(v) => v.phase === 'playing', '.su-board', 'Tap an empty square, then a number. Every row, column and box needs 1 to 9 once.']],
     dotsboxes: [
       [mine, '.db-board', 'Tap between two dots to draw a line. Draw the fourth side of a box and it is yours.'],
@@ -90,10 +95,11 @@
     ],
     seabattle: [
       [(v) => v.phase === 'placing', '.sb-controls', 'Drag your ships where you want them, or let us place them. Then press Ready.'],
-      [phase('playing'), '.sb-boards', 'Tap a square of the enemy sea to fire. A hit gives you another shot.'],
+      [(v) => v.myTurn && v.phase === 'playing' && v.options.fire !== 'salvo', '.sb-boards', 'Tap a square of the enemy sea to fire. A hit gives you another shot.'],
+      [(v) => v.myTurn && v.phase === 'playing' && v.options.fire === 'salvo', '.sb-boards', 'Tap a square for each shot you have, then press Fire. You have one shot for every ship still afloat.'],
     ],
     fallingblocks: [[(v) => v.phase === 'playing', '.fb-controls', 'Move, turn and drop the pieces. A full row disappears.']],
-    memorymatch: [[mine, '.mm-board', 'Turn over two cards. A pair is yours, and you go again.']],
+    memorymatch: [[mine, '.mm-board', 'Turn cards over to find the ones that match. A match is yours, and you go again.']],
     resourceisles: [
       [phase('setup'), '.ri-board', 'Pick a corner for your first town. The land around it pays you when its number is rolled.'],
       [phase('roll'), '.ri-acts', 'Roll the dice. Every land with that number pays the towns beside it.'],
@@ -103,8 +109,14 @@
       [mine, '.bw-stage', 'Slide the ball to place it. Then pull back and let go: further back is faster, and pulling left sends it right.'],
       [(v) => v.myTurn && v.ball === 2, '.bw-stage', 'Second ball: aim at the pins still standing. All ten in two is a spare.'],
     ],
-    tictactoe: [[mine, '.lg-board', 'Tap a square. Three in a row wins, so watch your friend’s two.']],
-    fourinarow: [[mine, '.lg-board', 'Tap a column to drop your disc. Four in a line wins: across, down or slanting.']],
+    tictactoe: [
+      [(v) => v.myTurn && !v.nine, '.lg-board', 'Tap a square. Three in a row wins, so watch your friend’s two.'],
+      [(v) => v.myTurn && v.nine, '.lg-board', 'Tap a square in an open board. The square you pick decides which board your friend plays in next.'],
+    ],
+    fourinarow: [
+      [(v) => v.myTurn && v.win !== 5, '.lg-board', 'Tap a column to drop your disc. Four in a line wins: across, down or slanting.'],
+      [(v) => v.myTurn && v.win === 5, '.lg-board', 'Tap a column to drop your disc. Five in a line wins: across, down or slanting.'],
+    ],
   };
 
   const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };

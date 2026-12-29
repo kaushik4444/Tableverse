@@ -54,8 +54,9 @@ module.exports = {
       isOver: () => g.phase === 'gameOver',
       // score is the placing (first = n, ... last = 1)
       results: () => {
-        const order = engine.placings(g);
-        return g.players.map((_, i) => ({ score: g.n - order.indexOf(i), winner: g.winner === i, best: order.indexOf(i) + 1 }));
+        // two players on the same square share their place
+        const place = (i) => (i === g.winner ? 1 : 1 + g.players.filter((_, k) => k === g.winner || g.pos[k] > g.pos[i]).length);
+        return g.players.map((_, i) => ({ score: g.n + 1 - place(i), winner: g.winner === i, best: place(i) }));
       },
     };
   },

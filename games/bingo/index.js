@@ -42,7 +42,7 @@ module.exports = {
     'Shout Bingo with the button as soon as your card has a full line across, down or diagonally. The table can choose another pattern: four corners, two lines, a big X, the frame around the edge, or the full card.',
     'With Two cards, everybody plays two at once. A number you mark is marked on both, and a Bingo on either card wins.',
     'The first valid Bingo wins and ends the game. A Bingo that is not complete is refused, so check your card first. Beside each name you can see how many squares that player still needs.',
-    'Bots mark their cards and call Bingo as soon as they can. With Mark for me on, your called numbers are marked for you, but you still have to call Bingo yourself.',
+    'Bots mark their cards and call Bingo as soon as they can. With Mark for me on, your called numbers are marked for you, but you still have to call Bingo yourself. If all 75 numbers are out, a card that is complete wins without a shout.',
   ],
 
   create(players, options, rng) {

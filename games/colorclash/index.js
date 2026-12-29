@@ -14,6 +14,18 @@ module.exports = {
   stats: { kind: 'solo', bestLabel: 'Highest score', bestOf: (row) => row.score },
   options: [
     {
+      key: 'mode',
+      type: 'select',
+      label: 'Cards',
+      default: 'classic',
+      choices: [
+        { value: 'classic', label: 'Classic', desc: 'The usual 104 cards.' },
+        { value: 'overload', label: 'Overload', desc: 'No mercy: 20 more cards (Freeze, Clear Out, Swap, Wild Take 6, Wild Take 10 and Wild Hunt), Take cards pile up, you draw until something fits, and whoever holds 25 cards is out of the round.' },
+      ],
+    },
+    { key: 'pile', type: 'boolean', label: 'Take cards pile up', default: false, desc: 'Answer a Take card with one as big or bigger. The amounts add up until somebody has no answer and draws them all. Always on in Overload.' },
+    { key: 'keep', type: 'boolean', label: 'Keep drawing', default: false, desc: 'When you draw, you draw until a card fits instead of just one. Always on in Overload.' },
+    {
       key: 'target',
       type: 'select',
       label: 'Game length',
@@ -32,7 +44,11 @@ module.exports = {
     'On your turn play one card that matches the top card by colour, by number or by action. Wild cards can always be played. If you cannot or do not want to play, draw one card: if it fits you may play it straight away, otherwise you keep it and the turn passes.',
     'Stop skips the next player. Flip turns the direction of play round (with two players it works like Stop). Take 2 makes the next player draw two cards and miss their turn. A Wild lets you choose the colour, and Wild Take 4 also makes the next player draw four and miss their turn.',
     'When you are down to one card, everyone at the table sees it.',
-    'The first player to play their last card ends the round and scores the points left in the other hands: a number counts its value, Stop, Flip and Take 2 count 20, and Wilds count 50. A new round starts with a new deal.',
+    'The first player to play their last card ends the round at once (a last Take 2 or Wild Take 4 makes nobody draw) and scores the points left in the other hands: a number counts its value, Stop, Flip and Take 2 count 20, and Wilds count 50. A new round starts with a new deal.',
+    'Take cards pile up (an option, always on in Overload): instead of drawing you may play a Take card as big as the last one or bigger, in any colour. The amounts add up, and the first player who does not answer draws them all and misses the turn. A last Take card ends the round and nobody draws.',
+    'Keep drawing (an option, always on in Overload): when you draw, you go on until a card fits. You may play that card or keep it.',
+    'Overload adds 20 cards. Freeze: everybody else misses a turn and you go again. Clear Out: every other card of its colour leaves your hand with it. Swap: you change hands with a player you choose. Wild Take 6 and Wild Take 10 work like Wild Take 4. Wild Hunt: you choose a colour, and the next player draws until it turns up and misses the turn. Whoever holds 25 cards is out until the next round. The last player left wins the round, and each player who is out is worth 50 more points. Freeze, Clear Out and Swap count 20, the Wilds 50.',
+    'If the stock is empty and nobody has played for two turns each, the round goes to the hand with the fewest points.',
     'The match ends when a player reaches the target score you chose (or after one round). The highest score wins; equal scores share the win.',
     'Color Clash is Tableverse\'s own game, made with our own cards, wording and artwork. It is not affiliated with, endorsed by or licensed by the publisher of any similar game.',
   ],

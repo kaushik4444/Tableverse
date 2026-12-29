@@ -19,7 +19,7 @@ module.exports = {
   id: 'secretclues', name: 'Secret Clues', icon: '🕵️', accent: '#1d4ed8',
   tagline: 'Two teams, 25 words and one secret key. Give a one-word clue and hope your team thinks the way you do.',
   rules: [
-    'Two teams share a board of 25 words. Players sitting in turn belong to different teams, so every second seat is on your side. Each team has one clue giver; the others are guessers.',
+    'Two teams share a board of 25 words. Players sitting in turn belong to different teams, so every second seat is on your side. With an odd number, one team has a player more. Each team has one clue giver; the others are guessers.',
     'Only the clue givers see the key: which words belong to which team, which belong to nobody, and which one is the trap. The team that starts has 9 words to find, the other team 8.',
     'The clue giver says one word and a number: how many of the team\'s words fit it. The clue may not be a word on the board, hold one, or be part of one.',
     'Guessers tap words to mark them, and everybody on the team sees the marks. Tap a marked word\'s Turn over button to reveal it. You may turn over one more word than the number, or stop earlier.',

@@ -190,7 +190,9 @@ test('bots: only the player to move has an action, and bots finish games for eve
       const res = G.results();
       assert.equal(res.length, n);
       assert.equal(res.filter((r) => r.winner).length, 1);
-      assert.deepEqual(res.map((r) => r.score).sort(), Array.from({ length: n }, (_, i) => i + 1));
+      // everybody has a place: 1 for the winner, and the next place counts everybody ahead (players on the same square share one)
+      const places = res.map((r) => n + 1 - r.score);
+      assert.deepEqual(places, places.map((p) => 1 + places.filter((q) => q < p).length));
     }
   }
 });

@@ -88,7 +88,7 @@
       return v.winner === me ? 'Your team won: the other team resigned' : 'Your team resigned';
     }
     const who = v.winnerNames || 'A team';
-    return v.winner === colourOfMe(v) ? `You pocketed all nine coins with the queen (${who})` : `${who} pocketed all nine coins with the queen`;
+    return v.winner === colourOfMe(v) ? `You pocketed all nine coins (${who})` : `${who} pocketed all nine coins`;
   }
   const colourOfMe = (v) => (v.me < 0 ? null : v.colours[v.me]);
 

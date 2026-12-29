@@ -238,7 +238,7 @@ function play(g) {
       const took = collect(g, r.by, best, r.card); // the sixth card takes the row and starts it again
       const e = { by: r.by, n: r.card.n, p: r.card.p, row: best, kind: 'sweep', took, marks: null };
       g.lastTurn.push(e);
-      say(g, g.players[r.by].name, `played the ${g.rowLimit + 1}th card: took row ${best + 1}, ${pts(took)}`, 'sweep');
+      say(g, g.players[r.by].name, `played onto the full row ${best + 1} and took it, ${pts(took)}`, 'sweep');
       linger(g, 3 * STEP_MS + SWEEP_MS); // the sixth card lands, the row is collected, then the card starts the row
       if (g.cow && g.cow.row === best) jumpCow(g, best);
       e.marks = markers(g);

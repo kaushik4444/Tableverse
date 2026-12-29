@@ -10,7 +10,7 @@ module.exports = {
   name: 'Pool',
   icon: '🎱',
   accent: '#0f8a5a',
-  tagline: 'Line it up, pull the cue back and clear your seven. Then sink the 8.',
+  tagline: 'Line it up, pull the cue back and clear your seven. Then sink the 8, but not before.',
   seats: { min: 2, max: 2, default: 2 },
   stats: { kind: 'none', bestLabel: null, bestOf: null },
   rules: [

@@ -7,11 +7,19 @@
   // the volume (0 to 100, kept on this device): every sound goes through one gain node, so one setting sets them all
   let volume = 100;
   try { const v = Number(localStorage.getItem('ct_volume')); if (Number.isFinite(v) && localStorage.getItem('ct_volume') !== null) volume = Math.min(100, Math.max(0, v)); } catch { /* ignore */ }
+  let music = 0;
+  try { music = Math.min(100, Math.max(0, Number(localStorage.getItem('ct_music')) || 0)); } catch { /* ignore */ }
   let master = null;
   function out(a) {
     if (!master) { master = a.createGain(); master.gain.value = volume / 100; master.connect(a.destination); }
     return master;
   }
+
+  // 'suspended' before the first tap; 'interrupted' on an iPhone after a call, a lock or another app's sound
+  function wake() { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch { /* the next tap tries again */ } } }
+  let touched = 0; // when the player last tapped or pressed a key
+  /** While the browser holds audio back, the clock of the context stands still: every cue would wait and then all would sound at once. Only the cue of the tap itself may wait. */
+  const awake = () => { const a = ac(); return Boolean(a) && (a.state === 'running' || Date.now() - touched < 600); };
 
   function ac() {
     if (!ctx) {
@@ -19,7 +27,7 @@
       if (!AC) return null;
       ctx = new AC();
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    wake();
     return ctx;
   }
 
@@ -187,14 +195,24 @@
   const ICON_OFF = SVG('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9.5l4 5M21 9.5l-4 5"/>');
   window.CardTable = window.CardTable || {};
   window.CardTable.sound = {
-    play(name, arg) { if (muted || !SOUNDS[name]) return; try { SOUNDS[name](arg); } catch { /* ignore */ } },
+    play(name, arg) { if (muted || !volume || !SOUNDS[name] || !awake()) return; try { SOUNDS[name](arg); } catch { /* ignore */ } },
     toggle() {
       muted = !muted;
       try { localStorage.setItem('ct_mute', muted ? '1' : '0'); } catch { /* ignore */ }
       if (!muted) SOUNDS.tick();
+      if (window.TvMusic) window.TvMusic.refresh();
       return muted;
     },
     isMuted: () => muted,
+    context: () => ctx,
+    /** Table music: 0 is off (the default), otherwise its own volume. The player is loaded the first time it is wanted. */
+    music: () => music,
+    setMusic(v) {
+      music = Math.min(100, Math.max(0, Math.round(Number(v) || 0)));
+      try { localStorage.setItem('ct_music', String(music)); } catch { /* ignore */ }
+      if (music) ac();
+      loadMusic();
+    },
     volume: () => volume,
     setVolume(v) {
       volume = Math.min(100, Math.max(0, Math.round(Number(v) || 0)));
@@ -204,7 +222,18 @@
     button: () => `<button class="btn ghost small sound-btn" data-act="sound" aria-label="${muted ? 'Turn sound on' : 'Turn sound off'}">${muted ? ICON_OFF : ICON_ON}</button>`,
   };
 
-  // browsers only allow audio after a user gesture
-  const unlock = () => { ac(); window.removeEventListener('pointerdown', unlock); };
-  window.addEventListener('pointerdown', unlock);
+  function loadMusic() {
+    if (window.TvMusic) { window.TvMusic.refresh(); return; }
+    if (!music || document.querySelector('script[src="/music.js"]')) return;
+    const s = document.createElement('script');
+    s.src = '/music.js';
+    s.onerror = () => s.remove(); // the next change of the setting tries again
+    document.head.appendChild(s);
+  }
+
+  // Browsers allow audio only after the player does something, and Safari counts the end of a touch, not its start. The listeners
+  // stay: a call or a locked screen can stop the audio again at any time.
+  const unlock = (e) => { if (e.type !== 'pointerdown') touched = Date.now(); ac(); if (music) loadMusic(); };
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, unlock, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 })();

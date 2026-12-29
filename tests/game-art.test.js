@@ -9,7 +9,7 @@ const has = (p) => fs.existsSync(path.join(pub, p));
 
 const KIT = [
   ...['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'].map((r) => `sea-${r}`), // Go Fish, one a rank
-  ...['stop', 'flip', 'take2', 'wild', 'take4'].map((k) => `act-${k}`),
+  ...['stop', 'flip', 'take2', 'wild', 'take4', 'freeze', 'clear', 'swap', 'take6', 'take10', 'hunt'].map((k) => `act-${k}`),
   ...['I', 'O', 'T', 'S', 'Z', 'J', 'L', 'G'].map((k) => `cube-${k}`),
   ...['b', 'r', 'o', 'k', 'p', 'g'].flatMap((k) => [`set-${k}`, `city-${k}`]),
   ...['timber', 'clay', 'wool', 'grain', 'stone'].map((k) => `res-${k}`),

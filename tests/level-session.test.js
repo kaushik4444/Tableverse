@@ -24,6 +24,7 @@ function client() {
     CardTable: { sound: { play: () => {} } }, // sound.js loads before app.js in the page; the level-up dialog plays the fanfare
     refreshReleaseAfterSignIn: () => {}, // the What's new popup check after sign-in (app scope), not under test here
     window: {},
+    noteAccount: () => false, // the account bar's own state (app scope), not under test here
     send: () => {}, // the socket send (app scope): welcome joins public chat, which this test does not look at
   });
   for (const name of ['render', 'hideBusy', 'closeModal', 'loadBanners', 'loadStaffHint', 'noteTurnStatus', 'scheduleIceRefresh', 'loadRecent', 'loadSocial', 'loadNotify', 'takeGames', 'followPlanLink', 'loadLockedPageData', 'closeOverlay', 'beginSignIn', 'connect']) c[name] = () => {};

@@ -56,7 +56,7 @@
     if (mark.phase === 'place' || mark.phase === 'add' || mark.phase === 'restart') snd.play('card');
     else if (mark.phase === 'collect') {
       const e = anim.events && anim.events[mark.j];
-      snd.play(e && e.by === anim.me && e.took ? 'lose' : 'collect');
+      snd.play(e && e.by === anim.me && e.took && !anim.last ? 'lose' : 'collect'); // the last turn ends with its own win or lose sound
     }
   }
 
@@ -97,7 +97,7 @@
   function feedItem(v, e, id) {
     const who = nameOf(v, e.by);
     if (e.kind === 'place') return { id, tone: 'play', html: `<b>${who}</b> played ${e.n} on ${rowName(e)}` };
-    if (e.kind === 'sweep') return { id, tone: 'take', html: `<b>${who}</b> played the ${v.rowLimit + 1}th card and took ${rowName(e)} · ${penWord(e.took)}` };
+    if (e.kind === 'sweep') return { id, tone: 'take', html: `<b>${who}</b> played onto a full row and took ${rowName(e)} · ${penWord(e.took)}` };
     if (e.kind === 'chain') return { id, tone: 'take', html: `<b>${who}</b> took ${rowName(e)} · ${penWord(e.took)}, forced by the hopping bomb` };
     return { id, tone: 'take', html: `<b>${who}</b> played ${e.n}, which fits no row, and took ${rowName(e)} · ${penWord(e.took)}` };
   }
@@ -106,7 +106,7 @@
   function stepItem(v, e, phase) {
     const who = nameOf(v, e.by);
     if (phase === 'place') return { tone: 'play', html: `<b>${who}</b> played ${e.n} on ${rowName(e)}` };
-    if (phase === 'add') return { tone: 'play', html: `<b>${who}</b> played the ${v.rowLimit + 1}th card on ${rowName(e)}` };
+    if (phase === 'add') return { tone: 'play', html: `<b>${who}</b> played onto ${rowName(e)}, which is full` };
     if (phase === 'collect') return { tone: 'take', html: `<b>${who}</b> collected ${rowName(e)} · ${penWord(e.took)}` };
     return { tone: 'play', html: `${e.n} starts ${rowName(e)}` }; // restart
   }
@@ -242,7 +242,7 @@
       : s === row.length && hop ? '<div class="pr-slot pr-slot-hop" title="Hopping bomb" aria-hidden="true"></div>'
       : '<div class="pr-slot" aria-hidden="true"></div>')).join('');
     const collected = here && mark.phase === 'collect';
-    const calloutText = here && mark.phase === 'add' ? `${v.rowLimit + 1}th card placed`
+    const calloutText = here && mark.phase === 'add' ? 'The row is full'
       : collected ? `${nameOf(v, e.by)} took ${e.took}` : '';
     const callout = calloutText ? `<span class="pr-callout">${calloutText}</span>` : '';
     const tags = [];
@@ -379,7 +379,7 @@
     if (v.seq === ui.seq) return;
     ui.seq = v.seq;
     const steps = replaySteps(v);
-    ui.anim = steps ? { seq: v.seq, ...steps, i: 0, table: tableOf(), events: v.lastTurn, me: v.me } : null;
+    ui.anim = steps ? { seq: v.seq, ...steps, i: 0, table: tableOf(), events: v.lastTurn, me: v.me, last: v.phase === 'gameOver' } : null;
     if (ui.anim) scheduleStep(ui.anim, v.paceK);
     else if (window.GameFeed) window.GameFeed.add(tableOf(), v.lastTurn.map((e, idx) => feedItem(v, e, fid(`t${v.seq}-${idx}`)))); // no replay: the feed still gets the turn
     if (!snd) return;

@@ -66,12 +66,12 @@
 .pips i.on { background: var(--c); }
 
 /* result */
-.ludo-end { display: grid; gap: 12px; padding: 20px; border-radius: 20px; background: var(--paper); color: var(--night); --lift: var(--paper-2); text-align: center; }
-.ludo-end b { font-size: 24px; }
-.ludo-end ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; text-align: left; }
-.ludo-end li { display: flex; gap: 8px; align-items: center; }
-.ludo-end li span { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--lift); font-size: 12px; }
-.ludo-end .row { justify-content: center; flex-wrap: wrap; gap: 8px; }
+.ludo-end:not(.end-sheet) { display: grid; gap: 12px; padding: 20px; border-radius: 20px; background: var(--paper); color: var(--night); --lift: var(--paper-2); text-align: center; }
+.ludo-end:not(.end-sheet) b { font-size: 24px; }
+.ludo-end:not(.end-sheet) ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; text-align: left; }
+.ludo-end:not(.end-sheet) li { display: flex; gap: 8px; align-items: center; }
+.ludo-end:not(.end-sheet) li span { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--lift); font-size: 12px; }
+.ludo-end:not(.end-sheet) .row { justify-content: center; flex-wrap: wrap; gap: 8px; }
 
 @media (max-width: 899px) and (min-height: 501px) {
   .ludo { gap: 8px; }
@@ -130,7 +130,7 @@
 @media (max-width: 899px) and (min-height: 501px) {
   .ludo-players.teams .ludo-player { flex-wrap: wrap; gap: 0 6px; } .ludo-players.teams .ludo-player b { flex: 1 1 60%; } .ludo-players.teams .pips { flex: 1 1 auto; padding-left: 23px; }
   /* the result takes the place of the dice and the list of players, so it is on the first screen */
-  .ludo.over :is(.ludo-dice-panel, .ludo-players) { display: none; } .ludo-end { padding: 12px 14px; gap: 8px; } .ludo-end b { font-size: 20px; } .ludo-end ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ludo.over :is(.ludo-dice-panel, .ludo-players) { display: none; } .ludo-end:not(.end-sheet) { padding: 12px 14px; gap: 8px; } .ludo-end:not(.end-sheet) b { font-size: 20px; } .ludo-end:not(.end-sheet) ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 370px) { .ludo-dice-copy b { font-size: 15px; } .ludo-dice-panel { gap: 7px; } .ludo-roll { min-width: 92px; padding-inline: 10px; } }
 @media (max-width: 520px) { .ludo-board { margin: 10px auto 20px; max-width: min(100% - 20px, 100dvh - 278px); } .ludo.n5 .ludo-board, .ludo.n6 .ludo-board { max-width: min(100% - 20px, 100dvh - 296px); } }
@@ -143,7 +143,7 @@
   .ludo-board { width: var(--b); max-width: none; margin: 10px 10px 24px; }
   .ludo-dice-panel { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(76px, auto) 50px; gap: 10px 14px; } .ludo-roll { grid-column: 1 / -1; width: 100%; }
   .ludo-player { padding: 11px 14px; }
-  .ludo.over .ludo-dice-panel { grid-template-rows: auto; } .ludo.over .ludo-player { padding-block: 7px; } .ludo-end { padding: 14px; gap: 8px; } .ludo-end b { font-size: 20px; }
+  .ludo.over .ludo-dice-panel { grid-template-rows: auto; } .ludo.over .ludo-player { padding-block: 7px; } .ludo-end:not(.end-sheet) { padding: 14px; gap: 8px; } .ludo-end:not(.end-sheet) b { font-size: 20px; }
 }
 @media (min-width: 560px) and (max-height: 500px) {
   .ludo { --side: 330px; --b: min(100dvh - 46px, 100vw - 64px - var(--side)); gap: 6px 14px; width: calc(var(--b) + var(--side) + 50px); } .ludo-board { margin-block: 10px 14px; }
@@ -151,4 +151,4 @@
   .ludo-players { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; } .ludo-player, .ludo-players.teams .ludo-player { padding: 5px 8px; gap: 5px; grid-template-columns: auto minmax(0, 1fr) auto; } .ludo-player b { font-size: 15px; } .player-dot { width: 15px; height: 15px; } .pips i { width: 8px; height: 8px; } .ludo-team { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .ludo-puff { display: none; } .ludo-token.flying i { animation: none; } }
-@media (min-width: 560px) and (max-height: 500px) { .ludo.over :is(.ludo-dice-panel, .ludo-players) { display: none; } .ludo-end ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 560px) and (max-height: 500px) { .ludo.over :is(.ludo-dice-panel, .ludo-players) { display: none; } .ludo-end:not(.end-sheet) ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

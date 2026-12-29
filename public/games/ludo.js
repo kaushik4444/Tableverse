@@ -378,8 +378,8 @@
   function endHTML(v, ctx) {
     if (v.phase !== 'gameOver') return '';
     const w = v.winner >= 0 ? esc(v.players[v.winner].name) : 'Nobody';
-    const order = (v.finishedOrder || []).map((i, k) => `<li><span>${v.teams ? (k < 2 ? 1 : 2) : k + 1}</span>${esc(v.players[i].name)}</li>`).join('');
-    return `<div class="ludo-end"><b>${v.winners && v.winners.length > 1 ? (won(v) ? `You and ${esc(v.players[v.winners.find((i) => i !== v.me)].name)} won!` : `${v.winners.map((i) => esc(v.players[i].name)).join(' and ')} won`) : won(v) ? 'You won!' : `${w} won`}</b><ol>${order}</ol><div class="row">${ctx && ctx.isHost ? '<button class="btn" data-lt="again">Play again</button>' : '<small>The host can start a rematch.</small>'}<button class="btn ghost" data-lt="leave">Leave table</button></div></div>`;
+    const order = (v.finishedOrder || []).map((i, k) => `<li>${k ? `<span class="ludo-place">${v.teams ? (k < 2 ? 1 : 2) : v.places ? v.places[i] : k + 1}.</span>` : gi('trophy')} ${esc(v.players[i].name)}${i === v.me ? ' (you)' : ''}</li>`).join('');
+    return `<div class="ludo-end"><b>${v.winners && v.winners.length > 1 ? (won(v) ? `You and ${esc(v.players[v.winners.find((i) => i !== v.me)].name)} won!` : `${v.winners.map((i) => esc(v.players[i].name)).join(' and ')} won`) : won(v) ? 'You won!' : `${w} won`}</b><ol class="podium">${order}</ol><div class="row">${ctx && ctx.isHost ? '<button class="btn" data-lt="again">Play again</button>' : '<small>The host can start a rematch.</small>'}<button class="btn ghost" data-lt="leave">Leave table</button></div></div>`;
   }
 
   function render(root, v, ctx) {

@@ -24,7 +24,7 @@ h3 { margin: 20px 0 8px; font-size: 16px; }
 .ad-card small { color: var(--muted); }
 .ad-card b.ad-time { font-size: 20px; } /* a clock reads at the size of the counts, not larger */
 .ad-bars { display: grid; gap: 6px; margin: 8px 0 16px; }
-.ad-bar { display: grid; grid-template-columns: minmax(70px, 130px) 1fr 52px; gap: 8px; align-items: center; font-size: 13px; }
+.ad-bar { display: grid; grid-template-columns: minmax(70px, 130px) 1fr minmax(52px, max-content); gap: 8px; align-items: center; font-size: 13px; }
 .ad-bar i { display: block; height: 10px; border-radius: 5px; background: var(--chart); min-width: 2px; }
 .ad-bar span:last-child { text-align: right; color: var(--muted); }
 .ad-spark { display: flex; align-items: flex-end; gap: 2px; height: 70px; margin: 6px 0 4px; }

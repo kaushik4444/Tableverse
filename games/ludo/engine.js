@@ -176,7 +176,17 @@ function endsNow(g) {
   return pool.every((i) => g.finishedOrder.includes(i));
 }
 
-/** Places everyone still playing by how many tokens they have home (ties by seat), so the table has a full order. */
+/** The place of each player, 1 for the first. Players who never got home and have as many tokens home as each other share a place. */
+function placesOf(g) {
+  const place = g.players.map(() => 0);
+  g.finishedOrder.forEach((i, k) => {
+    const before = g.finishedOrder[k - 1], n = homeCount(g, i);
+    place[i] = k && n < g.tokens[i].length && homeCount(g, before) === n ? place[before] : k + 1;
+  });
+  return place;
+}
+
+/** Places everyone still playing by how many tokens they have home, so the table has a full order (see placesOf for level players). */
 function settle(g) {
   const rest = g.players.map((_, i) => i).filter((i) => !g.finishedOrder.includes(i))
     .sort((a, b) => homeCount(g, b) - homeCount(g, a) || a - b);
@@ -464,6 +474,7 @@ function viewFor(g, playerId) {
       : [],
     winner: g.winner,
     finishedOrder: g.finishedOrder.slice(),
+    places: over ? placesOf(g) : null,
     event: g.event,
     lastMove: g.lastMove,
     bonus: g.bonus,
@@ -476,5 +487,5 @@ function viewFor(g, playerId) {
 
 module.exports = {
   TOKENS, TRACK, LAP, HOME_COL, FINISHED, STARTS, SAFE, COLORS, SEAT_COLORS, SEATS_FOR, GEOMETRY, geometryFor, absPos,
-  createGame, applyAction, setSeatBot, isDone, awaitingList, botAction, viewFor, newPosFor, legalMoves, forcedPlay, moverFor, winnersOf,
+  createGame, applyAction, setSeatBot, isDone, awaitingList, botAction, viewFor, newPosFor, legalMoves, forcedPlay, moverFor, winnersOf, placesOf,
 };

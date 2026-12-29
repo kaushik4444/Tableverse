@@ -25,6 +25,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
       current = avatar;
       const { page, ctx } = await scriptedPage(browser, { viewport: { width: 390, height: 844 }, messages: [welcome({ avatar, avatars: IDS })] });
       await page.goto(url + '/#profile');
+      await page.click('[data-tab="character"]');
       await page.waitForSelector('.look-editor', { timeout: 12000 });
       return { page, ctx };
     };

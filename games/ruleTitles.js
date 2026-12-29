@@ -29,7 +29,7 @@ module.exports = {
   pool: ['The table', 'Aim and shoot', 'Spin', 'Your balls', 'Fouls', 'The 8'],
   cuppong: ['The table', 'Throwing', 'Your turn', 'Off the table', 'Close up', 'One last chance'],
   carrom: ['The board', 'Take the shot', 'Pocketing', 'The queen', 'The striker', 'Winning'],
-  colorclash: ['The deck', 'Your turn', 'Action cards', 'One card left', 'Scoring a round', 'Winning', 'About Color Clash'],
+  colorclash: ['The deck', 'Your turn', 'Action cards', 'One card left', 'Scoring a round', 'Take cards pile up', 'Keep drawing', 'Overload', 'When the stock is empty', 'Winning', 'About Color Clash'],
   mindicoat: ['Teams and cards', 'The four tens', 'Playing a trick', 'Finding the trump', 'Winning a hand', 'Points'],
   wildweather: ['The cards', 'Your turn', 'Specials', 'Black cards', 'The Umbrella', 'Storms', 'Scoring', 'About Wild Weather'],
   tictactoe: ['Taking turns', 'Winning', 'A draw', 'Nine boards', 'A match'],

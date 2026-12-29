@@ -2,6 +2,179 @@
 (function () {
   window.TV_RELEASES = window.TV_RELEASES.concat([
   {
+    date: '2026-12-27',
+    items: [
+      {
+        level: 'major',
+        ico: '🎁',
+        title: 'A whole new look',
+        text: 'Every game now comes from one box of wooden pieces, on the green baize you know. The tables, cards, boards, characters and sounds are all new, and every king, queen and jack has a face. Your coins, hats, friends and history are as you left them.'
+      },
+      {
+        level: 'major',
+        ico: '🧑',
+        title: 'New characters',
+        text: 'Every character has been made again, with real hair, beards, glasses and expressions. There are more hairstyles and hair colours to choose from, and Surprise me picks a look for you. The look you saved is kept.'
+      },
+      {
+        level: 'major',
+        ico: '🧙',
+        title: 'Mystic Tricks has its dark cards back',
+        text: 'Humans, Dwarves, Elves and Giants are now figures that grow grander as the number rises, and the Mystic and the Fool have pictures of their own.'
+      },
+      {
+        level: 'major',
+        ico: '🐙',
+        title: 'Every game has its own pieces',
+        text: 'Thirteen sea creatures in Go Fish, toy boats in Sea Battle, houses and hotels in Property Rivals, goods and buildings in Resource Isles, tools and gold in Hidden Miners, and more. New pieces drop, slide or pop into place when they are played.'
+      },
+      {
+        level: 'major',
+        ico: '🎲',
+        title: 'Change the game, keep the table',
+        text: 'The host can switch to another game in the lobby, and everybody stays. Tonight counts who has won what since you sat down, over every game you play at that table.'
+      },
+      {
+        level: 'major',
+        ico: '🤝',
+        title: 'A weekly challenge for your table',
+        text: 'Pick a team of friends and reach the goal of the week together, such as ten games or five different games. When you make it, everybody who played at least two of them gets 60 coins.'
+      },
+      {
+        level: 'major',
+        ico: '👋',
+        title: 'Learn a game by playing it',
+        text: 'The first time you play a game, short tips show you what to press and why. Play the bots, in a game’s card, starts a practice table straight away.'
+      },
+      {
+        level: 'major',
+        ico: '🤖',
+        title: 'Better bots, in three strengths',
+        text: 'The host can choose Easy, Fair or Sharp bots. They remember cards, block you and plan ahead, and the easier ones slip up the way people do.'
+      },
+      {
+        level: 'minor',
+        ico: '⚡',
+        title: 'Quicker to open',
+        text: 'Tableverse shows itself sooner on slow phones, games load while you wait in the lobby, and you can always see when something is on its way.'
+      },
+      {
+        level: 'minor',
+        ico: '📱',
+        title: 'Bigger boards on tablets',
+        text: 'Boards use the room a tablet has, and Falling Blocks is as tall as your screen.'
+      },
+      {
+        level: 'minor',
+        ico: '🎨',
+        title: 'Clearer table themes',
+        text: 'All eight themes have better colours. Every round table carries a ring in the colour of your theme, and your turn stands out on each of them.'
+      },
+      {
+        level: 'minor',
+        ico: '💻',
+        title: 'Your hand fits on a laptop',
+        text: 'Card tables, Poker and Resource Isles show your hand and your buttons without scrolling on a laptop. In Resource Isles the actions now sit beside the island.'
+      },
+      {
+        level: 'minor',
+        ico: '🤔',
+        title: 'Pick for us',
+        text: 'Cannot decide? Say how many of you there are and Tableverse suggests a game that fits.'
+      },
+      {
+        level: 'minor',
+        ico: '🪵',
+        title: 'Tabletops, and saving up',
+        text: 'Play on birch, cherry, blue lacquer, terrazzo or marble. Pick something to save up for and see how many coins are left to go.'
+      },
+      {
+        level: 'major',
+        ico: '🎯',
+        title: 'See whose turn it is',
+        text: 'A token travels to the player whose turn it is, and their character grows.'
+      },
+      {
+        level: 'major',
+        ico: '🛍️',
+        title: 'A bigger shop, with a fitting room',
+        text: 'Tap anything to try it on before you buy. There are new hats, outfits, card backs, dice, pawns and win celebrations, sets at a lower price, and one item a quarter off each week.'
+      },
+      {
+        level: 'minor',
+        ico: '🏅',
+        title: 'Twelve new badges',
+        text: 'For winning card, board and quick games, hosting, playing with friends, and meeting your daily goal several days running. Hosting, friends and daily goals count from today.'
+      },
+      {
+        level: 'major',
+        ico: '👥',
+        title: 'Find a game for your group',
+        text: 'On the home page, choose how many of you there are. Only games for that many players stay on the page.'
+      },
+      {
+        level: 'minor',
+        ico: '📖',
+        title: 'New How to play pictures',
+        text: 'The pictures show the new tables, and Bowling has pictures too.'
+      },
+      {
+        level: 'minor',
+        ico: '🔐',
+        title: 'Google sign-in is more reliable',
+        text: 'Starting Google sign-in twice in one browser, in another tab or with a second click, now finishes both attempts. A sign-in link opened in another browser no longer uses up your sign-in.'
+      },
+      {
+        level: 'minor',
+        ico: '🃏',
+        title: 'Your hand stays on screen',
+        text: 'In card games your hand and move buttons stay visible on phones.'
+      },
+      {
+        level: 'minor',
+        ico: '🚢',
+        title: 'Bigger Sea Battle grids',
+        text: 'The Sea Battle grids are larger on phones and laptops.'
+      },
+      {
+        level: 'minor',
+        ico: '🏠',
+        title: 'Property Rivals card on tap',
+        text: 'Tap a square on the board to open its card. Property names no longer break mid-word.'
+      },
+      {
+        level: 'minor',
+        ico: '🧩',
+        title: 'Memory Match starts 6 × 6',
+        text: 'The default Memory Match board is 6 × 6. You can still pick 4 × 4 or 4 × 6.'
+      },
+      {
+        level: 'minor',
+        ico: '🎯',
+        title: 'Games page matches home',
+        text: 'The Games page shows the same game tiles as the home page.'
+      },
+      {
+        level: 'minor',
+        ico: '👋',
+        title: 'Welcome on your first email sign-in',
+        text: 'Your first email sign-in shows the welcome, not the release notes.'
+      },
+      {
+        level: 'minor',
+        ico: '🎱',
+        title: 'Bingo call count',
+        text: 'Bingo shows the right number of called numbers, even when the count is missing.'
+      },
+      {
+        level: 'minor',
+        ico: '⚠️',
+        title: 'Stage 10 wording',
+        text: 'The Stage 10 message now reads "You lose a turn", with the grammar corrected.'
+      }
+    ]
+  },
+  {
     date: '2026-12-26',
     items: [
       {

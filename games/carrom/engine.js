@@ -52,6 +52,11 @@ function sidesFor(n) {
 }
 const colourOf = (seat) => (seat % 2 === 0 ? 'w' : 'b');
 const forwardOf = () => 1;
+/** Who shoots after `seat`. Three at a table are two Whites and one Black: Black shoots every second turn, so both colours get as many. */
+function after(g, seat) {
+  if (g.players.length !== 3) return (seat + 1) % g.players.length;
+  return seat === 1 ? (g.lastWhite === 0 ? 2 : 0) : 1;
+}
 
 /** The opening layout: a queen in the centre and nine coins of each colour in two hexagonal rings, alternating. */
 /** The opening, as on a real board: the queen in the centre, then a ring of six and a ring of twelve, the colours alternating round each ring. */
@@ -164,7 +169,8 @@ function plan(g, seat, a, { quick = false } = {}) {
     coins.push({ id: (b.kind === 'queen' ? 'q' : 'c') + (nextId++), kind: b.kind, colour: b.colour, x: spot.x, y: spot.y, r: rr });
   }
 
-  const winner = !foul && score[colour] >= COINS_EACH && queenHeld === colour ? colour : null;
+  // Once the queen is covered, by either side, the first side to clear its nine wins: nobody can be left with no way to win.
+  const winner = !foul && score[colour] >= COINS_EACH && queenHeld !== null ? colour : null;
   const extra = !foul && own.length > 0 && winner === null;
   const shot = {
     seat, colour, foul, scored: foul ? 0 : own.length, keyframes: res.keyframes, events: res.events,
@@ -173,7 +179,7 @@ function plan(g, seat, a, { quick = false } = {}) {
     // what a phone needs to play this very shot through the same physics; without it (an older app) the keyframes are played
     start: { v: P.VERSION, striker: [sx, sy, vx, vy], board: g.coins.map((c) => ({ id: c.id, kind: c.kind, colour: c.colour, x: c.x, y: c.y, r: c.r })) },
   };
-  const nextTurn = extra ? seat : (seat + 1) % g.players.length;
+  const nextTurn = extra ? seat : after(g, seat);
   return { next: { coins, score, queenHeld, nextId }, shot, winner, extra, nextTurn };
 }
 
@@ -219,6 +225,7 @@ function applyAction(g, playerId, action) {
     : `${name} missed`);
   if (p.winner !== null) { finish(g, { winner: p.winner, seat, reason: 'all nine coins' }); return { ok: true }; }
   if (g.shots >= MAX_SHOTS) { finish(g, { winner: null, draw: true, reason: 'move limit' }); return { ok: true }; }
+  if (colourOf(seat) === 'w') g.lastWhite = seat;
   g.turn = p.nextTurn;
   return { ok: true };
 }

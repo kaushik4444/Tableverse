@@ -696,11 +696,12 @@ function start(opts = {}) {
       broadcastGames();
     },
     // the display name and/or avatar was changed over HTTP (profile page): same effect as the lobby's own change
-    onProfileChanged: ({ playerId, displayName, avatar, hat, outfit }) => {
+    onProfileChanged: ({ playerId, displayName, avatar, hat, outfit, move }) => {
       const p = players.get(playerId);
       if (!p) return;
       if (hat !== undefined) p.hat = hat || null; // the worn shop hat; shown through hatOf() wherever the player is listed
       if (outfit !== undefined) p.outfit = outfit || null; // the same for the worn outfit
+      if (move !== undefined) p.move = move || null; // and for the character's move
       if (displayName) p.name = displayName;
       if (avatar && isAllowedAvatar(avatar, AVATARS)) p.avatar = avatar;
       const room = rooms.get(p.room);
@@ -1070,6 +1071,7 @@ function start(opts = {}) {
   };
   /** The public @handle of a registered human at the table (null for bots, guests and anonymous players). */
   const usernameOf = (m) => (m.bot ? null : (players.get(m.id) || {}).username || null);
+  const moveOf = (m) => (m.bot ? undefined : (players.get(m.id) || {}).move || undefined);
   const outfitOf = (m) => (m.bot ? undefined : (players.get(m.id) || {}).outfit || undefined);
   const hatOf = (m) => (m.bot ? undefined : (players.get(m.id) || {}).hat || undefined); // the worn shop hat (undefined: none, so the field is left out)
   /** Smoothed round-trip time in ms of a connected human (null for bots and people who are offline or not measured yet). */
@@ -1099,8 +1101,8 @@ function start(opts = {}) {
       min: def.seats.min,
       max: def.seats.max,
       seatLabels: def.seatLabel ? Array.from({ length: room.seats }, (_, i) => def.seatLabel(i, room.seats)) : null,
-      members: room.members.map((m) => ({ id: m.id, name: m.name, bot: m.bot, avatar: m.avatar, hat: hatOf(m), outfit: outfitOf(m), connected: isConnected(m), ping: pingOf(m), username: usernameOf(m), standIn: isStandIn(room, m) })),
-      spectators: room.spectators.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, hat: hatOf(s), outfit: outfitOf(s), connected: isConnected(s), ping: pingOf(s), username: usernameOf(s) })),
+      members: room.members.map((m) => ({ id: m.id, name: m.name, bot: m.bot, avatar: m.avatar, hat: hatOf(m), outfit: outfitOf(m), move: moveOf(m), connected: isConnected(m), ping: pingOf(m), username: usernameOf(m), standIn: isStandIn(room, m) })),
+      spectators: room.spectators.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, hat: hatOf(s), outfit: outfitOf(s), move: moveOf(s), connected: isConnected(s), ping: pingOf(s), username: usernameOf(s) })),
       outcome: room.status === 'finished' && room.outcome ? { id: room.outcome.at, winners: room.outcome.winners, sinceMs: Date.now() - room.outcome.at, playMs: room.outcome.playMs || 0, xp: room.outcome.xp || null, endedEarly: room.outcome.endedEarly === true } : null,
       votes: room.status === 'finished' && room.votes ? [...room.votes] : [], // people who want to play again
       score: room.score ? { games: room.score.games, wins: Object.fromEntries(room.members.map((m) => [m.id, room.score.wins.get(m.id) || 0])) } : null, // tonight's games and wins, for whoever still sits here
@@ -3077,6 +3079,7 @@ function start(opts = {}) {
           p.avatar = dbPlayer.avatar;
           p.hat = dbPlayer.hat || null;
           p.outfit = dbPlayer.outfit || null;
+          p.move = dbPlayer.doll_move || null;
           p.username = dbPlayer.username || null;
           p.createdAt = dbPlayer.created_at;
           p.isAnonymous = Boolean(dbPlayer.is_anonymous);
@@ -3092,6 +3095,7 @@ function start(opts = {}) {
             avatar: dbPlayer.avatar,
             hat: dbPlayer.hat || null,
             outfit: dbPlayer.outfit || null,
+            move: dbPlayer.doll_move || null,
             username: dbPlayer.username || null,
             createdAt: dbPlayer.created_at,
             isAnonymous: Boolean(dbPlayer.is_anonymous),
@@ -3170,7 +3174,7 @@ function start(opts = {}) {
     // already been handled by its close handler (or by the newer socket), so this hello stops here: no welcome, no
     // cancelled drop timer, no seat, no room change.
     const stillOwner = () => ws.readyState === 1 && !ws.revoked && p.ws === ws;
-    send(ws, { t: 'welcome', id: p.id, token: includeDebugTokens ? p.token : undefined, name: p.name, avatar: p.avatar, ...(p.hat ? { hat: p.hat } : {}), ...(p.outfit ? { outfit: p.outfit } : {}), avatars: AVATARS, emotes: EMOTES, reactions: chatReactions.REACTIONS, role: roleOf(p), guestLocked: roleOf(p) === 'guest' ? guestFeatures.FEATURES.map((f) => f.key).filter((k) => !guestFeatures.allowed(k)) : [], ...gamesFor(ws, p), tables: publicTables(p.id), rejoin: rejoinFor(p), announcement, communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags, ...iceMsg(p.id) });
+    send(ws, { t: 'welcome', id: p.id, token: includeDebugTokens ? p.token : undefined, name: p.name, avatar: p.avatar, ...(p.hat ? { hat: p.hat } : {}), ...(p.outfit ? { outfit: p.outfit } : {}), ...(p.move ? { move: p.move } : {}), avatars: AVATARS, emotes: EMOTES, reactions: chatReactions.REACTIONS, role: roleOf(p), guestLocked: roleOf(p) === 'guest' ? guestFeatures.FEATURES.map((f) => f.key).filter((k) => !guestFeatures.allowed(k)) : [], ...gamesFor(ws, p), tables: publicTables(p.id), rejoin: rejoinFor(p), announcement, communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags, ...iceMsg(p.id) });
     markActive(p, ws);
     clearTimeout(p.dropTimer);
     const room = rooms.get(p.room);
