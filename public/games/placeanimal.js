@@ -5,7 +5,7 @@
   const { esc } = window.CardTable, pt = window.CardTable.pt;
   const ui = { ctx: null, v: null, table: '', seq: null, tab: 0, tabKey: '', sent: '', timer: null, dirty: false, clock: null, graceAt: 0, keep: null };
   const nameOf = (v, i) => window.CardTable.playerName(v, i);
-  const FAULT = { blank: 'empty', letter: 'wrong letter', out: 'turned down' };
+  const FAULT = { blank: 'empty', letter: 'wrong letter', out: 'not approved' };
   const open = (v) => v.phase === 'write' || v.phase === 'grace';
   const store = (v) => `tv_pa_${ui.table}_${v.round}`; // what is being written survives a reload, even with no connection
   const saved = (v) => { try { const a = JSON.parse(sessionStorage.getItem(store(v)) || 'null'); return Array.isArray(a) && a.length === v.boxes.length ? a.map(String) : null; } catch { return null; } };
@@ -41,14 +41,15 @@
   // ---------------------------------------------------------------- looking at the answers
   function answerHTML(v, s, b) {
     const a = v.sheet[s][b], p = v.players[s];
-    const can = v.phase === 'check' && v.me >= 0 && s !== v.me && (!a.fault || a.fault === 'out');
+    // a word from the list counts already; any other word is approved by tapping it
+    const can = v.phase === 'check' && v.me >= 0 && s !== v.me && !a.known && (!a.fault || a.fault === 'out');
     const scored = a.points !== undefined;
-    const cls = ['pa-a', a.fault ? 'bad ' + a.fault : '', a.mine ? 'mine' : '', a.against && !a.fault ? 'doubted' : '', s === v.me ? 'me' : ''].filter(Boolean).join(' ');
+    const cls = ['pa-a', a.fault ? 'bad ' + a.fault : '', a.mine ? 'mine' : '', a.known && !a.fault ? 'known' : '', s === v.me ? 'me' : ''].filter(Boolean).join(' ');
     const text = a.fault === 'blank' ? '<em>nothing</em>' : esc(a.text);
-    const note = scored ? `<span class="pa-pts p${a.points}">${a.points ? `+${a.points}` : '0'}</span>` : a.against ? `<span class="pa-votes">${a.against}/${v.needed}</span>` : a.fault === 'letter' ? '<span class="pa-votes">0</span>' : '';
-    const say = `${s === v.me ? 'You' : p.name}: ${a.fault === 'blank' ? 'nothing' : a.text}${a.fault ? `, ${FAULT[a.fault]}` : ''}${a.against ? `, ${a.against} of ${v.needed} doubts needed` : ''}${scored ? `, ${a.points} points` : ''}`;
-    const inner = `<span class="pa-text ${a.text.length > 13 ? 'long' : ''}">${text}</span><small>${s === v.me ? 'You' : esc(p.name)}${a.fault && a.fault !== 'blank' ? ` · ${FAULT[a.fault]}` : a.mine ? ' · you doubt it' : ''}</small>${note}`;
-    return can ? `<button type="button" class="${cls}" data-doubt="${s}.${b}" aria-pressed="${a.mine}" aria-label="${esc(say)}. ${a.mine ? 'Take your doubt back' : 'Doubt it'}">${inner}</button>` : `<div class="${cls}" role="group" aria-label="${esc(say)}">${inner}</div>`;
+    const note = scored ? `<span class="pa-pts p${a.points}">${a.points ? `+${a.points}` : '0'}</span>` : !a.known && a.votes ? `<span class="pa-votes">${a.votes}/${v.needed}</span>` : a.fault === 'letter' ? '<span class="pa-votes">0</span>' : '';
+    const say = `${s === v.me ? 'You' : p.name}: ${a.fault === 'blank' ? 'nothing' : a.text}${a.fault ? `, ${FAULT[a.fault]}` : a.known ? ', on the list' : ''}${!a.known && a.fault !== 'blank' && a.fault !== 'letter' ? `, ${a.votes} of ${v.needed} approvals` : ''}${scored ? `, ${a.points} points` : ''}`;
+    const inner = `<span class="pa-text ${a.text.length > 13 ? 'long' : ''}">${text}</span><small>${s === v.me ? 'You' : esc(p.name)}${a.fault && a.fault !== 'blank' ? ` · ${FAULT[a.fault]}` : a.mine ? ' · you approve it' : a.known ? ' · on the list' : ''}</small>${note}`;
+    return can ? `<button type="button" class="${cls}" data-approve="${s}.${b}" aria-pressed="${a.mine}" aria-label="${esc(say)}. ${a.mine ? 'Take your approval back' : 'Approve it'}">${inner}</button>` : `<div class="${cls}" role="group" aria-label="${esc(say)}">${inner}</div>`;
   }
 
   function scoresHTML(v) {
@@ -74,7 +75,7 @@
     const L = v.letter;
     if (v.phase === 'write') return v.me < 0 ? `Everybody is writing words with ${L}` : v.players[v.me].done ? 'You can still change your words until the round closes' : `Four words that begin with ${L}`;
     if (v.phase === 'grace') return v.stopper === v.me ? 'The others get a few seconds more' : 'Quick, the last seconds!';
-    if (v.phase === 'check') return v.me < 0 ? 'The table is checking the answers' : v.players[v.me].done ? `${v.players.filter((p) => p.done).length} of ${v.players.length} have checked` : `Tap an answer you doubt. ${v.needed === 1 ? 'One doubt turns it down' : `${v.needed} doubts turn it down`}`;
+    if (v.phase === 'check') return v.me < 0 ? 'The table is checking the answers' : v.players[v.me].done ? `${v.players.filter((p) => p.done).length} of ${v.players.length} have checked` : `Tap an answer you approve. ${v.needed === 1 ? 'One approval counts it' : `${v.needed} approvals count it`}. Words from the list count already`;
     if (v.phase === 'roundEnd') return v.me < 0 ? `Round ${v.round} is counted` : `You scored ${v.players[v.me].gain} with ${L}`;
     return v.winners.includes(v.me) ? 'You won!' : `${v.winners.map((i) => esc(v.players[i].name)).join(' and ')} won`;
   }
@@ -137,7 +138,7 @@
     const tabKey = `${ui.table}.${v.round}.${v.phase === 'check'}`;
     if (ui.tabKey !== tabKey) { ui.tabKey = tabKey; ui.tab = 0; }
     const active = root.contains(document.activeElement) ? document.activeElement : null;
-    const focus = active ? (active.dataset.doubt ? `[data-doubt="${active.dataset.doubt}"]` : active.dataset.tab ? `[data-tab="${active.dataset.tab}"]` : active.dataset.pa ? `[data-pa="${active.dataset.pa}"]` : null) : null;
+    const focus = active ? (active.dataset.approve ? `[data-approve="${active.dataset.approve}"]` : active.dataset.tab ? `[data-tab="${active.dataset.tab}"]` : active.dataset.pa ? `[data-pa="${active.dataset.pa}"]` : null) : null;
     pt.drawAround(root, `<div class="wz pa" data-game="placeanimal" data-phase="${v.phase}">
       <div class="wz-top"><div class="wz-round"><b>Round ${v.round}</b><span class="label"> of ${v.rounds}</span></div>
         ${window.CardTable.toolbarSeed('<button class="btn ghost small" data-pa="rules">Rules</button>', 'pa')}</div>
@@ -176,8 +177,8 @@
 
   function onClick(e) {
     const ctx = ui.ctx, v = ui.v;
-    const doubt = e.target.closest('[data-doubt]');
-    if (doubt) { const [seat, box] = doubt.dataset.doubt.split('.').map(Number); ctx.act({ type: 'doubt', seat, box }); return; }
+    const approve = e.target.closest('[data-approve]');
+    if (approve) { const [seat, box] = approve.dataset.approve.split('.').map(Number); ctx.act({ type: 'approve', seat, box }); return; }
     const tab = e.target.closest('[data-tab]');
     if (tab) { ui.tab = Number(tab.dataset.tab); ctx.rerender(); return; }
     const el = e.target.closest('[data-pa]');

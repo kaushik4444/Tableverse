@@ -8,8 +8,7 @@
     disp: {}, plans: {}, stepTimer: null, card: null, returnSq: null, bankruptArmed: null };
   // the event a bankruptcy first tap was made on: a later event (a payment, a new debt) makes the first tap count again
   const armKey = (v) => (v.event ? v.event.seq : 0);
-  const STEP_MS = 480; // one square per step: slow enough to follow every tile (the server waits for the same time: games/propertyrivals/board.js)
-  const FAST_MS = 320; // very long advances (over 14 squares) a little quicker
+  const STEP_MS = 620; // one square per step, the same on every walk: slow enough to follow every tile (the server waits for the same time: games/propertyrivals/board.js)
   const DWELL_MS = 800; // the token rests on the square it lands on before the text and buttons follow
   const DIE = [1, 2, 3, 4, 5, 6].reduce((all, n) => { all[n] = `<i class="pr-die" style="background-image:var(--die${n})"></i>`; return all; }, ['']);
   const ICON = { start: gi('arrow'), fund: gi('fund'), surprise: gi('ask'), tax: gi('tax'), lockup: gi('lock'), rest: gi('cup'), golockup: gi('guard'), port: gi('anchor'), utility: gi('bulb') };
@@ -40,7 +39,7 @@
       const card = v.lastCard && v.lastCard.by === i ? v.lastCard.text : '';
       if (p.inLockup && to === 10) { ui.disp[p.id] = to; delete ui.plans[p.id]; return; } // sent to the lockup: no walking there
       const back = /back/i.test(card) && bwd <= 4;
-      ui.plans[p.id] = { to, dir: back ? -1 : 1, ms: (back ? bwd : fwd) > 14 ? FAST_MS : STEP_MS, last: Date.now() };
+      ui.plans[p.id] = { to, dir: back ? -1 : 1, ms: STEP_MS, last: Date.now() };
     });
     if (Object.keys(ui.plans).length && !ui.stepTimer) ui.stepTimer = setInterval(stepTokens, 60);
   }

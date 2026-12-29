@@ -1,6 +1,6 @@
 'use strict';
 /**
- * What the bots know, by box. They answer from these lists and judge a doubted answer with them; a person may write anything.
+ * What the bots know, by box. They answer from these lists and approve an answer with them when it looks like a word; a person may write anything.
  * An underscore stands for a space. Written for this game.
  */
 const LISTS = {

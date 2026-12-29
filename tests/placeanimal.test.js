@@ -1,5 +1,5 @@
 'use strict';
-// Place Animal Thing: writing, stop, the last seconds, doubts, points, what is secret, free text, bots, and the clock on the real server.
+// Place Animal Thing: writing, stop, the last seconds, approvals, points, what is secret, free text, bots, and the clock on the real server.
 require('./helpers/env');
 const { sessionSocket, registerAndVerify } = require('./helpers/auth');
 const assert = require('node:assert/strict');
@@ -52,28 +52,35 @@ const FULL = ['Bella', 'Berlin', 'Bear', 'Bucket'];
   const toCheck = (rows, n = rows.length) => { const t = make(n); rows.forEach((r, i) => t.act(i, draft(t.g, r))); rows.forEach((_, i) => t.act(i, { type: 'endTurn' })); assert.equal(t.g.phase, 'check'); return t; };
   await test('points: 10 alone, 5 shared (whatever the case, accent, article or plural), 0 for empty or a wrong letter', () => {
     const { g, act } = toCheck([['Bella', 'Berlin', 'the Bears', 'Bag'], ['béllA', 'Bern', 'bear', ''], ['Ben', 'Rome', 'Bat', 'B']]);
+    act(0, { type: 'approve', seat: 1, box: 1 }); act(2, { type: 'approve', seat: 1, box: 1 }); // "Bern" is not on the list: two others approve it
     [0, 1, 2].forEach((i) => act(i, { type: 'done' }));
     assert.deepEqual(g.points, [[5, 10, 5, 10], [5, 10, 5, 0], [10, 0, 10, 0]]);
     assert.deepEqual(g.seats.map((s) => s.total), [30, 20, 20]);
   });
 
-  await test('an answer goes when more than half of the others doubt it, and then no longer shares points', () => {
+  await test('an unknown answer stands only when more than half of the others approve it, and an approval can be taken back', () => {
     const { g, act } = toCheck([['Bzorg', '', '', ''], ['Bzorg', '', '', ''], ['Ben', '', '', ''], ['Bob', '', '', '']]);
-    assert.equal(act(0, { type: 'doubt', seat: 0, box: 0 }).ok, false, 'not your own');
-    assert.equal(act(1, { type: 'doubt', seat: 0, box: 1 }).ok, false, 'an empty box is nothing already');
-    for (const bad of [{ seat: 9, box: 0 }, { seat: 0, box: 9 }, { seat: 'x', box: 0 }]) assert.equal(act(1, { type: 'doubt', ...bad }).ok, false);
-    act(2, { type: 'doubt', seat: 0, box: 0 }); assert.equal(e.viewFor(g, null).sheet[0][0].fault, null, 'one of three is not enough');
-    act(3, { type: 'doubt', seat: 0, box: 0 }); assert.equal(e.viewFor(g, null).sheet[0][0].fault, 'out');
-    act(3, { type: 'doubt', seat: 0, box: 0 }); assert.equal(e.viewFor(g, null).sheet[0][0].fault, null, 'a doubt can be taken back');
-    act(3, { type: 'doubt', seat: 0, box: 0 });
+    assert.equal(act(0, { type: 'approve', seat: 0, box: 0 }).ok, false, 'not your own');
+    assert.equal(act(1, { type: 'approve', seat: 0, box: 1 }).ok, false, 'an empty box is nothing already');
+    for (const bad of [{ seat: 9, box: 0 }, { seat: 0, box: 9 }, { seat: 'x', box: 0 }]) assert.equal(act(1, { type: 'approve', ...bad }).ok, false);
+    assert.equal(e.viewFor(g, null).sheet[0][0].fault, 'out', 'nobody has approved it yet');
+    act(2, { type: 'approve', seat: 0, box: 0 }); assert.equal(e.viewFor(g, null).sheet[0][0].fault, 'out', 'one of three is not enough');
+    act(3, { type: 'approve', seat: 0, box: 0 }); assert.equal(e.viewFor(g, null).sheet[0][0].fault, null, 'two of three approve it');
+    act(3, { type: 'approve', seat: 0, box: 0 }); assert.equal(e.viewFor(g, null).sheet[0][0].fault, 'out', 'an approval can be taken back');
+    act(3, { type: 'approve', seat: 0, box: 0 });
     [0, 1, 2, 3].forEach((i) => act(i, { type: 'done' }));
-    assert.deepEqual(g.points.map((r) => r[0]), [0, 10, 10, 10]);
+    // Approvals belong to one answer: seat 0's "Bzorg" stands, seat 1's identical one was never approved, so it scores alone.
+    // "Bob" is not on the list and nobody approved it, so it scores nothing.
+    assert.deepEqual(g.points.map((r) => r[0]), [10, 0, 10, 0]);
   });
 
-  await test('at a table of two, a word the game knows stands and an unknown one can be turned down', () => {
+  await test('at a table of two, a word the game knows stands and an unknown one needs the other player to approve it', () => {
     const { g, act } = toCheck([['Bella', 'Bzorgland', '', ''], ['', '', '', '']]);
-    act(1, { type: 'doubt', seat: 0, box: 0 }); act(1, { type: 'doubt', seat: 0, box: 1 });
-    const row = e.viewFor(g, null).sheet[0]; assert.equal(row[0].fault, null); assert.equal(row[1].fault, 'out');
+    const before = e.viewFor(g, null).sheet[0];
+    assert.equal(before[0].fault, null); assert.equal(before[0].known, true); assert.equal(before[1].fault, 'out', 'nobody approved it');
+    assert.equal(act(1, { type: 'approve', seat: 0, box: 0 }).ok, false, 'a word the game knows needs no approval');
+    assert.equal(act(1, { type: 'approve', seat: 0, box: 1 }).ok, true);
+    assert.equal(e.viewFor(g, null).sheet[0][1].fault, null, 'the one other player approved it');
   });
 
   await test('free text is one short, visible line; anything that is not text is refused or empty', () => {
@@ -93,7 +100,7 @@ const FULL = ['Bella', 'Berlin', 'Bear', 'Bucket'];
     assert.ok(!JSON.stringify([def.view('b'), def.view('a')]).includes('Bertram'));
   });
 
-  await test('bots: gaps by skill, only words with the letter, and they doubt nonsense and words from another box', () => {
+  await test('bots: gaps by skill, only words with the letter, and they approve only plausible words, never ones from another box', () => {
     const gaps = {};
     for (const skill of Object.keys(SKILLS)) {
       let empty = 0, all = 0;

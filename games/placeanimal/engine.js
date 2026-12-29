@@ -1,7 +1,8 @@
 'use strict';
 /**
  * Place Animal Thing: rules and bots. Every round has a letter; everybody fills four boxes with words that begin with it. The first with
- * all four may call stop, the others get a few more seconds, then the table looks at the answers and can doubt them.
+ * all four may call stop, the others get a few more seconds, then the table checks the answers. A word from the game's list counts;
+ * any other word counts only when more than half of the other players approve it, so random letters do not score.
  */
 const { BOX, SETS, KNOWN, BY_LETTER, EASY_LETTERS, ALL_LETTERS, plain } = require('./words');
 const { skillOf, pickOne } = require('../botSkill');
@@ -41,10 +42,10 @@ function newRound(g, rng) {
   g.phase = 'write'; g.stopper = null; g.graceEnd = null;
   g.answers = g.seats.map(() => g.boxes.map(() => ''));
   g.done = g.seats.map(() => false);
-  g.doubts = {}; // "seat.box" -> seats that doubt it
+  g.approvals = {}; // "seat.box" -> seats that approve it (only words that are not on the list need it)
   g.points = null;
   g.plans = {};  // seat -> what a bot will write and when
-  g.judged = {}; // seat -> the answers a bot doubts
+  g.judged = {}; // seat -> the answers a bot approves
   say(g, { type: 'letter' });
   note(g, null, `Round ${g.round}: the letter is ${g.letter}`, 'round');
 }
@@ -56,10 +57,10 @@ function fault(g, seat, b) {
   const a = g.answers[seat][b];
   if (!plain(a)) return 'blank';
   if (!startsRight(a, g.letter)) return 'letter';
-  const against = (g.doubts[`${seat}.${b}`] || []).length;
-  // at a table of two there is nobody to agree with a doubt: a word from the game's own list stands
-  if (against >= needed(g) && !(g.seats.length === 2 && KNOWN[g.boxes[b]].has(plain(a)))) return 'out';
-  return null;
+  // a word from the game's own list always counts; any other word needs more than half of the others to approve it
+  if (KNOWN[g.boxes[b]].has(plain(a))) return null;
+  const yes = (g.approvals[`${seat}.${b}`] || []).length;
+  return yes >= needed(g) ? null : 'out';
 }
 
 function toCheck(g) {
@@ -122,14 +123,15 @@ function applyAction(g, playerId, a, rng) {
     return { ok: true };
   }
   if (g.phase !== 'check') return { ok: false, error: 'There is nothing to check now' };
-  if (a.type === 'doubt') {
+  if (a.type === 'approve') {
     const { seat: s, box: b } = a;
     if (!Number.isInteger(s) || !Number.isInteger(b) || !g.seats[s] || !g.boxes[b]) return { ok: false, error: 'Choose an answer' };
-    if (s === seat) return { ok: false, error: 'You cannot doubt your own answer' };
-    const f = fault(g, s, b);
-    if (f === 'blank' || f === 'letter') return { ok: false, error: 'That answer scores nothing already' };
-    const k = `${s}.${b}`, list = g.doubts[k] || [];
-    g.doubts[k] = list.includes(seat) ? list.filter((x) => x !== seat) : [...list, seat];
+    if (s === seat) return { ok: false, error: 'You cannot approve your own answer' };
+    const text = plain(g.answers[s][b]);
+    if (!text || !startsRight(g.answers[s][b], g.letter)) return { ok: false, error: 'That answer scores nothing already' };
+    if (KNOWN[g.boxes[b]].has(text)) return { ok: false, error: 'The game knows this word already' };
+    const k = `${s}.${b}`, list = g.approvals[k] || [];
+    g.approvals[k] = list.includes(seat) ? list.filter((x) => x !== seat) : [...list, seat];
     return { ok: true };
   }
   if (a.type === 'done' || a.type === 'endTurn') {
@@ -143,7 +145,7 @@ function applyAction(g, playerId, a, rng) {
 const awaitingSeats = (g) => (g.phase === 'write' || g.phase === 'check' ? g.seats.map((_, i) => i).filter((i) => !g.done[i]) : []);
 
 // ------------------------------------------------------------------ bots
-/** Words of these boxes are no answer for that box; anything else a bot does not know gets the benefit of the doubt. */
+/** Words of these boxes are no answer for that box. A bot approves an unknown word only when it looks like a word. */
 const CLASH = {
   name: ['animal', 'food', 'home'], place: ['animal', 'food', 'home', 'job', 'wear'], animal: ['place', 'thing', 'job', 'name', 'home'], thing: ['place', 'job', 'name', 'animal'], food: ['place', 'thing', 'job', 'name', 'wear'],
   job: ['place', 'animal', 'food', 'thing', 'home'], wear: ['animal', 'food', 'place', 'job', 'name'], play: ['animal', 'food', 'place', 'name', 'job'], nature: ['job', 'wear', 'name', 'home'], home: ['animal', 'place', 'job', 'name', 'play'],
@@ -181,10 +183,15 @@ function botAction(g, playerId, rng) {
   if (!g.judged[seat]) {
     const blind = skillOf(rng).blind;
     g.judged[seat] = [];
-    g.seats.forEach((_, s) => g.boxes.forEach((box, b) => { if (s !== seat && !fault(g, s, b) && looksWrong(box, g.answers[s][b]) && rng() >= blind) g.judged[seat].push({ s, b }); }));
+    // a bot approves a word it does not know only when it looks like a word; it never approves a random string
+    g.seats.forEach((_, s) => g.boxes.forEach((box, b) => {
+      const text = g.answers[s][b];
+      if (s === seat || !plain(text) || !startsRight(text, g.letter) || KNOWN[box].has(plain(text))) return;
+      if (!looksWrong(box, text) && rng() >= blind) g.judged[seat].push({ s, b });
+    }));
   }
   const next = g.judged[seat].shift();
-  if (next && !(g.doubts[`${next.s}.${next.b}`] || []).includes(seat)) return { type: 'doubt', seat: next.s, box: next.b };
+  if (next && !(g.approvals[`${next.s}.${next.b}`] || []).includes(seat)) return { type: 'approve', seat: next.s, box: next.b };
   return { type: 'done' };
 }
 function botDelay(g, playerId, rng) {
@@ -213,8 +220,8 @@ function viewFor(g, playerId) {
     stopper: g.stopper, graceMs: g.phase === 'grace' ? Math.max(0, g.graceEnd - Date.now()) : null,
     needed: needed(g),
     sheet: open ? null : g.answers.map((row, s) => row.map((text, b) => {
-      const no = g.doubts[`${s}.${b}`] || [];
-      return { text, fault: fault(g, s, b), against: no.length, mine: me >= 0 && no.includes(me), ...(g.points ? { points: g.points[s][b] } : {}) };
+      const yes = g.approvals[`${s}.${b}`] || [];
+      return { text, fault: fault(g, s, b), known: KNOWN[g.boxes[b]].has(plain(text)), votes: yes.length, mine: me >= 0 && yes.includes(me), ...(g.points ? { points: g.points[s][b] } : {}) };
     })),
     event: g.event, winners: [...g.winners], log: g.log.slice(-60),
   };
