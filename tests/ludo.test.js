@@ -177,8 +177,8 @@ test('home column: exact count needed to finish; overshoot is illegal', async ()
   must(g, 'p0', { type: 'move', token: 3 });
   assert.equal(g.tokens[0][3], 56, 'finished by exact count');
   assert.ok(g.finishedOrder.includes(0));
-  assert.notEqual(g.phase, 'gameOver', 'the game goes on until everyone is home (Game ends: everyone)');
-  assert.equal(g.turn, 1, 'the other player rolls next');
+  assert.equal(g.winner, 0);
+  assert.equal(g.phase, 'gameOver');
 });
 
 test('third consecutive six forfeits the roll and ends the turn immediately', async () => {
@@ -683,14 +683,18 @@ test('game ends: "all" plays on for the others, but a single person still playin
   assert.deepEqual(g.finishedOrder, [0, 1]);
 });
 
-test('game ends: "all" with two people keeps playing until the second person is home', async () => {
-  const g = E.createGame(people(2), {}, mulberry32(1));
+test('game ends: "all" plays on for second place, and ends when one player is left: nobody rolls on alone', async () => {
+  const g = E.createGame(people(3), {}, mulberry32(1));
   readyAll(g);
   const f = g.geo.finished;
-  g.tokens[0] = [f, f, f, f - 1]; g.tokens[1] = [40, -1, -1, -1];
+  g.tokens[0] = [f, f, f, f - 1]; g.tokens[1] = [f, f, f, f - 1]; g.tokens[2] = [40, -1, -1, -1];
   g.phase = 'moving'; g.turn = 0; g.dice = 1; g.sixes = 0;
   must(g, 'p0', { type: 'move', token: 3 });
-  assert.notEqual(g.phase, 'gameOver', 'p1 is still playing');
+  assert.notEqual(g.phase, 'gameOver', 'p1 and p2 play for second place');
+  g.phase = 'moving'; g.turn = 1; g.dice = 1; g.sixes = 0;
+  must(g, 'p1', { type: 'move', token: 3 });
+  assert.equal(g.phase, 'gameOver', 'p2 is the only one left');
+  assert.deepEqual(g.finishedOrder, [0, 1, 2]);
 });
 
 test('a person who leaves is no longer waited for: with everybody else home, the game ends; who came back is waited for again', async () => {

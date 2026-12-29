@@ -23,7 +23,7 @@
         level: 'major',
         ico: '🎲',
         title: 'Ludo your way',
-        text: 'Two new table options. Capture first: your tokens can go home only after you have sent one back. Game ends: play until everyone is home, or stop when the first player is. A steady ring shows whose turn it is.'
+        text: 'Two new table options. Capture first: your tokens can go home only after you have sent one back. Game ends: play for every place, or stop when the first player is home. A steady ring shows whose turn it is.'
       },
       {
         level: 'major',

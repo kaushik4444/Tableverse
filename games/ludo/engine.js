@@ -166,10 +166,11 @@ function finishTeam(g, playerIdx) {
 
 const homeCount = (g, i) => g.tokens[i].filter((x) => x === g.geo.finished).length;
 
-/** Does the game end now? Partners finish as a pair (finishTeam). Otherwise: when the first player is home ('first'), or when every person is home, so the bots stop (with no people at all, when every player is home). */
+/** Does the game end now? Partners finish as a pair (finishTeam). Otherwise: when the first player is home ('first'), when only one player is still on the board, or when every person is home, so the bots stop. */
 function endsNow(g) {
   if (g.teams) return false;
   if (g.endRule === 'first') return true;
+  if (g.finishedOrder.length >= g.n - 1) return true; // one player left: the last place is decided, so nobody rolls on alone
   const people = g.players.map((_, i) => i).filter((i) => g.humans[i]);
   const pool = people.length ? people : g.players.map((_, i) => i);
   return pool.every((i) => g.finishedOrder.includes(i));
@@ -237,7 +238,7 @@ function createGame(playerList, options = {}, rng = Math.random) {
     // "Capture first": a token may turn into its home column only after its player has captured (off by default)
     killToHome: options.killToHome === true,
     kills: playerList.map(() => 0), // captures made by each player
-    // "Game ends": 'all' (default) plays on until every person is home; 'first' ends as soon as one player is home
+    // "Game ends": 'all' (default) plays on for every place, until one player is left or every person is home; 'first' ends as soon as one player is home
     endRule: options.end === 'first' ? 'first' : 'all',
     humans: playerList.map((p) => !p.bot), // bots take seats for people who left; the game ends when every person is home
     lastMove: null,

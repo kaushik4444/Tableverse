@@ -32,7 +32,7 @@ function client(port, token) {
 (async () => {
   // every token stands just before home and the die always shows a one, so a short game reaches the case
   const make = engine.createGame;
-  engine.createGame = (...a) => { const g = make(...a), f = g.geo.finished; g.rng = () => 0; g.tokens = [[f, f, f, f - 1], [f, f, f, f - 9], [f, f, f, f - 30]]; return g; };
+  engine.createGame = (...a) => { const g = make(...a), f = g.geo.finished; g.rng = () => 0; g.tokens = [[f, f, f, f - 1], [f, f, f, f - 9], [f, f, f, f - 40], [f, f, f, 0]]; return g; };
   const srv = await start({ port: 0, trustProxy: false, botDelay: [0, 3], autoAdvanceMs: 20, trickPauseMs: 0, forcedMs: 0, timeScale: 0.01, absentMs: 60000, maxMsgsPerSec: Infinity, matchLog: { log() {}, warn() {}, error() {} } });
   require('./helpers/openGuestFeatures')();
   const all = [];
@@ -44,9 +44,9 @@ function client(port, token) {
     mover.unref();
     ann.send({ t: 'create', gameId: 'ludo', visibility: 'public' });
     await until(() => ann.room, 'table');
-    ann.send({ t: 'setSeats', seats: 3 });
+    ann.send({ t: 'setSeats', seats: 4 });
     for (const c of [bob, cat]) { c.send({ t: 'join', code: ann.room.code }); await until(() => c.room, 'joined'); }
-    await until(() => ann.room.seats === 3 && ann.room.members.length === 3, 'three seats');
+    await until(() => ann.room.seats === 4 && ann.room.members.length === 3, 'four seats, the last one for a bot');
 
     await test('home first: the table knows Ann is done, and her leaving is no loss and no abandoned game', async () => {
       for (const c of all) c.play = true;
@@ -58,7 +58,7 @@ function client(port, token) {
       assert.deepEqual([bob.room.leaveInfo.pending, bob.room.leaveInfo.abandoned, bob.room.leaveInfo.counts], [[], false, {}]);
       assert.equal(bob.room.status, 'playing', 'the others play on');
     });
-    await test('Bob gets home; then Cat, the only one still playing, leaves: the game ends at once and Ann has won', async () => {
+    await test('Bob gets home; then Cat, the only person still playing, leaves: the game ends at once and Ann has won', async () => {
       bob.play = true;
       await until(() => bob.room.leaveInfo.done.includes(bob.id) || bob.room.status === 'finished', 'Bob is home', 9000);
       assert.equal(bob.room.status, 'playing', 'Cat is still playing');

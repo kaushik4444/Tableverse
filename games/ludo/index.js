@@ -43,7 +43,7 @@ module.exports = {
       label: 'Game ends',
       default: 'all',
       choices: [
-        { value: 'all', label: 'When everyone is home', desc: 'Play on until every player has all tokens home. Bots stop once every person is home.' },
+        { value: 'all', label: 'When every place is decided', desc: 'Play on for second and third place, until only one player is left. Bots stop once every person is home.' },
         { value: 'first', label: 'When the first player is home', desc: 'The game ends as soon as one player has all tokens home. The others are placed by how many tokens they have home.' },
       ],
     },
@@ -69,7 +69,7 @@ module.exports = {
     'Land on an opponent\'s token on a non-safe square and send it back to its yard. Safe squares protect from capture: the starts, plus the marked spots (on the cross, eight steps after each start; on the six-arm board, each start and the star on every arm).',
     'Three sixes in a row end your turn. First player to get all four tokens home wins.',
     'With “Capture first” on, a token can turn into its home column only after its player has sent back an opponent’s token. If that is the only move left, it is allowed.',
-    'With “Game ends” on “When everyone is home”, the game goes on until every player is home, and bots stop once every person is home. With “When the first player is home”, the game ends as soon as one player is home.',
+    'With “Game ends” on “When every place is decided”, the others play on for second and third place until only one player is left, and bots stop once every person is home. With “When the first player is home”, the game ends as soon as one player is home.',
     'The “Tokens” option changes the start. Four each, one already out: one of your tokens begins on your starting square. Two each: a quick game with two tokens, won when both are home.',
     'With “Partners” on and four players at the table, the players opposite each other are a team: Red with Yellow, Green with Blue. Partners never send each other back. When all your tokens are home, your rolls move your partner’s tokens. The first team with every token home wins together.',
   ],
