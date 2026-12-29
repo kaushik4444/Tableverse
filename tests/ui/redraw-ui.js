@@ -2,6 +2,8 @@
 // Redraws must not eat what the person is typing, and identical updates must not rebuild the screen.
 const assert = require('node:assert/strict');
 const { serve, scriptedPage, loadPlaywright, welcome, sessionOk } = require('./harness');
+const { script } = require('../../scripts/promo/film');
+const games = require('../../games');
 const { chromium } = loadPlaywright();
 
 let passed = 0; let failed = 0;
@@ -44,6 +46,36 @@ const table = (code) => ({ code, gameId: 'wizard', host: 'Bo', seats: 4, members
     assert.equal(await page.evaluate(() => document.querySelector('#app').firstElementChild.dataset.marker), undefined, 'new data: redrawn');
     await ctx.close();
   });
+
+  await test('a redraw keeps the pictures that did not change, so no figure blinks', async () => {
+    const { page, ctx } = await open('#', '.v2-me svg.tvav');
+    const push = (code) => page.evaluate((t) => window.__push({ t: 'tables', tables: t, rejoin: [] }), [table(code)]);
+    await push('AAAAAA'); await page.waitForTimeout(80);
+    await page.evaluate(() => { document.querySelector('#app').firstElementChild.dataset.marker = 'old'; window.me = document.querySelector('.v2-me svg.tvav'); });
+    await push('BBBBBB'); await page.waitForTimeout(80);
+    assert.equal(await page.evaluate(() => document.querySelector('#app').firstElementChild.dataset.marker), undefined, 'the page was drawn again');
+    assert.ok(await page.evaluate(() => window.me === document.querySelector('.v2-me svg.tvav')), 'with the same figure, not a new one that has to load');
+    await ctx.close();
+  });
+
+  for (const [id, piece] of [['tictactoe', '.lg-cell .lg-piece'], ['fourinarow', '.lg-cell .lg-piece'], ['chess', '.ch-piece:not(.mv-taken)'], ['seabattle', '#app img, #app image']]) {
+    await test(`${id}: after a move the pieces that were already there stand still`, async () => {
+      const { people, options, views } = script(id, 2);
+      const room = { code: 'TABLE1', gameId: id, hostId: 'me', status: 'playing', options, visibility: 'private', seats: people.length, min: 1, max: 8, seatLabels: null, deadline: null, now: Date.now(), spectators: [], members: people.map((p) => ({ ...p, bot: false, connected: true, ping: null, username: null })) };
+      const { page, ctx } = await scriptedPage(browser, { messages: [welcome({ id: 'me', name: people[0].name, games: games.list() }), { t: 'state', room, view: views[0] }] });
+      await page.goto(url + '/'); await page.waitForSelector(piece); await page.waitForTimeout(1200);
+      const [before, moving, pictures, kept] = await page.evaluate(async ([msg, sel]) => {
+        const old = document.querySelectorAll(sel).length, pics = new Set(document.querySelectorAll('#app img, #app image'));
+        window.__push(msg);
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const now = [...document.querySelectorAll(sel)];
+        return [old, now.filter((p) => p.getAnimations().some((a) => a.playState === 'running' && a.startTime !== 0)).length, pics.size, [...document.querySelectorAll('#app img, #app image')].filter((p) => pics.has(p)).length];
+      }, [{ t: 'state', room, view: views[1] }, piece]);
+      assert.ok(before > 0, 'there were pieces'); assert.ok(moving <= (id === 'chess' ? 2 : 1), `${moving} pieces move`); // castling moves two; a taken piece topples, which is meant
+      if (pictures) assert.ok(kept >= pictures - 2, `${kept} of ${pictures} pictures stayed`);
+      await ctx.close();
+    });
+  }
 
   await browser.close(); server.close();
   console.log(`\n${passed} passed, ${failed} failed`);

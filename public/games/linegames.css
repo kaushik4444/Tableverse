@@ -34,7 +34,7 @@ body .lg .wz-status { height: 48px; min-height: 0; padding-block: 4px; box-sizin
 .lg .lg-tictactoe .lg-cell.free:not(:disabled):hover { background: #fff; }
 .lg .lg-gravity { background: #1d4ed8; border-radius: 26px; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .28), 0 12px 0 #123494, 0 26px 26px rgba(22, 24, 43, .2); }
 .lg .lg-col { display: grid; grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); transition: background-color .18s ease; gap: var(--g); padding: 0; border: 0; background: transparent; cursor: pointer; border-radius: 10px; min-height: 44px; }
-.lg .lg-col:disabled { cursor: default; opacity: .9; }
+.lg .lg-col:disabled { cursor: default; } /* never faded: the whole board would change shade with every turn */
 /* the gap between columns is part of the drop target: each column takes half the gap, so a tap there drops in the nearer column */
 .lg .lg-gravity .lg-col { position: relative; }
 .lg .lg-gravity .lg-col::after { content: ''; position: absolute; inset: 0 calc(var(--g) / -2); }

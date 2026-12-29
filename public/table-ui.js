@@ -176,7 +176,8 @@ window.CardTable.readyBox = readyBox;
    * phone, the open keyboard when it is replaced. `sel` names that part; it carries data-keep, and while the old and the new markup have
    * the same data-keep the old element is never taken out of the page, only everything around it changes. Returns true when it was kept.
    */
-  function drawAround(root, html, sel) {
+  function drawAround(root, html, sel) { return window.TvStill ? window.TvStill.redraw(root, () => around(root, html, sel)) : around(root, html, sel); }
+  function around(root, html, sel) {
     const tpl = root.ownerDocument.createElement('template');
     tpl.innerHTML = html;
     let old = root.querySelector(sel), next = tpl.content.querySelector(sel);

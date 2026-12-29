@@ -20,6 +20,7 @@
   store.remove('ct_ann_ids'); // guest banner dismissals before revisions (id and text): never read again
 
   const $app = document.getElementById('app');
+  if (window.TvStill) window.TvStill.hold($app); // pictures that did not change stay through a redraw (public/motion.js)
   const $banner = document.getElementById('banner');
   const $toasts = document.getElementById('toasts');
 
@@ -5153,7 +5154,7 @@
     if (window.TvGames && window.TvGames.knows(gameId) && !window.TvGames.isLoaded(gameId)) {
       // the game's own piece on the table, the waiting pegs, and one of its rules to read meanwhile
       const g = gameMeta(gameId), tip = g && g.rules && g.rules.length ? g.rules[Math.floor(Math.random() * g.rules.length)] : '';
-      paintApp(`<div class="page load-game" role="status"><span class="lg-piece" aria-hidden="true">${gameMark(g || { id: gameId, icon: "" })}</span>${HOP}<p class="lg-line">Loading the game…</p>${tip ? `<p class="lg-tip">${esc(tip)}</p>` : ''}</div>`);
+      paintApp(`<div class="page load-game" role="status"><span class="load-piece" aria-hidden="true">${gameMark(g || { id: gameId, icon: "" })}</span>${HOP}<p class="lg-line">Loading the game…</p>${tip ? `<p class="lg-tip">${esc(tip)}</p>` : ''}</div>`);
       // a callback only draws if this table is still on screen with its view
       const tableCode = S.room.code;
       const stillHere = () => S.room && S.room.code === tableCode && S.room.gameId === gameId && S.view;
