@@ -44,6 +44,7 @@ module.exports = {
       botAction: (playerId) => engine.botAction(g, playerId, rng),
       timeoutAction: (playerId) => (g.phase === 'guess' ? { type: 'endTurn' } : engine.botAction(g, playerId, rng)),
       setSeatBot: (id, bot) => { const s = g.seats.find((x) => x.id === id); if (s) s.bot = bot === true; },
+      turnTimeFactor: () => (g.phase === 'clue' ? 1.5 : 1), // finding one word for several others is the slow part
       botDelayMs: () => (g.phase === 'clue' ? 2600 : 1700) + rng() * 1200,
       holdMs: () => pacing.remaining(g),
       setPacingScale: (s) => pacing.setScale(g, s),

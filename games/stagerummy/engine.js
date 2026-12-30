@@ -421,6 +421,21 @@ function botAction(g, playerId) {
   return { type: 'discard', card: hand.reduce((w, c) => (points(c) > points(w) ? c : w), hand[0]).id };
 }
 
+/** The player to move has drawn and still has a stage to put together. */
+const isBuilding = (g) => g.phase === 'play' && !g.laid[g.turn];
+
+/**
+ * What happens when the time of a person who is still at the table runs out: a card is drawn from the stock and one is discarded, nothing more.
+ * Their stage is never laid down for them, so nobody moves up a stage without having done it.
+ */
+function timeoutAction(g, playerId) {
+  const i = indexOf(g, playerId);
+  if (g.phase !== 'play' || i !== g.turn) return botAction(g, playerId);
+  const hand = g.hands[i], req = STAGES[g.stage[i] - 1];
+  if (g.laid[i]) return { type: 'discard', card: hand.reduce((w, c) => (points(c) > points(w) ? c : w), hand[0]).id };
+  return { type: 'discard', card: worstCard(hand, req).id };
+}
+
 /* ---------- View ---------- */
 
 const pub = (c) => ({ id: c.id, k: c.k, c: c.c, v: c.v, ...(c.as ? { as: c.as } : {}) });
@@ -471,4 +486,4 @@ function results(g) {
   return g.players.map((_, i) => ({ score: (g.stage[i] - 1) * 100000 - g.scores[i], winner: g.phase === 'gameOver' && best.includes(i) }));
 }
 
-module.exports = { HAND, MAX_PLAYERS, STAGES, STAGE_NAMES, LENGTHS, makeCard, points, classify, solve, createGame, applyAction, awaiting, botAction, viewFor, results };
+module.exports = { HAND, MAX_PLAYERS, STAGES, STAGE_NAMES, LENGTHS, makeCard, points, classify, solve, createGame, applyAction, awaiting, botAction, timeoutAction, isBuilding, viewFor, results };

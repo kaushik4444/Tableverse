@@ -137,9 +137,9 @@
   /** Whether a player has completed their stage. At game over the stage has already moved on, so the last round's record decides. */
 
   /** One player's seat: name, stage, cards in hand, points, and the groups they have laid down. */
-  // the stage a player is shown on: at game over, the one the last round ended on (the same one the completed mark describes)
+  // the stage a player is shown on: at the end of a round and at game over, the one the last round was played on (the same one the completed mark describes)
   function shownStage(v, i) {
-    const st = v.phase === 'gameOver' && v.lastRound ? v.lastRound.stages[i] : v.players[i].stage;
+    const st = (v.phase === 'gameOver' || v.phase === 'roundEnd') && v.lastRound ? v.lastRound.stages[i] : v.players[i].stage;
     return Math.min(st, v.stageCount);
   }
   function seatHTML(v, ctx, i) {
@@ -219,9 +219,9 @@
     if (ui.drawn && Date.now() - ui.drawn.at < DRAWN_MS) return drawnHTML(ui.drawn.card);
     if (v.phase === 'roundEnd' && v.lastRound) {
       const r = v.lastRound;
-      const rows = v.players.map((p, i) => ({ p, i })).sort((a, b) => r.points[a.i] - r.points[b.i]).map(({ p, i }) => `<li class="${i === r.outBy ? 'win' : ''}"><span>${i === r.outBy ? gi('flag') + ' ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${r.laid[i] ? 'stage done' : 'stage open'} · +${r.points[i]} · ${p.score} pts</span></li>`).join('');
+      const rows = v.players.map((p, i) => ({ p, i })).sort((a, b) => r.points[a.i] - r.points[b.i]).map(({ p, i }) => `<li class="${i === r.outBy ? 'win' : ''}"><span>${i === r.outBy ? gi('flag') + ' ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${r.laid[i] ? `Stage ${r.stages[i]} done, now stage ${p.stage}` : `Stays on stage ${r.stages[i]}`} · +${r.points[i]} · ${p.score} pts</span></li>`).join('');
       return `<div class="overlay"><div class="sheet"><h2>Round ${r.round} complete</h2>
-        ${window.CardTable.readyBox(ctx, { title: 'Ready for the next round?', cls: 'in-sheet' })}<p class="hint" style="text-align:left">${esc(v.players[r.outBy].name)} went out. Points left in hand are added to each total.</p><ul class="sr-final">${rows}</ul></div></div>`;
+        ${window.CardTable.readyBox(ctx, { title: 'Ready for the next round?', cls: 'in-sheet' })}<p class="hint" style="text-align:left">${esc(v.players[r.outBy].name)} went out. Only players who laid down their stage move up. Points left in hand are added to each total.</p><ul class="sr-final">${rows}</ul></div></div>`;
     }
     if (v.phase !== 'gameOver') return '';
     const rows = v.players.map((p, i) => ({ p, i })).sort((a, b) => (b.p.stage - a.p.stage) || (a.p.score - b.p.score))
@@ -276,7 +276,7 @@
     const oldSheet = root.querySelector('[aria-labelledby="sr-phases-title"]');
     const sheetHadFocus = !!oldSheet && oldSheet.contains(document.activeElement);
     const me = v.me >= 0 ? v.players[v.me] : null;
-    const goalIdx = me ? Math.min(me.stage, v.stageCount) - 1 : -1;
+    const goalIdx = me ? shownStage(v, v.me) - 1 : -1;
     const goalLine = me
       ? `Your goal, stage ${goalIdx + 1} · ${esc(stageName(v, goalIdx + 1))}: ${esc(goalText(v.goals[goalIdx]))}${me.laid ? ' ✓ laid down' : ''}`
       : `${v.stageCount} stages · watching`;

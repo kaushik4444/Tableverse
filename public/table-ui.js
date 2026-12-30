@@ -37,6 +37,18 @@
     return out;
   }
 
+  /** Six or eight players who sit in two rows across the table, each with their card in front of them: you are in the lower row, and the
+   *  turn still goes round clockwise. For games whose tables are too full for an oval on a phone. */
+  function rowLayout(n, me) {
+    const half = n / 2, mine = Math.floor(half / 2), width = n > 6 ? 24.6 : 32;
+    return layout(n, me).map((p, i) => {
+      const k = (i - Math.max(me, 0) + n) % n, low = k <= mine || k > mine + half; // the lower row runs right to left, the upper one left to right
+      const col = low ? (k <= mine ? mine - k : mine + n - k) : k - mine - 1;
+      const x = +(50 + (col - (half - 1) / 2) * width).toFixed(2);
+      return { ...p, sx: x, cx: x, sy: low ? 87 : 13, cy: low ? 62.5 : 37.5, fx: 0, fy: low ? 80 : -80 };
+    });
+  }
+
   const avatarColor = (s) => {
     let h = 0;
     for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 360;
@@ -59,8 +71,8 @@
    * opts: { n, me, seat(i) -> html, card(i) -> {html, win?} | null, center: html, info?: html }
    */
   function tableHTML(opts) {
-    const L = layout(opts.n, opts.me);
-    let out = `<div class="pt" data-n="${opts.n}"><div class="pt-felt"></div>`;
+    const L = (opts.rows ? rowLayout : layout)(opts.n, opts.me);
+    let out = `<div class="pt${opts.rows ? ' rows' : ''}" data-n="${opts.n}"><div class="pt-felt"></div>`;
     if (opts.info) out += `<div class="pt-info">${opts.info}</div>`;
     if (opts.center) out += `<div class="pt-center">${opts.center}</div>`;
     if (opts.corner) out += `<div class="pt-corner">${opts.corner}</div>`;
@@ -84,7 +96,8 @@
 
   // A finished trick stays on the table for a moment (winner highlighted), then sweeps to the winner.
   // The server waits about the same time before the next card, so nobody plays into a trick that is still shown.
-  const TRICK = { show: 1250, sweep: 450 };
+  const TRICK = { show: 2100, sweep: 450 }; // long enough to read the last card as well as the ones before it
+  const END_HOLD_MS = TRICK.show + TRICK.sweep + 350; // the result of a round opens after its last trick has been seen and collected
   const hold = { init: false, key: null, phase: 'done', timers: [] };
   const clearHold = () => { hold.timers.forEach(clearTimeout); hold.timers = []; };
 
@@ -201,7 +214,7 @@ window.CardTable.readyBox = readyBox;
     return `<span class="face-letter" aria-hidden="true">${esc(id || ([...p.name][0] || '?').toUpperCase())}</span>`;
   }
 
-  window.CardTable.pt = { drawAround, faceHTML, fan, fanBreak, fanStyle, trickHold, layout, seatHTML, tableHTML, avatarOf, avatarColor, leaderOf, courtHTML };
+  window.CardTable.pt = { drawAround, faceHTML, END_HOLD_MS, fan, fanBreak, fanStyle, trickHold, layout, seatHTML, tableHTML, avatarOf, avatarColor, leaderOf, courtHTML };
   /** A player's name as HTML for the table text: "You" for the viewer, the name (escaped), or "Someone" when the seat is empty. */
   window.CardTable.playerName = (v, i) => (i === v.me ? 'You' : (v.players[i] ? esc(v.players[i].name) : 'Someone'));
 })();

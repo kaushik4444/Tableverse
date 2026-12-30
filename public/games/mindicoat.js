@@ -1,4 +1,4 @@
-/* Mindicoat table renderer: four seats, the trick, the tens each team has caught, the trump and your hand. It stands on the same table as
+/* Mindicoat table renderer: the seats (four, six or eight), the trick, the tens each team has caught, the trump and your hand. It stands on the same table as
  * 29 (table.css, class t29); what is its own is in mindicoat.css. */
 (() => {
   'use strict';
@@ -35,7 +35,7 @@
     const n = v.hand.length;
     // the smallest phones: ten cards or fewer stay in one row, so the whole hand is on the first screen
     // The room of a full hand is kept until the hand is over, so the table and the cards stay where they are when a second row goes.
-    const full = pt.fan(13, cw, avail), rows = Math.ceil(13 / full.per), room = rows > 1 ? Math.ceil(rows * (full.cw * 1.45 + 4) + (rows - 1) * 8) : 0;
+    const full = pt.fan(v.handSize, cw, avail), rows = Math.ceil(v.handSize / full.per), room = rows > 1 ? Math.ceil(rows * (full.cw * 1.45 + 4) + (rows - 1) * 8) : 0;
     if (h <= 600 && w <= 380 && n > 1 && n <= 10) return { cw: full.cw, tcw, room, overlap: Math.max(-6, Math.ceil(full.cw - (avail - full.cw) / (n - 1))), per: n };
     return { tcw, room, ...pt.fan(n, rows > 1 ? full.cw : cw, avail) };
   }
@@ -97,7 +97,8 @@
     const shown = live ? v.trick : v._hold && v.lastTrick ? v.lastTrick.cards : [];
     const winner = !live && v.lastTrick ? v.lastTrick.winner : -1;
     const html = pt.tableHTML({
-      n: 4,
+      n: v.players.length,
+      rows: v.players.length > 4,
       me: v.me,
       seat: (i) => seatHTML(v, ctx, i),
       collect: v._hold === 'sweep' ? v.lastTrick.winner : undefined,
@@ -132,7 +133,7 @@
     if (!done || ui.shownKey !== v.phase + ':' + v.handNo) return '';
     const h = v.history[v.history.length - 1], us = myTeam(v);
     const winner = teamName(v, h.winner), many = v.me >= 0 && h.winner !== us; // "Opponents win", "Your team wins"
-    const why = h.how === 'whitewash' ? `won all ${h.tricks[h.winner]} tricks` : h.how === 'mindicoat' ? 'caught all four tens' : h.tens[0] === h.tens[1] ? `won ${h.tricks[h.winner]} tricks, with two tens each` : `caught ${h.tens[h.winner]} of the ${h.tens[0] + h.tens[1]} tens`;
+    const why = h.how === 'whitewash' ? `won all ${h.tricks[h.winner]} tricks` : h.how === 'mindicoat' ? 'caught all four tens' : h.tens[0] === h.tens[1] ? (h.tricks[0] === h.tricks[1] ? 'won the last trick, with two tens and as many tricks each' : `won ${h.tricks[h.winner]} tricks, with two tens each`) : `caught ${h.tens[h.winner]} of the ${h.tens[0] + h.tens[1]} tens`;
     const row = (t) => `<li class="${t === h.winner ? 'win' : ''}"><b>${teamName(v, t)}</b>${tensHTML(v.tens[t])}<span>${h.tricks[t]} tricks</span><strong>${h.score[t]}</strong></li>`;
     const body = `<p><b>${winner}</b> ${many ? 'have' : 'has'} ${why}: <b class="${h.winner === us ? 'pos' : 'neg'}">+${h.points} point${h.points === 1 ? '' : 's'}</b>.</p><ul class="mc-result">${row(us)}${row(1 - us)}</ul>`;
     if (v.phase === 'handEnd') return `<div class="overlay"><div class="sheet"><h2>${h.how === 'hand' ? `Hand ${v.handNo} complete` : HOW[h.how]}</h2>${window.CardTable.readyBox(ui.ctx, { title: 'Ready for the next hand?', cls: 'in-sheet' })}${body}</div></div>`;
@@ -174,7 +175,7 @@
       ui.timer = setTimeout(() => {
         ui.timer = null;
         if (ui.latest && ui.latest.phase + ':' + ui.latest.handNo === key && ui.table === code && document.querySelector('.mc-game')) { ui.shownKey = key; ui.ctx.rerender(); }
-      }, 2100);
+      }, pt.END_HOLD_MS);
     }
 
     const side = root.querySelector('.mc-game .wz-side'), sideTop = side ? side.scrollTop : 0;

@@ -43,8 +43,17 @@ for (const [id, game] of Object.entries(registry)) {
   registry[id] = { ...game, options: [...game.options, BOT_OPTION], create: (players, options, rng) => game.create(players, options, withSkill(rng, options && options.bots)) };
 }
 
+/** Whether a table of this game can have `n` seats. A game with a step (two equal teams) takes only every step-th number from its smallest table. */
+const seatsOk = (def, n) => Number.isInteger(n) && n >= def.seats.min && n <= def.seats.max && (n - def.seats.min) % (def.seats.step || 1) === 0;
+/** The table size for `n` people: the smallest one that seats them all, inside the game's limits (bots take the seats left over). */
+function fitSeats(def, n) {
+  const { min, max, step = 1 } = def.seats;
+  return Math.min(max, min + Math.ceil(Math.max(0, n - min) / step) * step);
+}
 
 module.exports = {
+  seatsOk,
+  fitSeats,
   get: (id) => (typeof id === 'string' && Object.hasOwn(registry, id) ? registry[id] : null),
   list: () =>
     Object.values(registry).map(({ id, name, tagline, icon, accent, seats, options, rules }) => ({

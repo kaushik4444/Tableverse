@@ -348,5 +348,42 @@ test('each match has its own id, so a rematch is never mistaken for the old one'
   assert.equal(e.viewFor(a, 'p0').matchId, a.matchId, 'the view carries it');
 });
 
+test('over whole games a player moves up a stage in a round only by laying it down in that round, and by exactly one', () => {
+  let stayed = 0, moved = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    let x = seed; const rng = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
+    const n = 2 + (seed % 5), g = e.createGame(people(n), { length: seed % 2 ? 'full' : 'short' }, rng);
+    let before = g.stage.slice(), laid = new Set(), steps = 0;
+    while (g.phase !== 'gameOver') {
+      assert.ok(++steps < 40000);
+      const id = e.awaiting(g)[0];
+      if (!id) { e.applyAction(g, null, { type: 'continue' }); before = g.stage.slice(); laid = new Set(); continue; }
+      const seat = g.turn, a = e.botAction(g, id);
+      assert.equal(e.applyAction(g, id, a).ok, true);
+      if (a.type === 'lay') laid.add(seat);
+      if (g.phase === 'roundEnd' || g.phase === 'gameOver') g.stage.forEach((s, i) => { assert.equal(s, before[i] + (laid.has(i) ? 1 : 0)); if (laid.has(i)) moved++; else stayed++; });
+      else assert.deepEqual(g.stage, before, 'nothing changes during a round');
+    }
+  }
+  assert.ok(stayed > 100 && moved > 100);
+});
+
+test('a person whose time runs out draws and discards, but their stage is never laid for them', () => {
+  let could = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    let x = seed; const rng = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
+    const g = e.createGame(people(3), {}, rng);
+    for (let k = 0; k < 60 && g.phase !== 'roundEnd'; k++) {
+      const id = e.awaiting(g)[0];
+      if (e.isBuilding(g) && e.solve(g.hands[g.turn], e.STAGES[g.stage[g.turn] - 1])) could++;
+      const a = e.timeoutAction(g, id);
+      assert.ok(a.type === 'draw' || a.type === 'discard', a.type);
+      assert.equal(e.applyAction(g, id, a).ok, true);
+    }
+    assert.deepEqual(g.stage, [1, 1, 1]);
+  }
+  assert.ok(could > 5, 'some of those hands held a finished stage');
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

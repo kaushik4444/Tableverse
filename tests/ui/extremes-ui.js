@@ -104,7 +104,7 @@ const FINE = [
   const jobs = [];
   for (const def of games.list()) {
     if (process.env.UI_GAME && !process.env.UI_GAME.split(',').includes(def.id)) continue;
-    const seats = [def.seats.max, ...({ wizard: [3], themind: [2], stagerummy: [2], colorclash: [2], wildweather: [2], gofish: [2] }[def.id] || [])];
+    const seats = [def.seats.max, ...({ wizard: [3], mindicoat: [4, 6], themind: [2], stagerummy: [2], colorclash: [2], wildweather: [2], gofish: [2] }[def.id] || [])];
     for (const n of seats) for (const [w, h] of SIZES) jobs.push({ id: def.id, n, w, h });
   }
   const kept = new Map(); let failed = 0, checked = 0;
