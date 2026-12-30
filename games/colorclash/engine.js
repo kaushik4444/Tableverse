@@ -1,7 +1,7 @@
 'use strict';
 const { choose } = require('../botSkill');
 /**
- * Color Clash: the rules only (no sockets, no timers). An original shedding game for 2-8 players.
+ * Flup: the rules only (no sockets, no timers). An original shedding game for 2-8 players.
  *
  * Deck (104 cards): four colours (Ruby, Sun, Leaf, Sea), each with the numbers 1 to 9 twice, and two each of Stop, Flip and
  * Take 2. Plus four Wild and four Wild Take 4 cards. Everyone gets 7 cards. On your turn play a card that matches the top
@@ -15,13 +15,16 @@ const { choose } = require('../botSkill');
  *  - keep: when nothing fits you draw until something does.
  *  - mode 'overload': both of these, 20 more cards (Freeze, Clear Out, Swap, Wild Take 6, Wild Take 10, Wild Hunt), and a player
  *    who holds LIMIT cards is out of the round. The last player left wins it, and each player who is out is worth OUT_POINTS.
+ *  - mode 'twosided': 112 cards with a day side and a night side. A Turn Over card turns every card over, in the hands, in the stock and
+ *    on the pile. The night has its own four colours and is harder: Take Five for Take 2, Freeze for Stop, Wild Hunt for Wild Take 4.
  */
 const COLOURS = ['R', 'Y', 'G', 'B'];
-const COLOUR_NAMES = { R: 'Ruby', Y: 'Sun', G: 'Leaf', B: 'Sea' };
+const NIGHT = ['P', 'O', 'T', 'K'];
+const COLOUR_NAMES = { R: 'Ruby', Y: 'Sun', G: 'Leaf', B: 'Sea', P: 'Plum', O: 'Amber', T: 'Lagoon', K: 'Rose' };
 const ACTIONS = ['stop', 'flip', 'take2'];
 const OVERLOAD_ACTIONS = ['freeze', 'clear', 'swap'];
-const ACTION_NAMES = { stop: 'Stop', flip: 'Flip', take2: 'Take 2', wild: 'Wild', take4: 'Wild Take 4', freeze: 'Freeze', clear: 'Clear Out', swap: 'Swap', take6: 'Wild Take 6', take10: 'Wild Take 10', hunt: 'Wild Hunt' };
-const TAKES = { take2: 2, take4: 4, take6: 6, take10: 10 };
+const ACTION_NAMES = { stop: 'Stop', flip: 'Flip', take2: 'Take 2', wild: 'Wild', take4: 'Wild Take 4', freeze: 'Freeze', clear: 'Clear Out', swap: 'Swap', take6: 'Wild Take 6', take10: 'Wild Take 10', hunt: 'Wild Hunt', turn: 'Turn Over', take5: 'Take Five' };
+const TAKES = { take2: 2, take4: 4, take5: 5, take6: 6, take10: 10 };
 const LIMIT = 25; // Overload: this many cards in hand and you are out of the round
 const OUT_POINTS = 50; // Overload: what every player who is out adds to the winner's score
 const HAND = 7;
@@ -35,6 +38,7 @@ const say = (g, by, text, kind) => { g.log.push({ by: by === null ? 'Table' : g.
 const points = (c) => (c.k === 'n' ? c.v : c.c === 'W' ? 50 : 20);
 const label = (c) => (c.k === 'n' ? `${COLOUR_NAMES[c.c]} ${c.v}` : c.c === 'W' ? ACTION_NAMES[c.k] : `${COLOUR_NAMES[c.c]} ${ACTION_NAMES[c.k]}`);
 const pub = (c) => ({ id: c.id, c: c.c, k: c.k, v: c.v });
+const coloursOf = (g) => (g.night ? NIGHT : COLOURS);
 
 function buildDeck(overload = false) {
   const d = [];
@@ -51,17 +55,42 @@ function buildDeck(overload = false) {
   return d;
 }
 
+/** The two-sided deck. Each card carries its other face in `back`; which day face shares a card with which night face changes with every
+ *  round. The other side of a Turn Over is always a number, so there is never a question what lies on the pile after the turn. */
+function buildTwoSided(rng) {
+  const faces = (colours, actions, wilds) => {
+    const f = [];
+    for (const c of colours) for (const copy of [0, 1]) { for (let v = 1; v <= 9; v++) f.push({ c, k: 'n', v }); for (const k of actions) f.push({ c, k, v: null }); }
+    for (let i = 0; i < 4; i++) for (const k of wilds) f.push({ c: 'W', k, v: null });
+    return shuffle(f, rng);
+  };
+  const isTurn = (f) => f.k === 'turn', day = faces(COLOURS, ['stop', 'flip', 'take2', 'turn'], ['wild', 'take4']), night = faces(NIGHT, ['freeze', 'flip', 'take5', 'turn'], ['wild', 'hunt']);
+  const pull = (list, test) => list.splice(list.findIndex(test), 1)[0], number = (f) => f.k === 'n';
+  const pairs = [];
+  for (let i = 0; i < 8; i++) { pairs.push([pull(day, isTurn), pull(night, number)]); pairs.push([pull(day, number), pull(night, isTurn)]); }
+  day.forEach((d, i) => pairs.push([d, night[i]]));
+  return pairs.map(([d, b], i) => ({ id: `D${i + 1}`, ...d, back: b }));
+}
+
+/** Every card shows its other face, and the pile lies the other way round with the Turn Over still on top. */
+function turnOver(g) {
+  for (const x of [...g.stock, ...g.discard, ...g.hands.flat()]) { const { c, k, v } = x; Object.assign(x, x.back); x.back = { c, k, v }; }
+  g.night = !g.night;
+  g.hands.forEach(sortHand);
+  g.colour = top(g).c;
+}
+
 function shuffle(a, rng) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
 
-const colourOrder = (c) => (c.c === 'W' ? COLOURS.length : COLOURS.indexOf(c.c));
+const colourOrder = (c) => (c.c === 'W' ? COLOURS.length : Math.max(COLOURS.indexOf(c.c), NIGHT.indexOf(c.c)));
 const sortHand = (h) => h.sort((a, b) => colourOrder(a) - colourOrder(b) || (a.k === 'n' ? a.v : 20) - (b.k === 'n' ? b.v : 20) || a.k.localeCompare(b.k) || a.id.localeCompare(b.id));
 
 function createGame(players, options, rng = Math.random) {
   const n = players.length;
-  if (n < MIN_PLAYERS || n > MAX_PLAYERS) throw new Error('Color Clash is for 2 to 8 players');
+  if (n < MIN_PLAYERS || n > MAX_PLAYERS) throw new Error('Flup is for 2 to 8 players');
   const target = options && Object.hasOwn(TARGETS, options.target) ? options.target : '200';
   const overload = !!options && options.mode === 'overload';
   const g = {
@@ -69,13 +98,14 @@ function createGame(players, options, rng = Math.random) {
     n,
     players: players.map((p) => ({ id: p.id, name: p.name })),
     rng,
-    options: { target, mode: overload ? 'overload' : 'classic', pile: overload || !!(options && options.pile === true), keep: overload || !!(options && options.keep === true) },
+    options: { target, mode: overload ? 'overload' : options && options.mode === 'twosided' ? 'twosided' : 'classic', pile: overload || !!(options && options.pile === true), keep: overload || !!(options && options.keep === true) },
     scores: players.map(() => 0),
     round: 0,
     stock: [],
     discard: [],
     hands: [],
     colour: 'R',
+    night: false, // Two sides: which side of the cards is up
     dir: 1,
     turn: 0,
     out: players.map(() => false), // Overload: out of this round
@@ -97,7 +127,8 @@ function createGame(players, options, rng = Math.random) {
 
 function startRound(g) {
   g.round++;
-  g.stock = shuffle(buildDeck(g.options.mode === 'overload'), g.rng);
+  g.night = false;
+  g.stock = shuffle(g.options.mode === 'twosided' ? buildTwoSided(g.rng) : buildDeck(g.options.mode === 'overload'), g.rng);
   g.out = g.players.map(() => false); g.pile = null; g.idle = 0;
   g.discard = [];
   g.hands = g.players.map(() => []);
@@ -203,6 +234,10 @@ function advance(g, who, card) {
     } else if (card.k === 'stop') {
       next = step(g, who, 2);
       g.event.skipped = step(g, who);
+    } else if (card.k === 'turn') {
+      turnOver(g);
+      g.event.night = g.night;
+      say(g, null, g.night ? 'The cards turned over: it is night' : 'The cards turned over: it is day', 'turn');
     } else if (card.k === 'freeze') {
       next = who; // everybody else misses a turn
     } else if (card.k === 'hunt') {
@@ -253,7 +288,7 @@ function play(g, who, action) {
   if (g.drawn && card.id !== g.drawn) return { ok: false, error: 'You drew a card: play that one or keep it' };
   if (!playable(g, card)) return { ok: false, error: 'That card does not match' };
   const wild = card.c === 'W';
-  if (wild && !COLOURS.includes(action.colour)) return { ok: false, error: 'Pick a colour' };
+  if (wild && !coloursOf(g).includes(action.colour)) return { ok: false, error: 'Pick a colour' };
   // the last card in the hand ends the round, so there is nothing to swap; with one other player there is nobody to choose
   const others = g.players.map((_, i) => i).filter((i) => i !== who && !g.out[i]);
   const swapWith = card.k !== 'swap' || g.hands[who].length === 1 ? null : others.length === 1 ? others[0] : action.target;
@@ -301,7 +336,7 @@ function draw(g, who) {
     } emit(g, { type: 'draw', by: who, count: 0 }); say(g, who, 'could not draw (no cards left)', 'draw'); advance(g, who, null); return { ok: true }; }
   const card = got[got.length - 1];
   g.idle = 0;
-  g.lastDraw = { seq: g.seq + 1, by: who, card };
+  g.lastDraw = { seq: g.seq + 1, by: who, card: pub(card) };
   emit(g, { type: 'draw', by: who, count: got.length });
   say(g, who, got.length === 1 ? 'drew a card' : `drew ${got.length} cards`, 'draw');
   if (g.options.mode === 'overload' && g.hands[who].length >= LIMIT) advance(g, who, null);
@@ -337,7 +372,7 @@ function botAction(g, playerId) {
   if (card.k === 'swap') action.target = fewest;
   if (card.c === 'W') {
     const count = (col) => hand.filter((c) => c.c === col).length;
-    action.colour = COLOURS.slice().sort((a, b) => count(b) - count(a) || g.rng() - 0.5)[0];
+    action.colour = coloursOf(g).slice().sort((a, b) => count(b) - count(a) || g.rng() - 0.5)[0];
   }
   return action;
 }
@@ -360,10 +395,12 @@ function viewFor(g, playerId) {
     myTurn,
     dir: g.dir,
     colour: g.colour,
+    night: g.night,
+    colours: coloursOf(g),
     top: pub(top(g)),
     stock: g.stock.length,
     discards: g.discard.length,
-    hand: mine.map((c) => ({ ...pub(c), ok: myTurn && playable(g, c) && (!g.drawn || c.id === g.drawn) })),
+    hand: mine.map((c) => ({ ...pub(c), ...(c.back ? { back: { ...c.back } } : {}), ok: myTurn && playable(g, c) && (!g.drawn || c.id === g.drawn) })),
     pile: g.pile ? { ...g.pile } : null,
     limit: g.options.mode === 'overload' ? LIMIT : null,
     drawn: myTurn ? g.drawn : null,
@@ -382,4 +419,4 @@ function results(g) {
   return g.players.map((_, i) => ({ score: g.scores[i], winner: g.phase === 'gameOver' && g.winners.includes(i) }));
 }
 
-module.exports = { COLOURS, COLOUR_NAMES, ACTION_NAMES, HAND, MIN_PLAYERS, MAX_PLAYERS, TARGETS, TAKES, LIMIT, OUT_POINTS, points, label, buildDeck, playable, createGame, applyAction, awaiting, botAction, viewFor, results };
+module.exports = { COLOURS, NIGHT, COLOUR_NAMES, ACTION_NAMES, HAND, MIN_PLAYERS, MAX_PLAYERS, TARGETS, TAKES, LIMIT, OUT_POINTS, points, label, buildDeck, buildTwoSided, playable, createGame, applyAction, awaiting, botAction, viewFor, results };

@@ -71,7 +71,7 @@
       window.GameFeed.add(key, [{ id: `gf-${key}-${st.epoch}-${e.seq}`, tone, html: text }]);
       const mine = e.by === v.me || e.target === v.me;
       if (e.type !== 'over' && (book || (e.type === 'take' && mine))) {
-        window.GameFeed.spotlight({ card: `<span class="gf-spot-ico">${gi('gofish')}</span>`, caption: text, tone, ms: 1800 });
+        window.GameFeed.spotlight({ caption: text, tone, ms: 1800, over: '.gf-event-bar' });
       }
     }
   }

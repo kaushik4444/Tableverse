@@ -2,7 +2,7 @@
  * Markup only; app.js owns the state (S.daily, from GET /api/me/daily) and sends the requests. */
 'use strict';
 window.TVTogether = function TVTogether({ S, esc, gameMark }) {
-  const face = (key) => (window.TvAvatars ? window.TvAvatars.svg(key || '🧙', '') : '');
+  const face = (p) => (window.TvAvatars ? window.TvAvatars.svg((p && p.avatar) || '🧙', '', (p && p.hat) || undefined, (p && p.outfit) || undefined, (p && p.move) || undefined) : '');
   const LEVEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
   const clock = (s) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}` : String(Math.floor(s / 60))) + `:${String(s % 60).padStart(2, '0')}`;
   /** Every day starts at midnight UTC for everybody; it is said in the player's own time. */
@@ -14,7 +14,7 @@ window.TVTogether = function TVTogether({ S, esc, gameMark }) {
   const resultText = (m) => (m.solved ? `Solved in ${clock(m.seconds)}${m.mistakes ? `, ${m.mistakes} ${m.mistakes === 1 ? 'mistake' : 'mistakes'}` : ', no mistakes'}` : 'Not solved today');
   const streakText = (d) => (d.streak > 0 ? `${days(d.streak)} in a row${d.best > d.streak ? `, best ${d.best}` : ''}` : '');
 
-  const friendsHTML = (d) => (d.friends && d.friends.length ? `<ul class="ch-team dl-friends" aria-label="Your friends today">${d.friends.map((f) => `<li><span class="social-avatar">${face(f.avatar)}</span><span><b>${esc(f.name)}</b><small>${f.solved ? clock(f.seconds) : 'Not solved'}</small></span></li>`).join('')}</ul>` : '');
+  const friendsHTML = (d) => (d.friends && d.friends.length ? `<ul class="ch-team dl-friends" aria-label="Your friends today">${d.friends.map((f) => `<li><span class="social-avatar">${face(f)}</span><span><b>${esc(f.name)}</b><small>${f.solved ? clock(f.seconds) : 'Not solved'}</small></span></li>`).join('')}</ul>` : '');
 
   function dailyCardHTML() {
     const d = S.daily;

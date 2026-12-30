@@ -1,0 +1,22 @@
+/* Smash Bricks (public/games/smashbricks.js). Your board is a canvas in a beech frame; the others play on small ones. */
+.sb-game { box-sizing: border-box; display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 8px; height: 100vh; height: 100dvh; padding: calc(6px + env(safe-area-inset-top)) 10px calc(6px + env(safe-area-inset-bottom)); overflow: hidden; -webkit-user-select: none; user-select: none; }
+.sb-side { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; color: var(--on); }
+.sb-fig { display: flex; align-items: baseline; gap: 6px; font-size: 16px; } .sb-fig b { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+.sb-lives { display: flex; gap: 4px; align-items: center; } .sb-lives i { width: 18px; height: 18px; border-radius: 50%; background: var(--paper); box-shadow: inset -3px -3px 0 #c9cbd8; } .sb-lives i.gone { background: none; box-shadow: inset 0 0 0 2px var(--line); }
+.sb-others { display: flex; gap: 8px; width: 100%; }
+.sb-rival { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; flex: 1 1 0; min-width: 0; color: var(--on); line-height: 1.25; font-size: 14px; }
+.sb-rival canvas { width: 52px; height: 68px; border-radius: 6px; box-shadow: 0 0 0 2px var(--c); display: block; } .sb-rival.out canvas { opacity: .4; } .sb-rival.won canvas { box-shadow: 0 0 0 3px var(--yellow); }
+.sb-rival b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600; } .sb-rival small { display: block; font-size: 14px; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.sb-stage { position: relative; min-height: 0; display: grid; place-items: start center; touch-action: none; -webkit-touch-callout: none; cursor: none; container-type: size; outline: none; }
+.sb-frame { position: relative; width: min(100cqw - 14px, (100cqh - 14px) * 100 / 130); aspect-ratio: 100 / 130; margin-top: 7px; border-radius: 6px; box-shadow: 0 0 0 7px var(--beech), 0 5px 0 7px var(--beech-edge); }
+.sb-stage:focus-visible .sb-frame { outline: 3px solid var(--yellow); outline-offset: 8px; }
+.sb-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 6px; }
+.sb-call { position: absolute; left: 50%; top: 58%; z-index: 1; margin: 0; padding: 6px 20px 8px; width: max-content; max-width: 92%; box-sizing: border-box; border-radius: 28px; background: var(--yellow); color: var(--night); font-size: 24px; font-weight: 600; line-height: 1.2; text-align: center; pointer-events: none; transform: translate(-50%, -50%); }
+.sb-call[hidden] { display: none; } .sb-game .wz-status { margin: 0; min-height: 44px; box-sizing: border-box; }
+.sb-final { width: 100%; border-collapse: collapse; margin: 0 0 6px; } .sb-final :is(th, td) { padding: 7px 6px; text-align: right; font-weight: 500; } .sb-final :is(th, td):first-child { text-align: left; } .sb-final tr.win { background: var(--yellow); color: var(--night); }
+@media (min-width: 760px) {
+  .sb-game { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 260px; column-gap: 28px; max-width: 1000px; margin: 0 auto; } .sb-game > :is(.wz-top, .wz-status) { grid-column: 1 / -1; } .sb-stage { grid-area: 2 / 1; } .sb-side { grid-area: 2 / 2; flex-direction: column; align-items: flex-start; align-self: start; padding-top: 8px; gap: 14px; }
+  .sb-stage { place-items: start end; } .sb-frame { margin-right: 7px; } .sb-fig b { font-size: 34px; } .sb-others { flex-direction: column; gap: 14px; margin-top: 6px; } .sb-rival canvas { width: 92px; height: 120px; }
+}
+@media (max-width: 759px) and (max-height: 620px) { .sb-rival canvas { width: 34px; height: 44px; } .sb-game .wz-status { min-height: 36px; } }
+@media (max-height: 480px) and (min-width: 600px) { .sb-game { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 250px; gap: 5px 16px; } .sb-game > .wz-top { grid-column: 1 / -1; } .sb-game > .wz-status { grid-area: 3 / 2; min-height: 40px; } .sb-stage { grid-area: 2 / 1 / 4 / 2; place-items: start center; } .sb-side { grid-area: 2 / 2; flex-direction: row; gap: 4px 14px; padding: 0; } .sb-others { flex-direction: column; gap: 6px; margin: 0; } .sb-rival canvas { width: 40px; height: 52px; } .sb-fig b { font-size: 22px; } }

@@ -228,6 +228,11 @@ const base = (over = {}) => ({
     const git = { gitOutput: (args) => ({ 'rev-parse,origin/development^{tree}': 'T1', 'rev-parse,origin/main^{tree}': 'T0', 'rev-parse,origin/development': 'abc1234', 'rev-parse,origin/main': 'M0' })[args.join(',')] || null, mergeTreeOf: () => 'T1' };
     const r = await main({ env: { GITHUB_REPOSITORY: 'kaushik4444/Tableverse', GITHUB_TOKEN: 't', GITHUB_EVENT_NAME: 'workflow_dispatch', DRY_RUN: 'true' }, fetchFn: fakeFetch, now: new Date('2026-12-01T01:30:00Z'), git, sleep: async () => {} });
     assert.equal(r.outcome, 'block');
+    // The workflow's first step stops when everything is ready (this fake GitHub refuses any merge), whoever approves the second one.
+    const step = (more, now) => main({ env: { GITHUB_REPOSITORY: 'kaushik4444/Tableverse', GITHUB_TOKEN: 't', GITHUB_EVENT_NAME: 'schedule', PRODUCTION_URL: 'https://example.test', STOP_BEFORE_MERGE: 'true', ...more }, fetchFn: fakeFetch, now: new Date(now), git, sleep: async () => {} });
+    assert.equal((await step({}, '2026-12-01T01:30:00Z')).outcome, 'ready', 'ready, and nothing merged');
+    assert.equal((await step({}, '2026-12-01T13:30:00Z')).outcome, 'skip', 'outside the night window the first step does nothing');
+    assert.equal((await step({ APPROVED: 'true' }, '2026-12-01T13:30:00Z')).outcome, 'ready', 'an approval in the afternoon still counts');
   });
   await test('a second scheduled run on the same Berlin day does nothing (the autumn rollback has two 02:xx slots)', async () => {
     const fakeFetch = async (url, opts = {}) => {

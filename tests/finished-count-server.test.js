@@ -17,7 +17,7 @@ async function until(fn, label, ms = 30000) {
 (async () => {
   const totals = {};
   const analyticsStore = { addCounters: async (rows) => { for (const r of rows) { const k = `${r.metric} ${r.dim}`; totals[k] = (totals[k] || 0) + r.count; } }, addActive: async () => {}, forgetActor: async () => {} };
-  const srv = await start({ port: 0, trustProxy: false, analyticsStore, analyticsFlushMs: 20, botDelay: [0, 2], autoAdvanceMs: 10, trickPauseMs: 0, forcedMs: 0, timeScale: 0.002, maxMessageBytes: 1 << 20 });
+  const srv = await start({ port: 0, trustProxy: false, analyticsStore, analyticsFlushMs: 20, botDelay: [0, 2], autoAdvanceMs: 10, trickPauseMs: 0, forcedMs: 0, timeScale: 0.002, maxMsgsPerSec: Infinity, maxMessageBytes: 1 << 20 });
   const count = (metric) => totals[`${metric} penaltyrows`] || 0;
   try {
     const { token } = await registerAndVerify(srv.port, { email: 'ann@count.test.local', displayName: 'Ann', password: 'TestPass123!' });

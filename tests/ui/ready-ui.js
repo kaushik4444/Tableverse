@@ -37,14 +37,14 @@ function atPhase(gameId, n, phase) {
     ['wizard', 3, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Wizard round summary'],
     ['twentynine', 4, 'handEnd', '[data-ready-here] [data-act="readyUp"]', 'the Twenty-Nine hand summary'],
     ['poker', 3, 'handEnd', '[data-ready-here] [data-act="readyUp"]', 'the Poker hand summary'],
-    ['stagerummy', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Stage 10 round summary'],
+    ['stagerummy', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Stage Rummy round summary'],
     ['penaltyrows', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Penalty Rows round summary'],
-    ['colorclash', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Color Clash round summary'],
+    ['colorclash', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Flup round summary'],
     ['wildweather', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Wild Weather round summary'],
     ['mindicoat', 4, 'handEnd', '[data-ready-here] [data-act="readyUp"]', 'the Mindicoat hand summary'],
     ['hiddenminers', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Hidden Miners round summary'],
     ['secretclues', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Secret Clues round summary'],
-    ['placeanimal', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Place Animal Thing round summary'],
+    ['placeanimal', 4, 'roundEnd', '[data-ready-here] [data-act="readyUp"]', 'the Name Place Animal Thing round summary'],
   ];
   for (const [gameId, n, phase, selector, label] of cases) {
     await test(`${label}: its button is Ready and sends the ready message`, async () => {

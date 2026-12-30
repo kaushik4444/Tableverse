@@ -1,5 +1,5 @@
 'use strict';
-// Place Animal Thing in a real browser: typing is never lost, the boxes stay above a phone's keyboard, stop, approvals, scores, all sizes.
+// Name Place Animal Thing in a real browser: typing is never lost, the boxes stay above a phone's keyboard, stop, approvals, scores, all sizes.
 const assert = require('node:assert/strict');
 const { serve, loadPlaywright, sessionOk } = require('./harness');
 const { table, fits, SIZES } = require('./wordgame-table');

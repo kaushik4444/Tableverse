@@ -31,7 +31,7 @@
   }
 
   /** True when the server offers it. Asked once per page load. */
-  async function available() { return (config || (await fetchConfig())).enabled === true; }
+  async function available() { return !isIosApp() && (config || (await fetchConfig())).enabled === true; }
 
   /** Puts Google's button into `el`. `onCredential(idToken)` runs when the person finishes Google's own dialog.
    *  `forDelete` mounts it for confirming an account deletion, which the server offers even when sign-in is not. */
@@ -55,9 +55,14 @@
   /** True inside the Android app. Its WebView user agent carries the app marker (capacitor.config.json, android.appendUserAgent). */
   function isApp() { return /\bTableverseApp\b/.test(navigator.userAgent || ''); }
 
+  /** True inside the iPhone and iPad app. Apple allows Google sign-in there only next to an equivalent such as Sign in with Apple
+   *  (App Review 4.8), which Tableverse does not have yet: that app offers email accounts and guest play. */
+  function isIosApp() { return /\bTableverseIOS\b/.test(navigator.userAgent || ''); }
+
   /** The server offers the browser flow when its client secret and public origin are configured. */
   // In the Android app, Google opens only when the server has its App Links set up (appFlow): otherwise the app shows no Google button.
   async function browserAvailable() {
+    if (isIosApp()) return false;
     const c = await fetchConfig();
     if (c.enabled !== true || c.browserFlow !== true) return false;
     return !isApp() || c.appFlow === true;

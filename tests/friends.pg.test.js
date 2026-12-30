@@ -63,6 +63,13 @@ const PW = 'TestPass123!';
         const accepted = await recipient.browser.post('/api/me/friend-requests/accept', { requestId: sent.json.request.id });
         assert.equal(accepted.status, 200, JSON.stringify(accepted.json));
       };
+      await test('the friends list carries the whole look, as the profile does: hat, outfit and move', async () => {
+        const wearer = await user('Wearer'), watcher = await user('Watcher');
+        await establishFriendship(wearer, watcher);
+        await q("UPDATE players SET hat = 'crown', outfit = 'wear-tux', doll_move = 'spin' WHERE id = $1", [wearer.id]);
+        const seen = (await watcher.browser.get('/api/me/friends')).json.friends.find((f) => f.id === wearer.id);
+        assert.deepEqual([seen.hat, seen.outfit, seen.move], ['crown', 'wear-tux', 'spin']);
+      });
       const breakFriendship = async (playerA, playerB) => {
         const [aId, bId] = playerA.id < playerB.id ? [playerA.id, playerB.id] : [playerB.id, playerA.id];
         await q('DELETE FROM friendships WHERE player_a_id=$1 AND player_b_id=$2', [aId, bId]);

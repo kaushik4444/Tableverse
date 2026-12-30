@@ -1,5 +1,5 @@
 'use strict';
-// Colour Clash: the colour chips keep their width when the colour named on them changes (a neighbour must not move sideways).
+// Flup: the colour chips keep their width when the colour named on them changes (a neighbour must not move sideways).
 const assert = require('node:assert/strict');
 const { serve, scriptedPage, loadPlaywright, tableMessages, sessionOk } = require('./harness');
 const { chromium } = loadPlaywright();

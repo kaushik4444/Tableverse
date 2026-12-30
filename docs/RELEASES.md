@@ -24,6 +24,13 @@ The merge is a merge commit through the GitHub API (see *Merge history* below). 
 `RELEASE_MERGE_METHOD=squash`. GitHub still enforces the rulesets (five required checks, conversation
 resolution). The workflow never uses an admin bypass, never force-pushes, and never approves its own PR.
 
+## Your approval
+
+The workflow has two jobs. **check** goes through every gate and stops before the merge. **release** merges, tags and checks production, and it
+runs in the environment `production`. Add yourself there as a required reviewer (Settings, Environments, `production`), and every release waits
+for your click. Without a reviewer in that environment, releases go through by themselves as before. The phone apps have their own workflows and
+environments: [mobile/RELEASE.md](mobile/RELEASE.md).
+
 ## The gates
 
 A release proceeds only when all of these hold on the PR head:

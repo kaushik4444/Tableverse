@@ -10,19 +10,19 @@ const root = path.join(__dirname, '..');
 const games = registry.list ? registry.list() : Object.values(registry.registry || registry);
 const byId = Object.fromEntries(games.map((g) => [g.id, g]));
 
-const NAMES = { wizard: 'Mystic Tricks', penaltyrows: 'Penalty Rows', stagerummy: 'Stage 10', themind: 'Mind' };
+const NAMES = { wizard: 'Mystic Tricks', penaltyrows: 'Penalty Rows', stagerummy: 'Stage Rummy', themind: 'Silent Count', colorclash: 'Flup', placeanimal: 'Name Place Animal Thing' };
 for (const [id, name] of Object.entries(NAMES)) {
   assert.ok(byId[id], `the game id ${id} still exists`);
   assert.equal(byId[id].name, name, `${id} is shown as ${name}`);
 }
 
-for (const id of ['penaltyrows', 'stagerummy', 'themind']) {
+for (const id of ['penaltyrows', 'stagerummy', 'themind', 'colorclash']) {
   const rules = (byId[id].rules || []).join('\n');
   assert.match(rules, /not affiliated with, endorsed by or licensed by the publisher/, `${id} says it is not affiliated with a publisher`);
 }
 
 // No old name in code, pages, docs or What's New (the naming review doc and the tests are the only places that may name them).
-const OLD = /Take 5|Stage Rummy|The Mind|Phase 10|6 nimmt/i;
+const OLD = /Take 5|Colou?r Clash|Stage 10|The Mind|Phase 10|6 nimmt/i;
 const ALLOWED = new Set(['docs/GAME_NAMES.md']);
 // Release history (What's New, changelog) keeps the names each release shipped with, so those two files are not checked.
 const HISTORY = new Set(['CHANGELOG.md', 'public/whats-new-data.js', 'public/whats-new-history.js', 'docs/archive/PROGRESS.md']);

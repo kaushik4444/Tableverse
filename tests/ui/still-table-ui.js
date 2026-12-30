@@ -75,7 +75,7 @@ const mind = (v) => { v.hand = [4, 9, 15, 22, 31, 38, 44, 57, 63, 71, 88, 96]; }
     });
   }
 
-  await test('Color Clash with four: nobody sits on the piles', async () => {
+  await test('Flup with four: nobody sits on the piles', async () => {
     const { page, ctx } = await open(table('colorclash', 4));
     const hit = await page.evaluate(() => { const piles = [...document.querySelectorAll('.cc-stock .card, .cc-discard .card')].map((e) => e.getBoundingClientRect());
       return [...document.querySelectorAll('.pt-seat .plate')].map((e) => e.getBoundingClientRect()).some((s) => piles.some((p) => s.left < p.right && s.right > p.left && s.top < p.bottom && s.bottom > p.top)); });

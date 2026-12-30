@@ -1,4 +1,4 @@
-/* Color Clash table renderer: seats round the table, the stock and the discard in the middle with the colour in play, your hand,
+/* Flup table renderer: seats round the table, the stock and the discard in the middle with the colour in play, your hand,
  * a draw / keep control, a colour picker for Wilds and a round summary. Shares table.css and the seat/table helpers with the
  * other card games. Styles in colorclash.css. */
 (() => {
@@ -12,10 +12,19 @@
     Y: { name: 'Sun', shape: '●' },
     G: { name: 'Leaf', shape: '■' },
     B: { name: 'Sea', shape: '◆' },
+    // the night side of Two sides
+    P: { name: 'Plum', shape: '✦' },
+    O: { name: 'Amber', shape: '⬟' },
+    T: { name: 'Lagoon', shape: '⬢' },
+    K: { name: 'Rose', shape: '♥︎' },
   };
   const ORDER = ['R', 'Y', 'G', 'B'];
   const ACTION = { stop: { name: 'Stop', face: '⊘' }, flip: { name: 'Flip', face: '⇄' }, take2: { name: 'Take 2', face: '+2' }, wild: { name: 'Wild', face: '★' }, take4: { name: 'Wild Take 4', face: '+4' },
-    freeze: { name: 'Freeze', face: '❄︎' }, clear: { name: 'Clear Out', face: '≡' }, swap: { name: 'Swap', face: '⇆', icon: 'swaphands' }, take6: { name: 'Wild Take 6', face: '+6' }, take10: { name: 'Wild Take 10', face: '+10' }, hunt: { name: 'Wild Hunt', face: '?' } };
+    freeze: { name: 'Freeze', face: '❄︎' }, clear: { name: 'Clear Out', face: '≡' }, swap: { name: 'Swap', face: '⇆', icon: 'swaphands' }, take6: { name: 'Wild Take 6', face: '+6' }, take10: { name: 'Wild Take 10', face: '+10' }, hunt: { name: 'Wild Hunt', face: '?' }, turn: { name: 'Turn Over', face: '◐' }, take5: { name: 'Take Five', face: '+5' } };
+  const DRAWN = { // two pictures of its own: a sun and moon that change places, and five cards
+    turn: '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 8a22 22 0 0 1 0 44z" fill="#16182b"/><path d="M30 8a22 22 0 0 0 0 44z" fill="#f9c846"/><circle cx="30" cy="30" r="22" fill="none" stroke="#fff" stroke-width="4"/><path d="M42 22a9 9 0 1 0 0 16 11 11 0 0 1 0-16z" fill="#fff"/><path d="M20 20v20M14 24l12 12M14 36l12-12M12 30h14" stroke="#16182b" stroke-width="3" stroke-linecap="round"/></svg>',
+    take5: `<svg viewBox="0 0 60 60" aria-hidden="true">${[-40, -20, 0, 20, 40].map((a) => `<rect x="21" y="9" width="18" height="28" rx="3" fill="#fff" stroke="#16182b" stroke-width="2" transform="rotate(${a} 30 50)"/>`).join('')}<text x="30" y="56" text-anchor="middle" font-size="20" font-weight="600" fill="#fff" stroke="#16182b" stroke-width="4" paint-order="stroke">+5</text></svg>`,
+  };
   const ui = { ctx: null, latest: null, seq: null, shown: null, pending: null, seenRound: null, turnKey: '', table: null, holdUntil: 0, holdTimer: null, log: [], logOpen: false, summaryKey: null, summaryTimer: null, feeds: new Map() };
   // Gaps between plays, as Wizard does between tricks: after each move the table holds still for a moment, and the round or game summary waits a moment after the last move.
   const HOLD_MS = 1100;
@@ -27,9 +36,11 @@
   const label = (c) => (c.k === 'n' ? `${COLOURS[c.c].name} ${c.v}` : c.c === 'W' ? ACTION[c.k].name : `${COLOURS[c.c].name} ${ACTION[c.k].name}`);
   const corner = (c) => (c.k === 'n' ? String(c.v) : ACTION[c.k].face);
 
+  const NIGHT_SIDE = (c) => 'POTK'.includes(c.c) || (c.c === 'W' && !!(ui.latest && ui.latest.night));
   function cardHTML(c, cls = '', attrs = '', tag = 'div') {
     const shape = c.c === 'W' ? '' : `<i>${COLOURS[c.c].shape}</i>`;
-    return `<${tag} class="card cc cc-${c.c} cc-k-${c.k} ${cls}" aria-label="${esc(label(c))}" ${attrs}><span class="rk">${esc(corner(c))}${shape}</span><span class="pip">${c.k === 'n' ? esc(corner(c)) : window.TvIcons.g(ACTION[c.k].icon || c.k)}</span><span class="rk br">${esc(corner(c))}${shape}</span></${tag}>`;
+    const other = c.back && c.back.c ? `<span class="cc-other cc-${c.back.c}" title="Other side: ${esc(label(c.back))}">${c.back.c === 'W' ? '★' : esc(corner(c.back))}</span>` : '';
+    return `<${tag} class="card cc cc-${c.c} cc-k-${c.k} ${NIGHT_SIDE(c) ? 'cc-night' : ''} ${cls}" aria-label="${esc(label(c))}" ${attrs}><span class="rk">${esc(corner(c))}${shape}</span><span class="pip">${c.k === 'n' ? esc(corner(c)) : DRAWN[c.k] || window.TvIcons.g(ACTION[c.k].icon || c.k)}</span>${other || `<span class="rk br">${esc(corner(c))}${shape}</span>`}</${tag}>`;
   }
   const backHTML = (cls = '') => '<div class="card back cc-back ' + cls + '" aria-hidden="true"><span class="pip">CC</span></div>';
   const nameOf = window.CardTable.playerName;
@@ -53,6 +64,7 @@
         if (e.pile) t += `: the pile is ${e.pile} cards`;
         if (e.penalised) t += `: ${nameOf(v, e.penalised.target)} draw${e.penalised.target === v.me ? '' : 's'} ${e.penalised.count} and miss${e.penalised.target === v.me ? '' : 'es'} a turn`;
         if (e.skipped !== undefined) t += `: ${nameOf(v, e.skipped)} ${e.skipped === v.me ? 'are' : 'is'} skipped`;
+        if (e.night !== undefined) t += e.night ? ': every card shows its night side' : ': every card shows its day side';
         if (e.card.k === 'flip') t += ': the direction turns round';
         if (e.last) t += '. <b>One card left!</b>';
         return t + outText(v, e);
@@ -86,7 +98,7 @@
     window.GameFeed.add(key, [{ id: `cc-${key}-${st.epoch}-${e.seq}`, tone, html: text }]);
     const notable = e.type === 'play' && e.card && (e.card.k !== 'n');
     if (notable && (e.by !== v.me || (e.penalised && e.penalised.target === v.me))) {
-      window.GameFeed.spotlight({ card: cardHTML(e.card, '', 'style="--cw:56px"', 'span'), caption: text, tone, ms: 2300 });
+      window.GameFeed.spotlight({ card: cardHTML(e.card, '', 'style="--cw:56px"', 'span'), caption: text, tone, ms: 2300, over: '.cc-event-bar' });
     }
   }
 
@@ -149,7 +161,7 @@
       return `<div class="cc-controls panel"><span class="label">Swap hands with</span><div class="cc-picks">${seats}</div><button class="btn ghost small" data-cc="cancel">Cancel</button></div>`;
     }
     if (ui.pending) {
-      const picks = ORDER.map((col) => `<button type="button" class="cc-pick cc-pick-${col}" data-cc="colour" data-colour="${col}"><span aria-hidden="true">${COLOURS[col].shape}</span>${COLOURS[col].name}</button>`).join('');
+      const picks = (v.colours || ORDER).map((col) => `<button type="button" class="cc-pick cc-pick-${col}" data-cc="colour" data-colour="${col}"><span aria-hidden="true">${COLOURS[col].shape}</span>${COLOURS[col].name}</button>`).join('');
       return `<div class="cc-controls panel"><span class="label">Choose a colour</span><div class="cc-picks">${picks}</div><button class="btn ghost small" data-cc="cancel">Cancel</button></div>`;
     }
     if (v.drawn) return '<div class="cc-controls panel"><span class="label">Play the card you drew, or</span><button class="btn" data-cc="keep">Keep it and pass</button></div>';
@@ -252,9 +264,9 @@
     const handEl = root.querySelector('.hand');
     const scroll = handEl ? handEl.scrollLeft : 0;
     root.innerHTML = `
-    <div class="wz cc-game" style="--cw:${z.cw}px;--cw0:${z.cw}px">
+    <div class="wz cc-game ${v.night ? 'night' : ''} ${v.held && v.event && v.event.night !== undefined ? 'cc-turned' : ''}" style="--cw:${z.cw}px;--cw0:${z.cw}px">
       <div class="wz-top">
-        <div class="wz-round"><b>Color Clash</b><span class="label"> · round ${v.round}${v.target ? ` · to ${v.target}` : ''}</span></div>
+        <div class="wz-round"><b>Flup</b><span class="label"> · round ${v.round}${v.target ? ` · to ${v.target}` : ''}</span></div>
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-cc="rules">Rules</button>', 'cc')}
       </div>
       ${tableHTML(v, ctx)}

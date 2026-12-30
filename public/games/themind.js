@@ -1,4 +1,4 @@
-/* Mind table renderer: a shared pile, everybody's card counts, and your own sorted hand. Styles in themind.css. */
+/* Silent Count table renderer: a shared pile, everybody's card counts, and your own sorted hand. Styles in themind.css. */
 (() => {
   'use strict';
   const gi = (name, cls) => (window.TvIcons && window.TvIcons.g ? window.TvIcons.g(name, cls) : ''); // a small piece or shape (public/icons.js), decoration only

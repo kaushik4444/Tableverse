@@ -1,0 +1,33 @@
+/* What Darts and Archery share: the plates of the players, the stage, the call over it, and the button for the keyboard. */
+.sa-game { box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; min-height: 100vh; min-height: 100dvh; padding: calc(6px + env(safe-area-inset-top)) 10px calc(6px + env(safe-area-inset-bottom)); overflow: hidden; -webkit-user-select: none; user-select: none; }
+.sa-game > * { flex: none; }
+.sa-plates { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
+.sa-plate { display: grid; grid-template: auto auto / minmax(0, 1fr) auto; align-items: center; gap: 0 8px; min-width: 0; box-sizing: border-box; padding: 5px 12px; border-radius: 14px; background: var(--paper); color: var(--night); line-height: 1.2; box-shadow: inset 5px 0 0 var(--c); padding-left: 16px; }
+.sa-plate.turn, .sa-plate.won { background: var(--yellow); } .sa-plate.out { opacity: .55; }
+.sa-plate b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; font-size: 16px; } .sa-plate.turn b { font-weight: 600; }
+.sa-plate small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); font-size: 14px; } .sa-plate:is(.turn, .won) small { color: var(--night); }
+.sa-plate strong { grid-area: 1 / 2 / 3 / 3; font-weight: 600; font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums; }
+.sa-stage { position: relative; flex: 1 1 0; min-height: 200px; overflow: hidden; border-radius: 20px; touch-action: none; -webkit-touch-callout: none; cursor: crosshair; }
+.sa-call { position: absolute; left: 50%; top: 12%; z-index: 2; width: max-content; max-width: 92%; box-sizing: border-box; margin: 0; padding: 6px 20px 8px; border-radius: 28px; background: var(--paper); color: var(--night); font-size: 22px; font-weight: 600; line-height: 1.2; text-align: center; pointer-events: none; transform: translate(-50%, -50%); animation: sa-call .28s cubic-bezier(.2, 1.4, .4, 1); }
+.sa-call.big { background: var(--yellow); font-size: clamp(24px, 6.4vw, 36px); } .sa-call[hidden] { display: none; }
+@keyframes sa-call { from { opacity: 0; transform: translate(-50%, -50%) scale(.6); } }
+.sa-row { display: flex; align-items: center; gap: 6px; min-height: 40px; overflow: hidden; color: var(--on); font-size: 16px; white-space: nowrap; }
+.sa-slot { box-sizing: border-box; min-width: 58px; height: 36px; padding: 0 10px; display: grid; place-items: center; border-radius: 10px; background: var(--paper); color: var(--night); font-weight: 600; }
+.sa-slot.empty { background: none; box-shadow: inset 0 0 0 2px var(--line); }
+.sa-row .sa-sum { margin-left: 2px; font-weight: 600; font-size: 18px; } .sa-row .sa-tip { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sa-game .wz-status { box-sizing: border-box; min-height: 48px; margin: 0; }
+/* for keyboards and screen readers: on the stage, out of sight until it has the focus */
+.sa-key { position: absolute; left: 8px; bottom: 8px; z-index: 2; } .sa-key:not(:focus-visible) { width: 1px; height: 1px; min-width: 0; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); opacity: 0; pointer-events: none; }
+@media (max-width: 600px) {
+  .sa-game { gap: 5px; padding: calc(4px + env(safe-area-inset-top)) 6px calc(4px + env(safe-area-inset-bottom)); }
+  .sa-plates { grid-template-columns: repeat(min(var(--n), 3), minmax(0, 1fr)); } .sa-plates.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sa-plate { padding: 4px 8px 4px 12px; gap: 0 4px; } .sa-plates:is(.n3, .n5, .n6) .sa-plate strong { font-size: 22px; } .sa-plate b { font-size: 15px; } .sa-plate small { font-size: 13px; }
+  .sa-slot { min-width: 48px; padding: 0 7px; }
+}
+@media (max-height: 480px) { /* a phone held sideways: the stage on the left, the words on the right */
+  .sa-game { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); } .sa-game > * { grid-column: 2; } .sa-game > .wz-top { grid-column: 1 / -1; } .sa-stage { grid-column: 1; grid-row: 2 / 5; }
+  .sa-plates, .sa-plates.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sa-plate { padding: 3px 8px 3px 12px; } .sa-plate small { display: none; } .sa-plate strong { grid-row: 1; font-size: 20px; } .sa-row { flex-wrap: wrap; } .sa-game .wz-status { align-self: start; }
+}
+@media (min-width: 900px) and (min-height: 481px) { .sa-plate { padding: 8px 14px 8px 20px; } .sa-plate strong { font-size: 34px; } .sa-game { max-width: 1180px; margin: 0 auto; } }
+@media (prefers-reduced-motion: reduce) { .sa-call { animation: none; } }
+@media (max-width: 374px) { .sa-plates:is(.n3, .n5, .n6) small { display: none; } .sa-plates:is(.n3, .n5, .n6) .sa-plate strong { grid-row: 1; } .ar-wind, .ar-far { padding: 5px 9px; font-size: 15px; } }

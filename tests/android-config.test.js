@@ -82,7 +82,7 @@ const guardAt = at(/WebViewFeature\.WEB_MESSAGE_LISTENER\)\)/);
 const superAt = at(/super\.load\(\)/);
 const stopAt = at(/webView\.stopLoading\(\)/);
 const detachAt = at(/detachNativeBridge\(webView\)/);
-const siteAt = at(/webView\.loadUrl\(ticket != null \? ticketUrl\(ticket\) : getBridge\(\)\.getAppUrl\(\)\)/);
+const siteAt = at(/webView\.loadUrl\(start != null \? start : getBridge\(\)\.getAppUrl\(\)\)/);
 assert.ok(guardAt < superAt, 'both WebView features must be checked before Capacitor starts loading');
 assert.ok(superAt < stopAt && stopAt < detachAt, 'cancel the navigation, then remove the bridge');
 assert.ok(detachAt < siteAt, 'the site must be loaded only after the bridge is removed');

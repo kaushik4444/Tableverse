@@ -235,7 +235,7 @@
 
   const gameMeta = (id) => S.games.find((g) => g.id === id);
   // the game's own piece, a render from public/pieces; a game without one falls back to its SVG mark (public/game-marks.js), then its icon
-  const PIECES = new Set(['bingo', 'bowling', 'carrom', 'chess', 'colorclash', 'cuppong', 'dotsboxes', 'fallingblocks', 'fourinarow', 'gofish', 'hiddenminers', 'ludo', 'memorymatch', 'mindicoat', 'penaltyrows', 'placeanimal', 'poker', 'pool', 'propertyrivals', 'resourceisles', 'seabattle', 'secretclues', 'snakesladders', 'stagerummy', 'sudoku', 'themind', 'tictactoe', 'twentynine', 'wildweather', 'wizard']);
+  const PIECES = new Set(['archery', 'bingo', 'bowling', 'carrom', 'chess', 'colorclash', 'cuppong', 'darts', 'dotsboxes', 'fallingblocks', 'fourinarow', 'gofish', 'hiddenminers', 'ludo', 'memorymatch', 'mindicoat', 'penaltyrows', 'placeanimal', 'poker', 'pool', 'propertyrivals', 'resourceisles', 'seabattle', 'secretclues', 'smashbricks', 'snakesladders', 'stagerummy', 'sudoku', 'themind', 'tictactoe', 'twentynine', 'wildweather', 'wizard']);
   const gameMark = (g) => (PIECES.has(g.id) ? `<img class="gpiece" src="/pieces/${g.id}.webp" alt="" width="480" height="480" loading="lazy" decoding="async">` : window.GameMarks ? window.GameMarks.html(g.id, g.icon || '') : esc(g.icon || '🎴'));
   /** The account reminder for a guest on this page (lib/guest.js decides whether it may show now); '' for everybody else. */
   const guestNudge = (ctx) => (S.isGuest && window.TvGuest ? window.TvGuest.nudgeHTML(ctx, { guest: true, hours: S.guestHours }) : '');
@@ -1831,6 +1831,8 @@
     return left <= 0 ? 'Table is full' : left === 1 ? 'Last seat' : `${left} seats left`;
   }
 
+  /** A row that scrolls sideways, with a key at each end for people with a mouse (a finger just swipes). */
+  const railHTML = (row) => `<div class="rail">${row}<button type="button" class="rail-key prev" data-rail="-1" aria-label="Scroll back" hidden>‹</button><button type="button" class="rail-key next" data-rail="1" aria-label="Scroll on" hidden>›</button></div>`;
   function publicTablesHTML() {
     const count = S.publicTables.length;
     if (!count) return ''; // nothing open: no empty block on the home page
@@ -1839,7 +1841,7 @@
       const action = publicTableAction(t);
       return `<div class="public-table">${roundTableHTML(g, t.seats, t.members)}<div class="public-table-info"><b>${esc(g.name)}</b><span>${esc(t.host)}’s table, ${t.members} of ${t.seats} in</span><span class="left">${seatsLeftText(t)}${t.spectators ? `, ${t.spectators} watching` : ''}</span><button class="btn ${action.cls} small" data-act="${action.act || 'joinPublic'}" data-code="${esc(t.code)}" ${action.disabled ? 'disabled' : ''}>${action.label}</button></div></div>`;
     }).join('');
-    return `<section class="home-section public-tables-panel open-tables${S.sessionListOpen ? '' : ' shut'}"><div><h2>Seats open right now</h2><button class="linklike" data-act="toggleSessions" aria-expanded="${S.sessionListOpen}">${S.sessionListOpen ? 'Hide' : `Show ${count} table${count === 1 ? '' : 's'}`}</button></div>${S.sessionListOpen ? `<div class="public-tables">${rows}</div>` : ''}</section>`;
+    return `<section class="home-section public-tables-panel open-tables${S.sessionListOpen ? '' : ' shut'}"><div><h2>Seats open right now</h2><button class="linklike" data-act="toggleSessions" aria-expanded="${S.sessionListOpen}">${S.sessionListOpen ? 'Hide' : `Show ${count} table${count === 1 ? '' : 's'}`}</button></div>${S.sessionListOpen ? `${railHTML(`<div class="public-tables">${rows}</div>`)}` : ''}</section>`;
   }
 
   /** `via` says how the person arrived, for the invite counter only: 'link' (a shared table link) or 'friend' (an accepted invitation). */
@@ -3226,17 +3228,19 @@
     const chips = games.map((g) => `<button type="button" class="chip" data-act="leadersGame" data-g="${esc(g.id)}" aria-pressed="${!!cur && g.id === cur.id}">${esc(g.name)}</button>`).join('');
     const seg = (scope, label) => `<button type="button" class="seg-btn" data-act="leadersScope" data-scope="${scope}" aria-pressed="${L.scope === scope}">${label}</button>`;
     const d = L.data;
+    /** How far a listed place is, for somebody who is not on the board. */
+    const toBoard = () => { const last = d.board && d.board.length >= 10 && !d.board.some((r) => r.username === S.username) ? d.board[d.board.length - 1] : null, n = last ? Number(last.rating) - Math.round(d.me.rating) + 1 : 0; return n > 0 ? ` ${n} more for place ${d.board.length}.` : ''; };
     let body;
     if (!cur) body = loadingBlock('Loading games…');
     else if (!d) body = skeletonRows(6, 'Loading ratings…');
     else if (d.failed) body = `<p class="hint" role="status">${d.paused ? 'Ratings are paused right now.' : 'Could not load the ratings. Try again in a moment.'}</p>`;
     else if (d.enabled === false) body = '<p class="hint" role="status">Ratings are paused right now.</p>';
     else if (!(d.board || []).length) body = `<p class="hint" role="status">Nobody has ${week ? 3 : 5} rated ${esc(cur.name)} games ${week ? 'this week' : month ? 'this month' : 'yet'}. Be the first: play, then switch your name on below.</p>`;
-    else body = `<ol class="ld-list">${d.board.map((r, i) => `<li class="${S.username && r.username === S.username ? 'me' : ''}"><span class="ld-rank r${i + 1}">${i + 1}</span><a class="ld-name" href="#u/${encodeURIComponent(r.username)}">${esc(r.displayName)}</a><span class="ld-games">${Number(r.ratedGames)} games</span><b class="ld-rating">${week ? (r.gain > 0 ? '+' : '') + Number(r.gain) : Number(r.rating)}</b></li>`).join('')}</ol>`;
-    const mine = d && !d.failed && d.me && !week ? `<p class="ld-me">Your ${best ? 'best' : 'rating'}: <b>${Math.round(d.me.rating)}</b> from ${Number(d.me.ratedGames)} rated games${month ? ' this month' : ''}.</p>` : '';
+    else body = `<ol class="ld-list${d.board.length > 2 ? ' stand' : ''}">${d.board.map((r, i) => `<li class="${S.username && r.username === S.username ? 'me' : ''}"><span class="ld-doll" aria-hidden="true">${avatar({ ...r, name: r.displayName })}</span><span class="ld-rank r${i + 1}">${i + 1}</span><a class="ld-name" href="#u/${encodeURIComponent(r.username)}">${esc(r.displayName)}</a><span class="ld-games">${Number(r.ratedGames)} games</span><b class="ld-rating">${week ? (r.gain > 0 ? '+' : '') + Number(r.gain) : Number(r.rating)}</b></li>`).join('')}</ol>`;
+    const mine = d && !d.failed && d.me && !week ? `<p class="ld-me">Your ${best ? 'best' : 'rating'}: <b>${Math.round(d.me.rating)}</b> from ${Number(d.me.ratedGames)} rated games${month ? ' this month' : ''}.${toBoard()}</p>` : '';
     return `<main class="page leaders" id="leaders">
       <header class="wd-head"><h1>Leaders</h1><p>Skill ratings by game. Everyone starts at 1000; beating stronger players raises yours. Only players who switched their name on are listed.</p></header>
-      <div class="ld-chips" role="group" aria-label="Game">${chips}</div>
+      ${railHTML(`<div class="ld-chips" role="group" aria-label="Game">${chips}</div>`)}
       <section class="ld-card" aria-label="${cur ? esc(cur.name) + ' ratings' : 'Ratings'}">
         <div class="ld-top"><h2>${cur ? esc(cur.name) : ''}</h2><div class="seg" role="group" aria-label="Rating period">${seg('lifetime', 'All time')}${seg('best', 'Best')}${seg('month', 'This month')}${seg('week', 'This week')}</div></div>
         ${best ? '<p class="ld-me">The highest rating each player has ever reached.</p>' : ''}        ${mine}${body}
@@ -3826,10 +3830,13 @@
     const got = list.filter((a) => a.earned).length;
     const next = list.filter((a) => !a.earned && a.have > 0).sort((a, b) => b.have / b.need - a.have / a.need)[0];
     const item = (a) => `<li class="pp-badge ${a.earned ? 'on' : ''}">${badgeArt(a.art || a.id)}<b>${esc(a.name)}</b><span class="pp-badge-text">${esc(a.text)}</span>${a.earned ? '<span class="pp-badge-state">Earned</span>' : `<span class="pp-badge-state">${a.have} of ${a.need}</span><span class="pp-badge-bar" aria-hidden="true"><i style="width:${Math.round((a.have / a.need) * 100)}%"></i></span>`}</li>`;
+    const earned = list.filter((a) => a.earned), coming = list.filter((a) => !a.earned).sort((a, b) => b.have / b.need - a.have / a.need).slice(0, 4);
+    const rest = list.filter((a) => !a.earned && !coming.includes(a));
     const known = BADGE_GROUPS.map(([g]) => g);
     const groups = [...BADGE_GROUPS, ...[...new Set(list.map((a) => a.group))].filter((g) => !known.includes(g)).map((g) => [g, g])];
-    const shelves = groups.map(([g, title]) => { const l = list.filter((a) => a.group === g); return l.length ? `<h3 class="pp-badge-group">${esc(title)}</h3><ul class="pp-badge-list">${l.map(item).join('')}</ul>` : ''; }).join('');
-    return `<section class="pp-badges" aria-label="Badges"><div class="pp-badges-head"><h2>Badges</h2><span>${got} of ${list.length} earned</span></div>${next ? `<p class="pp-badge-next">Closest: <b>${esc(next.name)}</b>, ${next.have} of ${next.need}</p>` : ''}${shelves}</section>`;
+    const shelves = groups.map(([g, title]) => { const l = rest.filter((a) => a.group === g); return l.length ? `<h3 class="pp-badge-group">${esc(title)}</h3><ul class="pp-badge-list">${l.map(item).join('')}</ul>` : ''; }).join('');
+    const front = `${earned.length ? `<ul class="pp-badge-list">${earned.map(item).join('')}</ul>` : ''}${coming.length ? `<h3 class="pp-badge-group">Next up</h3><ul class="pp-badge-list">${coming.map(item).join('')}</ul>` : ''}`;
+    return `<section class="pp-badges" aria-label="Badges"><div class="pp-badges-head"><h2>Badges</h2><span>${got} of ${list.length} earned</span></div>${next ? `<p class="pp-badge-next">Closest: <b>${esc(next.name)}</b>, ${next.have} of ${next.need}</p>` : ''}${front}${rest.length ? `<details class="pp-badge-all"><summary>${rest.length} more to earn</summary>${shelves}</details>` : ''}</section>`;
   }
 
   function renderProfilePage() {
@@ -4022,7 +4029,7 @@
       const rb = document.createElement('button');
       rb.type = 'button'; rb.className = 'btn ghost small'; rb.dataset.act = 'rules'; rb.dataset.game = S.room.gameId;
       rb.setAttribute('aria-label', 'How to play'); rb.innerHTML = `${ico('book')}<span>How to play</span>`;
-      // Space on a focused button must not reach the document-level Space shortcuts (Mind plays a card on Space)
+      // Space on a focused button must not reach the document-level Space shortcuts (Silent Count plays a card on Space)
       rb.addEventListener('keydown', (e) => { if (e.code === 'Space') e.stopPropagation(); });
       extras.push(rb);
     }
@@ -4426,14 +4433,19 @@
   }
 
   /** One item of a release: its icon, title and text. */
-  const releaseItemHTML = (w) => `<li><span class="wn-ico" aria-hidden="true">${w.ico}</span><div><b>${esc(w.title)}</b><p>${esc(w.text)}</p></div></li>`;
+  /** The games a release note names in its title, so that it can show their pieces. */
+  const notedGames = (w) => (S.games || []).filter((g) => new RegExp(`(^|\\W)${g.name.replace(/[^\w ]/g, '.')}(\\W|$)`, 'i').test(w.title)).sort((a, b) => w.title.indexOf(a.name) - w.title.indexOf(b.name));
+  /** The newest item, as a poster with the pieces of its games. */
+  const releaseLeadHTML = (w) => { const list = notedGames(w).slice(0, 3); return list.length ? `<div class="wn-lead"><div class="wn-art" aria-hidden="true">${list.map((g) => gameMark(g)).join('')}</div><b>${esc(w.title)}</b><p>${esc(w.text)}</p></div>` : ''; };
+  const releaseItemHTML = (w) => `<li>${notedGames(w).length ? `<span class="wn-ico wn-piece" aria-hidden="true">${gameMark(notedGames(w)[0])}</span>` : `<span class="wn-ico" aria-hidden="true">${w.ico}</span>`}<div><b>${esc(w.title)}</b><p>${esc(w.text)}</p></div></li>`;
   /** A date's release: its major updates in full, and its minor updates folded under a disclosure the player can open. */
-  function releaseSectionHTML(r) {
+  function releaseSectionHTML(r, lead = false) {
     const shown = (w) => S.voiceEnabled || !w.voice;
     const majors = r.items.filter((w) => w.level === 'major' && shown(w));
     const minors = r.items.filter((w) => w.level !== 'major' && shown(w));
     const when = r.date ? new Date(r.date + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : (r.label || '');
-    const majorBlock = majors.length ? `<ul class="wn-list">${majors.map(releaseItemHTML).join('')}</ul>` : '';
+    const poster = lead === true && majors.length ? releaseLeadHTML(majors[0]) : ''; if (poster) majors.shift();
+    const majorBlock = poster + (majors.length ? `<ul class="wn-list">${majors.map(releaseItemHTML).join('')}</ul>` : '');
     const minorBlock = minors.length ? `<details class="wn-minor"><summary><span class="wn-closed">Show</span><span class="wn-open">Hide</span> minor updates (${minors.length})</summary><ul class="wn-list">${minors.map(releaseItemHTML).join('')}</ul></details>` : '';
     return `<section class="wn-release" aria-label="${esc(when)}"><h3 class="stat-h wn-date">${esc(when)}</h3>${majorBlock}${minorBlock}</section>`;
   }
@@ -4443,7 +4455,7 @@
     store.set('ct_wn_seen', S.wnSeen);
     render();
     const newest = RELEASES[0] || { items: [] };
-    openModal('What’s new', `${releaseSectionHTML(newest)}<div class="row" style="margin-top:12px"><button type="button" class="btn ghost small" data-modal-act="versionHistory">All versions</button></div>`);
+    openModal('What’s new', `${releaseSectionHTML(newest, true)}<div class="row" style="margin-top:12px"><button type="button" class="btn ghost small" data-modal-act="versionHistory">All versions</button></div>`, (o) => { const box = o.querySelector('.sheet') || o; box.scrollTop = 0; requestAnimationFrame(() => { box.scrollTop = 0; }); }); // it opens at the newest, not at the button that has the focus
   }
 
   /**
@@ -4525,7 +4537,7 @@
       document.body.appendChild(script);
       return;
     }
-    const body = window.TV_RELEASES.map(releaseSectionHTML).join('');
+    const body = window.TV_RELEASES.map((r) => releaseSectionHTML(r)).join('');
     openModal('Version history', body || '<p class="hint">No releases yet.</p>', (o) => {
       // focus starts on the close button; Tab and Shift+Tab move through the dialog's controls (the minor-update disclosures
       // included) and wrap at the ends, so focus never reaches the page behind
@@ -4575,13 +4587,27 @@
     if (settingsRedraw && document.querySelector('#modal-overlay [aria-label="Settings"]')) settingsRedraw(document.activeElement);
   }
   let cardsShownAt = 0; // when the game tiles last appeared (their entrance takes about half a second)
+  /** Show only the keys that lead somewhere. */
+  function railKeys(rail) {
+    const row = rail.firstElementChild, more = row.scrollWidth - row.clientWidth;
+    rail.querySelector('.prev').hidden = row.scrollLeft < 16;
+    rail.querySelector('.next').hidden = row.scrollLeft > more - 16;
+  }
+  const allRails = () => document.querySelectorAll('.rail').forEach(railKeys);
+  document.addEventListener('scroll', (e) => { const p = e.target.parentElement; if (p && p.classList.contains('rail')) railKeys(p); }, { capture: true, passive: true });
+  window.addEventListener('resize', allRails);
+  document.addEventListener('click', (e) => {
+    const key = e.target.closest && e.target.closest('[data-rail]'); if (!key) return;
+    const row = key.parentElement.firstElementChild;
+    row.scrollBy({ left: Number(key.dataset.rail) * row.clientWidth * 0.8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  });
   function paintApp(html) {
     if (html === lastAppHtml) return;
     lastAppHtml = html;
     const hadCards = !!$app.querySelector('.game-tile');
     const now = performance.now();
     $app.innerHTML = html;
-    placeWatchers();
+    placeWatchers(); requestAnimationFrame(allRails);
     if (!hadCards && $app.querySelector('.game-tile')) cardsShownAt = now;
     // the entrance animation of the game cards runs when they first appear, not on every redraw once they have settled
     $app.classList.toggle('no-anim', hadCards && now - cardsShownAt >= 600);
@@ -4597,11 +4623,11 @@
     return devOff ? `<p class="game-off" role="status">${DEV_OFF_TEXT}</p>` : '<p class="game-off" role="status">Unavailable right now.</p>';
   }
   // The shelf: every game this viewer may see, in three bands. The first game of a band is shown large. A game not named here goes to the last band.
-  const BANDS = [['Cards', ['poker', 'colorclash', 'wildweather', 'wizard', 'twentynine', 'mindicoat', 'themind', 'gofish', 'penaltyrows', 'stagerummy', 'hiddenminers']], ['Boards', ['ludo', 'chess', 'snakesladders', 'propertyrivals', 'carrom', 'pool', 'seabattle', 'resourceisles', 'dotsboxes']], ['Quick ones', ['bowling', 'cuppong', 'fourinarow', 'bingo', 'sudoku', 'fallingblocks', 'memorymatch', 'tictactoe', 'placeanimal', 'secretclues']]];
+  const BANDS = [['Cards', ['poker', 'colorclash', 'wildweather', 'wizard', 'twentynine', 'mindicoat', 'themind', 'gofish', 'penaltyrows', 'stagerummy', 'hiddenminers']], ['Boards', ['ludo', 'chess', 'snakesladders', 'propertyrivals', 'carrom', 'pool', 'seabattle', 'resourceisles', 'dotsboxes']], ['Quick ones', ['bowling', 'cuppong', 'darts', 'archery', 'smashbricks', 'fourinarow', 'bingo', 'sudoku', 'fallingblocks', 'memorymatch', 'tictactoe', 'placeanimal', 'secretclues']]];
   const shelfGames = () => (S.games || []).filter((g) => !(g.access === 'owner' && S.role !== 'owner'));
   /** The number of players picked with the pegs (S.gameSeats), 0 when nobody has said. */
   const groupSize = () => Number(S.gameSeats) || 0;
-  const gameFits = (g) => !groupSize() || (g.seats.min <= groupSize() && g.seats.max >= groupSize());
+  const gameFits = (g) => !groupSize() || (g.seats.min <= groupSize() && g.seats.max >= groupSize() && (groupSize() - g.seats.min) % (g.seats.step || 1) === 0);
   function gameMatches(g) {
     const q = String(S.gameQuery || '').trim().toLowerCase();
     return !q || `${g.name} ${g.tagline}`.toLowerCase().includes(q);
@@ -4672,12 +4698,12 @@
       modalOnClose = () => { const k = document.querySelector('[data-act="changeGame"]'); if (k) k.focus({ preventScroll: true }); };
     });
   }
-  /** Tonight's score: wins at this table over every game played at it, for the people still here. */
+  /** The table's score since it opened: wins at this table over every game played at it, for the people still here. */
   function scoreHTML(r, least) {
     const s = r.score;
     if (!s || s.games < least) return '';
     const rows = r.members.map((m) => ({ m, n: s.wins[m.id] || 0 })).sort((a, b) => b.n - a.n);
-    return `<section class="tonight" aria-label="Tonight at this table"><h3>Tonight <small>${s.games} ${s.games === 1 ? 'game' : 'games'}</small></h3><ul>${rows.map(({ m, n }) => `<li class="${n && n === rows[0].n ? 'top' : ''}">${avatar(m)}<b>${esc(m.name)}</b><span>${n} ${n === 1 ? 'win' : 'wins'}</span></li>`).join('')}</ul></section>`;
+    return `<section class="tonight" aria-label="Today at this table"><h3>Today <small>${s.games} ${s.games === 1 ? 'game' : 'games'}</small></h3><ul>${rows.map(({ m, n }) => `<li class="${n && n === rows[0].n ? 'top' : ''}">${avatar(m)}<b>${esc(m.name)}</b><span>${n} ${n === 1 ? 'win' : 'wins'}</span></li>`).join('')}</ul></section>`;
   }
   const searchHTML = () => `<input id="gameSearch" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off" value="${esc(S.gameQuery || '')}">`;
   /** The shelf under the filters, or the message that says why it is empty. */
@@ -4795,7 +4821,9 @@
     if (!tk) { tk = document.createElement('div'); tk.id = 'turnToken'; tk.hidden = true; tk.setAttribute('aria-hidden', 'true'); document.body.appendChild(tk); }
     const r = (seat.querySelector('.av') || seat).getBoundingClientRect();
     tk.classList.toggle('jump', tk.hidden || scrolled === true); // the first time it appears it is simply there; after that it travels
-    tk.style.transform = `translate(${Math.round(r.right + window.scrollX + 6)}px, ${Math.round(r.bottom + window.scrollY - 14)}px)`;
+    const plate = seat.querySelector('.plate'), q = plate && plate.getBoundingClientRect();
+    const beside = q && q.left > r.left + r.width / 2 && q.top < r.bottom - 14; // on a wide table the name stands beside the player: the star goes under them, so it never covers the name
+    tk.style.transform = `translate(${Math.round((beside ? r.left + r.width * .3 : r.right + 6) + window.scrollX)}px, ${Math.round(r.bottom + window.scrollY + (beside ? 6 : -14))}px)`;
     tk.hidden = false;
     const m = (S.room.members || []).find((x) => x.id === seat.dataset.pid);
     if (m && window.TvAvatars) seat.closest('.pt').style.setProperty('--turn', window.TvAvatars.colourOf(m.avatar, m.name));
@@ -4923,7 +4951,7 @@
     chip.title = `Game settings: ${summary}`;
     chip.setAttribute('aria-label', `Game settings: ${summary}. Open for details.`);
     chip.innerHTML = `<span aria-hidden="true">⚙</span> <span class="gs-sum">${esc(summary)}</span>`;
-    // Space on the focused chip opens the settings; it must not reach the document-level Space shortcuts (Mind plays a card on Space)
+    // Space on the focused chip opens the settings; it must not reach the document-level Space shortcuts (Silent Count plays a card on Space)
     chip.addEventListener('keydown', (e) => { if (e.code === 'Space') e.stopPropagation(); });
     // Game settings live in the ⋯ menu (top right), not in the top bar. The menu item is a plain button with the summary.
     const pop = $app.querySelector('.tb-pop');
@@ -4996,9 +5024,9 @@
     const stepper =
       g.seats.min !== g.seats.max
         ? `<div class="stepper" role="group" aria-label="Number of players">
-            <button class="btn ghost small" data-act="seats" data-n="${r.seats - 1}" ${seatReason(lessWhy)} aria-label="Fewer players">−</button>
+            <button class="btn ghost small" data-act="seats" data-n="${r.seats - (g.seats.step || 1)}" ${seatReason(lessWhy)} aria-label="Fewer players">−</button>
             <span><b>${r.seats}</b> players</span>
-            <button class="btn ghost small" data-act="seats" data-n="${r.seats + 1}" ${seatReason(moreWhy)} aria-label="More players">+</button>
+            <button class="btn ghost small" data-act="seats" data-n="${r.seats + (g.seats.step || 1)}" ${seatReason(moreWhy)} aria-label="More players">+</button>
           </div>`
         : `<span class="label">${r.seats} players</span>`;
     const seatStatus = `${n} of ${r.seats} seat${r.seats === 1 ? '' : 's'} filled${open > 0 ? `; empty seats become bots when the game starts` : ''}.`;
@@ -5135,20 +5163,30 @@
   function goalsHTML(s) {
     const t = s.today;
     const streak = s.streak || { current: 0, best: 0 };
-    const goal = t ? Number(t.goal) : 3;
+    const goal = t ? Number(t.goal) : 3, n = t ? Math.min(goal, Number(t.games)) : 0;
     const daily = !t ? '–' : t.done ? 'Done today' : `${Number(t.games)} of ${goal} games today`;
     return `<section class="goals-panel" aria-label="Goals and streak">
-      <h3 class="stat-h">Goals and streak</h3>
-      <div class="goal-row"><div><b>Daily goal</b><small>Finish ${goal} games in any 24 hours. Only finished games count.</small></div><span>${daily}</span></div>
-      <div class="goal-row"><div><b>Win streak</b><small>Wins in a row across scored games. Best is your longest run.</small></div><span>${Number(streak.current)} now · best ${Number(streak.best)}</span></div>
-      <div class="goal-row"><div><b>Rating boards</b><small>See where you stand in every game, and choose whether your name is listed.</small></div><button type="button" class="btn ghost small" data-act="openLeadersPage">Open Leaders</button></div>
+      <div class="goal-tile"><b>Daily goal</b><span>${daily}</span><i class="end-pegs" aria-hidden="true">${Array.from({ length: Math.min(goal, 10) }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</i><small>Finish ${goal} games in any 24 hours.</small></div>
+      <div class="goal-tile"><b>Win streak</b><span>${Number(streak.current)} now · best ${Number(streak.best)}</span><small>Wins in a row in scored games.</small></div>
+      <div class="goal-tile goal-boards"><b>Rating boards</b><small>See where you stand in every game.</small><button type="button" class="btn ghost small" data-act="openLeadersPage">Open Leaders</button></div>
+    </section>`;
+  }
+
+  /** The record on one card: how many games, how they went as one bar, and the favourite game. */
+  function recordHTML(s, fav, own) {
+    const rest = Math.max(0, s.played - s.wins - s.losses), part = (n, cls) => (n ? `<i class="${cls}" style="flex-grow:${n}"></i>` : '');
+    const tile = (label, value, cls = '') => `<div class="stat-tile ${cls}"><span class="stat-v">${value}</span><span class="stat-l">${label}</span></div>`;
+    return `<section class="record-card" aria-label="Record">
+      <div class="stat-grid">${tile('Games played', s.played)}${tile('Wins', s.wins, 'good')}${tile('Losses', s.losses)}${tile('Win rate', s.winRate === null ? '–' : s.winRate + '%')}${own ? '' : `${tile('Win streak', s.streak.current)}${tile('Best streak', s.streak.best)}`}</div>
+      <div class="record-bar" aria-hidden="true">${part(s.wins, 'w')}${part(rest, 'd')}${part(s.losses, 'l')}</div>
+      ${fav ? `<p class="record-fav">${gameMark(fav)}<span>Favourite game <b>${esc(fav.name)}</b></span></p>` : ''}
+      <p class="hint">Ties share the win. Leaving while others are still playing counts as a loss.</p>
     </section>`;
   }
 
   function statsHTML(s, interactive = true, own = false) {
     if (!s || !s.played) return (own && s ? goalsHTML(s) : '') + progressHTML(s && s.progress, interactive) + emptyState(ico('play'), 'No finished games yet', 'Finish a game with friends or bots and your record shows up here. Leaving while others are still playing counts as a loss.');
     const fav = s.favouriteGame ? statsGame(s.favouriteGame) : null;
-    const tile = (label, value, cls = '') => `<div class="stat-tile ${cls}"><span class="stat-v">${value}</span><span class="stat-l">${label}</span></div>`;
     const games = s.perGame.map((g) => {
       const meta = statsGame(g.gameId);
       const tag = interactive ? 'button' : 'div';
@@ -5158,19 +5196,11 @@
     return `
       ${progressHTML(s.progress, interactive)}
       ${own ? goalsHTML(s) : ''}
-      <div class="stat-grid">
-        ${tile('Games played', s.played)}
-        ${tile('Wins', s.wins, 'good')}
-        ${tile('Losses', s.losses)}
-        ${tile('Win rate', s.winRate === null ? '–' : s.winRate + '%')}
-        ${tile('Favourite game', fav ? `${gameMark(fav)} ${esc(fav.name)}` : '–', 'wide')}
-        ${own ? '' : `${tile('Win streak', s.streak.current)}${tile('Best streak', s.streak.best)}`}
-      </div>
+      ${recordHTML(s, fav, own)}
       <h3 class="stat-h">By game</h3>
       <div class="stat-games">${games.slice(0, 6).join('')}</div>${games.length > 6 ? `<details class="stat-more"><summary>${games.length - 6} more games</summary><div class="stat-games">${games.slice(6).join('')}</div></details>` : ''}
-      <h3 class="stat-h">Last ${s.recent.length} game${s.recent.length === 1 ? '' : 's'} <small>(newest first${s.history && s.history.trimmed ? `, from the last ${s.history.keptMonths} months` : ''})</small></h3>
-      <div class="stat-recent">${recent}</div>
-      <p class="hint" style="text-align:left;margin-top:12px">Ties share the win. Leaving while others are still playing counts as a loss.</p>`;
+      ${s.recent.length ? `<h3 class="stat-h">Last ${s.recent.length} game${s.recent.length === 1 ? '' : 's'} <small>(newest first${s.history && s.history.trimmed ? `, from the last ${s.history.keptMonths} months` : ''})</small></h3>
+      <div class="stat-recent">${recent}</div>` : ''}`;
   }
 
   function openActivityLog() {

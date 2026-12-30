@@ -1,12 +1,12 @@
 'use strict';
-/** Color Clash plugin: adapts the pure engine to the server's game interface. */
+/** Flup plugin: adapts the pure engine to the server's game interface. */
 const engine = require('./engine');
 const { scrubText } = require('../scrub');
 const { TIME_LIMIT_OPTION } = require('../common');
 
 module.exports = {
   id: 'colorclash',
-  name: 'Color Clash',
+  name: 'Flup',
   icon: '🎨',
   accent: '#e0533f',
   tagline: 'Match colours and numbers, play action cards wisely and be first to empty your hand.',
@@ -21,6 +21,7 @@ module.exports = {
       choices: [
         { value: 'classic', label: 'Classic', desc: 'The usual 104 cards.' },
         { value: 'overload', label: 'Overload', desc: 'No mercy: 20 more cards (Freeze, Clear Out, Swap, Wild Take 6, Wild Take 10 and Wild Hunt), Take cards pile up, you draw until something fits, and whoever holds 25 cards is out of the round.' },
+        { value: 'twosided', label: 'Two sides', desc: 'Every card has a day side and a night side. A Turn Over card turns them all over, and the night is harder.' },
       ],
     },
     { key: 'pile', type: 'boolean', label: 'Take cards pile up', default: false, desc: 'Answer a Take card with one as big or bigger. The amounts add up until somebody has no answer and draws them all. Always on in Overload.' },
@@ -48,9 +49,10 @@ module.exports = {
     'Take cards pile up (an option, always on in Overload): instead of drawing you may play a Take card as big as the last one or bigger, in any colour. The amounts add up, and the first player who does not answer draws them all and misses the turn. A last Take card ends the round and nobody draws.',
     'Keep drawing (an option, always on in Overload): when you draw, you go on until a card fits. You may play that card or keep it.',
     'Overload adds 20 cards. Freeze: everybody else misses a turn and you go again. Clear Out: every other card of its colour leaves your hand with it. Swap: you change hands with a player you choose. Wild Take 6 and Wild Take 10 work like Wild Take 4. Wild Hunt: you choose a colour, and the next player draws until it turns up and misses the turn. Whoever holds 25 cards is out until the next round. The last player left wins the round, and each player who is out is worth 50 more points. Freeze, Clear Out and Swap count 20, the Wilds 50.',
+    'Two sides uses 112 cards, each with a day side and a night side. You see the other side of your own cards in their corner. Turn Over turns every card over: the hands, the stock and the pile, and the number on its other side is the one to match. By day it plays like Classic. The night has its own colours (Plum, Amber, Lagoon and Rose): Take Five makes the next player draw five and miss their turn, Freeze makes everybody else miss a turn, and Wild Hunt makes the next player draw until your colour turns up. Turn Over again brings the day back. Only the side that is up counts for points; Turn Over, Take Five and Freeze count 20.',
     'If the stock is empty and nobody has played for two turns each, the round goes to the hand with the fewest points.',
     'The match ends when a player reaches the target score you chose (or after one round). The highest score wins; equal scores share the win.',
-    'Color Clash is Tableverse\'s own game, made with our own cards, wording and artwork. It is not affiliated with, endorsed by or licensed by the publisher of any similar game.',
+    'Flup is Tableverse\'s own game, made with our own cards, wording and artwork. It is not affiliated with, endorsed by or licensed by the publisher of any similar game.',
   ],
 
   create(players, options, rng) {

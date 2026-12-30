@@ -32,7 +32,7 @@ const T = (h) => new Date(Date.UTC(2026, 10, 1, h)).toISOString();
   assert.equal(r.events.length, 4, 'one event per player per scope');
 }
 
-// 3. unrated reasons: unfinished, teams, Mind, unverified placings
+// 3. unrated reasons: unfinished, teams, Silent Count, unverified placings
 {
   const reasonOf = (m) => replay([m]).results[0].reason;
   assert.equal(reasonOf(match('bot', 'chess', T(9), [part('A', { isWinner: true }), part(null, { isBot: true })])), 'too-few-players');
@@ -40,7 +40,7 @@ const T = (h) => new Date(Date.UTC(2026, 10, 1, h)).toISOString();
   assert.equal(reasonOf(match('open', 'chess', T(9), [part('A'), part('B')], { completed: false })), 'unfinished');
   assert.equal(reasonOf(match('team', 'twentynine', T(9), [part('A1'), part('A2'), part('B1'), part('B2')])), REASON.TEAM);
   assert.equal(reasonOf(match('mind', 'themind', T(9), [part('A', { isWinner: true }), part('B', { isWinner: true })])), REASON.COOPERATIVE);
-  assert.equal(reasonOf(match('colour', 'colorclash', T(9), [part('A', { score: 5 }), part('B', { score: 3 })])), REASON.RANKING, 'Colour Clash is not checked yet');
+  assert.equal(reasonOf(match('colour', 'colorclash', T(9), [part('A', { score: 5 }), part('B', { score: 3 })])), REASON.RANKING, 'Flup is not checked yet');
   assert.equal(replay([match('ludo', 'ludo', T(9), [part('A', { score: 5 }), part('B', { score: 3 })])]).results[0].rated, true, 'Ludo is verified by its placing');
   // a game that ranks by place needs a stored place for everyone still in the match
   assert.equal(reasonOf(match('poker-no-place', 'poker', T(9), [part('A', { place: 1, score: 9 }), part('B', { score: 3 })])), REASON.RANKING);

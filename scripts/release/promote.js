@@ -265,7 +265,8 @@ async function main({ env = process.env, fetchFn = fetch, now = new Date(), git 
   // docs/RELEASES.md "Merge history"). Unset or empty means merge. Squash is allowed only when set explicitly. Any other value
   // stops the run before it touches GitHub, so a typo never silently changes the release method.
   const mergeMethod = mergeMethodOf(env);
-  const scheduled = env.GITHUB_EVENT_NAME === 'schedule';
+  // An approved release may start hours after its window (you approve in the morning), so the window counts only for the first step.
+  const scheduled = env.GITHUB_EVENT_NAME === 'schedule' && env.APPROVED !== 'true';
   const client = makeClient({ token: env.GITHUB_TOKEN, repo, fetchFn });
   const log = (msg) => console.log(msg);
   const summary = [];
@@ -329,6 +330,10 @@ async function main({ env = process.env, fetchFn = fetch, now = new Date(), git 
     say(`DRY RUN: all gates pass on PR #${prNumber}; would ${mergeMethod} ${fresh.head_sha.slice(0, 7)}.`);
     return finish('dry-run', summary, decision);
   }
+  if (env.STOP_BEFORE_MERGE === 'true') { // the workflow's first step: everything is ready, and the second one waits for the owner's approval
+    say(`Ready: all gates pass on PR #${prNumber}. The release waits for approval in the "production" environment, if it has a reviewer.`);
+    return finish('ready', summary, decision);
+  }
   const merged = (await client.call('PUT', `/pulls/${prNumber}/merge`, { merge_method: mergeMethod, sha: fresh.head_sha, commit_title: 'Daily release: development to main' })).data;
   say(`Merged PR #${prNumber} as ${merged.sha.slice(0, 7)}.`);
   const tag = `release-${today}-${merged.sha.slice(0, 7)}`;
@@ -362,6 +367,7 @@ function finish(outcome, summary, decision, code = 0) {
     try { require('node:fs').appendFileSync(out, `## Daily release: ${outcome}\n\n${summary.map((l) => `- ${l}`).join('\n')}\n`); } catch (_) { /* summary is best effort */ }
   }
   console.log(`outcome=${outcome}`);
+  if (process.env.GITHUB_OUTPUT) { try { require('node:fs').appendFileSync(process.env.GITHUB_OUTPUT, `outcome=${outcome}\n`); } catch (_) { /* a missing output means: do not release */ } }
   return { outcome, code, decision };
 }
 

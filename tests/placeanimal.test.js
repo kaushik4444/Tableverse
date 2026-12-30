@@ -1,5 +1,5 @@
 'use strict';
-// Place Animal Thing: writing, stop, the last seconds, approvals, points, what is secret, free text, bots, and the clock on the real server.
+// Name Place Animal Thing: writing, stop, the last seconds, approvals, points, what is secret, free text, bots, and the clock on the real server.
 require('./helpers/env');
 const { sessionSocket, registerAndVerify } = require('./helpers/auth');
 const assert = require('node:assert/strict');
@@ -162,6 +162,6 @@ const FULL = ['Bella', 'Berlin', 'Bear', 'Bucket'];
       a.ws.close(); b.ws.close();
     });
   } finally { await srv.close(); }
-  console.log(`\n${passed} Place Animal Thing tests passed`);
+  console.log(`\n${passed} Name Place Animal Thing tests passed`);
   process.exit(process.exitCode || 0);
 })();

@@ -4,7 +4,7 @@
 window.TVPlans = function TVPlans({ S, esc, gameMeta }) {
   const OPENS_MS = 15 * 60 * 1000; // a night's table opens this long before its time
   const CUP_GAMES = ['fourinarow', 'chess', 'carrom', 'pool', 'bowling'];
-  const face = (key) => (window.TvAvatars ? window.TvAvatars.svg(key || '🧙', '') : '');
+  const face = (p) => (window.TvAvatars ? window.TvAvatars.svg((p && p.avatar) || '🧙', '', (p && p.hat) || undefined, (p && p.outfit) || undefined, (p && p.move) || undefined) : '');
   const gameName = (id) => (gameMeta(id) || {}).name || id;
   const playable = (g) => g && g.enabled !== false;
   const time = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -72,7 +72,7 @@ window.TVPlans = function TVPlans({ S, esc, gameMeta }) {
   // ---- the sheets
   const pad = (n) => String(n).padStart(2, '0');
   const dayValue = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const friendsHTML = () => `<ul class="ch-pick">${S.friends.map((f) => `<li><label><input type="checkbox" name="friend" value="${esc(f.username)}"><span class="social-avatar">${face(f.avatar)}</span><span><b>${esc(f.display_name || f.username)}</b><small>@${esc(f.username)}</small></span></label></li>`).join('')}</ul>`;
+  const friendsHTML = () => `<ul class="ch-pick">${S.friends.map((f) => `<li><label><input type="checkbox" name="friend" value="${esc(f.username)}"><span class="social-avatar">${face(f)}</span><span><b>${esc(f.display_name || f.username)}</b><small>@${esc(f.username)}</small></span></label></li>`).join('')}</ul>`;
   function nightFormHTML() {
     const soon = new Date(Date.now() + 3600000), evening = new Date(); evening.setHours(20, 0, 0, 0);
     const first = evening - Date.now() > 1800000 ? evening : new Date(evening.getTime() + 86400000), last = new Date(Date.now() + 59 * 86400000);

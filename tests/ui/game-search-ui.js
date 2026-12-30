@@ -51,7 +51,7 @@ const expectNames = (list) => list.map((g) => g.name).sort();
     assert.equal(await page.locator('[data-act="gameFilter"][data-seats="2"]').getAttribute('aria-pressed'), 'true');
     assert.equal(await page.locator('[data-act="gameFilter"][data-seats="all"]').getAttribute('aria-pressed'), 'false');
     await page.click('[data-act="gameFilter"][data-seats="5"]');
-    const five = all.filter((g) => g.seats.max >= 5);
+    const five = all.filter((g) => games.seatsOk(g, 5)); // Mindicoat seats 4, 6 or 8: two equal teams
     assert.deepEqual((await names(page)).sort(), expectNames(five));
     await page.fill('#gameSearch', 'zzzzqqq');
     await page.waitForFunction(() => /No games match/.test(document.getElementById('gameGrid').innerText));

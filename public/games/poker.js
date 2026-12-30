@@ -199,7 +199,7 @@
         .map((s) => `<li><span>${s.rank === 1 ? gi('trophy') : s.rank + '.'}</span><span>${esc(v.players[s.player].name)}</span><span class="pts">${fmt(s.chips)}</span></li>`)
         .join('');
       const champ = v.standings[0].player;
-      const title = v.me === champ ? 'You won!' : `${esc(v.players[champ].name)} wins!`;
+      const title = v.me === champ ? 'You won!' : `${esc(v.players[champ].name)} won`;
       return `<div class="overlay"><div class="sheet"><h2>${title}</h2><ol class="podium">${rows}</ol>
         <div class="row">${ui.ctx.isHost ? '<button class="btn" data-pk="again">Play again</button>' : '<span class="hint">Waiting for the host to start another game</span>'}
         </div></div></div>`;

@@ -32,4 +32,9 @@
   82% { opacity: 1; }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(.98); }
 }
+/* a notice that must not hide the table: a bar over the status line */
+.gf-spot.gf-bar { transform: none; box-sizing: border-box; max-width: none; flex-direction: row; justify-content: center; gap: 14px; padding: 6px 14px; border-radius: 14px; background: #16182b; box-shadow: none; animation-name: gf-bar; }
+.gf-bar .gf-spot-card .card { --cw: 28px !important; } .gf-bar .gf-spot-ico .gi { width: 30px; height: 30px; }
+.gf-bar .gf-spot-card { transform: none; margin: 0; display: flex; }
+@keyframes gf-bar { 0% { opacity: 0; transform: translateY(8px); } 10%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .gf-item.gf-new { animation: gf-out var(--life, 20s) linear forwards; } .gf-spot { animation: none; } }

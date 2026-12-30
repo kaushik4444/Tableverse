@@ -1,4 +1,4 @@
-/* Color Clash: the four-colour cards, the stock and discard, the colour in play, the colour picker. Builds on table.css. */
+/* Flup: the four-colour cards, the stock and discard, the colour in play, the colour picker. Builds on table.css. */
 .card.cc { --c: #e23a1e; --face: var(--c); background: var(--c); color: #fff; box-shadow: inset 0 0 0 calc(var(--cw) * .06) var(--card), 0 calc(var(--cw) * .045) 0 var(--card-edge), 0 calc(var(--cw) * .1) calc(var(--cw) * .14) rgba(22, 24, 43, .22); }
 .card.cc-R { --c: #d8351a; }
 .card.cc-Y { --c: #f6b100; color: var(--night); }
@@ -112,3 +112,24 @@
 .cc-game .bdg.cc-out { background: #16182b; color: #fff; }
 .cc-game .pt-seat:has(.cc-out) .av { filter: grayscale(1); opacity: .6; }
 .cc-game .cc-with { display: grid; justify-items: center; gap: 0; min-height: 52px; padding: 6px 14px; line-height: 1.15; } .cc-game .cc-with small { font-size: 14px; }
+
+/* ---------- Two sides: the night side of the cards ---------- */
+.card.cc-P { --c: #7a3aa8; } .card.cc-O { --c: #b8480a; } .card.cc-T { --c: #0b6d7d; } .card.cc-K { --c: #c2296e; }
+.card.cc.cc-night:not(.cc-W) { background: #16182b; box-shadow: inset 0 0 0 calc(var(--cw) * .06) var(--c), 0 calc(var(--cw) * .045) 0 #05060f, 0 calc(var(--cw) * .1) calc(var(--cw) * .14) rgba(22, 24, 43, .22); }
+.card.cc.cc-night:not(.cc-W, .cc-back) .pip { background: var(--c); color: #fff; }
+.card.cc.cc-W.cc-night { background: conic-gradient(from 45deg, #7a3aa8 0 25%, #b8480a 0 50%, #0b6d7d 0 75%, #c2296e 0 100%); }
+.card.cc :is(.pip) > svg { display: block; width: 92%; height: 92%; margin: 4%; }
+/* the other side of a card in your hand, in the corner */
+.cc-other { position: absolute; right: 7%; bottom: 5%; z-index: 1; display: grid; place-items: center; box-sizing: border-box; min-width: 36%; height: 25%; padding: 0 3px; border-radius: 5px; background: var(--c); color: #fff; font: 600 max(12px, calc(var(--cw) * .21))/1 var(--font); box-shadow: 0 0 0 1.5px #fff; }
+.cc-other.cc-R { --c: #d8351a; } .cc-other.cc-Y { --c: #f6b100; color: #16182b; } .cc-other.cc-G { --c: #0f7a50; } .cc-other.cc-B { --c: #1d4ed8; } .cc-other.cc-W { --c: #23253a; }
+.cc-other.cc-P { --c: #7a3aa8; } .cc-other.cc-O { --c: #b8480a; } .cc-other.cc-T { --c: #0b6d7d; } .cc-other.cc-K { --c: #c2296e; }
+.cc-game .cc-chip-P, .cc-game .cc-pick-P { background: #7a3aa8; } .cc-game .cc-chip-O, .cc-game .cc-pick-O { background: #b8480a; } .cc-game .cc-chip-T, .cc-game .cc-pick-T { background: #0b6d7d; } .cc-game .cc-chip-K, .cc-game .cc-pick-K { background: #c2296e; }
+.cc-game .pt-felt { transition: filter .6s; } .cc-game.night .pt-felt { filter: brightness(.5) saturate(.8); } .cc-game.night .cc-mid + .cc-colour, .cc-game.night .cc-stock { color: #fbf4e2; }
+.cc-turned .cc-tablewrap .cc-discard .card, .cc-turned .hand .card { animation: cc-turn .5s ease-out; }
+@keyframes cc-turn { from { transform: rotateY(90deg); } }
+@media (prefers-reduced-motion: reduce) { .cc-turned .card { animation: none !important; } .cc-game .pt-felt { transition: none; } }
+.cc-game .cc-event-bar { box-sizing: border-box; width: 100%; max-width: none; }
+.cc-game.night .cc-stock :is(b, small), .cc-game.night .cc-colour, .cc-game.night .cc-dir { color: #fbf4e2; }
+
+/* a phone: your hand comes right under the message, and the list of moves after it */
+@media (max-width: 520px) { .wz.cc-game { display: flex; flex-direction: column; } .wz.cc-game > .cc-log { order: 2; } }

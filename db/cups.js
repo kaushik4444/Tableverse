@@ -1,6 +1,7 @@
 'use strict';
 /** Cups between friends (migration 057; the draw and the rounds are in lib/cup.js, the tables they are played at in server.js). */
 const db = require('./pool');
+const { looksOf } = require('../lib/ratingBoard');
 const { AuthError } = require('./auth');
 const cup = require('../lib/cup');
 
@@ -21,7 +22,7 @@ async function cupsOf(playerId, now = Date.now()) {
   if (!cups.length) return [];
   const ids = cups.map((c) => c.id);
   const [people, matches] = await Promise.all([
-    db.query(`SELECT m.cup_id, m.status, p.id, p.username, p.display_name, p.avatar FROM cup_players m JOIN players p ON p.id = m.player_id WHERE m.cup_id = ANY($1::uuid[]) ORDER BY m.status = 'asked', p.username`, [ids]),
+    db.query(`SELECT m.cup_id, m.status, p.id, p.username, p.display_name, p.avatar, p.hat, p.outfit, p.doll_move AS move FROM cup_players m JOIN players p ON p.id = m.player_id WHERE m.cup_id = ANY($1::uuid[]) ORDER BY m.status = 'asked', p.username`, [ids]),
     db.query('SELECT cup_id, round, slot, a_id, b_id, winner_id, decided FROM cup_matches WHERE cup_id = ANY($1::uuid[]) ORDER BY round, slot', [ids]),
   ]);
   return cups.map((c) => {
@@ -30,7 +31,7 @@ async function cupsOf(playerId, now = Date.now()) {
     const next = c.status === 'playing' ? cup.matchOf(all, playerId) : null;
     return {
       id: c.id, gameId: c.game_id, status: c.status, mine: c.host_id === playerId, host: name(c.host_id), answer: (who.find((p) => p.id === playerId) || {}).status, winner: name(c.winner_id),
-      players: who.map((p) => ({ username: p.username, name: p.display_name || p.username, avatar: p.avatar, status: p.status, me: p.id === playerId })),
+      players: who.map((p) => ({ username: p.username, name: p.display_name || p.username, ...looksOf(p), status: p.status, me: p.id === playerId })),
       rounds: Array.from({ length: rounds }, (_, i) => ({ name: cup.roundName(i + 1, rounds), matches: all.filter((m) => m.round === i + 1).map((m) => ({ slot: m.slot, a: name(m.a), b: name(m.b), winner: name(m.winner), bye: cup.isBye(m) && m.decided })) })),
       play: next ? { round: next.round, against: name(next.a === playerId ? next.b : next.a) } : null,
     };

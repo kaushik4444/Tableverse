@@ -15,6 +15,10 @@ Free. Google sign-in has no usage charge. It needs a Google Cloud project, an OA
 
 Android sign-in is enabled only when **all** of these hold: the privacy notice is live, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set, `PUBLIC_APP_URL` is `https://playtableverse.com`, and `ANDROID_APP_SHA256` holds at least one valid fingerprint and no invalid one. If any entry is malformed, the whole Android setting is ignored (fail closed). The app then shows no Google button, the app's start route refuses, and `/.well-known/assetlinks.json` and `/api/auth/google/app-return` return 404.
 
+The iPhone app shows no Google button (`isIosApp()` in `public/google-signin.js`): Apple asks apps with a Google login to offer another login that
+hides the e-mail address as well (App Review Guideline 4.8). People sign in there with e-mail and password. `assetlinks.json` needs only
+`ANDROID_APP_SHA256`; it is served without Google sign-in too, because invite links use it.
+
 ## One-time setup (owner, Google Cloud Console)
 1. Create or pick a project at console.cloud.google.com.
 2. APIs & Services > OAuth consent screen: user type External, app name Tableverse, support email, privacy policy and terms links, authorised domain. Publish it ("In production") so people who are not test users can sign in.

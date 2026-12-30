@@ -1,0 +1,48 @@
+name: iPhone release
+
+# Builds and signs the iPhone and iPad app and sends it to TestFlight. Started by hand only, and the job waits for your approval in the
+# "app-store" environment. Sending a build to App Review and releasing it stay with you in App Store Connect.
+# What to set up first: docs/mobile/RELEASE.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Only from main, and only with approval
+    runs-on: ubuntu-latest
+    permissions: { contents: read, actions: read }
+    steps:
+      - uses: actions/checkout@v5
+      - run: node scripts/release/app-preflight.js app-store
+        env: { GITHUB_TOKEN: '${{ github.token }}' }
+
+  release:
+    name: Build, sign and send to TestFlight
+    needs: preflight
+    runs-on: macos-26
+    timeout-minutes: 45
+    environment: app-store
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npx cap sync ios
+      - name: Archive, sign and upload
+        env:
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: bash scripts/release/ios-build.sh
+      - name: Tag this version
+        run: node scripts/release/app-tag.js ios
+        env: { GITHUB_TOKEN: '${{ github.token }}' }

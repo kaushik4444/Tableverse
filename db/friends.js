@@ -49,7 +49,7 @@ async function searchPlayers(actorId, value) {
   if (!/^[a-z0-9_]{1,24}$/.test(username)) badInput();
   const escaped = username.replace(/[\\%_]/g, (char) => `\\${char}`);
   const r = await db.query(
-    `SELECT p.id, p.username, p.display_name, p.avatar
+    `SELECT p.id, p.username, p.display_name, p.avatar, p.hat, p.outfit, p.doll_move AS move
      FROM players p
      WHERE p.is_anonymous = FALSE AND p.username LIKE $1 ESCAPE E'\\\\' AND p.id <> $2 AND ${notBlockedSql('$2', 'p.id')}
      ORDER BY p.username
@@ -61,7 +61,7 @@ async function searchPlayers(actorId, value) {
 async function listFriends(playerId, presence = new Map()) {
   requireDb();
   const r = await db.query(
-    `SELECT p.id, p.username, p.display_name, p.avatar, p.last_seen_at AS last_seen, f.created_at AS friends_since
+    `SELECT p.id, p.username, p.display_name, p.avatar, p.hat, p.outfit, p.doll_move AS move, p.last_seen_at AS last_seen, f.created_at AS friends_since
      FROM friendships f
      JOIN players p ON p.id = CASE WHEN f.player_a_id = $1 THEN f.player_b_id ELSE f.player_a_id END
      WHERE f.player_a_id = $1 OR f.player_b_id = $1
@@ -144,7 +144,7 @@ async function listRequests(playerId, direction) {
   const other = incoming ? 'r.requester_id' : 'r.recipient_id';
   const r = await db.query(
     `SELECT r.id, r.status, r.created_at, r.updated_at,
-            p.id AS player_id, p.username, p.display_name, p.avatar
+            p.id AS player_id, p.username, p.display_name, p.avatar, p.hat, p.outfit, p.doll_move AS move
      FROM friend_requests r JOIN players p ON p.id = ${other}
      WHERE ${owner} = $1 AND r.status = 'pending' AND ${notBlockedSql('r.requester_id', 'r.recipient_id')}
      ORDER BY r.created_at DESC LIMIT 100`, [playerId]
@@ -227,7 +227,7 @@ async function listInvitations(playerId, direction) {
   const other = incoming ? 'i.inviter_id' : 'i.invitee_id';
   const r = await db.query(
     `SELECT i.id, i.game_id, i.room_code, i.status, i.created_at, i.expires_at, i.updated_at,
-            p.id AS player_id, p.username, p.display_name, p.avatar
+            p.id AS player_id, p.username, p.display_name, p.avatar, p.hat, p.outfit, p.doll_move AS move
      FROM private_table_invitations i JOIN players p ON p.id = ${other}
      WHERE ${owner} = $1 AND i.status = 'pending' AND i.expires_at > NOW() AND EXISTS (
        SELECT 1 FROM friendships f WHERE f.player_a_id = LEAST(i.inviter_id, i.invitee_id) AND f.player_b_id = GREATEST(i.inviter_id, i.invitee_id)

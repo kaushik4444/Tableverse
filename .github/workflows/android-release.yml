@@ -1,0 +1,80 @@
+name: Android release
+
+# Builds a signed app bundle and puts it in Google Play as a DRAFT on the track you choose. Started by hand only. The job waits for your
+# approval in the "google-play" environment, and the draft still has to be sent out in the Play Console: nothing reaches players by itself.
+# What to set up first: docs/mobile/RELEASE.md.
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: 'Where the draft goes in Google Play'
+        type: choice
+        options: [internal, alpha, production]
+        default: internal
+      upload:
+        description: 'Upload to Google Play (off: only build, and keep the signed bundle here to upload by hand)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Only from main, and only with approval
+    runs-on: ubuntu-latest
+    permissions: { contents: read, actions: read }
+    steps:
+      - uses: actions/checkout@v5
+      - run: node scripts/release/app-preflight.js google-play
+        env: { GITHUB_TOKEN: '${{ github.token }}' }
+
+  release:
+    name: Build, sign and upload
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: google-play
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npx cap sync android
+      - name: Build
+        working-directory: android
+        run: ./gradlew --no-daemon bundleRelease
+      - name: Sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo '::error::ANDROID_KEYSTORE_BASE64 is not set in the google-play environment'; exit 1; }
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+          trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
+          (umask 077; printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE")
+          bash scripts/release/sign-android.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tableverse-release-aab
+          path: android/app/build/outputs/bundle/release/tableverse-signed.aab
+          retention-days: 30
+      - name: Put the draft in Google Play
+        if: inputs.upload
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          TRACK: ${{ inputs.track }}
+        run: node scripts/release/play-upload.js android/app/build/outputs/bundle/release/tableverse-signed.aab
+      - name: Tag this version
+        if: inputs.upload
+        run: node scripts/release/app-tag.js android
+        env: { GITHUB_TOKEN: '${{ github.token }}' }

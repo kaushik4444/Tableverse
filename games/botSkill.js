@@ -10,7 +10,7 @@
 
 const SKILLS = {
   //       slip: a lesser choice  reach: how far down its list  blind: misses a threat  forget: a seen card
-  //       sudoku: a wrong digit  star: a wasted star (Mind)    hand: how unsteady an aim or a guess is (1 = usual)   look: shots it tries out
+  //       sudoku: a wrong digit  star: a wasted star (Silent Count)    hand: how unsteady an aim or a guess is (1 = usual)   look: shots it tries out
   easy:  { slip: 0.38, reach: 4, blind: 0.3, forget: 0.42, sudoku: 0.03, star: 0.04, hand: 1.6, look: 10 },
   fair:  { slip: 0.15, reach: 2, blind: 0.07, forget: 0.22, sudoku: 0.015, star: 0.02, hand: 1, look: 22 },
   sharp: { slip: 0.02, reach: 1, blind: 0, forget: 0.04, sudoku: 0.004, star: 0.005, hand: 0.45, look: 36 },

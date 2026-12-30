@@ -1,4 +1,4 @@
-/* Place Animal Thing: a wooden letter block, a school-paper sheet with four lines, a big stop button, and the answers as paper slips. */
+/* Name Place Animal Thing: a wooden letter block, a school-paper sheet with four lines, a big stop button, and the answers as paper slips. */
 .pa .pa-head { display: flex; align-items: center; gap: 14px; } .pa .pa-head .wz-status { flex: 1; min-width: 0; }
 .pa .pa-letter { flex: none; display: grid; place-items: center; width: 72px; height: 72px; margin: 2px 2px 8px 4px; border-radius: 16px; background: var(--top-art) center / 260px; color: var(--red); font: 800 50px/1 var(--font); transform: rotate(-5deg); box-shadow: 0 8px 0 var(--beech-edge), inset 0 0 0 4px rgba(255, 255, 255, .35); }
 .pa .pa-letter.fresh { animation: pa-drop .55s cubic-bezier(.2, .8, .3, 1.35); } @keyframes pa-drop { from { transform: translateY(-46px) rotate(24deg) scale(1.3); opacity: 0; } }

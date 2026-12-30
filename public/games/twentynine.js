@@ -268,7 +268,7 @@
           ui.shownKey = key;
           ui.ctx.rerender();
         }
-      }, 2100);
+      }, pt.END_HOLD_MS);
     }
 
     const sideKey = ctx.room && ctx.room.code;

@@ -1,5 +1,5 @@
 'use strict';
-/** Place Animal Thing: the paper game Name, Place, Animal, Thing for 2 to 8 players, each on their own screen. */
+/** Name Place Animal Thing: the paper game Name, Place, Animal, Thing for 2 to 8 players, each on their own screen. */
 const engine = require('./engine');
 const pacing = require('../pacing');
 const { SETS, BOX } = require('./words');
@@ -23,7 +23,7 @@ const TIME = { ...TIME_LIMIT_OPTION, label: 'Time to write', default: '90', choi
   : { ...c, desc: 'When the time is up, the words you have written count.' })) };
 
 module.exports = {
-  id: 'placeanimal', name: 'Place Animal Thing', icon: '✏️', accent: '#0f8a5a',
+  id: 'placeanimal', name: 'Name Place Animal Thing', icon: '✏️', accent: '#0f8a5a',
   tagline: 'One letter, four empty boxes. Write a name, a place, an animal and a thing before somebody calls stop.',
   rules: [
     'Every round brings a new letter. Fill each of the four boxes on your own screen with a word that begins with it: a name, a place, an animal and a thing.',

@@ -21,12 +21,13 @@ const VOICES = { male: 'am_fenrir', female: 'af_heart' };
 
 /** What is said. A game's line must fit a scene of three seconds; the exclamation marks are what makes the voice excited. */
 const SAY = {
-  pieces: 'Thirty games! One box! This... is Tableverse!',
+  pieces: 'Thirty-three games! One box! This... is Tableverse!',
   names: 'And there is so much more! Which one will you play first?',
   dress: 'Dress up your player. A crown? A wizard hat? Oh, you look amazing!',
   list: 'Plan a game night. Run a tournament. No friends online? Bots fill the seats!',
   end: 'Your friends. Your games. One table! Play Tableverse, dot com!',
   bowling: 'Bowl a strike, and watch those pins fly!', wizard: 'Call your tricks. Dare to get it right?', pool: 'Line it up, take your shot, and sink the eight!', colorclash: 'Match it, stack it, clash it!',
+  darts: 'Steady hand... one hundred and eighty!', archery: 'Mind the wind, and find the gold!', smashbricks: 'Keep it up, and smash that wall!',
   ludo: 'Race them home, in Ludo!', cuppong: 'Land the last cup! Oh yes!', carrom: 'Flick the striker, and clear the board!', wildweather: 'Hold on tight, ride the storm!', poker: 'Hold your nerve, at Poker!', chess: 'Think ahead, and take the king!',
   mindicoat: 'Two teams, four tens. Catch them all!', snakesladders: 'Up the ladder! Oh no, mind the snake!', fourinarow: 'Drop it in, and get four in a row!', bingo: 'One more number, and shout Bingo!', gofish: 'Got any sevens? Go fish!',
   resourceisles: 'Build your roads, and settle the isles!', propertyrivals: 'Buy it, build it, own the city!', secretclues: 'One word. Can your team crack it?', placeanimal: 'Place! Animal! Thing! Think fast!', twentynine: 'Bid. Bluff. Win!',

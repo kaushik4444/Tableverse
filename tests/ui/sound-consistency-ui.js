@@ -1,5 +1,5 @@
 'use strict';
-// Every game gives the same "your turn" chime, and Stage 10 plays a card sound for each new card move.
+// Every game gives the same "your turn" chime, and Stage Rummy plays a card sound for each new card move.
 const assert = require('assert');
 const { serve, scriptedPage, loadPlaywright, tableMessages, sessionOk } = require('./harness');
 const games = require('../../games');

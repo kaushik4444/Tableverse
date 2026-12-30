@@ -1,4 +1,4 @@
-/* Shared feed and spotlight for the table games that need them (Penalty Rows and Stage 10). Human-facing: the feed says who did
+/* Shared feed and spotlight for the table games that need them (Penalty Rows and Stage Rummy). Human-facing: the feed says who did
  * what, and the spotlight holds a card in the middle of the screen for a moment when something worth noticing happens
  * (a skip, a row taken, a stage laid). Callers pass HTML they have already escaped. Styles in game-feed.css. */
 (() => {
@@ -36,7 +36,8 @@
   }
 
   /** Holds a card and a caption in the middle of the screen for a moment. Replaces one already showing. */
-  function spotlight({ card = '', caption = '', tone = 'info', ms = 2200 } = {}) {
+  /** With `over` (a selector) it is a low bar over that element instead of a sheet in the middle, for a notice that comes while cards lie on the table. */
+  function spotlight({ card = '', caption = '', tone = 'info', ms = 2200, over = '' } = {}) {
     if (typeof document === 'undefined' || !document.body) return;
     document.querySelectorAll('.gf-spot').forEach((el) => el.remove());
     clearTimeout(spotTimer);
@@ -45,6 +46,8 @@
     el.setAttribute('role', 'status');
     el.innerHTML = `${card ? `<div class="gf-spot-card">${card}</div>` : ''}<div class="gf-spot-cap">${caption}</div>`;
     el.style.animationDuration = `${ms}ms`; // the fade in game-feed.css is spread over the same time it is on screen
+    const place = over && document.querySelector(over), r = place && place.getBoundingClientRect();
+    if (r && r.width) { el.classList.add('gf-bar'); Object.assign(el.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, minHeight: `${r.height}px` }); }
     document.body.appendChild(el);
     spotTimer = setTimeout(() => el.remove(), ms);
   }

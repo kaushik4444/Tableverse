@@ -1,6 +1,7 @@
 'use strict';
 /** Teams of the weekly table challenge (migration 054; the goals and the coins are in lib/tableChallenge.js). */
 const db = require('./pool');
+const { looksOf } = require('../lib/ratingBoard');
 const { AuthError } = require('./auth');
 const { TEAM_COINS, TEAM_MAX, MIN_PLAYED, GOAL_BY_ID, weekOf, weekEnds, goalOf, progressOf } = require('../lib/tableChallenge');
 
@@ -25,11 +26,11 @@ async function challengeState(playerId, now = Date.now()) {
   const out = { week, endsAt: weekEnds(week), goal: { title: goal.title, text: goal.text, target: goal.target }, coins: TEAM_COINS, minGames: MIN_PLAYED, maxTeam: TEAM_MAX, team: null, invites: [] };
   if (team) {
     const [people, games] = await Promise.all([
-      q(`SELECT p.id, p.username, p.display_name, p.avatar, m.status, m.played, EXISTS (SELECT 1 FROM coin_ledger l WHERE l.player_id = p.id AND l.reason = 'team' AND l.ref = $2) AS paid
+      q(`SELECT p.id, p.username, p.display_name, p.avatar, p.hat, p.outfit, p.doll_move AS move, m.status, m.played, EXISTS (SELECT 1 FROM coin_ledger l WHERE l.player_id = p.id AND l.reason = 'team' AND l.ref = $2) AS paid
            FROM table_challenge_members m JOIN players p ON p.id = m.player_id WHERE m.challenge_id = $1 ORDER BY m.status = 'invited', m.created_at, p.username`, [team.id, week]),
       gamesOf(q, team.id),
     ]);
-    const person = (p) => ({ username: p.username, name: p.display_name || p.username, avatar: p.avatar });
+    const person = (p) => ({ username: p.username, name: p.display_name || p.username, ...looksOf(p) });
     out.team = {
       progress: progressOf(goal, games), done: Boolean(team.done_at),
       members: people.rows.filter((p) => p.status === 'in').map((p) => ({ ...person(p), played: p.played, paid: p.paid, me: p.id === playerId })),

@@ -70,8 +70,10 @@ const files = {
   'brand/lockup-stacked-on-light.svg': lockupS(mark(C.green), C.ink),
   'icon.svg': appIcon(),
 };
-for (const [f, body] of Object.entries(files)) fs.writeFileSync(path.join(PUB, f), body);
-console.log('SVGs written:', Object.keys(files).length);
+if (require.main === module) { // the promo pictures only borrow mark() from here
+  for (const [f, body] of Object.entries(files)) fs.writeFileSync(path.join(PUB, f), body);
+  console.log('SVGs written:', Object.keys(files).length);
+}
 
 /** The share card (1200 x 630): the table from Home, the name, and one line. */
 function shareCard() {
@@ -80,8 +82,8 @@ function shareCard() {
   return svg(1200, 630, `<rect width="1200" height="630" fill="${C.baize}"/><image href="${hero}" x="510" y="40" width="760" height="570"/><g transform="translate(64 268)">${g}</g><g font-family="Jost" font-weight="500" font-size="38" fill="${C.cream}"><text x="66" y="352">Your friends.</text><text x="66" y="400">Your games.</text><text x="66" y="448">One table.</text></g><g transform="translate(62 92) scale(.96)">${mark(C.cream)}</g>`);
 }
 /** Splash: baize with the mark centred at a fixed share of the short side. */
-function splash(w, h) {
-  const m = Math.min(w, h) * 0.42;
+function splash(w, h, share = 0.42) {
+  const m = Math.min(w, h) * share;
   return svg(w, h, `<rect width="${w}" height="${h}" fill="${C.baize}"/><g transform="translate(${(w - m) / 2} ${(h - m) / 2}) scale(${m / 100})">${mark(C.cream)}</g>`);
 }
 
@@ -142,8 +144,12 @@ if (process.argv.includes('--png')) {
       await png(splash(h, w), h, w, path.join(RES, `drawable-land-${d}`, 'splash.png'));
     }
     await png(splash(480, 320), 480, 320, path.join(RES, 'drawable', 'splash.png'));
+    // iPhone app: one square icon without rounded corners or transparency, and the picture behind the launch screen (cut to any screen's shape)
+    const IOS = path.join(ROOT, 'ios', 'App', 'App', 'Assets.xcassets');
+    await png(appIcon({ rounded: false, art: mark(C.cream) }), 1024, 1024, path.join(IOS, 'AppIcon.appiconset', 'AppIcon-512@2x.png'));
+    await png(splash(2732, 2732, 0.3), 2732, 2732, path.join(IOS, 'Splash.imageset', 'splash-2732x2732.png'));
     await browser.close();
-    console.log('PNG, ICO and Android exports written');
+    console.log('PNG, ICO, iOS and Android exports written');
   })().catch((e) => { console.error(e); process.exit(1); });
 }
 

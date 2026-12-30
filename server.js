@@ -61,8 +61,9 @@ const { decideAccess, visibilityForNewTable } = require('./lib/roomAccess');
 const { scrubText } = require('./games/scrub');
 const { createStaticFiles } = require('./lib/staticFiles');
 const legalPages = require('./lib/legalPages');
+const wordFilter = require('./lib/wordFilter');
 // The privacy notice and terms text, read once at start. A missing file just leaves its page answering 404.
-const LEGAL_TEXT = Object.fromEntries(['privacy', 'terms'].map((name) => {
+const LEGAL_TEXT = Object.fromEntries(['privacy', 'terms', 'deleteAccount'].map((name) => {
   try { return [name, fs.readFileSync(path.join(__dirname, 'lib', 'legal', name + '.md'), 'utf8')]; } catch { return [name, null]; }
 }));
 const { enqueueSocketMessage, createBoundedSerialQueue, sendBounded, sendBoundedRaw } = require('./lib/wsLimits');
@@ -118,7 +119,7 @@ const CHAT_KEEP = 60; // messages remembered per table
 const TIME_BONUS_CAP_MS = 60 * 1000; // trade moves add at most a minute to a turn in all, and never leave more than a minute on the clock
 const AVATARS = ['🧙', '🧝', '🧛', '🧞', '🦊', '🐺', '🦉', '🐉', '🦄', '🐙', '🐸', '🦁', '🐼', '🐯', '🦅', '🐲', '🦸', '🦹', '🦇', '⚡', '🔨', '🦾', '🤖', '👽', '🎬', '🍿', '🏹', '💎', '🧲', '🌟', '👑', '🥷'];
 /** Games in which the others see a player line up a shot (the `aim` message). */
-const AIMED = new Set(['bowling', 'carrom', 'pool', 'cuppong']);
+const AIMED = new Set(['bowling', 'carrom', 'pool', 'cuppong', 'darts', 'archery']);
 const EMOTES = ['👍', '👏', '😂', '🤣', '😮', '😱', '😡', '🤔', '🔥', '😎', '🥳', '😜', '😭', '🙌', '💪', '🤝', '👀', '😴', '🏆', '💀', '🎉'];
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -150,7 +151,7 @@ function start(opts = {}) {
   const maxPendingHellos = opts.maxPendingHellos ?? 250; // bound the global serial authentication queue during connection floods
   const maxBufferedBytes = opts.maxBufferedBytes ?? 1024 * 1024; // disconnect slow consumers before outbound memory grows without bound
   const botScale = opts.botDelay ? Math.min(1, opts.botDelay[1] / 1600) : 1; // tests run with fast bots; plugin-timed bots follow
-  const trickPauseMs = opts.trickPauseMs ?? 1700; // time everybody gets to see a finished trick being collected
+  const trickPauseMs = opts.trickPauseMs ?? 2600; // time everybody gets to see a finished trick being collected
   const env = opts.env || process.env;
   // ICE servers for table voice, sent in each welcome. TURN may get a login made for that player (see lib/voiceRelay.js).
   // Metered REST credentials are read ahead of use (lib/meteredTurn.js); null unless METERED_APP_NAME, METERED_API_KEY (or METERED_SECRET_KEY) and TURN_URL are set
@@ -595,7 +596,7 @@ function start(opts = {}) {
         Object.assign(room, extra);
         for (const id of people) room.admitted.add(id); // everybody it was planned with may sit down, friends of the host or not
         const def = games.get(gameId);
-        room.seats = Math.max(def.seats.min, Math.min(def.seats.max, seats));
+        room.seats = games.fitSeats(def, seats);
         specialRooms.set(key, room.code);
       });
       const room = rooms.get(p.room);
@@ -784,6 +785,14 @@ function start(opts = {}) {
         return res.end('Not found');
       }
       const html = legalPages.legalPage(rel === '/privacy' ? 'Privacy notice' : 'Terms of use', body);
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Length': Buffer.byteLength(html) });
+      return res.end(html);
+    }
+    // How to delete an account, for people without the app (Google Play asks for this address). Live together with the privacy notice.
+    if (rel === '/delete-account') {
+      const body = privacyLive ? legalPages.renderLegal(LEGAL_TEXT.deleteAccount, env) : null;
+      if (!body) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+      const html = legalPages.legalPage('Delete your account', body);
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Length': Buffer.byteLength(html) });
       return res.end(html);
     }
@@ -1373,7 +1382,10 @@ function start(opts = {}) {
   const limitMs = (room) => {
     if (room.seats === 1) return 0; // a table of one has nobody to wait for: no turn clock
     const s = Number(room.options && room.options.timeLimit);
-    return Number.isFinite(s) && s > 0 ? s * 1000 * timeScale : 0;
+    if (!Number.isFinite(s) || s <= 0) return 0;
+    // some moves take longer to put together than others (a trade, building groups): the game says so, and the clock is that much longer
+    const factor = room.game && typeof room.game.turnTimeFactor === 'function' ? room.game.turnTimeFactor() : 1;
+    return s * 1000 * timeScale * factor;
   };
 
   /**
@@ -1545,7 +1557,7 @@ function start(opts = {}) {
   }
 
   /** A move ended the turn (the turn, batch or multiplier changed, or the phase moved on): several moves of one turn count as one bot turn.
-   *  The Stage 10 draw moves the same player from "draw" to "play", which is still their turn: only the discard ends it. */
+   *  The Stage Rummy draw moves the same player from "draw" to "play", which is still their turn: only the discard ends it. */
   function turnPassed(a, b) {
     if (a.turn !== b.turn || a.batch !== b.batch || a.multiplier !== b.multiplier) return true;
     return a.phase !== b.phase && !(a.phase === 'draw' && b.phase === 'play');
@@ -1628,7 +1640,7 @@ function start(opts = {}) {
       let who = humanCanAnswer ? undefined : (bots[0] || ms.find((m) => !m.bot && !isConnected(m)));
       let botMs = null;
       if (!humanCanAnswer && bots.length && typeof g.botDelayMs === 'function') {
-        // a real-time game (Mind) times its bots itself: the bot that wants to play soonest goes next
+        // a real-time game (Silent Count) times its bots itself: the bot that wants to play soonest goes next
         const t = bots.map((m) => ({ m, d: g.botDelayMs(m.id) })).sort((x, y) => x.d - y.d)[0];
         who = t.m;
         botMs = Math.max(0, t.d * botScale);
@@ -1637,7 +1649,7 @@ function start(opts = {}) {
         delay = Math.max(who.bot ? (botMs !== null ? botMs : rand(botDelay[0], botDelay[1])) : absentMs, pause);
         run = () => {
           const pre = publicState(g);
-          // a game where a bot must not write for a person (Place Animal Thing) says what an absent seat does instead
+          // a game where a bot must not write for a person (Name Place Animal Thing) says what an absent seat does instead
           const r = g.act(who.id, !who.bot && typeof g.absentAction === 'function' ? g.absentAction(who.id) : g.botAction(who.id));
           // one bot turn, however many moves it took: counted when the person's turn ends (or they are no longer awaited, as in a simultaneous bid)
           if (r && r.ok && (turnPassed(pre, publicState(g)) || !awaitingOf(g).includes(who.id))) noteBotTurnFor(room, who);
@@ -2011,7 +2023,7 @@ function start(opts = {}) {
       broadcast(room);
     },
 
-    /** A player shows their aim to the table while they line up a ball (Bowling), the striker (Carrom), the cue (Pool) or a throw (Cup Pong). Nothing is stored and it decides nothing. */
+    /** A player shows their aim to the table while they line up a ball (Bowling), the striker (Carrom), the cue (Pool), a throw (Cup Pong, Darts) or a bow (Archery). Nothing is stored and it decides nothing. */
     aim(p, msg) {
       const room = rooms.get(p.room);
       if (!room || !AIMED.has(room.gameId) || room.status !== 'playing' || room.paused || !room.game || !awaitingOf(room.game).includes(p.id)) return;
@@ -2020,7 +2032,7 @@ function start(opts = {}) {
       const n = (key, lo) => (Number.isFinite(msg[key]) ? Math.min(1, Math.max(lo, msg[key])) : null);
       const out = { t: 'aim', id: p.id, seq: Number.isInteger(msg.seq) ? msg.seq : 0, on: msg.on === true, x: n('x', -1), angle: n('angle', -1), power: n('power', 0), hook: n('hook', -1) };
       if ([out.x, out.angle, out.power, out.hook].includes(null)) return;
-      if (Number.isFinite(msg.y)) out.y = n('y', -1); // Pool: how far along the table the white is set down
+      if (Number.isFinite(msg.y)) out.y = n('y', -1); // Pool: how far along the table the white is set down; Darts, Archery: how high the sight is
       p.lastAim = now;
       for (const m of viewers(room)) {
         const q = m.id !== p.id && players.get(m.id);
@@ -2106,7 +2118,7 @@ function start(opts = {}) {
       const room = rooms.get(p.room);
       if (!room) return;
       if (!siteSwitches.allowed('table_chat')) return sendError(p, 'Table chat is paused on Tableverse right now.'); // kill switch (admin console)
-      const text = cleanText(msg.text);
+      const text = wordFilter.mask(cleanText(msg.text));
       if (!text) return;
       const now = Date.now();
       if (now - (p.lastChat || 0) < 500) return sendError(p, 'Slow down a little');
@@ -2208,7 +2220,7 @@ function start(opts = {}) {
     pchat(p, msg) {
       if (!pchat.isActive(p.id)) return;
       if (guestLocked(p, 'public_chat_post')) return;
-      const text = cleanText(msg.text);
+      const text = wordFilter.mask(cleanText(msg.text));
       if (!text) return;
       const now = Date.now();
       if (now - (p.lastPublic || 0) < publicChatLib.POST_GAP_MS) return sendError(p, 'Slow down a little');
@@ -2743,7 +2755,7 @@ function start(opts = {}) {
       if (refuseGame(p, def.id)) return;
       const people = room.members.filter((m) => !m.bot).length;
       if (people > def.seats.max) return sendError(p, `${def.name} seats at most ${def.seats.max}, and ${people} of you are here.`);
-      const seats = Math.max(people, def.seats.default);
+      const seats = games.fitSeats(def, Math.max(people, def.seats.default));
       while (room.members.length > seats) room.members.splice(room.members.map((m) => m.bot).lastIndexOf(true), 1); // bots make room, people never do
       room.gameId = def.id;
       room.seats = seats;
@@ -2758,7 +2770,7 @@ function start(opts = {}) {
       if (!room) return;
       const def = games.get(room.gameId);
       const n = msg.seats;
-      if (!Number.isInteger(n) || n < def.seats.min || n > def.seats.max) return sendError(p, 'Invalid number of players');
+      if (!Number.isInteger(n) || !games.seatsOk(def, n)) return sendError(p, 'Invalid number of players');
       // checked before any bot is removed, so a refused change leaves the table as it was
       if (room.members.filter((m) => !m.bot).length > n) return sendError(p, 'Too many human players for that many seats');
       while (room.members.length > n) {
