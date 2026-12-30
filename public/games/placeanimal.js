@@ -1,4 +1,4 @@
-/* Place Animal Thing: a wooden letter, a sheet of paper with four lines to write on, a big stop button, and then everybody's answers side
+/* Name Place Animal Thing: a wooden letter, a sheet of paper with four lines to write on, a big stop button, and then everybody's answers side
  * by side. The sheet is never taken out of the page while somebody writes (pt.drawAround). Styles in placeanimal.css. */
 (() => {
   'use strict';

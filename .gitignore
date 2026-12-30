@@ -24,6 +24,13 @@ backups/
 *.key
 *.p12
 *.pfx
+*.jks
+*.keystore
+keystore.properties
+*.p8
+*.mobileprovision
+*.cer
+*.certSigningRequest
 secrets.json
 credentials.json
 .npmrc
@@ -34,3 +41,4 @@ credentials.json
 backup*.sql
 *-dump.sql
 db-dump*
+/store/

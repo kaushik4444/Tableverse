@@ -58,6 +58,7 @@ module.exports = {
       awaiting: () => A.awaiting(g),
       botAction: (playerId) => A.botAction(g, playerId),
       forcedPlay: () => A.forcedPlay(g),
+      turnTimeFactor: () => (g.phase === 'manage' || g.phase === 'debt' || g.phase === 'trade' ? 1.5 : 1), // building, raising cash and trading take longer than a roll
       botDelayMs: () => 2200 + g.rng() * 900, // unhurried; holdMs adds the time the token needs to walk and be read
       holdMs: () => pacing.remaining(g),
       setPacingScale: (scale) => pacing.setScale(g, scale),

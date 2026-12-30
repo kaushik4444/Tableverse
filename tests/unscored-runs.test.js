@@ -29,7 +29,7 @@ test('a record without a stored human count is scored (unknown, not assumed solo
 });
 
 test('the SQL twin names the same rule', () => {
-  assert.match(UNSCORED_SQL, /m\.game_id = 'fallingblocks'/);
+  assert.match(UNSCORED_SQL, /m\.game_id IN \('fallingblocks', 'smashbricks'\)/);
   assert.match(UNSCORED_SQL, /m\.table_humans = 1/);
 });
 

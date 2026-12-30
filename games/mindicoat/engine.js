@@ -1,7 +1,8 @@
 'use strict';
 /**
- * Mindicoat: the traditional Indian game of catching tens. Four players, partners opposite, 13 cards each. Pure rules, no sockets or timers.
- * Seats 0 and 2 are team 0, seats 1 and 3 team 1. Play runs clockwise (seat + 1).
+ * Mindicoat: the traditional Indian game of catching tens. Four, six or eight players in two teams that sit in turn. Pure rules, no sockets or
+ * timers. Even seats are team 0, odd seats team 1. Play runs clockwise (seat + 1). Four players use all 52 cards, 13 each; six and eight leave
+ * the twos out, so 48 cards make 8 or 6 each.
  *
  * Two ways to find the trump:
  *   cut     nobody names it: the first player who cannot follow suit plays any card, and the suit of that card is trump from then on
@@ -14,7 +15,9 @@ const SUITS = ['S', 'H', 'D', 'C'];
 const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 const TARGETS = { 3: 3, 5: 5, 10: 10 };
 const MODES = ['cut', 'hidden'];
-const TRICKS = 13;
+const COUNTS = [4, 6, 8];
+/** Cards dealt to each player, which is also the number of tricks in a hand. */
+const handSize = (n) => (n > 4 ? 48 : 52) / n;
 // what a won hand is worth, by how it was won
 const WORTH = { hand: 1, mindicoat: 2, whitewash: 3 };
 const SUIT_NAMES = { S: 'Spades', H: 'Hearts', D: 'Diamonds', C: 'Clubs' };
@@ -24,8 +27,8 @@ const ok = () => ({ ok: true });
 const fail = (error) => ({ ok: false, error });
 const label = (c) => `${c.rank} of ${SUIT_NAMES[c.suit]}`;
 
-function buildDeck() {
-  return SUITS.flatMap((suit) => RANKS.map((rank, i) => ({ id: suit + rank, suit, rank, ord: i + 2 })));
+function buildDeck(n = 4) {
+  return SUITS.flatMap((suit) => RANKS.map((rank, i) => ({ id: suit + rank, suit, rank, ord: i + 2 }))).filter((c) => n === 4 || c.rank !== '2');
 }
 function shuffle(a, rng) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
@@ -36,16 +39,18 @@ const HAND_ORDER = ['S', 'H', 'C', 'D'];
 const sortHand = (h) => h.sort((a, b) => HAND_ORDER.indexOf(a.suit) - HAND_ORDER.indexOf(b.suit) || b.ord - a.ord);
 
 function createGame(players, options, rng = Math.random) {
-  if (players.length !== 4) throw new Error('Mindicoat needs exactly 4 players');
+  if (!COUNTS.includes(players.length)) throw new Error('Mindicoat needs 4, 6 or 8 players');
   const o = options || {};
   const g = {
     game: 'mindicoat',
+    n: players.length,
+    size: handSize(players.length),
     rng,
     options: { target: Object.hasOwn(TARGETS, o.target) ? String(o.target) : '5', trumpMode: MODES.includes(o.trumpMode) ? o.trumpMode : 'cut' },
     players: players.map((p) => ({ id: p.id, name: p.name, hand: [] })),
     teamScore: [0, 0],
     handNo: 0,
-    dealer: Math.floor(rng() * 4),
+    dealer: Math.floor(rng() * players.length),
     history: [],
     log: [],
     winnerTeam: null,
@@ -56,14 +61,14 @@ function createGame(players, options, rng = Math.random) {
 
 function deal(g) {
   g.handNo++;
-  if (g.handNo > 1) g.dealer = (g.dealer + 1) % 4;
-  const deck = shuffle(buildDeck(), g.rng);
-  g.players.forEach((p, i) => { p.hand = sortHand(deck.slice(i * TRICKS, (i + 1) * TRICKS)); });
+  if (g.handNo > 1) g.dealer = (g.dealer + 1) % g.n;
+  const deck = shuffle(buildDeck(g.n), g.rng);
+  g.players.forEach((p, i) => { p.hand = sortHand(deck.slice(i * g.size, (i + 1) * g.size)); });
   g.trumpSuit = null;
   g.trumpRevealed = false; // the trump counts: it was cut, or the hidden card has been shown
   g.trumpBy = -1; // who made or showed the trump
   g.hidden = null; // { seat, card } while the hidden card lies on the table
-  g.setter = g.options.trumpMode === 'hidden' ? (g.dealer + 3) % 4 : -1;
+  g.setter = g.options.trumpMode === 'hidden' ? (g.dealer + g.n - 1) % g.n : -1;
   g.mustTrump = -1; // the player who asked to see the trump has to play one, if they can
   g.trick = [];
   g.lastTrick = null;
@@ -71,8 +76,8 @@ function deal(g) {
   g.tricks = [0, 0];
   g.tens = [[], []]; // the tens each team has caught
   g.seen = [];
-  g.voids = [[], [], [], []]; // suits each player is known to be out of (public: they did not follow)
-  g.turn = g.setter >= 0 ? g.setter : (g.dealer + 1) % 4;
+  g.voids = g.players.map(() => []); // suits each player is known to be out of (public: they did not follow)
+  g.turn = g.setter >= 0 ? g.setter : (g.dealer + 1) % g.n;
   g.phase = g.setter >= 0 ? 'hideTrump' : 'playing';
   say(g, `Hand ${g.handNo}: ${g.players[g.dealer].name} deals`);
 }
@@ -130,7 +135,7 @@ function applyAction(g, playerId, action) {
     g.hidden = { seat, card };
     g.trumpSuit = card.suit;
     g.phase = 'playing';
-    g.turn = (g.dealer + 1) % 4;
+    g.turn = (g.dealer + 1) % g.n;
     say(g, `${p.name} laid the trump card aside`);
     return ok();
   }
@@ -161,7 +166,7 @@ function playCard(g, seat, card) {
   g.trick.push({ player: seat, card, trump: g.trumpRevealed && card.suit === g.trumpSuit, made });
   g.seen.push(card.id);
   g.mustTrump = -1;
-  if (g.trick.length < 4) { g.turn = (seat + 1) % 4; showLast(g); return; }
+  if (g.trick.length < g.n) { g.turn = (seat + 1) % g.n; showLast(g); return; }
   const winner = trickWinner(g.trick);
   const tens = g.trick.filter((t) => t.card.rank === '10').map((t) => t.card.suit);
   g.tens[team(winner)].push(...tens);
@@ -171,7 +176,7 @@ function playCard(g, seat, card) {
   if (tens.length) say(g, `${g.players[winner].name} caught ${tens.length === 1 ? `the 10 of ${SUIT_NAMES[tens[0]]}` : `${tens.length} tens`}`);
   g.trick = [];
   g.turn = winner;
-  if (g.tricksPlayed === TRICKS) finishHand(g); else showLast(g);
+  if (g.tricksPlayed === g.size) finishHand(g); else showLast(g);
 }
 
 /** The setter whose only card left is the hidden one has to show it: there is nothing else to play. */
@@ -179,16 +184,16 @@ function showLast(g) {
   if (g.hidden && g.hidden.seat === g.turn && !g.players[g.turn].hand.length) { reveal(g, g.turn); g.mustTrump = -1; }
 }
 
-/** Who wins a hand and how: the most tens, and with two each the most tricks. */
-function handResult(tens, tricks) {
-  const winner = tens[0] !== tens[1] ? (tens[0] > tens[1] ? 0 : 1) : tricks[0] > tricks[1] ? 0 : 1;
-  const how = tricks[winner] === TRICKS ? 'whitewash' : tens[winner] === 4 ? 'mindicoat' : 'hand';
+/** Who wins a hand and how: the most tens, and with two each the most tricks. With 8 or 6 tricks those can be level too: then the last trick decides. */
+function handResult(tens, tricks, lastTeam = 1) {
+  const winner = tens[0] !== tens[1] ? (tens[0] > tens[1] ? 0 : 1) : tricks[0] !== tricks[1] ? (tricks[0] > tricks[1] ? 0 : 1) : lastTeam;
+  const how = tricks[1 - winner] === 0 ? 'whitewash' : tens[winner] === 4 ? 'mindicoat' : 'hand';
   return { winner, how, points: WORTH[how] };
 }
 
 function finishHand(g) {
   const tens = g.tens.map((t) => t.length);
-  const r = handResult(tens, g.tricks);
+  const r = handResult(tens, g.tricks, team(g.lastTrick.winner));
   g.teamScore[r.winner] += r.points;
   g.history.push({ hand: g.handNo, winner: r.winner, how: r.how, points: r.points, tens, tricks: g.tricks.slice(), trumpSuit: g.trumpSuit, score: g.teamScore.slice() });
   if (g.teamScore[r.winner] >= TARGETS[g.options.target]) { g.phase = 'gameOver'; g.winnerTeam = r.winner; } else g.phase = 'handEnd';
@@ -215,6 +220,7 @@ function viewFor(g, playerId) {
     options: g.options,
     target: TARGETS[g.options.target],
     handNo: g.handNo,
+    handSize: g.size,
     dealer: g.dealer,
     me,
     turn: done ? null : g.turn,
@@ -278,16 +284,16 @@ function botContext(g, seat) {
   const gone = new Set(g.seen.filter(() => !slips(rng, 'forget'))); // the cards it remembers
   for (const c of hand) gone.add(c.id);
   if (g.hidden && g.hidden.seat === seat) gone.add(g.hidden.card.id);
-  const out = buildDeck().filter((c) => !gone.has(c.id));
+  const out = buildDeck(g.n).filter((c) => !gone.has(c.id));
   const trump = g.trumpRevealed ? g.trumpSuit : null;
   const blind = slips(rng, 'blind');
-  return { g, seat, hand, out, trump, blind, own: g.hidden && g.hidden.seat === seat ? g.trumpSuit : null, voids: blind ? [[], [], [], []] : g.voids };
+  return { g, seat, hand, out, trump, blind, own: g.hidden && g.hidden.seat === seat ? g.trumpSuit : null, voids: blind ? g.voids.map(() => []) : g.voids };
 }
 
 /** How good it is for the bot's team to play this card now, in tens (roughly). */
 function cardScore(x, c) {
   const { g, seat, hand, out, trump, voids } = x;
-  const partner = (seat + 2) % 4;
+  const n = g.n, others = g.players.map((_, i) => i).filter((i) => i !== seat), partners = others.filter((i) => team(i) === team(seat)), against = others.filter((i) => team(i) !== team(seat));
   const led = g.trick.length ? g.trick[0].card.suit : c.suit;
   const makes = !trump && g.options.trumpMode === 'cut' && g.trick.length > 0 && c.suit !== led;
   const t = makes ? c.suit : trump;
@@ -297,7 +303,7 @@ function cardScore(x, c) {
   const tens = trick.filter((y) => y.card.rank === '10').length;
   // who still plays after me, and how likely one of them takes the trick from its present winner
   const later = [];
-  for (let i = 1; i < 4 - g.trick.length; i++) later.push((seat + i) % 4);
+  for (let i = 1; i < n - g.trick.length; i++) later.push((seat + i) % n);
   const higher = out.filter((y) => y.suit === top.card.suit && y.ord > top.card.ord).length;
   const ledLeft = out.filter((y) => y.suit === led).length;
   const trumpsLeft = t ? out.filter((y) => y.suit === t).length : 0;
@@ -309,9 +315,10 @@ function cardScore(x, c) {
     const over = top.trump && led !== t ? 0 : 1 - Math.pow(0.67, higher);
     return Math.min(0.95, cut + (1 - cut) * over);
   };
-  const foes = later.filter((w) => w !== partner), mates = later.filter((w) => w === partner);
+  const foes = later.filter((w) => !partners.includes(w)), mates = later.filter((w) => partners.includes(w));
+  const help = mates.length ? Math.max(...mates.map(beats)) : 0;
   let mine;
-  if (team(lead) === team(seat)) { mine = 1; for (const f of foes) mine *= 1 - beats(f); if (mates.length) mine += (1 - mine) * beats(partner) * 0.45; } else mine = mates.length ? beats(partner) * (foes.length ? 0.75 : 1) : 0;
+  if (team(lead) === team(seat)) { mine = 1; for (const f of foes) mine *= 1 - beats(f); if (mates.length) mine += (1 - mine) * help * 0.45; } else mine = mates.length ? help * (foes.length ? 0.75 : 1) : 0;
   // tens still out: a trick that may yet draw one is worth a little more to win
   const tensOut = out.filter((y) => y.rank === '10').length;
   const draws = Math.min(1, later.length * 0.09 * tensOut);
@@ -328,10 +335,10 @@ function cardScore(x, c) {
   if (!g.trick.length) {
     // leading: a short suit makes room to cut later, and it is good to lead what the partner is out of
     if (!(t && c.suit === t)) s += (4 - left) * 0.03;
-    if (t && c.suit !== t && voids[partner].includes(c.suit) && !voids[partner].includes(t)) s += 0.25;
-    if (t && c.suit !== t && (voids[(seat + 1) % 4].includes(c.suit) || voids[(seat + 3) % 4].includes(c.suit))) s -= 0.15;
+    if (t && c.suit !== t && partners.some((w) => voids[w].includes(c.suit) && !voids[w].includes(t))) s += 0.25;
+    if (t && c.suit !== t && against.some((w) => voids[w].includes(c.suit))) s -= 0.15;
   } else if (c.suit !== led && !(t && c.suit === t) && left === 1) s += 0.06; // throwing away the last card of a suit
   return s;
 }
 
-module.exports = { SUITS, RANKS, TARGETS, WORTH, TRICKS, buildDeck, createGame, applyAction, awaiting, forcedPlay, viewFor, botAction, trickWinner, legalCards, canReveal, handResult, finishHand, playCard, label };
+module.exports = { SUITS, RANKS, TARGETS, WORTH, COUNTS, handSize, buildDeck, createGame, applyAction, awaiting, forcedPlay, viewFor, botAction, trickWinner, legalCards, canReveal, handResult, finishHand, playCard, label };

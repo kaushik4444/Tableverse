@@ -65,20 +65,21 @@ cd android
 
 ## 3a. Build the release App Bundle (AAB)
 
-Google Play takes an Android App Bundle (`.aab`), not an APK. The release build type is
-configured in `android/app/build.gradle` and has no signing configuration in Git, so it must be signed
-where the keystore is kept.
+Google Play takes an Android App Bundle (`.aab`), not an APK. The easy way is the **Android release** workflow
+([RELEASE.md](RELEASE.md)), which signs with the upload key kept in GitHub's protected environment. On your own computer:
 
-- **Recommended: Android Studio.** **Build > Generate Signed App Bundle / APK > Android App Bundle**,
-  then choose **Release** and your keystore in the wizard. Android Studio stores the keystore path and
-  passwords in your local, uncommitted settings. Never type them into a tracked file.
-- **Command line, unsigned:** `.\gradlew.bat bundleRelease` (from `android`) produces
-  `app\build\outputs\bundle\release\app-release.aab`. Without a signing configuration, it is
-  unsigned and Google Play will not accept it. Use it only to check that the release task builds.
+1. Run `.\gradlew.bat bundleRelease` from `android`. It builds `app\build\outputs\bundle\release\app-release.aab`, which is not signed: the
+   build files know no key, on purpose.
+2. Sign it from the repository's root, in Git Bash, with your upload keystore (kept outside the repository). It asks for the password:
 
-Before every upload, increase `versionCode` in `android/app/build.gradle`. It is `1` in the repository,
-and Google Play rejects an upload whose version code it has already seen. Do not commit the keystore or
-its passwords. The readiness checks are in [android-readiness.md](android-readiness.md).
+   ```
+   ANDROID_KEYSTORE_FILE=/c/keys/tableverse-upload.jks ANDROID_KEY_ALIAS=upload bash scripts/release/sign-android.sh
+   ```
+
+   The result, `tableverse-signed.aab`, is what Google Play takes. Android Studio's own signing wizard works too.
+
+The version people see is in `mobile/version.json`. The version code is made from the time of the build, so it always grows and there
+is nothing to edit. Do not commit the keystore or its passwords. The readiness checks are in [android-readiness.md](android-readiness.md).
 
 `$env:JAVA_HOME` only lasts for the current PowerShell window. The example path is only an example:
 use the folder that actually exists on your PC.
@@ -180,8 +181,8 @@ section 5 checks, and run the Android 16 checks in [android-readiness.md](androi
 phone running Android 16 (predictive back, edge-to-edge) before uploading.
 
 Before the first upload, check in the Play Console that no bundle has ever been uploaded for
-`com.playtableverse.app` on any track. If one has, raise `versionCode` in `android/app/build.gradle`
-above the highest code already used. Play rejects a version code it has seen before.
+`com.playtableverse.app` on any track. The version code is the time of the build
+(for example `263651230`), so it is above any small number used before.
 
 Then upload the AAB to the internal testing track first. Store listing, content rating, data-safety
 form, privacy policy URL and the account-deletion link are completed in the Play Console and are not

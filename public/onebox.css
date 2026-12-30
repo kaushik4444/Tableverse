@@ -796,6 +796,8 @@ button.wd-hatface[aria-pressed="true"] .wd-eye { top: 6px; right: 6px; backgroun
 /* a main key on the yellow strip of your turn is always red, so it stands out from the strip in every colourway */
 .wz-status, .ludo-dice-panel.mine { --key: var(--red); --key-edge: var(--red-edge); --on-key: #fff; }
 .pt-card.lead::after { top: -19px; }
+/* the tag stands beside the card, never on its rank: above a card in the upper half, under one in the lower half */
+.pt-card.win::after { top: -23px; } .pt-card.win.low::after { top: auto; bottom: -23px; }
 .end-early { display: block; width: 100%; text-align: center; font-size: 20px; }
 .pk-short { display: none; }
 
@@ -806,7 +808,7 @@ button.wd-hatface[aria-pressed="true"] .wd-eye { top: 6px; right: 6px; backgroun
 .pk-short .pk-coin { width: 12px; height: 12px; border-width: 2px; }
 .pk .pt:is([data-n="2"], [data-n="3"], [data-n="4"]) .pk-blind { display: none; }
 
-/* Stage 10: a seat is a row, the player on the left and the cards they have laid on the right */
+/* Stage Rummy: a seat is a row, the player on the left and the cards they have laid on the right */
 .sr .sr-seats:not(.many) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .sr .sr-seats:not(.many) .pseat { display: grid; grid-template-columns: 84px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 8px; row-gap: 0; align-items: start; justify-items: center; min-height: 0; padding: 10px; }
 .sr .sr-seats:not(.many) .badges { grid-area: 1 / 1; min-height: 0; } .sr .sr-seats:not(.many) .av { grid-area: 2 / 1; } .sr .sr-seats:not(.many) .plate { grid-area: 3 / 1; max-width: 84px; }
@@ -915,7 +917,7 @@ button.wd-hatface[aria-pressed="true"] .wd-eye { top: 6px; right: 6px; backgroun
 @media (max-width: 640px) { .home-intro h1 { font-size: clamp(28px, 8.6vw, 38px); line-height: 1; } .lb-change { position: relative; z-index: 6; margin: -66px auto 10px 0; padding-inline: 12px; font-size: 15px; } }
 @media (max-height: 700px) { .sr .sr-seats:not(.many) .sr-nolay { white-space: nowrap; font-size: 13px; letter-spacing: -.01em; } }
 @media (max-width: 380px) { .ask-row { gap: 8px; } .ask-links { gap: 12px; } .ask-links .linklike { font-size: 15px; } }
-/* Stage 10: whole names and stages beside the laid cards, at every width */
+/* Stage Rummy: whole names and stages beside the laid cards, at every width */
 .sr .sr-seats:not(.many) .plate { overflow: visible; } .sr .sr-seats:not(.many) .plate b { white-space: normal; overflow-wrap: anywhere; line-height: 1.1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } .sr .sr-seats:not(.many) .plate span { overflow: visible; text-overflow: clip; font-size: 13px; letter-spacing: -.01em; }
 @media (max-width: 520px) { .sr .sr-seats:not(.many) .pseat { grid-template-columns: 66px minmax(0, 1fr); } .sr .sr-seats:not(.many) .plate { max-width: 66px; overflow: visible; } .sr .sr-seats:not(.many) .plate b { white-space: normal; overflow-wrap: anywhere; line-height: 1.1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } .sr .sr-seats:not(.many) .plate span { font-size: 12.5px; text-overflow: clip; } }
 
@@ -1034,7 +1036,7 @@ button.wd-hatface[aria-pressed="true"] .wd-eye { top: 6px; right: 6px; backgroun
 
 .end-coins-line { font-size: 18px; } .end-coins-day { margin: 2px 0 0; color: var(--soft); font-size: 15px; }
 
-.wz-top .wz-trump > b { color: var(--on); }
+@media (max-width: 520px) { .wz-top .wz-trump > b { color: var(--on); } }
 .pt-corner .cap .pill { margin: 2px 0 2px 4px; }
 
 /* game options: one plain row each, the name on the left and the choice on the right, a line between them */
@@ -1171,7 +1173,7 @@ body .sr .sr-seats { margin-top: 8px; }
 
 /* ---------- tablets, foldables and large desktops (tests/ui/extremes-ui.js, UI_SIZES) ---------- */
 /* the table takes the height a tall screen has to spare, so seats, cards and notes have room */
-@media (min-width: 900px) and (min-height: 861px) { body .wz:is(.wiz, .t29, .pk, .cc-game, .ww-game, .mc-game) .pt { --pt-min: clamp(330px, 100dvh - 600px, 640px); } }
+@media (min-width: 900px) and (min-height: 861px) { body .wz:is(.wiz, .t29, .pk, .cc-game, .ww-game, .mc-game) .pt { --pt-min: clamp(330px, 100dvh - 600px, 640px); } body .wz:is(.cc-game, .ww-game) .pt { --pt-min: clamp(400px, 100dvh - 540px, 640px); } }
 /* what the round is about is in the header; between six seats it would lie under one */
 .wz.wiz .pt:is([data-n="5"], [data-n="6"]) .pt-info { display: none; }
 /* six at a table on a short or narrow screen: smaller dolls, so a name never lies on the doll below it */
@@ -1181,7 +1183,7 @@ body .sr .sr-seats { margin-top: 8px; }
 @media (max-width: 760px) and (min-height: 701px) { body .wz.wiz .pt[data-n="6"] { --pt-min: 300px; --gw: 39px; } .wz.wiz .pt[data-n="6"] .pt-seat .plate { height: auto; } }
 /* the cards of a big trick lie in one row in the order of the seats wherever the table is wide enough */
 @media (min-width: 900px) { .wz.wiz .pt:is([data-n="5"], [data-n="6"]) .pt-card { left: calc(50% + var(--gr) * (var(--tcw, 62px) + 8px)) !important; top: 50% !important; } }
-@media (min-width: 900px) and (max-height: 960px) { body .wz.t29 .pt .pt-card { left: calc(50% + var(--gr) * (var(--tcw, 62px) + 12px)) !important; top: calc(50% + var(--gy) * 9px) !important; } }
+@media (min-width: 900px) and (max-height: 960px) { body .wz.t29 .pt:not(.rows) .pt-card { left: calc(50% + var(--gr) * (var(--tcw, 62px) + 12px)) !important; top: calc(50% + var(--gy) * 9px) !important; } }
 /* at a showdown the winners' amounts say what the pot was */
 @media (min-width: 521px) { .pk .pt:is([data-n="5"], [data-n="6"], [data-n="7"], [data-n="8"]):has(.pk-won) .pk-pot { visibility: hidden; } }
 @media (max-height: 640px) { body .prt .pr-table:has(.pr-chips li:nth-child(5)) .pr-hint { display: none; } }
@@ -1190,10 +1192,10 @@ body .sr .sr-seats { margin-top: 8px; }
 /* phones on their side: the trick is one tight row between the two side seats */
 @media (min-width: 600px) and (max-height: 500px) {
   body .wz.wiz .pt[data-n="6"] .pt-card { --cw: 36px; left: calc(50% + var(--gr) * 27px) !important; top: 50% !important; z-index: calc(6 + var(--gr) * 2) !important; }
-  body .wz.t29 .pt .pt-card { --cw: 40px; left: calc(50% + var(--gr) * 42px) !important; top: calc(54% + var(--gy) * 4px) !important; }
+  body .wz.t29 .pt:not(.rows) .pt-card { --cw: 40px; left: calc(50% + var(--gr) * 42px) !important; top: calc(54% + var(--gy) * 4px) !important; }
 }
 @media (min-width: 600px) and (max-width: 760px) and (max-height: 500px) {
-  body .wz.t29 .pt .pt-card, body .wz.mc-game .pt .pt-card { --cw: 34px; left: calc(50% + var(--gr) * 23px) !important; z-index: calc(4 + var(--gr) * 2) !important; }
+  body .wz.t29 .pt:not(.rows) .pt-card, body .wz.mc-game .pt .pt-card { --cw: 34px; left: calc(50% + var(--gr) * 23px) !important; z-index: calc(4 + var(--gr) * 2) !important; }
   body .wz.wiz .pt[data-n="6"] .pt-card { --cw: 32px; left: calc(50% + var(--gr) * 19px) !important; }
 }
 /* a two-figure round needs the room of the trump badge, and the corner of the table names the trump as well */
@@ -1267,3 +1269,84 @@ body .sr .sr-seats { margin-top: 8px; }
 .set-worn [data-back=""] { --tv-back: radial-gradient(circle, #fff 0 17%, transparent 19%) 50% 50% / 24% 16.6%, var(--blue); } .set-worn [data-dice=""] { --die5: url(/pieces/die5.webp); --die3: url(/pieces/die3.webp); } .set-worn [data-pawn=""] { --pawn-red: url(/pieces/pawn-red.webp); } .set-worn [data-top=""] { --top-art: url(/pieces/beech.webp); --beech-edge: #9a6a38; }
 .chat .chat-typing, .chat .chat-typing:empty { min-height: 20px; line-height: 20px; } /* its line is kept, so the messages do not move when somebody starts or stops typing */
 .prt .pr-pile-n { letter-spacing: 0; } .prt .pr-pile-n:has(.gi:nth-child(3)) .gi { width: 15px; height: 15px; } @media (max-width: 520px) { body .prt .pr-pile-n:has(.gi:nth-child(3)) .gi { width: 12px; height: 12px; } }
+
+/* the second row of a sign-in choice stands under it, not beside it */
+.check-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; } .check-row .hint { grid-column: 2; margin: 0; text-align: left; font-size: 15px; }
+.friend-remove { flex: none; color: var(--soft); font-size: 16px; }
+.pp-badge-all { margin-top: 22px; border-top: 2px solid var(--paper-line); } .pp-badge-all > summary { display: flex; align-items: center; min-height: 52px; font-weight: 600; cursor: pointer; } .pp-badge-all > summary::after { content: '▾'; margin-left: auto; } .pp-badge-all[open] > summary::after { content: '▴'; }
+/* the lobby on a wide screen: Change game belongs to the table it changes, and the ways to invite share one row */
+@media (min-width: 900px) {
+  .lobby.has-table > .lb-change.btn.small { grid-column: 1; grid-row: 2; align-self: start; justify-self: start; z-index: 6; margin: 8px 0 0; }
+  .lobby .code-card > .row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; } .lobby .code-card > .row .btn { padding-inline: 8px; font-size: 15px; white-space: nowrap; }
+}
+@media (max-width: 560px) { .lobby .lb-table { margin-top: 18px; } }
+/* Penalty Rows on a laptop: lower rows, so your hand is on the first screen */
+@media (min-width: 900px) { .wz.prt { display: flex; flex-direction: column; } .prt > .gf-feed, .prt > .gf-feed ~ :not(.pr-hand, .pr-handlabel, .pr-table) { order: 2; } } /* your hand stands right under the rows; the log follows it */
+@media (min-width: 900px) and (max-height: 960px) { .prt .pr-cards { max-width: calc(var(--cols, 5) * 56px); } .prt .pr-rows { gap: 5px; } .prt .pr-table { padding-block: 8px 10px; margin-bottom: 14px; } .prt .pr-handlabel { display: none; } .prt .pr-card b { font-size: 21px; } }
+
+.pp-conn .ping.none { font-size: 0; } .pp-conn .ping.none::after { content: 'checking'; font-size: 16px; } /* until the first measurement is in */
+.goals-panel .btn.ghost { --k: var(--paper-2); --e: #c3ccda; }
+@media (min-width: 900px) and (max-height: 820px) { .prt .pr-card b { font-size: 19px; } .prt .pr-strip { padding-top: 12px; } }
+/* the coins on a phone: four short lines, so the table's result is on the first screen too */
+@media (max-width: 599px), (max-width: 760px) and (min-height: 501px) {
+  .end-tile.end-coins { min-height: 0; padding: 12px 14px; } .end-coins .end-coins-line > b { font-size: 28px; line-height: 44px; } .end-coins .end-shop { top: 10px; bottom: auto; }
+  .end-coins::after { right: 140px; top: 8px; width: 46px; height: 46px; } .end-coins-line > .end-total { display: inline; } .end-coins-line > .end-total::before { content: ' · '; }
+}
+@media (max-width: 370px) { .end-coins::after { display: none; } }
+
+/* ---------- a finished trick: every card can be read ---------- */
+/* four at a low wide table, and at 29 on a short phone: one row, left to right as the seats stand */
+@media (min-width: 900px) and (max-height: 860px) { body .wz.wiz .pt[data-n="4"] .pt-card { left: calc(50% + var(--gr) * (var(--tcw, 62px) + 12px)) !important; top: calc(50% + var(--gy) * 9px) !important; } }
+@media (min-width: 374px) and (max-width: 520px) and (min-height: 601px) and (max-height: 700px) { body .wz.t29:not(.mc-game) .pt:not(.rows) { --tcw: 46px !important; } body .wz.t29:not(.mc-game) .pt:not(.rows) .pt-card { left: calc(50% + var(--gr) * 47px) !important; top: calc(50% + var(--gy) * 7px) !important; } }
+
+/* ---------- Leaders, Profile, What's new and the waiting room, in the manner of the game-over screen ---------- */
+/* Leaders: the first three stand on beech blocks, the winner in the middle; everybody else is a line with their character */
+.ld-list li { grid-template-columns: 44px 44px minmax(0, 1fr) auto 76px; } .ld-doll { display: grid; justify-items: center; height: 54px; } .ld-doll .avatar { width: 38px; height: 54px; margin: 0; } .ld-list li > .ld-rank { order: -1; }
+.ld-list.stand { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 10px; padding-top: 6px; }
+.ld-list.stand > li:nth-child(n + 4) { grid-column: 1 / -1; } .ld-list.stand > li:nth-child(4) { border-top: 0; margin-top: 16px; }
+.ld-list.stand > li:nth-child(-n + 3) { grid-row: 1; align-self: end; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 0; min-height: 0; padding: 0 8px 14px; border: 0; border-radius: 14px; background: linear-gradient(transparent 104px, var(--beech) 104px); color: var(--night); text-align: center; box-shadow: 0 6px 0 var(--beech-edge); }
+.ld-list.stand > li:nth-child(1) { grid-column: 2; padding-bottom: 46px; } .ld-list.stand > li:nth-child(2) { grid-column: 1; padding-bottom: 26px; } .ld-list.stand > li:nth-child(3) { grid-column: 3; }
+.ld-list.stand > li:nth-child(-n + 3).me { background: linear-gradient(transparent 104px, var(--yellow) 104px); box-shadow: 0 6px 0 var(--yellow-edge, #b67f00); }
+.ld-list.stand > li:nth-child(-n + 3) .ld-doll { height: 112px; } .ld-list.stand > li:nth-child(-n + 3) .avatar { width: 78px; height: 112px; }
+.ld-list.stand > li:nth-child(-n + 3) > .ld-rank { order: 0; margin-top: 8px; } .ld-list.stand > li:nth-child(-n + 3) .ld-name { display: block; max-width: 100%; min-height: 44px; line-height: 44px; }
+.ld-list.stand > li:nth-child(-n + 3) .ld-rating { order: 3; font-size: 28px; line-height: 1; text-align: center; } .ld-list.stand > li:nth-child(-n + 3) .ld-games { order: 4; display: block; margin-top: 4px; color: var(--night); font-size: 15px; }
+@media (prefers-reduced-motion: no-preference) { .ld-list.stand > li:nth-child(-n + 3) .avatar { animation: tv-cheer .5s var(--out) both; } .ld-list.stand > li:nth-child(1) .avatar { animation-delay: .2s; } .ld-list.stand > li:nth-child(2) .avatar { animation-delay: .1s; } }
+@media (max-width: 560px) { .ld-list li { grid-template-columns: 40px 40px minmax(0, 1fr) auto; } .ld-list.stand { column-gap: 6px; } .ld-list.stand > li:nth-child(-n + 3) { padding-inline: 4px; } .ld-list.stand > li:nth-child(-n + 3) .ld-games { display: none; } .ld-list.stand > li:nth-child(-n + 3) .ld-name { font-size: 17px; } .ld-list.stand > li:nth-child(-n + 3) .ld-rating { font-size: 24px; } }
+
+/* Profile: goals as tiles, and the record on one card */
+.goals-panel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 0; background: none; }
+.goal-tile { display: grid; align-content: start; justify-items: start; gap: 4px; padding: 18px 20px; border-radius: 20px; background: var(--paper); color: var(--night); } .goal-tile > b { font-size: 17px; font-weight: 500; } .goal-tile > span { font-size: 24px; font-weight: 600; line-height: 1.15; letter-spacing: -.01em; } .goal-tile small { color: var(--soft); font-size: 15px; line-height: 1.35; }
+.goal-tile:first-child { background: var(--yellow); } .goal-tile:first-child small { color: var(--night); } .goal-tile .btn { margin-top: 4px; }
+.record-card { padding: 22px; border-radius: 20px; background: var(--paper); color: var(--night); } .record-card .stat-grid { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px 16px; } .profile-page .record-card .stat-tile, .record-card .stat-tile { padding: 0; border: 0; border-radius: 0; background: none; }
+.record-bar { display: flex; gap: 4px; height: 16px; margin: 16px 0 0; } .record-bar i { flex: 1 1 0; border-radius: 5px; background: var(--paper-2); } .record-bar .w { background: var(--green); } .record-bar .l { background: var(--red); } .record-bar i:first-child { border-radius: 8px 5px 5px 8px; } .record-bar i:last-child { border-radius: 5px 8px 8px 5px; } .record-bar i:only-child { border-radius: 8px; }
+.record-fav { display: flex; align-items: center; gap: 12px; margin: 16px 0 0; font-size: 18px; } .record-fav :is(img, svg) { width: 64px; height: 64px; object-fit: contain; } .record-card .hint { margin: 12px 0 0; color: var(--soft); text-align: left; font-size: 15px; }
+@media (min-width: 700px) { .stat-games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; } }
+@media (max-width: 699px) { .goals-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .goal-tile { padding: 14px 16px; } .goal-tile > span { font-size: 20px; } .goal-boards { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; } .goal-boards .btn { grid-area: 1 / 2 / 3 / 3; align-self: center; margin: 0; } .record-card { padding: 18px; } .record-card .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* What's new: the newest item as a poster, and the piece of a game beside its news */
+.wn-lead { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 0 0 18px; overflow: hidden; border-radius: 20px; background: var(--paper-2); padding: 0 20px 18px; } .wn-lead > b { font-size: 22px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; } .wn-lead p { margin: 0; font-size: 17px; line-height: 1.45; }
+.wn-release { min-width: 0; } .wn-art { display: flex; justify-content: center; gap: 4px; min-width: 0; margin: 0 -20px 12px; padding: 16px 16px 12px; background: var(--ground); } .wn-art :is(img, svg) { flex: 0 1 150px; min-width: 0; width: 30%; max-width: 150px; height: auto; aspect-ratio: 1; object-fit: contain; }
+.wn-list .wn-ico.wn-piece { width: 46px; height: 46px; margin: -4px 0 0 -6px; border-radius: 0; background: none; box-shadow: none; } .wn-piece :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+/* The waiting room on a wide screen: the table is large and stays in view while the players and options scroll */
+@media (min-width: 900px) and (min-height: 600px) { .lobby.has-table > .lb-table { position: sticky; top: 72px; width: min(100%, 600px, 78vh); } .lobby.has-table .lb-peg { width: 104px; } .lobby.has-table .lb-peg .v2-av { width: 78px; height: 112px; } .lobby.has-table .lb-peg b { max-width: 130px; font-size: 17px; } .lobby.has-table .lb-peg i { width: 66px; height: 34px; margin-top: 74px; } }
+
+/* two rows of boxes on Home that follow each other directly (no friend is online between them) */
+.home-pair + .home-with { margin-top: 20px; } @media (max-width: 899px) { .home-pair + .home-with { margin-top: 14px; } }
+
+/* rows that scroll sideways: a finger swipes them; with a mouse there are keys at the ends, or a slim bar */
+.rail { position: relative; min-width: 0; } .rail-key { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .rail-key:not([hidden]) { position: absolute; top: 50%; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; padding: 0 0 4px; translate: 0 -50%; border: 0; border-radius: 50%; background: var(--night); color: #fff; font: 600 26px/1 var(--font); cursor: pointer; box-shadow: 0 0 0 4px var(--ground); }
+  .open-tables .rail-key:not([hidden]) { background: var(--paper); color: var(--night); box-shadow: 0 0 0 4px var(--night); }
+  .rail-key.prev { left: -14px; } .rail-key.next { right: -14px; } .rail-key:hover { filter: brightness(1.15); } .rail .ld-chips { margin: 0; padding-inline: 4px; scroll-padding-inline: 44px; }
+  :is(.ch .ch-log, .gf .gf-chips.ranks, .sc .sc-said, .voice-roster, .chat-quick, .wd-jumps) { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 45%, transparent) transparent; }
+  :is(.ch .ch-log, .voice-roster, .chat-quick)::-webkit-scrollbar { display: block; height: 8px; } :is(.ch .ch-log, .voice-roster, .chat-quick)::-webkit-scrollbar-thumb { border-radius: 4px; background: color-mix(in srgb, currentColor 45%, transparent); }
+}
+
+/* Poker on a tall phone: the seats, cards and chips grow into the room, and the three groups stand apart instead of in one heap */
+@media (max-width: 640px) and (min-height: 760px) {
+  .wz.pk .pt { --av: min(36px, 7.6vw); row-gap: 10px; align-content: space-evenly; padding-block: 16px 12px; } .pk .pk-hole .pkc.mini { --w: 23px; } .pk .pk-center { gap: 10px; } .pk .pk-pot b { font-size: 22px; }
+  .wz.pk .pt:is([data-n="2"], [data-n="3"], [data-n="4"]) { --av: 48px; } .pk .pt:is([data-n="2"], [data-n="3"], [data-n="4"]) .pk-hole .pkc.mini { --w: 27px; } .pk .pt:is([data-n="2"], [data-n="3"], [data-n="4"]) .pk-center { --bw: min(62px, 16vw) !important; }
+  .pk .pt:is([data-n="2"], [data-n="3"], [data-n="4"]) .pseat.me { min-height: 58px; }
+}

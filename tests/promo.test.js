@@ -28,8 +28,18 @@ assert.equal(sound.readUInt32LE(40) / (44100 * 4) >= 4, true); assert.ok(sound.s
 // the voice-over: a line for every scene and every game, one after the other, each inside its own scene
 for (const id of [...ids, 'pieces', 'names', 'dress', 'list', 'end']) assert.ok(SAY[id], `${id} has something to say`);
 for (const id of ids) assert.ok(SAY[id].length <= 50, `${id}: a line this long does not fit its scene`);
-assert.match(SAY.pieces, ids.length === 30 ? /^Thirty games/ : /^(?!Thirty)/, 'the opening says how many games there are');
+assert.match(SAY.pieces, ids.length === 33 ? /^Thirty-three games/ : /^(?!Thirty)/, 'the opening says how many games there are');
 const said = lines(big); assert.equal(said.length, big.length);
 said.forEach((l, i) => { assert.ok(l.end > l.at + 2); if (i) assert.ok(l.at > said[i - 1].end); });
 assert.equal(lines(big, { bowling: 'Ten pins!' })[1].say, 'Ten pins!');
+// the still pictures: the sizes Google Play and the App Store take, a poster for every game, and nothing that reads as gambling in the store
+const { SIZES, STORE, SHOTS, FEATURE } = require('../scripts/promo/pictures');
+const { facts, GROUNDS } = require('../scripts/promo/make');
+assert.deepEqual(FEATURE, [1024, 500]); assert.deepEqual(STORE['google-play/phone'].size, [1080, 1920]);
+for (const [k, s] of Object.entries(STORE)) { const [w, h] = s.size; assert.ok(Math.max(w, h) / Math.min(w, h) <= 2.2 && Math.min(w, h) >= 320 && Math.max(w, h) <= 3840, k); }
+for (const [w, h] of Object.values(SIZES)) assert.ok(w === 1080 && h <= 1920);
+assert.ok(SHOTS.length >= 4 && SHOTS.length <= 8, 'Google Play takes at most eight');
+for (const s of SHOTS) { assert.ok(s.home || ids.includes(s.game)); assert.notEqual(s.game, 'poker'); assert.ok(GROUNDS.includes(s.ground) || s.ground === 'baize'); }
+for (const id of ids) assert.match(facts(id), /player/, id);
+assert.equal(facts('mindicoat'), '4, 6 or 8 players'); assert.equal(facts('chess'), '2 players');
 console.log('promo: ok');

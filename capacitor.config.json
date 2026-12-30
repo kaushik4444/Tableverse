@@ -5,12 +5,20 @@
   "server": {
     "url": "https://playtableverse.com",
     "cleartext": false,
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "errorPath": "offline.html"
   },
   "android": {
     "allowMixedContent": false,
     "appendUserAgent": "TableverseApp",
     "captureInput": false,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#2d5a47"
+  },
+  "ios": {
+    "appendUserAgent": "TableverseApp TableverseIOS",
+    "contentInset": "never",
+    "allowsLinkPreview": false,
     "webContentsDebuggingEnabled": false,
     "backgroundColor": "#2d5a47"
   }

@@ -1,5 +1,5 @@
 'use strict';
-// Color Clash in a real browser: the table, tapping cards, the Wild colour picker, draw and keep, not-your-turn,
+// Flup in a real browser: the table, tapping cards, the Wild colour picker, draw and keep, not-your-turn,
 // the round summary, the final sheet and the layout from a small phone to a desktop with 2 to 8 players.
 const assert = require('node:assert/strict');
 const { serve, scriptedPage, loadPlaywright, tableMessages, sessionOk } = require('./harness');

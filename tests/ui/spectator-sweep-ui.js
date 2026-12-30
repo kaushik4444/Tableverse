@@ -85,7 +85,7 @@ function watcherMessages(id) {
           };
         }, CHROME.source);
         // behaviour: a watcher's press on a game control must send no game action to the server.
-        // Colour Clash's draw pile is aria-disabled but its click still runs; the game itself refuses the draw here.
+        // Flup's draw pile is aria-disabled but its click still runs; the game itself refuses the draw here.
         if (id === 'colorclash') {
           await page.evaluate(() => document.querySelector('[data-cc="draw"]').click());
           await page.waitForTimeout(200);
@@ -125,7 +125,7 @@ function watcherMessages(id) {
         report.push({ id, ...info });
       } finally { await ctx.close().catch(() => {}); }
     }
-  // Regression for the shared action guard. Colour Clash hides its draw pile from spectators (canDraw false), so the game
+  // Regression for the shared action guard. Flup hides its draw pile from spectators (canDraw false), so the game
   // never calls ctx.act for them. Forcing canDraw true makes the real click reach the guard. A seated player with the same
   // forced control must still send the action, so the guard cannot be what blocks it by accident.
   {

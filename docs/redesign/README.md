@@ -1,6 +1,6 @@
 # "One Box" redesign: review guide
 
-A new look, layout, sound and set of pieces for Tableverse on web, mobile web and the Android app. The idea: one toymaker made all 30 games, and they came in one box. Game rules, server messages, `data-act` names, palette ids and Shop prices are unchanged. The brand is documented in `docs/BRAND.md`.
+A new look, layout, sound and set of pieces for Tableverse on web, mobile web and the Android app. The idea: one toymaker made all 33 games, and they came in one box. Game rules, server messages, `data-act` names, palette ids and Shop prices are unchanged. The brand is documented in `docs/BRAND.md`.
 
 ## Before and after
 

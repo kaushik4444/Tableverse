@@ -1,6 +1,7 @@
 'use strict';
 /** Results of the daily puzzle (migration 055; the puzzle and the streak rules are in lib/dailyPuzzle.js). */
 const db = require('./pool');
+const { looksOf } = require('../lib/ratingBoard');
 const { dayOf, puzzleOf, streaksOf } = require('../lib/dailyPuzzle');
 
 /** Saves a finished puzzle. The first result of a day stays; a second one changes nothing. */
@@ -26,13 +27,13 @@ async function dailyState(playerId, { now = Date.now(), open = false } = {}) {
   const { current, best } = streaksOf(solved.rows.map((r) => r.day), day);
   // times are shown only after the player's own puzzle is over, so nobody races a number they have seen
   const friends = mine ? (await db.query(
-    `SELECT p.username, p.display_name, p.avatar, d.solved, d.seconds, d.mistakes FROM friendships f
+    `SELECT p.username, p.display_name, p.avatar, p.hat, p.outfit, p.doll_move AS move, d.solved, d.seconds, d.mistakes FROM friendships f
        JOIN players p ON p.id = CASE WHEN f.player_a_id = $1 THEN f.player_b_id ELSE f.player_a_id END
        JOIN daily_results d ON d.player_id = p.id AND d.day = $2
       WHERE (f.player_a_id = $1 OR f.player_b_id = $1)
         AND NOT EXISTS (SELECT 1 FROM player_blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = p.id) OR (b.blocker_id = p.id AND b.blocked_id = $1))
       ORDER BY d.solved DESC, d.seconds, p.username LIMIT 20`, [playerId, day])).rows : [];
-  return { ...puzzle, open, mine, streak: current, best, friends: friends.map((f) => ({ username: f.username, name: f.display_name || f.username, avatar: f.avatar, solved: f.solved, seconds: f.seconds, mistakes: f.mistakes })) };
+  return { ...puzzle, open, mine, streak: current, best, friends: friends.map((f) => ({ username: f.username, name: f.display_name || f.username, ...looksOf(f), solved: f.solved, seconds: f.seconds, mistakes: f.mistakes })) };
 }
 
 module.exports = { saveResult, resultOf, dailyState };

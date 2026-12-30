@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Mind plugin: adapts the pure engine to the server's game interface. Real-time: there is no turn clock
+ * Silent Count plugin: adapts the pure engine to the server's game interface. Real-time: there is no turn clock
  * (so no time-limit option) and bots play on a rhythm, timed by botDelayMs().
  */
 const engine = require('./engine');
@@ -8,7 +8,7 @@ const { scrubDeep } = require('../scrub');
 
 module.exports = {
   id: 'themind',
-  name: 'Mind',
+  name: 'Silent Count',
   ownReadyUp: true, // every level starts with its own Ready step (bots answer it at once), so the server does not add one
   icon: '🧠',
   accent: '#4f6bff',
@@ -54,7 +54,7 @@ module.exports = {
     'Throwing star: any player can propose one. When everyone who still holds cards agrees (bots agree on their own), every player discards their lowest card face up. No life is lost. Then everyone who still holds cards presses Ready before play carries on.',
     'Team size decides the length: 2 players play 12 levels, 3 players 10 levels, 4 players 8 levels. On Standard difficulty you start with one life per player, and with Throwing stars on you start with 1 star. Clearing level 3, 6 or 9 earns a life; with Throwing stars on, clearing level 2, 5 or 8 earns a star. The last level gives no bonus, and the team holds at most 5 lives and 3 stars.',
     'Clear the last level to win together. If your lives run out, the team loses.',
-    'Mind is Tableverse\'s own game, made with our own cards, wording and artwork. It is not affiliated with, endorsed by or licensed by the publisher of any similar game.',
+    'Silent Count is Tableverse\'s own game, made with our own cards, wording and artwork. It is not affiliated with, endorsed by or licensed by the publisher of any similar game.',
   ],
 
   create(players, options, rng) {

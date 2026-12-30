@@ -20,12 +20,12 @@ body:
         - Mystic Tricks
         - Twenty-Nine (29)
         - Poker
-        - Mind
+        - Silent Count
         - Go Fish
         - Tic-Tac-Toe
         - Four in a Row
         - Penalty Rows
-        - Stage 10
+        - Stage Rummy
     validations:
       required: true
   - type: dropdown

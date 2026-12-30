@@ -18,28 +18,32 @@ const { serve, loadPlaywright, sessionOk } = require('../../tests/ui/harness');
 const { film } = require('./film');
 const { wav, BEAT } = require('./music');
 const { VOICES, speak, ready } = require('./voice');
+const { poster } = require('./pictures');
 const games = require('../../games');
 
 const FORMATS = { vertical: 1920, square: 1080 };
 const LINES = { // a few words for the video; a game without its own line uses its name
+  darts: 'Steady your hand', archery: 'Find the gold', smashbricks: 'Smash the wall',
   bowling: 'Bowl a strike', carrom: 'Flick the striker', wizard: 'Call your tricks', colorclash: 'Clash of colours', ludo: 'Race them home', poker: 'Hold your nerve', chess: 'Take the king', pool: 'Sink the eight', cuppong: 'Land the last cup',
   wildweather: 'Ride the storm', mindicoat: 'Catch the tens', snakesladders: 'Mind the snakes', fourinarow: 'Get four in a row', bingo: 'Shout bingo', gofish: 'Go fish', resourceisles: 'Settle the isles', propertyrivals: 'Own the city', secretclues: 'Give a good clue', placeanimal: 'Think fast',
   twentynine: 'Bid. Bluff. Win.', themind: 'No talking', penaltyrows: 'Dodge the bombs', stagerummy: 'Ten stages', hiddenminers: 'Trust nobody', sudoku: 'Fill the grid', dotsboxes: 'Close the box', seabattle: 'Sink the fleet', fallingblocks: 'Clear the rows', memorymatch: 'Find the pair', tictactoe: 'Three in a row',
 };
 const GROUNDS = ['red', 'sky', 'navy', 'butter', 'plum', 'pink', 'lagoon', 'walnut'];
 const PALETTE = 'baize';
+/** Who can play it, in a few words: "2 to 8 players". */
+const facts = (id) => { const { min, max, step = 1 } = games.get(id).seats; return max === 1 ? 'For one player' : min === max ? `${min} players` : step > 1 ? `${min}, ${min + step} or ${max} players` : min === 1 ? `1 to ${max} players` : max - min === 1 ? `${min} or ${max} players` : `${min} to ${max} players`; };
 
 const has = (id) => games.list().some((g) => g.id === id);
 /** Lengths are in beats, so every scene ends on the music. */
 const play = (id, beats, i) => ({ kind: 'play', game: id, len: beats * BEAT, words: LINES[id] || games.get(id).name, ground: GROUNDS[i % GROUNDS.length] });
-/** Three films of about a minute, ten games each, so together they show every game being played: [game, beats]. */
+/** Three films of about a minute, eleven games each, so together they show every game being played: [game, beats]. */
 const PARTS = {
-  1: [['bowling', 7], ['wizard', 6], ['pool', 8], ['colorclash', 6], ['ludo', 6], ['cuppong', 6], ['carrom', 7], ['wildweather', 5], ['poker', 5], ['chess', 6]],
-  2: [['snakesladders', 7], ['fallingblocks', 6], ['seabattle', 6], ['mindicoat', 6], ['memorymatch', 6], ['resourceisles', 6], ['gofish', 6], ['fourinarow', 6], ['hiddenminers', 6], ['secretclues', 6]],
-  3: [['propertyrivals', 7], ['bingo', 6], ['twentynine', 6], ['dotsboxes', 6], ['stagerummy', 6], ['themind', 6], ['penaltyrows', 7], ['sudoku', 6], ['placeanimal', 6], ['tictactoe', 6]],
+  1: [['bowling', 7], ['wizard', 6], ['pool', 8], ['colorclash', 6], ['ludo', 6], ['cuppong', 6], ['darts', 6], ['carrom', 7], ['wildweather', 5], ['poker', 5], ['chess', 6]],
+  2: [['snakesladders', 7], ['fallingblocks', 6], ['seabattle', 6], ['mindicoat', 6], ['memorymatch', 6], ['archery', 7], ['resourceisles', 6], ['gofish', 6], ['fourinarow', 6], ['hiddenminers', 6], ['secretclues', 6]],
+  3: [['propertyrivals', 7], ['bingo', 6], ['twentynine', 6], ['dotsboxes', 6], ['stagerummy', 6], ['smashbricks', 6], ['themind', 6], ['penaltyrows', 7], ['sudoku', 6], ['placeanimal', 6], ['tictactoe', 6]],
 };
 const LOOKS = [['🦊', 'catears', 'wear-sweater'], ['🐸', 'cowboy', 'wear-sash'], ['🦄', 'crown', 'wear-cape'], ['🐼', 'chef', 'wear-apron'], ['🧙', 'wizard', 'wear-robe']];
-/** The big one, in three parts; each has its own opening, its own ten games and its own last words. The scenes stay long enough to read the words and follow a move or two. */
+/** The big one, in three parts; each has its own opening, its own eleven games and its own last words. The scenes stay long enough to read the words and follow a move or two. */
 function overview(part = 1) {
   const list = games.list().map(({ id, name }) => ({ id, name })), first = ['bowling', 'chess', 'ludo', 'poker', 'carrom'], mine = PARTS[part].filter(([id]) => has(id));
   const names = { kind: 'names', len: 9 * BEAT, words: `All ${list.length} games`, ground: 'lagoon', games: [...list].sort((a, b) => a.name.localeCompare(b.name)) };
@@ -52,15 +56,15 @@ function overview(part = 1) {
   const more = {
     1: [names, { kind: 'dress', len: 10 * BEAT, each: 2 * BEAT, words: 'Dress your player', ground: 'butter', looks: LOOKS },
       { ...rows(['/badges/host-1.webp', 'Plan a game night'], ['/badges/cup-1.webp', 'Run a tournament'], ['/pieces/coin.webp', 'A game of the day'], ['/pieces/die5.webp', 'Bots fill the seats']), words: 'Bring everyone' }],
-    2: [{ ...names, say: 'That was only ten! There are thirty in the box. Which one is yours?' },
+    2: [{ ...names, say: 'And that is not all! There are thirty-three in the box. Which one is yours?' },
       { ...rows(['/pieces/sudoku.webp', 'A puzzle every day'], ['/pieces/coin.webp', 'A game of the day'], ['/badges/cup-1.webp', 'Badges to win'], ['/pieces/pawn-crown-yel.webp', 'New looks to wear']), words: 'New every day', say: 'A new puzzle every day! Badges to win, coins to earn, and new looks to wear!' }],
-    3: [{ ...names, say: 'Thirty games! One box! How many can you win?' },
+    3: [{ ...names, say: 'Thirty-three games! One box! How many can you win?' },
       { ...rows(['/badges/host-1.webp', 'Plan a game night'], ['/pieces/ludo.webp', 'Bring your friends'], ['/pieces/die5.webp', 'Or play the bots'], ['/badges/cup-1.webp', 'Take the cup']), words: 'Your game night', say: 'Pick a night, bring your friends, or play the bots. And then, take the cup!' }],
   }[part];
   const last = { 1: {}, 2: { say: 'Your seat is waiting! Play Tableverse, dot com!' }, 3: { say: 'So, whose turn is it? Yours! Play Tableverse, dot com!' } }[part];
   return [open, ...mine.map(([id, beats], i) => play(id, beats, i + (part - 1) * 3)), ...more, { kind: 'end', len: 7 * BEAT, ground: 'baize', ...last }];
 }
-const oneGame = (id, i) => [{ ...play(id, 11, i), words: LINES[id] || games.get(id).name }, { kind: 'end', len: 7 * BEAT, ground: 'baize' }];
+const oneGame = (id, i) => [{ ...play(id, 11, i), words: LINES[id] || games.get(id).name, sub: `${facts(id)}, free in your browser` }, { kind: 'end', len: 7 * BEAT, ground: 'baize' }];
 
 async function make(name, scenes, { format, out, fps, browser, url, work }) {
   const height = FORMATS[format], total = scenes.reduce((n, s) => n + s.len, 0), dir = path.join(work, name); fs.mkdirSync(path.join(dir, 'frames'), { recursive: true });
@@ -90,7 +94,9 @@ async function make(name, scenes, { format, out, fps, browser, url, work }) {
   const file = path.join(out, `tableverse-${name}-${format}.mp4`);
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(dir, 'frames/%05d.jpg'), '-i', path.join(dir, 'sound.wav'), '-vf', 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-af', 'loudnorm=I=-15:TP=-1.2:LRA=9', '-c:a', 'aac', '-b:a', '192k', '-ar', '44100', '-movflags', '+faststart', '-shortest', file]);
-  fs.copyFileSync(path.join(dir, 'frames', `${String(Math.round((scenes[0].kind === 'play' ? 1.5 : scenes[0].len - 0.6) * fps)).padStart(5, '0')}.jpg`), file.replace(/\.mp4$/, '-cover.jpg'));
+  const cover = file.replace(/\.mp4$/, '-cover.jpg'), one = scenes[0].kind === 'play' && format === 'vertical' ? scenes[0] : null;
+  if (one) await poster(browser, url, { size: [1080, height], shot: path.join(work, one.film, `${String(Math.floor(one.frames * 0.6)).padStart(5, '0')}.jpg`), words: one.words, sub: facts(one.game), ground: one.ground, piece: one.game, top: 26, site: true, out: cover }); // inside the middle part that a profile page shows
+  else fs.copyFileSync(path.join(dir, 'frames', `${String(Math.round((scenes[0].kind === 'play' ? 1.5 : scenes[0].len - 0.6) * fps)).padStart(5, '0')}.jpg`), cover);
   return file;
 }
 
@@ -116,5 +122,5 @@ async function main(argv = process.argv.slice(2)) {
     }
   } finally { await browser.close(); server.close(); fs.rmSync(work, { recursive: true, force: true }); }
 }
-module.exports = { PARTS, overview, oneGame, LINES };
+module.exports = { PARTS, overview, oneGame, LINES, GROUNDS, facts };
 if (require.main === module) main().then(() => process.exit(0), (e) => { console.error(e.message); process.exit(1); });

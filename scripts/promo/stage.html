@@ -11,7 +11,7 @@ h1 { position: absolute; left: 70px; right: 70px; margin: 0; text-align: center;
 .piece { position: absolute; width: 290px; height: 290px; object-fit: contain; filter: drop-shadow(0 26px 18px rgba(0, 0, 0, .34)); }
 .doll svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; overflow: visible; } .doll { position: absolute; }
 .pill { position: absolute; left: 80px; right: 80px; height: 212px; display: flex; align-items: center; gap: 34px; padding: 0 44px; border-radius: 48px; background: #fff; color: #16182b; font-size: 72px; box-shadow: 0 14px 0 #d9d6cc; } .pill img { width: 164px; height: 164px; object-fit: contain; margin: -20px 0; }
-.mark { position: absolute; left: 50%; } .cap { font-size: 74px; } .url { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 26px 58px 30px; border-radius: 40px; background: #f9c846; color: #16182b; font-size: 62px; box-shadow: 0 14px 0 #c08d10; }
+.sub { font-size: 46px; font-weight: 500; letter-spacing: -.01em; } .mark { position: absolute; left: 50%; } .cap { font-size: 74px; } .url { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 26px 58px 30px; border-radius: 40px; background: #f9c846; color: #16182b; font-size: 62px; box-shadow: 0 14px 0 #c08d10; }
 </style><div id="stage"></div><script src="/avatars.js"></script>
 <script>
 // Everything on the stage is a function of the time, so any frame can be drawn on its own: window.build(plan), then await window.seek(seconds).
@@ -50,11 +50,11 @@ const KINDS = {
   /** A real game being played, with a few words over it. */
   play(s) {
     const box = el('<div class="scene"></div>'), sq = H < 1500;
-    const h = el(`<h1 style="top:${sq ? 56 : 150}px;font-size:${s.words.length > 24 ? 92 : 112}px">${s.words}</h1>`), scr = el(`<div class="screen" style="top:${sq ? 206 : 420}px;${sq ? 'left:290px;width:500px;border-radius:44px' : ''}"><img></div>`), pic = scr.firstElementChild;
-    const side = s.n % 2, p = el(`<img class="piece" src="/pieces/${s.game}.webp" style="right:${sq ? 60 : 16}px;top:${sq ? 130 : 290}px">`);
-    box.append(scr, p, h);
+    const h = el(`<h1 style="top:${sq ? 56 : 150}px;font-size:${s.words.length > 24 ? 92 : 112}px">${s.words}</h1>`), line = s.sub && !sq ? el(`<h1 class="sub" style="top:${290}px">${s.sub}</h1>`) : null, scr = el(`<div class="screen" style="top:${sq ? 206 : 420}px;${sq ? 'left:290px;width:500px;border-radius:44px' : ''}"><img></div>`), pic = scr.firstElementChild;
+    const side = s.n % 2, p = el(`<img class="piece" src="/pieces/${s.game}.webp" style="right:${sq ? 60 : 16}px;top:${sq ? 130 : 330}px">`);
+    box.append(scr, p, h); if (line) box.append(line);
     return { box, async draw(t) {
-      const k = out(span(t, 0, 0.55)); scr.style.transform = `translateY(${(1 - k) * 900}px) rotate(${(1 - k) * (side ? 5 : -5)}deg)`; h.style.transform = `translateY(${(1 - out(span(t, 0.1, 0.6))) * -420}px)`;
+      const k = out(span(t, 0, 0.55)); scr.style.transform = `translateY(${(1 - k) * 900}px) rotate(${(1 - k) * (side ? 5 : -5)}deg)`; h.style.transform = `translateY(${(1 - out(span(t, 0.1, 0.6))) * -420}px)`; if (line) line.style.opacity = out(span(t, 0.7, 1.1));
       const b = span(t, 0.35, 0.9); p.style.transform = `translateY(${(1 - out(clamp(b * 1.6))) * 520}px) scale(${b > 0 ? back(b) : 0.3}) rotate(${(side ? -1 : 1) * (8 - 8 * b)}deg)`;
       const f = Math.max(0, Math.min(s.frames - 1, Math.floor(t * s.fps + 0.001)));
       if (pic.dataset.f !== String(f)) { pic.dataset.f = f; pic.src = `/film/${s.film}/${String(f).padStart(5, '0')}.jpg`; await pic.decode(); }

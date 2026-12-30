@@ -51,6 +51,7 @@ module.exports = {
       // a person whose time ran out is not played for in full (only the forced moves are made; see engine.timeoutAction)
       timeoutAction: (playerId) => engine.timeoutAction(g, playerId, rng),
       // trading keeps the table moving, so each trade move gives the turn 20 more seconds (the server caps the total)
+      turnTimeFactor: () => (g.phase === 'main' || g.phase === 'discard' ? 1.5 : 1), // trading and building take longer than a roll
       extendMs: (action) => (TRADE_ACTIONS.has(action.type) ? 20000 : 0),
       forcedPlay: () => engine.forcedPlay(g),
       // paced like a person at the table: a moment of thought for each step, longer for the dice and the robber so they can be followed

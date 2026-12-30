@@ -8,7 +8,7 @@ const { SKILLS } = require('../games/botSkill');
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('  ok  ' + name); };
 const seeded = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const people = () => [0, 1, 2, 3].map((i) => ({ id: 'p' + i, name: 'P' + i }));
+const people = (n = 4) => Array.from({ length: n }, (_, i) => i).map((i) => ({ id: 'p' + i, name: 'P' + i }));
 const DECK = E.buildDeck();
 const c = (id) => ({ ...DECK.find((x) => x.id === id) });
 const entry = (player, id, trump = false) => ({ player, card: c(id), trump });
@@ -23,12 +23,12 @@ function table(mode, hands) {
 const play = (g, seat, id) => { const r = E.applyAction(g, 'p' + seat, { type: 'play', cardId: id }); assert.equal(r.ok, true, r.error); };
 const refused = (g, seat, action, re) => { const r = E.applyAction(g, 'p' + seat, action); assert.equal(r.ok, false); assert.match(r.error, re); };
 
-test('52 cards, 13 each; the player after the dealer leads, and only four can play', () => {
+test('52 cards, 13 each; the player after the dealer leads, and only even tables can play', () => {
   const g = E.createGame(people(), {}, seeded(1));
   assert.equal(new Set(g.players.flatMap((p) => p.hand.map((x) => x.id))).size, 52);
   assert.ok(g.players.every((p) => p.hand.length === 13));
   assert.equal(g.turn, (g.dealer + 1) % 4);
-  assert.throws(() => E.createGame(people().slice(1), {}), /4 players/);
+  for (const n of [2, 3, 5, 7, 9]) assert.throws(() => E.createGame(people(n), {}), /4, 6 or 8 players/);
 });
 
 test('the highest card of the suit led wins, a trump beats it, and a trump card played before the trump was shown does not', () => {
@@ -137,6 +137,43 @@ test('Sharp bots beat Easy bots, with the seats swapped every match', () => {
     if (g.winnerTeam === sharp) won++;
   }
   assert.ok(won / 120 >= 0.72, `Sharp won ${won} of 120`);
+});
+
+test('six and eight players: no twos, 8 or 6 cards each, two equal teams, and whole matches in both modes', () => {
+  for (const n of [6, 8]) for (const trumpMode of ['cut', 'hidden']) for (let seed = 1; seed <= 8; seed++) {
+    const rng = seeded(seed); rng.skill = SKILLS.fair;
+    const g = E.createGame(people(n), { trumpMode, target: '3' }, rng);
+    const dealt = g.players.flatMap((p) => p.hand.map((x) => x.id));
+    assert.equal(new Set(dealt).size, 48);
+    assert.ok(!dealt.some((id) => id.slice(1) === '2'));
+    assert.ok(g.players.every((p) => p.hand.length === 48 / n));
+    let steps = 0;
+    while (g.phase !== 'gameOver') {
+      assert.ok(++steps < 3000);
+      if (g.phase === 'handEnd') { E.applyAction(g, null, { type: 'continue' }); continue; }
+      const seat = g.turn, r = E.applyAction(g, 'p' + seat, E.botAction(g, 'p' + seat));
+      assert.equal(r.ok, true, r.error);
+    }
+    for (const h of g.history) { assert.equal(h.tens[0] + h.tens[1], 4); assert.equal(h.tricks[0] + h.tricks[1], 48 / n); }
+  }
+  const p = plugin.create(people(8), { target: '3' }, seeded(2));
+  while (!p.isOver()) { const id = p.awaiting()[0]; p.act(id || null, id ? p.botAction(id) : p.autoAction()); }
+  assert.deepEqual(p.results().map((x) => x.winner), people(8).map((_, i) => p.results()[i % 2].winner));
+  assert.equal(p.results().filter((x) => x.winner).length, 4);
+});
+
+test('two tens and as many tricks each: the team that won the last trick wins the hand', () => {
+  assert.deepEqual(E.handResult([2, 2], [4, 4], 0), { winner: 0, how: 'hand', points: 1 });
+  assert.deepEqual(E.handResult([2, 2], [3, 3], 1), { winner: 1, how: 'hand', points: 1 });
+  assert.deepEqual(E.handResult([4, 0], [8, 0], 0), { winner: 0, how: 'whitewash', points: 3 });
+});
+
+test('only 4, 6 and 8 seats fit a Mindicoat table; other games are unchanged', () => {
+  const games = require('../games'), def = games.get('mindicoat'), wizard = games.get('wizard');
+  assert.deepEqual([3, 4, 5, 6, 7, 8, 9, 10].filter((n) => games.seatsOk(def, n)), [4, 6, 8]);
+  assert.deepEqual([1, 4, 5, 6, 7, 8, 12].map((n) => games.fitSeats(def, n)), [4, 4, 6, 6, 8, 8, 8]);
+  assert.deepEqual([1, 3, 5, 6, 9].map((n) => games.fitSeats(wizard, n)), [3, 3, 5, 6, 6]);
+  assert.equal(games.seatsOk(wizard, 5), true); assert.equal(games.seatsOk(wizard, 5.5), false);
 });
 
 test('nonsense from the network is refused', () => {

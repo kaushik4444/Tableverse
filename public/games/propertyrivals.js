@@ -67,11 +67,14 @@
     const houses = l && l.houses ? `<span class="pr-houses">${l.houses === 5 ? gi('hotel') : gi('house').repeat(l.houses)}</span>` : '';
     const here = v.players.map((p, k) => (!p.bankrupt && shown(p) === i ? `<span class="pr-tok ${colour(v, k)} ${k === v.turn ? 'now' : ''} ${ui.plans[p.id] && ui.disp[p.id] !== ui.plans[p.id].to ? 'walk' : ''}" title="${esc(p.name)}"></span>` : '')).join('');
     const corner = [0, 10, 20, 30].includes(i) ? ' corner' : '';
+    const side = !corner && (c === 1 || c === 11) ? ' side' : ''; // low and wide: on a phone its letters and price share a line
     const word = Math.max(...s.name.split(/\s+/).map((w) => w.length)); // a long word gets a smaller font, so it fits whole
     const long = word >= 9 ? ' long longer' : word >= 8 ? ' long' : '';
+    // on a phone a square is too small for its name: it shows the first letters, and the name is in its card (and for a screen reader)
+    const code = s.price ? `<i class="pr-code" aria-hidden="true">${esc(/^Los /.test(s.name) ? 'LA' : s.group || s.type === 'port' || /port$/i.test(s.name) ? s.name.replace(/\s.*/, '').slice(0, 3) : '')}</i>` : '';
     // a city, port or utility opens its card when tapped (owner, rents, costs), not only from its owner's list
     const card = s.price ? ' data-pr="sqcard" data-tap="1"' : ''; // the pointer way in; the rivals list keeps the keyboard buttons
-    return `<div class="pr-sq${own}${corner}${long}" style="grid-row:${r};grid-column:${c}" data-sq="${i}"${card} title="${esc(s.name)}">${band}${badge}<b>${esc(s.name).replace('Community', 'Commu\u00ADnity').replace('Rotterdam', 'Rotter\u00ADdam')}</b>${price}${houses}<div class="pr-here">${here}</div></div>`;
+    return `<div class="pr-sq${own}${corner}${side}${long}" style="grid-row:${r};grid-column:${c}" data-sq="${i}"${card} title="${esc(s.name)}">${band}${badge}${code}<b>${esc(s.name).replace('Community', 'Commu\u00ADnity').replace('Rotterdam', 'Rotter\u00ADdam')}</b>${price}${houses}<div class="pr-here">${here}</div></div>`;
   }
 
   /** One line says what just happened. It replaces itself (nothing stacks or floats): the roll while the token walks, the outcome once it arrives. */

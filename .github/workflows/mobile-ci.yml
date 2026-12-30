@@ -1,0 +1,80 @@
+name: Mobile apps
+
+# Builds both phone apps whenever something they are made of changes. Nothing is signed or uploaded, and no secret is used:
+# releases are android-release.yml and ios-release.yml (docs/mobile/RELEASE.md).
+on:
+  pull_request:
+    branches: [main, development]
+    paths: &app
+      - 'android/**'
+      - 'ios/**'
+      - 'mobile/**'
+      - 'capacitor.config.json'
+      - 'package-lock.json'
+      - '.github/workflows/mobile-ci.yml'
+  push:
+    branches: [development, 'mobile/**']
+    paths: *app
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android app bundle (unsigned)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: npx cap sync android
+      - name: Build the release bundle and a debug app
+        working-directory: android
+        run: ./gradlew --no-daemon bundleRelease assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tableverse-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
+
+  ios:
+    name: iPhone app (simulator, unsigned)
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx cap sync ios
+      - name: Build for the simulator
+        working-directory: ios/App
+        run: |
+          xcodebuild -version
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+          test -d build/Build/Products/Release-iphonesimulator/App.app
+      - name: Open it and take a picture
+        run: |
+          APP=ios/App/build/Build/Products/Release-iphonesimulator/App.app
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" com.playtableverse.app
+          sleep 25
+          xcrun simctl io "$UDID" screenshot iphone.png
+          xcrun simctl spawn "$UDID" launchctl list | grep com.playtableverse.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iphone-picture
+          path: iphone.png
+          retention-days: 7

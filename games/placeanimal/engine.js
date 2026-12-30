@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Place Animal Thing: rules and bots. Every round has a letter; everybody fills four boxes with words that begin with it. The first with
+ * Name Place Animal Thing: rules and bots. Every round has a letter; everybody fills four boxes with words that begin with it. The first with
  * all four may call stop, the others get a few more seconds, then the table checks the answers. A word from the game's list counts;
  * any other word counts only when more than half of the other players approve it, so random letters do not score.
  */

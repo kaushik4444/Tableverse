@@ -66,7 +66,10 @@ function table(id, seed) {
           assert.ok(r.inside, `"${r.text}" runs off the screen`);
           if (SHOTS) await page.screenshot({ path: `${SHOTS}/${id}-${viewport.width}-${shown}.png` });
           await page.click('[data-coach="ok"]');
-          assert.equal(await page.locator('.coach').count(), 0);
+          // this tip is gone. The next one may already be there: a table can redraw by itself (an arrow lands), and then its moment has come
+          const next = await page.evaluate(() => { const p = document.querySelector('.coach p'); return p && p.textContent; });
+          assert.notEqual(next, r.text, 'a closed tip stays closed');
+          if (next) await look();
         };
         await page.waitForTimeout(250); await look();
         // the page's own conditions pick the moments: only the views in which an unseen tip would show are sent
