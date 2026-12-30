@@ -68,14 +68,14 @@
     }
     if (v.me < 0) return `Watching: ${esc(v.players[v.turn].name)} is ${v.phase === 'setup' ? 'placing' : 'playing'}`;
     if (!v.myTurn) return v.phase === 'discard' ? 'Waiting for players to discard…' : v.phase === 'steal' ? `${esc(v.players[v.turn].name)} is choosing who to take a card from` : `${esc(v.players[v.turn].name)} is thinking…`;
-    if (v.phase === 'setup') return v.setupVertex === null ? 'Place a settlement on a glowing corner' : 'Now place a road from your new settlement';
+    if (v.phase === 'setup') return v.setupVertex === null ? 'Place a settlement on a yellow corner' : 'Now place a road from your new settlement';
     if (v.phase === 'roll' && v.mustPlayKnight) return 'Play your knight, then roll the dice';
     if (v.phase === 'roll') return 'Roll the dice to start your turn';
     if (v.phase === 'discard') return `A 7 was rolled: discard ${v.owed} card${v.owed === 1 ? '' : 's'}`;
-    if (v.phase === 'robber') return 'Move the robber to a glowing land';
+    if (v.phase === 'robber') return 'Move the robber to a marked land';
     if (v.phase === 'steal') return 'Choose who to take a card from';
-    if (v.phase === 'free') return `Road building: tap a glowing edge (${v.freeRoads} free road${v.freeRoads === 1 ? '' : 's'} left)`;
-    if (ui.mode) return `Tap a glowing spot to build ${ui.mode === 'settle' ? 'a settlement' : ui.mode === 'city' ? 'a city' : 'a road'}`;
+    if (v.phase === 'free') return `Road building: tap a yellow edge (${v.freeRoads} free road${v.freeRoads === 1 ? '' : 's'} left)`;
+    if (ui.mode) return `Tap a yellow spot to build ${ui.mode === 'settle' ? 'a settlement' : ui.mode === 'city' ? 'a city' : 'a road'}`;
     return 'Build, trade, or end your turn';
   }
 
@@ -354,7 +354,7 @@
     if (v.phase === 'discard') return discardHTML(v);
     if (v.phase === 'steal') return stealHTML(v);
     if (v.phase === 'robber') return '';
-    if (v.phase === 'free') return `<div class="ri-acts one"><p class="ri-tray-h">Place a free road on a glowing edge</p></div>`;
+    if (v.phase === 'free') return `<div class="ri-acts one"><p class="ri-tray-h">Place a free road on a yellow edge</p></div>`;
     if (v.phase !== 'main') return '';
     if (ui.mode) return `<div class="ri-acts one"><button class="ri-act" data-ra="cancel">${glyph('cancel')}<span>Cancel building</span></button></div>`;
     const tray = ui.tray === 'build' ? buildTray(v) : ui.tray === 'trade' ? tradeTray(v) : ui.tray === 'dev' ? devTray(v) : '';

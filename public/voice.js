@@ -82,7 +82,7 @@ window.TVVoice = function TVVoice(o) {
       state.error = '';
       return true;
     } catch (e) {
-      state.error = e && e.name === 'NotAllowedError' ? 'Microphone is blocked. Allow it in your browser to talk; you can still listen.' : 'No microphone found. You can still listen.';
+      state.error = e && e.name === 'NotAllowedError' ? 'Microphone is blocked. Allow it in the settings of your browser or phone to talk; you can still listen.' : 'No microphone found. You can still listen.';
       return false;
     }
   }

@@ -3826,10 +3826,13 @@
     const got = list.filter((a) => a.earned).length;
     const next = list.filter((a) => !a.earned && a.have > 0).sort((a, b) => b.have / b.need - a.have / a.need)[0];
     const item = (a) => `<li class="pp-badge ${a.earned ? 'on' : ''}">${badgeArt(a.art || a.id)}<b>${esc(a.name)}</b><span class="pp-badge-text">${esc(a.text)}</span>${a.earned ? '<span class="pp-badge-state">Earned</span>' : `<span class="pp-badge-state">${a.have} of ${a.need}</span><span class="pp-badge-bar" aria-hidden="true"><i style="width:${Math.round((a.have / a.need) * 100)}%"></i></span>`}</li>`;
+    const earned = list.filter((a) => a.earned), coming = list.filter((a) => !a.earned).sort((a, b) => b.have / b.need - a.have / a.need).slice(0, 4);
+    const rest = list.filter((a) => !a.earned && !coming.includes(a));
     const known = BADGE_GROUPS.map(([g]) => g);
     const groups = [...BADGE_GROUPS, ...[...new Set(list.map((a) => a.group))].filter((g) => !known.includes(g)).map((g) => [g, g])];
-    const shelves = groups.map(([g, title]) => { const l = list.filter((a) => a.group === g); return l.length ? `<h3 class="pp-badge-group">${esc(title)}</h3><ul class="pp-badge-list">${l.map(item).join('')}</ul>` : ''; }).join('');
-    return `<section class="pp-badges" aria-label="Badges"><div class="pp-badges-head"><h2>Badges</h2><span>${got} of ${list.length} earned</span></div>${next ? `<p class="pp-badge-next">Closest: <b>${esc(next.name)}</b>, ${next.have} of ${next.need}</p>` : ''}${shelves}</section>`;
+    const shelves = groups.map(([g, title]) => { const l = rest.filter((a) => a.group === g); return l.length ? `<h3 class="pp-badge-group">${esc(title)}</h3><ul class="pp-badge-list">${l.map(item).join('')}</ul>` : ''; }).join('');
+    const front = `${earned.length ? `<ul class="pp-badge-list">${earned.map(item).join('')}</ul>` : ''}${coming.length ? `<h3 class="pp-badge-group">Next up</h3><ul class="pp-badge-list">${coming.map(item).join('')}</ul>` : ''}`;
+    return `<section class="pp-badges" aria-label="Badges"><div class="pp-badges-head"><h2>Badges</h2><span>${got} of ${list.length} earned</span></div>${next ? `<p class="pp-badge-next">Closest: <b>${esc(next.name)}</b>, ${next.have} of ${next.need}</p>` : ''}${front}${rest.length ? `<details class="pp-badge-all"><summary>${rest.length} more to earn</summary>${shelves}</details>` : ''}</section>`;
   }
 
   function renderProfilePage() {
@@ -4601,7 +4604,7 @@
   const shelfGames = () => (S.games || []).filter((g) => !(g.access === 'owner' && S.role !== 'owner'));
   /** The number of players picked with the pegs (S.gameSeats), 0 when nobody has said. */
   const groupSize = () => Number(S.gameSeats) || 0;
-  const gameFits = (g) => !groupSize() || (g.seats.min <= groupSize() && g.seats.max >= groupSize());
+  const gameFits = (g) => !groupSize() || (g.seats.min <= groupSize() && g.seats.max >= groupSize() && (groupSize() - g.seats.min) % (g.seats.step || 1) === 0);
   function gameMatches(g) {
     const q = String(S.gameQuery || '').trim().toLowerCase();
     return !q || `${g.name} ${g.tagline}`.toLowerCase().includes(q);
@@ -4672,12 +4675,12 @@
       modalOnClose = () => { const k = document.querySelector('[data-act="changeGame"]'); if (k) k.focus({ preventScroll: true }); };
     });
   }
-  /** Tonight's score: wins at this table over every game played at it, for the people still here. */
+  /** The table's score since it opened: wins at this table over every game played at it, for the people still here. */
   function scoreHTML(r, least) {
     const s = r.score;
     if (!s || s.games < least) return '';
     const rows = r.members.map((m) => ({ m, n: s.wins[m.id] || 0 })).sort((a, b) => b.n - a.n);
-    return `<section class="tonight" aria-label="Tonight at this table"><h3>Tonight <small>${s.games} ${s.games === 1 ? 'game' : 'games'}</small></h3><ul>${rows.map(({ m, n }) => `<li class="${n && n === rows[0].n ? 'top' : ''}">${avatar(m)}<b>${esc(m.name)}</b><span>${n} ${n === 1 ? 'win' : 'wins'}</span></li>`).join('')}</ul></section>`;
+    return `<section class="tonight" aria-label="Today at this table"><h3>Today <small>${s.games} ${s.games === 1 ? 'game' : 'games'}</small></h3><ul>${rows.map(({ m, n }) => `<li class="${n && n === rows[0].n ? 'top' : ''}">${avatar(m)}<b>${esc(m.name)}</b><span>${n} ${n === 1 ? 'win' : 'wins'}</span></li>`).join('')}</ul></section>`;
   }
   const searchHTML = () => `<input id="gameSearch" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off" value="${esc(S.gameQuery || '')}">`;
   /** The shelf under the filters, or the message that says why it is empty. */
@@ -4996,9 +4999,9 @@
     const stepper =
       g.seats.min !== g.seats.max
         ? `<div class="stepper" role="group" aria-label="Number of players">
-            <button class="btn ghost small" data-act="seats" data-n="${r.seats - 1}" ${seatReason(lessWhy)} aria-label="Fewer players">−</button>
+            <button class="btn ghost small" data-act="seats" data-n="${r.seats - (g.seats.step || 1)}" ${seatReason(lessWhy)} aria-label="Fewer players">−</button>
             <span><b>${r.seats}</b> players</span>
-            <button class="btn ghost small" data-act="seats" data-n="${r.seats + 1}" ${seatReason(moreWhy)} aria-label="More players">+</button>
+            <button class="btn ghost small" data-act="seats" data-n="${r.seats + (g.seats.step || 1)}" ${seatReason(moreWhy)} aria-label="More players">+</button>
           </div>`
         : `<span class="label">${r.seats} players</span>`;
     const seatStatus = `${n} of ${r.seats} seat${r.seats === 1 ? '' : 's'} filled${open > 0 ? `; empty seats become bots when the game starts` : ''}.`;
@@ -5168,8 +5171,8 @@
       </div>
       <h3 class="stat-h">By game</h3>
       <div class="stat-games">${games.slice(0, 6).join('')}</div>${games.length > 6 ? `<details class="stat-more"><summary>${games.length - 6} more games</summary><div class="stat-games">${games.slice(6).join('')}</div></details>` : ''}
-      <h3 class="stat-h">Last ${s.recent.length} game${s.recent.length === 1 ? '' : 's'} <small>(newest first${s.history && s.history.trimmed ? `, from the last ${s.history.keptMonths} months` : ''})</small></h3>
-      <div class="stat-recent">${recent}</div>
+      ${s.recent.length ? `<h3 class="stat-h">Last ${s.recent.length} game${s.recent.length === 1 ? '' : 's'} <small>(newest first${s.history && s.history.trimmed ? `, from the last ${s.history.keptMonths} months` : ''})</small></h3>
+      <div class="stat-recent">${recent}</div>` : ''}
       <p class="hint" style="text-align:left;margin-top:12px">Ties share the win. Leaving while others are still playing counts as a loss.</p>`;
   }
 
