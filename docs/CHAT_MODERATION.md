@@ -51,6 +51,13 @@ the server. It does not replace human review, and it does not take automatic act
 | Block target | must be an existing account id | format check, then a foreign key |
 | Chat cooldown (existing) | one message every 500 ms | `server.js` `chat` |
 
+## Word filter
+
+`lib/wordFilter.js` hides slurs and strong insults in table chat and public chat before anybody gets the message: only the first letter stays.
+It matches whole words, sees through simple disguises (`1` for `i`, `@` for `a`, repeated letters) and leaves mild swearing alone. The list is short on
+purpose; add a word there and an example to `tests/word-filter.test.js`. The app stores ask for a filter, a way to report, a way to block and
+a contact address; all four exist. They also expect somebody to look at reports within 24 hours: that is the owner.
+
 ## Data
 
 Migration `010_chat_moderation.sql` adds two tables. Migration `015_chat_report_retention.sql` adds the reported-name

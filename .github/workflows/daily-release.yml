@@ -28,10 +28,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Promote development to main
+  # Opens the release PR when there is something to release and checks every gate. It never merges.
+  check:
+    name: Check the gates
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      outcome: ${{ steps.promote.outputs.outcome }}
     steps:
       - name: Check out main with full history
         uses: actions/checkout@v4
@@ -47,10 +50,47 @@ jobs:
         with:
           node-version: 22
 
-      - name: Evaluate gates and promote
+      - name: Evaluate gates
+        id: promote
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+          STOP_BEFORE_MERGE: 'true'
+          RELEASE_FREEZE: ${{ vars.RELEASE_FREEZE }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+          RELEASE_MERGE_METHOD: ${{ vars.RELEASE_MERGE_METHOD }}
+        run: node scripts/release/promote.js
+
+  # Only when everything passed. With a required reviewer on the "production" environment (Settings > Environments), it waits here for
+  # approval; without one it goes ahead by itself. After the approval every gate is checked again on the newest state.
+  release:
+    name: Promote development to main
+    needs: check
+    if: needs.check.outputs.outcome == 'ready'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - name: Check out main with full history
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Fetch development
+        run: git fetch --no-tags origin development
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Evaluate gates again and promote
+        id: promote
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: 'false'
+          APPROVED: 'true'
           RELEASE_FREEZE: ${{ vars.RELEASE_FREEZE }}
           PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
           RELEASE_MERGE_METHOD: ${{ vars.RELEASE_MERGE_METHOD }}
@@ -58,7 +98,7 @@ jobs:
 
       # The merge above was made with the workflow's own token, so it does not start release-notes.yml: the notes are written here.
       - name: Write the player notes
-        if: success() && (github.event_name == 'schedule' || !inputs.dry_run)
+        if: steps.promote.outputs.outcome == 'released'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

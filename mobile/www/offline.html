@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tableverse</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; place-items: center; background: #2d5a47; color: #fff; font: 17px/1.5 system-ui, -apple-system, Roboto, sans-serif; text-align: center; }
+  main { max-width: 320px; padding: 24px; }
+  svg { width: 112px; height: 112px; }
+  h1 { margin: 20px 0 8px; font-size: 24px; line-height: 1.2; }
+  p { margin: 0 0 24px; }
+  a { display: inline-block; min-width: 160px; padding: 14px 24px; border-radius: 16px; background: #f9c846; color: #14213d; font-weight: 700; text-decoration: none; }
+  a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <svg viewBox="0 0 112 112" aria-hidden="true"><ellipse cx="56" cy="66" rx="50" ry="28" fill="#a96f35"/><ellipse cx="56" cy="60" rx="50" ry="28" fill="#e9b872"/><rect x="38" y="22" width="24" height="34" rx="5" fill="#fff" transform="rotate(-10 50 39)"/><rect x="54" y="26" width="24" height="34" rx="5" fill="#d9331c" transform="rotate(9 66 43)"/></svg>
+  <h1>The table is out of reach</h1>
+  <p>Tableverse needs the internet to seat you with other players. Check your connection, then try again.</p>
+  <a id="again" href="https://playtableverse.com/">Try again</a>
+</main>
+<script>
+  // replace(): this page leaves no step behind in the back history
+  var again = function (e) { if (e) e.preventDefault(); location.replace('https://playtableverse.com/'); };
+  document.getElementById('again').addEventListener('click', again);
+  window.addEventListener('online', function () { again(); });
+</script>
+</body>
+</html>

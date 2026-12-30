@@ -47,6 +47,14 @@ test('the shipped privacy notice is not live until its owner and legal items are
   assert.equal(legal.legalPageLive(shipped('terms'), { ...DETAILS }, true), false);
 });
 
+test('the account-deletion page is complete, says both ways to delete, and the server shows it only while the privacy notice is live', () => {
+  const html = legal.renderLegal(shipped('deleteAccount'), DETAILS);
+  assert.ok(html, 'no open item is left in it');
+  assert.match(html, /<strong>Delete account<\/strong>/); assert.match(html, /test@example\.invalid/);
+  const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  assert.match(server, /rel === '\/delete-account'\) \{\s*const body = privacyLive \?/);
+});
+
 test('the controller details come from env at render time and are escaped; no detail is committed to the text', () => {
   const html = legal.renderLegal(COMPLETE, { IMPRESSUM_NAME: '<b>X</b> & Co', IMPRESSUM_ADDRESS: 'Street 1', IMPRESSUM_EMAIL: 'e@example.invalid' });
   assert.match(html, /&lt;b&gt;X&lt;\/b&gt; &amp; Co/);

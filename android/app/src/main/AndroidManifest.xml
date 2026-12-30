@@ -34,6 +34,14 @@
                 <data android:scheme="https" android:host="playtableverse.com" android:path="/api/auth/google/app-return" />
             </intent-filter>
 
+            <!-- Invitations: https://playtableverse.com/play/<game>#<table code> opens the table in the app. Verified by the same assetlinks.json. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="playtableverse.com" android:pathPrefix="/play/" />
+            </intent-filter>
+
         </activity>
 
         <provider

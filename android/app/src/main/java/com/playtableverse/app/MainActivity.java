@@ -4,10 +4,17 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.net.Uri;
-import android.os.Bundle;
+import android.graphics.Color;
+import android.os.Build;
+import android.view.ViewGroup.MarginLayoutParams;
 import android.webkit.WebView;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
@@ -21,6 +28,12 @@ public class MainActivity extends BridgeActivity {
     static final String APP_RETURN_PATH = "/api/auth/google/app-return";
     /** The server's tickets are 43-character base64url strings; anything else is ignored. */
     static final Pattern TICKET = Pattern.compile("^[A-Za-z0-9_-]{20,128}$");
+
+    /** Invitations and shared games: https://<site>/play/<game>#<table code>. */
+    static final Pattern INVITE_PATH = Pattern.compile("^/play/[a-z0-9]{1,40}/?$");
+    static final Pattern INVITE_CODE = Pattern.compile("^[A-Za-z0-9]{1,12}$");
+    /** The baize of the app, behind the status bar and the navigation bar. */
+    static final int GROUND = Color.rgb(0x2D, 0x5A, 0x47);
 
     /**
      * Capacitor's page-visible JavaScript objects. "androidBridge" is the message bridge (a
@@ -60,6 +73,7 @@ public class MainActivity extends BridgeActivity {
             return;
         }
         webView.stopLoading();
+        keepInsideSystemBars(webView);
 
         // Debuggable builds only (Android Studio debug APKs): let Chrome DevTools inspect the WebView, so
         // the bridge-isolation checks in docs/mobile/ANDROID_BUILD.md can run. Release builds keep it off.
@@ -77,20 +91,59 @@ public class MainActivity extends BridgeActivity {
         // removeJavascriptInterface takes effect only for documents created after removal, so the site
         // is loaded here, after removal, and never before it. A sign-in ticket that launched the app is
         // redeemed on the site's own origin instead of loading the home page.
-        String ticket = ticketFrom(getIntent(), getBridge().getAppUrl());
-        webView.loadUrl(ticket != null ? ticketUrl(ticket) : getBridge().getAppUrl());
+        String start = startUrl(getIntent());
+        webView.loadUrl(start != null ? start : getBridge().getAppUrl());
     }
 
-    /** The app was already running when the browser returned with a sign-in ticket. */
+    /** The app was already running when the browser returned with a sign-in ticket, or when an invitation was tapped. */
     @Override
     public void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        String ticket = ticketFrom(intent, getBridge().getAppUrl());
         WebView webView = getBridge() != null ? getBridge().getWebView() : null;
-        if (ticket != null && webView != null) {
-            webView.loadUrl(ticketUrl(ticket));
+        String url = webView != null ? startUrl(intent) : null;
+        if (url != null) {
+            webView.loadUrl(url);
         }
+    }
+
+    /** The page an App Link asks for: a sign-in ticket or an invitation. Null for anything else, so the home page opens. */
+    private String startUrl(Intent intent) {
+        String appUrl = getBridge().getAppUrl();
+        String ticket = ticketFrom(intent, appUrl);
+        return ticket != null ? ticketUrl(ticket) : inviteFrom(intent, appUrl);
+    }
+
+    /** The invitation page on this site, rebuilt from a game id and a table code only, or null when the link is not one. */
+    static String inviteFrom(Intent intent, String appUrl) {
+        if (intent == null || appUrl == null) return null;
+        Uri data = intent.getData();
+        Uri app = Uri.parse(appUrl);
+        if (data == null || app.getHost() == null || !"https".equals(data.getScheme()) || !app.getHost().equalsIgnoreCase(data.getHost())) return null;
+        if (data.getPath() == null || !INVITE_PATH.matcher(data.getPath()).matches()) return null;
+        String code = data.getFragment();
+        Uri.Builder url = new Uri.Builder().scheme(app.getScheme()).authority(app.getAuthority()).path(data.getPath());
+        if (code != null && INVITE_CODE.matcher(code).matches()) url.fragment(code);
+        return url.build().toString();
+    }
+
+    /**
+     * From Android 15 an app always draws behind the system bars, and adjustResize no longer makes room for the keyboard. The page keeps
+     * clear of the bars, the camera cutout and the keyboard, and the app's own green shows behind them. Older versions do this themselves.
+     */
+    private void keepInsideSystemBars(WebView webView) {
+        getWindow().getDecorView().setBackgroundColor(GROUND);
+        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        bars.setAppearanceLightStatusBars(false);
+        bars.setAppearanceLightNavigationBars(false);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return;
+        ViewCompat.setOnApplyWindowInsetsListener(webView, (view, windowInsets) -> {
+            Insets room = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
+            MarginLayoutParams layout = (MarginLayoutParams) view.getLayoutParams();
+            layout.setMargins(room.left, room.top, room.right, room.bottom);
+            view.setLayoutParams(layout);
+            return WindowInsetsCompat.CONSUMED;
+        });
     }
 
     /**
