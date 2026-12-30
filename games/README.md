@@ -32,6 +32,8 @@ module.exports = {
       botAction(playerId),     // the action a bot would take now (also covers humans who are offline)
       autoAction(),            // action applied by the server after a pause when awaiting() is empty, or null
       isOver(),
+      isDone(playerId),        // optional: true when the game is over for this player while others play on (home, out of chips). Leaving then costs nothing
+      setSeatBot(playerId, bot), // optional: a bot took this seat (true) or its person is back (false)
     };
   },
 };

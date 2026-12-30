@@ -114,6 +114,31 @@ const newer = () => ({ id: 'b', name: 'Bo', text: 'a newer message arrives', mid
     await ctx.close();
   });
 
+  await test('scrolled up to read: new messages, reactions and typing move nothing and redraw no old message; a tap goes to the newest', async () => {
+    const { page, ctx } = await openTableChat();
+    const push = (n, from) => page.evaluate(([n, from]) => { for (let i = 0; i < n; i++) window.__push({ t: 'chat', m: { id: 'b', name: 'Bo', text: 'line ' + (from + i), mid: 'l' + (from + i) } }); }, [n, from]);
+    await push(50, 0);
+    await until(() => page.locator('#chat-list .msg').count().then((n) => n >= 50), 'history');
+    await page.waitForTimeout(500); // the panel has finished sliding in
+    await page.evaluate(() => { const l = document.getElementById('chat-list'); l.scrollTop = 900; window.__mark = [...l.children].find((c) => c.offsetTop > 950); window.__y = window.__mark.getBoundingClientRect().top; window.__writes = 0; const d = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop'); Object.defineProperty(l, 'scrollTop', { get() { return d.get.call(this); }, set(v) { window.__writes++; d.set.call(this, v); } }); });
+    const at = () => page.evaluate(() => ({ kept: window.__mark.isConnected, moved: Math.abs(window.__mark.getBoundingClientRect().top - window.__y) }));
+    await push(4, 50);
+    await until(() => page.locator('#chat-more').isVisible(), 'the button to the new messages');
+    let r = await at(); assert.ok(r.kept && r.moved <= 1, 'new messages: ' + JSON.stringify(r));
+    assert.equal(await page.evaluate(() => window.__writes), 0, 'the list is not scrolled at all, so a moving finger is not stopped');
+    await page.evaluate(() => { window.__push({ t: 'reaction', scope: 'table', mid: 'l49', reactions: [{ e: '👍', n: 1, who: ['Bo'] }] }); window.__push({ t: 'typing', id: 'b', name: 'Bo' }); });
+    await page.waitForTimeout(200);
+    r = await at(); assert.ok(r.kept && r.moved <= 1, 'a reaction: ' + JSON.stringify(r));
+    await push(40, 54); // more than the history keeps: nothing is dropped from under the reader
+    await page.waitForTimeout(200);
+    r = await at(); assert.ok(r.kept && r.moved <= 1, 'a long history: ' + JSON.stringify(r));
+    await page.click('#chat-more');
+    assert.ok(await page.evaluate(() => { const l = document.getElementById('chat-list'); return l.scrollHeight - l.scrollTop - l.clientHeight; }) <= 24, 'at the newest');
+    await push(1, 94);
+    await until(() => page.locator('#chat-list .msg').count().then((n) => n === 60), 'back at the newest, the oldest messages go');
+    await ctx.close();
+  });
+
   await test('overflowing history received while the chat is closed opens at the newest message', async () => {
     const { page, ctx } = await scriptedPage(browser, {
       messages: [

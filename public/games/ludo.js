@@ -201,7 +201,7 @@
       const active = ALL.includes(k);
       const [x, y] = rot([3, 3], k);
       const slots = YARD0.map((p) => rot(p, k)).map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="0.78" fill="${active ? SEAT[k].dark : '#cbd5e1'}" opacity="${active ? 0.22 : 0.5}"/>`).join('');
-      return `<g><rect class="${k === turnK ? 'ludo-turn-home' : ''}" x="${x - 3}" y="${y - 3}" width="6" height="6" rx="0.5" fill="${active ? SEAT[k].hex : '#cbd5e1'}"/><circle cx="${x}" cy="${y}" r="2.45" fill="#fff" opacity="${active ? 0.92 : 0.6}"/>${slots}</g>`;
+      return `<g><rect class="${k === turnK ? 'ludo-turn-home' : ''}" x="${x - 3}" y="${y - 3}" width="6" height="6" rx="0.5" fill="${active ? SEAT[k].hex : '#cbd5e1'}"/><circle cx="${x}" cy="${y}" r="2.45" fill="#fff" opacity="${active ? 0.92 : 0.6}"/>${k === turnK ? `<circle class="ludo-turn-ring" cx="${x}" cy="${y}" r="2.45" stroke-width=".24"/>` : ''}${slots}</g>`;
     }).join('');
     const tri = (pts, k) => `<path d="${softTriPath(pts.split(' '), 0.45)}" fill="${ALL.includes(k) ? SEAT[k].hex : '#cbd5e1'}"/>`;
     const centre = `${tri('6,6 6,9 7.5,7.5', 0)}${tri('6,6 9,6 7.5,7.5', 1)}${tri('9,6 9,9 7.5,7.5', 2)}${tri('6,9 9,9 7.5,7.5', 3)}`;
@@ -234,9 +234,9 @@
     const yards = b.yards.map((y, k) => {
       const on = used(k);
       const holes = y.slots.map((q) => `<circle cx="${f(q[0])}" cy="${f(q[1])}" r="${f(b.size * 0.4)}" fill="${on ? SEAT[k].dark : '#94a3b8'}" opacity="${on ? 0.3 : 0.4}"/>`).join('');
-      // the outer yard of the seat whose turn it is is marked by its colour; it does not blink, like the square yard on the four-player board
+      // the outer yard of the seat whose turn it is has a dark ring that stands still, like the square yard on the four-player board
       const yardFill = on ? SEAT[k].hex : '#cbd5e1';
-      return `<g><path class="${k === turnK ? 'ludo-turn-home' : ''}" d="${softTriPath(y.tri, 3)}" fill="${yardFill}" stroke="${yardFill}" stroke-width="3" stroke-linejoin="round"/><circle cx="${f(y.c[0])}" cy="${f(y.c[1])}" r="${f(y.r)}" fill="#fff" opacity="${on ? 0.92 : 0.6}"/>${holes}</g>`;
+      return `<g><path class="${k === turnK ? 'ludo-turn-home' : ''}" d="${softTriPath(y.tri, 3)}" fill="${yardFill}" stroke="${yardFill}" stroke-width="3" stroke-linejoin="round"/><circle cx="${f(y.c[0])}" cy="${f(y.c[1])}" r="${f(y.r)}" fill="#fff" opacity="${on ? 0.92 : 0.6}"/>${k === turnK ? `<circle class="ludo-turn-ring" cx="${f(y.c[0])}" cy="${f(y.c[1])}" r="${f(y.r)}" stroke-width="1.3"/>` : ''}${holes}</g>`;
     }).join('');
     const track = b.track.map((t, i) => {
       const k = startSeat(i);
@@ -330,6 +330,15 @@
     if (v.phase === 'moving') return v.canMove ? (v.autoPlay ? 'Only one move: playing it' : (v.mover !== undefined && v.mover !== v.me ? `Pick one of ${nm(v.mover)}’s tokens` : 'Pick a token')) : `${nm(v.turn)} is moving…`;
     return 'Ludo';
   }
+  /** What this player should know for the rest of the game: they are home already, or their tokens still need a capture. */
+  function noteOf(v) {
+    if (v.me < 0 || !['rolling', 'moving'].includes(v.phase)) return '';
+    const place = v.teams ? -1 : (v.finishedOrder || []).indexOf(v.me);
+    if (place >= 0) return `You are home, number ${place + 1}. You can leave and keep your place`;
+    if ((v.held || []).length) return 'A token has to wait: capture one first, then your tokens can go home';
+    if (v.needsCapture && v.needsCapture[v.mover === undefined ? v.me : v.mover]) return 'Capture a token before yours can go home';
+    return '';
+  }
   function lastEvent(v) {
     const e = (v.log || []).slice(-1)[0];
     if (!e || v.phase === 'ready') return '';
@@ -350,7 +359,7 @@
     const sixes = v.sixes ? `<small>${v.sixes === 1 ? 'A six: you roll again' : 'Two sixes in a row. A third ends your turn'}</small>` : '';
     return `<div class="ludo-dice-panel ludo-status ${v.myTurn ? 'mine' : ''}" style="--turn:${turnSeat.hex}">
       ${dieHTML(shownDie, rolling)}
-      <div class="ludo-dice-copy"><b>${statusLine(v)}</b>${sixes}${lastEvent(v) ? `<small class="ludo-last">${lastEvent(v)}</small>` : ''}</div>
+      <div class="ludo-dice-copy"><b>${statusLine(v)}</b>${sixes}${noteOf(v) ? `<small class="ludo-note">${noteOf(v)}</small>` : ''}${lastEvent(v) ? `<small class="ludo-last">${lastEvent(v)}</small>` : ''}</div>
       ${action}
     </div>`;
   }
@@ -369,8 +378,8 @@
   function endHTML(v, ctx) {
     if (v.phase !== 'gameOver') return '';
     const w = v.winner >= 0 ? esc(v.players[v.winner].name) : 'Nobody';
-    const order = (v.finishedOrder || []).map((i, k) => `<li><span>${v.teams ? (k < 2 ? 1 : 2) : k + 1}</span>${esc(v.players[i].name)}</li>`).join('');
-    return `<div class="ludo-end"><b>${v.winners && v.winners.length > 1 ? (won(v) ? `You and ${esc(v.players[v.winners.find((i) => i !== v.me)].name)} won!` : `${v.winners.map((i) => esc(v.players[i].name)).join(' and ')} won`) : won(v) ? 'You won!' : `${w} won`}</b><ol>${order}</ol><div class="row">${ctx && ctx.isHost ? '<button class="btn" data-lt="again">Play again</button>' : '<small>The host can start a rematch.</small>'}<button class="btn ghost" data-lt="leave">Leave table</button></div></div>`;
+    const order = (v.finishedOrder || []).map((i, k) => `<li>${k ? `<span class="ludo-place">${v.teams ? (k < 2 ? 1 : 2) : v.places ? v.places[i] : k + 1}.</span>` : gi('trophy')} ${esc(v.players[i].name)}${i === v.me ? ' (you)' : ''}</li>`).join('');
+    return `<div class="ludo-end"><b>${v.winners && v.winners.length > 1 ? (won(v) ? `You and ${esc(v.players[v.winners.find((i) => i !== v.me)].name)} won!` : `${v.winners.map((i) => esc(v.players[i].name)).join(' and ')} won`) : won(v) ? 'You won!' : `${w} won`}</b><ol class="podium">${order}</ol><div class="row">${ctx && ctx.isHost ? '<button class="btn" data-lt="again">Play again</button>' : '<small>The host can start a rematch.</small>'}<button class="btn ghost" data-lt="leave">Leave table</button></div></div>`;
   }
 
   function render(root, v, ctx) {

@@ -82,7 +82,7 @@ for (const item of gameOverDate.items) {
 }
 const appSource = fs.readFileSync(require.resolve('../public/app.js'), 'utf8');
 assert.match(appSource, /window\.TV_RELEASES/, 'the app reads the release history');
-assert.match(appSource, /openVersionHistory/, 'the account menu opens the version history');
+assert.match(appSource, /data-modal-act="versionHistory">All versions/, 'What\'s new, in the account menu, opens every version');
 assert.match(appSource, /Show minor updates|wn-minor/, 'minor updates are folded under a disclosure');
 assert.match(appSource, /releaseSectionHTML/, 'each date is rendered from its own major and minor updates');
 assert.doesNotMatch(appSource, /confirm\(/, 'important actions use in-app confirmation dialogs');

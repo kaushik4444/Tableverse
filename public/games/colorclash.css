@@ -106,3 +106,9 @@
 @media (min-width: 521px) and (max-width: 899px) and (min-height: 900px) { .cc-game .pt { --pt-min: 500px; } } /* a standing tablet: the piles keep clear of the players above and below */
 @media (max-width: 520px) and (max-height: 700px) { .cc-game .pt[data-n="4"], .cc-game .pt[data-n="6"], .cc-game .pt[data-n="8"], .cc-game .pt[data-n="2"] { --pt-min: 304px; } .cc-game .cc-event-bar { height: 1.4em; } } /* somebody sits right above the piles */
 @media (max-width: 520px) and (min-height: 650px) and (max-height: 700px) { .cc-game .pt:is([data-n="2"], [data-n="4"], [data-n="6"], [data-n="8"]) { --pt-min: 318px; } }
+
+/* Overload: the pile that grows, who is out, and whose hand you take */
+.cc-game .cc-pile { padding: 2px 14px; border-radius: 999px; background: var(--red); color: #fff; font-size: 16px; line-height: 1.4; white-space: nowrap; }
+.cc-game .bdg.cc-out { background: #16182b; color: #fff; }
+.cc-game .pt-seat:has(.cc-out) .av { filter: grayscale(1); opacity: .6; }
+.cc-game .cc-with { display: grid; justify-items: center; gap: 0; min-height: 52px; padding: 6px 14px; line-height: 1.15; } .cc-game .cc-with small { font-size: 14px; }

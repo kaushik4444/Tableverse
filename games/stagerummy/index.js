@@ -15,8 +15,8 @@ module.exports = {
   accent: '#2f8f83',
   tagline: 'Lay down the goal of your stage, stage by stage. First to finish the last stage wins.',
   seats: { min: 2, max: engine.MAX_PLAYERS, default: 4 },
-  // the stored score is stages first, then fewer points; the profile shows the stage reached
-  stats: { kind: 'solo', bestLabel: 'Best stage reached', bestOf: (row) => row.score, formatBest: (value) => String(Math.max(1, Math.ceil(value / 100000))) },
+  // the stored score is stages first, then fewer points; the profile shows the stage completed
+  stats: { kind: 'solo', bestLabel: 'Best stage completed', bestOf: (row) => row.score, formatBest: (value) => String(Math.max(0, Math.ceil(value / 100000))) },
   options: [
     {
       key: 'length',
@@ -44,7 +44,7 @@ module.exports = {
     'Skip cards: when a skip card is discarded, the next player loses their turn.',
     'Going out: a round ends when a player has no cards left. Everyone else counts the cards still in their hand: 1 to 9 are 5 points, 10 to 12 are 10, skip cards are 15 and wild cards are 25.',
     'The stages: ' + engine.STAGES.slice(0, 10).map(stageLine).join('. ') + '.',
-    'Winning: the game ends when a round finishes and someone has completed the last stage. Of the players who completed the last stage in that round, the one with the fewest points in total wins.',
+    'Winning: the game ends when a round finishes and someone has completed the last stage. Of the players who completed the last stage in that round, the one with the fewest points in total wins; equal points share the win.',
     'Stage 10 is Tableverse\'s own game, made with our own cards, wording and artwork. It is not affiliated with, endorsed by or licensed by the publisher of any similar game.',
   ],
 

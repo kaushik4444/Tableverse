@@ -148,7 +148,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
       await wallet.buyItem(g, 'back-stripes');
       await wallet.equipItem(g, 'back', 'back-stripes');
       s = await wallet.shopState(g);
-      assert.deepEqual(s.wear, { colour: 'colour-walnut', back: 'back-stripes', outfit: null, dice: null, pawn: null, cheer: null, top: null });
+      assert.deepEqual(s.wear, { colour: 'colour-walnut', back: 'back-stripes', outfit: null, dice: null, pawn: null, cheer: null, top: null, move: null });
       await wallet.equipItem(g, 'colour', null);
       assert.equal((await wallet.shopState(g)).wear.colour, null);
     });
@@ -197,7 +197,8 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
     });
     await test('outfit, dice, pawns, celebration and tabletop are worn when owned and refused when not', async () => {
       const kim = await rich('kim', 2000);
-      for (const [kind, id] of [['outfit', 'wear-cape'], ['dice', 'dice-red'], ['pawn', 'pawn-cat'], ['cheer', 'cheer-stars'], ['top', 'top-birch']]) {
+      delete require('../lib/shop').ITEM_BY_ID.get('move-hop').from; // on sale whatever day the test runs
+      for (const [kind, id] of [['outfit', 'wear-cape'], ['dice', 'dice-red'], ['pawn', 'pawn-cat'], ['cheer', 'cheer-stars'], ['top', 'top-birch'], ['move', 'move-hop']]) {
         await assert.rejects(() => wallet.equipItem(kim, kind, id), /Buy this first/);
         await wallet.buyItem(kim, id); await wallet.equipItem(kim, kind, id);
         assert.equal((await wallet.shopState(kim)).wear[kind], id);

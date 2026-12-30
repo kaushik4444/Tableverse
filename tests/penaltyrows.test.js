@@ -272,8 +272,8 @@ test('table option: with the cheapest row, a card below every row takes the chea
 });
 
 test('table options: unknown values fall back to the defaults', () => {
-  const g = e.createGame(people(2), { rowSize: '7', hand: '9', scoring: 'x', lowCard: 'y', pace: 'warp', target: 'huge' }, rngFor(2));
-  assert.deepEqual(g.options, { target: 'standard', scoring: 'standard', rowSize: 5, hand: 10, lowCard: 'choose', pace: 'slow', special: 'none' });
+  const g = e.createGame(people(2), { rowSize: '7', hand: '9', scoring: 'x', lowCard: 'y', pace: 'warp', target: 'huge', rows: '9', deck: 'z', golden: 'yes' }, rngFor(2));
+  assert.deepEqual(g.options, { target: 'standard', scoring: 'standard', rowSize: 5, hand: 10, lowCard: 'choose', pace: 'slow', special: 'none', rows: 4, deck: 'full', golden: false });
   assert.equal(g.handSize, 10);
   assert.equal(g.rowLimit, 5);
 });
@@ -353,6 +353,29 @@ test('Starting score 66: with points left on both sides the game goes on', () =>
   assert.equal(e.applyAction(g, null, { type: 'continue' }).ok, true);
   assert.equal(g.phase, 'choose');
   assert.deepEqual(g.losers, []);
+});
+
+test('three rows, a tight deck and golden cards: options, off by default, and every bot game ends', () => {
+  const ps = (n) => Array.from({ length: n }, (_, i) => ({ id: 'q' + i, name: 'Q' + i }));
+  const seeded = (a) => () => { a = (a * 1103515245 + 12345) % 2147483648; return a / 2147483648; };
+  const plain = e.createGame(ps(4), {}, seeded(1));
+  assert.equal(plain.rows.length, 4); assert.equal(plain.deckSize, 104); assert.equal(plain.golden, false);
+  const t = e.createGame(ps(3), { rows: '3', deck: 'tight', hand: '8' }, seeded(2));
+  assert.equal(t.rows.length, 3);
+  const dealt = [...t.hands.flat(), ...t.rows.flat()].map((c) => c.n).sort((a, b) => a - b);
+  assert.deepEqual(dealt, Array.from({ length: 27 }, (_, i) => i + 1), 'every number from 1 to the last is in play');
+  const gold = e.createGame(ps(8), { golden: true, scoring: 'simple' }, seeded(3));
+  for (const c of gold.hands.flat()) assert.equal(c.p, c.n % 13 === 0 ? -3 : 1);
+  for (let s = 0; s < 60; s++) {
+    const n = 2 + (s % 7);
+    const g = e.createGame(ps(n), { rows: s % 2 ? '3' : '4', deck: s % 3 ? 'tight' : 'full', golden: s % 4 !== 0, target: ['short', 'countdown', 'standard'][s % 3], special: ['none', 'parity', 'hopping'][s % 3], lowCard: s % 5 ? 'choose' : 'cheapest' }, seeded(s + 9));
+    for (let k = 0; g.phase !== 'gameOver'; k++) {
+      assert.ok(k < 20000, 'the game ends');
+      if (g.phase === 'roundEnd') { e.applyAction(g, null, { type: 'continue' }); continue; }
+      const id = e.awaiting(g)[0]; assert.equal(e.applyAction(g, id, e.botAction(g, id)).ok, true);
+    }
+    assert.ok(g.winners.length || g.losers.length === n);
+  }
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

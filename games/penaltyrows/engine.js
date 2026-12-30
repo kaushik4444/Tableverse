@@ -30,6 +30,8 @@ const PACE = { slow: 1.6, relaxed: 1.2, normal: 1, quick: 0.6 }; // how long the
 const STEP_MS = 900; // a card placed on a row stays on the table this long before the next one is played
 const SWEEP_MS = 500; // a row taken (or swept) lingers this much longer, so the cards can be read
 const MAX_PLAYERS = 8;
+const ROW_COUNTS = [3, 4]; // how many rows are on the table
+const GOLD_EVERY = 13, GOLD = -3; // golden cards (an option): 13, 26, ... 104 take penalty points away
 const SPECIALS = ['parity', 'hopping']; // table options: one special marker at a time, or none
 
 /** Penalty points of a card: 1, plus 1 for a multiple of 5, 1 more for a multiple of 10, 4 more for 11, 22, ... 99. */
@@ -40,12 +42,12 @@ function penaltyOf(n) {
   if (n % 11 === 0) p += 4;
   return p;
 }
-const card = (n, simple) => ({ n, p: simple ? 1 : penaltyOf(n) });
+const card = (n, simple, golden) => ({ n, p: golden && n % GOLD_EVERY === 0 ? GOLD : simple ? 1 : penaltyOf(n) });
 const sum = (cards) => cards.reduce((s, c) => s + c.p, 0);
 const lastOf = (row) => row[row.length - 1];
 
-function shuffledDeck(rng, simple) {
-  const d = Array.from({ length: DECK }, (_, i) => card(i + 1, simple));
+function shuffledDeck(rng, simple, size = DECK, golden = false) {
+  const d = Array.from({ length: size }, (_, i) => card(i + 1, simple, golden));
   for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
   return d;
 }
@@ -56,7 +58,7 @@ function say(g, by, text, kind) {
   g.log.push({ n: g.logN, by, card: text, kind });
   if (g.log.length > 40) g.log.shift();
 }
-const pts = (n) => `${n} point${n === 1 ? '' : 's'}`;
+const pts = (n) => (n < 0 ? `${-n} points off` : `${n} point${n === 1 ? '' : 's'}`);
 const indexOf = (g, id) => g.players.findIndex((p) => p.id === id);
 /** Keep the table on a played card for a moment (scaled by the pace option; the server waits for it before the next move). */
 function linger(g, ms) { pacing.hold(g, ms * PACE[g.options.pace]); }
@@ -71,6 +73,9 @@ function createGame(players, options, rng = Math.random) {
   const rowSize = ROW_SIZES.includes(Number(o.rowSize)) ? Number(o.rowSize) : ROW_LIMIT;
   const hand = HAND_SIZES.includes(Number(o.hand)) ? Number(o.hand) : HAND;
   const lowCard = o.lowCard === 'cheapest' ? 'cheapest' : 'choose';
+  const rowCount = ROW_COUNTS.includes(Number(o.rows)) ? Number(o.rows) : START_ROWS;
+  const deck = o.deck === 'tight' ? 'tight' : 'full';
+  const golden = o.golden === true;
   const special = SPECIALS.includes(o.special) ? o.special : 'none';
   const pace = Object.hasOwn(PACE, o.pace) ? o.pace : 'slow';
   const g = {
@@ -78,11 +83,13 @@ function createGame(players, options, rng = Math.random) {
     n,
     players: players.map((p) => ({ id: p.id, name: p.name })),
     rng,
-    options: { target: key, scoring, rowSize, hand, lowCard, pace, special },
+    options: { target: key, scoring, rowSize, hand, lowCard, pace, special, rows: rowCount, deck, golden },
     countdown,
     target: countdown ? COUNTDOWN : (scoring === 'simple' ? TARGETS_SIMPLE : TARGETS)[key],
     losers: [], // countdown only: the players who reached 0 this game
     simple: scoring === 'simple', rowLimit: rowSize, handSize: hand, lowCard, special,
+    rowCount, golden,
+    deckSize: deck === 'tight' ? n * hand + rowCount : DECK, // a tight deck has just the cards that are dealt, so nothing is missing
     action: null, // parity marker: { row, even } (special 'parity'); cards of its side may go into its row only
     cow: null, // hopping marker: { row } (special 'hopping'); the row it sits on
     beforeMarks: null, // the markers at the start of the last turn (for the replay)
@@ -163,11 +170,11 @@ function chainCow(g, by) {
 
 function startRound(g) {
   g.round += 1;
-  const deck = shuffledDeck(g.rng, g.simple);
+  const deck = shuffledDeck(g.rng, g.simple, g.deckSize, g.golden);
   g.hands = g.players.map(() => []);
   for (let k = 0; k < g.handSize; k++) for (let i = 0; i < g.n; i++) g.hands[i].push(deck.pop());
   g.hands.forEach((h) => h.sort((a, b) => a.n - b.n));
-  g.rows = Array.from({ length: START_ROWS }, () => [deck.pop()]);
+  g.rows = Array.from({ length: g.rowCount }, () => [deck.pop()]);
   const low = lowestRow(g);
   g.action = g.special === 'parity' ? { row: low, even: lastOf(g.rows[low]).n % 2 === 0 } : null;
   g.cow = g.special === 'hopping' ? { row: low } : null;
@@ -238,7 +245,7 @@ function play(g) {
       const took = collect(g, r.by, best, r.card); // the sixth card takes the row and starts it again
       const e = { by: r.by, n: r.card.n, p: r.card.p, row: best, kind: 'sweep', took, marks: null };
       g.lastTurn.push(e);
-      say(g, g.players[r.by].name, `played the ${g.rowLimit + 1}th card: took row ${best + 1}, ${pts(took)}`, 'sweep');
+      say(g, g.players[r.by].name, `played onto the full row ${best + 1} and took it, ${pts(took)}`, 'sweep');
       linger(g, 3 * STEP_MS + SWEEP_MS); // the sixth card lands, the row is collected, then the card starts the row
       if (g.cow && g.cow.row === best) jumpCow(g, best);
       e.marks = markers(g);
@@ -337,7 +344,7 @@ function chainCost(g, best, n) {
   while (cow >= 0 && rows[cow].length + 1 > g.rowLimit) {
     const dest = cow;
     const top = rows[dest][rows[dest].length - 1];
-    cost += rows[dest].slice(0, -1).reduce((t, x) => t + (g.simple ? 1 : penaltyOf(x)), 0); // the game's scoring
+    cost += rows[dest].slice(0, -1).reduce((t, x) => t + card(x, g.simple, g.golden).p, 0); // the game's scoring
     rows[dest] = [top];
     cow = lowest(dest);
   }
@@ -387,6 +394,8 @@ function viewFor(g, playerId) {
     turn: over ? g.handSize : g.turn,
     handSize: g.handSize,
     rowLimit: g.rowLimit,
+    deckSize: g.deckSize,
+    golden: g.golden,
     options: { ...g.options },
     special: g.special,
     action: g.action ? { ...g.action } : null, // parity marker
@@ -428,4 +437,4 @@ function results(g) {
   return g.players.map((_, i) => ({ score: -g.totals[i], winner: g.phase === 'gameOver' && g.winners.includes(i) }));
 }
 
-module.exports = { costOf, SPECIALS, DECK, HAND, START_ROWS, ROW_LIMIT, TARGETS, TARGETS_SIMPLE, ROW_SIZES, HAND_SIZES, PACE, STEP_MS, SWEEP_MS, MAX_PLAYERS, penaltyOf, createGame, applyAction, awaiting, botAction, forcedPlay, viewFor, results };
+module.exports = { ROW_COUNTS, GOLD, GOLD_EVERY, costOf, SPECIALS, DECK, HAND, START_ROWS, ROW_LIMIT, TARGETS, TARGETS_SIMPLE, ROW_SIZES, HAND_SIZES, PACE, STEP_MS, SWEEP_MS, MAX_PLAYERS, penaltyOf, createGame, applyAction, awaiting, botAction, forcedPlay, viewFor, results };

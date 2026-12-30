@@ -19,23 +19,31 @@
     <span id="adWho" class="ad-who"></span>
   </header>
   <nav class="ad-tabs" id="adTabs" role="tablist" aria-label="Admin sections" hidden>
-    <!-- three groups: what is happening now, the people, and the site's settings -->
-    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
-    <button role="tab" data-tab="insights" aria-selected="false">Insights</button>
-    <button role="tab" data-tab="health" aria-selected="false">Health</button>
-    <button role="tab" data-tab="logs" aria-selected="false">Logs</button>
-    <span class="ad-sep" role="presentation" aria-hidden="true"></span>
-    <button role="tab" data-tab="players" aria-selected="false">Players</button>
-    <button role="tab" data-tab="guests" aria-selected="false">Guests</button>
-    <button role="tab" data-tab="users" aria-selected="false">Users</button>
-    <button role="tab" data-tab="feedback" aria-selected="false">Feedback</button>
-    <button role="tab" data-tab="reports" aria-selected="false">Reports</button>
-    <span class="ad-sep" role="presentation" aria-hidden="true"></span>
-    <button role="tab" data-tab="games" aria-selected="false">Games &amp; Features</button>
-    <button role="tab" data-tab="shop" aria-selected="false">Shop &amp; badges</button>
-    <button role="tab" data-tab="announcements" aria-selected="false">Announcements</button>
-    <button role="tab" data-tab="audit" aria-selected="false">Audit log</button>
-    <button role="tab" data-tab="email" aria-selected="false" hidden>E-mail</button>
+    <!-- five groups: how it goes, the people, what goes back and forth with them, what is on the site, and what was recorded -->
+    <div class="ad-group" role="presentation"><span class="ad-glabel" aria-hidden="true">Now</span>
+      <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+      <button role="tab" data-tab="insights" aria-selected="false">Insights</button>
+      <button role="tab" data-tab="health" aria-selected="false">Health</button>
+    </div>
+    <div class="ad-group" role="presentation"><span class="ad-glabel" aria-hidden="true">People</span>
+      <button role="tab" data-tab="players" aria-selected="false">Players</button>
+      <button role="tab" data-tab="users" aria-selected="false">Accounts</button>
+      <button role="tab" data-tab="guests" aria-selected="false">Guests</button>
+    </div>
+    <div class="ad-group" role="presentation"><span class="ad-glabel" aria-hidden="true">Messages</span>
+      <button role="tab" data-tab="feedback" aria-selected="false">Feedback</button>
+      <button role="tab" data-tab="reports" aria-selected="false">Reports</button>
+      <button role="tab" data-tab="announcements" aria-selected="false">Announcements</button>
+      <button role="tab" data-tab="email" aria-selected="false" hidden>E-mail</button>
+    </div>
+    <div class="ad-group" role="presentation"><span class="ad-glabel" aria-hidden="true">Site</span>
+      <button role="tab" data-tab="games" aria-selected="false">Games &amp; Features</button>
+      <button role="tab" data-tab="shop" aria-selected="false">Shop &amp; badges</button>
+    </div>
+    <div class="ad-group" role="presentation"><span class="ad-glabel" aria-hidden="true">Records</span>
+      <button role="tab" data-tab="logs" aria-selected="false">Logs</button>
+      <button role="tab" data-tab="audit" aria-selected="false">Audit log</button>
+    </div>
   </nav>
   <main id="adMain" class="ad-main" aria-live="polite"><p class="ad-muted ad-loading" role="status"><span class="hop" aria-hidden="true"><i></i><i></i><i></i></span> Checking your access…</p></main>
   <script src="/game-access.js" defer></script>

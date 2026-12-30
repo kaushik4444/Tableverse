@@ -19,7 +19,7 @@ module.exports = {
       { value: 'classic', label: 'One at a time', desc: 'One shot a turn. A hit fires again, a miss passes the turn.' },
       { value: 'salvo', label: 'Salvo', desc: 'One shot for each ship you still have, all fired at once. Then the turn passes.' },
     ] },
-    { key: 'scout', type: 'boolean', label: 'Scout plane', desc: 'Once a game, before you fire, a plane tells you how many squares of a 3 × 3 area hold a ship.', default: false },
+    { key: 'scout', type: 'boolean', label: 'Scout plane', desc: 'Once a game, before one of your shots, a plane tells you how many squares of a 3 × 3 area hold a ship.', default: false },
     TIME_LIMIT_OPTION,
     { key: 'pace', type: 'select', label: 'Bot speed', default: 'slow', choices: [
       { value: 'slow', label: 'Slow', desc: 'Bots fire about every four seconds.' },
@@ -33,7 +33,7 @@ module.exports = {
     'A ship is sunk when every one of its squares is hit. It is then shown whole but wrecked, broken in two and burning, on the other sea. Your own fleet stays in view beside or under the attack sea, so there is nothing to switch.',
     'A hit keeps your turn: fire again until a shot misses. A miss passes the turn.',
     'With Salvo on, a turn is one shot for each ship you still have afloat. Choose all the squares, then fire them together. The turn then passes, hit or miss, so every ship you lose costs you a shot.',
-    'With Scout plane on, each player may fly it once, on their own turn before firing. Choose the middle of a 3 × 3 area and you learn how many of its squares hold a ship, hit or not. The other player sees where you flew, but not the number.',
+    'With Scout plane on, each player may fly it once, on their own turn, before any of their shots. Choose the middle of a 3 × 3 area and you learn how many of its squares hold a ship, hit or not. The other player sees where you flew, but not the number.',
     'The first player to sink the whole enemy fleet wins. Apart from sunk ships, nobody sees the other fleet.',
   ],
 

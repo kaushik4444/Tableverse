@@ -71,7 +71,21 @@ for (const [box, list] of Object.entries(LISTS)) {
   for (const w of words) (BY_LETTER[box][w[0].toUpperCase()] = BY_LETTER[box][w[0].toUpperCase()] || []).push(w);
 }
 
+/** More words that count without asking the table: every country, and the cities time zones are named after. The bots do not write them. */
+const ALSO = Object.fromEntries(Object.keys(LISTS).map((box) => [box, new Set()]));
+try {
+  const country = new Intl.DisplayNames(['en'], { type: 'region' }), AZ = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+  for (const a of AZ) for (const b of AZ) {
+    const code = a + b, name = country.of(code);
+    if (name && name !== code && !/unknown|pseudo|outlying|eurozone|united nations/i.test(name)) ALSO.place.add(plain(name));
+  }
+  for (const zone of Intl.supportedValuesOf('timeZone')) if (/^(?:Africa|America|Asia|Australia|Europe|Pacific|Atlantic|Indian)\//.test(zone)) ALSO.place.add(plain(zone.split('/').pop().replace(/_/g, ' ')));
+} catch { /* a server without these names has the lists above */ }
+for (const w of ['England', 'Scotland', 'Wales', 'USA', 'America', 'UK', 'Holland', 'Czech Republic', 'Burma', 'Ivory Coast', 'Turkey', 'Europe', 'Africa', 'Asia', 'Antarctica']) ALSO.place.add(plain(w));
+/** Does the game itself know this answer for this box? */
+const knows = (box, text) => { const p = plain(text); return KNOWN[box].has(p) || ALSO[box].has(p); };
+
 const EASY_LETTERS = 'ABCDFGHLMPRST'.split('');
 const ALL_LETTERS = 'ABCDEFGHIJKLMNOPRSTUVWYZ'.split(''); // Q and X never come: hardly any box can be filled with them
 
-module.exports = { BOX, SETS, KNOWN, BY_LETTER, EASY_LETTERS, ALL_LETTERS, plain };
+module.exports = { BOX, SETS, KNOWN, knows, BY_LETTER, EASY_LETTERS, ALL_LETTERS, plain };

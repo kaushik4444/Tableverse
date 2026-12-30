@@ -141,7 +141,7 @@
 
   function overlay(v) {
     if (v.phase !== 'gameOver' || ui.animating) return '';
-    const rows = (v.placings || []).map((i, k) => `<li class="${i === v.winner ? 'win' : ''}"><span>${k === 0 ? gi('trophy') + ' ' : (k + 1) + '. '}<b>${esc(v.players[i].name)}${i === v.me ? ' (you)' : ''}</b></span><span>${v.players[i].pos === 100 ? 'Finished' : 'Square ' + (v.players[i].pos || 'start')}</span></li>`).join('');
+    const rows = (v.placings || []).map((i, k) => `<li class="${i === v.winner ? 'win' : ''}"><span>${k === 0 ? gi('trophy') + ' ' : (1 + v.players.filter((p, j) => j === v.winner || p.pos > v.players[i].pos).length) + '. '}<b>${esc(v.players[i].name)}${i === v.me ? ' (you)' : ''}</b></span><span>${v.players[i].pos === 100 ? 'Finished' : 'Square ' + (v.players[i].pos || 'start')}</span></li>`).join('');
     const title = v.me >= 0 ? (v.winner === v.me ? 'You won!' : 'Game over') : 'Game over';
     return `<div class="overlay"><div class="sheet"><h2>${title}</h2><p class="hint" style="text-align:left">${esc(v.players[v.winner].name)} reached square 100 first.</p>
       <ol class="sl-final">${rows}</ol>

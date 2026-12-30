@@ -59,7 +59,7 @@ module.exports = {
     'The deck has 60 cards: four suits (1–13), four Mystics and four Fools. Round 1 deals one card each, round 2 two cards, and so on.',
     'The next card in the deck sets the trump suit. If it is a Mystic the dealer picks the trump suit; if it is a Fool (or no card is left) there is no trump.',
     'Each player predicts how many tricks they will win. Then you play tricks: follow the lead suit if you can. Mystics and Fools can always be played.',
-    'A trick is won by the first Mystic, otherwise the highest trump, otherwise the highest card of the lead suit. Fools lose to everything; a Mystic led means there is no suit to follow, and a Jester led lets the next number card set the suit.',
+    'A trick is won by the first Mystic, otherwise the highest trump, otherwise the highest card of the lead suit. Fools lose to everything (a trick of only Fools goes to the first one); a Mystic led means there is no suit to follow, and a Fool led lets the next number card set the suit.',
     'Score: predict exactly right and you get 20 points plus 10 per trick. Miss, and you lose 10 points for each trick you are off.',
   ],
 

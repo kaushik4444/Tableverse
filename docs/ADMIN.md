@@ -33,6 +33,19 @@ The account becomes the owner the first time it is known to the server while **n
 
 Handing ownership to someone else is deliberately not an API feature. It is an operator action on the database (demote the old owner and promote the new account in one transaction); ask before doing it in production.
 
+## The sections
+Five groups, at the side on a wide screen and in one row on a phone:
+
+| Group | Sections |
+|---|---|
+| Now | Overview (what waits for you first, then the figures), Insights, Health |
+| People | Players (how they play), Accounts (roles, sign-out, suspension), Guests (what they may do) |
+| Messages | Feedback and Reports, each with the number waiting, Announcements, E-mail (owner only) |
+| Site | Games & Features, Shop & badges |
+| Records | Logs, Audit log |
+
+The address keeps the section (`/admin.html#reports`), so a reload or a bookmark comes back to it. **Popular games** shows finished games out of started ones for the chosen days (UTC). A game counts as finished when it is played to its end, so one that everybody leaves is only started, and a number can fall as older days drop out of the range. **Shop & badges, Running by itself** lists the game of the day, the offer of the week, the theme of the month and every item with its day of sale (`runsItself` in `lib/adminRoutes.js`).
+
 ## Analytics
 
 Privacy-conscious by construction:

@@ -48,7 +48,7 @@
     const text = a.fault === 'blank' ? '<em>nothing</em>' : esc(a.text);
     const note = scored ? `<span class="pa-pts p${a.points}">${a.points ? `+${a.points}` : '0'}</span>` : !a.known && a.votes ? `<span class="pa-votes">${a.votes}/${v.needed}</span>` : a.fault === 'letter' ? '<span class="pa-votes">0</span>' : '';
     const say = `${s === v.me ? 'You' : p.name}: ${a.fault === 'blank' ? 'nothing' : a.text}${a.fault ? `, ${FAULT[a.fault]}` : a.known ? ', on the list' : ''}${!a.known && a.fault !== 'blank' && a.fault !== 'letter' ? `, ${a.votes} of ${v.needed} approvals` : ''}${scored ? `, ${a.points} points` : ''}`;
-    const inner = `<span class="pa-text ${a.text.length > 13 ? 'long' : ''}">${text}</span><small>${s === v.me ? 'You' : esc(p.name)}${a.fault && a.fault !== 'blank' ? ` · ${FAULT[a.fault]}` : a.mine ? ' · you approve it' : a.known ? ' · on the list' : ''}</small>${note}`;
+    const inner = `<span class="pa-text ${a.text.length > 13 ? 'long' : ''}">${text}</span><small>${s === v.me ? 'You' : esc(p.name)}${a.fault && a.fault !== 'blank' ? ` · ${a.fault === 'out' && !scored ? (can ? 'tap to approve' : 'needs approval') : FAULT[a.fault]}` : a.mine ? ' · you approve it' : a.known ? ' · on the list' : ''}</small>${note}`;
     return can ? `<button type="button" class="${cls}" data-approve="${s}.${b}" aria-pressed="${a.mine}" aria-label="${esc(say)}. ${a.mine ? 'Take your approval back' : 'Approve it'}">${inner}</button>` : `<div class="${cls}" role="group" aria-label="${esc(say)}">${inner}</div>`;
   }
 

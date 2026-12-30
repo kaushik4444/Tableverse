@@ -19,12 +19,16 @@ const { choose, skillOf } = require('../botSkill');
  *  - Pocketing one of your own coins gives you another shot. Any other shot passes the turn.
  *  - Coins of the other colour that are pocketed go back to the centre.
  *  - Foul: the striker is pocketed. Every coin pocketed on that shot goes back, and one coin the team holds goes back too.
+ *  - Points (a table option): any coin counts for whoever pockets it, a black 10, a white 20 and the queen 50. The first team to 160 of
+ *    the 320 on the board wins. Any coin covers the queen, and so does pocketing it when it is the last disc left.
  *  - The striker is taken off the board after each shot and placed again from the baseline each turn.
  */
 const P = require('../../public/games/carrom-physics');
 const pacing = require('../pacing');
 
 const COINS_EACH = 9;
+const POINTS = { b: 10, w: 20, queen: 50 }; // points mode: 9 x 10 + 9 x 20 + 50 = 320, so somebody always passes half
+const POINTS_GOAL = 160;
 const MAX_SHOTS = 300; // a safety limit against a game that never finishes; it is a draw
 const BASE_Y = 0.12;   // the baseline of each side, in the bottom side's frame
 const STRIKER_X = [0.2, 0.8];
@@ -52,6 +56,11 @@ function sidesFor(n) {
 }
 const colourOf = (seat) => (seat % 2 === 0 ? 'w' : 'b');
 const forwardOf = () => 1;
+/** Who shoots after `seat`. Three at a table are two Whites and one Black: Black shoots every second turn, so both colours get as many. */
+function after(g, seat) {
+  if (g.players.length !== 3) return (seat + 1) % g.players.length;
+  return seat === 1 ? (g.lastWhite === 0 ? 2 : 0) : 1;
+}
 
 /** The opening layout: a queen in the centre and nine coins of each colour in two hexagonal rings, alternating. */
 /** The opening, as on a real board: the queen in the centre, then a ring of six and a ring of twelve, the colours alternating round each ring. */
@@ -76,8 +85,10 @@ function opening() {
   return coins;
 }
 
-function createGame(players) {
+function createGame(players, options) {
   return {
+    points: !!options && options.mode === 'points', // points mode, or the classic game
+    held: { w: { w: 0, b: 0 }, b: { w: 0, b: 0 } }, // points mode: the coins each team holds, by their colour
     players: players.map((p, seat) => ({ id: p.id, name: p.name, seat, side: sidesFor(players.length)[seat], colour: colourOf(seat) })),
     sides: sidesFor(players.length),
     coins: opening(),           // coins and the queen on the board, in the bottom side's frame
@@ -137,20 +148,25 @@ function plan(g, seat, a, { quick = false } = {}) {
   const res = P.simulate([...g.coins.map((c) => ({ ...c, vx: 0, vy: 0 })), striker], { quick });
 
   const foul = res.pocketed.some((p) => p.kind === 'striker');
-  const own = res.pocketed.filter((p) => p.kind === 'coin' && p.colour === colour);
+  const own = res.pocketed.filter((p) => p.kind === 'coin' && (g.points || p.colour === colour));
   const queenIn = res.pocketed.some((p) => p.kind === 'queen');
   const score = { ...g.score };
+  const held = { w: { ...g.held.w }, b: { ...g.held.b } };
   let queenHeld = g.queenHeld;
   const back = []; // discs going back on the board: { kind, colour }
   if (foul) {
     for (const p of res.pocketed) if (p.kind !== 'striker') back.push({ kind: p.kind, colour: p.colour });
-    if (score[colour] > 0) { score[colour] -= 1; back.push({ kind: 'coin', colour }); }
+    if (g.points) {
+      const c = held[colour].b > 0 ? 'b' : held[colour].w > 0 ? 'w' : null; // the cheapest coin the team holds
+      if (c) { held[colour][c] -= 1; score[colour] -= POINTS[c]; back.push({ kind: 'coin', colour: c }); }
+    } else if (score[colour] > 0) { score[colour] -= 1; back.push({ kind: 'coin', colour }); }
   } else {
-    score[colour] += own.length;
-    for (const p of res.pocketed) if (p.kind === 'coin' && p.colour !== colour) back.push({ kind: 'coin', colour: p.colour });
+    if (g.points) for (const p of own) { held[colour][p.colour] += 1; score[colour] += POINTS[p.colour]; }
+    else score[colour] += own.length;
+    for (const p of res.pocketed) if (!g.points && p.kind === 'coin' && p.colour !== colour) back.push({ kind: 'coin', colour: p.colour });
     if (queenIn) {
-      const covered = own.length > 0 || g.score[colour] >= COINS_EACH;
-      if (covered) queenHeld = colour;
+      const covered = own.length > 0 || (g.points ? !res.discs.some((d) => d.kind === 'coin') : g.score[colour] >= COINS_EACH);
+      if (covered) { queenHeld = colour; if (g.points) score[colour] += POINTS.queen; }
       else back.push({ kind: 'queen', colour: null });
     }
   }
@@ -164,17 +180,18 @@ function plan(g, seat, a, { quick = false } = {}) {
     coins.push({ id: (b.kind === 'queen' ? 'q' : 'c') + (nextId++), kind: b.kind, colour: b.colour, x: spot.x, y: spot.y, r: rr });
   }
 
-  const winner = !foul && score[colour] >= COINS_EACH && queenHeld === colour ? colour : null;
+  // Once the queen is covered, by either side, the first side to clear its nine wins: nobody can be left with no way to win.
+  const winner = !foul && (g.points ? score[colour] >= POINTS_GOAL : score[colour] >= COINS_EACH && queenHeld !== null) ? colour : null;
   const extra = !foul && own.length > 0 && winner === null;
   const shot = {
-    seat, colour, foul, scored: foul ? 0 : own.length, keyframes: res.keyframes, events: res.events,
+    seat, colour, foul, scored: foul ? 0 : own.length, gained: g.points && !foul ? score[colour] - g.score[colour] : 0, keyframes: res.keyframes, events: res.events,
     pocketed: res.pocketed.map((p) => ({ id: p.id, kind: p.kind, colour: p.colour })), // the id lets a player who joins mid-shot know the colour of each disc
     queen: queenHeld === colour && g.queenHeld !== colour ? 'covered' : queenIn && !foul ? 'back' : null, // what became of the queen, for the call over the board
     // what a phone needs to play this very shot through the same physics; without it (an older app) the keyframes are played
     start: { v: P.VERSION, striker: [sx, sy, vx, vy], board: g.coins.map((c) => ({ id: c.id, kind: c.kind, colour: c.colour, x: c.x, y: c.y, r: c.r })) },
   };
-  const nextTurn = extra ? seat : (seat + 1) % g.players.length;
-  return { next: { coins, score, queenHeld, nextId }, shot, winner, extra, nextTurn };
+  const nextTurn = extra ? seat : after(g, seat);
+  return { next: { coins, score, held, queenHeld, nextId }, shot, winner, extra, nextTurn };
 }
 
 function finish(g, { winner, seat, draw, reason }) {
@@ -206,6 +223,7 @@ function applyAction(g, playerId, action) {
 
   g.coins = p.next.coins;
   g.score = p.next.score;
+  g.held = p.next.held;
   g.queenHeld = p.next.queenHeld;
   g.nextId = p.next.nextId;
   g.shots += 1;
@@ -215,10 +233,12 @@ function applyAction(g, playerId, action) {
   pacing.holdLatest(g, playbackMs + 150);
   const name = g.players[seat].name;
   g.log.push(p.shot.foul ? `${name}: foul, the striker was pocketed`
+    : g.points && p.shot.gained ? `${name}: ${p.shot.gained} points`
     : p.shot.scored ? `${name} pocketed ${p.shot.scored} ${p.shot.colour === 'w' ? 'white' : 'black'}`
     : `${name} missed`);
-  if (p.winner !== null) { finish(g, { winner: p.winner, seat, reason: 'all nine coins' }); return { ok: true }; }
+  if (p.winner !== null) { finish(g, { winner: p.winner, seat, reason: g.points ? 'points' : 'all nine coins' }); return { ok: true }; }
   if (g.shots >= MAX_SHOTS) { finish(g, { winner: null, draw: true, reason: 'move limit' }); return { ok: true }; }
+  if (colourOf(seat) === 'w') g.lastWhite = seat;
   g.turn = p.nextTurn;
   return { ok: true };
 }
@@ -238,6 +258,7 @@ function viewFor(g, playerId) {
     colours: g.players.map((p) => p.colour),
     board: g.coins.map((c) => ({ id: c.id, kind: c.kind, colour: c.colour, x: c.x, y: c.y, r: c.r })),
     score: { ...g.score },
+    points: g.points, goal: g.points ? POINTS_GOAL : COINS_EACH,
     queenHeld: g.queenHeld,
     shots: g.shots,
     seq: g.seq,
@@ -274,10 +295,10 @@ function sightings(g, seat) {
   const colour = colourOf(seat), k = g.sides[seat], R = P.RADIUS.striker;
   // the board as this seat sees it: its own baseline at the bottom
   const coins = g.coins.map((c) => { const [x, y] = rotPoint([c.x, c.y], -k); return { ...c, x, y }; });
-  const last = g.score[colour] >= COINS_EACH, out = [];
+  const last = g.points ? !coins.some((c) => c.kind === 'coin') : g.score[colour] >= COINS_EACH, out = [];
   for (const c of coins) {
     const queen = c.kind === 'queen';
-    if (queen ? g.queenHeld : c.colour !== colour) continue;
+    if (queen ? g.queenHeld : !g.points && c.colour !== colour) continue;
     for (const [px, py] of P.CORNERS) {
       const aim = [px + (0.5 - px) * 0.05, py + (0.5 - py) * 0.05], gx = aim[0] - c.x, gy = aim[1] - c.y, go = Math.hypot(gx, gy) || 1;
       const ghost = [c.x - (gx / go) * (c.r + R), c.y - (gy / go) * (c.r + R)];
@@ -289,7 +310,7 @@ function sightings(g, seat) {
         // fast enough for the coin to arrive with a little to spare, after the run up and the thinness of the hit
         const speed2 = 2 * P.DECEL * (run + (go * 1.25 + 0.12) / (1.9 * full * full));
         const power = Math.min(1, Math.max(0.08, speed2 / (P.MAX_SPEED * P.MAX_SPEED)));
-        out.push({ x, angle, power, ease: Math.min(full, REACH[1]) * 2 - run * 0.5 - go * 0.9 - Math.abs(x - 0.5) * 0.1 + (queen ? (last || g.score[colour] >= 5 ? 0.5 : -0.2) : 0) });
+        out.push({ x, angle, power, ease: Math.min(full, REACH[1]) * 2 - run * 0.5 - go * 0.9 - Math.abs(x - 0.5) * 0.1 + (queen ? (last || g.score[colour] >= (g.points ? 60 : 5) ? 0.5 : -0.2) : g.points && c.colour === 'w' ? 0.25 : 0) });
       }
     }
   }
@@ -310,8 +331,8 @@ function botAction(g, seat, rng) {
   for (const { x, angle, power } of cands) {
     const a = { type: 'flick', x, angle, power, seq: g.seq }, p = plan(g, seat, a, { quick: true });
     if (p.error) continue;
-    const other = p.shot.pocketed.filter((c) => c.kind === 'coin' && c.colour !== colour).length;
-    legal.push({ a, score: p.shot.scored * 10 - (p.shot.foul ? 12 : 0) - other * 4 + (p.shot.queen === 'covered' ? 8 : 0) + (p.winner !== null ? 50 : 0) + rng() * 0.1 });
+    const other = p.shot.pocketed.filter((c) => c.kind === 'coin' && !g.points && c.colour !== colour).length;
+    legal.push({ a, score: (g.points ? p.shot.gained / 2 : p.shot.scored * 10) - (p.shot.foul ? 12 : 0) - other * 4 + (p.shot.queen === 'covered' ? 8 : 0) + (p.winner !== null ? 50 : 0) + rng() * 0.1 });
   }
   if (legal.length) {
     const { a } = choose(rng, legal, (s) => s.score);
@@ -335,4 +356,4 @@ function botAction(g, seat, rng) {
   return { type: 'resign' };
 }
 
-module.exports = { COINS_EACH, BASE_Y, STRIKER_X, createGame, plan, applyAction, viewFor, botAction, seatOf, opening, freeSpot, rotPoint, rotVector, sidesFor, colourOf };
+module.exports = { COINS_EACH, POINTS, POINTS_GOAL, BASE_Y, STRIKER_X, createGame, plan, applyAction, viewFor, botAction, seatOf, opening, freeSpot, rotPoint, rotVector, sidesFor, colourOf };

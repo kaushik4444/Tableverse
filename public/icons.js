@@ -16,6 +16,8 @@
     bag: '<path d="M5 8h14l-1 12H6z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>',
     chat: '<path d="M4 5.5h16v10H10l-4.5 3.8V15.5H4z"/>',
     globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 2.6 14.4 0 17M12 3.5c-2.6 2.6-2.6 14.4 0 17"/>',
+    note: '<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
+    sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2H4.5z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
     smile: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2"/><path d="M9 9.6v.6M15 9.6v.6"/>',
     more: '<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3"/>',
@@ -55,7 +57,7 @@
   }
   /* Glyphs inside a game: solid shapes in the current text colour, or one of the rendered pieces. Decoration only. */
   const PIECE = { coin: 'coin', trophy: 'trophy', die: 'die5', star: 'turn', robber: 'chess-bp', bingo: 'bingo', gofish: 'gofish', sudoku: 'sudoku', bowling: 'bowling',
-    lamp: 'kit/lamp', pick: 'kit/pick', cart: 'kit/cart', rock: 'kit/res-stone', nugget: 'kit/gold', heart: 'kit/heart', throwstar: 'kit/tstar', house: 'kit/house', hotel: 'kit/hotel', thief: 'kit/robber', wild: 'kit/act-wild', stop: 'kit/act-stop', flip: 'kit/act-flip', take2: 'kit/act-take2', take4: 'kit/act-take4', fuse: 'kit/bomb' };
+    lamp: 'kit/lamp', pick: 'kit/pick', cart: 'kit/cart', rock: 'kit/res-stone', nugget: 'kit/gold', heart: 'kit/heart', throwstar: 'kit/tstar', house: 'kit/house', hotel: 'kit/hotel', thief: 'kit/robber', wild: 'kit/act-wild', stop: 'kit/act-stop', flip: 'kit/act-flip', take2: 'kit/act-take2', take4: 'kit/act-take4', freeze: 'kit/act-freeze', clear: 'kit/act-clear', swaphands: 'kit/act-swap', take6: 'kit/act-take6', take10: 'kit/act-take10', hunt: 'kit/act-hunt', fuse: 'kit/bomb' };
   const SOLID = {
     crown: '<path d="M3 8l5 3.6L12 5l4 6.600 5-3.600-1.600 11H4.600z"/>',
     book: '<path d="M4 4.500h7v15H5.500A1.500 1.500 0 0 1 4 18zM13 4.500h7V18a1.500 1.500 0 0 1-1.500 1.500H13z"/>',

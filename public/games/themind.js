@@ -28,11 +28,12 @@
     }
   }
 
+  // the number stands in the middle of the card, so in a long hand the cards get smaller instead of covering each other; one row keeps the Play button on the screen
   function sizes(v) {
     const w = window.innerWidth;
     const cw = w < 480 ? 60 : w < 900 ? 78 : 92;
-    const n = v.hand.length;
-    return { cw, ...pt.fan(n, cw, Math.min(w, 980) - 28) };
+    const n = v.hand.length, avail = Math.min(w, 980) - 28;
+    return { cw, ...pt.fan(n, Math.min(cw, Math.max(40, Math.floor(avail / Math.max(n, 1)))), avail) };
   }
 
   function seatHTML(v, ctx, i) {

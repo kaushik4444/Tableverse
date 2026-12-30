@@ -54,7 +54,7 @@ for (const i of later) {
   assert.equal(shop.priceOf(i, at), i.price);
 }
 for (let m = 0; m < 12; m++) assert.ok(later.some((i) => i.from.startsWith(`2027-${String(m + 1).padStart(2, '0')}`)) || m === 0, `something new arrives in month ${m + 1} of 2027`);
-assert.equal(shop.nextArrival(START).on, '2027-02-01'); assert.equal(shop.nextArrival(Date.UTC(2030, 0, 1)), null);
+assert.equal(shop.nextArrival(START).on, '2026-12-30'); assert.equal(shop.nextArrival(Date.UTC(2027, 0, 16)).on, '2027-02-01'); assert.equal(shop.nextArrival(Date.UTC(2030, 0, 1)), null);
 for (const s of shop.SETS) assert.ok(shop.setOnSale(s, Date.UTC(2028, 0, 1)), `${s.id} goes on sale`);
 assert.ok(shop.SETS.filter((s) => shop.setOnSale(s, START)).length >= 7);
 

@@ -136,3 +136,11 @@ body .ww-game .hc.ww-drawn { outline: 4px solid var(--yellow, #f9c846); outline-
 @media (max-width: 520px) { .ww-need:has(.ww-kind) { max-width: 165px; } .ww-need:has(.ww-kind) .ww-fits { display: none; } }
 @media (max-width: 380px) { .ww-game .pt[data-n="7"] .badges:has(.ww-frozen), .ww-game .pt[data-n="8"] .badges:has(.ww-frozen) { z-index: 5; top: 22px; bottom: auto; } } /* on the doll, clear of the plate above; not a percentage, which Safari ignores here */
 @media (max-width: 380px) and (min-height: 601px) and (max-height: 660px) { body .ww-game .pt { margin-bottom: 0; } body .ww-game .wz-status { min-height: 44px; padding-block: 4px; } }
+
+/* wherever there is width, what fits and the weather stand beside the piles: under them they would lie behind your own doll */
+@media (min-width: 900px) and (min-height: 501px) {
+  .ww-game .ww-need { position: absolute; left: calc(100% + 26px); top: 50%; transform: translateY(-50%); flex-wrap: wrap; justify-content: flex-start; width: 124px; margin: 0; min-height: 0; }
+  .ww-game .ww-need .ww-fits { flex: 1 0 100%; } .ww-game .ww-lasting { left: 0; top: calc(100% + 6px); transform: none; }
+}
+/* phones on their side: the weather that lasts stands in the same row, so nothing reaches the seats below */
+@media (min-width: 600px) and (max-height: 500px) { .ww-game .ww-need .ww-fits { display: none; } .ww-game .ww-lasting { position: static; transform: none; } .ww-game .ww-lasting b { display: none; } }

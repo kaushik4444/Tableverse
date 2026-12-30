@@ -18,12 +18,12 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
   const browser = await chromium.launch();
   const msgs = [welcome({ avatar: '🧙', avatars: IDS })];
 
-  await test('the page lists every character, marks the current one and is reachable from the account menu', async () => {
+  await test('the character tab lists every character, marks the current one and is reachable from the account menu', async () => {
     const { page, ctx } = await scriptedPage(browser, { messages: msgs, viewport: { width: 1280, height: 800 } });
     await page.goto(url + '/');
     await page.waitForSelector('.v2-nav');
     await page.click('.v2-me');
-    await page.click('.menu [data-act="openProfilePage"]');
+    await page.click('.menu [data-act="openCharacter"]');
     await page.waitForSelector('.profile-character .wd-pick');
     assert.equal(await page.$$eval('.wd-pick', (b) => b.length), 32);
     const labels = await page.locator('.wd-pick').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label')));
@@ -38,6 +38,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
   await test('choosing a character saves it, updates the preview and keeps keyboard focus', async () => {
     const { page, ctx } = await scriptedPage(browser, { messages: msgs });
     await page.goto(url + '/#profile');
+    await page.click('[data-tab="character"]');
     await page.waitForSelector('.wd-pick');
     const before = calls.length;
     await page.focus('.wd-pick[data-a="🦊"]');
@@ -53,6 +54,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
     refuse = true;
     const { page, ctx } = await scriptedPage(browser, { messages: msgs });
     await page.goto(url + '/#profile');
+    await page.click('[data-tab="character"]');
     await page.waitForSelector('.wd-pick');
     await page.click('.wd-pick[data-a="🐉"]');
     await page.waitForFunction(() => document.querySelector('.wd-pick.on') && document.querySelector('.wd-pick.on').dataset.a === '🧙');
@@ -63,6 +65,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
   await test('narrow phones: no sideways scroll', async () => {
     const { page, ctx } = await scriptedPage(browser, { messages: msgs, viewport: { width: 320, height: 568 } });
     await page.goto(url + '/#profile');
+    await page.click('[data-tab="character"]');
     await page.waitForSelector('.wd-pick');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await ctx.close();

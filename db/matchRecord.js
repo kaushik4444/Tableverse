@@ -8,7 +8,8 @@ const { secondsPlayed } = require('../lib/playTime');
 function tableShape(room) {
   const seated = room.seated || room.members;
   const left = room.leftEarly || new Set();
-  const humans = seated.filter((m) => !m.bot || left.has(m.id)).length;
+  const done = room.leftDone || new Set();
+  const humans = seated.filter((m) => !m.bot || left.has(m.id) || done.has(m.id)).length;
   return { tableHumans: humans, tableBots: seated.length - humans };
 }
 
@@ -31,6 +32,7 @@ function buildMatchRecord(room, game) {
   const seated = room.seated || room.members;
   if (!Array.isArray(results) || results.length !== seated.length) return null;
   const left = room.leftEarly || new Set();
+  const done = room.leftDone || new Set(); // left after their own game was over: they keep the result they had
   const now = Date.now(); // the moment the game ended: active time still running is stopped here
   return {
     matchKey: room.matchKey || null,
@@ -59,7 +61,7 @@ function buildMatchRecord(room, game) {
           // A leaver never wins or draws, penalised or not. A draw is neither a win nor a loss.
           isWinner: leftEarly ? false : Boolean(r.winner),
           isDraw: leftEarly ? false : Boolean(r.draw),
-          isBot: Boolean(m.bot) && !leftEarly,
+          isBot: Boolean(m.bot) && !leftEarly && !done.has(m.id),
           isGuest: isGuestSeat(room, m),
           leftEarly,
           forfeit,

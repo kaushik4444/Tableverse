@@ -5,6 +5,8 @@ window.TVTogether = function TVTogether({ S, esc, gameMark }) {
   const face = (key) => (window.TvAvatars ? window.TvAvatars.svg(key || '🧙', '') : '');
   const LEVEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
   const clock = (s) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}` : String(Math.floor(s / 60))) + `:${String(s % 60).padStart(2, '0')}`;
+  /** Every day starts at midnight UTC for everybody; it is said in the player's own time. */
+  const nextAt = () => new Date((Math.floor(Date.now() / 86400000) + 1) * 86400000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
   /** The start of today's grid as nine boxes: beech for a solved day, paper until then. Decoration; the words beside it say the same. */
@@ -24,7 +26,7 @@ window.TVTogether = function TVTogether({ S, esc, gameMark }) {
     const streak = streakText(d);
     return `<section class="home-section challenge daily" aria-label="Daily puzzle">${gridHTML(d)}
       <div class="dl-text"><div class="ch-head"><h2 class="section">Daily puzzle ${d.number}</h2><span class="hint">${LEVEL[d.difficulty] || ''}</span></div>
-      <p class="ch-text">${line}${d.mine && streak ? '.' : ''}${streak ? ` <b>${streak}.</b>` : ''}</p>${d.mine ? friendsHTML(d) : ''}<div class="ch-keys">${key}</div></div></section>`;
+      <p class="ch-text">${line}${d.mine && streak ? '.' : ''}${streak ? ` <b>${streak}.</b>` : ''}</p>${d.mine ? `<p class="hint">The next puzzle comes at ${nextAt()}, your time.</p>${friendsHTML(d)}` : ''}<div class="ch-keys">${key}</div></div></section>`;
   }
 
   /** The end of a daily puzzle, in the game's own result sheet: the streak, the friends, and what comes next. */
@@ -32,7 +34,7 @@ window.TVTogether = function TVTogether({ S, esc, gameMark }) {
     const d = S.daily;
     if (!d || !d.mine) return '<div class="dl-end"><p class="hint">Saving your result…</p></div>';
     const streak = streakText(d);
-    return `<div class="dl-end"><p><b>${resultText(d.mine)}</b>${streak ? `<br>${streak}` : ''}</p>${friendsHTML(d)}<p class="hint">The next puzzle comes at midnight UTC.</p></div>`;
+    return `<div class="dl-end"><p><b>${resultText(d.mine)}</b>${streak ? `<br>${streak}` : ''}</p>${friendsHTML(d)}<p class="hint">The next puzzle comes at ${nextAt()}, your time.</p></div>`;
   }
 
   /** What is shared: no numbers from the grid, so nobody's puzzle is spoiled. */
@@ -47,7 +49,7 @@ window.TVTogether = function TVTogether({ S, esc, gameMark }) {
     const d = S.gameDay, g = d && (S.games || []).find((x) => x.id === d.id);
     if (!g || g.enabled === false) return '';
     const hours = Math.max(1, Math.ceil((Date.parse(d.endsAt) - Date.now()) / 3600000));
-    const line = d.done ? `You have had today’s ${d.coins} coins. A new game comes tomorrow.` : `Finish it with others today for <b>${d.coins} coins</b>.`;
+    const line = d.done ? `You have had today’s ${d.coins} coins. The next game comes at ${nextAt()}, your time.` : `Finish it with others today for <b>${d.coins} coins</b>.`;
     return `<section class="home-section challenge gameday" aria-label="Game of the day"><span class="gd-art" aria-hidden="true">${gameMark(g)}</span><div class="dl-text"><div class="ch-head"><h2 class="section">Today: ${esc(g.name)}</h2><span class="hint">${hours} ${hours === 1 ? 'hour' : 'hours'} left</span></div>
       <p class="ch-text">${line}</p><div class="ch-keys"><button type="button" class="btn${d.done ? ' ghost' : ''}" data-act="create" data-game="${esc(g.id)}">Open a table</button><button type="button" class="btn ghost" data-act="gameDetail" data-game="${esc(g.id)}">How it goes</button></div></div></section>`;
   }

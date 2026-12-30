@@ -31,6 +31,7 @@ const MEASURE = (selector) => {
     for (let j = i + 1; j < els.length; j++) {
       const b = boxes[j];
       if (els[i].contains(els[j]) || els[j].contains(els[i])) continue;
+      if (Boolean(els[i].closest('.v2-bar')) !== Boolean(els[j].closest('.v2-bar'))) continue; // the page scrolls under the fixed bar; that its end clears the bar is checked below
       if (r.left < b.right - 1 && b.left < r.right - 1 && r.top < b.bottom - 1 && b.top < r.bottom - 1) out.overlaps.push(`${name(els[i])} / ${name(els[j])}`);
     }
   });
@@ -84,6 +85,14 @@ async function check(name, fn) {
           const r = await page.evaluate(MEASURE, within('#app'));
           assert.ok(r.count >= 2, `expected the profile controls, found ${r.count}`);
           rules(r);
+          // the page scrolls under the fixed bottom bar, so its last control has to come out above it
+          const end = await page.evaluate(() => {
+            window.scrollTo(0, document.documentElement.scrollHeight);
+            const bar = document.querySelector('.v2-bar'); if (!bar || !bar.offsetHeight || getComputedStyle(bar).position !== 'fixed') return null;
+            const last = [...document.querySelectorAll('#app button, #app a[href]')].filter((e) => e.offsetHeight && !e.closest('.v2-bar')).map((e) => e.getBoundingClientRect().bottom);
+            return { last: Math.max(...last), bar: bar.getBoundingClientRect().top };
+          });
+          if (end) assert.ok(end.last <= end.bar + 1, `the last control is under the bottom bar: ${JSON.stringify(end)}`);
         } finally { await ctx.close(); }
       });
 

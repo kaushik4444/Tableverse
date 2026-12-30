@@ -54,7 +54,7 @@
     ready: false,
     draftCode: '',
     avatar: store.get('ct_avatar') || '',
-    outfit: null, cheer: null, // the shop outfit and win celebration worn
+    outfit: null, move: null, cheer: null, // the shop outfit, move and win celebration worn
     hat: null, // the shop hat worn (an id from the shop), from the server's welcome
     shop: { data: null, loading: false, error: '', busy: '' }, // coins and hats (Wardrobe); data comes from GET /api/me/shop
     avatars: [],
@@ -167,9 +167,9 @@
   /** Other people are still playing this game with us: leaving then counts as a loss. Against bots only it does not. */
   const otherHumansPlaying = () => !!(S.room && S.room.status === 'playing' && !isSpectator() && (S.room.members || []).some((m) => m.id !== S.id && !m.bot));
   /** What leaving now does, as the server decides it: 'counts' (a loss), 'abandons' (the game is abandoned, only final penalties count) or 'abandoned'. */
-  const leaveInfo = () => (S.room && S.room.leaveInfo) || { abandoned: false, pending: [], counts: {} };
-  /** What leaving now does for this player: 'counts' (a loss), 'abandons' (someone else's penalty is pending) or 'abandoned'. */
-  const leaveState = () => { const li = leaveInfo(); if (li.abandoned) return 'abandoned'; return li.pending.some((id) => id !== S.id) ? 'abandons' : 'counts'; };
+  const leaveInfo = () => (S.room && S.room.leaveInfo) || { abandoned: false, pending: [], counts: {}, done: [] };
+  /** What leaving now does for this player: 'done' (their own game is over: they keep the result), 'counts' (a loss), 'abandons' (someone else's penalty is pending) or 'abandoned'. */
+  const leaveState = () => { const li = leaveInfo(); if ((li.done || []).includes(S.id)) return 'done'; if (li.abandoned) return 'abandoned'; return li.pending.some((id) => id !== S.id) ? 'abandons' : 'counts'; };
   /** How many times this player has left this game. The third leave is final: its penalty stays even after a rejoin. */
   const leavesSoFar = () => leaveInfo().counts[S.id] || 0;
   /** Extra sentence for the prompt when this leave would be the third (or a later) one. */
@@ -177,6 +177,7 @@
   /** One sentence for the profile and leave prompts, matching what leaving now actually does. */
   const leaveConsequence = () => {
     const state = leaveState();
+    if (state === 'done') return ' Your part of this game is over, so leaving costs nothing and you keep your result.';
     if (state === 'abandons') return ' Another player has already left, so leaving now abandons the game: only non-final penalties are removed; final penalties still count.';
     if (state === 'abandoned') return ' The game is already abandoned, so leaving costs nothing.';
     return ' Leaving counts as a loss for you.';
@@ -200,6 +201,7 @@
   function requestLeave() {
     if (!otherHumansPlaying()) { leaveNow(); return; }
     const state = leaveState();
+    if (state === 'done') { leaveNow(); return; } // home or out already: the result stands, so there is nothing to warn about
     if (state === 'abandoned') {
       openModal('Leave game?', '<p class="hint">The game is already abandoned, so leaving costs nothing. A bot takes your seat, and the others keep playing. You can watch the game from the home screen.</p><div class="row" style="margin-top:12px;gap:10px"><button type="button" class="btn ghost small" data-modal-close>Stay</button><button type="button" class="btn danger" data-modal-act="leaveGameConfirm">Leave</button></div>');
       return;
@@ -226,6 +228,8 @@
     // A solo game is ended, not left: its button says so (the score counts as the game ended)
     /** Shows the others where this player is aiming (Bowling). Lost when offline: the roll itself is what counts. */
     sendAim: (aim) => { send({ t: 'aim', ...aim }); },
+    /** In a voice call, speaking or listening: the table music rests. */
+    voiceOn: () => Boolean(voice && voice.state.joined && !(voice.state.muted && voice.state.deafened)),
     toolbarSeed: (midHTML, leaveKey, cls) => { const solo = window.CardTable.soloGame(); return `<div class="${cls || 'row'}" data-table-tools${cls ? '' : ' style="gap:6px"'}>${window.CardTable.sound.button()}${window.CardTable.chat.button()}<button class="btn ghost small" data-act="emotes" aria-label="Send a reaction">${ico('smile')}</button>${midHTML}${solo ? (S.room.daily ? '<button class="btn ghost small" data-act="leave" aria-label="Leave, your grid is kept">Leave</button>' : '<button class="btn ghost small" data-act="leave" aria-label="End game">End game</button>') : `<button class="btn ghost small" data-act="leave" aria-label="Leave table">${ico('close')}</button>`}</div>`; },
   });
 
@@ -776,12 +780,12 @@
     S.email = '';
     S.isGuest = false; S.role = null;
     S.id = null;
-    S.hat = null; S.outfit = null; S.cheer = null; S.shop = { data: null, loading: false, error: '', busy: '' }; // the next account must not see this one's coins or hat
+    S.hat = null; S.outfit = null; S.move = null; S.cheer = null; S.shop = { data: null, loading: false, error: '', busy: '' }; // the next account must not see this one's coins or hat
     for (const a of ['data-back', 'data-dice', 'data-pawn']) document.documentElement.removeAttribute(a); // nor its card back, dice and pawns on the tables
     // nor a bought table colour: the next person has not bought it (applied without a render; the caller renders next)
     if (!FREE_COLOURS.includes(themeMode())) { themeChoice = 'baize'; try { localStorage.setItem('tv_palette', 'baize'); } catch { /* applied now anyway */ } applyTheme(); }
     store.set('ct_csrf', ''); // older versions kept it in localStorage
-    S.ping = null; S.page = 'home'; S.profile = null; S.account = null; S.levelUp = null; S.country = undefined; sessionGen += 1; levelRequest += 1; S.latestProgress = null; S.latestProgressUser = null; S.latestProgressRequest = 0; closeModal(); S.player = null; S.recentTables = []; // nothing of the old account stays on screen
+    S.ping = null; S.page = 'home'; S.profile = null; S.account = null; S.boardsOn = undefined; S.perGame = null; S.levelUp = null; S.country = undefined; sessionGen += 1; levelRequest += 1; S.latestProgress = null; S.latestProgressUser = null; S.latestProgressRequest = 0; closeModal(); S.player = null; S.recentTables = []; // nothing of the old account stays on screen
     S.friends = []; S.friendRequests = { incoming: [], outgoing: [] }; S.invitations = { incoming: [], outgoing: [] }; S.friendSearch = []; S.friendQuery = ''; S.socialError = ''; socialKeys = null;
     if (location.hash === '#profile') { try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ } }
   }
@@ -1955,7 +1959,7 @@
         if (!S.name) S.name = m.name;
         if (!S.avatar) S.avatar = m.avatar;
         S.hat = typeof m.hat === 'string' ? m.hat : null;
-        S.outfit = typeof m.outfit === 'string' ? m.outfit : null;
+        S.outfit = typeof m.outfit === 'string' ? m.outfit : null; S.move = typeof m.move === 'string' ? m.move : null;
         S.ready = true;
         render();
         loadRecent();
@@ -2119,11 +2123,12 @@
         if (same) { if (newSession && S.room) render(); break; }
         setHash(m.room.code);
         roomSoundsFor(prevRoom, m.room);
+        if (S.chatOpen) drawQuick(); // the one-tap phrases follow the game: lobby, playing, finished
         soundsFor(prevView, m.view);
         prevView = m.view;
         const mine = !!(m.view && m.view.myTurn);
         if (mine && !wasMyTurn) {
-          try { navigator.vibrate && navigator.vibrate(70); } catch { /* ignore */ }
+          try { if (buzzOn() && navigator.vibrate) navigator.vibrate(70); } catch { /* ignore */ }
           if (document.hidden) document.title = '● Your turn · Tableverse';
         }
         wasMyTurn = mine;
@@ -2357,6 +2362,7 @@
   /** The shop hat a player wears: their own comes from our state (so it shows at once), others' from what the server sent with them. */
   const hatFor = (id, sent) => wornBy('hat', id, sent);
   const outfitFor = (id, sent) => wornBy('outfit', id, sent);
+  const moveFor = (id, sent) => wornBy('move', id, sent);
   function wornBy(kind, id, sent) {
     if (id && id === S.id) return S[kind] || undefined;
     if (sent) return sent;
@@ -2366,8 +2372,10 @@
   }
   window.TvHatFor = (id) => hatFor(id);
   window.TvOutfitFor = (id) => outfitFor(id);
-  const avatar = (m, cls = '') => window.TvAvatars ? `<span class="avatar v2-av${cls ? ' ' + cls : ''}" data-avatar="${esc(m.avatar || '')}">${window.TvAvatars.svg(m.avatar, m.name, hatFor(m.id, m.hat), outfitFor(m.id, m.outfit))}</span>` : `<span class="avatar${cls ? ' ' + cls : ''}" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span>`;
+  window.TvMoveFor = (id) => moveFor(id);
+  const avatar = (m, cls = '') => window.TvAvatars ? `<span class="avatar v2-av${cls ? ' ' + cls : ''}" data-avatar="${esc(m.avatar || '')}">${window.TvAvatars.svg(m.avatar, m.name, hatFor(m.id, m.hat), outfitFor(m.id, m.outfit), moveFor(m.id, m.move))}</span>` : `<span class="avatar${cls ? ' ' + cls : ''}" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span>`;
 
+  const buzzOn = () => store.get('ct_buzz') !== '0';
   let prevView = null;
   let prevRoom = null; // the room as it was before the last state message
   const bidSig = (v) => JSON.stringify(v.bids || (v.players || []).map((p) => (p.bid !== undefined && p.bid !== null ? p.bid : p.hasBid ? 1 : null)));
@@ -2566,8 +2574,10 @@
     <div class="chat-notice" id="chat-notice" hidden></div>
     <div class="chat-pinned" id="chat-pinned" hidden></div>
     <div class="chat-list" id="chat-list" aria-live="polite"></div>
+    <button type="button" class="chat-more" id="chat-more" data-mod="to-new" hidden></button>
     <div class="chat-typing" id="chat-typing" aria-live="polite"></div>
     <div class="chat-replying" id="chat-replying" hidden><span class="rq"></span><button type="button" class="chat-x" data-mod="reply-cancel" aria-label="Cancel reply">✕</button></div>
+    <div class="chat-quick" id="chat-quick" role="group" aria-label="Quick messages" hidden></div>
     <form class="chat-form" id="chat-form"><input id="chat-input" type="text" maxlength="200" placeholder="Say something…" autocomplete="off"><button class="btn small" type="submit">Send</button></form>`;
   document.body.appendChild($chat);
   const $watch = document.createElement('button');
@@ -2590,6 +2600,28 @@
     const state = playing ? 'In play' : 'Waiting for players';
     const action = playing ? 'Watch' : 'Join / Spectate';
     return `<div class="table-card" role="group" aria-label="Shared table"><div class="tc-head"><span class="public-game-icon">${gameMark(g)}</span><div><b>${esc(g.name)}</b><span class="tc-meta">${state} · ${Number(c.players) || 0}/${Number(c.seats) || 0} players${Number(c.spectators) ? ` · ${Number(c.spectators)} watching` : ''}</span></div></div><button type="button" class="btn small" data-act="joinSharedTable" data-code="${esc(c.code)}" data-status="${esc(c.status)}">${action}</button></div>`;
+  }
+  /** Does this message say my name? Whole words only, so "Ann" is not found in "Annoying". */
+  function namesMe(m) {
+    const me = (S.name || '').trim().toLowerCase();
+    if (me.length < 2 || m.sys || m.id === S.id) return false;
+    const text = ` ${String(m.text || '').toLowerCase()} `;
+    for (let at = text.indexOf(me); at >= 0; at = text.indexOf(me, at + 1)) if (!/[\p{L}\p{N}]/u.test(text[at - 1]) && !/[\p{L}\p{N}]/u.test(text[at + me.length])) return true;
+    return false;
+  }
+  // The first message that came while a channel was not on screen: the "New messages" line stands above it until the panel is closed.
+  const firstUnread = { public: null, table: null };
+  let chatNew = null;
+  let chatBelow = 0; // messages that came while the reader was further up
+  function drawBelow() { const b = document.getElementById('chat-more'); if (b) { b.hidden = !chatBelow; b.textContent = chatBelow === 1 ? '1 new message' : `${chatBelow} new messages`; } }
+  // One-tap phrases for the table: typing on a phone in the middle of a game takes too long
+  const QUICK = { lobby: ['Hi all!', 'Ready when you are', 'One moment', 'Shall we start?'], playing: ['Nice move!', 'Your turn', 'Take your time', 'So lucky!', 'Oh no!'], finished: ['Well played!', 'Good game', 'One more?', 'That was close'] };
+  function drawQuick() {
+    const el = document.getElementById('chat-quick'); if (!el) return;
+    const list = !isPublicTab() && S.room ? QUICK[S.room.status] || QUICK.playing : null;
+    const html = list ? list.map((t) => `<button type="button" class="chip" data-mod="say">${esc(t)}</button>`).join('') : '';
+    if (el.dataset.now !== html) { el.dataset.now = html; el.innerHTML = html; }
+    el.hidden = !list;
   }
   /** One chat message. publicTab: the public chat list, which shows reaction counts only (no names of who reacted). */
   function msgHTML(m, publicTab = false) {
@@ -2628,7 +2660,7 @@
     // when it was sent, in the viewer's own time zone; the full date is in the tooltip
     const when = Number.isFinite(m.ts) ? new Date(m.ts) : null;
     const time = when ? `<time class="msg-time" datetime="${when.toISOString()}" title="${esc(when.toLocaleString())}">${esc(when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</time>` : '';
-    return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${esc(m.mid || '')}">${window.TvAvatars ? `<span class="mav v2-av" data-avatar="${esc(m.avatar || '')}">${window.TvAvatars.svg(m.avatar, m.name, hatFor(m.id, m.hat), outfitFor(m.id, m.outfit))}</span>` : `<span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span>`}<div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${time}${q}<p>${esc(m.text)}</p>${tableCardHTML(m.card)}${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}${reportBtn}</span>${menu}</div></div>`;
+    return `<div class="msg ${mine ? 'mine' : ''}${m === chatNew ? ' first-new' : ''}${namesMe(m) ? ' names-me' : ''}" data-mid="${esc(m.mid || '')}">${window.TvAvatars ? `<span class="mav v2-av" data-avatar="${esc(m.avatar || '')}">${window.TvAvatars.svg(m.avatar, m.name, hatFor(m.id, m.hat), outfitFor(m.id, m.outfit))}</span>` : `<span class="mav" style="background:${avatarColor(m.name)}">${m.avatar ? esc(m.avatar) : initial(m.name)}</span>`}<div class="mb"><b>${esc(m.name)}${m.spec ? ' <i title="Spectator">👁</i>' : ''}</b>${time}${q}<p>${esc(m.text)}</p>${tableCardHTML(m.card)}${reactRow}<span class="mod-actions">${reactBtn}${replyBtn}${reportBtn}</span>${menu}</div></div>`;
   }
   const REPORT_REASONS = [['harassment', 'Harassment'], ['hate', 'Hate'], ['threats', 'Threats'], ['sexual', 'Sexual content'], ['spam', 'Spam'], ['other', 'Other']];
   function reportMenuHTML(mid) {
@@ -2659,6 +2691,24 @@
   const pickTab = (tab) => (tab === 'public' || !S.room ? 'public' : 'table');
   const publicCountText = () => `${S.pOnline || 0} online`;
   let lastPinnedCard = null;
+  /** Draws the messages, keeping every row that is the same as before. A new message only adds a row, so somebody scrolling through older ones is not interrupted. */
+  function patchChat(list, rows) {
+    const old = new Map();
+    if (chatRows.length === list.children.length) chatRows.forEach((m, i) => old.set(m, list.children[i]));
+    const make = document.createElement('template');
+    const next = rows.map((r) => {
+      const had = old.get(r.m);
+      if (had && had.tvHtml === r.html) return had;
+      make.innerHTML = r.html.trim();
+      const el = make.content.firstElementChild;
+      el.tvHtml = r.html;
+      return el;
+    });
+    const keep = new Set(next);
+    [...list.children].forEach((c) => { if (!keep.has(c)) c.remove(); });
+    next.forEach((el, i) => { if (list.children[i] !== el) list.insertBefore(el, list.children[i] || null); });
+    chatRows = rows.map((r) => r.m);
+  }
   function drawChat() {
     const list = document.getElementById('chat-list');
     if (!list) return;
@@ -2683,14 +2733,20 @@
     }
     const msgs = msgsNow();
     const rows = msgs.map((m) => ({ m, html: msgHTML(m, isPublicTab()) })).filter((r) => r.html);
-    list.innerHTML = msgs.length ? rows.map((r) => r.html).join('') : `<p class="hint">${isPublicTab() ? 'No public messages yet. Say hello!' : 'No messages yet. Say hello!'}</p>`;
-    chatRows = rows.map((r) => r.m);
+    if (!rows.length) { list.innerHTML = `<p class="hint">${isPublicTab() ? 'No public messages yet. Say hello!' : 'No messages yet. Say hello!'}</p>`; chatRows = []; }
+    else patchChat(list, rows);
     restoreChatFocus(list, focusSig);
     // Do not auto-scroll a focused moderation control out of view when new chat arrives.
     const at = anchor ? chatRows.indexOf(anchor.msg) : -1;
-    if (fresh) list.scrollTop = list.scrollHeight;
-    else if (!focusSig && at >= 0 && list.children[at]) list.scrollTop = list.children[at].offsetTop + anchor.dy;
-    else list.scrollTop = focusSig || !atBottom ? previousScrollTop : list.scrollHeight;
+    // up to a dozen new messages: open where they start. After a long absence the newest ones matter more, as before
+    const line = fresh && chatNew && list.querySelectorAll('.first-new ~ .msg').length < 12 ? list.querySelector('.first-new') : null;
+    // written only when it differs: setting it again would stop a finger's own scrolling on a phone
+    const put = (y) => { if (Math.abs(list.scrollTop - y) > 1) list.scrollTop = y; };
+    if (fresh) { list.scrollTop = list.scrollHeight; if (line) { const up = line.getBoundingClientRect().top - list.getBoundingClientRect().top; if (up < 0) list.scrollTop += up; } } // more than a screenful came: start where the reader left off
+    else if (!focusSig && at >= 0 && list.children[at]) put(list.children[at].offsetTop + anchor.dy);
+    else put(focusSig || !atBottom ? previousScrollTop : list.scrollHeight - list.clientHeight);
+    if (list.scrollHeight - list.scrollTop - list.clientHeight <= 24) chatBelow = 0;
+    drawBelow(); drawQuick();
     const w = S.room && S.room.spectators && S.room.spectators.length ? `${ico('eye')} ${S.room.spectators.map((x) => esc(x.name)).join(', ')} watching` : '';
     $chat.querySelector('.chat-watch').innerHTML = isPublicTab() ? esc(publicCountText()) : w;
     const pinned = $chat.querySelector('#chat-pinned');
@@ -2771,6 +2827,9 @@
   }
   /** Marks the open channel as read. */
   function resetUnread() {
+    const tab = isPublicTab() ? 'public' : 'table', first = firstUnread[tab];
+    chatNew = first && (msgsNow().find((x) => x === first || (x.mid && x.mid === first.mid)) || first);
+    firstUnread[tab] = null; chatBelow = 0;
     if (isPublicTab()) S.punread = 0;
     else S.unread = 0;
   }
@@ -2788,12 +2847,18 @@
     x.reactions = Array.isArray(m.reactions) ? m.reactions : [];
     if (S.chatOpen) drawChat();
   }
+  /** How many messages to keep. Nothing is dropped from under somebody who has scrolled up to read; the old ones go once they are back at the newest. */
+  function keepMsgs(tab, n) {
+    const l = S.chatOpen && isPublicTab() === (tab === 'public') && document.getElementById('chat-list');
+    return l && l.scrollHeight - l.scrollTop - l.clientHeight > 24 ? 500 : n;
+  }
   function onChat(m) {
     if (m.id) clearTyper(m.id); // their message arrived, so they have stopped typing
     S.chat.push(m);
-    if (S.chat.length > 60) S.chat.shift();
-    if (S.chatOpen && !isPublicTab()) drawChat();
+    while (S.chat.length > keepMsgs('table', 60)) S.chat.shift();
+    if (S.chatOpen && !isPublicTab()) { if (!m.sys && m.id !== S.id && !muted.has(m.id)) chatBelow++; drawChat(); }
     else if (!m.sys && m.id !== S.id && !muted.has(m.id)) {
+      if (!firstUnread.table || !S.unread) firstUnread.table = m;
       S.unread++;
       updateBadges();
       drawTabs();
@@ -2803,9 +2868,11 @@
   function onPublic(m) {
     if (m.id) clearTyper(m.id, ptypers);
     S.pchat.push(m);
-    if (S.pchat.length > 100) S.pchat.shift();
-    if (S.chatOpen && isPublicTab()) drawChat();
+    while (S.pchat.length > keepMsgs('public', 100)) S.pchat.shift();
+    if (S.chatOpen && isPublicTab()) { if (!m.sys && m.id !== S.id && !muted.has(m.id)) chatBelow++; drawChat(); }
     else if (!m.sys && m.id !== S.id && !muted.has(m.id)) {
+      if (!firstUnread.public || !S.punread) firstUnread.public = m;
+      if (namesMe(m)) CardTable.sound.play('chat'); // public chat is quiet, unless somebody says your name
       S.punread++;
       updateBadges();
       drawTabs();
@@ -2846,6 +2913,7 @@
     S.reportMenuFor = null;
     S.replyTo = null;
     S.pReplyTo = null;
+    chatNew = null; chatBelow = 0;
     drawReply();
     clearTypers();
     clearTypers(ptypers);
@@ -2868,6 +2936,11 @@
     } else if (b.dataset.mod === 'reply-cancel') {
       S[replyKey()] = null;
       drawReply();
+    } else if (b.dataset.mod === 'say') {
+      if (!send({ t: 'chat', text: b.textContent })) toast('Not connected. Your message was not sent.');
+      const list = document.getElementById('chat-list'); if (list) list.scrollTop = list.scrollHeight;
+    } else if (b.dataset.mod === 'to-new') {
+      const list = document.getElementById('chat-list'); list.scrollTop = list.scrollHeight; chatBelow = 0; drawBelow();
     } else if (b.dataset.mod === 'react-open') {
       S.reactPickerFor = S.reactPickerFor === b.dataset.mid ? null : b.dataset.mid;
       drawChat();
@@ -2919,6 +2992,7 @@
     S[key] = null;
     drawReply();
   });
+  $chat.addEventListener('scroll', (e) => { const l = e.target; if (chatBelow && l.id === 'chat-list' && l.scrollHeight - l.scrollTop - l.clientHeight <= 24) { chatBelow = 0; drawBelow(); } }, true);
   // tell the channel we are typing, at most every 2 seconds and only while there is text
   let typingSentAt = 0;
   let pTypingSentAt = 0;
@@ -3115,7 +3189,15 @@
    * Leaders: the real skill-rating boards (GET /api/ratings/board), one game at a time: all time, the best ever reached, this UTC month or the last 7 days.
    * Only players who switched the boards on appear, with at least 5 rated games. Public; the server says when ratings are off.
    */
-  function leaderGames() { return (S.games || []).filter((g) => !(g.access === 'owner' && S.role !== 'owner')); }
+  /** The games you play most come first, the rest keep the order of the shelf. */
+  const playsOf = (id) => ((S.perGame || []).find((x) => x.gameId === id) || {}).played || 0;
+  function leaderGames() { return (S.games || []).filter((g) => !(g.access === 'owner' && S.role !== 'owner')).map((g, i) => [g, i]).sort((a, b) => playsOf(b[0].id) - playsOf(a[0].id) || a[1] - b[1]).map((x) => x[0]); }
+  /** One switch for every board, on the Leaders page and on the account tab. Nothing while the server has not said how it stands. */
+  function boardRowHTML() {
+    const on = S.boardsOn;
+    if (S.isGuest || typeof on !== 'boolean') return '';
+    return `<div class="setting-row board-row"><div><b>Your name on the boards</b><small>${on ? 'Everybody can see your rating in the games you have played enough.' : 'Off: only you can see your ratings.'}</small></div><button type="button" class="btn ${on ? '' : 'ghost'} small" data-act="boardOptIn" aria-pressed="${on}" aria-label="Your name on the boards">${on ? 'On' : 'Off'}</button></div>`;
+  }
   /** The chips are redrawn whole: put focus back on the chip the person used, unless they have already moved on. */
   function paintLeaders(focusSel) {
     render();
@@ -3149,26 +3231,33 @@
     else if (!d) body = skeletonRows(6, 'Loading ratings…');
     else if (d.failed) body = `<p class="hint" role="status">${d.paused ? 'Ratings are paused right now.' : 'Could not load the ratings. Try again in a moment.'}</p>`;
     else if (d.enabled === false) body = '<p class="hint" role="status">Ratings are paused right now.</p>';
-    else if (!(d.board || []).length) body = `<p class="hint" role="status">Nobody has ${week ? 3 : 5} rated ${esc(cur.name)} games ${week ? 'this week' : month ? 'this month' : 'yet'}. Be the first: play, then switch the boards on in your profile.</p>`;
+    else if (!(d.board || []).length) body = `<p class="hint" role="status">Nobody has ${week ? 3 : 5} rated ${esc(cur.name)} games ${week ? 'this week' : month ? 'this month' : 'yet'}. Be the first: play, then switch your name on below.</p>`;
     else body = `<ol class="ld-list">${d.board.map((r, i) => `<li class="${S.username && r.username === S.username ? 'me' : ''}"><span class="ld-rank r${i + 1}">${i + 1}</span><a class="ld-name" href="#u/${encodeURIComponent(r.username)}">${esc(r.displayName)}</a><span class="ld-games">${Number(r.ratedGames)} games</span><b class="ld-rating">${week ? (r.gain > 0 ? '+' : '') + Number(r.gain) : Number(r.rating)}</b></li>`).join('')}</ol>`;
     const mine = d && !d.failed && d.me && !week ? `<p class="ld-me">Your ${best ? 'best' : 'rating'}: <b>${Math.round(d.me.rating)}</b> from ${Number(d.me.ratedGames)} rated games${month ? ' this month' : ''}.</p>` : '';
     return `<main class="page leaders" id="leaders">
-      <header class="wd-head"><h1>Leaders</h1><p>Skill ratings by game. Everyone starts at 1000; beating stronger players raises yours. Only players who switched the boards on are listed.</p></header>
+      <header class="wd-head"><h1>Leaders</h1><p>Skill ratings by game. Everyone starts at 1000; beating stronger players raises yours. Only players who switched their name on are listed.</p></header>
       <div class="ld-chips" role="group" aria-label="Game">${chips}</div>
       <section class="ld-card" aria-label="${cur ? esc(cur.name) + ' ratings' : 'Ratings'}">
         <div class="ld-top"><h2>${cur ? esc(cur.name) : ''}</h2><div class="seg" role="group" aria-label="Rating period">${seg('lifetime', 'All time')}${seg('best', 'Best')}${seg('month', 'This month')}${seg('week', 'This week')}</div></div>
         ${best ? '<p class="ld-me">The highest rating each player has ever reached.</p>' : ''}        ${mine}${body}
+        ${boardRowHTML()}
       </section>
     </main>`;
   }
 
   /** Wardrobe: the real picker for the characters the server allows (S.avatars). Saving goes through changeAvatar, as everywhere else. */
+  /** Up to four games this account has finished most often, one tap from their sheet. */
+  function yourGamesHTML() {
+    const mine = shelfGames().filter((g) => playsOf(g.id) > 0).sort((a, b) => playsOf(b.id) - playsOf(a.id)).slice(0, 4);
+    return mine.length < 2 ? '' : `<section class="your-games" aria-label="Games you play most"><h2>You play most</h2><div class="yg-row">${mine.map((g) => `<button type="button" class="yg" data-act="gameDetail" data-game="${esc(g.id)}"><span aria-hidden="true">${gameMark(g)}</span><b>${esc(g.name)}</b><small>${playsOf(g.id)} played</small></button>`).join('')}</div></section>`;
+  }
   /** The Games page: the whole shelf, with the group-size pegs and the search box above it. */
   function gamesPageHTML() {
     return `<main class="page games-page" id="gamespage">
       <header class="wd-head"><h1>Games</h1></header>
       <section class="home-section" id="games">
         <div class="game-filters"><div class="home-ask">${askHTML()}</div>${searchHTML()}</div>
+        ${yourGamesHTML()}
         <div id="gameGrid">${gameGridHTML()}</div>
       </section>
     </main>`;
@@ -3220,7 +3309,7 @@
       const d = await getJson('/api/me/shop', opts);
       if (!current()) return;
       if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.');
-      shop.data = d; S.hat = d.equipped || null; S.outfit = (d.wear || {}).outfit || null; applyWear(d, mark === colourMark());
+      shop.data = d; S.hat = d.equipped || null; S.outfit = (d.wear || {}).outfit || null; S.move = (d.wear || {}).move || null; applyWear(d, mark === colourMark());
     } catch (err) { if (!current()) return; shop.error = (err && err.message) || 'Could not load the shop.'; }
     if (!current()) return;
     shop.loading = false;
@@ -3250,7 +3339,7 @@
         if (!current()) return;
         if (!d || !Array.isArray(d.hats)) throw new Error('Could not load the shop.');
       }
-      shop.data = d; S.hat = d.equipped || null; S.outfit = (d.wear || {}).outfit || null;
+      shop.data = d; S.hat = d.equipped || null; S.outfit = (d.wear || {}).outfit || null; S.move = (d.wear || {}).move || null;
       if (busyKey === 'wear' && shop.trying) { delete shop.trying[body.kind]; if (!Object.keys(shop.trying).length) { shop.trying = null; shop.tried = null; } } // worn or taken off for real: no longer tried
       applyWear(d, mark === colourMark());
       // the colour this action chose is worn here; taking one off goes back to the free default
@@ -3305,7 +3394,7 @@
   }
 
   function shopHTML() {
-    if (S.isGuest || S.guest) return '<section class="wd-shop" aria-label="Shop"><h2>Shop</h2><p class="hint">Create a free account to earn coins for the games you finish and spend them on hats, outfits, dice, pawns, card backs and more.</p></section>';
+    if (S.isGuest || S.guest) return '<section class="wd-shop" aria-label="Shop"><h2>Shop</h2><p class="hint">Create a free account to earn coins for the games you finish and spend them on hats, outfits, moves, dice, pawns, card backs and more.</p></section>';
     const sh = S.shop, d = sh.data;
     if (!d) return `<section class="wd-shop" aria-label="Shop"><h2>Shop</h2>${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : `${loadingBlock('Loading the shop…')}<div class="sk-shop" aria-hidden="true">${'<i></i>'.repeat(8)}</div>`}</section>`;
     const cur = S.avatar && (S.avatars || []).includes(window.TvAvatars.baseOf(S.avatar)) ? S.avatar : (S.avatars || [])[0];
@@ -3327,9 +3416,11 @@
     };
     const short = (id) => esc(id.slice(id.indexOf('-') + 1));
     const swatch = (c) => { const p = PALETTES.find((x) => 'colour-' + x[0] === c.id); return p ? `<span class="wd-sw" style="--a:${p[2]};--b:${p[3]}" aria-hidden="true"></span>` : null; };
+    const on = (k) => trying[k] || wornOf[k] || undefined;
     const SHELVES = [
       ['hat', 'Hats', 'Everybody at the table sees your hat.', d.hats, (h) => avatarFace(cur, h.id)],
       ['outfit', 'Outfits', 'Worn over your shirt, and seen by everybody too.', d.outfits, (o) => avatarFace(cur, undefined, o.id)],
+      ['move', 'Moves', 'What your character does on your turn, when you win and on your profile. Everybody sees it.', d.moves, (m) => avatarFace(cur, on('hat'), on('outfit'), m.id)],
       ['colour', 'Table themes', 'Baize, Sky and Butter are free. Tap one to see all of Tableverse in it. The one you wear follows you to every device you sign in on.', d.colours, swatch],
       ['top', 'Tabletops', 'What your table and the wooden boards are made of, on your own screen. Tap one, then see it on a table.', d.tops, (x) => `<span class="wd-top" data-top="${short(x.id)}" aria-hidden="true"></span>`],
       ['back', 'Card backs', 'Shown on your own screen at card tables.', d.backs, (b) => `<span class="wd-back" data-back="${short(b.id)}" aria-hidden="true"></span>`],
@@ -3344,7 +3435,7 @@
     const sets = (d.sets || []).map((s) => {
       const its = s.items.map((id) => byId.get(id)).filter(Boolean), at = (k) => (its.find((i) => i.kind === k) || {}).id;
       const allOn = its.every((i) => wornOf[i.kind] === i.id);
-      return `<li class="wd-set ${allOn ? 'on' : ''}"><button type="button" class="wd-hatface" data-act="shopTry" data-kind="set" data-item="${esc(s.id)}" aria-pressed="${sh.tried === s.id}" aria-label="Try the set ${esc(s.name)}"${at('top') ? ` data-top="${short(at('top'))}"` : ''}>${avatarFace(cur, at('hat'), at('outfit'))}${tableBits({ back: at('back'), dice: at('dice'), pawn: at('pawn'), top: at('top') }, true)}</button>
+      return `<li class="wd-set ${allOn ? 'on' : ''}"><button type="button" class="wd-hatface" data-act="shopTry" data-kind="set" data-item="${esc(s.id)}" aria-pressed="${sh.tried === s.id}" aria-label="Try the set ${esc(s.name)}"${at('top') ? ` data-top="${short(at('top'))}"` : ''}>${avatarFace(cur, at('hat'), at('outfit'), at('move'))}${tableBits({ back: at('back'), dice: at('dice'), pawn: at('pawn'), top: at('top') }, true)}</button>
         <div><b>${esc(s.name)}</b><span class="wd-set-items">${its.map((i) => esc(i.name) + (i.owned && !s.owned ? ' (owned)' : '')).join(', ')}</span><span class="wd-price">${s.owned ? (allOn ? 'Wearing' : 'Owned') : price(s)}</span>${s.owned ? `<button type="button" class="btn small" data-act="shopWearSet" data-item="${esc(s.id)}" ${sh.busy || allOn ? 'disabled' : ''}>Wear the set</button>` : buyBtn(s)}</div></li>`;
     }).join('');
     // the item of the week
@@ -3358,18 +3449,17 @@
     const next = d.next ? `<p class="wd-next">Next in the Shop: <b>${esc(d.next.name)}</b>, on ${esc(new Date(d.next.on).toLocaleDateString([], { day: 'numeric', month: 'long', timeZone: 'UTC' }))}.</p>` : '';
     const jumps = [...(sets ? [['set', 'Sets']] : []), ...SHELVES].map(([k, title]) => `<button type="button" class="chip" data-act="shopJump" data-kind="${k}">${title}</button>`).join('');
     // the fitting room: your doll and your things, with whatever you are trying
-    const on = (k) => trying[k] || wornOf[k] || undefined;
     const last = sh.tried && ((d.sets || []).find((s) => s.id === sh.tried) || byId.get(sh.tried));
     const lastBtn = !last ? '' : last.items ? (last.owned ? `<button type="button" class="btn small" data-act="shopWearSet" data-item="${esc(last.id)}" ${sh.busy ? 'disabled' : ''}>Wear the set</button>` : buyBtn(last)) : last.owned ? ownBtn(last.kind, last) : buyBtn(last);
     const second = !last ? '' : last.kind === 'cheer' ? `<button type="button" class="btn ghost small" data-act="shopTry" data-kind="cheer" data-item="${esc(last.id)}">Play again</button>` : '<button type="button" class="btn ghost small" data-act="shopTable">On a table</button>';
-    const fit = `<aside class="wd-fit ${last ? 'trying' : ''}" aria-label="Fitting room"><div class="wd-fit-stage"${on('top') ? ` data-top="${short(on('top'))}"` : ''}>${avatarFace(cur, on('hat'), on('outfit'))}${tableBits({ back: on('back'), dice: on('dice'), pawn: on('pawn') })}</div>
+    const fit = `<aside class="wd-fit ${last ? 'trying' : ''}" aria-label="Fitting room"><div class="wd-fit-stage"${on('top') ? ` data-top="${short(on('top'))}"` : ''}>${avatarFace(cur, on('hat'), on('outfit'), on('move'))}${tableBits({ back: on('back'), dice: on('dice'), pawn: on('pawn') })}</div>
       <div class="wd-fit-text"><p role="status">${last ? `<b>${esc(last.name)}</b><span class="wd-price">${last.owned ? 'Owned' : `${price(last)}${d.coins < last.price ? `<small>${last.price - d.coins} more to go</small>` : ''}`}</span>` : '<b>Your things</b><span>Tap anything to try it on</span>'}</p>${last ? `<div class="wd-fit-keys">${lastBtn}${second}</div><button type="button" class="btn ghost small wd-undo" data-act="shopTryClear" aria-label="Put it back"><span>Put it back</span><i aria-hidden="true">✕</i></button>` : '<button type="button" class="btn ghost small wd-see" data-act="shopTable">See them on a table</button>'}</div></aside>`;
     const goal = goalId && byId.get(goalId);
     const goalHTML = goal && !goal.owned ? `<div class="wd-goal"><span class="wd-goal-art">${goal.kind === 'colour' ? swatch(goal) || '' : (SHELVES.find((s) => s[0] === goal.kind) || [])[4](goal)}</span><div><b>${d.coins >= goal.price ? `You can buy ${esc(goal.name)} now` : `Saving for ${esc(goal.name)}`}</b><progress max="${goal.price}" value="${Math.min(d.coins, goal.price)}" aria-label="Coins saved for ${esc(goal.name)}"></progress><span>${d.coins >= goal.price ? `${goal.price} coins` : `${d.coins} of ${goal.price} coins, ${goal.price - d.coins} to go`}</span></div>${d.coins >= goal.price ? buyBtn(goal) : `<button type="button" class="btn ghost small" data-act="shopSave" data-item="${esc(goal.id)}" aria-pressed="true">Stop saving</button>`}</div>` : '';
     const r = d.rules || { game: 10, win: 10, firstWinBonus: 10 };
     return `<section class="wd-shop" aria-label="Shop">
       <div class="wd-shop-head"><h2>Shop</h2><span class="wd-coins" role="status" aria-label="${d.coins} coins"><i class="wd-coin" aria-hidden="true"></i><b>${d.coins}</b> coins</span></div>
-      <p class="hint">Earn ${r.game} coins for every game you finish with other people and ${r.win} more for a win, plus ${r.firstWinBonus} for your first win each day, up to ${d.dailyCap} a day (${d.earnedToday} so far today). The game of the day pays 20 on top. Each badge you earn pays coins once. Games against bots alone do not count.</p>
+      <details class="wd-earn"><summary>How to earn coins <small>${d.earnedToday} of ${d.dailyCap} today</small></summary><p class="hint">Earn ${r.game} coins for every game you finish with other people and ${r.win} more for a win, plus ${r.firstWinBonus} for your first win each day, up to ${d.dailyCap} a day (${d.earnedToday} so far today). The game of the day pays 20 on top. Each badge you earn pays coins once. Games against bots alone do not count.</p></details>
       ${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : ''}
       <div class="wd-floor">${fit}<div class="wd-shelves">${week}${month}${next}<nav class="wd-jumps" aria-label="Shelves">${jumps}</nav>
       ${goalHTML}<div class="wd-view" role="group" aria-label="Show">${[['all', 'Everything'], ['new', 'New'], ['can', 'I can buy'], ['mine', 'Mine']].map(([k, label]) => `<button type="button" class="chip" data-act="shopView" data-kind="${k}" aria-pressed="${view === k}">${label}</button>`).join('')}</div>
@@ -3388,7 +3478,7 @@
   const savingFor = () => store.get(saveKey()) || '';
   /** " 40 more for the Gold crown." after a game paid coins, when something is being saved for. */
   function savingNote(d) {
-    const id = savingFor(), it = id && ['hats', 'outfits', 'colours', 'backs', 'dice', 'pawns', 'cheers', 'tops'].flatMap((k) => d[k] || []).find((x) => x.id === id);
+    const id = savingFor(), it = id && ['hats', 'outfits', 'moves', 'colours', 'backs', 'dice', 'pawns', 'cheers', 'tops'].flatMap((k) => d[k] || []).find((x) => x.id === id);
     if (!it || it.owned) return '';
     return d.coins >= it.price ? ` Enough for ${it.name}!` : ` ${it.price - d.coins} more for ${it.name}.`;
   }
@@ -3416,9 +3506,9 @@
     const t = sh.trying || {}, wear = d.wear || {}, on = (k, worn) => t[k] || worn || undefined;
     const me = S.avatar && (S.avatars || []).includes(window.TvAvatars.baseOf(S.avatar)) ? S.avatar : (S.avatars || [])[0];
     const others = (S.avatars || []).filter((a) => a !== window.TvAvatars.baseOf(me || '')).slice(0, 3);
-    const seat = (i) => `<div class="pseat${i ? '' : ' me'}"><div class="av"><span class="face char">${i ? avatarFace(others[i - 1] || me) : avatarFace(me, on('hat', d.equipped), on('outfit', wear.outfit))}</span></div><div class="plate"><b>${i ? ['', 'Maya', 'Theo', 'Ines'][i] : 'You'}</b></div></div>`;
+    const seat = (i) => `<div class="pseat${i ? '' : ' me'}"><div class="av"><span class="face char">${i ? avatarFace(others[i - 1] || me) : avatarFace(me, on('hat', d.equipped), on('outfit', wear.outfit), on('move', wear.move))}</span></div><div class="plate"><b>${i ? ['', 'Maya', 'Theo', 'Ines'][i] : 'You'}</b></div></div>`;
     const table = pt.tableHTML({ n: 4, me: 0, seat, card: () => null, center: `<div class="tp-cards">${'<div class="card back"></div>'.repeat(3)}</div><div class="tp-pawns">${['red', 'blue', 'yel', 'grn'].map((c) => `<i style="background-image:var(--pawn-${c})"></i>`).join('')}</div><div class="tp-dice"><i style="background-image:var(--die5)"></i><i style="background-image:var(--die3)"></i></div>` });
-    const last = sh.tried && ((d.sets || []).find((x) => x.id === sh.tried) || ['hats', 'outfits', 'colours', 'backs', 'dice', 'pawns', 'cheers', 'tops'].flatMap((k) => d[k] || []).find((x) => x.id === sh.tried));
+    const last = sh.tried && ((d.sets || []).find((x) => x.id === sh.tried) || ['hats', 'outfits', 'moves', 'colours', 'backs', 'dice', 'pawns', 'cheers', 'tops'].flatMap((k) => d[k] || []).find((x) => x.id === sh.tried));
     const key = last && !last.owned && d.coins >= last.price ? `<button type="button" class="btn" data-modal-act="previewBuy" data-item="${esc(last.id)}">Buy for ${last.price} coins</button>` : '';
     openModal(last ? last.name : 'Your things', `<div class="tp" role="img" aria-label="A table for four with ${last ? esc(last.name) : 'your things'} on it">${table}</div><p class="tp-note">${last && !last.owned ? (key ? 'Only you see this for now.' : `${last.price} coins. You need ${last.price - d.coins} more.`) : 'This is how your next table looks to you.'}</p>${key}`, (o) => o.querySelector('.modal-sheet').classList.add('tp-sheet'));
     modalOnClose = () => { const el = (opener && opener.isConnected && opener) || document.querySelector('[data-act="shopTable"]'); if (el) el.focus({ preventScroll: true }); };
@@ -3427,7 +3517,7 @@
   function shopTry(kind, id) {
     const sh = S.shop, d = sh.data;
     if (!d) return;
-    const kindOf = { hats: 'hat', outfits: 'outfit', colours: 'colour', backs: 'back', dice: 'dice', pawns: 'pawn', cheers: 'cheer', tops: 'top' };
+    const kindOf = { hats: 'hat', outfits: 'outfit', moves: 'move', colours: 'colour', backs: 'back', dice: 'dice', pawns: 'pawn', cheers: 'cheer', tops: 'top' };
     const set = kind === 'set' ? (d.sets || []).find((s) => s.id === id) : null;
     const picks = set ? set.items.map((x) => { const l = Object.keys(kindOf).find((k) => (d[k] || []).some((i) => i.id === x)); return [kindOf[l], x]; }) : [[kind, id]];
     sh.trying = set ? {} : { ...(sh.trying || {}) };
@@ -3450,7 +3540,7 @@
   async function wearSet(id) {
     const sh = S.shop, d = sh.data, set = d && (d.sets || []).find((s) => s.id === id);
     if (!set || sh.busy) return;
-    const lists = { hat: d.hats, outfit: d.outfits, colour: d.colours, back: d.backs, dice: d.dice, pawn: d.pawns, cheer: d.cheers, top: d.tops };
+    const lists = { hat: d.hats, outfit: d.outfits, move: d.moves, colour: d.colours, back: d.backs, dice: d.dice, pawn: d.pawns, cheer: d.cheers, top: d.tops };
     for (const item of set.items) {
       const kind = Object.keys(lists).find((k) => (lists[k] || []).some((i) => i.id === item));
       if (S.shop !== sh || sh.error) return;
@@ -3494,7 +3584,7 @@
     const grid = (S.avatars || []).map((a) => '<button type="button" class="wd-pick ' + (a === base ? 'on' : '') + '" data-act="avatar" data-a="' + esc(a) + '" aria-label="Character ' + esc(a) + '" aria-pressed="' + (a === base) + '">' + avatarFace(a) + '</button>').join('');
     return '<section class="profile-character" aria-label="Your character"><div class="wd-layout">' +
       '<section class="wd-now" aria-label="Your character">' +
-      '<div class="wd-stage">' + (cur ? avatarFace(cur, S.hat || undefined, S.outfit || undefined) : '<span class="wd-none">Pick one</span>') + '</div>' +
+      '<div class="wd-stage">' + (cur ? avatarFace(cur, S.hat || undefined, S.outfit || undefined, S.move || undefined) : '<span class="wd-none">Pick one</span>') + '</div>' +
       '<div class="wd-tag">' + esc(name) + '</div>' +
       (S.guest ? '<p class="hint">Guests keep a character for this visit only. Create a free account to keep it.</p>' : '<p class="hint">Saved to your account when you pick.</p>') +
       '</section>' +
@@ -3503,7 +3593,7 @@
   }
   function wardrobeHTML() {
     return `<main class="page wardrobe" id="wardrobe">
-      <header class="wd-head"><h1>Shop</h1><p>Tap anything to try it on. Pick your character on your Profile.</p></header>
+      <header class="wd-head"><h1>Shop</h1><p>Tap anything to try it on.${S.isGuest ? '' : ' <button type="button" class="linklike" data-act="openCharacter">Change your character</button>'}</p></header>
       ${shopHTML()}
     </main>`;
   }
@@ -3561,6 +3651,13 @@
     S.welcomeBack = wb; S.welcomeFor = gen; S.welcomeLoaded = gen;
     if (changed && S.page === 'home') render();
   }
+  /** The switch for the rating boards and the games this account plays most, from any answer that carries the profile. */
+  function noteAccount(me) {
+    const before = S.boardsOn, on = me && me.profile && me.profile.leaderboardOptIn;
+    if (typeof on === 'boolean') S.boardsOn = on;
+    if (me && me.stats && Array.isArray(me.stats.perGame)) S.perGame = me.stats.perGame;
+    return S.boardsOn !== before;
+  }
   async function refreshLevel() {
     const gen = sessionGen;
     const mine = ++levelRequest;
@@ -3572,6 +3669,7 @@
       if (!S.guest) applyWelcome(me, gen, asked);
       if (mine !== levelRequest) return; // a newer profile response won the progress
       S.today = (me && me.stats && me.stats.today) || null; // the daily play goal (lib/dailyGoal.js)
+      if (noteAccount(me) && S.page === 'leaders' && !S.room) render();
       const progress = me && me.stats && me.stats.progress;
       const key = (a) => (a ? `${a.level}|${a.into}|${a.need}` : '');
       const before = key(S.account);
@@ -3600,6 +3698,7 @@
     try {
       const [me, hist] = await Promise.all([getJson('/api/me/profile'), getJson(`/api/me/history?page=${historyPage}`)]);
       if (gen !== sessionGen) return;
+      noteAccount(me);
       if (!S.guest) applyWelcome(me, gen, asked); // this profile is as current as any, so its welcome-back answer counts too
       const hasNewerAcceptedProgress = S.latestProgressRequest > mine
         && S.latestProgressUser === (S.username || null)
@@ -3744,20 +3843,23 @@
       const tab = P.tab || 'overview';
       const tabBtn = (id, label) => `<button type="button" role="tab" class="tab ${tab === id ? 'on' : ''}" aria-selected="${tab === id}" data-act="profileTab" data-tab="${id}">${label}</button>`;
       const panel = tab === 'history' ? historyHTML(P.history)
+        : tab === 'character' ? characterPickerHTML()
         : tab === 'account' ? `<div class="account-list">
-            ${blockedHTML()}
             <div class="setting-row"><div><b>Email</b><small>${esc(me.email || 'No email on this account')}${me.email ? (me.emailVerified ? ' · verified' : ' · not verified') : ''}. Only you can see this.</small></div></div>
             <div class="setting-row"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Google</b><small>${me.hasGoogle ? 'Linked. You can also sign in with Google.' : 'Not linked. Link it to sign in with Google too.'}</small></div>${me.hasGoogle ? '' : '<button type="button" class="btn ghost small" data-act="linkGoogle">Link Google</button>'}</div>
             <div class="setting-row"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Public profile</b><small>Anyone with the link can see your username, display name, avatar, join date and win totals.</small></div><button type="button" class="btn ghost small" data-act="copyProfileLink">Copy link</button></div>
+            ${boardRowHTML()}
+            ${blockedHTML()}
+            <div class="setting-row"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Log out everywhere</b><small>Signs you out on every phone and computer, this one too.</small></div><button type="button" class="btn ghost small" data-act="logoutAll">Log out everywhere</button></div>
             <div class="danger-zone"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Delete account</b><small>Permanently removes your account and sign-in. This cannot be undone.</small></div><button type="button" class="btn danger small" data-act="openDeleteAccount">Delete account…</button></div>
           </div>`
-        : P.game ? gameDetailHTML(P) : statsHTML(P.data.stats, true, true) + badgesHTML(P.data.achievements) + characterPickerHTML();
+        : P.game ? gameDetailHTML(P) : statsHTML(P.data.stats, true, true) + badgesHTML(P.data.achievements);
       inner = `<header class="pp-head">
-          ${avatar({ name, avatar: me.avatar, hat: S.hat || undefined, outfit: S.outfit || undefined }, 'big')}
+          ${avatar({ name, avatar: me.avatar, hat: S.hat || undefined, outfit: S.outfit || undefined, move: S.move || undefined }, 'big')}
           <div class="pp-id"><h1>${esc(name)}</h1><p>${me.username ? `@${esc(me.username)} · ` : ''}${esc(joinedText(me.joinedAt))}</p><p class="pp-conn">Connection ${pingBadge(S.ping, { label: true, live: 'self' })}</p></div>
           <button type="button" class="btn ghost small" data-act="editProfile">Edit profile</button>
         </header>
-        <div class="tabs" role="tablist">${tabBtn('overview', 'Overview')}${tabBtn('history', `History${P.history && P.history.total ? ` <small>${P.history.total}</small>` : ''}`)}${tabBtn('account', 'Account')}</div>
+        <div class="tabs" role="tablist">${tabBtn('overview', 'Overview')}${tabBtn('character', 'Character')}${tabBtn('history', `History${P.history && P.history.total ? ` <small>${P.history.total}</small>` : ''}`)}${tabBtn('account', 'Account')}</div>
         <section class="tab-panel" role="tabpanel">${panel}</section>`;
     }
     paintApp(`${topbarHTML()}<main class="page profile-page"><a class="back-link" href="/" data-act="goHome">← Back to games</a>${inner}</main>`);
@@ -3791,7 +3893,7 @@
     else if (P.error) inner = errorBlock(P.error);
     else {
       const d = P.data;
-      inner = `<header class="pp-head">${avatar({ name: d.displayName, avatar: d.avatar, hat: d.hat || undefined, outfit: d.outfit || undefined }, 'big')}<div class="pp-id"><h1>${esc(d.displayName)}</h1><p>@${esc(d.username)} · ${esc(joinedText(d.joinedAt))}</p>${d.blockedByMe ? '<p class="pp-blocked"><b>Blocked</b></p>' : friendLine(d.username)}</div></header>
+      inner = `<header class="pp-head">${avatar({ name: d.displayName, avatar: d.avatar, hat: d.hat || undefined, outfit: d.outfit || undefined, move: d.move || undefined }, 'big')}<div class="pp-id"><h1>${esc(d.displayName)}</h1><p>@${esc(d.username)} · ${esc(joinedText(d.joinedAt))}</p>${d.blockedByMe ? '<p class="pp-blocked"><b>Blocked</b></p>' : friendLine(d.username)}</div></header>
         ${progressHTML(d.progress, false)}
         <div class="stat-grid"><div class="stat-tile"><span class="stat-v">${d.played}</span><span class="stat-l">Games played</span></div><div class="stat-tile good"><span class="stat-v">${d.wins}</span><span class="stat-l">Wins</span></div><div class="stat-tile"><span class="stat-v">${d.winRate === null ? '–' : d.winRate + '%'}</span><span class="stat-l">Win rate</span></div></div>
         ${!S.guest && S.username && S.username.toLowerCase() !== String(d.username).toLowerCase() ? playerActionsHTML(P, d) : ''}`;
@@ -3820,7 +3922,7 @@
         S.signedOutIntentionally = true;
         clearClientSession();
         for (const k of ['ct_name', 'ct_username', 'ct_avatar']) store.remove(k);
-        S.name = ''; S.username = ''; S.named = false; S.avatar = ''; S.hat = null; S.outfit = null; S.cheer = null; S.shop = { data: null, loading: false, error: '', busy: '' }; S.profile = null; S.recentTables = [];
+        S.name = ''; S.username = ''; S.named = false; S.avatar = ''; S.hat = null; S.outfit = null; S.move = null; S.cheer = null; S.shop = { data: null, loading: false, error: '', busy: '' }; S.profile = null; S.recentTables = [];
         S.ready = false; S.room = null; S.view = null; S.page = 'home';
         try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ }
         loadSnapshot();
@@ -3884,17 +3986,13 @@
     const menu = S.menuOpen ? `<div class="menu" role="menu" aria-label="Account">
         <div class="menu-head">${av}<div class="menu-who"><b>${esc(name)}</b>${S.username ? `<small>@${esc(S.username)}</small>` : ''}${S.today ? `<small class="goal">${ico('target')} ${S.today.done ? 'Daily goal done' : `Today: ${Number(S.today.games)} of ${Number(S.today.goal)} games`}</small>` : ''}</div></div>
         ${item('openProfilePage', ico('user'), 'Profile and history')}
-        ${item('openFriendsPage', ico('friends'), 'Friends')}
-        ${item('openLeadersPage', ico('trophy'), 'Leaders')}
-        ${item('openWardrobePage', ico('bag'), 'Shop')}
+        ${item('openCharacter', ico('sparkle'), 'Your character')}
         ${item('openSettings', ico('gear'), 'Settings')}
-        ${item('openWhatsNew', ico('sparkle'), 'What’s new', hasNewNews() ? '<span class="mi-new">New</span>' : '')}
-        ${item('openVersionHistory', ico('history'), 'Version history')}
+        ${item('openWhatsNew', ico('history'), 'What’s new', hasNewNews() ? '<span class="mi-new">New</span>' : '')}
         ${item('openFeedback', ico('feedback'), 'Send feedback')}
         ${S.isStaff ? item('openAdmin', ico('tools'), 'Admin console') : ''}
         <div class="menu-sep" role="separator"></div>
         ${item('logout', ico('logout'), 'Log out')}
-        ${item('logoutAll', ico('lock'), 'Log out everywhere', '', 'dim')}
       </div>` : '';
     const tab = (act, label, on) => `<button type="button" data-act="${act}"${on ? ' aria-current="page"' : ''}>${label}</button>`;
     const tabs = `<div class="v2-nav" role="group" aria-label="Sections">${tab('goHome', 'Home', S.page !== 'friends' && S.page !== 'profile' && S.page !== 'wardrobe' && S.page !== 'leaders' && S.page !== 'games')}${tab('goGames', 'Games', S.page === 'games')}${tab('openFriendsPage', 'Friends', S.page === 'friends')}${tab('openLeadersPage', 'Leaders', S.page === 'leaders')}${tab('openWardrobePage', 'Shop', S.page === 'wardrobe')}</div>`;
@@ -3908,6 +4006,7 @@
    * Every game gets the same compact toolbar: chat, reactions, a "more" menu (sound, log, scores/chips/stats) and leave.
    * The games render their own buttons; this moves the secondary ones into the menu so one row fits any phone.
    */
+  const MENU_SOUND = ['sound', 'tableMusic', 'tableLook'], MENU_SHARE = ['copyLink', 'shareTable'];
   function unifyToolbar() {
     const bar = $app.querySelector('.wz-top > .row, .ludo-tools');
     if (!bar || bar.dataset.kept) return; // kept: a game that changes its table in place (Falling Blocks) left this bar as it was
@@ -3940,21 +4039,34 @@
       log.type = 'button'; log.className = 'btn ghost small'; log.dataset.act = 'activityLog'; log.setAttribute('aria-label', 'Open game log'); log.innerHTML = `${ico('list')}<span>Log</span>`;
       extras.push(log);
     }
+    // Music, the sound and look of this table, and the invite link are the same in every game
+    const item = (act, icon, label, more = {}) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost small'; b.dataset.act = act; b.innerHTML = `${ico(icon)}<span>${label}</span>`; for (const [k, v] of Object.entries(more)) b.setAttribute(k, v); b.addEventListener('keydown', (e) => { if (e.code === 'Space') e.stopPropagation(); }); return b; };
+    if (S.room) {
+      extras.push(item('tableMusic', 'note', CardTable.sound.music() ? 'Turn music off' : 'Turn music on'), item('tableLook', 'sliders', 'Sound and look'));
+      if (!window.CardTable.soloGame()) extras.push(item('copyLink', 'link', 'Copy invite link'));
+    }
     // One label and one order in every game: a game's own Rules button says How to play, and the items run in the same order
-    // (the game's figures, How to play, the log). Game settings is added after these, as the last item.
+    // (the game's figures, How to play, the log, its settings; then sound, music and look; then sharing the table).
     extras.forEach((b) => {
       if (isRules(b)) b.dataset.toolbarRules = '';
-      if ((b.textContent || '').trim() === 'Rules') { b.innerHTML = `${ico('book')}<span>How to play</span>`; b.setAttribute('aria-label', 'How to play'); }
+      const said = (b.textContent || '').trim();
+      if (said === 'Rules') { b.innerHTML = `${ico('book')}<span>How to play</span>`; b.setAttribute('aria-label', 'How to play'); }
+      else if (!b.querySelector('svg')) { const pic = /^log$/i.test(said) ? 'list' : /^(scores|stats|chips|standings)$/i.test(said) ? 'trophy' : ''; if (pic) b.insertAdjacentHTML('afterbegin', ico(pic)); }
     });
     const menuRank = (b) => (/^(Scores|Stats|Chips)$/i.test((b.textContent || '').trim()) ? 0
       : b.dataset.act === 'rules' || /how to play/i.test(b.textContent || '') ? 1
-      : b.dataset.act === 'activityLog' ? 2 : 3);
+      : b.dataset.act === 'activityLog' || /^\W*log$/i.test((b.textContent || '').trim()) ? 2 : MENU_SOUND.indexOf(b.dataset.act) >= 0 ? 5 + MENU_SOUND.indexOf(b.dataset.act) : MENU_SHARE.includes(b.dataset.act) ? 9 : 3);
     extras.sort((a, b) => menuRank(a) - menuRank(b)); // stable: equal ranks keep their order
     const wrap = document.createElement('div');
     wrap.className = 'tb-more-wrap';
     wrap.innerHTML = `<button type="button" class="btn ghost small tb-more-btn" data-act="toggleTools" aria-haspopup="true" aria-expanded="${!!S.toolsOpen}" aria-label="More options">${ico('more')}</button><div class="tb-pop" role="group" aria-label="More options" ${S.toolsOpen ? '' : 'hidden'}></div>`;
     const pop = wrap.querySelector('.tb-pop');
-    extras.forEach((b) => pop.appendChild(b));
+    let group = null;
+    for (const b of extras) {
+      const g = MENU_SHARE.includes(b.dataset.act) ? 2 : MENU_SOUND.includes(b.dataset.act) ? 1 : 0;
+      if (group !== null && g !== group) pop.appendChild(document.createElement('hr'));
+      group = g; pop.appendChild(b);
+    }
     const vc = document.createElement('span'); vc.innerHTML = voiceButtonsHTML(); // microphone and speaker
     const bell = document.createElement('span'); bell.innerHTML = S.guest || !pendingSocial() ? '' : bellHTML(); // friend requests and invitations waiting
     bar.replaceChildren(...[chat, emote, ...bell.children, ...vc.children, wrap, leave].filter(Boolean)); // chat, reactions, voice, ⋯, then leave as the last button
@@ -4097,8 +4209,8 @@
    * The old picture comes back if the server refuses, so the screen never shows something that was not saved.
    */
   /** The character for an avatar id, falling back to the id itself if the character set is not loaded. */
-  function avatarFace(id, hat, outfit) {
-    return window.TvAvatars ? window.TvAvatars.svg(id, '', hat, outfit) : esc(id);
+  function avatarFace(id, hat, outfit, move) {
+    return window.TvAvatars ? window.TvAvatars.svg(id, '', hat, outfit, move) : esc(id);
   }
 
   async function changeAvatar(next) {
@@ -4231,26 +4343,47 @@
   }
 
   /** Settings: the choices a player makes for this device, and the list of recent tables. Account security and deletion stay on the profile's Account tab. */
-  function openSettingsDialog() {
-    const appearance = () => `<div class="setting-row colours-row"><div><b>Table theme</b><small>Changes the colours everywhere. Baize, Sky and Butter are free; buy the others in the Shop with coins.</small></div><span class="palette-grid" role="group" aria-label="Table themes">${PALETTES.filter(([id]) => colourOpen(id) || !(Date.now() < Date.parse(ARRIVES[id]))).map(([id, label, bg, pri]) => `${colourOpen(id) ? `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}"><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>` : `<button type="button" class="palette-btn locked" data-modal-act="openShop" data-theme="${id}" aria-label="${label}, locked. Try it in the Shop."><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}<small class="palette-lock">Try in the Shop</small></button>`}`).join('')}</span></div>`;
-    const body = () => `${appearance()}
+  /** What this account owns and can swap in the middle of a game: one row a kind, the free one first. The Shop's own list decides. */
+  const WORN_ROWS = [['move', 'moves', 'Your move', 'Standing still'], ['back', 'backs', 'Card back', 'Tableverse blue'], ['dice', 'dice', 'Dice', 'White dice'], ['pawn', 'pawns', 'Pawns', 'Classic pawns'], ['top', 'tops', 'Tabletop', 'Beech']];
+  function wornRowsHTML() {
+    const d = S.shop.data; if (S.isGuest || !d) return '';
+    const short = (id) => esc(id ? id.slice(id.indexOf('-') + 1) : '');
+    const art = { move: (id) => avatarFace(S.avatar, S.hat || undefined, S.outfit || undefined, id || undefined), back: (id) => `<span class="wd-back" data-back="${short(id)}"></span>`, dice: (id) => `<span class="wd-dice" data-dice="${short(id)}"><i></i></span>`, pawn: (id) => `<span class="wd-pawns" data-pawn="${short(id)}"><i></i></span>`, top: (id) => `<span class="wd-top" data-top="${short(id)}"></span>` };
+    return WORN_ROWS.map(([kind, list, title, plain]) => {
+      const own = (d[list] || []).filter((i) => i.owned), worn = (d.wear || {})[kind] || '';
+      if (!own.length) return '';
+      return `<div class="set-worn" role="group" aria-label="${title}"><b>${title}</b><div>${[{ id: '', name: plain }, ...own].map((i) => `<button type="button" data-modal-act="wearHere" data-kind="${kind}" data-item="${esc(i.id)}" aria-pressed="${worn === i.id}" ${S.shop.busy ? 'disabled' : ''}><span class="sw-art" aria-hidden="true">${art[kind](i.id)}</span>${esc(i.name)}</button>`).join('')}</div></div>`;
+    }).join('');
+  }
+  /** Settings, or with { table: true } the part of them that makes sense in the middle of a game: sound first, then the look, and nothing that leaves the table. */
+  function openSettingsDialog({ table = false } = {}) {
+    const appearance = () => `<div class="setting-row colours-row"><div><b>Table theme</b><small>Changes the colours everywhere. Baize, Sky and Butter are free; ${table ? 'the others you own are here too.' : 'buy the others in the Shop with coins.'}</small></div><span class="palette-grid" role="group" aria-label="Table themes">${PALETTES.filter(([id]) => colourOpen(id) || (!table && !(Date.now() < Date.parse(ARRIVES[id])))).map(([id, label, bg, pri]) => `${colourOpen(id) ? `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}"><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>` : `<button type="button" class="palette-btn locked" data-modal-act="openShop" data-theme="${id}" aria-label="${label}, locked. Try it in the Shop."><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}<small class="palette-lock">Try in the Shop</small></button>`}`).join('')}</span></div>`;
+    const buzz = () => (navigator.vibrate ? `<div class="setting-row"><div><b>Buzz on your turn</b><small>A short vibration when it is your turn. Saved on this device.</small></div><button type="button" class="btn ${buzzOn() ? '' : 'ghost'} small" data-modal-act="toggleBuzz" aria-pressed="${buzzOn()}">${buzzOn() ? 'On' : 'Off'}</button></div>` : '');
+    const soundRows = () => `<h3 class="set-h">Sound and music</h3>
       <div class="setting-row"><div><b>Sound effects</b><small>Card sounds, turn alerts, taps and fanfares. Saved on this device.</small></div><button type="button" class="btn ${CardTable.sound.isMuted() ? 'ghost' : ''} small" data-modal-act="toggleSound" aria-pressed="${!CardTable.sound.isMuted()}">${CardTable.sound.isMuted() ? 'Off' : 'On'}</button></div>
       <div class="setting-row"><div><b>Volume</b><small>How loud the sound effects are. Saved on this device.</small></div><input type="range" min="0" max="100" step="5" value="${CardTable.sound.volume()}" data-volume aria-label="Sound effects volume" style="width:150px"></div>
-      ${plans.settingsHTML()}
+      <div class="setting-row"><div><b>Music</b><small>Quiet wooden bars while you play. It rests while you talk in voice chat or leave the page.</small></div><button type="button" class="btn ${CardTable.sound.music() ? '' : 'ghost'} small" data-modal-act="toggleMusic" aria-pressed="${CardTable.sound.music() > 0}">${CardTable.sound.music() ? 'On' : 'Off'}</button></div>
+      ${CardTable.sound.music() ? `<div class="setting-row"><div><b>Music volume</b><small>${CardTable.sound.isMuted() ? 'Sound is off, so the music is silent too.' : 'Set on its own, apart from the sound effects.'}</small></div><input type="range" min="5" max="100" step="5" value="${CardTable.sound.music()}" data-music-volume aria-label="Music volume" style="width:150px"></div>` : ''}
+      ${buzz()}`;
+    const body = () => table ? `${soundRows()}<h3 class="set-h">Your look</h3>${wornRowsHTML()}${appearance()}` : `<h3 class="set-h">Look</h3>${appearance()}
+      ${soundRows()}
+      ${plans.settingsHTML() ? `<h3 class="set-h">Notifications</h3>${plans.settingsHTML()}` : ''}
+      <h3 class="set-h">Your account</h3>
+      ${S.isGuest ? '' : `<div class="setting-row"><div><b>Sign-in, privacy and blocked players</b><small>Google, your public profile, your name on the rating boards, and log out everywhere.</small></div><button type="button" class="btn ghost small" data-modal-act="openAccount">Open</button></div>`}
       <div class="setting-row"><div><b>Recent tables</b><small>${S.recentTables.length ? `${S.recentTables.length} still open, that you sat at or watched.` : 'Tables you sit at or watch show here while they stay open. A table closes when everyone leaves.'} Clearing removes them from this list; a table you sit at again is added back.</small></div><button type="button" class="btn ghost small" data-modal-act="clearRecent" ${S.recentTables.length ? '' : 'disabled'}>Clear</button></div>`;
-    openModal('Settings', body(), (o) => {
-      o.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-volume]')) CardTable.sound.setVolume(e.target.value); });
+    openModal(table ? 'Sound and look' : 'Settings', body(), (o) => {
+      o.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-volume]')) CardTable.sound.setVolume(e.target.value); if (e.target.matches && e.target.matches('[data-music-volume]')) CardTable.sound.setMusic(e.target.value); });
       // a redraw replaces the buttons; keep focus on the replacement of the button the player used (keyboard users keep their place)
       const redraw = (used) => {
-        const key = (b) => `${b.dataset.modalAct}:${b.dataset.theme || b.dataset.skin || ''}`;
+        const key = (b) => `${b.dataset.modalAct}:${b.dataset.theme || b.dataset.skin || ''}:${b.dataset.kind || ''}:${b.dataset.item || ''}`;
         const k = used && used.dataset ? key(used) : '';
         // move focus only if the player is still in this dialog (or nowhere): a busy wait can end after they moved elsewhere
         const active = document.activeElement;
         const keepFocus = !active || active === document.body || o.contains(active);
-        const onVolume = Boolean(active && active.matches && active.matches('[data-volume]'));
+        const slid = ['[data-volume]', '[data-music-volume]'].find((q) => active && active.matches && active.matches(q));
         o.querySelector('.modal-body').innerHTML = body();
         if (!keepFocus) return;
-        if (onVolume) { const slider = o.querySelector('[data-volume]'); if (slider) { slider.focus(); return; } }
+        if (slid) { const slider = o.querySelector(slid); if (slider) { slider.focus(); return; } }
         const again = k && [...o.querySelectorAll('[data-modal-act]')].find((b) => key(b) === k && !b.disabled);
         if (again) again.focus();
         else { const close = o.querySelector('[data-modal-close]'); if (close) close.focus(); } // e.g. Clear disables itself once the list is empty
@@ -4271,7 +4404,12 @@
         try { n.prefs = (await postJson('/api/me/notify/prefs', { kind, on: !n.prefs[kind] })).prefs; } catch (err) { toast(err.message || 'Could not save that. Try again.'); }
         if (o.isConnected) redraw(el);
       };
+      modalActions.openAccount = () => { closeModal(); S.menuOpen = false; S.profile = { tab: 'account' }; openPage('profile'); send({ t: 'blocks' }); };
+      modalActions.toggleMusic = (el) => { CardTable.sound.setMusic(CardTable.sound.music() ? 0 : 50); redraw(el); };
       modalActions.toggleSound = (el) => { CardTable.sound.toggle(); redraw(el); };
+      modalActions.toggleBuzz = (el) => { store.set('ct_buzz', buzzOn() ? '0' : '1'); if (buzzOn()) { try { navigator.vibrate(70); } catch { /* ignore */ } } redraw(el); };
+      modalActions.wearHere = async (el) => { await shopCall('/api/me/shop/equip', { kind: el.dataset.kind, id: el.dataset.item || null }, 'wear', ''); if (S.shop.error) toast(S.shop.error); if (o.isConnected) redraw(el); };
+      if (table && !S.isGuest && !S.shop.data) loadShop().then(() => { if (o.isConnected) redraw(null); });
       modalActions.openShop = (el) => { closeModal(); S.menuOpen = false; const id = el && el.dataset.theme; if (id) { S.shop.trying = { colour: 'colour-' + id }; S.shop.tried = 'colour-' + id; } openPage('wardrobe'); }; // a locked theme opens the Shop already trying it
       modalActions.clearRecent = async (el) => {
         try {
@@ -4573,9 +4711,25 @@
   const scrollTop = () => (stillPage() ? $app.scrollTop : window.scrollY);
   const scrollToY = (y) => { if (stillPage()) $app.scrollTop = y; else window.scrollTo(0, y); };
   $app.addEventListener('scroll', () => { const tk = document.getElementById('turnToken'); if (tk && !tk.hidden) { placeTurnToken(true); } window.dispatchEvent(new Event('scroll')); }, { passive: true });
+  // Panels inside a screen that somebody has scrolled (a side list, the last turn, a card's text). A redraw builds them anew, at the top; keepPanels puts
+  // them back. A game that places a panel itself is left alone: only one that stands at the start is moved.
+  const scrolledPanels = new Set();
+  $app.addEventListener('scroll', (e) => { if (e.target !== $app && e.target.classList) scrolledPanels.add(e.target); }, { passive: true, capture: true });
+  function keepPanels() {
+    const was = [];
+    for (const el of scrolledPanels) {
+      if (!el.isConnected || !(el.scrollTop > 0 || el.scrollLeft > 0) || !el.classList[0]) { if (!el.isConnected) scrolledPanels.delete(el); continue; }
+      const sel = '.' + CSS.escape(el.classList[0]);
+      was.push({ el, sel, n: [...$app.querySelectorAll(sel)].indexOf(el), top: el.scrollTop, left: el.scrollLeft });
+    }
+    return () => was.forEach(({ el, sel, n, top, left }) => {
+      const now = el.isConnected ? el : $app.querySelectorAll(sel)[n];
+      if (now && !now.scrollTop && !now.scrollLeft) { now.scrollTop = top; now.scrollLeft = left; }
+    });
+  }
   function render() {
     showTried();
-    const scrollBefore = scrollTop(), screenBefore = screenKey();
+    const scrollBefore = scrollTop(), screenBefore = screenKey(), putPanels = keepPanels();
     const ae = document.activeElement;
     const focusedId = ae && KEEP_FIELDS.includes(ae.id) ? ae.id : null;
     // A folded panel the person opened (game options, spectators) stays open when the screen redraws, and a changed option
@@ -4616,6 +4770,7 @@
     if ($chat && S.chatOpen) drawChat();
     showLevelUpDialog();
     for (const id of openFolds) { const d = document.getElementById(id); if (d && d.tagName === 'DETAILS') d.open = true; }
+    if (screenKey() === screenBefore) putPanels();
     if (screenKey() !== screenBefore) { if (stillPage()) $app.scrollTop = 0; } else if (Math.abs(scrollTop() - scrollBefore) > 1) scrollToY(scrollBefore);
     if (focusedOpt) { const el = $app.querySelector(`[data-opt="${CSS.escape(focusedOpt)}"]`); if (el && el !== document.activeElement) el.focus({ preventScroll: true }); }
     if (focusedSeat) { const el = $app.querySelector(focusedSeat.vid ? `[data-act="${focusedSeat.act}"][data-vid="${CSS.escape(focusedSeat.vid)}"]` : `[data-act="${focusedSeat.act}"]`); if (el && el !== document.activeElement) el.focus({ preventScroll: true }); }
@@ -4697,12 +4852,12 @@
       </section>
       <div class="home-notes">${guestNudge('home')}${bannersHTML()}${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}${welcomeHTML()}</div>
       ${plans.planned() ? plans.cardHTML() : ''}
+      ${publicTablesHTML()}
+      ${recentTablesHTML()}
       <div class="home-pair">${together.gameDayHTML()}${together.dailyCardHTML()}${together.seasonHTML()}</div>
-      ${plans.planned() ? '' : plans.cardHTML()}
-      ${challenge.cardHTML()}
       ${friendsUp ? friendsStripHTML() : ''}
+      <div class="home-pair home-with">${plans.planned() ? '' : plans.cardHTML()}${challenge.cardHTML()}</div>
       <div class="home-split">
-        ${publicTablesHTML()}
         <section class="home-section" id="games" aria-label="Games">
           <div class="game-filters">${searchHTML()}</div>
           <div id="gameGrid">${gameGridHTML()}</div>
@@ -4710,7 +4865,6 @@
       </div>
       ${friendsUp ? '' : friendsStripHTML()}
       ${comingSoonHTML()}
-      ${recentTablesHTML()}
       ${communityCardHTML() ? `<div class="home-community">${communityCardHTML()}</div>` : ''}
       <footer class="home-foot">${[S.guest ? '' : '<button type="button" class="linklike" data-act="openWhatsNew">What’s new</button>', '<a class="foot-follow" href="https://www.instagram.com/playtableverse/" target="_blank" rel="noopener noreferrer">Follow @playtableverse</a>', S.privacyPublished ? '<a href="/privacy">Privacy notice</a>' : '', S.termsPublished ? '<a href="/terms">Terms</a>' : '', S.impressumPublished ? '<a href="/impressum.html">Impressum</a>' : ''].filter(Boolean).join('')}</footer>
     </main>`);
@@ -4776,7 +4930,7 @@
     if (pop) {
       chip.className = 'btn ghost small gs-chip gs-menu-item'; chip.innerHTML = `${ico('gear')}<span>Game settings</span>`;
       const sub = document.createElement('small'); sub.className = 'gs-menu-sum'; sub.textContent = summary;
-      chip.appendChild(sub); pop.appendChild(chip); return;
+      chip.appendChild(sub); pop.insertBefore(chip, pop.querySelector(':scope > hr')); return; // with the game's own items, before the sound group
     }
     const more = $app.querySelector('.tb-more-wrap');
     if (more && more.parentElement) { more.parentElement.insertBefore(chip, more); return; }
@@ -4987,7 +5141,7 @@
       <h3 class="stat-h">Goals and streak</h3>
       <div class="goal-row"><div><b>Daily goal</b><small>Finish ${goal} games in any 24 hours. Only finished games count.</small></div><span>${daily}</span></div>
       <div class="goal-row"><div><b>Win streak</b><small>Wins in a row across scored games. Best is your longest run.</small></div><span>${Number(streak.current)} now · best ${Number(streak.best)}</span></div>
-      <div class="goal-row"><div><b>Rating boards</b><small>Open a game's details to see its ratings and choose whether your name shows on its board.</small></div><span></span></div>
+      <div class="goal-row"><div><b>Rating boards</b><small>See where you stand in every game, and choose whether your name is listed.</small></div><button type="button" class="btn ghost small" data-act="openLeadersPage">Open Leaders</button></div>
     </section>`;
   }
 
@@ -4999,7 +5153,7 @@
       const meta = statsGame(g.gameId);
       const tag = interactive ? 'button' : 'div';
       return `<${tag} class="stat-game${interactive ? ' stat-game-btn' : ''}"${interactive ? ` type="button" data-act="openGameStats" data-game="${esc(g.gameId)}" aria-label="${esc(meta.name)}: details"` : ''}><span class="stat-game-name">${gameMark(meta)} ${esc(meta.name)}${KIND_NOTE[g.kind] ? ` <small class="stat-kind" title="${esc(KIND_NOTE[g.kind])}">${g.kind === 'coop' ? 'co-op' : 'teams'}</small>` : ''}</span><span class="stat-game-rec">${g.wins}W · ${g.losses}L</span><span class="stat-bar" aria-hidden="true"><i style="width:${g.winRate || 0}%"></i></span><span class="stat-game-pct">${g.winRate === null ? '–' : g.winRate + '%'}</span>${g.best !== null && g.bestLabel ? `<span class="stat-game-best">${esc(g.bestLabel)}: <b>${esc(g.bestText)}</b></span>` : ''}</${tag}>`;
-    }).join('');
+    });
     const recent = s.recent.map((r) => `<span class="stat-chip ${r.unscored ? '' : r.draw ? 'd' : r.won ? 'w' : 'l'}" title="${esc(statsGame(r.gameId).name)} · ${esc(fmtDate(r.finishedAt))}${r.unscored ? ' · solo run, no result' : ''}">${gameMark({ id: r.gameId, icon: statsGame(r.gameId).icon })}<b>${r.unscored ? '–' : r.draw ? 'D' : r.won ? 'W' : 'L'}</b></span>`).join('');
     return `
       ${progressHTML(s.progress, interactive)}
@@ -5013,7 +5167,7 @@
         ${own ? '' : `${tile('Win streak', s.streak.current)}${tile('Best streak', s.streak.best)}`}
       </div>
       <h3 class="stat-h">By game</h3>
-      <div class="stat-games">${games}</div>
+      <div class="stat-games">${games.slice(0, 6).join('')}</div>${games.length > 6 ? `<details class="stat-more"><summary>${games.length - 6} more games</summary><div class="stat-games">${games.slice(6).join('')}</div></details>` : ''}
       <h3 class="stat-h">Last ${s.recent.length} game${s.recent.length === 1 ? '' : 's'} <small>(newest first${s.history && s.history.trimmed ? `, from the last ${s.history.keptMonths} months` : ''})</small></h3>
       <div class="stat-recent">${recent}</div>
       <p class="hint" style="text-align:left;margin-top:12px">Ties share the win. Leaving while others are still playing counts as a loss.</p>`;
@@ -5086,7 +5240,7 @@
      reaches the game. The Ready box, the top bar, chat, and the leave, rules and player-card buttons stay usable. The server refuses moves too. */
   const GATE_OPEN_ACTS = new Set(['readyUp', 'leave', 'activityLog', 'showRules', 'playerCard', 'toggleTools', 'rules']);
   // the table's top bar (data-table-tools): leaving, rules, reactions and sound stay open; a game's own buttons in it (Resign) do not
-  const TOOLBAR_OPEN = new Set(['leave', 'rules', 'emotes', 'sound', 'chat', 'toggleTools', 'showRules', 'activityLog', 'voiceRoster']);
+  const TOOLBAR_OPEN = new Set(['leave', 'rules', 'emotes', 'sound', 'tableMusic', 'tableLook', 'copyLink', 'gameSettings', 'chat', 'toggleTools', 'showRules', 'activityLog', 'voiceRoster']);
   const gateGuard = (e) => {
     if (!$app.classList.contains('gate-locked')) return;
     const t = e.target;
@@ -5281,7 +5435,7 @@
   }
   function endFlow(focusedResultAction, resultVisible) {
     const r = S.room;
-    if (!r || r.status !== 'finished') { $app.classList.remove('endhold'); return; }
+    if (!r || r.status !== 'finished') { $app.classList.remove('endhold', 'endpeek'); return; }
     const f = S.endFlow;
     clearTimeout(f.timer);
     if (!f.levelDone) {
@@ -5365,15 +5519,79 @@
         } else setTimeout(() => retryEndTotals(f), 1000); // not connected yet: try again shortly rather than leave the card loading
       }
       if (xpRows.length) {
-        $app.querySelectorAll('.end-xp, .end-coins').forEach((n) => n.remove());
-        const card = endCardHTML(f);
+        $app.querySelectorAll('.end-xp, .end-gains').forEach((n) => n.remove());
+        const card = endGainsHTML(f) + endCardHTML(f);
         const wrap = $app.querySelector('.end-actions-wrap');
         const sheet = $app.querySelector('.overlay .sheet') || $app.querySelector('.ludo-end') || $app.querySelector('.overlay');
         if (wrap) wrap.insertAdjacentHTML('beforebegin', card);
         else if (sheet) sheet.insertAdjacentHTML('beforeend', card);
         else $app.insertAdjacentHTML('beforeend', card); // no result sheet at all: the bar is the only place
       }
+      arrangeEnd(f);
     }
+  }
+
+  /**
+   * One game-over screen for every game. Each game writes its own result (a heading, a line, its scores); this puts it, and what the
+   * app adds, in one order: who won, what you earned, the scores, tonight at this table, the ratings, and the actions, which stay in
+   * view. Two columns on a wide screen. "See the table" folds it away to look at the final board.
+   */
+  function arrangeEnd(f) {
+    const row = $app.querySelector('.end-actions-wrap, .end-bar-in');
+    const sheet = row && row.closest('.overlay .sheet, .ludo-end');
+    if (!sheet || sheet.querySelector(':scope > .end-cols')) return;
+    const had = document.activeElement; // moving a control takes its focus away
+    if (!sheet.closest('.overlay')) { // Ludo writes its result beside the board: here it opens like every other
+      const ov = document.createElement('div');
+      ov.className = 'overlay';
+      $app.appendChild(ov);
+      ov.appendChild(sheet);
+      sheet.classList.add('sheet');
+    }
+    const part = (cls, tag = 'div') => { const d = document.createElement(tag); d.className = cls; return d; };
+    const cols = part('end-cols'), main = part('end-main'), side = part('end-side'), top = part('end-top'), score = part('end-score'), foot = part('end-foot');
+    const title = sheet.querySelector(':scope > h2, :scope > b');
+    if (title) {
+      title.classList.add('end-title');
+      // some games only say that it is over: say who won
+      const w = (S.room.outcome && !S.room.outcome.endedEarly && S.room.outcome.winners) || [];
+      if (/^game over!?$/i.test(title.textContent.trim()) && w.length && w.length < S.room.members.length) title.textContent = w.some((x) => x.id === S.id) ? (w.length > 1 ? 'You won, and you share it!' : 'You won!') : `${w.map((x) => x.name).join(' & ')} won`;
+    }
+    for (const n of [...sheet.childNodes]) {
+      const el = n.nodeType === 1 ? n : null;
+      if (el === row) foot.appendChild(n);
+      else if (el && el.matches('.end-gains, .tonight, .end-xp, .guest-nudge, .dl-end')) side.appendChild(n);
+      else if (el && (el === title || el.matches('.end-stars') || (el.matches('p') && !score.children.length))) top.appendChild(n);
+      else score.appendChild(n);
+    }
+    // a game's own Leave button, for whoever is not the host, would be a second one beside the shared actions
+    for (const b of score.querySelectorAll('button')) if (Object.values(b.dataset).includes('leave')) { const r = b.closest('.row'); if (r && r.querySelectorAll('button').length === 1) r.remove(); else b.remove(); }
+    const gains = side.querySelector('.end-gains');
+    if (gains) side.prepend(gains);
+    main.append(top);
+    if (score.textContent.trim() || score.children.length) main.append(score);
+    const tonight = side.querySelector('.tonight');
+    if (tonight) main.append(tonight);
+    cols.append(main);
+    if (side.children.length) cols.append(side);
+    sheet.append(cols, foot);
+    foot.insertAdjacentHTML('beforeend', `<button type="button" class="end-peek" data-act="endPeek" aria-label="See the table">${ico('eye')}<span>Table</span></button>`);
+    sheet.classList.add('end-sheet');
+    sheet.classList.toggle('fresh', !f.arrived); // the coins and bars run once, not on every redraw
+    sheet.closest('.overlay').classList.add('end-ov');
+    cols.scrollTop = f.scrolled || 0; // a redraw does not send you back to the top
+    cols.addEventListener('scroll', () => { f.scrolled = cols.scrollTop; }, { passive: true });
+    if (had && had !== document.activeElement && sheet.contains(had)) had.focus({ preventScroll: true });
+    f.arrived = f.arrived || Date.now();
+    if (Date.now() - f.arrived < 1500) sheet.classList.add('fresh');
+    paintPeek(f);
+  }
+  /** The final board in view and the result folded away, or the other way round. */
+  function paintPeek(f) {
+    $app.classList.toggle('endpeek', !!f.peek);
+    const pill = $app.querySelector('.end-back');
+    if (f.peek && !pill) $app.insertAdjacentHTML('beforeend', '<button type="button" class="btn end-back" data-act="endPeek">Back to the result</button>');
+    else if (!f.peek && pill) pill.remove();
   }
 
   /** Where the game-over ratings stand for this table: the answer, or whether another ask is due (at most three, five seconds apart). */
@@ -5389,24 +5607,50 @@
     return { cached, gotTotals, waiting, sinceAsk, tries, maxTries, askNow: !gotTotals && sinceAsk >= 5000 && tries < maxTries };
   }
 
-  /** The game-over ratings card for the current answer. */
-  function endCardHTML(f) {
-    const r = S.room;
-    const xpRows = (r.outcome && r.outcome.xp) || [];
+  /** What the server has answered so far about this table: { state, ratings, rewards }. */
+  function endAnswer(f) {
     const t = endTotalsState(f);
     // out of retries with only a pending answer: say so, rather than "updating" with nothing left to ask for
     const gaveUp = !t.gotTotals && !!f.totalsAsked && t.tries >= t.maxTries && t.sinceAsk >= 5000;
     const state = t.gotTotals ? 'ready' : (gaveUp ? 'unavailable' : (t.waiting ? 'pending' : 'loading'));
     // the stored values show as soon as they arrive, also while the settled ones are still pending
-    const shown = t.cached && t.cached.ratings ? t.cached.ratings : {};
-    return endRewardsHTML(t.cached && t.cached.rewards, xpRows, state) + endRatingHTML(xpRows, statsGame(r.gameId).name, shown, state);
+    return { state, ratings: (t.cached && t.cached.ratings) || {}, rewards: t.cached && t.cached.rewards };
+  }
+  const endRows = () => (S.room.outcome && S.room.outcome.xp) || [];
+  /** The game-over ratings card for the current answer. */
+  const endCardHTML = (f) => { const a = endAnswer(f); return endRatingHTML(endRows(), statsGame(S.room.gameId).name, a.ratings, a.state); };
+
+  /** What this game did for you, in one block: coins, rating, level and today's goal, then any new badges. Nothing for a watcher. */
+  function endGainsHTML(f) {
+    const a = endAnswer(f), rows = endRows(), mine = rows.find((x) => x.id === S.id && !x.isBot);
+    if (!mine) return '';
+    const tiles = [endRewardsHTML(a.rewards, rows, a.state)];
+    if (mine.saved) {
+      const q = a.ratings[S.id];
+      if (q && Number.isFinite(q.lifetimeRating)) {
+        const d = q.rated && q.matchDelta !== null ? Math.round(q.matchDelta) : null;
+        const record = d > 0 && Number.isFinite(q.bestRating) && Math.round(q.lifetimeRating) >= Math.round(q.bestRating);
+        tiles.push(`<section class="end-tile end-rate" aria-label="Your rating"><b>${d === null ? Math.round(q.lifetimeRating) : `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)} rating`}</b><span>${d === null ? 'your rating, this game was not rated' : record ? `${Math.round(q.lifetimeRating)} now, your best yet` : `${Math.round(q.lifetimeRating)} now`}</span></section>`);
+      }
+      if (S.account) {
+        const { level, into, need } = S.account, up = S.levelUp && S.levelUp.username === S.username;
+        const pct = need ? Math.min(100, Math.round((into / need) * 100)) : 0;
+        tiles.push(`<section class="end-tile end-level${up ? ' up' : ''}" aria-label="Your level"><b>${up ? 'Level up! ' : ''}Level ${Number(level)}</b><i class="end-meter" aria-hidden="true"><i style="width:${pct}%"></i></i><span>${Math.max(0, need - into)} min to level ${Number(level) + 1}</span></section>`);
+      }
+      const day = S.today;
+      if (day && Number(day.goal) > 0) {
+        const n = Math.min(Number(day.games) || 0, Number(day.goal)), goal = Number(day.goal);
+        tiles.push(`<section class="end-tile end-goal${day.done ? ' done' : ''}" aria-label="Your daily goal"><b>${day.done ? 'Goal met' : `${n} of ${goal}`}</b><i class="end-pegs" aria-hidden="true">${Array.from({ length: Math.min(goal, 10) }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</i><span>games today</span></section>`);
+      }
+    }
+    return `<div class="end-gains${tiles.length === 1 ? ' one' : ''}" aria-label="What you earned">${tiles.join('')}${mine.saved ? endBadgesHTML(a.rewards) : ''}</div>`;
   }
 
   /** What this game paid, always in words: the coins, the balance and today's limit, or why there were none. Nothing for somebody who only watched. */
   function endRewardsHTML(rew, rows, state) {
     const mine = rows.find((x) => x.id === S.id && !x.isBot);
     if (!mine) return '';
-    const box = (line, more = '') => `<section class="end-coins" aria-label="Coins and badges"><p class="end-coins-line">${line}</p>${more}</section>`;
+    const box = (line, more = '') => `<section class="end-tile end-coins" aria-label="Coins"><p class="end-coins-line">${line}</p>${more}</section>`;
     const n = (x) => Math.max(0, Math.round(Number(x) || 0));
     if (!mine.saved) return box('With a free account, games like this one earn you coins for the Shop.');
     if (!rew || typeof rew !== 'object') return box(state === 'loading' || state === 'pending' ? 'Counting your coins…' : 'Your coins could not be counted right now. Your balance is in the Shop.');
@@ -5416,13 +5660,17 @@
       : mine.penalised ? 'Coins are for players who stay to the end.'
       : cap && today >= cap ? `You have earned today’s limit of ${cap} coins.` : '';
     const earned = coins > 0 ? `<b>+${coins} coins</b> from this game` : 'No coins from this game';
-    const line = `${earned} · you have <b>${n(rew.total)}</b> in total`;
+    const line = `${earned}<span class="end-total">You have <b>${n(rew.total)}</b></span>`;
     const day = coins > 0 && cap ? `<p class="end-coins-day">${today} of today’s ${cap} coins earned</p>` : coins <= 0 && why ? `<p class="end-coins-day">${why}</p>` : '';
-    const badges = Array.isArray(rew.badges) ? rew.badges : [];
     const team = n(rew.team) > 0 ? `<p class="end-team">Your team finished the table challenge: <b>+${n(rew.team)} coins</b></p>` : '';
-    const spot = n(rew.gameDay) > 0 ? `<p class="end-team">Game of the day: <b>+${n(rew.gameDay)} coins</b> of these</p>` : '';
-    const list = badges.length ? `<h3 class="end-badges-title">New badges</h3><ul class="end-badges">${badges.map((b) => `<li>${badgeArt(b.art || b.id)}<b>${esc(b.name)}</b> <small>${esc(b.text)} · +${n(b.coins)} coins</small></li>`).join('')}</ul>` : '';
-    return box(line, `${day}${spot}${team}${list}<button type="button" class="btn ghost small end-shop" data-act="endShop">Open the Shop</button>`);
+    const spot = n(rew.gameDay) > 0 ? `<p class="end-team">${n(rew.gameDay)} of them for the game of the day</p>` : '';
+    return box(line, `${day}${spot}${team}<button type="button" class="btn ghost small end-shop" data-act="endShop">Open the Shop</button>`);
+  }
+  /** The badges this game newly earned, each with its coins. */
+  function endBadgesHTML(rew) {
+    const badges = rew && Array.isArray(rew.badges) ? rew.badges : [];
+    if (!badges.length) return '';
+    return `<section class="end-tile end-new" aria-label="New badges"><h3 class="end-badges-title">${badges.length === 1 ? 'New badge' : 'New badges'}</h3><ul class="end-badges">${badges.map((b) => `<li>${badgeArt(b.art || b.id)}<span><b>${esc(b.name)}</b><small>${esc(b.text)}</small></span><em>+${Math.max(0, Math.round(Number(b.coins) || 0))} coins</em></li>`).join('')}</ul></section>`;
   }
 
   /** Asks for the ratings again while the game-over card is still waiting, and swaps only the card when the answer is final. */
@@ -5450,7 +5698,8 @@
     if (!S.room || S.room.status !== 'finished' || !f) return false;
     const old = $app.querySelector('.end-xp');
     if (!old) return false;
-    $app.querySelectorAll('.end-coins').forEach((n) => n.remove()); // the card brings its own coins line
+    const gains = $app.querySelector('.end-gains');
+    if (gains) gains.outerHTML = endGainsHTML(f);
     old.outerHTML = endCardHTML(f);
     return true;
   }
@@ -5580,15 +5829,17 @@
       loadRatingBoard(prof);
     },
     boardOptIn: async () => {
-      const prof = S.profile;
-      if (!prof || !prof.data || !prof.data.profile || prof.boardOptInPending) return;
-      prof.boardOptInPending = true;
+      const prof = S.profile, own = prof && prof.data && prof.data.profile;
+      if (S.boardOptInPending || (!own && typeof S.boardsOn !== 'boolean')) return;
+      S.boardOptInPending = true;
       const gen = sessionGen;
-      const next = !prof.data.profile.leaderboardOptIn;
+      const next = !(own ? own.leaderboardOptIn : S.boardsOn);
       try {
         const out = await postJson('/api/me/leaderboard', { optIn: next });
         if (gen !== sessionGen) return;
-        if (S.profile === prof) {
+        S.boardsOn = out.optIn === true;
+        if (S.page === 'leaders' && !S.room) { if (own) own.leaderboardOptIn = S.boardsOn; loadLeaders('[data-act="boardOptIn"]'); }
+        else if (own && S.profile === prof) {
           prof.data.profile.leaderboardOptIn = out.optIn === true;
           if (prof.game) loadProfileBoard(prof);
         } else if (S.page === 'profile' && !S.room) {
@@ -5596,7 +5847,7 @@
           await loadProfile();
         }
       } catch (e) { toast(e.message || 'Could not save that. Try again.'); }
-      finally { prof.boardOptInPending = false; }
+      finally { S.boardOptInPending = false; }
       render();
     },
     closeGameStats: () => { if (S.profile) { S.profile.game = null; S.profile.gameHistory = null; S.profile.boardGen = (S.profile.boardGen || 0) + 1; render(); } },
@@ -5615,6 +5866,8 @@
     voiceRoster: () => { S.rosterOpen = !S.rosterOpen; placeVoiceRoster(); },
     toggleBell: () => { S.bellOpen = !S.bellOpen; S.menuOpen = false; render(); if (S.bellOpen) loadSocial({ quiet: true }); },
     openProfilePage: () => { S.menuOpen = false; openPage('profile'); },
+    openCharacter: () => { S.menuOpen = false; S.profile = { tab: 'character' }; openPage('profile'); },
+    endPeek: () => { const f = S.endFlow; if (!f) return; f.peek = !f.peek; paintPeek(f); const b = $app.querySelector(f.peek ? '.end-back' : '.end-foot button'); if (b) b.focus({ preventScroll: true }); },
     levelUpAck: () => { // "Got it": remember this level on this device and take the notice away
       if (S.levelUp && S.levelUp.username === S.username) store.set('ct_level_seen_' + S.levelUp.username, String(S.levelUp.to));
       S.levelUp = null;
@@ -5643,6 +5896,8 @@
     tableVoice: () => { if (S.room && S.room.hostId === S.id) send({ t: 'tableVoice', on: S.room.voiceTable !== true }); },
     voiceSpeaker: () => voice.toggleSpeaker(),
     sound: () => { CardTable.sound.toggle(); render(); },
+    tableMusic: () => { const on = !CardTable.sound.music(); CardTable.sound.setMusic(on ? 50 : 0); toast(on ? (CardTable.sound.isMuted() ? 'Music is on. Turn the sound on to hear it.' : 'Music is on.') : 'Music is off.'); render(); },
+    tableLook: () => openSettingsDialog({ table: true }),
     shopView: (el) => { S.shop.view = el.dataset.kind; paintShop(`[data-act="shopView"][data-kind="${el.dataset.kind}"]`); },
     shopSave: (el) => {
       const id = el.dataset.item, on = savingFor() !== id;

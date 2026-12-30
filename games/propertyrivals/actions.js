@@ -148,6 +148,7 @@ function applyAction(g, playerId, action) {
     }
     case 'build': case 'sell': case 'mortgage': case 'unmortgage': {
       if (!manageable()) return bad('Not now');
+      if (g.phase === 'debt' && ['build', 'unmortgage'].includes(action.type)) return bad('Pay what you owe first');
       const k = action.square;
       if (!okSquare(g, k)) return bad('Pick a property');
       const why = { build: canBuild, sell: canSell, mortgage: canMortgage, unmortgage: canUnmortgage }[action.type](g, who, k);
@@ -332,7 +333,7 @@ function viewFor(g, playerId) {
       pay: me === turn && g.phase === 'debt' && !!g.debt && p.cash >= g.debt.amount,
       bankrupt: me === turn && g.phase === 'debt' && !!g.debt && p.cash < g.debt.amount && E.liquidation(g, me) < g.debt.amount, // the same rule as the action
       propose: me === turn && ['roll', 'manage'].includes(g.phase),
-      build: list(canBuild), sell: list(canSell), mortgage: list(canMortgage), unmortgage: list(canUnmortgage),
+      build: g.phase === 'debt' ? [] : list(canBuild), sell: list(canSell), mortgage: list(canMortgage), unmortgage: g.phase === 'debt' ? [] : list(canUnmortgage),
     },
     log: g.log.slice(-40),
   };

@@ -29,7 +29,7 @@
   function eventText(v) {
     const e = v.event;
     if (!e) return '';
-    if (e.type === 'over') return 'All the books are down.'; // the closing event names nobody
+    if (e.type === 'over') return 'Everything is laid down.'; // the closing event names nobody
     const by = nameOf(v, e.by);
     const you = e.by === v.me;
     const to = e.target !== undefined ? (e.target === v.me ? 'you' : nameOf(v, e.target)) : '';
@@ -44,7 +44,7 @@
       }
       case 'empty': return `${by} had no cards and drew one.`;
       case 'draw': return `${by} drew a card.${bookText}`;
-      case 'over': return 'All the books are down.';
+      case 'over': return 'Everything is laid down.';
       default: return '';
     }
   }
@@ -90,7 +90,7 @@
     const p = v.players[i];
     const askable = v.myTurn && v.targets.includes(p.id);
     const backs = Array.from({ length: Math.min(p.cards, 5) }, () => '<i></i>').join('');
-    const books = p.books.length ? `<div class="gf-books" title="${p.books.length} book${p.books.length === 1 ? '' : 's'}">${p.books.map((r) => `<span>${creature(r)}${esc(r)}</span>`).join('')}</div>` : '';
+    const books = p.books.length ? `<div class="gf-books" title="${p.books.length} ${v.pairs ? 'pair' : 'book'}${p.books.length === 1 ? '' : 's'}">${[...new Set(p.books)].map((r) => `<span>${creature(r)}${esc(r)}${v.pairs && p.books.filter((x) => x === r).length > 1 ? '<b aria-label="twice">×2</b>' : ''}</span>`).join('')}</div>` : '';
     const lead = pt.leaderOf(v.players.length, (k) => v.players[k].bookCount) === i && v.phase === 'playing';
     const sub = `${p.cards} card${p.cards === 1 ? '' : 's'}`; // the books are shown under the seat
     const html = pt.seatHTML({ pid: p.id, name: p.name, avatar: pt.avatarOf(ctx.room, p.id), sub, turn: i === v.turn && v.phase === 'playing', me: i === v.me, extra: `<div class="gf-backs">${backs}</div>`, under: books, badges: lead ? '<span class="bdg l" title="Most books so far">Lead</span>' : '' });
@@ -158,10 +158,10 @@
   function overlayHTML(v) {
     if (v.phase !== 'gameOver') return '';
     const rows = v.players.map((p, i) => ({ p, i })).sort((a, b) => b.p.bookCount - a.p.bookCount)
-      .map(({ p, i }) => `<li class="${v.winners.includes(i) ? 'win' : ''}"><span>${v.winners.includes(i) ? gi('trophy') + ' ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${p.bookCount} book${p.bookCount === 1 ? '' : 's'}</span></li>`).join('');
+      .map(({ p, i }) => `<li class="${v.winners.includes(i) ? 'win' : ''}"><span>${v.winners.includes(i) ? gi('trophy') + ' ' : ''}<b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${p.bookCount} ${v.pairs ? 'pair' : 'book'}${p.bookCount === 1 ? '' : 's'}</span></li>`).join('');
     const title = v.me >= 0 ? (v.winners.includes(v.me) ? (v.winners.length > 1 ? 'You share the win!' : 'You won!') : 'Game over') : 'Game over';
     return `<div class="overlay"><div class="sheet"><h2>${title}</h2>
-      <p class="hint" style="text-align:left">${v.winners.length > 1 ? 'Equal books share the win.' : `${esc(v.players[v.winners[0]].name)} made the most books.`}</p>
+      <p class="hint" style="text-align:left">${v.winners.length > 1 ? `Equal ${v.pairs ? 'pairs' : 'books'} share the win.` : `${esc(v.players[v.winners[0]].name)} made the most ${v.pairs ? 'pairs' : 'books'}.`}</p>
       <ul class="gf-final">${rows}</ul>
       <div class="row" style="margin-top:12px">${ui.ctx.isHost ? '<button class="btn" data-gf="again">Play again</button>' : '<span class="hint">Waiting for the host to start another game</span>'}<button class="btn ghost" data-gf="leave">Leave table</button></div></div></div>`;
   }
@@ -200,7 +200,7 @@
     root.innerHTML = `
     <div class="wz gf" style="--cw:${z.cw}px;--cw0:${z.cw}px">
       <div class="wz-top">
-        <div class="wz-round"><b>Go Fish</b><span class="label"> · ${totalBooks}/13 books</span></div>
+        <div class="wz-round"><b>Go Fish</b><span class="label"> · ${totalBooks}/${v.toMake || 13} ${v.pairs ? 'pairs' : 'books'}</span></div>
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-gf="rules">Rules</button>', 'gf')}
       </div>
       ${tableHTML(v, ctx)}

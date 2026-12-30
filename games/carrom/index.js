@@ -10,21 +10,34 @@ module.exports = {
   name: 'Carrom',
   icon: '◎',
   accent: '#a16207',
-  tagline: 'Flick the striker, pocket your coins and the queen. Play alone or in teams of two.',
+  tagline: 'Flick the striker, pocket your coins and the queen. One against one, or in teams of two.',
   seats: { min: 2, max: 4, default: 2 },
   stats: { kind: 'none', bestLabel: null, bestOf: null },
   rules: [
-    'Two to four players. With four, partners sit opposite each other and play the same colour: White for the first and third seats, Black for the second and fourth.',
+    'Two to four players. With four, partners sit opposite each other and play the same colour: White for the first and third seats, Black for the second and fourth. With three, the first and third seats play White together against Black, and Black shoots every second turn.',
     'On your turn, set the striker along your baseline with the Striker slider. Then pull back anywhere on the board and let go to flick: the striker goes the other way. The further you pull, the harder the flick. The line shows what the striker meets first, and the arrow which way that coin leaves.',
     'Pocket your team\u2019s coins in the corners. Pocketing one of your own coins gives you another shot. Coins of the other colour go back to the centre.',
     'The queen is covered when your team pockets it in the same shot as one of its coins, or once it has all nine. A covered queen is held by the team. An uncovered queen goes back to the centre.',
     'Pocketing the striker is a foul: the coins of that shot go back, and one coin your team holds goes back too.',
-    'The first team to pocket all nine of its coins, with the queen held, wins. You can resign at any time.',
+    'The first team to pocket all nine of its coins wins, once the queen has been covered by either team. After 300 shots with no winner it is a draw. You can resign at any time.',
+    'Points (an option): every coin counts for whoever pockets it, a black 10 and a white 20, and any coin gives you another shot. The queen is worth 50 and any coin covers it. When it is the last disc on the board it needs no cover. A foul also puts one of your team\u2019s coins back, a black one if it has any. The first team to 160 points wins.',
   ],
 
-  options: [TIME_LIMIT_OPTION],
+  options: [
+    {
+      key: 'mode',
+      type: 'select',
+      label: 'How to win',
+      default: 'classic',
+      choices: [
+        { value: 'classic', label: 'Your colour', desc: 'The classic game: the first team to pocket its nine coins wins, once the queen is covered.' },
+        { value: 'points', label: 'Points', desc: 'Every coin counts for whoever pockets it: black 10, white 20, the queen 50. The first to 160 points wins.' },
+      ],
+    },
+    TIME_LIMIT_OPTION,
+  ],
   create(players, options, rng) {
-    const g = engine.createGame(players);
+    const g = engine.createGame(players, options);
     return {
       view: (playerId) => engine.viewFor(g, playerId),
       // only the name fields and the log text hold player names: colours, ids, phase and rules must keep their values

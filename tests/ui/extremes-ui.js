@@ -3,6 +3,7 @@
  * Every game at its extremes: the most players, long names, the biggest hand and the fullest table that real play reaches. On phones, on
  * their side and on a laptop, no word, number or card may be covered, cut off or outside the screen.
  *   UI_GAME=wizard node tests/ui/extremes-ui.js     one game        UI_SHOTS=/dir   also saves pictures
+ *   UI_SIZES=768x1024,1024x768                      other screens   TV_BROWSER=webkit  Safari's engine
  */
 const assert = require('node:assert/strict');
 const { serve, scriptedPage, loadPlaywright, sessionOk, welcome } = require('./harness');
@@ -10,7 +11,7 @@ const games = require('../../games');
 const { chromium } = loadPlaywright();
 
 const NAMES = ['Maximiliana', 'Christopher W', 'Annabel-Rose', 'Bartholomew', 'Wilhelmina G', 'Montgomery', 'Guinevere MW', 'Alexandrina'];
-const SIZES = [[393, 659], [360, 640], [320, 568], [844, 390], [1280, 720]];
+const SIZES = process.env.UI_SIZES ? process.env.UI_SIZES.split(',').map((x) => x.split('x').map(Number)) : [[393, 659], [360, 640], [320, 568], [844, 390], [1280, 720]];
 const SEEDS = { hiddenminers: 2, resourceisles: 2, propertyrivals: 2, carrom: 1, pool: 1, cuppong: 2, bowling: 1, chess: 1, sudoku: 1, fallingblocks: 1 };
 // hands that grow past what bots let happen: a person who keeps drawing can hold this many
 const GROW = { colorclash: 24, gofish: 18, wildweather: 26 };
@@ -118,7 +119,7 @@ const FINE = [
         const label = `${j.id}, ${j.n} players, ${s.label === 'hand' ? `${s.view.hand.length} cards in hand` : 'fullest table'}, ${j.w}x${j.h}`;
         try {
           await page.goto(srv.url + '/'); await page.waitForSelector('[data-table-tools]', { timeout: 12000 }); await page.waitForTimeout(500);
-          if (process.env.UI_SHOTS) await page.screenshot({ path: `${process.env.UI_SHOTS}/${j.id}-${j.n}-${s.label}-${j.w}.png` });
+          if (process.env.UI_SHOTS) await page.screenshot({ path: `${process.env.UI_SHOTS}/${j.id}-${j.n}-${s.label}-${j.w}x${j.h}.png` });
           const found = (await page.evaluate(look)).filter((x) => !FINE.some(([g, re]) => g.test(j.id) && re.test(x)));
           checked++;
           assert.deepEqual(found, [], label);

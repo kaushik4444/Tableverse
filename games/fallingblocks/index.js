@@ -41,7 +41,7 @@ module.exports = {
     ] },
   ],
   rules: [
-    'Two to four players, each with a 10 × 20 well. Everybody gets the same sequence of blocks, so it is down to play. Nobody waits for a turn, and everybody sees the other wells fall too.',
+    'One to four players, each with a 10 × 20 well. Everybody gets the same sequence of blocks, so it is down to play. Nobody waits for a turn, and everybody sees the other wells fall too.',
     'Playing alone, there is no one to send rows to. Your well is the whole game: it ends when a block cannot appear at the top, and your score is the rows you cleared. Choose a goal of 20 or 40 rows to play against the clock instead.',
     'Move a block left and right, turn it either way, lower it a row at a time, or drop it. On a phone, slide a finger on your well to move, tap to turn, drag down to lower, flick down to drop and swipe up to hold. On a keyboard use the arrows, Z and X to turn, Space to drop and C to hold.',
     'Hold sets a block aside for later, and brings it back when you need it. The first time you get the next block instead. You can do this once for each block that falls.',
@@ -72,6 +72,7 @@ module.exports = {
       syncBots: (ids) => engine.syncBots(g, ids),
       pauseClock: (now) => engine.pauseClock(g, now),
       resumeClock: (now) => engine.resumeClock(g, now),
+      isDone: (id) => Boolean(g.out[g.players.findIndex((p) => p.id === id)]), // their blocks reached the top
       isOver: () => g.phase === 'gameOver',
       endEarly: () => { g.endedEarly = true; g.phase = 'gameOver'; }, // a solo player ended the game: it is over, like a finished one
       results: () => engine.results(g),

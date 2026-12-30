@@ -33,7 +33,7 @@
 .pa button.pa-a { cursor: pointer; } .pa button.pa-a:active { transform: translateY(2px); }
 .pa .pa-text { max-width: 100%; color: #1d3fae; font: 600 18px/1.12 var(--font); overflow-wrap: anywhere; } .pa .pa-text em { font-style: normal; font-weight: 500; color: #6d6555; } .pa .pa-a small { max-width: 100%; font-size: 14px; color: #5a5140; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pa .pa-text.long { font-size: 15px !important; } .pa .pa-a.me { box-shadow: 0 4px 0 #dccfb2, inset 5px 0 0 var(--yellow); }
-.pa .pa-a.bad { background: #e9e2d2; } .pa .pa-a:is(.letter, .out) .pa-text { text-decoration: line-through; text-decoration-thickness: 2px; color: #5a5140; }
+.pa .pa-a.bad { background: #e9e2d2; } .pa .pa-a.letter .pa-text, .pa .scored .pa-a.out .pa-text { text-decoration: line-through; text-decoration-thickness: 2px; color: #5a5140; }
 .pa .pa-a.mine { box-shadow: 0 4px 0 var(--red-edge), inset 0 0 0 3px var(--red); }
 .pa .pa-votes, .pa .pa-pts { position: absolute; right: 7px; top: 50%; transform: translateY(-50%) rotate(-7deg); display: grid; place-items: center; min-width: 34px; height: 30px; padding: 0 3px; box-sizing: border-box; border: 2px solid var(--red); border-radius: 8px; color: var(--red); background: #fffdf6; font: 700 16px/1 var(--font); }
 .pa .pa-pts.p10 { border-color: #0f7a50; background: #0f7a50; color: #fff; } .pa .pa-pts.p5 { border-color: #1d4ed8; color: #1d4ed8; }
