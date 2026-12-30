@@ -6,6 +6,8 @@
 - **Mindicoat for 4, 6 or 8 players:** two teams that sit in turn. With six and eight the twos are left out: 8 or 6 cards each. If tens and tricks are level, the last trick decides. Bigger tables sit in two rows with each card in front of its player (`rowLayout`). A game can now have a `step` in its seats, so a table for five or seven cannot be opened.
 - **Time for longer moves:** trading, building and raising cash in Property Rivals and Resource Isles, putting a stage together in Stage 10 and finding a clue in Secret Clues get half as much time again as the table's turn limit (`turnTimeFactor`).
 - The list of wins at the table says Today.
+- **Two sides in Color Clash:** a third way to play. Every card has a day side and a night side, and a Turn Over card turns them all over: hands, stock and pile. The night has its own four colours and harder cards. The other side of each of your cards shows in its corner.
+- **Every card of a trick can be read:** Mystic Tricks, 29 and Mindicoat lay the cards clear of each other and of the names on every screen, and the Takes it tag stands beside the card. Notices in Mindicoat, Color Clash, Go Fish and Stage 10 are a slim bar over the line they repeat, no longer a card over the table.
 
 ## Ready for the app stores
 - **iPhone and iPad app:** a Capacitor project in `ios/` that opens the same site as the Android app, with its own icon and launch screen. Google sign-in is hidden there (App Review Guideline 4.8).

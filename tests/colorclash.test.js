@@ -384,4 +384,41 @@ test('bots finish every option at every table size, and no card is ever lost or 
   }
 });
 
+test('two sides: every card has a day and a night face, and Turn Over shows the other one everywhere', () => {
+  for (let seed = 1; seed < 30; seed++) {
+    const d = E.buildTwoSided(seeded(seed)), count = (test) => d.filter(test).length;
+    assert.equal(d.length, 112); assert.equal(new Set(d.map((c) => c.id)).size, 112);
+    assert.equal(count((c) => c.k === 'turn'), 8); assert.equal(count((c) => c.back.k === 'turn'), 8);
+    for (const c of d) { if (c.k === 'turn') assert.equal(c.back.k, 'n'); if (c.back.k === 'turn') assert.equal(c.k, 'n'); assert.ok(c.c === 'W' || E.COLOURS.includes(c.c)); assert.ok(c.back.c === 'W' || E.NIGHT.includes(c.back.c)); }
+    assert.equal(count((c) => c.back.k === 'take5'), 8); assert.equal(count((c) => c.back.k === 'hunt'), 4);
+  }
+  const g = E.createGame(people(3), { mode: 'twosided' }, seeded(4));
+  const card = g.stock.find((c) => c.k === 'turn'); g.stock = g.stock.filter((c) => c !== card); g.hands[0].push(card); g.colour = card.c;
+  const before = new Map([...g.stock, ...g.discard, ...g.hands.flat()].map((c) => [c.id, { was: c.k + c.c + c.v, back: c.back.k + c.back.c + c.back.v }]));
+  assert.ok(E.viewFor(g, g.players[0].id).hand.every((c) => c.back)); assert.equal(E.viewFor(g, g.players[1].id).players[0].hand, undefined);
+  ok(g, 0, { type: 'play', card: card.id });
+  assert.equal(g.night, true); assert.equal(g.event.night, true); assert.equal(g.event.card.k, 'turn', 'the move names the side that was played');
+  for (const c of [...g.stock, ...g.discard, ...g.hands.flat()]) { assert.equal(c.k + c.c + c.v, before.get(c.id).back); assert.equal(c.back.k + c.back.c + c.back.v, before.get(c.id).was); }
+  assert.equal(E.viewFor(g, g.players[1].id).top.k, 'n'); assert.equal(g.colour, g.discard[g.discard.length - 1].c); assert.ok(E.NIGHT.includes(g.colour)); assert.equal(g.turn, 1);
+  g.hands[1].push({ id: 'X', c: 'W', k: 'wild', v: null, back: { c: 'R', k: 'n', v: 1 } });
+  assert.equal(E.applyAction(g, g.players[1].id, { type: 'play', card: 'X', colour: 'R' }).ok, false, 'a day colour cannot be chosen at night');
+  ok(g, 1, { type: 'play', card: 'X', colour: 'P' });
+});
+
+test('two sides: bots finish at every table size, on both sides, and no card is lost', () => {
+  let nights = 0;
+  for (const pile of [false, true]) for (const n of [2, 3, 5, 8]) for (const seed of [2, 7, 11]) {
+    const g = E.createGame(people(n), { mode: 'twosided', target: '100', pile }, seeded(seed * 17 + n));
+    for (let k = 0; g.phase !== 'gameOver'; k++) {
+      assert.ok(k < 8000, 'the game ends');
+      if (g.phase === 'roundEnd') { ok(g, 0, { type: 'continue' }); assert.equal(g.night, false, 'each round begins by day'); continue; }
+      const id = E.awaiting(g)[0], r = E.applyAction(g, id, E.botAction(g, id)); assert.ok(r.ok, r.error);
+      if (g.night) nights++;
+      const all = [...g.stock, ...g.discard, ...g.hands.flat()]; assert.equal(new Set(all.map((c) => c.id)).size, 112);
+      for (const c of all) assert.ok(c.c === 'W' || (g.night ? E.NIGHT : E.COLOURS).includes(c.c), 'all cards lie the same way');
+    }
+  }
+  assert.ok(nights > 100);
+});
+
 console.log(`${passed} color clash tests passed`);

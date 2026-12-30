@@ -4798,7 +4798,9 @@
     if (!tk) { tk = document.createElement('div'); tk.id = 'turnToken'; tk.hidden = true; tk.setAttribute('aria-hidden', 'true'); document.body.appendChild(tk); }
     const r = (seat.querySelector('.av') || seat).getBoundingClientRect();
     tk.classList.toggle('jump', tk.hidden || scrolled === true); // the first time it appears it is simply there; after that it travels
-    tk.style.transform = `translate(${Math.round(r.right + window.scrollX + 6)}px, ${Math.round(r.bottom + window.scrollY - 14)}px)`;
+    const plate = seat.querySelector('.plate'), q = plate && plate.getBoundingClientRect();
+    const beside = q && q.left > r.left + r.width / 2 && q.top < r.bottom - 14; // on a wide table the name stands beside the player: the star goes under them, so it never covers the name
+    tk.style.transform = `translate(${Math.round((beside ? r.left + r.width * .3 : r.right + 6) + window.scrollX)}px, ${Math.round(r.bottom + window.scrollY + (beside ? 6 : -14))}px)`;
     tk.hidden = false;
     const m = (S.room.members || []).find((x) => x.id === seat.dataset.pid);
     if (m && window.TvAvatars) seat.closest('.pt').style.setProperty('--turn', window.TvAvatars.colourOf(m.avatar, m.name));

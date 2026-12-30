@@ -152,7 +152,7 @@
     const s = SUITS[v.trumpSuit], who = nameOf(v, v.trumpBy);
     const text = v.setter >= 0 ? `${who} asked for the trump: <b>${s.name}</b>` : `${who} could not follow: <b>${s.name}</b> are trump now`;
     if (window.CardTable.sound) window.CardTable.sound.play('notify');
-    if (window.GameFeed && window.GameFeed.spotlight) window.GameFeed.spotlight({ card: `<span class="card mc-suit ${s.cls}" style="--cw:60px"><span class="pip">${s.sym}</span></span>`, caption: text, tone: 'play', ms: 2300 });
+    if (window.GameFeed && window.GameFeed.spotlight) window.GameFeed.spotlight({ card: `<span class="mc-suit ${s.cls}">${s.sym}</span>`, caption: text, tone: 'play', ms: 2600, over: '.mc-game .wz-status' });
   }
 
   function render(root, view, ctx) {
@@ -162,7 +162,6 @@
     const v = Object.assign({}, view, { myTurn: view.myTurn && !hold.active, _hold: hold.active ? hold.phase : null });
     ui.ctx = ctx;
     ui.latest = v;
-    announce(v);
     if (ui.prevPhase && ui.prevPhase !== 'gameOver' && v.phase === 'gameOver' && window.CardTable.sound) window.CardTable.sound.play(v.winnerTeam === myTeam(v) ? 'fanfare' : 'lose');
     ui.prevPhase = v.phase;
     if (v.handNo !== ui.hand) { ui.hand = v.handNo; ui.selected = null; ui.queued = null; ui.prevTrick = new Set(); }
@@ -198,6 +197,7 @@
       </div>
       ${overlayHTML(v)}
     </div>`;
+    announce(v);
     const now = root.querySelector('.wz-side'); if (now) now.scrollTop = sideTop;
     const h2 = root.querySelector('.hand'); if (h2) h2.scrollLeft = scroll;
     root.onclick = onClick;

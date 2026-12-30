@@ -104,6 +104,24 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
     await ctx.close();
   });
 
+  for (const size of [[393, 659], [390, 844], [1280, 720]]) await test(`${size.join('x')}: every card of a full trick can be read, with the notice of the trump up`, async () => {
+    const cards = ['H5', 'HK', 'S2', 'H9'];
+    const { page, ctx } = await open(scene((v) => { v.trick = cards.map((id, i) => ({ player: (i + 3) % 4, card: c(id), trump: id[0] === 'S' })); v.trickLeader = 3; v.myTurn = false; v.legal = []; }), size);
+    await page.waitForSelector('.pt-card .card');
+    await page.waitForTimeout(700);
+    const worst = await page.evaluate(() => {
+      const r = [...document.querySelectorAll('.pt-card .card')].map((e) => e.getBoundingClientRect()), names = [...document.querySelectorAll('.pt-seat .nm, .pt-seat .pname')].map((e) => e.getBoundingClientRect());
+      const over = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) / (a.width * a.height);
+      let cardsOver = 0, namesOver = 0;
+      r.forEach((a, i) => { r.forEach((b, j) => { if (i !== j) cardsOver = Math.max(cardsOver, over(a, b)); }); names.forEach((b) => { namesOver = Math.max(namesOver, over(a, b)); }); });
+      return { n: r.length, cardsOver, namesOver };
+    });
+    assert.equal(worst.n, 4);
+    assert.ok(worst.cardsOver < 0.1, `a card hides ${Math.round(worst.cardsOver * 100)}% of another`);
+    assert.ok(worst.namesOver < 0.15, `a name hides ${Math.round(worst.namesOver * 100)}% of a card`);
+    await ctx.close();
+  });
+
   await browser.close(); server.close();
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);

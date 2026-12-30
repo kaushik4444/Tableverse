@@ -27,9 +27,15 @@
       },
       {
         level: 'major',
+        ico: '🌗',
+        title: 'Color Clash with two sides',
+        text: 'A new way to play: every card has a day side and a harder night side, and a Turn Over card turns them all. The corner of each card shows what is on the back.'
+      },
+      {
+        level: 'major',
         ico: '🃏',
         title: 'Time to see the trick',
-        text: 'In Mystic Tricks, 29 and Mindicoat the finished trick stays on the table longer, also the last one of a round.'
+        text: 'In Mystic Tricks, 29 and Mindicoat the finished trick stays on the table longer, also the last one of a round, and no card hides another one.'
       },
       {
         level: 'minor',

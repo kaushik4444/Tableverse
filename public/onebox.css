@@ -796,6 +796,8 @@ button.wd-hatface[aria-pressed="true"] .wd-eye { top: 6px; right: 6px; backgroun
 /* a main key on the yellow strip of your turn is always red, so it stands out from the strip in every colourway */
 .wz-status, .ludo-dice-panel.mine { --key: var(--red); --key-edge: var(--red-edge); --on-key: #fff; }
 .pt-card.lead::after { top: -19px; }
+/* the tag stands beside the card, never on its rank: above a card in the upper half, under one in the lower half */
+.pt-card.win::after { top: -23px; } .pt-card.win.low::after { top: auto; bottom: -23px; }
 .end-early { display: block; width: 100%; text-align: center; font-size: 20px; }
 .pk-short { display: none; }
 
@@ -1291,3 +1293,8 @@ body .sr .sr-seats { margin-top: 8px; }
   .end-coins::after { right: 140px; top: 8px; width: 46px; height: 46px; } .end-coins-line > .end-total { display: inline; } .end-coins-line > .end-total::before { content: ' · '; }
 }
 @media (max-width: 370px) { .end-coins::after { display: none; } }
+
+/* ---------- a finished trick: every card can be read ---------- */
+/* four at a low wide table, and at 29 on a short phone: one row, left to right as the seats stand */
+@media (min-width: 900px) and (max-height: 860px) { body .wz.wiz .pt[data-n="4"] .pt-card { left: calc(50% + var(--gr) * (var(--tcw, 62px) + 12px)) !important; top: calc(50% + var(--gy) * 9px) !important; } }
+@media (min-width: 374px) and (max-width: 520px) and (min-height: 601px) and (max-height: 700px) { body .wz.t29:not(.mc-game) .pt:not(.rows) { --tcw: 46px !important; } body .wz.t29:not(.mc-game) .pt:not(.rows) .pt-card { left: calc(50% + var(--gr) * 47px) !important; top: calc(50% + var(--gy) * 7px) !important; } }

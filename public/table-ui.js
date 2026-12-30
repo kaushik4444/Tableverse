@@ -45,7 +45,7 @@
       const k = (i - Math.max(me, 0) + n) % n, low = k <= mine || k > mine + half; // the lower row runs right to left, the upper one left to right
       const col = low ? (k <= mine ? mine - k : mine + n - k) : k - mine - 1;
       const x = +(50 + (col - (half - 1) / 2) * width).toFixed(2);
-      return { ...p, sx: x, cx: x, sy: low ? 87 : 13, cy: low ? 62.5 : 37.5, fx: 0, fy: low ? 80 : -80 };
+      return { ...p, sx: x, cx: x, sy: low ? 87 : 13, cy: low ? 62.5 : 37.5, gy: low ? 1 : -1, fx: 0, fy: low ? 80 : -80 };
     });
   }
 
@@ -81,7 +81,7 @@
       if (c) {
         const sweep = opts.collect !== undefined && opts.collect >= 0 && L[opts.collect];
         const to = sweep ? `;--tx:${L[opts.collect].sx}%;--ty:${L[opts.collect].sy}%` : '';
-        out += `<div class="pt-card ${c.win ? 'win' : ''} ${c.lead ? 'lead' : ''} ${sweep ? 'sweep' : ''}" style="left:${L[i].cx}%;top:calc(${L[i].cy}% + ${(-L[i].fy / 150).toFixed(2)} * var(--card-push, 16px));--gx:${L[i].gx};--gy:${L[i].gy};--gr:${L[i].gr};--fx:${L[i].fx}%;--fy:${L[i].fy}%${to}">${c.html}</div>`;
+        out += `<div class="pt-card ${c.win ? 'win' : ''} ${c.lead ? 'lead' : ''} ${sweep ? 'sweep' : ''} ${L[i].gy > 0 ? 'low' : ''}" style="left:${L[i].cx}%;top:calc(${L[i].cy}% + ${(-L[i].fy / 150).toFixed(2)} * var(--card-push, 16px));--gx:${L[i].gx};--gy:${L[i].gy};--gr:${L[i].gr};--fx:${L[i].fx}%;--fy:${L[i].fy}%${to}">${c.html}</div>`;
       }
     }
     for (let i = 0; i < opts.n; i++) out += `<div class="pt-seat" style="left:${L[i].sx}%;top:${L[i].sy}%">${opts.seat(i)}</div>`;

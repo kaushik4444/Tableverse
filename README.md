@@ -23,7 +23,7 @@ The games below are open to players unless the owner has set one to owner-only i
 - **Four in a Row** (2): drop discs into a 7×6 grid and connect four. Choose *Line length* five for a bigger 9×8 grid (Five in a Row). Choose who starts; a bot fills the second seat. Best of 3 or 5, and a pop out option.
 - **Chess** (2): the full game with castling, en passant and promotion, and draws by stalemate, fifty moves, threefold repetition or insufficient material. Play with a clock from 3 to 15 minutes, offer a draw, and look back through the moves.
 - **Hidden Miners** (3–8): secretly a Digger or a Saboteur, build a tunnel toward the gold, break and repair tools, scout chambers and collapse pieces. Scored over 1, 3 or 5 rounds. Options: a long mine, and other numbers of Saboteurs.
-- **Color Clash** (2–8): match the colour or number, use Stop, Flip, Take 2 and Wild cards, and be first to empty your hand. Round points add up to a target.
+- **Color Clash** (2–8): match the colour or number, use Stop, Flip, Take 2 and Wild cards, and be first to empty your hand. Round points add up to a target. Or play Two sides: a Turn Over card flips every card to its harder night side.
 - **Go Fish** (2–6): ask for a rank, collect four of a kind and make the most books. Optional “Fish your wish” (draw the card you asked for and go again). Or play with pairs.
 - **Memory Match** (1–4): turn two cards over to find pairs. A match keeps your turn; the most pairs wins. From 16 to 80 cards in four picture sets; or play three of a kind, or swapping cards.
 - **Dots and Boxes** (2–4): draw lines between the dots to close boxes. A box you close is yours and you move again. The most boxes wins. Boards from 3×3 to 10×10.

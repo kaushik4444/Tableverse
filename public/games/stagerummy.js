@@ -91,7 +91,7 @@
     st.matchId = v.matchId;
     const prev = newMatch ? 0 : st.lastSeq;
     window.GameFeed.add(key, v.log.filter((e) => e.seq > prev).map((e) => logItem(v, e, `${st.epoch}-${e.seq}`)).filter(Boolean));
-    if (v.event && v.event.seq > prev) { const sp = spotFor(v, v.event); if (sp) window.GameFeed.spotlight(sp); }
+    if (v.event && v.event.seq > prev) { const sp = spotFor(v, v.event); if (sp) window.GameFeed.spotlight({ ...sp, over: '.sr .sr-event' }); }
     st.lastSeq = last;
   }
 
