@@ -1,5 +1,21 @@
 # Changelog
 
+## Stage 10, longer tricks, and Mindicoat for six and eight
+- **Stage 10:** when a player at the table runs out of time, a card is drawn and one is discarded for them. Their stage is no longer laid down for them, so nobody moves up without having done it. The round result says who moves up and who stays, and the seats keep the stage of the round that was played until the next one starts. A test plays whole games and checks that a stage changes only by laying it down.
+- **Tricks stay longer:** in Mystic Tricks, 29 and Mindicoat the finished trick lies on the table for two and a half seconds (it was 1.7), also the last one of a round, before the result opens (`TRICK` in `public/table-ui.js`, `trickPauseMs` in `server.js`).
+- **Mindicoat for 4, 6 or 8 players:** two teams that sit in turn. With six and eight the twos are left out: 8 or 6 cards each. If tens and tricks are level, the last trick decides. Bigger tables sit in two rows with each card in front of its player (`rowLayout`). A game can now have a `step` in its seats, so a table for five or seven cannot be opened.
+- **Time for longer moves:** trading, building and raising cash in Property Rivals and Resource Isles, putting a stage together in Stage 10 and finding a clue in Secret Clues get half as much time again as the table's turn limit (`turnTimeFactor`).
+- The list of wins at the table says Today.
+
+## Ready for the app stores
+- **iPhone and iPad app:** a Capacitor project in `ios/` that opens the same site as the Android app, with its own icon and launch screen. Google sign-in is hidden there (App Review Guideline 4.8).
+- **Android:** invite links open in the app, the screen keeps clear of the status and navigation bars, a branded page shows when there is no connection, and the version comes from `mobile/version.json`.
+- **Releases by hand, with approval:** `android-release.yml` signs a bundle and can put it in Google Play as a draft, `ios-release.yml` sends a build to TestFlight, and the web release can wait for a click. `mobile-ci.yml` builds both apps without signing. See `docs/mobile/RELEASE.md`.
+- **Chat:** slurs and strong insults are hidden in table and public chat (`lib/wordFilter.js`).
+- **Account deletion on the web:** `/delete-account` says how; it goes live together with the privacy notice. `npm run legal:check` lists what the owner still has to fill in.
+- **Pictures:** `npm run promo:pictures` makes posts, stories and all store pictures from the real games; one-game videos have a designed cover.
+- **Calmer screens:** friends, badges, the waiting room and the result on wide screens, Penalty Rows, and more small fixes.
+
 ## One game-over screen, music, and every rule checked
 - **Game over:** one screen for all thirty games (`arrangeEnd` in `public/app.js`). Who won, then what you earned: coins and what they were for, your rating change, your level with its bar, today's goal and new badges. Then the scores, tonight at the table and everybody's ratings. Two columns on a wide screen, the actions always in view, and Table folds it away to look at the final board.
 - **Table music:** quiet wooden bars, made while you play (`public/music.js`). Off until you turn it on in Settings, with its own volume. It rests while you are in a voice call, muted or away.

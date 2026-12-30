@@ -32,4 +32,14 @@ assert.match(SAY.pieces, ids.length === 30 ? /^Thirty games/ : /^(?!Thirty)/, 't
 const said = lines(big); assert.equal(said.length, big.length);
 said.forEach((l, i) => { assert.ok(l.end > l.at + 2); if (i) assert.ok(l.at > said[i - 1].end); });
 assert.equal(lines(big, { bowling: 'Ten pins!' })[1].say, 'Ten pins!');
+// the still pictures: the sizes Google Play and the App Store take, a poster for every game, and nothing that reads as gambling in the store
+const { SIZES, STORE, SHOTS, FEATURE } = require('../scripts/promo/pictures');
+const { facts, GROUNDS } = require('../scripts/promo/make');
+assert.deepEqual(FEATURE, [1024, 500]); assert.deepEqual(STORE['google-play/phone'].size, [1080, 1920]);
+for (const [k, s] of Object.entries(STORE)) { const [w, h] = s.size; assert.ok(Math.max(w, h) / Math.min(w, h) <= 2.2 && Math.min(w, h) >= 320 && Math.max(w, h) <= 3840, k); }
+for (const [w, h] of Object.values(SIZES)) assert.ok(w === 1080 && h <= 1920);
+assert.ok(SHOTS.length >= 4 && SHOTS.length <= 8, 'Google Play takes at most eight');
+for (const s of SHOTS) { assert.ok(s.home || ids.includes(s.game)); assert.notEqual(s.game, 'poker'); assert.ok(GROUNDS.includes(s.ground) || s.ground === 'baize'); }
+for (const id of ids) assert.match(facts(id), /player/, id);
+assert.equal(facts('mindicoat'), '4, 6 or 8 players'); assert.equal(facts('chess'), '2 players');
 console.log('promo: ok');

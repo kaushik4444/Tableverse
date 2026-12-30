@@ -18,6 +18,7 @@ const { serve, loadPlaywright, sessionOk } = require('../../tests/ui/harness');
 const { film } = require('./film');
 const { wav, BEAT } = require('./music');
 const { VOICES, speak, ready } = require('./voice');
+const { poster } = require('./pictures');
 const games = require('../../games');
 
 const FORMATS = { vertical: 1920, square: 1080 };
@@ -28,6 +29,8 @@ const LINES = { // a few words for the video; a game without its own line uses i
 };
 const GROUNDS = ['red', 'sky', 'navy', 'butter', 'plum', 'pink', 'lagoon', 'walnut'];
 const PALETTE = 'baize';
+/** Who can play it, in a few words: "2 to 8 players". */
+const facts = (id) => { const { min, max, step = 1 } = games.get(id).seats; return max === 1 ? 'For one player' : min === max ? `${min} players` : step > 1 ? `${min}, ${min + step} or ${max} players` : min === 1 ? `1 to ${max} players` : max - min === 1 ? `${min} or ${max} players` : `${min} to ${max} players`; };
 
 const has = (id) => games.list().some((g) => g.id === id);
 /** Lengths are in beats, so every scene ends on the music. */
@@ -60,7 +63,7 @@ function overview(part = 1) {
   const last = { 1: {}, 2: { say: 'Your seat is waiting! Play Tableverse, dot com!' }, 3: { say: 'So, whose turn is it? Yours! Play Tableverse, dot com!' } }[part];
   return [open, ...mine.map(([id, beats], i) => play(id, beats, i + (part - 1) * 3)), ...more, { kind: 'end', len: 7 * BEAT, ground: 'baize', ...last }];
 }
-const oneGame = (id, i) => [{ ...play(id, 11, i), words: LINES[id] || games.get(id).name }, { kind: 'end', len: 7 * BEAT, ground: 'baize' }];
+const oneGame = (id, i) => [{ ...play(id, 11, i), words: LINES[id] || games.get(id).name, sub: `${facts(id)}, free in your browser` }, { kind: 'end', len: 7 * BEAT, ground: 'baize' }];
 
 async function make(name, scenes, { format, out, fps, browser, url, work }) {
   const height = FORMATS[format], total = scenes.reduce((n, s) => n + s.len, 0), dir = path.join(work, name); fs.mkdirSync(path.join(dir, 'frames'), { recursive: true });
@@ -90,7 +93,9 @@ async function make(name, scenes, { format, out, fps, browser, url, work }) {
   const file = path.join(out, `tableverse-${name}-${format}.mp4`);
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(dir, 'frames/%05d.jpg'), '-i', path.join(dir, 'sound.wav'), '-vf', 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-af', 'loudnorm=I=-15:TP=-1.2:LRA=9', '-c:a', 'aac', '-b:a', '192k', '-ar', '44100', '-movflags', '+faststart', '-shortest', file]);
-  fs.copyFileSync(path.join(dir, 'frames', `${String(Math.round((scenes[0].kind === 'play' ? 1.5 : scenes[0].len - 0.6) * fps)).padStart(5, '0')}.jpg`), file.replace(/\.mp4$/, '-cover.jpg'));
+  const cover = file.replace(/\.mp4$/, '-cover.jpg'), one = scenes[0].kind === 'play' && format === 'vertical' ? scenes[0] : null;
+  if (one) await poster(browser, url, { size: [1080, height], shot: path.join(work, one.film, `${String(Math.floor(one.frames * 0.6)).padStart(5, '0')}.jpg`), words: one.words, sub: facts(one.game), ground: one.ground, piece: one.game, top: 26, site: true, out: cover }); // inside the middle part that a profile page shows
+  else fs.copyFileSync(path.join(dir, 'frames', `${String(Math.round((scenes[0].kind === 'play' ? 1.5 : scenes[0].len - 0.6) * fps)).padStart(5, '0')}.jpg`), cover);
   return file;
 }
 
@@ -116,5 +121,5 @@ async function main(argv = process.argv.slice(2)) {
     }
   } finally { await browser.close(); server.close(); fs.rmSync(work, { recursive: true, force: true }); }
 }
-module.exports = { PARTS, overview, oneGame, LINES };
+module.exports = { PARTS, overview, oneGame, LINES, GROUNDS, facts };
 if (require.main === module) main().then(() => process.exit(0), (e) => { console.error(e.message); process.exit(1); });

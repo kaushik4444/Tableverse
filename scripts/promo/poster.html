@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><title>Poster</title>
+<style>
+/* One still picture in any size: the words, a real table on a phone, the game's piece and the name of the site. Sizes follow the picture
+   (u = 1% of its width, or of its height when it is wide), so a story, a post and a store picture are the same design. */
+@font-face { font-family: Jost; font-weight: 100 900; src: url(/fonts/jost.woff2); }
+* { box-sizing: border-box; margin: 0; } body { overflow: hidden; font-family: Jost; font-weight: 600; letter-spacing: -.025em; }
+#p { position: relative; width: 100vw; height: 100vh; overflow: hidden; background: var(--g); color: var(--ink); --u: 1vw; }
+h1 { font-size: calc(var(--u) * var(--big, 12.6)); line-height: .98; font-weight: 600; text-wrap: balance; }
+.sub { font-size: calc(var(--u) * 4.6); font-weight: 500; line-height: 1.2; letter-spacing: -.01em; margin-top: calc(var(--u) * 2.2); }
+.beech { position: absolute; border-radius: 50%; background: url(/pieces/beech.webp) center / cover #edc38f; box-shadow: 0 calc(var(--u) * 2.6) 0 #9a6a38; }
+.phone { position: absolute; overflow: hidden; background: #2d5a47; border: calc(var(--u) * 1.3) solid #16182b; border-radius: calc(var(--u) * var(--round, 8)); box-shadow: 0 calc(var(--u) * 1.6) 0 #0003; } .phone img { display: block; width: 100%; }
+.piece { position: absolute; object-fit: contain; filter: drop-shadow(0 calc(var(--u) * 1.6) calc(var(--u) * 1.2) #0005); }
+.name { display: flex; align-items: center; gap: .32em; font-size: calc(var(--u) * 5.4); line-height: 1; } .name svg { width: 1.25em; height: 1.25em; }
+/* tall: words, phone, the site's name on the ground below or in front */
+.tall .words { position: absolute; left: calc(var(--u) * 7); right: calc(var(--u) * 7); top: calc(var(--u) * var(--top, 8)); text-align: center; }
+.tall .name { justify-content: center; margin-bottom: calc(var(--u) * 5); }
+.tall .beech { width: 150%; aspect-ratio: 1; left: -25%; top: calc(var(--u) * var(--shot) + 34 * var(--u)); }
+.tall .phone { width: calc(var(--u) * var(--pw, 74)); left: calc(50% - var(--u) * var(--pw, 74) / 2); top: calc(var(--u) * var(--shot)); }
+.tall .piece { width: calc(var(--u) * 31); height: calc(var(--u) * 31); right: calc(var(--u) * 1); top: calc(var(--u) * var(--shot) - var(--u) * 12); }
+/* the front edge of the table: the phone stands behind it, so the address never covers the game */
+.tall .edge { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--u) * 21); background: url(/pieces/beech.webp) center / 130% #edc38f; border-top: calc(var(--u) * .9) solid #f6dcb4; box-shadow: 0 calc(var(--u) * -1.2) calc(var(--u) * 2.4) #0003; }
+.tall .url { position: absolute; left: 50%; bottom: calc(var(--u) * 5.4); transform: translateX(-50%); white-space: nowrap; padding: .42em 1.1em .5em; border-radius: .7em; background: #f9c846; color: #16182b; font-size: calc(var(--u) * 5.2); box-shadow: 0 .16em 0 #c08d10; }
+/* wide: words on the left, the table with everything on it on the right */
+#p.wide { --u: 1vh; } .wide .words { position: absolute; left: calc(var(--u) * 11); top: 50%; transform: translateY(-50%); width: 47%; } .wide .name { font-size: calc(var(--u) * 17); gap: .24em; margin-bottom: calc(var(--u) * 6); }
+.wide h1 { font-size: calc(var(--u) * 9.4); line-height: 1.12; font-weight: 500; } .wide .hero { position: absolute; right: -4%; top: 50%; width: 56%; transform: translateY(-48%); }
+</style><div id="p"></div>
+<script>
+const G = { baize: ['#2d5a47', '#fbf4e2'], sky: ['#9fc8ec', '#16182b'], butter: ['#fbe8b0', '#16182b'], red: ['#d8351a', '#fff'], navy: ['#1d2f63', '#fff'], plum: ['#54305f', '#fbf0ff'], lagoon: ['#17586a', '#ecfaff'], pink: ['#f3c3cc', '#16182b'], walnut: ['#5a382a', '#fff'] };
+/** shot: the address of the phone's picture; ground, words, sub, piece, site (show the address), mark (the brand's symbol as SVG content), wide */
+window.draw = async (o) => {
+  const p = document.getElementById('p'), [bg, ink] = G[o.ground]; p.style.setProperty('--g', bg); p.style.setProperty('--ink', ink);
+  const name = `<div class="name"><svg viewBox="0 0 100 100">${o.mark}</svg>tableverse</div>`;
+  if (o.wide) { p.className = 'wide'; p.innerHTML = `<img class="hero" src="/pieces/hero.webp"><div class="words">${name}<h1>${o.words}</h1></div>`; }
+  else {
+    p.className = 'tall'; if (o.round) p.style.setProperty('--round', o.round); if (o.pw) p.style.setProperty('--pw', o.pw); if (o.big) p.style.setProperty('--big', o.big); if (o.top) p.style.setProperty('--top', o.top); p.style.setProperty('--shot', 0);
+    p.innerHTML = `<div class="beech"></div><div class="words">${name}<h1>${o.words}</h1>${o.sub ? `<div class="sub">${o.sub}</div>` : ''}</div><div class="phone"><img src="${o.shot}"></div>${o.piece ? `<img class="piece" src="/pieces/${o.piece}.webp">` : ''}${o.site ? '<div class="edge"></div><div class="url">playtableverse.com</div>' : ''}`;
+  }
+  await document.fonts.load('600 80px Jost'); await document.fonts.load('500 80px Jost');
+  await Promise.all([...document.images].map((i) => i.decode().catch(() => { throw new Error('missing picture ' + i.src); })));
+  if (!o.wide) { const u = innerWidth / 100, end = p.querySelector('.words').getBoundingClientRect().bottom; p.style.setProperty('--shot', (end / u + (o.piece ? 11 : 6)).toFixed(2)); }
+};
+</script>

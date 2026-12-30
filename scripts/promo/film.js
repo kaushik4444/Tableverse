@@ -77,8 +77,8 @@ function moveOn(dt) {
   }
 }
 
-/** Films `seconds` of a game into <dir>/00000.jpg and on. Returns the number of pictures. */
-async function film(browser, url, id, { seconds, fps = 30, dir, width = 390, height = 660, scale = 2, palette = 'baize', moment } = {}) {
+/** Films `seconds` of a game into <dir>/00000.jpg and on. Returns the number of pictures. With `still`, only the last picture is taken, as still.png. */
+async function film(browser, url, id, { seconds, fps = 30, dir, still = false, width = 390, height = 660, scale = 2, palette = 'baize', moment } = {}) {
   fs.mkdirSync(dir, { recursive: true });
   const { m, people, options, views } = script(id, seconds, moment);
   const room = { code: 'TABLE1', gameId: id, hostId: 'me', status: 'playing', options, visibility: 'private', seats: people.length, min: 1, max: 8, seatLabels: null, deadline: null, now: Date.now(), spectators: [],
@@ -98,8 +98,9 @@ async function film(browser, url, id, { seconds, fps = 30, dir, width = 390, hei
     const step = Math.round((f + 1) * dt) - clock; clock += step;
     await page.clock.runFor(step);
     await page.evaluate(moveOn, dt);
+    if (still && f < n - 1) continue;
     await page.evaluate(() => Promise.all([...document.images].filter((i) => !i.complete).map((i) => i.decode().catch(() => {}))));
-    await page.screenshot({ path: path.join(dir, `${String(f).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
+    await page.screenshot(still ? { path: path.join(dir, 'still.png') } : { path: path.join(dir, `${String(f).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
   }
   await ctx.close();
   return n;

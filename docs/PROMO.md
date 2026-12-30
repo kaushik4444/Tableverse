@@ -13,6 +13,19 @@ Add `--format square` for 1080 x 1080 (the default is `vertical`, 1080 x 1920), 
 
 **Without a computer:** GitHub, Actions, **Promo videos**, **Run workflow**. Type the games or leave the field empty for the big one, and choose the voice; the videos are at the bottom of the finished run, under Artifacts. The workflow also makes the big one and one game by itself on the first of every month, with whatever is new by then.
 
+## Pictures
+
+```
+npm run promo:pictures                          # a post (1080 x 1350) and a story (1080 x 1920) for every game
+npm run promo:pictures -- --game ludo,chess     # only these
+npm run promo:pictures -- --store               # everything Google Play and the App Store ask for, into store/
+```
+
+The engine plays to a good moment (`MOMENTS` in `scripts/promo/film.js`), the real table is photographed, and `scripts/promo/poster.html` puts it
+behind the front edge of the table with a few words, the game's piece and the address. One design makes every size. The covers of the one-game
+videos are made the same way; their words stay in the middle part that a profile page shows. Which games the store pictures show, and in which
+order, is `SHOTS` in `scripts/promo/pictures.js`.
+
 ## Voice-over
 
 ```
