@@ -46,7 +46,7 @@
   /** One player's seat: avatar disc, name plate and a status line. */
   function seatHTML(o) {
     // Characters (public/avatars.js) when the avatar id is one of ours; otherwise the id itself, as before.
-    const character = o.avatar && window.TvAvatars && window.TvAvatars.ids.includes(window.TvAvatars.baseOf(o.avatar)) ? window.TvAvatars.svg(o.avatar, '', window.TvHatFor ? window.TvHatFor(o.pid) : undefined, window.TvOutfitFor ? window.TvOutfitFor(o.pid) : undefined) : '';
+    const character = o.avatar && window.TvAvatars && window.TvAvatars.ids.includes(window.TvAvatars.baseOf(o.avatar)) ? window.TvAvatars.svg(o.avatar, '', window.TvHatFor ? window.TvHatFor(o.pid) : undefined, window.TvOutfitFor ? window.TvOutfitFor(o.pid) : undefined, window.TvMoveFor ? window.TvMoveFor(o.pid) : undefined) : '';
     const face = character || (o.avatar ? esc(o.avatar) : esc([...o.name][0] || '?').toUpperCase());
     return `<div class="pseat ${o.first ? 'first' : ''} ${o.turn ? 'turn' : ''} ${o.me ? 'me' : ''} ${o.team !== undefined ? 'team' + o.team : ''}" data-pid="${esc(o.pid)}" data-act="playerCard" role="button" tabindex="0" aria-label="${esc(o.name)}${o.status ? ', ' + esc(o.status) : ''}: open player card">
       <div class="badges">${o.dealer ? '<span class="bdg d" title="Dealer">Dealer</span>' : ''}${o.first ? '<span class="bdg f" title="Bids and leads first this round">1st</span>' : ''}${o.badges || ''}</div>
@@ -159,11 +159,12 @@
 window.CardTable.readyBox = readyBox;
   /** How a hand of n cards lies in a width: beside each other when there is room, then overlapping, then in two or three rows,
    *  so at least 60% of every card shows (its number, its colour and room for a thumb). Cards in rows are a little smaller (44px or more). */
-  function fan(n, cw, avail) {
+  function fan(n, cw, avail, shown = 0.6) {
     const gap = 6;
     if (n < 2 || n * cw + (n - 1) * gap <= avail) return { cw, overlap: -gap, per: n };
     let rows = 1, per = n, step = (avail - cw) / (n - 1);
-    while (step < cw * 0.6 && rows < 3) { rows++; per = Math.ceil(n / rows); step = Math.min(cw + gap, (avail - cw) / Math.max(1, per - 1)); }
+    // `shown`: the part of each card that must stay visible before the hand moves to a second row
+    while (step < cw * shown && rows < 3) { rows++; per = Math.ceil(n / rows); step = Math.min(cw + gap, (avail - cw) / Math.max(1, per - 1)); }
     if (rows > 1) { cw = Math.min(cw, Math.max(44, Math.floor(avail / per) - 2)); step = Math.min(cw + gap, (avail - cw) / Math.max(1, per - 1)); }
     return { cw, overlap: Math.ceil(cw - step), per };
   }
@@ -176,7 +177,8 @@ window.CardTable.readyBox = readyBox;
    * phone, the open keyboard when it is replaced. `sel` names that part; it carries data-keep, and while the old and the new markup have
    * the same data-keep the old element is never taken out of the page, only everything around it changes. Returns true when it was kept.
    */
-  function drawAround(root, html, sel) {
+  function drawAround(root, html, sel) { return window.TvStill ? window.TvStill.redraw(root, () => around(root, html, sel)) : around(root, html, sel); }
+  function around(root, html, sel) {
     const tpl = root.ownerDocument.createElement('template');
     tpl.innerHTML = html;
     let old = root.querySelector(sel), next = tpl.content.querySelector(sel);

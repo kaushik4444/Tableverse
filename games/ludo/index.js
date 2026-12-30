@@ -36,6 +36,17 @@ module.exports = {
       ],
     },
     { key: 'teams', type: 'boolean', label: 'Partners', desc: 'Four players only: Red plays with Yellow, Green with Blue. With any other number everybody plays alone.', default: false },
+    { key: 'killToHome', type: 'boolean', label: 'Capture first', desc: 'A token can turn into its home column only after its player has sent back at least one opponent’s token. Off: any token can go home.', default: false },
+    {
+      key: 'end',
+      type: 'select',
+      label: 'Game ends',
+      default: 'all',
+      choices: [
+        { value: 'all', label: 'When every place is decided', desc: 'Play on for second and third place, until only one player is left. Bots stop once every person is home. With Partners on, a game always ends when a pair is home.' },
+        { value: 'first', label: 'When the first player is home', desc: 'The game ends as soon as one player has all tokens home. The others are placed by how many tokens they have home. Not used with Partners.' },
+      ],
+    },
     {
       key: 'timeLimit',
       type: 'select',
@@ -57,6 +68,8 @@ module.exports = {
     'Move your tokens clockwise around the board by the number rolled. After nearly a full lap your token turns off just before its own start into its own coloured home column and must reach the centre by exact count.',
     'Land on an opponent\'s token on a non-safe square and send it back to its yard. Safe squares protect from capture: the starts, plus the marked spots (on the cross, eight steps after each start; on the six-arm board, each start and the star on every arm).',
     'Three sixes in a row end your turn. First player to get all four tokens home wins.',
+    'With “Capture first” on, a token can turn into its home column only after its player has sent back an opponent’s token. If that is the only move left, it is allowed.',
+    'With “Game ends” on “When every place is decided”, the others play on for second and third place until only one player is left, and bots stop once every person is home. With “When the first player is home”, the game ends as soon as one player is home.',
     'The “Tokens” option changes the start. Four each, one already out: one of your tokens begins on your starting square. Two each: a quick game with two tokens, won when both are home.',
     'With “Partners” on and four players at the table, the players opposite each other are a team: Red with Yellow, Green with Blue. Partners never send each other back. When all your tokens are home, your rolls move your partner’s tokens. The first team with every token home wins together.',
   ],
@@ -76,13 +89,16 @@ module.exports = {
       forcedPlay: () => engine.forcedPlay(g),
       autoAction: () => null,
       setPacingScale: (scale) => pacing.setScale(g, scale),
+      isDone: (id) => engine.isDone(g, id),
+      // a seat went to a bot, or its person came back: the game ends when every person is home
+      setSeatBot: (id, bot) => engine.setSeatBot(g, id, bot),
       isOver: () => g.phase === 'gameOver',
       // first to finish all four tokens wins; score is placement (first = n, ... last = 1)
       results: () => {
         // partners share their place: both of a pair won, both of the other pair came second
         if (g.teams) return g.players.map((_, i) => { const won = engine.winnersOf(g).includes(i); return { score: g.phase !== 'gameOver' || !won ? g.n - 1 : g.n, winner: won, best: won ? 1 : 2 }; });
-        const place = (i) => g.finishedOrder.indexOf(i);
-        return g.players.map((_, i) => ({ score: g.n - place(i), winner: g.winner === i, best: place(i) + 1 }));
+        const places = engine.placesOf(g);
+        return places.map((place, i) => ({ score: g.n + 1 - place, winner: g.winner === i, best: place }));
       },
     };
   },

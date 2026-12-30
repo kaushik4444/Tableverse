@@ -18,13 +18,14 @@ window.TVHomeUI = function TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial
     const outgoing = S.friendRequests.outgoing.map((r) => `<li class="social-row"><span class="social-info"><b>${esc(r.display_name || r.username)}</b><small>Request pending</small></span><button class="btn ghost small" data-act="cancelFriend" data-id="${esc(r.id)}">Cancel</button></li>`).join('');
     const invites = S.invitations.incoming.map((i) => `<li class="social-row"><span class="social-info"><b>${esc(i.display_name || i.username)}</b><small>${esc(i.game_id)} table · ${esc(i.room_code)} · expires ${esc(new Date(i.expires_at).toLocaleString())}</small></span><button class="btn small" data-act="acceptInvitation" data-id="${esc(i.id)}">Accept</button><button class="btn ghost small" data-act="declineInvitation" data-id="${esc(i.id)}">Decline</button></li>`).join('');
     const sent = S.invitations.outgoing.map((i) => `<li class="social-row"><span class="social-info"><b>${esc(i.display_name || i.username)}</b><small>${esc(i.room_code)} · ${esc(i.status)}</small></span><button class="btn ghost small" data-act="revokeInvitation" data-id="${esc(i.id)}">Revoke</button></li>`).join('');
-    return `<section class="home-section social-panel" id="friends-panel"><div class="row" style="justify-content:space-between"><h2 class="section">Friends</h2><button class="btn ghost small" data-act="refreshSocial">Refresh</button></div>
+    return `<section class="home-section social-panel" id="friends-panel"><div class="row" style="justify-content:space-between"><h1 class="section">Friends</h1><button class="btn ghost small" data-act="refreshSocial">Refresh</button></div>
       ${S.socialError ? `<p class="social-error" role="alert">${esc(S.socialError)}</p>` : ''}${S.socialNotice ? `<p class="social-notice" role="status">${esc(S.socialNotice)}</p>` : ''}${S.socialLoading ? '<div class="loading" role="status"><span class="hop" aria-hidden="true"><i></i><i></i><i></i></span><span>Loading friends…</span></div>' : ''}
       <form id="friendSearchForm" class="social-search"><label class="sr-only" for="friendSearch">Search by username</label><input id="friendSearch" minlength="1" maxlength="24" autocomplete="off" placeholder="Find someone by username" value="${esc(S.friendQuery)}"><button class="btn small" type="submit" ${S.friendSearchBusy ? 'disabled' : ''}>Search</button></form>
       ${resultHTML ? `<ul class="social-list">${resultHTML}</ul>` : (S.friendQuery && !S.friendSearchBusy ? '<p class="hint">No new players found.</p>' : '')}
       ${incoming || outgoing ? `<h3>Friend requests</h3><ul class="social-list">${incoming}${outgoing}</ul>` : ''}
+      ${invites ? `<h3>Table invitations</h3><ul class="social-list">${invites}</ul>` : ''}
       <h3>Your friends</h3>${friends ? `<ul class="social-list">${friends}</ul>` : '<p class="hint">No friends yet. Search for a username to add someone.</p>'}
-      ${invites ? `<h3>Table invitations</h3><ul class="social-list">${invites}</ul>` : ''}${sent ? `<details><summary>Sent invitations</summary><ul class="social-list">${sent}</ul></details>` : ''}
+      ${sent ? `<details><summary>Sent invitations</summary><ul class="social-list">${sent}</ul></details>` : ''}
     </section>`;
   }
 
@@ -62,7 +63,7 @@ window.TVHomeUI = function TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial
   function avFace(key) { return window.TvAvatars ? window.TvAvatars.svg(key || '🧙', '') : esc(key || '🧙'); }
 
   function friendsPageHTML() {
-    return `<main class="page profile-page friends-page"><a class="back-link" href="/" data-act="goHome">← Back to games</a>${plans.cardHTML()}${challenge.cardHTML()}${socialHTML()}</main>`;
+    return `<main class="page friends-page"><div class="fr-list">${socialHTML()}</div><div class="fr-side">${plans.cardHTML()}${challenge.cardHTML()}</div></main>`;
   }
 
   /** Notification bell: friend requests and table invitations waiting for an answer, answered in place. */

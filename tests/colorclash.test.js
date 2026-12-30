@@ -297,4 +297,91 @@ test('scrubbing a player named like a card kind leaves the cards alone', () => {
   assert.equal(JSON.stringify(game.view('p1')).includes('"k":"Former player"'), false, 'no card kind was rewritten');
 });
 
+
+// ---- options: Take cards that pile up, drawing until something fits, and Overload
+const withOpts = (g, o) => { Object.assign(g.options, o); return g; };
+const OVER = { mode: 'overload', pile: true, keep: true };
+const W = (id, k) => card(id, 'W', k);
+const filler = (n, tag = 'f') => Array.from({ length: n }, (_, i) => num('G', (i % 9) + 1, tag + i));
+
+test('options are off unless they are chosen, and Overload turns both on and adds 20 cards', () => {
+  assert.deepEqual(E.createGame(people(3), {}, seeded(1)).options, { target: '200', mode: 'classic', pile: false, keep: false });
+  assert.deepEqual(E.createGame(people(3), { mode: 'overload' }, seeded(1)).options, { target: '200', ...OVER });
+  const d = E.buildDeck(true);
+  assert.equal(d.length, 124); assert.equal(new Set(d.map((c) => c.id)).size, 124);
+  for (const [k, n] of [['freeze', 4], ['clear', 4], ['swap', 4], ['take6', 3], ['take10', 2], ['hunt', 3]]) assert.equal(d.filter((c) => c.k === k).length, n, k);
+  assert.ok(plugin.options.filter((o) => ['mode', 'pile', 'keep'].includes(o.key)).every((o) => o.default === 'classic' || o.default === false));
+});
+
+test('piling up: a Take card as big or bigger passes it on, a smaller one or any other card does not, and the pile is drawn once', () => {
+  const g = withOpts(setup(3, [[act('R', 'take2'), num('R', 1)], [take4(1), act('B', 'take2'), wild(1), num('R', 9)], [act('G', 'take2'), num('R', 3)]], num('R', 5)), { pile: true });
+  ok(g, 0, { type: 'play', card: 'Rtake2a' });
+  assert.deepEqual([g.turn, g.pile.count, g.hands[1].length], [1, 2, 4], 'nobody has drawn yet');
+  bad(g, 1, { type: 'play', card: 'W1', colour: 'R' }, /does not match/);
+  bad(g, 1, { type: 'play', card: 'R9a' }, /does not match/);
+  ok(g, 1, { type: 'play', card: 'T1', colour: 'G' });
+  assert.equal(g.pile.count, 6);
+  bad(g, 2, { type: 'play', card: 'Gtake2a' }, /does not match/); // smaller than the last one
+  ok(g, 2, { type: 'draw' });
+  assert.deepEqual([g.hands[2].length, g.pile, g.turn, g.event.type, g.event.count], [8, null, 0, 'took', 6], 'all six are drawn and the turn is over');
+});
+
+test('piling up: a Take 2 answers a Take 2 of another colour, and a last Take card ends the round before anybody draws', () => {
+  const g = withOpts(setup(2, [[act('R', 'take2'), num('R', 1)], [act('B', 'take2')]], num('R', 5)), { pile: true });
+  ok(g, 0, { type: 'play', card: 'Rtake2a' }); ok(g, 1, { type: 'play', card: 'Btake2a' });
+  assert.equal(g.phase, 'roundEnd'); assert.equal(g.roundResult.winner, 1); assert.equal(g.hands[0].length, 1); assert.equal(g.pile, null);
+});
+
+test('keep drawing: cards come until one fits, and that one may be played or kept', () => {
+  const g = withOpts(setup(2, [[num('B', 9), num('B', 8)]], num('R', 5), { stock: [num('G', 1), num('R', 7), num('G', 2), num('Y', 3)] }), { keep: true });
+  ok(g, 0, { type: 'draw' }); // Y3, G2, then R7 fits
+  assert.equal(g.hands[0].length, 5); assert.equal(g.drawn, 'R7a'); assert.equal(g.event.count, 3); assert.equal(g.stock.length, 1);
+  ok(g, 0, { type: 'pass' }); assert.equal(g.turn, 1);
+});
+
+test('Overload cards: Freeze goes again, Clear Out takes its colour along, Swap changes hands, Wild Hunt draws to a colour', () => {
+  let g = withOpts(setup(3, [[act('R', 'freeze'), num('R', 1), num('B', 2)]], num('R', 5)), OVER);
+  ok(g, 0, { type: 'play', card: 'Rfreezea' }); assert.equal(g.turn, 0);
+  g = withOpts(setup(3, [[act('R', 'clear'), num('R', 1), num('R', 4), num('B', 2)]], num('R', 5)), OVER);
+  ok(g, 0, { type: 'play', card: 'Rcleara' }); assert.deepEqual(g.hands[0].map((c) => c.id), ['B2a']); assert.equal(g.event.along, 2); assert.equal(g.discard[g.discard.length - 1].k, 'clear');
+  g = withOpts(setup(3, [[act('R', 'clear'), num('R', 1)]], num('R', 5)), OVER);
+  ok(g, 0, { type: 'play', card: 'Rcleara' }); assert.equal(g.phase, 'roundEnd', 'a hand of one colour goes out at once');
+  g = withOpts(setup(3, [[act('R', 'swap'), num('R', 1), num('R', 2)], [num('B', 1)]], num('R', 5)), OVER);
+  bad(g, 0, { type: 'play', card: 'Rswapa' }, /swap hands/); bad(g, 0, { type: 'play', card: 'Rswapa', target: 0 }, /swap hands/); bad(g, 0, { type: 'play', card: 'Rswapa', target: '__proto__' }, /swap hands/);
+  ok(g, 0, { type: 'play', card: 'Rswapa', target: 1 }); assert.deepEqual(g.hands[0].map((c) => c.id), ['B1a']); assert.equal(g.hands[1].length, 2); assert.equal(g.turn, 1);
+  g = withOpts(setup(3, [[W('H1', 'hunt'), num('R', 1)]], num('R', 5), { stock: [num('Y', 1), num('B', 3), num('G', 2), num('Y', 4)] }), OVER);
+  const before = g.hands[1].length;
+  ok(g, 0, { type: 'play', card: 'H1', colour: 'B' }); assert.equal(g.hands[1].length - before, 3); assert.equal(g.turn, 2);
+});
+
+test('Overload: 25 cards and you are out until the next round; the turn passes over you and the last player left wins it', () => {
+  const g = withOpts(setup(3, [[W('X1', 'take10'), num('R', 1), num('R', 2)], filler(16)], num('R', 5), { stock: filler(12, 's') }), OVER);
+  ok(g, 0, { type: 'play', card: 'X1', colour: 'R' }); ok(g, 1, { type: 'draw' });
+  assert.deepEqual(g.out, [false, true, false]); assert.equal(g.hands[1].length, 0); assert.equal(g.turn, 2); assert.equal(E.viewFor(g, 'p1').players[1].out, true);
+  bad(g, 1, { type: 'draw' }, /Not your turn/);
+  g.hands[2] = filler(24, 'q'); g.colour = 'B'; g.discard = [num('B', 5, 'zz')]; g.hands[2] = g.hands[2].map((c) => ({ ...c, c: 'R', v: 9 })); g.stock = [num('Y', 1, 'k1')];
+  ok(g, 2, { type: 'draw' });
+  assert.equal(g.phase, 'roundEnd'); assert.equal(g.roundResult.winner, 0); assert.equal(g.roundResult.last, true); assert.equal(g.roundResult.total, 2 * E.OUT_POINTS);
+  ok(g, 0, { type: 'continue' }); assert.deepEqual(g.out, [false, false, false]);
+});
+
+test('an empty stock with nobody playing ends the round for the hand with the fewest points', () => {
+  const g = setup(2, [[num('B', 9), num('B', 8)], [num('G', 2)]], num('R', 5)); g.stock = [];
+  for (const who of [0, 1, 0]) ok(g, who, { type: 'draw' });
+  assert.equal(g.phase, 'playing'); ok(g, 1, { type: 'draw' });
+  assert.equal(g.phase, 'roundEnd'); assert.equal(g.roundResult.winner, 1);
+});
+
+test('bots finish every option at every table size, and no card is ever lost or doubled', () => {
+  for (const o of [{ pile: true }, { keep: true }, { mode: 'overload' }]) for (const n of [2, 3, 5, 8]) for (const seed of [3, 9]) {
+    const g = E.createGame(people(n), { ...o, target: '100' }, seeded(seed * 13 + n)), size = E.buildDeck(o.mode === 'overload').length;
+    for (let k = 0; g.phase !== 'gameOver'; k++) {
+      assert.ok(k < 6000, 'the game ends');
+      if (g.phase === 'roundEnd') { ok(g, 0, { type: 'continue' }); continue; }
+      const id = E.awaiting(g)[0], r = E.applyAction(g, id, E.botAction(g, id)); assert.ok(r.ok, r.error);
+      const all = [...g.stock, ...g.discard, ...g.hands.flat()]; assert.equal(new Set(all.map((c) => c.id)).size, size);
+    }
+  }
+});
+
 console.log(`${passed} color clash tests passed`);

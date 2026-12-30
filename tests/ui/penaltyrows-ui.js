@@ -419,10 +419,10 @@ const sent = (page) => page.evaluate(() => window.__sent.filter((m) => m.t === '
     assert.equal(await row1(), 5, 'the row is as it was before the card');
     await at(1350 * k);
     assert.equal(await row1(), 6, 'the sixth card lands in the row');
-    assert.match(await page.textContent('.pr-callout'), /6th card placed/, 'and says so on the row');
+    assert.match(await page.textContent('.pr-callout'), /The row is full/, 'and says so on the row');
     assert.equal(await page.$$eval('.pr-callout', (els) => els.length), 1, 'only the row that got the sixth card says so');
     assert.equal(await page.locator('.pr-row').nth(0).locator('.pr-callout').count(), 1, 'and it is on row 1');
-    assert.match(await page.textContent('.gf-feed'), /played the 6th card on row 1/, 'the feed says the sixth card was placed');
+    assert.match(await page.textContent('.gf-feed'), /played onto row 1, which is full/, 'the feed says the sixth card was placed');
     await at(2500 * k);
     assert.match(await page.textContent('.pr-callout'), /Bo took/, 'the row is collected: the taker is named');
     assert.match(await page.textContent('.gf-feed'), /Bo collected row 1/, 'the feed says who collected it');

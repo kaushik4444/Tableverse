@@ -65,9 +65,9 @@
 /* A ship is top-down art (SVG, see SHIP_ART in seabattle.js) laid over its squares. A sunk ship is tinted red; the
    picked ship is tinted gold so it reads as selected. */
 /* no margin on a hull: a margin makes its box bigger than the squares it spans, and the grid then grows those rows
-   (a sunk ship made two rows taller). The 2px inset is on the art instead, so the hull is drawn the same. */
+   (a sunk ship made two rows taller). The inset (--in) is on the art instead, so the hull is drawn the same. */
 .sb .sb-hull { position: relative; z-index: 2; pointer-events: none; margin: 0; }
-.sb .sb-hull svg { position: absolute; left: 2px; top: 2px; width: calc(100% - 4px); height: calc(100% - 4px); overflow: visible; filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, .35)); }
+.sb .sb-hull svg { position: absolute; left: var(--in, 2px); top: var(--in, 2px); width: calc(100% - 2 * var(--in, 2px)); height: calc(100% - 2 * var(--in, 2px)); overflow: visible; filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, .35)); }
 .sb .sb-board.attack .sb-cell.wrecked::after { opacity: .35; font-size: clamp(9px, 2.6vw, 12px); }
 /* the char is on the two wreck halves only: a filter on the whole svg would also darken the flames */
 .sb .sb-hull.sunk svg { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .55)); }
@@ -112,7 +112,7 @@ body .sb { gap: 6px; }
 .sb .sb-board.attack { grid-area: theirs; } .sb .sb-board.mine { grid-area: mine; } .sb .sb-side { width: 100%; }
 .sb .sb-grid { width: max(200px, var(--s)); padding: 5px; }
 .sb .sb-board.mine .sb-grid { width: var(--m); gap: 1px; padding: 4px; border-radius: 10px; box-shadow: 0 0 0 5px var(--beech), 0 9px 0 1px var(--beech-edge); }
-.sb .sb-board.mine .sb-hull { margin: 1px; }
+.sb .sb-board.mine .sb-hull { --in: 1px; }
 /* while placing, your own sea is the big one; the squares stay 24 px or more */
 .sb[data-placing="1"]:not([data-watch]) .sb-boards { grid-template-columns: minmax(0, 1fr); grid-template-areas: "mine" "side"; --s: min(100vw - 40px, 100dvh - 290px, 560px); }
 .sb .sb-board.mine .sb-grid.placing { width: max(270px, var(--s)); gap: 2px; padding: 5px; border-radius: 18px; box-shadow: 0 0 0 7px var(--beech), 0 14px 0 2px var(--beech-edge); }
@@ -138,7 +138,7 @@ body .sb { gap: 6px; }
   .sb .sb-boards, .sb[data-watch] .sb-boards { grid-template-columns: auto minmax(190px, 250px) auto; grid-template-areas: "theirs side mine"; justify-content: space-between; gap: 24px; margin: 14px 9px 4px; --s: min((100vw - 300px) / 2, 100dvh - 258px, 640px); }
   .sb[data-watch] .sb-side { grid-area: 1 / 2; } .sb[data-watch] .sb-board.attack:first-child { grid-area: 1 / 1; } .sb[data-watch] .sb-board.attack:last-child { grid-area: 1 / 3; }
   .sb .sb-grid, .sb .sb-board.mine .sb-grid, .sb[data-watch] .sb-grid { width: var(--s); gap: 2px; padding: 8px; border-radius: 18px; box-shadow: 0 0 0 7px var(--beech), 0 14px 0 2px var(--beech-edge); }
-  .sb .sb-board.mine .sb-hull { margin: 2px; }
+  .sb .sb-board.mine .sb-hull { --in: 2px; }
   .sb .sb-seat.theirs { order: -1; } /* each name stands over its own sea */
   .sb .sb-cap { margin-top: 22px; }
   .sb .sb-acts { grid-auto-flow: row; }

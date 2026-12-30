@@ -18,8 +18,8 @@ module.exports = {
     'Pull back anywhere on the table and let go. The further back you pull, the further the ball flies; pull to the left and it goes to the right, like a catapult. The Arc slider throws it flatter or higher. The others can see you line it up.',
     'A turn is two balls; the very first turn is one. A cup that is hit is taken away. If both balls go in, you get them back and throw again.',
     'A ball that bounces on the table before it drops in counts double: the cup next to it goes too.',
-    'Once a match, before your first ball, you may close up the cups you throw at so that they stand together again.',
-    'When your last cup goes you get one last chance: throw until you miss. Clear the other rack too and both sides stand up three cups and play on. The last side with cups wins.',
+    'Once a match, before your first ball, when two to four cups are left (up to six from the full triangle of ten), you may close up the cups you throw at so that they stand together again.',
+    'When your last cup goes you get one last chance: throw until you miss. Clear the other rack too and both sides stand up three cups and play on, with no second last chance for those two. The last side with cups wins. After 260 throws, the side with the most cups wins.',
   ],
 
   options: [
@@ -55,6 +55,7 @@ module.exports = {
       holdMs: () => pacing.remaining(g), // a bot's next throw waits until the last one has been played out
       setPacingScale: (scale) => pacing.setScale(g, scale),
       autoAction: () => null,
+      isDone: (id) => { const p = g.players.find((x) => x.id === id); return Boolean(p && g.sides[p.side].out); }, // their side has no cups left
       isOver: () => g.phase === 'gameOver',
       results: () => engine.results(g),
     };

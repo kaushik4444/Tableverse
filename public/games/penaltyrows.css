@@ -63,6 +63,8 @@
 .prt .pr-card.pen3 { background: #7a4fcf; }
 .prt .pr-card.pen5 { background: #d8351a; }
 .prt .pr-card.pen6, .prt .pr-card.pen7 { background: #23253a; }
+.prt .pr-card.gold { background: var(--yellow); color: var(--night); }
+.prt .pr-card.gold .pr-pips { color: var(--night); font-size: 13px; font-weight: 600; letter-spacing: 0; }
 .prt .pr-card.back { background: var(--tv-back); }
 .prt .pr-card.tiny { width: 36px; }
 .prt .pr-card.tiny b { font-size: 13px; margin-top: 22%; }

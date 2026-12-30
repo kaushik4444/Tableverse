@@ -696,11 +696,12 @@ function start(opts = {}) {
       broadcastGames();
     },
     // the display name and/or avatar was changed over HTTP (profile page): same effect as the lobby's own change
-    onProfileChanged: ({ playerId, displayName, avatar, hat, outfit }) => {
+    onProfileChanged: ({ playerId, displayName, avatar, hat, outfit, move }) => {
       const p = players.get(playerId);
       if (!p) return;
       if (hat !== undefined) p.hat = hat || null; // the worn shop hat; shown through hatOf() wherever the player is listed
       if (outfit !== undefined) p.outfit = outfit || null; // the same for the worn outfit
+      if (move !== undefined) p.move = move || null; // and for the character's move
       if (displayName) p.name = displayName;
       if (avatar && isAllowedAvatar(avatar, AVATARS)) p.avatar = avatar;
       const room = rooms.get(p.room);
@@ -1064,12 +1065,13 @@ function start(opts = {}) {
   /** A bot is playing this seat for a person: they left the running game, or they have been offline long enough for the server to play for them. */
   const isStandIn = (room, m) => {
     if (room.status !== 'playing') return false;
-    if (m.bot) return !!(room.leftEarly && room.leftEarly.has(m.id));
+    if (m.bot) return !!((room.leftEarly && room.leftEarly.has(m.id)) || (room.leftDone && room.leftDone.has(m.id)));
     const q = players.get(m.id);
     return !!q && !q.connected && Date.now() - (q.lastSeen || 0) >= absentMs;
   };
   /** The public @handle of a registered human at the table (null for bots, guests and anonymous players). */
   const usernameOf = (m) => (m.bot ? null : (players.get(m.id) || {}).username || null);
+  const moveOf = (m) => (m.bot ? undefined : (players.get(m.id) || {}).move || undefined);
   const outfitOf = (m) => (m.bot ? undefined : (players.get(m.id) || {}).outfit || undefined);
   const hatOf = (m) => (m.bot ? undefined : (players.get(m.id) || {}).hat || undefined); // the worn shop hat (undefined: none, so the field is left out)
   /** Smoothed round-trip time in ms of a connected human (null for bots and people who are offline or not measured yet). */
@@ -1099,8 +1101,8 @@ function start(opts = {}) {
       min: def.seats.min,
       max: def.seats.max,
       seatLabels: def.seatLabel ? Array.from({ length: room.seats }, (_, i) => def.seatLabel(i, room.seats)) : null,
-      members: room.members.map((m) => ({ id: m.id, name: m.name, bot: m.bot, avatar: m.avatar, hat: hatOf(m), outfit: outfitOf(m), connected: isConnected(m), ping: pingOf(m), username: usernameOf(m), standIn: isStandIn(room, m) })),
-      spectators: room.spectators.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, hat: hatOf(s), outfit: outfitOf(s), connected: isConnected(s), ping: pingOf(s), username: usernameOf(s) })),
+      members: room.members.map((m) => ({ id: m.id, name: m.name, bot: m.bot, avatar: m.avatar, hat: hatOf(m), outfit: outfitOf(m), move: moveOf(m), connected: isConnected(m), ping: pingOf(m), username: usernameOf(m), standIn: isStandIn(room, m) })),
+      spectators: room.spectators.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, hat: hatOf(s), outfit: outfitOf(s), move: moveOf(s), connected: isConnected(s), ping: pingOf(s), username: usernameOf(s) })),
       outcome: room.status === 'finished' && room.outcome ? { id: room.outcome.at, winners: room.outcome.winners, sinceMs: Date.now() - room.outcome.at, playMs: room.outcome.playMs || 0, xp: room.outcome.xp || null, endedEarly: room.outcome.endedEarly === true } : null,
       votes: room.status === 'finished' && room.votes ? [...room.votes] : [], // people who want to play again
       score: room.score ? { games: room.score.games, wins: Object.fromEntries(room.members.map((m) => [m.id, room.score.wins.get(m.id) || 0])) } : null, // tonight's games and wins, for whoever still sits here
@@ -1113,7 +1115,7 @@ function start(opts = {}) {
       // Per person: who has a penalty pending, and how many times each person has left this game. The client works out what
       // leaving means for its own player from this (a rejoin does not reset the count; the third leave is final).
       gate: room.status === 'playing' ? readyGate.readyState(room, isConnected) : null,
-      leaveInfo: room.status === 'playing' ? { abandoned: Boolean(room.abandoned), pending: [...(room.forfeits || [])], counts: Object.fromEntries(room.leaveCounts || []) } : null,
+      leaveInfo: room.status === 'playing' ? { abandoned: Boolean(room.abandoned), pending: [...(room.forfeits || [])], counts: Object.fromEntries(room.leaveCounts || []), done: room.members.filter((m) => isDone(room, m.id)).map((m) => m.id) } : null,
       rejoinWindowSeconds: Math.round(rejoinWindowMs / 1000), // how long a person who leaves may take the seat back
       now: Date.now(), // lets clients correct for clock differences
     };
@@ -1504,6 +1506,11 @@ function start(opts = {}) {
     if (room.game && typeof room.game.setSeatBot === 'function') room.game.setSeatBot(m.id, m.bot === true);
   }
 
+  /** The running game is already over for this player (home, out of chips, bankrupt): leaving then costs nothing. */
+  function isDone(room, id) {
+    return Boolean(room.game && !room.abandoned && typeof room.game.isDone === 'function' && room.game.isDone(id));
+  }
+
   /** A bot has played this person's turn (they are away, or ran out of the table's time). After three in a row they are removed. */
   function noteBotTurnFor(room, m) {
     if (!m || m.bot || !room.members.includes(m)) return;
@@ -1781,7 +1788,7 @@ function start(opts = {}) {
       // Leaving a game that other people are still playing counts as a loss for the leaver. Leaving a game against bots
       // only does not. A second leaver makes the game "abandoned": the people still playing get no result for it.
       // The window is the time left of a total: it counts while this person is away, so each leave has its own deadline.
-      const deadline = voluntaryLeave(room, room.members[i], Date.now(), rejoinWindowMs); // a bot takes over the seat; the player can take it back in time
+      const deadline = voluntaryLeave(room, room.members[i], Date.now(), rejoinWindowMs, isDone(room, p.id)); // a bot takes over the seat; the player can take it back in time
       syncSeatBot(room, room.members[i]);
       scheduleRejoinExpiryRefresh(deadline - Date.now() + 1); // when this window closes, the home screens drop the "take your seat back" offer
       sys(room, `🚪 ${p.name} left the game. A bot took over the seat.`);
@@ -1810,6 +1817,7 @@ function start(opts = {}) {
       (room.hosts || (room.hosts = new Set())).add(heir.id);
       sys(room, `👑 ${heir.name} took a seat and is now the host`);
     } else if (wasHost) ensureHost(room, { leaving: p.id });
+    if (room.status === 'playing' && room.game && room.game.isOver()) return afterChange(room); // the game was only waiting for the person who left
     broadcast(room);
     schedule(room);
   }
@@ -2870,6 +2878,7 @@ function start(opts = {}) {
       // Only seated people who are connected now earn time. A person who drops in the lobby starts when they come back (see hello).
       for (const m of room.seated) if (!m.bot && isConnected(m)) startPlay(room, m.id, room.startedAt);
       room.leftEarly = new Set();
+      room.leftDone = new Set();
       room.idleTurns = new Map();
       if (!def.ownReadyUp && !room.daily) readyGate.startGate(room); // the first round waits until everybody has pressed Ready (a game with its own ready step does not)
       room.forfeits = new Set();
@@ -2974,7 +2983,7 @@ function start(opts = {}) {
       room.paused = false; room.pausedLeft = null;
       room.votes = new Set(); room.outcome = null;
       // A bot-held seat whose player left during the game is no longer theirs: free it, so they can sit down.
-      room.members = room.members.filter((m) => !(m.bot && room.leftEarly && room.leftEarly.has(m.id)));
+      room.members = room.members.filter((m) => !(m.bot && ((room.leftEarly && room.leftEarly.has(m.id)) || (room.leftDone && room.leftDone.has(m.id)))));
       // Spectators stay spectators: watching is a choice. They take an open seat themselves with `sit`.
       broadcast(room);
     },
@@ -3070,6 +3079,7 @@ function start(opts = {}) {
           p.avatar = dbPlayer.avatar;
           p.hat = dbPlayer.hat || null;
           p.outfit = dbPlayer.outfit || null;
+          p.move = dbPlayer.doll_move || null;
           p.username = dbPlayer.username || null;
           p.createdAt = dbPlayer.created_at;
           p.isAnonymous = Boolean(dbPlayer.is_anonymous);
@@ -3085,6 +3095,7 @@ function start(opts = {}) {
             avatar: dbPlayer.avatar,
             hat: dbPlayer.hat || null,
             outfit: dbPlayer.outfit || null,
+            move: dbPlayer.doll_move || null,
             username: dbPlayer.username || null,
             createdAt: dbPlayer.created_at,
             isAnonymous: Boolean(dbPlayer.is_anonymous),
@@ -3163,7 +3174,7 @@ function start(opts = {}) {
     // already been handled by its close handler (or by the newer socket), so this hello stops here: no welcome, no
     // cancelled drop timer, no seat, no room change.
     const stillOwner = () => ws.readyState === 1 && !ws.revoked && p.ws === ws;
-    send(ws, { t: 'welcome', id: p.id, token: includeDebugTokens ? p.token : undefined, name: p.name, avatar: p.avatar, ...(p.hat ? { hat: p.hat } : {}), ...(p.outfit ? { outfit: p.outfit } : {}), avatars: AVATARS, emotes: EMOTES, reactions: chatReactions.REACTIONS, role: roleOf(p), guestLocked: roleOf(p) === 'guest' ? guestFeatures.FEATURES.map((f) => f.key).filter((k) => !guestFeatures.allowed(k)) : [], ...gamesFor(ws, p), tables: publicTables(p.id), rejoin: rejoinFor(p), announcement, communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags, ...iceMsg(p.id) });
+    send(ws, { t: 'welcome', id: p.id, token: includeDebugTokens ? p.token : undefined, name: p.name, avatar: p.avatar, ...(p.hat ? { hat: p.hat } : {}), ...(p.outfit ? { outfit: p.outfit } : {}), ...(p.move ? { move: p.move } : {}), avatars: AVATARS, emotes: EMOTES, reactions: chatReactions.REACTIONS, role: roleOf(p), guestLocked: roleOf(p) === 'guest' ? guestFeatures.FEATURES.map((f) => f.key).filter((k) => !guestFeatures.allowed(k)) : [], ...gamesFor(ws, p), tables: publicTables(p.id), rejoin: rejoinFor(p), announcement, communityLink: communityLinks.get() || null, instagramLink: instagramLinks.get() || null, ...legalFlags, ...iceMsg(p.id) });
     markActive(p, ws);
     clearTimeout(p.dropTimer);
     const room = rooms.get(p.room);

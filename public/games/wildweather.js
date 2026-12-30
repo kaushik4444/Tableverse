@@ -25,7 +25,7 @@
     rainbow: ['Rainbow', 'Whoever holds all four colours throws away one of each.'],
     fog: ['Fog', 'For one round nobody sees how many cards the others hold.'],
     crosswind: ['Crosswind', 'The direction of play turns round.'],
-    drought: ['Drought', 'For one round nobody can draw.'],
+    drought: ['Drought', 'For one round nobody can draw on their turn.'],
     clearsky: ['Clear Sky', 'Whoever has the most cards throws away three.'],
     frost: ['Frost', 'Everybody freezes, except whoever played the Storm.'],
     hail: ['Hail', 'Everybody with four cards or fewer draws two.'],

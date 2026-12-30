@@ -124,3 +124,10 @@
   .carrom-game .cb-controls { min-height: 52px; }
   .carrom-game .cb-tip { font-size: 13px; line-height: 1.3; }
 }
+/* points mode: the team's side, its points and a bar to 160 */
+.cb-side { flex: none; width: 13px; height: 13px; border-radius: 50%; background: #f3e9d0; box-shadow: inset 0 0 0 1.5px #8f7f58; }
+.cb-side.b { background: #30334d; box-shadow: none; }
+.cb-pts.queen { background: var(--paper); color: var(--night); --muted: var(--soft); }
+.cb-pts.queen b::after { content: ''; display: inline-block; width: 11px; height: 11px; margin-left: 6px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px #a4230f; vertical-align: 1px; }
+.cb-meter { flex: 1; min-width: 60px; width: 110px; height: 8px; border-radius: 999px; background: rgba(22, 24, 43, .13); overflow: hidden; }
+.cb-meter i { display: block; height: 100%; border-radius: 999px; background: var(--red); transition: width .4s; }

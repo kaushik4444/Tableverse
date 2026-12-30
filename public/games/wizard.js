@@ -25,7 +25,8 @@
     const wide = Math.min(w, 980) - 20;
     // the page's edges and the hand's own; a phone on its side has the hand in the right-hand column
     const avail = (h <= 500 && w > h ? Math.max(320, (wide - 24) * 0.9 / 1.9) : wide) - 8;
-    return { cw, tcw, ...pt.fan(n, cw, avail) };
+    // 85%: a card that shows less than that overlaps too much to read, so the hand moves to two balanced rows (7 cards on a phone: 4 + 3)
+    return { cw, tcw, ...pt.fan(n, cw, avail, 0.85) };
   }
 
   function statusText(v) {
@@ -36,7 +37,7 @@
       const queued = v.hand.find((card) => card.id === ui.queuedCard);
       if (queued) return `${name(v.turn)} is playing… ${cardName(queued)} queued for your turn.`;
     }
-    if (v.phase === 'chooseTrump') return v.myTurn ? 'A wizard was turned up. Choose the trump suit.' : `${name(v.dealer)} is choosing trump…`;
+    if (v.phase === 'chooseTrump') return v.myTurn ? 'A Mystic was turned up. Choose the trump suit.' : `${name(v.dealer)} is choosing trump…`;
     if (v.phase === 'bidding' && v.simultaneous) {
       const waiting = v.players.filter((p) => !p.hasBid).length;
       return v.myTurn ? 'Everyone bids at once. How many tricks will you win?' : waiting ? `Waiting for ${waiting} more bid${waiting === 1 ? '' : 's'}…` : 'Bids are in';

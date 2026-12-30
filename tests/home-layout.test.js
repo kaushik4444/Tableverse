@@ -99,7 +99,7 @@ function home({ old = null, tables = true, guest = false, games = [] } = {}) {
 }
 
 for (const guest of [false, true]) {
-  test(`open tables precede games once, with secondary sections below (guest=${guest})`, () => {
+  test(`tables you can join or go back to precede games once, with coming soon below (guest=${guest})`, () => {
     const h = home({ guest }); h.render();
     const html = h.app.innerHTML;
     assert.equal(h.calls, 1);
@@ -108,7 +108,7 @@ for (const guest of [false, true]) {
     const games = html.indexOf('id="games"');
     const soon = html.indexOf('class="soon-fold"');
     const recent = html.indexOf('class="recent-tables"');
-    assert.ok(split >= 0 && split < tables && tables < games && games < soon && soon < recent);
+    assert.ok(tables >= 0 && tables < recent && recent < split && split < games && games < soon);
     assert.equal((html.match(/class="public-tables-panel"/g) || []).length, 1);
     assert.match(html.slice(games, soon), /<\/section>\s*<\/div>/, 'games end inside the shared layout');
   });

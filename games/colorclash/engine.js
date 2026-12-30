@@ -9,11 +9,21 @@ const { choose } = require('../botSkill');
  * player, Flip reverses the direction (with two players it skips), Take 2 and Wild Take 4 make the next player draw and
  * miss their turn, and a Wild picks the colour. The first player to empty their hand ends the round and scores the points
  * left in the other hands (numbers count their value, Stop, Flip and Take 2 are 20, Wilds 50). First to the target wins.
+ *
+ * Options, all off by default:
+ *  - pile: a Take card may be answered with a Take card as big or bigger. The amounts add up, and whoever does not answer draws them all.
+ *  - keep: when nothing fits you draw until something does.
+ *  - mode 'overload': both of these, 20 more cards (Freeze, Clear Out, Swap, Wild Take 6, Wild Take 10, Wild Hunt), and a player
+ *    who holds LIMIT cards is out of the round. The last player left wins it, and each player who is out is worth OUT_POINTS.
  */
 const COLOURS = ['R', 'Y', 'G', 'B'];
 const COLOUR_NAMES = { R: 'Ruby', Y: 'Sun', G: 'Leaf', B: 'Sea' };
 const ACTIONS = ['stop', 'flip', 'take2'];
-const ACTION_NAMES = { stop: 'Stop', flip: 'Flip', take2: 'Take 2', wild: 'Wild', take4: 'Wild Take 4' };
+const OVERLOAD_ACTIONS = ['freeze', 'clear', 'swap'];
+const ACTION_NAMES = { stop: 'Stop', flip: 'Flip', take2: 'Take 2', wild: 'Wild', take4: 'Wild Take 4', freeze: 'Freeze', clear: 'Clear Out', swap: 'Swap', take6: 'Wild Take 6', take10: 'Wild Take 10', hunt: 'Wild Hunt' };
+const TAKES = { take2: 2, take4: 4, take6: 6, take10: 10 };
+const LIMIT = 25; // Overload: this many cards in hand and you are out of the round
+const OUT_POINTS = 50; // Overload: what every player who is out adds to the winner's score
 const HAND = 7;
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 8;
@@ -22,17 +32,22 @@ const TARGETS = { round: 0, '100': 100, '200': 200, '300': 300 };
 const indexOf = (g, id) => g.players.findIndex((p) => p.id === id);
 const emit = (g, e) => { g.event = { seq: ++g.seq, ...e }; };
 const say = (g, by, text, kind) => { g.log.push({ by: by === null ? 'Table' : g.players[by].name, card: text, kind }); if (g.log.length > 60) g.log.shift(); };
-const points = (c) => (c.k === 'n' ? c.v : c.k === 'wild' || c.k === 'take4' ? 50 : 20);
-const label = (c) => (c.k === 'n' ? `${COLOUR_NAMES[c.c]} ${c.v}` : c.k === 'wild' || c.k === 'take4' ? ACTION_NAMES[c.k] : `${COLOUR_NAMES[c.c]} ${ACTION_NAMES[c.k]}`);
+const points = (c) => (c.k === 'n' ? c.v : c.c === 'W' ? 50 : 20);
+const label = (c) => (c.k === 'n' ? `${COLOUR_NAMES[c.c]} ${c.v}` : c.c === 'W' ? ACTION_NAMES[c.k] : `${COLOUR_NAMES[c.c]} ${ACTION_NAMES[c.k]}`);
 const pub = (c) => ({ id: c.id, c: c.c, k: c.k, v: c.v });
 
-function buildDeck() {
+function buildDeck(overload = false) {
   const d = [];
   for (const c of COLOURS) {
     for (let v = 1; v <= 9; v++) for (const copy of ['a', 'b']) d.push({ id: `${c}${v}${copy}`, c, k: 'n', v });
     for (const k of ACTIONS) for (const copy of ['a', 'b']) d.push({ id: `${c}${k}${copy}`, c, k, v: null });
   }
   for (let i = 1; i <= 4; i++) { d.push({ id: `W${i}`, c: 'W', k: 'wild', v: null }); d.push({ id: `T${i}`, c: 'W', k: 'take4', v: null }); }
+  if (overload) {
+    for (const c of COLOURS) for (const k of OVERLOAD_ACTIONS) d.push({ id: `${c}${k}`, c, k, v: null });
+    for (let i = 1; i <= 3; i++) { d.push({ id: `S${i}`, c: 'W', k: 'take6', v: null }); d.push({ id: `H${i}`, c: 'W', k: 'hunt', v: null }); }
+    for (let i = 1; i <= 2; i++) d.push({ id: `X${i}`, c: 'W', k: 'take10', v: null });
+  }
   return d;
 }
 
@@ -48,12 +63,13 @@ function createGame(players, options, rng = Math.random) {
   const n = players.length;
   if (n < MIN_PLAYERS || n > MAX_PLAYERS) throw new Error('Color Clash is for 2 to 8 players');
   const target = options && Object.hasOwn(TARGETS, options.target) ? options.target : '200';
+  const overload = !!options && options.mode === 'overload';
   const g = {
     game: 'colorclash',
     n,
     players: players.map((p) => ({ id: p.id, name: p.name })),
     rng,
-    options: { target },
+    options: { target, mode: overload ? 'overload' : 'classic', pile: overload || !!(options && options.pile === true), keep: overload || !!(options && options.keep === true) },
     scores: players.map(() => 0),
     round: 0,
     stock: [],
@@ -62,6 +78,9 @@ function createGame(players, options, rng = Math.random) {
     colour: 'R',
     dir: 1,
     turn: 0,
+    out: players.map(() => false), // Overload: out of this round
+    pile: null, // { count, min, by }: Take cards waiting for an answer from the player whose turn it is
+    idle: 0, // turns in a row in which nobody could draw or played: two rounds of that end the round
     drawn: null, // the id of the card this player has just drawn and may still play (or keep by passing)
     phase: 'playing', // playing | gameOver
     event: null,
@@ -78,7 +97,8 @@ function createGame(players, options, rng = Math.random) {
 
 function startRound(g) {
   g.round++;
-  g.stock = shuffle(buildDeck(), g.rng);
+  g.stock = shuffle(buildDeck(g.options.mode === 'overload'), g.rng);
+  g.out = g.players.map(() => false); g.pile = null; g.idle = 0;
   g.discard = [];
   g.hands = g.players.map(() => []);
   for (let k = 0; k < HAND; k++) for (let i = 0; i < g.n; i++) g.hands[i].push(g.stock.pop());
@@ -96,12 +116,19 @@ function startRound(g) {
   say(g, null, `Round ${g.round} begins with ${label(first)}`, 'round');
 }
 
-const step = (g, from, by = 1) => (((from + g.dir * by) % g.n) + g.n) % g.n;
+/** The player `by` places on in the direction of play. Players who are out of the round are passed over. */
+function step(g, from, by = 1) {
+  let at = from;
+  for (let k = 0; k < by; k++) do at = (((at + g.dir) % g.n) + g.n) % g.n; while (g.out[at]);
+  return at;
+}
+const inPlay = (g) => g.out.filter((x) => !x).length;
 const top = (g) => g.discard[g.discard.length - 1];
 
 /** A card may be played when it is a Wild, or matches the colour in play, the number, or the action on top. */
 function playable(g, c) {
-  if (c.k === 'wild' || c.k === 'take4') return true;
+  if (g.pile) return (TAKES[c.k] || 0) >= g.pile.min; // only a Take card as big as the last one answers a pile
+  if (c.c === 'W') return true;
   const t = top(g);
   if (c.c === g.colour) return true;
   if (c.k === 'n') return t.k === 'n' && t.v === c.v;
@@ -126,24 +153,42 @@ function drawCards(g, who, count) {
   return got;
 }
 
+/** Overload: whoever holds LIMIT cards is out of the round, and those cards go under the stock. True when the round is over. */
+function knockOut(g) {
+  if (g.options.mode !== 'overload') return false;
+  g.hands.forEach((h, i) => {
+    if (g.out[i] || h.length < LIMIT || inPlay(g) === 1) return;
+    g.out[i] = true;
+    g.stock.unshift(...shuffle(h.splice(0), g.rng));
+    (g.event.out = g.event.out || []).push(i);
+    say(g, i, `reached ${LIMIT} cards and is out of this round`, 'out');
+  });
+  if (inPlay(g) > 1) return false;
+  endRound(g, g.out.indexOf(false));
+  return true;
+}
+
 function endRound(g, who) {
   const gains = g.players.map(() => 0);
   const hands = g.hands.map((h) => h.map(pub));
   let total = 0;
   g.hands.forEach((h, i) => { if (i !== who) total += h.reduce((s, c) => s + points(c), 0); });
+  total += OUT_POINTS * g.out.filter(Boolean).length;
   gains[who] = total;
   g.scores[who] += total;
-  g.roundResult = { round: g.round, winner: who, gains, hands, total };
-  say(g, who, `went out and scored ${total}`, 'out');
+  const last = g.hands[who].length > 0; // still holding cards: the last player left, or nobody could move any more
+  g.roundResult = { round: g.round, winner: who, gains, hands, total, last, out: g.out.map((x, i) => (x ? i : -1)).filter((i) => i >= 0) };
+  g.pile = null; g.drawn = null;
+  say(g, who, last ? `won the round and scored ${total}` : `went out and scored ${total}`, 'out');
   const limit = TARGETS[g.options.target];
   const best = Math.max(...g.scores);
   if (limit === 0 || best >= limit) {
     g.phase = 'gameOver';
     g.winners = g.scores.map((s, i) => (s === best ? i : -1)).filter((i) => i >= 0);
-    emit(g, { type: 'over', by: who, winners: g.winners.slice(), round: g.round });
+    emit(g, { type: 'over', by: who, winners: g.winners.slice(), round: g.round, last });
     return;
   }
-  emit(g, { type: 'roundEnd', by: who, round: g.round, total });
+  emit(g, { type: 'roundEnd', by: who, round: g.round, total, last });
   g.phase = 'roundEnd'; // the next round starts once everybody has pressed Ready (the continue action)
 }
 
@@ -154,22 +199,37 @@ function advance(g, who, card) {
   if (card) {
     if (card.k === 'flip') {
       g.dir = -g.dir;
-      next = g.n === 2 ? who : step(g, who);
+      next = inPlay(g) === 2 ? who : step(g, who);
     } else if (card.k === 'stop') {
       next = step(g, who, 2);
       g.event.skipped = step(g, who);
-    } else if (card.k === 'take2' || card.k === 'take4') {
+    } else if (card.k === 'freeze') {
+      next = who; // everybody else misses a turn
+    } else if (card.k === 'hunt') {
       const victim = step(g, who);
-      const got = drawCards(g, victim, card.k === 'take2' ? 2 : 4);
+      let count = 0, got;
+      do { got = drawCards(g, victim, 1); count += got.length; } while (got.length && got[0].c !== g.colour && g.hands[victim].length < (g.options.mode === 'overload' ? LIMIT : Infinity));
+      g.event.penalised = { target: victim, count };
+      say(g, who, `made ${g.players[victim].name} draw ${count} looking for ${COLOUR_NAMES[g.colour]}`, 'penalty');
+      next = step(g, who, 2);
+    } else if (TAKES[card.k] && g.options.pile) {
+      g.pile = { count: (g.pile ? g.pile.count : 0) + TAKES[card.k], min: TAKES[card.k], by: who };
+      g.event.pile = g.pile.count;
+    } else if (TAKES[card.k]) {
+      const victim = step(g, who);
+      const got = drawCards(g, victim, TAKES[card.k]);
       g.event.penalised = { target: victim, count: got.length };
       say(g, who, `made ${g.players[victim].name} draw ${got.length}`, 'penalty');
       next = step(g, who, 2);
     }
   }
+  // the turn goes to the player after anybody who has just gone out
+  if (knockOut(g)) return;
+  if (g.out[next]) next = step(g, next);
   g.turn = next;
 }
 
-/** action: { type: 'play', card: id, colour?: 'R'|'Y'|'G'|'B' (Wilds) } | { type: 'draw' } | { type: 'pass' } (keep the card you drew) */
+/** action: { type: 'play', card: id, colour?: 'R'|'Y'|'G'|'B' (Wilds), target?: seat (Swap) } | { type: 'draw' } | { type: 'pass' } (keep the card you drew) */
 function applyAction(g, playerId, action) {
   if (g.phase === 'roundEnd') { // between rounds: nothing is played until everybody is ready, then the next round starts
     if (action && action.type === 'continue') { startRound(g); g.phase = 'playing'; return { ok: true }; }
@@ -192,13 +252,23 @@ function play(g, who, action) {
   if (!card) return { ok: false, error: 'You do not have that card' };
   if (g.drawn && card.id !== g.drawn) return { ok: false, error: 'You drew a card: play that one or keep it' };
   if (!playable(g, card)) return { ok: false, error: 'That card does not match' };
-  const wild = card.k === 'wild' || card.k === 'take4';
+  const wild = card.c === 'W';
   if (wild && !COLOURS.includes(action.colour)) return { ok: false, error: 'Pick a colour' };
+  // the last card in the hand ends the round, so there is nothing to swap; with one other player there is nobody to choose
+  const others = g.players.map((_, i) => i).filter((i) => i !== who && !g.out[i]);
+  const swapWith = card.k !== 'swap' || g.hands[who].length === 1 ? null : others.length === 1 ? others[0] : action.target;
+  if (swapWith !== null && !others.includes(swapWith)) return { ok: false, error: 'Choose who you swap hands with' };
+  g.idle = 0;
   g.hands[who] = g.hands[who].filter((c) => c.id !== card.id);
+  // Clear Out takes every other card of its colour along
+  const along = card.k === 'clear' ? g.hands[who].filter((c) => c.c === card.c) : [];
+  if (along.length) { g.hands[who] = g.hands[who].filter((c) => c.c !== card.c); g.discard.push(...along); }
   g.discard.push(card);
   g.colour = wild ? action.colour : card.c;
   emit(g, { type: 'play', by: who, card: pub(card), colour: g.colour, left: g.hands[who].length });
-  say(g, who, `played ${label(card)}${wild ? ` and chose ${COLOUR_NAMES[g.colour]}` : ''}`, 'play');
+  if (along.length) g.event.along = along.length;
+  if (swapWith !== null) { [g.hands[who], g.hands[swapWith]] = [g.hands[swapWith], g.hands[who]]; g.event.swap = swapWith; g.event.left = g.hands[who].length; }
+  say(g, who, `played ${label(card)}${wild ? ` and chose ${COLOUR_NAMES[g.colour]}` : ''}${along.length ? ` and put down ${along.length} more` : ''}${swapWith !== null ? ` and swapped hands with ${g.players[swapWith].name}` : ''}`, 'play');
   if (g.hands[who].length === 0) {
     g.drawn = null;
     endRound(g, who);
@@ -211,13 +281,31 @@ function play(g, who, action) {
 
 function draw(g, who) {
   if (g.drawn) return { ok: false, error: 'You have already drawn' };
+  if (g.pile) { // no answer: this player takes the whole pile and misses the turn
+    const { count } = g.pile;
+    g.pile = null;
+    const took = drawCards(g, who, count);
+    emit(g, { type: 'took', by: who, count: took.length });
+    say(g, who, `took the pile and drew ${took.length}`, 'penalty');
+    advance(g, who, null);
+    return { ok: true };
+  }
   const got = drawCards(g, who, 1);
-  if (!got.length) { emit(g, { type: 'draw', by: who, count: 0 }); say(g, who, 'could not draw (no cards left)', 'draw'); advance(g, who, null); return { ok: true }; }
-  const card = got[0];
+  if (got.length && g.options.keep) while (!playable(g, got[got.length - 1]) && !(g.options.mode === 'overload' && g.hands[who].length >= LIMIT)) { const more = drawCards(g, who, 1); if (!more.length) break; got.push(more[0]); }
+  if (!got.length) {
+    if (++g.idle >= inPlay(g) * 2) { // the stock is empty and nobody plays: the round goes to the hand with the fewest points
+      const worth = g.hands.map((h, i) => (g.out[i] ? Infinity : h.reduce((s, c) => s + points(c), 0)));
+      say(g, null, 'No cards are left and nobody can move', 'round');
+      endRound(g, worth.indexOf(Math.min(...worth)));
+      return { ok: true };
+    } emit(g, { type: 'draw', by: who, count: 0 }); say(g, who, 'could not draw (no cards left)', 'draw'); advance(g, who, null); return { ok: true }; }
+  const card = got[got.length - 1];
+  g.idle = 0;
   g.lastDraw = { seq: g.seq + 1, by: who, card };
-  emit(g, { type: 'draw', by: who, count: 1 });
-  say(g, who, 'drew a card', 'draw');
-  if (playable(g, card)) g.drawn = card.id; // may be played now, or kept
+  emit(g, { type: 'draw', by: who, count: got.length });
+  say(g, who, got.length === 1 ? 'drew a card' : `drew ${got.length} cards`, 'draw');
+  if (g.options.mode === 'overload' && g.hands[who].length >= LIMIT) advance(g, who, null);
+  else if (playable(g, card)) g.drawn = card.id; // may be played now, or kept
   else advance(g, who, null);
   return { ok: true };
 }
@@ -241,10 +329,13 @@ function botAction(g, playerId) {
   if (!fits.length) return g.drawn ? { type: 'pass' } : { type: 'draw' };
   const next = step(g, who);
   const threat = g.hands[next].length <= 2;
-  const score = (c) => (c.k === 'wild' || c.k === 'take4' ? (threat ? 25 : -5) : c.k === 'n' ? c.v : threat && c.k !== 'flip' ? 40 : 18) + (c.c ? hand.filter((x) => x.c === c.c).length * 1.5 : 0) + g.rng(); // a colour it holds plenty of keeps its next turn open
+  const fewest = g.hands.reduce((b, h, i) => (i === who || g.out[i] || (b >= 0 && g.hands[b].length <= h.length) ? b : i), -1); // the hand a Swap would take
+  const extra = (c) => (c.k === 'swap' ? (hand.length === 1 ? 60 : (hand.length - 1 - g.hands[fewest].length) * 8 - 6) : c.k === 'clear' ? 12 + hand.filter((x) => x.c === c.c).length * 9 : 28);
+  const score = (c) => (c.k === 'swap' || c.k === 'clear' || c.k === 'freeze' ? extra(c) : g.pile ? 30 - TAKES[c.k] : c.c === 'W' ? (threat ? 25 : -5) : c.k === 'n' ? c.v : threat && c.k !== 'flip' ? 40 : 18) + (c.c ? hand.filter((x) => x.c === c.c).length * 1.5 : 0) + g.rng(); // a colour it holds plenty of keeps its next turn open
   const card = choose(g.rng, fits, score);
   const action = { type: 'play', card: card.id };
-  if (card.k === 'wild' || card.k === 'take4') {
+  if (card.k === 'swap') action.target = fewest;
+  if (card.c === 'W') {
     const count = (col) => hand.filter((c) => c.c === col).length;
     action.colour = COLOURS.slice().sort((a, b) => count(b) - count(a) || g.rng() - 0.5)[0];
   }
@@ -273,9 +364,11 @@ function viewFor(g, playerId) {
     stock: g.stock.length,
     discards: g.discard.length,
     hand: mine.map((c) => ({ ...pub(c), ok: myTurn && playable(g, c) && (!g.drawn || c.id === g.drawn) })),
+    pile: g.pile ? { ...g.pile } : null,
+    limit: g.options.mode === 'overload' ? LIMIT : null,
     drawn: myTurn ? g.drawn : null,
     canDraw: myTurn && !g.drawn,
-    players: g.players.map((p, i) => ({ id: p.id, name: p.name, cards: g.hands[i].length, score: g.scores[i] })),
+    players: g.players.map((p, i) => ({ id: p.id, name: p.name, cards: g.hands[i].length, score: g.scores[i], out: g.out[i] })),
     event: g.event ? { ...g.event } : null,
     myDraw: draw ? { seq: draw.seq, card: pub(draw.card) } : null,
     roundResult: g.roundResult ? { ...g.roundResult } : null,
@@ -289,4 +382,4 @@ function results(g) {
   return g.players.map((_, i) => ({ score: g.scores[i], winner: g.phase === 'gameOver' && g.winners.includes(i) }));
 }
 
-module.exports = { COLOURS, COLOUR_NAMES, ACTION_NAMES, HAND, MIN_PLAYERS, MAX_PLAYERS, TARGETS, points, label, buildDeck, playable, createGame, applyAction, awaiting, botAction, viewFor, results };
+module.exports = { COLOURS, COLOUR_NAMES, ACTION_NAMES, HAND, MIN_PLAYERS, MAX_PLAYERS, TARGETS, TAKES, LIMIT, OUT_POINTS, points, label, buildDeck, playable, createGame, applyAction, awaiting, botAction, viewFor, results };

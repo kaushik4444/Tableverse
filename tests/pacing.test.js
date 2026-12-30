@@ -41,6 +41,16 @@ test('Property Rivals: long card advances reserve the full walk', () => {
   assert.ok(hold > 20 * STEP + 2200 - 50, `20-square walk holds ${hold}`);
 });
 
+test('Property Rivals: a card right round the board takes no longer than 20 squares, and the page walks at the same speed', () => {
+  const B = require('../games/propertyrivals/board'), E = require('../games/propertyrivals/engine');
+  const src = require('node:fs').readFileSync(require.resolve('../public/games/propertyrivals.js'), 'utf8');
+  const page = new Function(`${src.match(/const STEP_MS = \d+;/)[0]} ${src.match(/const LONG = [^;]+;/)[0]} return stepMs;`)();
+  for (let n = 1; n < 40; n++) { assert.equal(page(n), B.walkStepMs(n), `${n} squares`); assert.ok(n * page(n) <= 20 * STEP + 40); }
+  const g = E.createGame(people(2), {}, () => 0.5);
+  E.pass(g, 0, 39);
+  assert.ok(pacing.remaining(g) <= 20 * STEP + 2200 + 40);
+});
+
 test('Snakes and Ladders: the hold covers the walk and a snake or ladder slide', () => {
   const g = games.get('snakesladders').create(people(2), {}, () => 0.5);
   g.act('me', { type: 'roll' }); // a 4

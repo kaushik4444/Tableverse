@@ -228,4 +228,19 @@ test('the view carries no game log: it would reveal what other players asked for
   assert.equal(JSON.stringify(v).includes('"kind"'), false);
 });
 
+test('Pairs: two of a rank are laid down, 26 in all, every bot game ends, and four of a kind stays the default', () => {
+  assert.equal(E.createGame(people(2), {}, mulberry32(1)).size, 4);
+  for (let s = 0; s < 80; s++) {
+    const n = 2 + (s % 5), g = E.createGame(people(n), { pairs: true, wishAgain: s % 2 === 0 }, mulberry32(s + 40));
+    for (let k = 0; g.phase === 'playing'; k++) {
+      assert.ok(k < 5000, 'it ends');
+      for (const h of g.hands) assert.equal(new Set(h.map((c) => c.rank)).size, h.length, 'no pair stays in a hand');
+      const id = E.awaiting(g)[0]; assert.equal(E.applyAction(g, id, E.botAction(g, id)).ok, true);
+    }
+    const laid = g.books.reduce((t, b) => t + b.length, 0);
+    assert.equal(laid * 2 + g.stock.length + g.hands.flat().length, 52, 'no card is lost');
+    if (!g.stock.length && !g.hands.flat().length) assert.equal(laid, 26);
+  }
+});
+
 console.log(`\n${passed} go fish tests passed`);

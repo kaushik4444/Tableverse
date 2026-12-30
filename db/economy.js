@@ -31,7 +31,7 @@ async function economy({ days = 30 } = {}) {
     spent: coins('buy'),
     buyers: (by.get('buy') || { players: 0 }).players,
     held: { coins: Number(held.rows[0].coins), players: held.rows[0].players },
-    items: [...shop.ITEM_BY_ID.values()].map((i) => { const s = sold.get(i.id) || { total: 0, sold: 0, coins: 0 }; return { id: i.id, name: i.name, kind: i.kind, price: i.price, sold: s.sold, coins: s.coins, total: s.total, worn: wears.get(i.id) || 0 }; })
+    items: [...shop.ITEM_BY_ID.values()].filter((i) => shop.onSale(i) || sold.has(i.id)).map((i) => { const s = sold.get(i.id) || { total: 0, sold: 0, coins: 0 }; return { id: i.id, name: i.name, kind: i.kind, price: i.price, sold: s.sold, coins: s.coins, total: s.total, worn: wears.get(i.id) || 0 }; })
       .sort((a, b) => b.sold - a.sold || b.total - a.total || a.name.localeCompare(b.name)),
     badges: [...DEFS, ...badges.rows.filter((r) => /^season-/.test(r.id)).map((r) => defOf(r.id)).filter(Boolean)].map((b) => ({ id: b.id, name: b.name, text: b.text, players: paid.get(b.id) || 0 })).sort((a, b) => b.players - a.players),
   };

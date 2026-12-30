@@ -59,6 +59,19 @@ function messagesFor(humanIds) {
       });
     }
 
+    await test('somebody whose own game is over (home, out of chips) leaves at once: there is no loss to warn about', async () => {
+      const messages = messagesFor(['me', 'p1']);
+      messages[1].room.leaveInfo = { abandoned: false, pending: ['p2'], counts: {}, done: ['me'] };
+      const { page, ctx } = await scriptedPage(browser, { viewport: { width: 393, height: 852 }, messages });
+      try {
+        await page.goto(url + '/');
+        await page.waitForSelector('.wz-top', { timeout: 8000 });
+        await page.evaluate(() => document.querySelector('[data-table-tools] [data-act="leave"]').click());
+        await page.waitForFunction(() => window.__sent.some((m) => m.t === 'leave'), null, { timeout: 4000 });
+        assert.equal(await page.locator('.overlay .sheet').count(), 0);
+      } finally { await ctx.close(); }
+    });
+
     await test('against bots only, Leave does not ask and leaves at once', async () => {
       const { page, ctx } = await scriptedPage(browser, { viewport: { width: 393, height: 852 }, messages: messagesFor([]) });
       try {

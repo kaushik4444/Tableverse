@@ -80,7 +80,7 @@ button:focus-visible, [role="button"]:focus-visible { outline: 3px solid var(--g
 .tb-pop .gs-menu-item { white-space: normal; flex-direction: column; align-items: flex-start; text-align: left; line-height: 1.25; }
 .tb-pop .gs-menu-sum { display: block; white-space: normal; font-size: 12px; font-weight: 400; opacity: .8; overflow-wrap: anywhere; }
 .pk-blinds { min-width: 0; white-space: nowrap; }
-@media (max-width: 520px) {
+@media (max-width: 600px) {
   .wz-top { gap: 6px; }
   .wz-top > .row { flex: 0 0 auto; width: auto; }
   .wz-round { flex: 1 1 auto; min-width: 0; }

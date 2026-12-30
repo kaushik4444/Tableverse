@@ -212,7 +212,9 @@ function startHand(g) {
   g.players[bbIdx].last = `Big blind ${g.players[bbIdx].bet}`;
   g.log.push({ by: g.players[sbIdx].name, card: `posts small blind ${g.players[sbIdx].bet}`, kind: 'blind' });
   g.log.push({ by: g.players[bbIdx].name, card: `posts big blind ${g.players[bbIdx].bet}`, kind: 'blind' });
-  g.currentBet = Math.max(g.players[sbIdx].bet, g.players[bbIdx].bet);
+  // a big blind who cannot post it all does not make the hand cheaper, as long as two others can still bet
+  const canBet = g.players.filter((p) => p.inHand && p.chips > 0).length;
+  g.currentBet = canBet > 1 ? Math.max(bbAmt, g.players[sbIdx].bet) : Math.max(g.players[sbIdx].bet, g.players[bbIdx].bet);
   g.minRaise = bbAmt;
   const first = inHand === 2 ? sbIdx : nextIdx(g, bbIdx, (p) => p.inHand);
   g.turn = first;
@@ -357,7 +359,7 @@ function endHand(g, showdown) {
   };
   g.history.push({ hand: g.handNo, pot: g.result.pot, winners: g.result.winners.map((w) => ({ player: w.player, amount: w.amount, hand: w.hand })) });
   if (g.history.length > 30) g.history.shift();
-  for (const p of g.players) if (p.inHand && p.chips === 0) p.out = true;
+  for (const p of g.players) if (p.inHand && p.chips === 0) { p.out = true; p.outHand = g.handNo; p.outStack = p.total; } // when, and with how much: this decides the places
   g.turn = -1;
   g.phase = 'handEnd';
   const remaining = g.players.filter((p) => !p.out);
@@ -367,10 +369,14 @@ function endHand(g, showdown) {
 
 function finishGame(g) {
   g.phase = 'gameOver';
-  const order = g.players.map((p, i) => ({ player: i, chips: p.chips })).sort((a, b) => b.chips - a.chips || a.player - b.player);
+  const order = g.players.map((p, i) => ({ player: i, chips: p.chips }));
+  // most chips first; among those who are out, whoever lasted longer, and in the same hand whoever had more to begin it with
+  const key = (o) => { const p = g.players[o.player]; return [o.chips, p.outHand || 0, p.outStack || 0]; };
+  const by = (a, b) => { const x = key(a), y = key(b); return y[0] - x[0] || y[1] - x[1] || y[2] - x[2]; };
+  order.sort((a, b) => by(a, b) || a.player - b.player);
   let rank = 0;
   order.forEach((o, k) => {
-    if (k === 0 || o.chips < order[k - 1].chips) rank = k + 1;
+    if (k === 0 || by(order[k - 1], o) < 0) rank = k + 1;
     o.rank = rank;
   });
   g.standings = order;
