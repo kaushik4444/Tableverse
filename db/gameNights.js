@@ -1,6 +1,7 @@
 'use strict';
 /** Planned game nights (migration 056): a host, a game, a time, and friends who say yes or no. Opening the table is lib/nightKeeper.js. */
 const db = require('./pool');
+const { looksOf } = require('../lib/ratingBoard');
 const { AuthError } = require('./auth');
 
 const MIN = 60 * 1000, HOUR = 60 * MIN, DAY = 24 * HOUR;
@@ -15,13 +16,13 @@ const idOf = (v) => { if (typeof v !== 'string' || !UUID.test(v)) throw new Auth
 /** Names a night's host and everybody asked. Only for people who are on it. */
 async function peopleOf(nightIds) {
   if (!nightIds.length) return [];
-  return (await db.query(`SELECT g.night_id, g.answer, p.id, p.username, p.display_name, p.avatar FROM game_night_guests g JOIN players p ON p.id = g.player_id WHERE g.night_id = ANY($1::uuid[]) ORDER BY g.answer = 'no', g.answer = 'asked', p.username`, [nightIds])).rows;
+  return (await db.query(`SELECT g.night_id, g.answer, p.id, p.username, p.display_name, p.avatar, p.hat, p.outfit, p.doll_move AS move FROM game_night_guests g JOIN players p ON p.id = g.player_id WHERE g.night_id = ANY($1::uuid[]) ORDER BY g.answer = 'no', g.answer = 'asked', p.username`, [nightIds])).rows;
 }
 
 /** The nights a player hosts or was asked to (and did not turn down), soonest first. */
 async function nightsOf(playerId, now = Date.now()) {
   need();
-  const nights = (await db.query(`SELECT n.id, n.game_id, n.starts_at, n.host_id, h.username, h.display_name, h.avatar FROM game_nights n JOIN players h ON h.id = n.host_id
+  const nights = (await db.query(`SELECT n.id, n.game_id, n.starts_at, n.host_id, h.username, h.display_name, h.avatar, h.hat, h.outfit, h.doll_move AS move FROM game_nights n JOIN players h ON h.id = n.host_id
      WHERE n.starts_at > $2 AND (n.host_id = $1 OR EXISTS (SELECT 1 FROM game_night_guests g WHERE g.night_id = n.id AND g.player_id = $1 AND g.answer <> 'no'))
      ORDER BY n.starts_at, n.id LIMIT 20`, [playerId, new Date(now - LASTS)])).rows;
   const people = await peopleOf(nights.map((n) => n.id));
@@ -29,8 +30,8 @@ async function nightsOf(playerId, now = Date.now()) {
     const guests = people.filter((p) => p.night_id === n.id), me = guests.find((p) => p.id === playerId);
     return {
       id: n.id, gameId: n.game_id, startsAt: new Date(n.starts_at).toISOString(), mine: n.host_id === playerId, answer: n.host_id === playerId ? 'yes' : (me && me.answer) || 'asked',
-      host: { username: n.username, name: n.display_name || n.username, avatar: n.avatar },
-      guests: guests.map((p) => ({ username: p.username, name: p.display_name || p.username, avatar: p.avatar, answer: p.answer, me: p.id === playerId })),
+      host: { username: n.username, name: n.display_name || n.username, ...looksOf(n) },
+      guests: guests.map((p) => ({ username: p.username, name: p.display_name || p.username, ...looksOf(p), answer: p.answer, me: p.id === playerId })),
     };
   });
 }

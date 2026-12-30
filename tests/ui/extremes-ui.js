@@ -12,7 +12,7 @@ const { chromium } = loadPlaywright();
 
 const NAMES = ['Maximiliana', 'Christopher W', 'Annabel-Rose', 'Bartholomew', 'Wilhelmina G', 'Montgomery', 'Guinevere MW', 'Alexandrina'];
 const SIZES = process.env.UI_SIZES ? process.env.UI_SIZES.split(',').map((x) => x.split('x').map(Number)) : [[393, 659], [360, 640], [320, 568], [844, 390], [1280, 720]];
-const SEEDS = { hiddenminers: 2, resourceisles: 2, propertyrivals: 2, carrom: 1, pool: 1, cuppong: 2, bowling: 1, chess: 1, sudoku: 1, fallingblocks: 1 };
+const SEEDS = { hiddenminers: 2, resourceisles: 2, propertyrivals: 2, carrom: 1, pool: 1, cuppong: 2, bowling: 1, chess: 1, sudoku: 1, fallingblocks: 1, darts: 1, archery: 1, smashbricks: 1 };
 // hands that grow past what bots let happen: a person who keeps drawing can hold this many
 const GROW = { colorclash: 24, gofish: 18, wildweather: 26 };
 const random = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };

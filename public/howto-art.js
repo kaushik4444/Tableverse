@@ -257,6 +257,55 @@
     () => wood(cup(60, 60) + cup(92, 60) + cup(76, 74) + cup(228, 60, C.blue) + cup(260, 60, C.blue) + cup(244, 74, C.blue) + T(160, 34, 'One last chance', 15, C.ink) + pong(160, 100)),
   ]);
 
+  // Darts and Archery: the board, the target, the ring that shows the aim, darts and arrows
+  const aimAt = (x, y, on) => `<circle cx="${x}" cy="${y}" r="11" fill="none" stroke="${C.ink}" stroke-width="5"/><circle cx="${x}" cy="${y}" r="11" fill="none" stroke="${on ? C.yellow : '#fff'}" stroke-width="2.6"/><circle cx="${x}" cy="${y}" r="2.4" fill="${C.red}"/>`;
+  const slice = (cx, cy, r0, r1, i) => { const p = (r, k) => `${(cx + r * Math.sin((k * 18 - 9) * Math.PI / 180)).toFixed(1)} ${(cy - r * Math.cos((k * 18 - 9) * Math.PI / 180)).toFixed(1)}`; return `M${p(r0, i)}L${p(r1, i)}A${r1} ${r1} 0 0 1 ${p(r1, i + 1)}L${p(r0, i + 1)}A${r0} ${r0} 0 0 0 ${p(r0, i)}Z`; };
+  const dartboard = (cx, cy, r, lit = '') => `<circle cx="${cx}" cy="${cy}" r="${r * 1.2}" fill="${C.ink}"/>${Array.from({ length: 20 }, (_, i) => `<path d="${slice(cx, cy, r * .15, r, i)}" fill="${i % 2 ? '#FBF4E2' : '#3a3d55'}"/><path d="${slice(cx, cy, r * .55, r * .65, i)}${slice(cx, cy, r * .9, r, i)}" fill="${i % 2 ? C.green : C.red}"/>`).join('')}<circle cx="${cx}" cy="${cy}" r="${r * .15}" fill="${C.green}"/><circle cx="${cx}" cy="${cy}" r="${r * .07}" fill="${C.red}"/>${lit}`;
+  const dart = (x, y, col = C.blue) => `<g transform="translate(${x} ${y})"><path d="M0 0L12 14" stroke="#c9cbd8" stroke-width="4" stroke-linecap="round"/><path d="M10 12l8 1 4 11-6-2-3 4-4-11z" fill="${col}" stroke="#fff"/></g>`;
+  const lit = (d) => `<path d="${d}" fill="none" stroke="${C.yellow}" stroke-width="3" stroke-linejoin="round"/>`;
+  A.darts = pick([
+    () => felt(dartboard(160, 70, 48) + dart(154, 38) + dart(166, 40) + dart(172, 74), 140),
+    () => felt(dartboard(120, 70, 48) + aimAt(120, 42, true) + `<circle cx="120" cy="108" r="13" fill="${C.yellow}" stroke="${C.ink}" stroke-width="2"/>` + T(244, 60, 'Hold,', 16) + T(244, 82, 'then let go', 16), 140),
+    () => felt(dartboard(96, 70, 48) + arrow(200, 30, 100, 27) + T(250, 30, 'double', 15) + arrow(200, 60, 100, 42) + T(250, 60, 'treble', 15) + arrow(200, 92, 104, 72) + T(256, 92, 'bull 50', 15), 140),
+    () => felt(card(70, 65, '40', C.ink, { w: 60 }) + arrow(108, 65, 140, 65) + card(178, 65, '20', C.ink, { w: 60 }) + arrow(216, 65, 246, 65) + card(276, 65, '0', C.green, { w: 44 })),
+    () => felt(dartboard(110, 70, 48, lit(slice(110, 70, 43.2, 48, 0))) + dart(110, 25) + T(236, 60, 'The last dart:', 15) + T(236, 82, 'a double', 15), 140),
+    () => felt(dartboard(90, 70, 48, lit(slice(90, 70, 7, 48, 1)) + lit(slice(90, 70, 7, 48, 8))) + T(222, 70, '1, 2, 3 … 20', 18), 140),
+    () => felt([['60', 100], ['45', 160], ['100', 220]].map(([n, x]) => card(x, 52, n, C.ink, { w: 50 })).join('') + T(160, 104, '8 turns each', 15)),
+    () => felt(card(100, 62, '2', C.green, { w: 52, sub: 'legs' }) + T(160, 62, 'to', 15) + card(220, 62, '1', C.ink, { w: 52, sub: 'leg' })),
+  ]);
+  const face = (cx, cy, r) => [['#fff', 1], [C.ink, .8], [C.blue, .6], [C.red, .4], [C.yellow, .2]].map(([c, k]) => `<circle cx="${cx}" cy="${cy}" r="${r * k}" fill="${c}"/>`).join('') + `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${C.woodDark}" stroke-width="3"/>`;
+  const range = (inner) => svg(320, 140, `<rect width="320" height="140" rx="14" fill="#A9D2F5"/><path d="M0 84 H320 V126 A14 14 0 0 1 306 140 H14 A14 14 0 0 1 0 126Z" fill="#4b8f6d"/>${inner}`);
+  const shaft = (x, y, col = C.blue) => `<path d="M${x} ${y}L${x + 6} ${y + 24}" stroke="${C.ink}" stroke-width="4.5" stroke-linecap="round"/><path d="M${x} ${y}L${x + 6} ${y + 24}" stroke="${C.felt}" stroke-width="2.4"/><path d="M${x + 4} ${y + 17}L${x + 6} ${y + 25}" stroke="${col}" stroke-width="6"/>`;
+  const flag = (x, y, d = 1) => `<path d="M${x} ${y}V${y + 64}" stroke="${C.felt}" stroke-width="4" stroke-linecap="round"/><path d="M${x} ${y}l${36 * d} 8l${-36 * d} 10z" fill="${C.red}"/>`;
+  const bow = (x, y, pull = 0) => `<path d="M${x - 44} ${y}Q${x} ${y - 34} ${x + 44} ${y}" fill="none" stroke="${C.woodDark}" stroke-width="7" stroke-linecap="round"/><path d="M${x - 44} ${y}L${x} ${y + pull}L${x + 44} ${y}" fill="none" stroke="#fff" stroke-width="2"/><path d="M${x} ${y - 34 + pull}V${y + pull}" stroke="${C.ink}" stroke-width="4" stroke-linecap="round"/>`;
+  A.archery = pick([
+    () => range(face(70, 66, 40) + shaft(66, 60) + shaft(82, 70) + shaft(64, 80) + arrow(124, 66, 158, 66) + face(200, 72, 26) + arrow(236, 72, 256, 72) + face(284, 76, 16)),
+    () => range(face(110, 58, 40) + aimAt(110, 52, true) + bow(110, 122, 14) + T(232, 104, 'Hold, then let go', 15, '#fff')),
+    () => range(face(140, 66, 42) + flag(230, 30, 1) + aimAt(122, 66) + `<path d="M128 66h26" stroke="${C.ink}" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round"/>` + shaft(158, 66)),
+    () => range(face(100, 68, 54) + [['10', 26, C.yellow], ['8', 52, C.red], ['6', 78, C.blue], ['4', 104, C.ink]].map(([n, y, c]) => `<circle cx="226" cy="${y}" r="11" fill="${c}" stroke="#fff" stroke-width="2"/>` + T(226, y, n, 12, c === C.yellow ? C.ink : '#fff')).join('')),
+    () => range(card(110, 62, '131', C.green, { w: 60 }) + T(160, 62, ':', 20) + card(210, 62, '128', C.ink, { w: 60 })),
+    () => range([['A', 27], ['B', 24], ['C', 19]].map(([n, p], i) => card(90 + i * 70, 58, String(p), i === 2 ? C.red : C.ink, { sub: n })).join('') + `<path d="M206 34L254 82" stroke="${C.red}" stroke-width="5" stroke-linecap="round"/>` + T(230, 112, 'out', 15, '#fff')),
+  ]);
+
+  // Smash Bricks: a dark board with its wall, the bar, the ball and what falls
+  const BR = [C.red, C.yellow, C.green, C.blue];
+  const bricks = (x, y, rows, n, gone = [], w = 24) => Array.from({ length: rows * n }, (_, i) => (gone.includes(i) ? '' : `<rect x="${x + (i % n) * w + 1}" y="${y + Math.floor(i / n) * 11 + 1}" width="${w - 2}" height="9" rx="2" fill="${BR[Math.floor(i / n) % 4]}"/>`)).join('');
+  const pit = (inner, x = 88, w = 144) => svg(320, 140, `<rect width="320" height="140" rx="14" fill="${C.felt}"/><rect x="${x}" y="8" width="${w}" height="124" rx="6" fill="#23253A" stroke="${C.woodDark}" stroke-width="4"/>${inner}`);
+  const bar = (x, y = 116, w = 40) => `<rect x="${x - w / 2}" y="${y}" width="${w}" height="7" rx="3.5" fill="${C.felt}"/><rect x="${x - 6}" y="${y}" width="12" height="7" fill="${C.blue}"/>`;
+  const orb = (x, y, c = '#fff') => `<circle cx="${x}" cy="${y}" r="5" fill="${c}"/>`;
+  const trail = (d) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round" opacity=".8"/>`;
+  const gift = (x, y, inner) => `<circle cx="${x}" cy="${y}" r="13" fill="${C.yellow}" stroke="#b67f00" stroke-width="2"/><g stroke="${C.ink}" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round">${inner}</g>`;
+  const pits = [0, 1, 2, 3].map((i) => 12 + i * 76);
+  A.smashbricks = pick([
+    () => svg(320, 140, `<rect width="320" height="140" rx="14" fill="${C.felt}"/>${pits.map((x, i) => `<rect x="${x}" y="18" width="68" height="104" rx="5" fill="#23253A" stroke="${BR[(i + 3) % 4]}" stroke-width="3"/>${bricks(x + 4, 28, 3, 4, [8 + i, 5], 15)}${bar(x + 34, 108, 24)}${orb(x + 24 + i * 6, 80)}`).join('')}`),
+    () => pit(bricks(88, 18, 3, 6) + bar(160) + orb(160, 108) + arrow(148, 128, 112, 128, C.yellow) + arrow(172, 128, 208, 128, C.yellow)),
+    () => pit(bricks(88, 18, 3, 6) + bar(160, 116, 60) + trail('M136 112L104 60') + trail('M160 112V60') + trail('M184 112L216 60') + orb(160, 108)),
+    () => pit(bricks(88, 18, 4, 6, [18, 19, 13, 20]) + T(120, 78, '10', 13, '#fff') + T(150, 88, '11', 13, '#fff') + T(182, 78, '12', 13, '#fff') + bar(160) + orb(134, 100)),
+    () => pit(bricks(88, 18, 2, 6) + gift(110, 72, '<path d="M103 72h14M106 69l-3 3 3 3M114 69l3 3-3 3"/>') + gift(142, 72, '<circle cx="142" cy="68" r="2"/><circle cx="138" cy="76" r="2"/><circle cx="146" cy="76" r="2"/>') + gift(176, 72, '<circle cx="176" cy="72" r="7"/><path d="M176 68v4l3 2"/>') + gift(210, 72, '<path d="M210 79V66M205 71l5-6 5 6"/>') + bar(160)),
+    () => pit(`<g fill="#A4AFC8">${[0, 1, 2, 3, 5].map((i) => `<rect x="${89 + i * 24}" y="19" width="22" height="9" rx="2"/>`).join('')}</g>` + bricks(88, 29, 3, 6) + arrow(66, 23, 84, 23, C.red) + bar(160) + orb(180, 90)),
+    () => pit(bricks(88, 18, 2, 6, [7, 8]) + bar(128) + orb(196, 126) + trail('M170 84L194 120') + [0, 1, 2].map((i) => `<circle cx="${252 + i * 22}" cy="40" r="8" fill="${i < 2 ? '#fff' : 'none'}" stroke="${C.ink}" stroke-width="2"/>`).join('')),
+  ]);
+
   // Bowling: a lane seen from above, the pins at the far end, the swipe that rolls the ball and the scorecard marks
   const lane = (inner) => felt(`<rect x="124" y="12" width="72" height="116" rx="4" fill="#d9a964"/><rect x="116" y="12" width="8" height="116" fill="#3b3f46"/><rect x="196" y="12" width="8" height="116" fill="#3b3f46"/>${inner}`, 140);
   const rack = (n = 10, cx = 160, y0 = 24) => { const pts = [[0, 0], [-6, 8], [6, 8], [-12, 16], [0, 16], [12, 16], [-18, 24], [-6, 24], [6, 24], [18, 24]].slice(0, n); return pts.map(([dx, dy]) => `<ellipse cx="${cx + dx}" cy="${y0 + 24 - dy}" rx="2.6" ry="3.4" fill="#fff" stroke="#6b7280" stroke-width=".6"/>`).join(''); };

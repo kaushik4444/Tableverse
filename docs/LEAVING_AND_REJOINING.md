@@ -6,7 +6,7 @@ penalty), `lib/playTime.js` (active play time), `db/matchRecord.js` (what is sto
 
 ## Leaving a running game
 
-**When your own game is over already** (home in Ludo; out in Poker, Property Rivals, Falling Blocks or Cup Pong), leaving costs nothing. You keep your result, the page does not ask first, and your leaving never abandons the game. The game says so with the `isDone(playerId)` hook; the seat is kept in `room.leftDone` instead of `room.leftEarly`.
+**When your own game is over already** (home in Ludo; out in Poker, Property Rivals, Falling Blocks, Smash Bricks, Cup Pong or a Last archer standing match), leaving costs nothing. You keep your result, the page does not ask first, and your leaving never abandons the game. The game says so with the `isDone(playerId)` hook; the seat is kept in `room.leftDone` instead of `room.leftEarly`.
 - With other people still playing, leaving asks first. A bot takes the seat and the others keep playing.
 - If the game finishes without a second person leaving, the leaver's result is a **loss** (and the game penalty, see
   `docs/PROGRESS_LEVELS.md`). Against bots only, leaving is not penalised.

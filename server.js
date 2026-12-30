@@ -119,7 +119,7 @@ const CHAT_KEEP = 60; // messages remembered per table
 const TIME_BONUS_CAP_MS = 60 * 1000; // trade moves add at most a minute to a turn in all, and never leave more than a minute on the clock
 const AVATARS = ['🧙', '🧝', '🧛', '🧞', '🦊', '🐺', '🦉', '🐉', '🦄', '🐙', '🐸', '🦁', '🐼', '🐯', '🦅', '🐲', '🦸', '🦹', '🦇', '⚡', '🔨', '🦾', '🤖', '👽', '🎬', '🍿', '🏹', '💎', '🧲', '🌟', '👑', '🥷'];
 /** Games in which the others see a player line up a shot (the `aim` message). */
-const AIMED = new Set(['bowling', 'carrom', 'pool', 'cuppong']);
+const AIMED = new Set(['bowling', 'carrom', 'pool', 'cuppong', 'darts', 'archery']);
 const EMOTES = ['👍', '👏', '😂', '🤣', '😮', '😱', '😡', '🤔', '🔥', '😎', '🥳', '😜', '😭', '🙌', '💪', '🤝', '👀', '😴', '🏆', '💀', '🎉'];
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -2023,7 +2023,7 @@ function start(opts = {}) {
       broadcast(room);
     },
 
-    /** A player shows their aim to the table while they line up a ball (Bowling), the striker (Carrom), the cue (Pool) or a throw (Cup Pong). Nothing is stored and it decides nothing. */
+    /** A player shows their aim to the table while they line up a ball (Bowling), the striker (Carrom), the cue (Pool), a throw (Cup Pong, Darts) or a bow (Archery). Nothing is stored and it decides nothing. */
     aim(p, msg) {
       const room = rooms.get(p.room);
       if (!room || !AIMED.has(room.gameId) || room.status !== 'playing' || room.paused || !room.game || !awaitingOf(room.game).includes(p.id)) return;
@@ -2032,7 +2032,7 @@ function start(opts = {}) {
       const n = (key, lo) => (Number.isFinite(msg[key]) ? Math.min(1, Math.max(lo, msg[key])) : null);
       const out = { t: 'aim', id: p.id, seq: Number.isInteger(msg.seq) ? msg.seq : 0, on: msg.on === true, x: n('x', -1), angle: n('angle', -1), power: n('power', 0), hook: n('hook', -1) };
       if ([out.x, out.angle, out.power, out.hook].includes(null)) return;
-      if (Number.isFinite(msg.y)) out.y = n('y', -1); // Pool: how far along the table the white is set down
+      if (Number.isFinite(msg.y)) out.y = n('y', -1); // Pool: how far along the table the white is set down; Darts, Archery: how high the sight is
       p.lastAim = now;
       for (const m of viewers(room)) {
         const q = m.id !== p.id && players.get(m.id);

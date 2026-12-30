@@ -28,7 +28,7 @@ assert.equal(sound.readUInt32LE(40) / (44100 * 4) >= 4, true); assert.ok(sound.s
 // the voice-over: a line for every scene and every game, one after the other, each inside its own scene
 for (const id of [...ids, 'pieces', 'names', 'dress', 'list', 'end']) assert.ok(SAY[id], `${id} has something to say`);
 for (const id of ids) assert.ok(SAY[id].length <= 50, `${id}: a line this long does not fit its scene`);
-assert.match(SAY.pieces, ids.length === 30 ? /^Thirty games/ : /^(?!Thirty)/, 'the opening says how many games there are');
+assert.match(SAY.pieces, ids.length === 33 ? /^Thirty-three games/ : /^(?!Thirty)/, 'the opening says how many games there are');
 const said = lines(big); assert.equal(said.length, big.length);
 said.forEach((l, i) => { assert.ok(l.end > l.at + 2); if (i) assert.ok(l.at > said[i - 1].end); });
 assert.equal(lines(big, { bowling: 'Ten pins!' })[1].say, 'Ten pins!');

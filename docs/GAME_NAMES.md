@@ -126,3 +126,22 @@ Tetris, Frantic, Bullhead Run (the removed working title for what is now Penalty
 - Name, Place, Animal, Thing is a traditional paper game with no owner, played under many names. The game uses a short form of the plain words of its boxes. Trade names of published category games are not used.
 - The bots' word lists, the box sets and the wording of the rules were written for Tableverse (`games/placeanimal/words.js`). They hold general words, place names and first names, and no brand names.
 - Not verified: a trademark search for the name in the target markets, before any public release (owner).
+
+## Darts and Archery
+
+- Both are generic names of traditional sports, so the names are kept as they are. The boards, the bow, the physics and the rules text are made for Tableverse. Do not use the names, logos or look of any darts or archery federation, tournament or app.
+
+## Smash Bricks
+
+- A bat, a ball and a wall of bricks is an old game idea with many versions. "Breakout" and "Arkanoid" are titles of published games and must not be used. The walls, pieces and rules text are Tableverse's own (`games/smashbricks/`, `public/games/smashbricks.*`).
+- Not verified: a trademark search for the name in the target markets, before any public release (owner). Apps with similar names exist.
+
+## Web check of 2026-12-30 (owner decision needed)
+
+A plain web search, not a search of any trademark register.
+
+- **Color Clash:** this is the title of a published card game (Blue Orange Games) and of a mobile app. Renaming is recommended.
+- **Stage 10:** close to "Phase 10". **Mind:** close to "The Mind". Both stay medium risk; a name of our own would be safer.
+- **Mystic Tricks:** no exact match found; a game called "Mystery Tricks" exists. **Wild Weather:** a small web-published card game used the name in 2013.
+- **Place Animal Thing** could take its traditional name, "Name Place Animal Thing"; a boxed game is sold under that name too.
+- Nothing was renamed. No match was found for Secret Clues, Hidden Miners, Resource Isles or Property Rivals.

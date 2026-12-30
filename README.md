@@ -36,6 +36,9 @@ The games below are open to players unless the owner has set one to owner-only i
 - **Bowling** (2–6): ten frames with real rolling pins. Slide the ball into place, pull back and let go; the pull sets power and angle.
 - **Pool** (2): eight-ball with plain and striped balls. Tap or slide to aim, pull the cue back, add spin. Fouls give the white in hand; the 8 needs a called pocket (can be switched off).
 - **Cup Pong** (2–4): lob the ball into the other side's lemonade cups. 6 or 10 cups, pairs or everyone for themselves, bounce shots, balls back and one last chance.
+- **Darts** (2–6): 301, 501, round the clock or high score. Hold to steady your hand, let go to throw; the table shows a way to finish.
+- **Archery** (2–6): three arrows an end at a target that moves back, with wind. Most points, or last archer standing.
+- **Smash Bricks** (1–4): keep the ball up with your bar and knock down the wall, all at the same time. Three lives or a race; long runs send stones to the others.
 - **Mindicoat** (4, 6 or 8): the Indian classic of catching tens. Two teams, two ways to find the trump; all four tens are a mindicoat, every trick a whitewash.
 - **Wild Weather** (2–8): our own shedding game. Match colour or number, play nasty tricks, and turn over weather that hits the whole table.
 - **Secret Clues** (4–8): two teams, 25 words and one secret key. One word and a number point your team to its words. Our own word list; a bot can give the clues.
@@ -47,7 +50,7 @@ Every game's access, Resource Isles included, is set in the admin console (Games
 
 ## Accounts and verification
 
-Tableverse is open to players, with all thirty games available.
+Tableverse is open to players, with all thirty-three games available.
 
 - Playing needs an account, or a guest visit when guest play is switched on (`GUEST_PLAY_ENABLED=true`; see `docs/GUEST_PLAY.md`).
 - A registered account must verify its email before it can join a table. There is no switch for this.

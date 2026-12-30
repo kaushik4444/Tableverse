@@ -88,7 +88,7 @@ Tableverse asks people to confirm that they are 18 or older. So:
   **no**; buy digital goods **no**; gambling with real money **no**; simulated gambling **yes** (Poker with play chips); violence, sex, drugs **no**.
   Bad language: people write freely in chat; strong words are filtered.
 - **Apple:** messaging and chat **yes**, user content **yes**; simulated gambling: choose **frequent** or **infrequent** honestly. Poker is one of
-  30 games. Frequent gives 18+, infrequent 13+. As the terms say 18, set the higher rating by hand.
+  33 games. Frequent gives 18+, infrequent 13+. As the terms say 18, set the higher rating by hand.
 - Real-money gambling, loot boxes, contests with prizes: **no**. Turning Poker off in the admin console before the review takes the question away.
 
 ## Notes for the reviewers

@@ -23,6 +23,7 @@ const MOMENTS = {
   snakesladders: { seats: 4, skip: 12, first: 300, every: 1700, find: (v, was) => v.phase === 'playing' && v.players.some((p, i) => Math.abs(p.pos - was.players[i].pos) > 14) }, chess: { seats: 2, skip: 22, every: 560 }, fallingblocks: { seats: 2, skip: 60, every: 130 },
   fourinarow: { seats: 2, skip: 8, every: 520 }, tictactoe: { seats: 2, skip: 1, every: 420 }, memorymatch: { seats: 2, skip: 14, every: 620, find: (v) => v.event && v.event.type === 'match' }, bingo: { seats: 4, skip: 24, every: 700, options: { autoMark: true } },
   pool: { seats: 2, first: 200, every: 5200, find: (v) => v.shot && !v.shot.foul && v.shot.down.length > 0 }, cuppong: { seats: 2, first: 350, every: 2600, skip: 2, find: (v) => v.shot && v.shot.cup !== null && v.shot.cup !== undefined && v.throws < 7 },
+  darts: { seats: 2, first: 300, every: 1500, find: (v) => v.shot && v.shot.points >= 50 }, archery: { seats: 2, first: 300, every: 2000, find: (v) => v.shot && v.shot.points >= 9 }, smashbricks: { seats: 4, skip: 160, every: 150 },
   wildweather: { seats: 4, first: 300, every: 900, find: (v) => v.event && v.event.weather && v.hand.length > 3 && v.round === 1 }, mindicoat: { seats: 4, skip: 14, every: 520 }, secretclues: { seats: 6, skip: 8, every: 900 }, placeanimal: { seats: 4, first: 700, every: 2600, find: (v) => v.phase === 'roundEnd' },
   resourceisles: { seats: 4, skip: 60, every: 420 }, propertyrivals: { seats: 4, skip: 60, every: 700, find: (v) => v.event && v.event.type === 'rent' },
   hiddenminers: { seats: 5, skip: 30, every: 620 }, themind: { seats: 3, seed: 11, skip: 3, every: 560, find: (v) => v.phase === 'playing' && v.level >= 2 && v.event && v.event.type === 'play' && v.hand.length > 0 },
@@ -49,7 +50,8 @@ function script(id, seconds, moment = {}) {
   const people = PEOPLE.slice(0, m.seats).map(([name, avatar], i) => ({ id: i ? 'p' + i : 'me', name, avatar }));
   const need = Math.ceil((seconds * 1000 - m.first) / m.every) + 1;
   for (let seed = m.seed || 1; seed < 60; seed++) {
-    const g = def.create(people, options, random(seed * 77)), views = [JSON.parse(JSON.stringify(g.view('me')))];
+    const g = def.create(people, options, random(seed * 77)); if (g.syncBots) g.syncBots(people.map((p) => p.id));
+    const views = [JSON.parse(JSON.stringify(g.view('me')))];
     for (let k = 0; k < 1500 && !g.isOver(); k++) {
       if (!step(g, views)) break;
       if (!m.find && views.length > m.skip + need) return { m, people, options, views: views.slice(m.skip, m.skip + need + 1) };

@@ -29,6 +29,9 @@ const registry = {
   resourceisles: require('./resourceisles'),
   bowling: require('./bowling'),
   cuppong: require('./cuppong'),
+  darts: require('./darts'),
+  archery: require('./archery'),
+  smashbricks: require('./smashbricks'),
   // Tic-Tac-Toe and Four in a Row (four or five) share one engine
   ...Object.fromEntries(require('./linegames').map((game) => [game.id, game])),
 };

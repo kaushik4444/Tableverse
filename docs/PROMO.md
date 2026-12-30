@@ -39,7 +39,7 @@ npm run promo -- --game bowling --voice male
 The words are in `SAY` in `scripts/promo/voice.js`: one line for each scene and each game. To try other words without changing the code, put them in a file and add `--say my-words.json`:
 
 ```json
-{ "pieces": "Game night? We have thirty!", "bowling": "Strike!", "end": "Tableverse, dot com. See you there!" }
+{ "pieces": "Game night? We have thirty-three!", "bowling": "Strike!", "end": "Tableverse, dot com. See you there!" }
 ```
 
 The keys are `pieces` (the opening), `names` (the list of every game), `dress`, `list`, `end`, and any game id. Exclamation marks and short sentences make it sound excited. A line that is too long for its scene is said a little faster; if it still does not fit, the command stops and says which line.

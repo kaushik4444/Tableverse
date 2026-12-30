@@ -334,7 +334,7 @@ async function rebuildRatingsIncremental() {
  */
 async function ratingBoard({ gameId, scope, limit = BOARD_LIMIT }) {
   const { rows } = await db.query(
-    `SELECT p.username, p.display_name, pr.rating, pr.rated_games
+    `SELECT p.username, p.display_name, p.avatar, p.hat, p.outfit, p.doll_move, pr.rating, pr.rated_games
        FROM player_ratings pr
        JOIN players p ON p.id = pr.player_id AND p.leaderboard_opt_in
       WHERE pr.game_id = $1 AND pr.scope = $2 AND pr.rated_games >= $3
@@ -342,7 +342,7 @@ async function ratingBoard({ gameId, scope, limit = BOARD_LIMIT }) {
       LIMIT $4`,
     [String(gameId).slice(0, 40), String(scope).slice(0, 16), MIN_RATED_GAMES, limit],
   );
-  return rankRows(rows.map((r) => ({ username: r.username, displayName: r.display_name, rating: r.rating, ratedGames: r.rated_games })), { minRated: MIN_RATED_GAMES, limit });
+  return rankRows(rows.map((r) => ({ username: r.username, displayName: r.display_name, avatar: r.avatar, hat: r.hat, outfit: r.outfit, move: r.doll_move, rating: r.rating, ratedGames: r.rated_games })), { minRated: MIN_RATED_GAMES, limit });
 }
 
 /** The highest all-time rating a player has reached: from the lifetime ledger, and never below the rating they have now. */
@@ -352,7 +352,7 @@ const BEST_SQL = `GREATEST(pr.rating, COALESCE((SELECT MAX(e.rating_after) FROM 
 /** The "best" board for one game: the highest rating each person has reached (the Best of the game-over card). Read only. */
 async function ratingBestBoard({ gameId, limit = BOARD_LIMIT }) {
   const { rows } = await db.query(
-    `SELECT p.username, p.display_name, ${BEST_SQL} AS best, pr.rated_games
+    `SELECT p.username, p.display_name, p.avatar, p.hat, p.outfit, p.doll_move, ${BEST_SQL} AS best, pr.rated_games
        FROM player_ratings pr
        JOIN players p ON p.id = pr.player_id AND p.leaderboard_opt_in
       WHERE pr.game_id = $1 AND pr.scope = 'lifetime' AND pr.rated_games >= $2
@@ -360,7 +360,7 @@ async function ratingBestBoard({ gameId, limit = BOARD_LIMIT }) {
       LIMIT $3`,
     [String(gameId).slice(0, 40), MIN_RATED_GAMES, limit],
   );
-  return rankRows(rows.map((r) => ({ username: r.username, displayName: r.display_name, rating: r.best, ratedGames: r.rated_games })), { minRated: MIN_RATED_GAMES, limit });
+  return rankRows(rows.map((r) => ({ username: r.username, displayName: r.display_name, avatar: r.avatar, hat: r.hat, outfit: r.outfit, move: r.doll_move, rating: r.best, ratedGames: r.rated_games })), { minRated: MIN_RATED_GAMES, limit });
 }
 
 /** One player's own best for one game, or null without a rated game. Read only. */
@@ -378,16 +378,16 @@ async function ratingOwnBest({ playerId, gameId }) {
  */
 async function ratingWeekBoard({ gameId, limit = BOARD_LIMIT }) {
   const { rows } = await db.query(
-    `SELECT p.username, p.display_name, SUM(e.delta) AS gain, COUNT(*)::int AS games
+    `SELECT p.username, p.display_name, p.avatar, p.hat, p.outfit, p.doll_move, SUM(e.delta) AS gain, COUNT(*)::int AS games
        FROM rating_events e
        JOIN matches m ON m.id = e.match_id
        JOIN players p ON p.id = e.player_id AND p.leaderboard_opt_in
       WHERE e.game_id = $1 AND e.scope = 'lifetime' AND m.finished_at >= NOW() - INTERVAL '7 days'
-      GROUP BY p.id, p.username, p.display_name
+      GROUP BY p.id, p.username, p.display_name, p.avatar, p.hat, p.outfit, p.doll_move
       HAVING COUNT(*) >= $2`,
     [String(gameId).slice(0, 40), MIN_WEEK_GAMES],
   );
-  return rankWeek(rows.map((r) => ({ username: r.username, displayName: r.display_name, gain: r.gain, games: r.games })), { limit });
+  return rankWeek(rows.map((r) => ({ username: r.username, displayName: r.display_name, avatar: r.avatar, hat: r.hat, outfit: r.outfit, move: r.doll_move, gain: r.gain, games: r.games })), { limit });
 }
 
 /**

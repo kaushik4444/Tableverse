@@ -2,7 +2,7 @@
  * Markup only; app.js owns the state (S.challenge, from GET /api/me/challenge) and sends the requests. */
 'use strict';
 window.TVChallenge = function TVChallenge({ S, esc }) {
-  const face = (key) => (window.TvAvatars ? window.TvAvatars.svg(key || '🧙', '') : '');
+  const face = (p) => (window.TvAvatars ? window.TvAvatars.svg((p && p.avatar) || '🧙', '', (p && p.hat) || undefined, (p && p.outfit) || undefined, (p && p.move) || undefined) : '');
   const daysLeft = (c) => Math.max(1, Math.ceil((Date.parse(c.endsAt) - Date.now()) / 86400000));
   const leftText = (c) => (daysLeft(c) === 1 ? 'Last day' : `${daysLeft(c)} days left`);
 
@@ -12,7 +12,7 @@ window.TVChallenge = function TVChallenge({ S, esc }) {
   function memberHTML(m, c) {
     const need = Math.max(0, c.minGames - m.played);
     const line = m.paid ? `+${c.coins} coins` : `${m.played} ${m.played === 1 ? 'game' : 'games'}`;
-    return `<li><span class="social-avatar">${face(m.avatar)}</span><span><b>${m.me ? 'You' : esc(m.name)}</b><small${need && c.team.progress ? ` title="${need} more for a share of the coins"` : ''}>${line}</small></span></li>`;
+    return `<li><span class="social-avatar">${face(m)}</span><span><b>${m.me ? 'You' : esc(m.name)}</b><small${need && c.team.progress ? ` title="${need} more for a share of the coins"` : ''}>${line}</small></span></li>`;
   }
 
   /** The card. With no team it says what the week asks for; with one it shows the rail and who has played. */
@@ -42,7 +42,7 @@ window.TVChallenge = function TVChallenge({ S, esc }) {
     const room = c.maxTeam - (t ? taken.size : 1);
     if (!free.length) return '<p class="hint">All your friends are asked already.</p>';
     return `<form id="challengeForm" data-room="${room}"><p class="hint ch-pickline">Pick up to ${room}. They get an invitation, and the games you finish together count from the moment they join.</p>
-      <ul class="ch-pick">${free.map((f) => `<li><label><input type="checkbox" name="friend" value="${esc(f.username)}"><span class="social-avatar">${face(f.avatar)}</span><span><b>${esc(f.display_name || f.username)}</b><small>${f.online ? 'Online' : `@${esc(f.username)}`}</small></span></label></li>`).join('')}</ul>
+      <ul class="ch-pick">${free.map((f) => `<li><label><input type="checkbox" name="friend" value="${esc(f.username)}"><span class="social-avatar">${face(f)}</span><span><b>${esc(f.display_name || f.username)}</b><small>${f.online ? 'Online' : `@${esc(f.username)}`}</small></span></label></li>`).join('')}</ul>
       <button type="submit" class="btn" disabled>Send invitations</button></form>`;
   }
 

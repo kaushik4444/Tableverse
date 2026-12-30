@@ -15,6 +15,18 @@
     items: [
       {
         level: 'major',
+        ico: '🎯',
+        title: 'Three new games: Darts, Archery and Smash Bricks',
+        text: 'Hold to steady your hand and let go: at the dartboard, or with a bow in the wind. In Smash Bricks you keep the ball up and knock down the wall, alone or against three others at once.'
+      },
+      {
+        level: 'major',
+        ico: '🏆',
+        title: 'A winners’ stand for the leaders',
+        text: 'The best three of every game stand on their blocks with their characters. Your profile shows your goal, your streak and your record at a glance.'
+      },
+      {
+        level: 'major',
         ico: '🪜',
         title: 'Stage 10: only you lay down your stage',
         text: 'If your time runs out, a card is drawn and one is discarded for you, but your stage is never laid down for you. After each round you see who moves up and who stays.'

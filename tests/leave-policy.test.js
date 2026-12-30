@@ -481,7 +481,7 @@ test('somebody whose own game is over leaves without a penalty, keeps the result
 
 test('every game that knocks players out or lets them finish early says who is done', () => {
   const games = require('../games');
-  for (const id of ['ludo', 'poker', 'propertyrivals', 'fallingblocks', 'cuppong']) {
+  for (const id of ['ludo', 'poker', 'propertyrivals', 'fallingblocks', 'cuppong', 'darts', 'archery', 'smashbricks']) {
     const g = games.get(id).create(['a', 'b', 'c', 'd'].map((x) => ({ id: x, name: x })), {}, () => 0.4);
     assert.equal(typeof g.isDone, 'function', id);
     for (const x of ['a', 'd', 'nobody']) assert.equal(g.isDone(x), false, `${id}: ${x} is still playing`);
