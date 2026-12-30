@@ -143,3 +143,14 @@
   .pr .pr-board { grid-column: 1; grid-row: 2; --b: min(calc(100dvh - 74px), calc(100vw - 360px), 780px); width: var(--b); height: var(--b); margin: 0; }
   .pr .pr-side { display: flex; flex-direction: column; gap: 8px; grid-column: 2; grid-row: 2; align-self: stretch; min-width: 0; min-height: 0; overflow-y: auto; }
 }
+
+/* a phone: three letters in a size that can be read, instead of a whole name that cannot */
+.pr .pr-code { display: none; }
+@media (max-width: 640px) {
+  .pr .pr-code:not(:empty) { display: block; font: 600 11.5px/1 var(--font); letter-spacing: -.02em; }
+  .pr .pr-sq:not(.corner) > b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pr .pr-sq small { font-size: 9.5px; line-height: 1; letter-spacing: -.03em; } .pr .pr-sq { gap: 1px; } .pr .pr-sq .pr-band { height: 22%; min-height: 5px; }
+  .pr .pr-sq:not(.corner) .pr-ico { font-size: 13px; } .pr .pr-sq.corner b { font-size: 8.5px; line-height: 1.05; }
+  .pr .pr-sq.side { flex-flow: row wrap; justify-content: center; align-content: center; gap: 0 3px; } .pr .pr-sq.side .pr-band { position: absolute; inset: 0 0 auto; height: 5px; min-height: 0; }
+  .pr .pr-sq.side:has(.pr-band) { padding-top: 5px; } .pr .pr-sq.side .pr-ico { line-height: 1; } .pr .pr-sq.side .pr-ico:has(~ .pr-code:not(:empty)) { font-size: 11px; }
+}

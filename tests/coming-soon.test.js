@@ -26,7 +26,7 @@ assert.match(html, /3 planned/);
 assert.match(html, /original artwork and presentation/);
 // Our own names only, in the list of games that players see
 const games = require('../games').list();
-for (const name of ['Cup Pong', 'Pool', 'Secret Clues', 'Place Animal Thing', 'Mindicoat', 'Wild Weather']) assert.ok(games.some((g) => g.name === name), `${name} was planned and can be played now`);
+for (const name of ['Cup Pong', 'Pool', 'Secret Clues', 'Name Place Animal Thing', 'Mindicoat', 'Wild Weather']) assert.ok(games.some((g) => g.name === name), `${name} was planned and can be played now`);
 assert.equal(games.length, 33, 'thirty-three games in the box');
 for (const protectedBrand of ['Beer Pong', 'Monopoly', 'Saboteur', 'Tetris', 'Bullhead', '6 nimmt!', 'UNO', 'CATAN', 'Connect Four', 'Codenames', 'Frantic', '8 Ball Pool']) {
   assert.ok(!games.some((g) => `${g.name} ${g.tagline || ''} ${g.blurb || ''}`.includes(protectedBrand)), `protected commercial title should not be displayed: ${protectedBrand}`);

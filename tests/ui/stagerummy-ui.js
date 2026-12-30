@@ -1,5 +1,5 @@
 'use strict';
-// Stage 10 in a real browser: drawing, assigning cards to the stage's groups, laying down, discarding, hitting, game over, narrow phone.
+// Stage Rummy in a real browser: drawing, assigning cards to the stage's groups, laying down, discarding, hitting, game over, narrow phone.
 const assert = require('node:assert/strict');
 const { serve, scriptedPage, loadPlaywright, tableMessages, sessionOk } = require('./harness');
 const { chromium } = loadPlaywright();
@@ -303,7 +303,7 @@ function scene(phase, handIds, tweak) {
     }
   });
 
-  await test('Stage 10 switches to compact counts and larger portrait cards on short phones', async () => {
+  await test('Stage Rummy switches to compact counts and larger portrait cards on short phones', async () => {
     const { page, ctx } = await open(scene('draw', [4, 5, 6], (v) => {
       v.players[0].cards = 10;
       v.players[0].score = 125;

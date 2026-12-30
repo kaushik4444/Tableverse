@@ -21,7 +21,7 @@ first. Pictures: `npm run promo:pictures -- --store` puts them into `store/` (no
 
 > Your friends. Your games. One table.
 >
-> Open a table, send the link, and play. Tableverse has 30 card and board games: Ludo, Chess, Carrom, Bowling, Pool, Mystic Tricks, Color Clash,
+> Open a table, send the link, and play. Tableverse has 33 card and board games: Ludo, Chess, Carrom, Bowling, Pool, Mystic Tricks, Flup,
 > Bingo, Sea Battle, Sudoku and many more.
 >
 > Play with 2 to 8 people, or let bots fill the empty seats. Chat at the table, plan a game night, run a cup with your friends, and solve a new

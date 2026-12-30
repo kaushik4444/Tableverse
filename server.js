@@ -1557,7 +1557,7 @@ function start(opts = {}) {
   }
 
   /** A move ended the turn (the turn, batch or multiplier changed, or the phase moved on): several moves of one turn count as one bot turn.
-   *  The Stage 10 draw moves the same player from "draw" to "play", which is still their turn: only the discard ends it. */
+   *  The Stage Rummy draw moves the same player from "draw" to "play", which is still their turn: only the discard ends it. */
   function turnPassed(a, b) {
     if (a.turn !== b.turn || a.batch !== b.batch || a.multiplier !== b.multiplier) return true;
     return a.phase !== b.phase && !(a.phase === 'draw' && b.phase === 'play');
@@ -1640,7 +1640,7 @@ function start(opts = {}) {
       let who = humanCanAnswer ? undefined : (bots[0] || ms.find((m) => !m.bot && !isConnected(m)));
       let botMs = null;
       if (!humanCanAnswer && bots.length && typeof g.botDelayMs === 'function') {
-        // a real-time game (Mind) times its bots itself: the bot that wants to play soonest goes next
+        // a real-time game (Silent Count) times its bots itself: the bot that wants to play soonest goes next
         const t = bots.map((m) => ({ m, d: g.botDelayMs(m.id) })).sort((x, y) => x.d - y.d)[0];
         who = t.m;
         botMs = Math.max(0, t.d * botScale);
@@ -1649,7 +1649,7 @@ function start(opts = {}) {
         delay = Math.max(who.bot ? (botMs !== null ? botMs : rand(botDelay[0], botDelay[1])) : absentMs, pause);
         run = () => {
           const pre = publicState(g);
-          // a game where a bot must not write for a person (Place Animal Thing) says what an absent seat does instead
+          // a game where a bot must not write for a person (Name Place Animal Thing) says what an absent seat does instead
           const r = g.act(who.id, !who.bot && typeof g.absentAction === 'function' ? g.absentAction(who.id) : g.botAction(who.id));
           // one bot turn, however many moves it took: counted when the person's turn ends (or they are no longer awaited, as in a simultaneous bid)
           if (r && r.ok && (turnPassed(pre, publicState(g)) || !awaitingOf(g).includes(who.id))) noteBotTurnFor(room, who);

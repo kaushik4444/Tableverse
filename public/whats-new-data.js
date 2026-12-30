@@ -21,6 +21,12 @@
       },
       {
         level: 'major',
+        ico: '🏷️',
+        title: 'Four games have new names',
+        text: 'Color Clash is now Flup, Stage 10 is now Stage Rummy, Mind is now Silent Count, and Place Animal Thing is now Name Place Animal Thing. They play exactly the same, and your matches and ratings are all still there.'
+      },
+      {
+        level: 'major',
         ico: '🏆',
         title: 'A winners’ stand for the leaders',
         text: 'The best three of every game stand on their blocks with their characters. Your profile shows your goal, your streak and your record at a glance.'
@@ -28,7 +34,7 @@
       {
         level: 'major',
         ico: '🪜',
-        title: 'Stage 10: only you lay down your stage',
+        title: 'Stage Rummy: only you lay down your stage',
         text: 'If your time runs out, a card is drawn and one is discarded for you, but your stage is never laid down for you. After each round you see who moves up and who stays.'
       },
       {
@@ -40,7 +46,7 @@
       {
         level: 'major',
         ico: '🌗',
-        title: 'Color Clash with two sides',
+        title: 'Flup with two sides',
         text: 'A new way to play: every card has a day side and a harder night side, and a Turn Over card turns them all. The corner of each card shows what is on the back.'
       },
       {
@@ -87,7 +93,7 @@
       {
         level: 'major',
         ico: '🃏',
-        title: 'Color Clash Overload',
+        title: 'Flup Overload',
         text: 'A merciless way to play: bigger draw cards, stacking, and a hand limit that puts you out. Choose it when you open a table.'
       },
       {
@@ -147,12 +153,12 @@
         level: 'minor',
         ico: '🃏',
         title: 'Big hands are easy to read on a phone',
-        text: 'In Mystic Tricks and Mind your cards no longer cover each other\'s numbers.'
+        text: 'In Mystic Tricks and Silent Count your cards no longer cover each other\'s numbers.'
       },
       {
         level: 'minor',
         ico: '✏️',
-        title: 'Fairer words in Place Animal Thing',
+        title: 'Fairer words in Name Place Animal Thing',
         text: 'A word that is not on the list counts when more than half of the other players approve it. Every country is on the list now.'
       }
     ]

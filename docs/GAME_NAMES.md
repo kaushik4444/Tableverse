@@ -18,7 +18,7 @@ each name in the target markets (a trademark search or a short lawyer review is 
 | Mystic Tricks | Mystic Tricks (internal id `wizard`) | **Not verified** (two-word name) | Owner decision (2026-12-04): the game is shown as "Mystic Tricks" instead of "Wizard", which is a registered word mark for card games (see the note below). "Mystic Tricks" was checked only with web searches: no product or registration with that exact name turned up, but MYSTIC WIZARD and MYSTIC CARDS are registered, so the name needs a formal register search (IP India, EUIPO, USPTO) before a commercial launch. The deck's cards are now **Mystic** (internal type `wizard`) and **Fool** (type `jester`) in the rules, the table and the card art. **Still open:** the card-art comments in `public/wizard-cards.js` say the artwork is "original Ken Fisher / Amigo" card art. That contradicts the rule in this file that no publisher artwork is used. Check where the art came from, and replace it if it was copied from the publisher. Not legal advice; not verified. |
 | Twenty-nine | Twenty-nine / 29 | Low | Traditional card game, no known owner of the name. |
 | Poker | Poker | Low | Generic game name. Avoid "World Series of Poker", "Texas Hold'em" branding of third parties (we only use the generic name). |
-| Mind | Mind | **Medium** | Owner decision (2026-11-19): shown as "Mind", internal id `themind` unchanged. "The Mind" is the title of a published game (Pandasaurus / NSV) and "Mind" is close to it. Our implementation is original, with our own cards and wording. Not verified. Keep it under review before a commercial launch. |
+| Silent Count | Silent Count (internal id `themind`) | **Not verified** (two plain words) | Owner decision (2026-12-30): "Silent Count" instead of "Mind", which was close to "The Mind", the title of a published game (Pandasaurus / NSV). Our implementation is original, with our own cards and wording. |
 | Ludo | Ludo | Low | Generic/traditional name. ("Parcheesi" and "Mensch ärgere dich nicht" are brands/trade names: do not use them.) |
 | Go Fish | Go Fish | Low | Traditional children's game. Do not use publisher card artwork. |
 | Snakes and Ladders | Snakes and Ladders | Low | Traditional. **Do not use "Chutes and Ladders"** (Hasbro/Milton Bradley trademark). Own board layout is used. |
@@ -28,15 +28,15 @@ each name in the target markets (a trademark search or a short lawyer review is 
 | Tic-Tac-Toe | Tic-Tac-Toe | Low | Generic. |
 | Four in a Row | Four in a Row | Low-medium | "Connect Four" is a Hasbro trademark; we use the generic descriptive name only. Keep it that way. |
 | Penalty Rows | Penalty Rows | **Not verified** (generic name) | Owner decision (2026-12-03): the game is shown as "Penalty Rows" again, its original name, after being "Take 5" from 2026-11-19. Internal id `penaltyrows` unchanged. "Take 5" is a known English title of AMIGO's "6 nimmt!", so it is not used. Do **not** use "6 nimmt!" or "Category 5", the cow-head artwork or the rule-book text. Own penalty table, own wording and artwork. Not legal advice; not verified. |
-| Stage 10 | Stage 10 | **Medium** | Owner decision (2026-11-19): shown as "Stage 10", internal id `stagerummy` unchanged. "Phase 10" is a registered trademark (U.S. Reg. No. 1849974, Mattel) and "Stage 10" is a close variant: a sound-alike can still be confusing. Do **not** use "Phase 10", its card set, logos or phase-card wording. Own cards, own scoring wording. Not verified. |
+| Stage Rummy | Stage Rummy (internal id `stagerummy`) | Low-medium | Owner decision (2026-12-30): "Stage Rummy" instead of "Stage 10", which was a close variant of "Phase 10", a registered trademark (U.S. Reg. No. 1849974, Mattel). Do **not** use "Phase 10", "Stage 10", its card set, logos or phase-card wording. Not verified. |
 
 ## Non-affiliation
 
-The in-app rules of Penalty Rows, Stage 10, Mind and Wild Weather say that they are Tableverse's own games, not affiliated with, endorsed by or licensed by the publisher of any similar game. Keep that line, and do not use any publisher's logo, artwork, packaging or rule-book text. The rename itself contacted no publisher and changed no legal setting or legal text.
+The in-app rules of Penalty Rows, Stage Rummy, Silent Count, Flup and Wild Weather say that they are Tableverse's own games, not affiliated with, endorsed by or licensed by the publisher of any similar game. Keep that line, and do not use any publisher's logo, artwork, packaging or rule-book text. The rename itself contacted no publisher and changed no legal setting or legal text.
 
-## Color Clash
+## Flup
 
-Color Clash is Tableverse's own colour-and-number shedding game. Its cards, colour names (Ruby, Sun, Leaf, Sea), action names (Stop, Flip, Take 2, Wild, Wild Take 4), artwork and rules text are written for Tableverse; the 104-card deck and scoring are our own design. The in-app rules end with the non-affiliation line. Name-risk check: "Uno" is a protected title and stays on the never-use list; "Color Clash" was chosen because it names the idea without borrowing that title. Re-check before any marketing use.
+Flup (shown as "Color Clash" until 2026-12-30) is Tableverse's own colour-and-number shedding game. Its cards, colour names (Ruby, Sun, Leaf, Sea), action names (Stop, Flip, Take 2, Wild, Wild Take 4), artwork and rules text are written for Tableverse; the 104-card deck and scoring are our own design. The in-app rules end with the non-affiliation line. Name-risk check: "Uno" is a protected title and stays on the never-use list; "Color Clash" was chosen because it names the idea without borrowing that title. Re-check before any marketing use.
 
 ## Mindicoat
 
@@ -62,7 +62,7 @@ Bingo is Tableverse's own number-calling card game. "Bingo" is a generic word fo
 
 ## Never use
 
-Phase 10, Saboteur (as a game title), 6 nimmt!, Category 5, The Mind (as a title), Connect Four, Chutes and Ladders, Monopoly, Uno, Parcheesi, Scrabble, Catan, Cluedo,
+Phase 10, Stage 10, Color Clash, Saboteur (as a game title), 6 nimmt!, Category 5, The Mind (as a title), Connect Four, Chutes and Ladders, Monopoly, Uno, Parcheesi, Scrabble, Catan, Cluedo,
 Tetris, Frantic, Bullhead Run (the removed working title for what is now Penalty Rows), Beer Pong (as a *brand*-style product name), and any publisher's art or rule-book text.
 
 ## Other things to keep clean
@@ -121,9 +121,11 @@ Tetris, Frantic, Bullhead Run (the removed working title for what is now Penalty
 - The in-app rules end with the line that says the game is not affiliated with any publisher.
 - Not verified: a trademark search for the name in the target markets, before any public release (owner).
 
-## Place Animal Thing
+## Name Place Animal Thing
 
-- Name, Place, Animal, Thing is a traditional paper game with no owner, played under many names. The game uses a short form of the plain words of its boxes. Trade names of published category games are not used.
+Owner decision (2026-12-30): shown under its traditional name; it was "Place Animal Thing" before. The id `placeanimal` is unchanged.
+
+- Name, Place, Animal, Thing is a traditional paper game with no owner, played under many names. The game uses that name. Trade names of published category games are not used.
 - The bots' word lists, the box sets and the wording of the rules were written for Tableverse (`games/placeanimal/words.js`). They hold general words, place names and first names, and no brand names.
 - Not verified: a trademark search for the name in the target markets, before any public release (owner).
 
@@ -136,12 +138,17 @@ Tetris, Frantic, Bullhead Run (the removed working title for what is now Penalty
 - A bat, a ball and a wall of bricks is an old game idea with many versions. "Breakout" and "Arkanoid" are titles of published games and must not be used. The walls, pieces and rules text are Tableverse's own (`games/smashbricks/`, `public/games/smashbricks.*`).
 - Not verified: a trademark search for the name in the target markets, before any public release (owner). Apps with similar names exist.
 
-## Web check of 2026-12-30 (owner decision needed)
+## New names of 2026-12-30 (owner decision)
 
-A plain web search, not a search of any trademark register.
+The owner chose new names after a plain web search, which is not a search of any trademark register. The ids did not change.
 
-- **Color Clash:** this is the title of a published card game (Blue Orange Games) and of a mobile app. Renaming is recommended.
-- **Stage 10:** close to "Phase 10". **Mind:** close to "The Mind". Both stay medium risk; a name of our own would be safer.
-- **Mystic Tricks:** no exact match found; a game called "Mystery Tricks" exists. **Wild Weather:** a small web-published card game used the name in 2013.
-- **Place Animal Thing** could take its traditional name, "Name Place Animal Thing"; a boxed game is sold under that name too.
-- Nothing was renamed. No match was found for Secret Clues, Hidden Miners, Resource Isles or Property Rivals.
+| Id | Was | Now | Why, and what the search showed |
+|---|---|---|---|
+| `colorclash` | Color Clash | **Flup** | "Color Clash" is a published card game (Blue Orange Games) and a mobile app. No game, app or mark called "Flup" was found; there are several "Flip" marks for card games. |
+| `stagerummy` | Stage 10 | **Stage Rummy** | "Phase 10" is a registered trademark for card games; without the number the name only describes the game. |
+| `themind` | Mind | **Silent Count** | "The Mind" is a published game. No exact match for "Silent Count" was found. |
+| `placeanimal` | Place Animal Thing | **Name Place Animal Thing** | Its traditional name. A boxed game is sold under that name too. |
+
+- Rejected because they are taken: Kolo, Oko, Hush, Hush Mind, Hue Hustle, Hue Turn, Rulo, Tiko.
+- **Mystic Tricks:** no exact match; a game called "Mystery Tricks" exists. **Wild Weather:** a small web-published card game used the name in 2013. No match for Secret Clues, Hidden Miners, Resource Isles or Property Rivals.
+- Not verified: a search of the US and EU trademark registers for the new names, before the store release (owner).

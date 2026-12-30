@@ -2,7 +2,7 @@
 
 Nothing is waiting: every game that was on this list has been built, and the box holds thirty-three.
 
-The last six arrived together on 2026-12-28: Cup Pong, Pool, Secret Clues, Place Animal Thing, Mindicoat and Wild Weather. Darts, Archery and Smash Bricks came right after them. Each game's access is set in the admin console (Games & Features).
+The last six arrived together on 2026-12-28: Cup Pong, Pool, Secret Clues, Name Place Animal Thing, Mindicoat and Wild Weather. Darts, Archery and Smash Bricks came right after them. Each game's access is set in the admin console (Games & Features).
 
 ## Planning the next one
 

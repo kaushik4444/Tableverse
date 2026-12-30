@@ -1,5 +1,5 @@
 'use strict';
-// Color Clash engine: the deck, matching, action cards, drawing, scoring, match flow, hidden information and bot games.
+// Flup engine: the deck, matching, action cards, drawing, scoring, match flow, hidden information and bot games.
 const assert = require('node:assert/strict');
 const E = require('../games/colorclash/engine');
 const plugin = require('../games/colorclash');

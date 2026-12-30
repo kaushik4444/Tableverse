@@ -8,7 +8,7 @@
         level: 'major',
         ico: '🎱',
         title: 'Six new games',
-        text: 'Pool and Cup Pong, with real rolling and bouncing. Mindicoat, the card game where two teams hunt the tens. Wild Weather, a storm of colour cards. Secret Clues, where one word points your team to several. And Place Animal Thing, a race for words. That makes thirty games in one box.'
+        text: 'Pool and Cup Pong, with real rolling and bouncing. Mindicoat, the card game where two teams hunt the tens. Wild Weather, a storm of colour cards. Secret Clues, where one word points your team to several. And Name Place Animal Thing, a race for words. That makes thirty games in one box.'
       },
       {
         level: 'major',

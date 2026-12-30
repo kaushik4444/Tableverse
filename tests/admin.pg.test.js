@@ -827,7 +827,7 @@ const OWNER_EMAIL = 'boss.admin@test.local';
         const m = await insertMatch('ludo', (await q(`SELECT gen_random_uuid()::text AS k`))[0].k);
         await seat(m, a, 0, s1); await seat(m, b, 1, s2, left2);
       }
-      // a legacy match with no match key (winners not known) and a Mind game (cooperative): neither may count
+      // a legacy match with no match key (winners not known) and a Silent Count game (cooperative): neither may count
       const legacy = await insertMatch('ludo', null); await seat(legacy, a, 0, false); await seat(legacy, b, 1, false);
       const coop = await insertMatch('themind', (await q(`SELECT gen_random_uuid()::text AS k`))[0].k); await seat(coop, a, 0, true); await seat(coop, b, 1, true);
       const after = await seatBalance({ days: 30 });

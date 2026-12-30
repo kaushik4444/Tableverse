@@ -1,12 +1,12 @@
 'use strict';
-/** Color Clash plugin: adapts the pure engine to the server's game interface. */
+/** Flup plugin: adapts the pure engine to the server's game interface. */
 const engine = require('./engine');
 const { scrubText } = require('../scrub');
 const { TIME_LIMIT_OPTION } = require('../common');
 
 module.exports = {
   id: 'colorclash',
-  name: 'Color Clash',
+  name: 'Flup',
   icon: '🎨',
   accent: '#e0533f',
   tagline: 'Match colours and numbers, play action cards wisely and be first to empty your hand.',
@@ -52,7 +52,7 @@ module.exports = {
     'Two sides uses 112 cards, each with a day side and a night side. You see the other side of your own cards in their corner. Turn Over turns every card over: the hands, the stock and the pile, and the number on its other side is the one to match. By day it plays like Classic. The night has its own colours (Plum, Amber, Lagoon and Rose): Take Five makes the next player draw five and miss their turn, Freeze makes everybody else miss a turn, and Wild Hunt makes the next player draw until your colour turns up. Turn Over again brings the day back. Only the side that is up counts for points; Turn Over, Take Five and Freeze count 20.',
     'If the stock is empty and nobody has played for two turns each, the round goes to the hand with the fewest points.',
     'The match ends when a player reaches the target score you chose (or after one round). The highest score wins; equal scores share the win.',
-    'Color Clash is Tableverse\'s own game, made with our own cards, wording and artwork. It is not affiliated with, endorsed by or licensed by the publisher of any similar game.',
+    'Flup is Tableverse\'s own game, made with our own cards, wording and artwork. It is not affiliated with, endorsed by or licensed by the publisher of any similar game.',
   ],
 
   create(players, options, rng) {

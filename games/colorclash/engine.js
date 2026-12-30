@@ -1,7 +1,7 @@
 'use strict';
 const { choose } = require('../botSkill');
 /**
- * Color Clash: the rules only (no sockets, no timers). An original shedding game for 2-8 players.
+ * Flup: the rules only (no sockets, no timers). An original shedding game for 2-8 players.
  *
  * Deck (104 cards): four colours (Ruby, Sun, Leaf, Sea), each with the numbers 1 to 9 twice, and two each of Stop, Flip and
  * Take 2. Plus four Wild and four Wild Take 4 cards. Everyone gets 7 cards. On your turn play a card that matches the top
@@ -90,7 +90,7 @@ const sortHand = (h) => h.sort((a, b) => colourOrder(a) - colourOrder(b) || (a.k
 
 function createGame(players, options, rng = Math.random) {
   const n = players.length;
-  if (n < MIN_PLAYERS || n > MAX_PLAYERS) throw new Error('Color Clash is for 2 to 8 players');
+  if (n < MIN_PLAYERS || n > MAX_PLAYERS) throw new Error('Flup is for 2 to 8 players');
   const target = options && Object.hasOwn(TARGETS, options.target) ? options.target : '200';
   const overload = !!options && options.mode === 'overload';
   const g = {

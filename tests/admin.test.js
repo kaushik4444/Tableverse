@@ -297,7 +297,7 @@ const ADMIN_POSTS = [
       const me = await admin.b.get('/api/admin/me');
       assert.deepEqual([me.json.isAdmin, me.json.isOwner], [true, false]);
       assert.equal(me.json.gameNames.penaltyrows, 'Penalty Rows', 'the console shows the names players see, not internal ids');
-      assert.equal(me.json.gameNames.stagerummy, 'Stage 10');
+      assert.equal(me.json.gameNames.stagerummy, 'Stage Rummy');
     });
     await test('the user list never contains e-mail addresses', async () => {
       const r = await owner.b.get('/api/admin/users');

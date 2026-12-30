@@ -13,17 +13,17 @@ The games below are open to players unless the owner has set one to owner-only i
 - **Mystic Tricks** (3–6), internal id `wizard`: plus/minus one, hidden/secret prediction, foresight, short game.
 - **29** (4): team-based trick play with secret trump and 3/6/9 match length options.
 - **Poker (No-Limit Texas Hold’em)** (2–8): blinds, all-ins, side pots, showdown resolution.
-- **Mind** (2–4): co-op, real-time ascending play with lives/stars and difficulty options.
+- **Silent Count** (2–4): co-op, real-time ascending play with lives/stars and difficulty options.
 - **Ludo** (2–6): race your four tokens home on the classic cross board (a six-arm board for five or six) — roll a six to get out, send opponents back, finish by exact count. Two players sit opposite each other; optional bonus rolls for captures and getting home. Options: quick starts, partners for four players, capture first, and when the game ends (every place decided, or the first player home).
 - **Snakes and Ladders** (2–6): roll to race along a 10×10 path to square 100. Ladders lift you, snakes drop you. Optional exact roll to finish and roll again on a six. Four boards, one of them random, and optional power squares.
 - **Penalty Rows** (2–8): everyone secretly picks a card each turn; cards are played lowest first onto four rows of five. The sixth card in a row, or a card that fits nowhere, makes you take penalty points. Lowest total wins when someone reaches the target (35, 66 or 100). Options: three rows, a tight deck, golden cards that take points away.
-- **Stage 10** (2–6): a rummy game in stages. Lay down each stage's goal (sets, runs or one colour; wild cards help), add cards to laid groups, and be first to go out. Skip cards make the next player lose a turn. Short (5 stages) or full (10 stages). After a draw from the stock, a square shows the card you took (only you see it). On a phone with five or six players the seats sit two across, each with its laid groups beside it, and the seat list scrolls.
+- **Stage Rummy** (2–6): a rummy game in stages. Lay down each stage's goal (sets, runs or one colour; wild cards help), add cards to laid groups, and be first to go out. Skip cards make the next player lose a turn. Short (5 stages) or full (10 stages). After a draw from the stock, a square shows the card you took (only you see it). On a phone with five or six players the seats sit two across, each with its laid groups beside it, and the seat list scrolls.
 - **Property Rivals** (2–6): an original world-tour board game: buy cities, ports and utilities, collect rent, build houses and hotels, trade, auction and bankrupt your rivals. Tap a city in your holdings for its card: mortgage value, rent now and the full rent table, and house and hotel costs. Options: game length, starting cash, auctions, Rest Stop jackpot.
 - **Tic-Tac-Toe** (2): a 3×3 line game. Line up three to win; a full board with no line is a draw. Best of 3 or 5, and a nine-board game.
 - **Four in a Row** (2): drop discs into a 7×6 grid and connect four. Choose *Line length* five for a bigger 9×8 grid (Five in a Row). Choose who starts; a bot fills the second seat. Best of 3 or 5, and a pop out option.
 - **Chess** (2): the full game with castling, en passant and promotion, and draws by stalemate, fifty moves, threefold repetition or insufficient material. Play with a clock from 3 to 15 minutes, offer a draw, and look back through the moves.
 - **Hidden Miners** (3–8): secretly a Digger or a Saboteur, build a tunnel toward the gold, break and repair tools, scout chambers and collapse pieces. Scored over 1, 3 or 5 rounds. Options: a long mine, and other numbers of Saboteurs.
-- **Color Clash** (2–8): match the colour or number, use Stop, Flip, Take 2 and Wild cards, and be first to empty your hand. Round points add up to a target. Or play Two sides: a Turn Over card flips every card to its harder night side.
+- **Flup** (2–8): match the colour or number, use Stop, Flip, Take 2 and Wild cards, and be first to empty your hand. Round points add up to a target. Or play Two sides: a Turn Over card flips every card to its harder night side.
 - **Go Fish** (2–6): ask for a rank, collect four of a kind and make the most books. Optional “Fish your wish” (draw the card you asked for and go again). Or play with pairs.
 - **Memory Match** (1–4): turn two cards over to find pairs. A match keeps your turn; the most pairs wins. From 16 to 80 cards in four picture sets; or play three of a kind, or swapping cards.
 - **Dots and Boxes** (2–4): draw lines between the dots to close boxes. A box you close is yours and you move again. The most boxes wins. Boards from 3×3 to 10×10.
@@ -42,7 +42,7 @@ The games below are open to players unless the owner has set one to owner-only i
 - **Mindicoat** (4, 6 or 8): the Indian classic of catching tens. Two teams, two ways to find the trump; all four tens are a mindicoat, every trick a whitewash.
 - **Wild Weather** (2–8): our own shedding game. Match colour or number, play nasty tricks, and turn over weather that hits the whole table.
 - **Secret Clues** (4–8): two teams, 25 words and one secret key. One word and a number point your team to its words. Our own word list; a bot can give the clues.
-- **Place Animal Thing** (2–8): one letter, four empty boxes: a name, a place, an animal and a thing. Unique answers score more. A word that is not on the list counts only when more than half of the other players approve it.
+- **Name Place Animal Thing** (2–8): one letter, four empty boxes: a name, a place, an animal and a thing. Unique answers score more. A word that is not on the list counts only when more than half of the other players approve it.
 
 Bots can fill open seats so tables can start quickly.
 
@@ -72,7 +72,7 @@ Tableverse is open to players, with all thirty-three games available.
 - **Game search and filters**: the home page has a search box for games and filters for the number of players, on phones too.
 - **Game settings at a glance**: every game shows its current settings at the top right. Tap them for the full list with each choice explained. Settings are set by the host in the lobby and can't change during a game.
 - **Home page**: open tables sit above the games (two rows that scroll sideways on a phone; a column beside the games on a wide screen). Each game has its own logo, and the games are listed in the order set in the admin console.
-- **Game guides in the table**: Poker has a hand-rankings sheet (the **Hands** button in the top bar), and Stage 10 has a Phases sheet explaining each stage. Stage 10 shows every player's stage at the table.
+- **Game guides in the table**: Poker has a hand-rankings sheet (the **Hands** button in the top bar), and Stage Rummy has a Phases sheet explaining each stage. Stage Rummy shows every player's stage at the table.
 - **Levels and progress**: the profile shows an overall level from active play time (1 XP per full minute seated and connected), the minutes to the next level, and a one-time notice when you reach a new level.
 - **Instagram**: the home page footer links to @playtableverse, in a new tab.
 - **Keep me signed in on this device**: optional at sign-in. The browser stays signed in for 30 days after its last visit. It ends on sign-out, sign-out everywhere, a password reset, or a suspension.
@@ -139,7 +139,7 @@ Player-facing changes in this release. The in-app What's new lists the same item
 - **Games page.** Shows the same game tiles as home.
 - **First email sign-in.** Shows the welcome, not the release notes.
 - **Bingo.** Shows the right number of called numbers when the count is missing.
-- **Stage 10.** The message reads "You lose a turn".
+- **Stage Rummy.** The message reads "You lose a turn".
 
 For developers: the retention purge no longer stops when an account is deleted during a batch, and rating matches are kept after a purge (details in `CHANGELOG.md`).
 
@@ -195,7 +195,7 @@ What changes for the public beta. Code and docs are in this branch; the settings
 The player-facing items are in the in-app **What's new** under `2026-12-01`. In short:
 
 - **Reactions on Public chat messages**, the same six emoji as table chat. Counts only, never who reacted.
-- **Stage 10 drawn-card popup**: after a draw from the stock, a square shows the card you took, for you only.
+- **Stage Rummy drawn-card popup**: after a draw from the stock, a square shows the card you took, for you only.
 - **Friend requests say who accepted**: the requester's notice names the person who accepted.
 - **Sixteen more profile pictures** (superheroes, a villain, a robot, popcorn and more).
 - **Mic and speaker start off** on every join or reload (red). Tap to turn on (green); they are not remembered across reloads or reconnects.
@@ -276,7 +276,7 @@ This is the release record for the day. It is wider than what players see: the i
 
 ## What's new in v0.13 — shared feed and crowns
 
-- **Floating messages**: new public log lines (a bid, a raise, a capture, a mistake, a rent payment) float over the table for a few seconds in Mystic Tricks, 29, Poker, Ludo, Mind and Property Rivals. One shared module (`public/feed.js`) reads each game's log; a game picks which kinds float. Snakes and Ladders keeps its move banner, and Go Fish has no log (it would show what others asked for).
+- **Floating messages**: new public log lines (a bid, a raise, a capture, a mistake, a rent payment) float over the table for a few seconds in Mystic Tricks, 29, Poker, Ludo, Silent Count and Property Rivals. One shared module (`public/feed.js`) reads each game's log; a game picks which kinds float. Snakes and Ladders keeps its move banner, and Go Fish has no log (it would show what others asked for).
 - **Crown for who is ahead** is now in every scoring game: Mystic Tricks (score), Poker (chips, three or more players) and 29 (team score) join Go Fish, Snakes and Ladders, Ludo and Property Rivals.
 - The phone-fit and audit checks now cover Property Rivals, Tic-Tac-Toe and Four in a Row.
 
@@ -327,7 +327,7 @@ New endpoints: `GET /api/me/friends`, `GET /api/me/friends/search?username=`, `G
 - **Recent tables** are per account (migration 005) and sync across devices.
 - **Game logs** show who acted in every game.
 
-Penalty Rows, Stage 10 and Mind are Tableverse's own games with their own cards, wording and artwork. They are not affiliated with, endorsed by or licensed by the publisher of any similar game. Their internal ids (`penaltyrows`, `stagerummy`, `themind`) are unchanged; Mystic Tricks keeps its id `wizard`, so saved matches, stats and links keep working. See `docs/GAME_NAMES.md`.
+Penalty Rows, Stage Rummy and Silent Count are Tableverse's own games with their own cards, wording and artwork. They are not affiliated with, endorsed by or licensed by the publisher of any similar game. Their internal ids (`penaltyrows`, `stagerummy`, `themind`) are unchanged; Mystic Tricks keeps its id `wizard`, so saved matches, stats and links keep working. See `docs/GAME_NAMES.md`.
 
 ## Roadmap
 

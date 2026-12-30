@@ -1,4 +1,4 @@
-/* Color Clash table renderer: seats round the table, the stock and the discard in the middle with the colour in play, your hand,
+/* Flup table renderer: seats round the table, the stock and the discard in the middle with the colour in play, your hand,
  * a draw / keep control, a colour picker for Wilds and a round summary. Shares table.css and the seat/table helpers with the
  * other card games. Styles in colorclash.css. */
 (() => {
@@ -266,7 +266,7 @@
     root.innerHTML = `
     <div class="wz cc-game ${v.night ? 'night' : ''} ${v.held && v.event && v.event.night !== undefined ? 'cc-turned' : ''}" style="--cw:${z.cw}px;--cw0:${z.cw}px">
       <div class="wz-top">
-        <div class="wz-round"><b>Color Clash</b><span class="label"> · round ${v.round}${v.target ? ` · to ${v.target}` : ''}</span></div>
+        <div class="wz-round"><b>Flup</b><span class="label"> · round ${v.round}${v.target ? ` · to ${v.target}` : ''}</span></div>
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-cc="rules">Rules</button>', 'cc')}
       </div>
       ${tableHTML(v, ctx)}

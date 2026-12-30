@@ -808,7 +808,7 @@ button.wd-hatface[aria-pressed="true"] .wd-eye { top: 6px; right: 6px; backgroun
 .pk-short .pk-coin { width: 12px; height: 12px; border-width: 2px; }
 .pk .pt:is([data-n="2"], [data-n="3"], [data-n="4"]) .pk-blind { display: none; }
 
-/* Stage 10: a seat is a row, the player on the left and the cards they have laid on the right */
+/* Stage Rummy: a seat is a row, the player on the left and the cards they have laid on the right */
 .sr .sr-seats:not(.many) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .sr .sr-seats:not(.many) .pseat { display: grid; grid-template-columns: 84px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 8px; row-gap: 0; align-items: start; justify-items: center; min-height: 0; padding: 10px; }
 .sr .sr-seats:not(.many) .badges { grid-area: 1 / 1; min-height: 0; } .sr .sr-seats:not(.many) .av { grid-area: 2 / 1; } .sr .sr-seats:not(.many) .plate { grid-area: 3 / 1; max-width: 84px; }
@@ -917,7 +917,7 @@ button.wd-hatface[aria-pressed="true"] .wd-eye { top: 6px; right: 6px; backgroun
 @media (max-width: 640px) { .home-intro h1 { font-size: clamp(28px, 8.6vw, 38px); line-height: 1; } .lb-change { position: relative; z-index: 6; margin: -66px auto 10px 0; padding-inline: 12px; font-size: 15px; } }
 @media (max-height: 700px) { .sr .sr-seats:not(.many) .sr-nolay { white-space: nowrap; font-size: 13px; letter-spacing: -.01em; } }
 @media (max-width: 380px) { .ask-row { gap: 8px; } .ask-links { gap: 12px; } .ask-links .linklike { font-size: 15px; } }
-/* Stage 10: whole names and stages beside the laid cards, at every width */
+/* Stage Rummy: whole names and stages beside the laid cards, at every width */
 .sr .sr-seats:not(.many) .plate { overflow: visible; } .sr .sr-seats:not(.many) .plate b { white-space: normal; overflow-wrap: anywhere; line-height: 1.1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } .sr .sr-seats:not(.many) .plate span { overflow: visible; text-overflow: clip; font-size: 13px; letter-spacing: -.01em; }
 @media (max-width: 520px) { .sr .sr-seats:not(.many) .pseat { grid-template-columns: 66px minmax(0, 1fr); } .sr .sr-seats:not(.many) .plate { max-width: 66px; overflow: visible; } .sr .sr-seats:not(.many) .plate b { white-space: normal; overflow-wrap: anywhere; line-height: 1.1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } .sr .sr-seats:not(.many) .plate span { font-size: 12.5px; text-overflow: clip; } }
 
@@ -1342,4 +1342,11 @@ body .sr .sr-seats { margin-top: 8px; }
   .rail-key.prev { left: -14px; } .rail-key.next { right: -14px; } .rail-key:hover { filter: brightness(1.15); } .rail .ld-chips { margin: 0; padding-inline: 4px; scroll-padding-inline: 44px; }
   :is(.ch .ch-log, .gf .gf-chips.ranks, .sc .sc-said, .voice-roster, .chat-quick, .wd-jumps) { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 45%, transparent) transparent; }
   :is(.ch .ch-log, .voice-roster, .chat-quick)::-webkit-scrollbar { display: block; height: 8px; } :is(.ch .ch-log, .voice-roster, .chat-quick)::-webkit-scrollbar-thumb { border-radius: 4px; background: color-mix(in srgb, currentColor 45%, transparent); }
+}
+
+/* Poker on a tall phone: the seats, cards and chips grow into the room, and the three groups stand apart instead of in one heap */
+@media (max-width: 640px) and (min-height: 760px) {
+  .wz.pk .pt { --av: min(36px, 7.6vw); row-gap: 10px; align-content: space-evenly; padding-block: 16px 12px; } .pk .pk-hole .pkc.mini { --w: 23px; } .pk .pk-center { gap: 10px; } .pk .pk-pot b { font-size: 22px; }
+  .wz.pk .pt:is([data-n="2"], [data-n="3"], [data-n="4"]) { --av: 48px; } .pk .pt:is([data-n="2"], [data-n="3"], [data-n="4"]) .pk-hole .pkc.mini { --w: 27px; } .pk .pt:is([data-n="2"], [data-n="3"], [data-n="4"]) .pk-center { --bw: min(62px, 16vw) !important; }
+  .pk .pt:is([data-n="2"], [data-n="3"], [data-n="4"]) .pseat.me { min-height: 58px; }
 }

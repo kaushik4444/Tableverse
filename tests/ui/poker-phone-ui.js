@@ -59,7 +59,7 @@ function handEnd(n) {
   };
   try {
     const jobs = [];
-    for (const n of [2, 3, 4, 5, 6, 7, 8]) for (const shown of [false, true]) for (const viewport of [{ width: 393, height: 659 }, { width: 360, height: 780 }]) jobs.push([n, shown, viewport]);
+    for (const n of [2, 3, 4, 5, 6, 7, 8]) for (const shown of [false, true]) for (const viewport of [{ width: 393, height: 659 }, { width: 360, height: 780 }, { width: 320, height: 800 }]) jobs.push([n, shown, viewport]);
     await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) await one(...jobs.shift()); }));
     if (!failed) console.log('  ok  Poker on a phone: every card, bet and name has its own place');
   } finally { await browser.close(); srv.server.close(); }

@@ -1,4 +1,4 @@
-/* Stage 10 table renderer. The table is the shared felt: each player sits around it with the groups they have laid
+/* Stage Rummy table renderer. The table is the shared felt: each player sits around it with the groups they have laid
  * in front of them, the two piles are in the middle, and a short message floats over the table when something happens.
  * You: the goal of your stage, your hand, and the groups you build before laying down.
  * Select cards, then: put them into the goal's groups and lay down, tap a laid group to add a selected card, or discard one.
@@ -281,7 +281,7 @@
       ? `Your goal, stage ${goalIdx + 1} · ${esc(stageName(v, goalIdx + 1))}: ${esc(goalText(v.goals[goalIdx]))}${me.laid ? ' ✓ laid down' : ''}`
       : `${v.stageCount} stages · watching`;
     const text = eventText(v);
-    // Stage 10 is not a table game: the piles sit in the middle and every seat follows in a list, you first, so it fits a phone
+    // Stage Rummy is not a table game: the piles sit in the middle and every seat follows in a list, you first, so it fits a phone
     const order = v.players.map((_, i) => i).sort((a, b) => (a === v.me ? -1 : b === v.me ? 1 : a - b));
     const seats = `<div class="sr-seats ${v.players.length > 4 ? 'many' : ''}" tabindex="0" role="region" aria-label="Every player's seat">${order.map((i) => seatHTML(v, ctx, i)).join('')}</div>`;
     // a short phone scrolls the seat list: keep its position when the table is redrawn
@@ -294,7 +294,7 @@
     root.innerHTML = `
     <div class="wz sr">
       <div class="wz-top">
-        <div class="wz-round"><b>Stage 10</b><span class="label"> · round ${v.round}</span></div>
+        <div class="wz-round"><b>Stage Rummy</b><span class="label"> · round ${v.round}</span></div>
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-sr="phases">Stages</button> <button class="btn ghost small" data-sr="rules">How to play</button>', 'sr')}
       </div>
       <p class="sr-goal" role="status">${goalLine}</p>

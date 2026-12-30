@@ -6,6 +6,8 @@
 - **What's new:** the newest item is a poster with the pieces of its games, and news about a game shows its piece.
 - **Waiting room on a wide screen:** a larger table that stays in view while the players and options scroll.
 - **Friends look as they do on their profile:** the friends list showed only the plain character, without hat, outfit and pose. The same is fixed for the daily puzzle's friends, the weekly team, game nights and cups.
+- **New names:** Color Clash is now **Flup**, Stage 10 is now **Stage Rummy** and Mind is now **Silent Count**. Place Animal Thing has its traditional name, **Name Place Animal Thing**. Only the names changed: the ids, ratings, saved games and links are the same. Older entries below keep the names of their time.
+- **Poker on a tall phone:** larger characters and cards, spread over the table instead of in one heap. **Property Rivals on a phone:** three readable letters on each square instead of tiny names; a tap still opens the card. **Resource Isles on a wide screen:** the island fills the left side, with the players, your task and your cards beside it. **Flup on a phone:** your hand comes right under the message.
 - **Home:** the two rows of boxes (daily puzzle and gifts, set times and team) touched each other when no friend was online; there is ground between them again.
 - **Rows that scroll sideways** can be scrolled with a mouse: the games on Leaders and the open tables on Home have a key at each end, and the chess moves, Go Fish ranks, Secret Clues words, chat phrases, voice list and Shop shelves show a slim bar. On a phone they are swiped as before.
 
