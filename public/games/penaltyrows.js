@@ -89,7 +89,9 @@
     }, anim.durs[anim.i] * (paceK || 1));
   }
 
-  const penWord = (p) => `${p} penalty point${p === 1 ? '' : 's'}`;
+  const penWord = (p) => (p < 0 ? `${-p} penalty points off` : `${p} penalty point${p === 1 ? '' : 's'}`);
+  const signed = (p) => (p < 0 ? `+${-p}` : `\u2212${p}`); // what a round did to a score that counts down
+  /** Penalty points left to a row or a round: bombs for up to three, then the count; a golden row shows what it takes off. */
   const nameOf = window.CardTable.playerName;
   const rowName = (e) => `row ${e.row + 1}`;
 
@@ -186,8 +188,9 @@
   function cardHTML(c, { cls = '', attrs = '', tag = 'div' } = {}) {
     // four or more bombs wrap onto a second line at a readable size, so every bomb shows and none is clipped
     const size = c.p >= 4 ? ' pips-wrap' : '';
-    const dots = `<span class="pr-pips${size}" aria-hidden="true">${starsOf(c.p)}</span>`;
-    return `<${tag} class="pr-card pen${Math.min(c.p, 7)} ${cls}" data-cn="${c.n}" aria-label="${esc(`Number ${c.n}, ${penWord(c.p)}`)}" ${attrs}><em class="pr-tl" aria-hidden="true">${c.n}</em><b>${c.n}</b>${dots}</${tag}>`;
+    const gold = c.p < 0;
+    const dots = `<span class="pr-pips${size}" aria-hidden="true">${gold ? `\u2212${-c.p}` : starsOf(c.p)}</span>`;
+    return `<${tag} class="pr-card ${gold ? 'gold' : `pen${Math.min(c.p, 7)}`} ${cls}" data-cn="${c.n}" aria-label="${esc(`Number ${c.n}, ${penWord(c.p)}`)}" ${attrs}><em class="pr-tl" aria-hidden="true">${c.n}</em><b>${c.n}</b>${dots}</${tag}>`;
   }
   const backHTML = (cls = '') => `<div class="pr-card back tiny ${cls}" aria-hidden="true"></div>`;
   /** A card on the strip, with the player's name under it. */
@@ -199,7 +202,7 @@
     if (v.phase === 'takeRow') return v.pending.by === v.me ? `Your ${v.pending.n} fits no row: take one` : `${nameOf(v, v.pending.by)} must take a row…`;
     if (v.myPick === null) return 'Pick a card to play';
     const waiting = v.players.filter((p) => !p.picked).length;
-    return waiting ? `You picked ${v.myPick}. Waiting for ${waiting} more… (tap another card to change)` : 'Playing the cards…';
+    return waiting ? `You picked ${v.myPick}. ${waiting} still choosing` : 'Playing the cards…';
   }
 
   /** The strip above the rows: the cards still to land this turn (lowest first), the cards picked but hidden, or the card
@@ -243,13 +246,13 @@
       : '<div class="pr-slot" aria-hidden="true"></div>')).join('');
     const collected = here && mark.phase === 'collect';
     const calloutText = here && mark.phase === 'add' ? 'The row is full'
-      : collected ? `${nameOf(v, e.by)} took ${e.took}` : '';
+      : collected ? `${nameOf(v, e.by)} ${e.took < 0 ? `loses ${-e.took}` : `took ${e.took}`}` : '';
     const callout = calloutText ? `<span class="pr-callout">${calloutText}</span>` : '';
     const tags = [];
     if (bombs.action && bombs.action.row === k) tags.push(`<span class="pr-tag pr-tag-parity" title="Parity bomb: only ${bombs.action.even ? 'even' : 'odd'} cards may go into this row">${bombs.action.even ? 'Even' : 'Odd'}</span>`);
     if (bombs.cow && bombs.cow.row === k) tags.push('<span class="pr-tag pr-tag-hop" title="Hopping bomb: it jumps when a card lands on this row or the row is taken">Hop</span>');
     const inner = `<span class="pr-rowhead"><span class="label">Row ${k + 1}</span>${tags.join('')}</span><span class="pr-cards" style="--cols:${cols}">${slots}</span>`
-      + `<span class="pr-pile" role="img" aria-label="${points} penalty point${points === 1 ? '' : 's'}" title="Penalty points on this row"><span class="pr-pile-n" aria-hidden="true">${points <= 3 ? (starsOf(points) || '0') : `${gi('fuse')}${points}`}</span></span>${callout}`;
+      + `<span class="pr-pile" role="img" aria-label="${penWord(points)}" title="Penalty points on this row"><span class="pr-pile-n" aria-hidden="true">${points < 0 ? `\u2212${-points}` : points <= 3 ? (starsOf(points) || '0') : `${gi('fuse')}${points}`}</span></span>${callout}`;
     return taking
       ? `<button type="button" class="pr-row take" data-pr="take" data-row="${k}" aria-label="${esc('Take ' + label)}">${inner}</button>`
       : `<div class="pr-row ${full ? 'full' : ''}${collected ? ' collected' : ''}" role="group" aria-label="${esc(label)}">${inner}</div>`;
@@ -273,7 +276,7 @@
       const out = v.losers && v.losers.includes(i) ? ' out' : '';
       return `<li data-pid="${esc(p.id)}" class="${i === v.me ? 'me' : ''}${out}"><span class="pr-name">${esc(p.name)}${i === v.me ? ' (you)' : ''}</span>`
         + `<span class="pr-tot" title="${v.countdown ? 'Points left' : 'Total penalty points'}">${main}</span>`
-        + `<span class="pr-rnd" title="Taken this round">−${p.penalty}</span><span class="pr-state" aria-label="${state === '!' ? 'must take a row' : p.picked ? 'has picked' : 'still choosing'}">${state}</span></li>`;
+        + `<span class="pr-rnd" title="Taken this round">${signed(p.penalty)}</span><span class="pr-state" aria-label="${state === '!' ? 'must take a row' : p.picked ? 'has picked' : 'still choosing'}">${state}</span></li>`;
     }).join('')}</ul>`;
   }
 
@@ -301,7 +304,7 @@
   /** The last rounds, newest first, so the scores tab shows how the game got here. */
   function historyHTML(v) {
     if (!v.history.length) return '';
-    const rows = v.history.slice(-5).reverse().map((h) => `<li><span>Round ${h.round}</span><span>${v.players.map((p, i) => `${esc(p.name)} \u2212${h.penalties[i]}`).join(' · ')}</span></li>`).join('');
+    const rows = v.history.slice(-5).reverse().map((h) => `<li><span>Round ${h.round}</span><span>${v.players.map((p, i) => `${esc(p.name)} ${signed(h.penalties[i])}`).join(' · ')}</span></li>`).join('');
     return `<section class="pr-hist"><h3 class="label">Rounds</h3><ol>${rows}</ol></section>`;
   }
 
@@ -311,7 +314,7 @@
     const parts = v.lastTurn.map((e) => {
       const who = nameOf(v, e.by);
       if (e.kind === 'place') return `${who} played ${e.n} on row ${e.row + 1}`;
-      return `<b>${who} took ${e.took} pt${e.took === 1 ? '' : 's'}</b> (${e.n}, row ${e.row + 1})`;
+      return `<b>${who} took ${e.took < 0 ? `${-e.took} pts off` : `${e.took} pt${e.took === 1 ? '' : 's'}`}</b> (${e.n}, row ${e.row + 1})`;
     });
     return `<p class="pr-last" role="status"><span class="label">Last turn</span> ${parts.join(' · ')}</p>`;
   }
@@ -342,7 +345,7 @@
       const least = Math.min(...r.penalties);
       const rows = v.players.map((p, i) => ({ p, i })).sort((a, b) => r.penalties[a.i] - r.penalties[b.i]).map(({ p, i }) => {
         const total = v.countdown ? `${p.left} left` : `${p.total} pts`;
-        return `<li class="${r.penalties[i] === least ? 'win' : ''}"><span><b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${r.penalties[i] ? `+${r.penalties[i]} penalty` : 'no penalty'} · ${total}</span></li>`;
+        return `<li class="${r.penalties[i] === least ? 'win' : ''}"><span><b>${esc(p.name)}${i === v.me ? ' (you)' : ''}</b></span><span>${r.penalties[i] < 0 ? `${-r.penalties[i]} points off` : r.penalties[i] ? `+${r.penalties[i]} penalty` : 'no penalty'} · ${total}</span></li>`;
       }).join('');
       // once everybody is ready the gate is gone and the next round is starting: no Ready button comes back
       const ready = ui.ctx && ui.ctx.gate

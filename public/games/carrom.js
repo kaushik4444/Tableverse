@@ -88,6 +88,7 @@
       return v.winner === me ? 'Your team won: the other team resigned' : 'Your team resigned';
     }
     const who = v.winnerNames || 'A team';
+    if (v.points) return `${v.winner === colourOfMe(v) ? 'You' : who} reached ${v.score[v.winner]} points, against ${v.score[v.winner === 'w' ? 'b' : 'w']}`;
     return v.winner === colourOfMe(v) ? `You pocketed all nine coins (${who})` : `${who} pocketed all nine coins`;
   }
   const colourOfMe = (v) => (v.me < 0 ? null : v.colours[v.me]);
@@ -99,7 +100,7 @@
       const mine = seat === v.me ? ' (you)' : '';
       return `<div class="cb-seat ${turn ? 'turn' : ''} ${won ? 'won' : ''}">
         <span class="cb-colour ${p.colour}" aria-hidden="true"></span>
-        <span class="cb-who"><b>${esc(p.name)}${mine}</b><small>${colourLabel(p.colour)} · ${teamScore(v, seat)} of 9${v.queenHeld === p.colour ? ' · queen' : ''}</small></span></div>`;
+        <span class="cb-who"><b>${esc(p.name)}${mine}</b><small>${colourLabel(p.colour)} · ${teamScore(v, seat)} of ${v.goal || 9}${v.queenHeld === p.colour ? ' · queen' : ''}</small></span></div>`;
     }).join('')}</div>`;
   }
 
@@ -365,6 +366,10 @@
 
   /** Coins each team has pocketed, as two racks of nine that fill up, with a place for the queen. */
   function scoreHTML(v) {
+    if (v.points) {
+      const bar = (c) => `<div class="cb-pill cb-pts${v.queenHeld === c ? ' queen' : ''}"><i class="cb-side ${c}" aria-hidden="true"></i><b>${v.score[c]}</b><span class="cb-meter" aria-hidden="true"><i style="width:${Math.min(100, (v.score[c] / v.goal) * 100)}%"></i></span><small class="sr-only">of ${v.goal} points, ${colourLabel(c)}${v.queenHeld === c ? ', with the queen' : ''}</small></div>`;
+      return `<div class="cb-score" aria-label="Points, first to ${v.goal}">${bar('w')}${bar('b')}</div>`;
+    }
     const pill = (c) => `<div class="cb-pill ${c}${v.queenHeld === c ? ' queen' : ''}"><b>${v.score[c]}</b><span class="cb-rack" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<i class="${i < v.score[c] ? c : ''}"></i>`).join('')}<i class="q${v.queenHeld === c ? ' on' : ''}"></i></span><small class="sr-only">of 9 ${colourLabel(c)}${v.queenHeld === c ? ', and the queen' : ''}</small></div>`;
     return `<div class="cb-score" aria-label="Coins pocketed">${pill('w')}${pill('b')}</div>`;
   }
@@ -406,8 +411,9 @@
   /** What to say over the board when a shot has ended. A plain miss says nothing. */
   function callOf(e) {
     if (e.foul) return 'Foul: the striker went in';
-    if (e.queen === 'covered') return 'Queen covered!';
+    if (e.queen === 'covered') return e.gained ? `The queen! ${e.gained} points` : 'Queen covered!';
     if (e.queen === 'back') return 'The queen goes back: not covered';
+    if (e.gained) return `${e.gained} points! Another shot`;
     return e.scored > 1 ? `${e.scored} in one shot!` : e.scored ? 'In! Another shot' : '';
   }
   function say(text) {
@@ -833,6 +839,7 @@
     () => ({ discs: [queenAt(0.7, 0.7), coinAt('c1', 'w', 0.62, 0.62), strikerAt(0.5, 0.35)], over: arrowTo([0.7, 0.7], [0.95, 0.95], true) + arrowTo([0.62, 0.62], [0.9, 0.98], true) }), // the queen
     () => ({ discs: [strikerAt(0.06, 0.06), coinAt('c1', 'w', 0.4, 0.4)], over: `<g class="cb-cross"><line x1="120" y1="900" x2="200" y2="980"/><line x1="200" y1="900" x2="120" y2="980"/></g>` }), // the striker
     () => ({ discs: [coinAt('c1', 'w', 0.8, 0.8), coinAt('c2', 'w', 0.3, 0.7), coinAt('c3', 'b', 0.55, 0.45)], over: arrowTo([0.8, 0.8], [0.97, 0.97], true) }), // winning
+    () => ({ discs: [coinAt('c1', 'b', 0.25, 0.55), coinAt('c2', 'w', 0.5, 0.55), queenAt(0.75, 0.55)], over: [['10', 0.25], ['20', 0.5], ['50', 0.75]].map(([t, x]) => { const [sx, sy] = dispToSvg([x, 0.4]); return `<text x="${sx}" y="${sy}" text-anchor="middle" font-size="72" font-weight="600" fill="#16182b">${t}</text>`; }).join('') }), // points
   ];
   window.CardTable.howtoArt = window.CardTable.howtoArt || {};
   window.CardTable.howtoArt.carrom = (i) => {

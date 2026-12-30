@@ -20,11 +20,24 @@ module.exports = {
     'The queen is covered when your team pockets it in the same shot as one of its coins, or once it has all nine. A covered queen is held by the team. An uncovered queen goes back to the centre.',
     'Pocketing the striker is a foul: the coins of that shot go back, and one coin your team holds goes back too.',
     'The first team to pocket all nine of its coins wins, once the queen has been covered by either team. After 300 shots with no winner it is a draw. You can resign at any time.',
+    'Points (an option): every coin counts for whoever pockets it, a black 10 and a white 20, and any coin gives you another shot. The queen is worth 50 and any coin covers it. When it is the last disc on the board it needs no cover. A foul also puts one of your team\u2019s coins back, a black one if it has any. The first team to 160 points wins.',
   ],
 
-  options: [TIME_LIMIT_OPTION],
+  options: [
+    {
+      key: 'mode',
+      type: 'select',
+      label: 'How to win',
+      default: 'classic',
+      choices: [
+        { value: 'classic', label: 'Your colour', desc: 'The classic game: the first team to pocket its nine coins wins, once the queen is covered.' },
+        { value: 'points', label: 'Points', desc: 'Every coin counts for whoever pockets it: black 10, white 20, the queen 50. The first to 160 points wins.' },
+      ],
+    },
+    TIME_LIMIT_OPTION,
+  ],
   create(players, options, rng) {
-    const g = engine.createGame(players);
+    const g = engine.createGame(players, options);
     return {
       view: (playerId) => engine.viewFor(g, playerId),
       // only the name fields and the log text hold player names: colours, ids, phase and rules must keep their values

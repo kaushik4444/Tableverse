@@ -130,6 +130,8 @@ Operations, backups and how to check the counts: docs/OPERATIONS_RUNBOOK.md, "Re
 - Confirm the provider list against the live configuration before publishing it.
 
 
+**What a character wears (up to migration 059).** Hat, outfit, move, dice, pawns, card back, tabletop, celebration and theme are columns of the account's own row in `players`, so they go with the account.
+
 **Badge tallies (migration 052).** `player_tallies` holds, per account, how many games were hosted, how many were played with a friend at the table, and the run of days on which the daily goal was met (with the last such day). It names no match, friend or room, and is removed with the account (`ON DELETE CASCADE`). The worn outfit, dice, pawns and celebration are columns on the account row.
 
 **Daily puzzle, seasons, plans and notifications (migrations 055 to 058).** All of these go with the account (`ON DELETE CASCADE`): daily results, games per month, notification addresses and switches, the game nights and cups the account started, and its answers to others. In a cup that somebody else started, the deleted player's places are cleared and the others can finish. The retention job deletes a game night a week after it took place, and a cup that was never finished two weeks after it was started. Finished cups stay, because the winner's badge counts them. A notification address is also deleted on log-out, Log out everywhere and a password reset.

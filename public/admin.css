@@ -166,3 +166,29 @@ html[data-palette] .ad-main select { appearance: none; padding-right: 38px; back
 @media (min-width: 1280px) { .ad-tabs { gap: 5px; } .ad-tabs button { padding: 0 11px; } .ad-tabs .ad-sep { margin-inline: 2px; } }
 @media (max-width: 640px) { .ad-t.stack td[data-l="Feature"] { display: block; } .ad-t.stack td[data-l="Feature"]::before { content: none; } .ad-t.stack td[data-l="Feature"] b { display: block; text-align: left; } }
 html[data-palette] .ad-main .ad-row + div:not(.ad-grid) b, html[data-palette] .ad-main .ad-card p b { display: inline; font-size: inherit; }
+
+/* ---- sections in five groups: a strip on phones and tablets, a list at the side on a wide screen */
+.ad-group { display: contents; } .ad-glabel { display: none; }
+.ad-group + .ad-group > button:first-of-type { margin-left: 12px; }
+.ad-count { display: inline-block; min-width: 22px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--red); color: #fff; font-size: 13px; font-weight: 600; line-height: 22px; text-align: center; }
+.ad-wait { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 4px; } .ad-wait p { margin: 0; }
+html[data-palette] .ad-main .ad-todo { min-height: 48px; padding: 8px 18px; border: 0; border-radius: 16px; background: var(--yellow); color: var(--night); font: 500 16px/1.2 var(--font); cursor: pointer; }
+html[data-palette] .ad-main .ad-todo b { font-size: 20px; margin-right: 4px; }
+.ad-two { display: grid; gap: 0 28px; } .ad-two > section { min-width: 0; }
+@media (min-width: 900px) { .ad-two { grid-template-columns: 1fr 1fr; } }
+.ad-more { margin-top: 14px; border-radius: 16px; background: var(--paper-2); padding: 0 16px; } .ad-more > summary { min-height: 48px; display: flex; align-items: center; font: 600 17px/1.2 var(--font); cursor: pointer; } .ad-more > summary::before { content: '+'; width: 22px; font-size: 22px; } .ad-more[open] > summary::before { content: '\2212'; } .ad-more[open] { padding-bottom: 14px; }
+.ad-more .ad-card { background: var(--paper); }
+html[data-palette] .ad-main .ad-word b { font-size: 19px; line-height: 1.2; }
+@media (min-width: 1100px) {
+  body:has(.ad-tabs:not([hidden])) { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 0 24px; align-content: start; max-width: 1360px; margin-inline: auto; padding-inline: 24px; }
+  .ad-top { grid-column: 1 / -1; padding-inline: 0; max-width: none; }
+  .ad-tabs { position: sticky; top: 16px; align-self: start; flex-direction: column; flex-wrap: nowrap; gap: 14px; padding: 0 0 24px; max-height: calc(100vh - 32px); overflow-y: auto; }
+  .ad-group { display: grid; gap: 4px; } .ad-group + .ad-group > button:first-of-type { margin-left: 0; }
+  .ad-glabel { display: block; padding-left: 14px; color: var(--on); font: 500 14px/1.2 var(--font); opacity: .85; }
+  html[data-palette] .ad-tabs button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 40px; padding: 0 14px; text-align: left; box-shadow: none; }
+  html[data-palette] .ad-tabs button[hidden] { display: none; }
+  html[data-palette] .ad-tabs button:not([aria-selected="true"]) { background: transparent; color: var(--on); }
+  html[data-palette] .ad-tabs button:not([aria-selected="true"]):hover { background: color-mix(in srgb, var(--on) 14%, transparent); }
+  html[data-palette] .ad-tabs button[aria-selected="true"] { background: var(--paper); color: var(--night); }
+  .ad-main { max-width: none; margin: 0 0 32px; }
+}

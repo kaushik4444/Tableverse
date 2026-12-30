@@ -135,6 +135,8 @@
   const RANGES = [1, 7, 30, 90]; // 1 = the last 24 hours
   const rangeLabel = (d, calendar = false) => (Number(d) === 1 ? (calendar ? 'Today (UTC)' : '24 hours') : `${d} days`);
 
+  /** The number of things waiting, on the tab where they are handled. */
+  const badge = (tab, n) => { const b = tabs.querySelector(`[data-tab="${tab}"]`); if (!b) return; const had = b.querySelector('.ad-count'); if (had) had.remove(); if (n > 0) b.insertAdjacentHTML('beforeend', ` <span class="ad-count" aria-label="${Number(n)} waiting">${Number(n) > 99 ? '99+' : Number(n)}</span>`); };
   async function overview(days = 30) {
     const gen = state.gen;
     const range = RANGES.includes(Number(days)) ? Number(days) : 30;
@@ -144,33 +146,43 @@
     const tile = (n, l) => `<div class="ad-card"><b>${esc(n)}</b><small>${esc(l)}</small></div>`;
     const q = o.queues || {};
     const rangeButtons = RANGES.map((d) => `<button class="ad-btn ${d === range ? 'primary' : ''}" data-days="${d}" aria-pressed="${d === range}">${rangeLabel(d, true)}</button>`).join('');
+    badge('feedback', q.feedback_new); badge('reports', q.reports_total);
+    // what waits for a person, each a way to where it is handled
+    const waiting = [[q.reports_total, 'open report', 'open reports', 'reports'], [q.feedback_new, 'message to read', 'messages to read', 'feedback'], [t('error'), 'error in this range', 'errors in this range', 'logs']].filter((w) => w[0] > 0);
     main.innerHTML = `<h2>Overview <small class="ad-muted">${Number(o.days) === 1 ? rangeLabel(o.days, true) : `last ${rangeLabel(o.days)}`}</small></h2>
       <div class="ad-row" role="group" aria-label="Date range" style="margin-bottom:12px">${rangeButtons} <button class="ad-btn" type="button" data-refresh>Refresh</button></div>
-      <p class="ad-muted" style="margin-top:-6px" aria-live="polite">Figures as of ${esc(when(new Date()))}. Counts are saved every 15 seconds, so a game that just ended can take up to that long to show.</p>
+      <div class="ad-wait" role="group" aria-label="Waiting for you">${waiting.length ? waiting.map(([n, one, many, tab]) => `<button type="button" class="ad-todo" data-goto="${tab}"><b>${esc(n)}</b> ${n === 1 ? one : many}</button>`).join('') : '<p class="ad-muted">Nothing is waiting for you.</p>'}</div>
       <h3>Right now <small class="ad-muted">updates every 15 seconds</small></h3>
       <div class="ad-grid" id="liveNow" aria-live="off"><div class="ad-card"><b>…</b><small>loading</small></div></div>
-      <div class="ad-grid">${tile(o.active.dau, 'active today')}${tile(o.active.wau, 'active, 7 days')}${tile(o.active.mau, 'active, 30 days')}${tile(o.accounts.registered, 'registered accounts')}${tile(o.accounts.registered_24h, 'new in 24 hours')}${tile(t('registration'), 'registrations')}${tile(t('session'), 'sessions')}${tile(t('game_finished'), 'games finished')}${tile(t('error'), 'errors')}${tile(q.feedback_new || 0, 'feedback to read')}${tile(q.reports7d || 0, 'reports, 7 days')}${tile(q.reports_total || 0, 'open reports')}${tile(q.forfeits7d || 0, 'penalised leaves, 7 days')}${tile(q.forfeits_total || 0, 'penalised leaves, all time')}</div>
-      <h3>Active players per day</h3>${lineChart(o.activeDaily || [], o.labels || [], 'Active players')}
-      <h3>Registrations per day</h3>${lineChart(o.series.registration || (o.labels || []).map(() => 0), o.labels || [], 'Registrations')}
-      <h3>Sign-ins</h3>
-      <div class="ad-grid">${tile(t('login'), 'sign-ins in this range')}</div>
-      <h3>Sign-ins per day</h3>${spark(o.series.login || [], 'Sign-ins per day')}
-      <h3>Feedback</h3>
-      <div class="ad-grid">${tile(t('feedback'), 'feedback sent in this range')}</div>
-      <h3>Feedback by category</h3>${bars(o.feedbackBy || [], 'No feedback in this range.')}
-      <h3>Sessions per day</h3>${spark(o.series.session || [], 'Sessions per day')}
-      <h3>Games finished per day</h3>${spark(o.series.game_finished || [], 'Games finished per day')}
+      <h3>Players and games</h3>
+      <div class="ad-grid">${tile(o.active.dau, 'active today')}${tile(o.active.wau, 'active, 7 days')}${tile(o.active.mau, 'active, 30 days')}${tile(o.accounts.registered, 'registered accounts')}${tile(o.accounts.registered_24h, 'new in 24 hours')}${tile(t('registration'), 'new in this range')}${tile(t('session'), 'visits in this range')}${tile(t('game_finished'), 'games finished in this range')}</div>
+      <p class="ad-muted" aria-live="polite">Figures as of ${esc(when(new Date()))}. Counts are saved every 15 seconds, so a game that just ended can take up to that long to show.</p>
+      <div class="ad-two">
+        <section><h3>Active players per day</h3>${lineChart(o.activeDaily || [], o.labels || [], 'Active players')}</section>
+        <section><h3>Registrations per day</h3>${lineChart(o.series.registration || (o.labels || []).map(() => 0), o.labels || [], 'Registrations')}</section>
+        <section><h3>Games finished per day</h3>${spark(o.series.game_finished || [], 'Games finished per day')}</section>
+        <section><h3>Visits per day</h3>${spark(o.series.session || [], 'Visits per day')}</section>
+      </div>
       <h3>Popular games <small class="ad-muted">finished, of all that were started</small></h3>
       <p class="ad-muted">Counted in ${Number(o.days) === 1 ? rangeLabel(o.days, true) : `the last ${rangeLabel(o.days)}`} only (days are UTC), so a number can stay level or fall as older days drop out. A game counts as finished when it is played to its end. One that everybody leaves early is only started.</p>
       ${finishedBars(o.popularGames, o.startedGames)}
-      <h3>Errors per day</h3>${lineChart(o.series.error || (o.labels || []).map(() => 0), o.labels || [], 'Errors')}
-      <h3>Errors by kind</h3>${bars(o.errors, 'No errors recorded.')}
-      <h3>Invites, sharing and guests</h3>
+      <details class="ad-more"><summary>Invites, sharing and guests</summary>
       <div class="ad-grid" id="growthTiles">${tile(t('invite_created'), 'invitations sent to friends')}${tile(t('invite_joined'), 'joined through a link or invitation')}${tile(t('share_clicked'), 'share buttons tapped')}${tile(t('guest_created'), 'guest sessions started')}${tile(t('guest_upgraded'), 'guests who made an account')}${tile(pctText(t('guest_upgraded'), t('guest_created')), 'guests made an account (share)')}</div>
       <h3>Joined by</h3>${bars((o.invitesJoinedBy || []).map((r) => ({ ...r, name: ({ link: 'Table link', friend: 'Friend invitation' })[r.name] || r.name })), 'No one has joined through a link or invitation in this range.')}
       <h3>Shared by</h3>${bars((o.sharedBy || []).map((r) => ({ ...r, name: ({ copy: 'Copy link', whatsapp: 'WhatsApp', native: 'Share sheet' })[r.name] || r.name })), 'No share button was tapped in this range.')}
       <p class="ad-muted">Counters per day, no names or table codes. A guest who confirms their account later is counted on the day they confirm, so the share is a rough ratio, not a cohort. A tap on a share button does not prove anyone opened the link. Registrations above include guests who made an account.</p>
+      </details>
+      <details class="ad-more"><summary>Sign-ins, feedback and leaving early</summary>
+      <div class="ad-grid">${tile(t('login'), 'sign-ins in this range')}${tile(t('feedback'), 'feedback sent in this range')}${tile(q.reports7d || 0, 'reports, 7 days')}${tile(q.forfeits7d || 0, 'penalised leaves, 7 days')}${tile(q.forfeits_total || 0, 'penalised leaves, all time')}</div>
+      <h3>Sign-ins per day</h3>${spark(o.series.login || [], 'Sign-ins per day')}
+      <h3>Feedback by category</h3>${bars(o.feedbackBy || [], 'No feedback in this range.')}
+      </details>
+      <details class="ad-more"${t('error') ? ' open' : ''}><summary>Errors</summary>
+      <h3>Errors per day</h3>${lineChart(o.series.error || (o.labels || []).map(() => 0), o.labels || [], 'Errors')}
+      <h3>Errors by kind</h3>${bars(o.errors, 'No errors recorded.')}
+      </details>
       <p class="ad-muted">Counters only: no addresses, names or messages are recorded. Active users are counted from a keyed hash, never an account id. Detail rows are kept ${o.retention ? esc(o.retention.activeDays) : '35'} days, daily totals ${o.retention ? esc(o.retention.dailyDays) : '400'} days.</p>`;
+    main.querySelectorAll('[data-goto]').forEach((b) => { b.onclick = () => show(b.dataset.goto); });
     startLive();
     // a new range makes every answer still on its way out of date: bump the view generation so only the latest one is drawn
     // each click takes its own generation: an older request that fails later must not replace the current view
@@ -447,7 +459,7 @@
       return `<tr><td data-l="Player"><b>${esc(u.display_name)}</b><br><small class="ad-muted">${u.username ? '@' + esc(u.username) : 'guest'}${u.country ? ' · ' + esc(countryName(u.country)) : ''}</small></td><td data-l="Role"><span class="ad-pill ${esc(u.role)}">${esc(u.role)}</span>${u.suspended_at ? ' <span class="ad-pill danger">suspended</span>' : ''}</td><td data-l="Verified">${u.verified ? 'yes' : 'no'}</td><td data-l="Joined">${esc(when(u.created_at))}</td><td data-l="Last seen">${esc(when(u.last_seen_at))}</td><td data-l="">${staff && !owner ? '' : `<div class="ad-row">${acts.join('')}</div>`}</td></tr>`;
     }).join('');
     const pages = Math.max(1, Math.ceil(o.total / o.pageSize));
-    main.innerHTML = `<h2>Users <small class="ad-muted">${o.total}</small></h2>
+    main.innerHTML = `<h2>Accounts <small class="ad-muted">${o.total}</small></h2>
       <form class="ad-search ad-row" id="uSearch"><input name="q" value="${esc(q)}" placeholder="Search name or username" maxlength="40" aria-label="Search users" style="flex:1"><select name="stale" aria-label="Activity filter"><option value="0"${!stale ? ' selected' : ''}>All accounts</option>${[30, 60, 90, 180].map((d) => `<option value="${d}"${Number(stale) === d ? ' selected' : ''}>Not seen for ${d}+ days</option>`).join('')}</select><button class="ad-btn primary">Search</button></form>
       <form class="ad-search ad-row" id="lookupForm"><input name="username" placeholder="Exact username for lookup" maxlength="24" aria-label="Look up a username" style="flex:1"><button class="ad-btn">Look up</button></form>
       <div id="lookupOut" aria-live="polite"></div>
@@ -561,6 +573,10 @@
 
   // Shop and badges: what coins are earned for, what sells, what is worn, which badges are reached. Totals only.
   const KIND_NAMES = { hat: 'Hat', outfit: 'Outfit', move: 'Move', colour: 'Table theme', top: 'Tabletop', back: 'Card back', dice: 'Dice', pawn: 'Pawns', cheer: 'Win celebration' };
+  /** What the Shop and Home change by themselves: today's game, this week's offer, this month, and what goes on sale next. */
+  const autoHTML = (a) => (a ? `<h3>Running by itself</h3>
+        <div class="ad-grid">${[[gname(a.gameDay) || '—', 'game of the day'], [a.weekly.name, `offer until ${a.weekly.until.slice(0, 10)}, ${a.weekly.price} instead of ${a.weekly.was}`], [a.season.name, 'theme of the month']].map(([n, l]) => `<div class="ad-card ad-word"><b>${esc(n)}</b><small>${esc(l)}</small></div>`).join('')}</div>
+        <details class="ad-more"><summary>Goes on sale later (${a.arriving.length})</summary><div class="ad-scroll"><table class="ad-t stack"><thead><tr><th>Day</th><th>Item</th><th>Kind</th><th>Price</th></tr></thead><tbody>${a.arriving.map((i) => `<tr><td data-l="Day">${esc(i.from)}</td><td data-l="Item">${esc(i.name)}</td><td data-l="Kind">${KIND_NAMES[i.kind] || esc(i.kind)}</td><td data-l="Price">${i.price}</td></tr>`).join('') || '<tr><td colspan="4">Nothing is planned.</td></tr>'}</tbody></table></div></details>` : '');
   async function shopTab(days = 30, kind = '') {
     const gen = state.gen;
     const o = await api(`/api/admin/economy?days=${days}`);
@@ -574,6 +590,7 @@
       main.innerHTML = `<h2>Shop &amp; badges <small class="ad-muted">last ${rangeLabel(o.days)}</small></h2>
         <div class="ad-row" role="group" aria-label="Range" style="margin-bottom:12px">${RANGES.map((d) => `<button class="ad-btn ${d === o.days ? 'primary' : ''}" data-sd="${d}" aria-pressed="${d === o.days}">${rangeLabel(d)}</button>`).join('')}</div>
         <div class="ad-grid">${tile(earned, 'coins earned')}${tile(o.spent, 'coins spent')}${tile(o.buyers, 'players who bought something')}${tile(o.held.coins, 'coins held now, all players')}${tile(o.held.players, 'players with coins')}</div>
+        ${autoHTML(o.auto)}
         <h3>Where coins come from</h3>${bars([{ name: 'Finished games and wins', total: o.earned.games }, { name: 'First win of the day', total: o.earned.firstWin }, { name: 'Badges', total: o.earned.badges }, { name: 'Weekly table challenge', total: o.earned.teams || 0 }].filter((r) => r.total), 'No coins were earned in this range.')}
         <h3>What sells</h3>
         <div class="ad-row" style="margin-bottom:12px"><label>Kind <select id="shopKind"><option value="">Everything</option>${Object.entries(KIND_NAMES).map(([id, n]) => `<option value="${id}"${id === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
@@ -1249,6 +1266,7 @@
   function show(tab) {
     if (tab !== state.tab) { gameDraft = null; gameSaveError = ''; gameSaveNote = ''; } // an unsaved game draft does not survive leaving the tab
     state.tab = tab;
+    if (globalThis.history) globalThis.history.replaceState(null, '', tab === 'overview' ? location.pathname : `#${tab}`); // reloading the page, or a bookmark, comes back to this section
     generation++; // answers still on their way for the previous tab are dropped when they arrive
     if (view) view.abort(); // and their requests are cancelled, where the browser supports it
     view = typeof AbortController === 'function' ? new AbortController() : null;
@@ -1271,7 +1289,8 @@
       if (mailTab) mailTab.hidden = !me.isOwner; // hidden for admins; the server refuses them anyway
       tabs.hidden = false;
       Object.entries(me.gameNames || {}).forEach(([id, name]) => gameNames.set(id, name)); // without names the tables show the ids
-      show('overview');
+      const asked = [...tabs.querySelectorAll('[data-tab]')].find((b) => globalThis.location && b.dataset.tab === globalThis.location.hash.slice(1));
+      show(asked && !asked.hidden ? asked.dataset.tab : 'overview');
     } catch (e) {
       main.innerHTML = e.status === 401
         ? '<p class="ad-msg err">Please log in to Tableverse first, then come back. <a href="/">Go to Tableverse</a></p>'

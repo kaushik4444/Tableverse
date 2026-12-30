@@ -73,7 +73,7 @@ const OWNER_EMAIL = 'boss.admin@test.local';
       assert.equal(week.held.coins - was.held.coins, 210, 'the balance is over all time');
       const chef = (o) => o.items.find((i) => i.id === 'chef');
       assert.equal(chef(week).sold - chef(was).sold, 1); assert.equal(chef(week).total - chef(was).total, 2); assert.equal(chef(week).worn - chef(was).worn, 1);
-      assert.equal(week.items.length, require('../lib/shop').ITEM_BY_ID.size, 'every item is listed, sold or not');
+      { const shop = require('../lib/shop'); assert.equal(week.items.length, [...shop.ITEM_BY_ID.values()].filter((i) => shop.onSale(i)).length, 'every item on sale is listed, sold or not; what comes later is listed on its own'); }
       assert.ok(!JSON.stringify(week).includes(a.id), 'no player is in the answer');
     });
 

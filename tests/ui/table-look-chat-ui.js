@@ -96,6 +96,27 @@ const check = async (name, fn) => {
     await check(at + 'no script errors', async () => assert.deepEqual(errors, []));
     await ctx.close();
   }
+  await check('a panel somebody has scrolled stays there when the table is drawn again', async () => {
+    const G = games.get('penaltyrows'), eight = Array.from({ length: 8 }, (_, i) => ({ id: 'q' + i, name: 'Player' + i, avatar: '🧙' }));
+    let x = 7; const rng = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
+    const g = G.create(eight, G.options.reduce((a, o) => ({ ...a, [o.key]: o.default }), {}), rng);
+    while (g.stamp() < 2) { const id = g.awaiting()[0]; g.act(id, g.botAction(id)); }
+    const m = tableMessages('penaltyrows', eight, { seed: 3 });
+    m[0] = welcome({ id: m[1].room.members[0].id, name: 'Player0', games: games.list(), avatar: '🧙' });
+    const state = m.find((y) => y.t === 'state'); state.view = g.view('q0');
+    const { page, ctx } = await scriptedPage(browser, { messages: m, viewport: { width: 390, height: 844 } });
+    await page.goto(url + '/');
+    await page.waitForSelector('.pr-last');
+    await page.waitForTimeout(400);
+    const at = await page.evaluate(() => { const l = document.querySelector('.pr-last'); l.scrollTop = 20; return l.scrollTop; });
+    assert.ok(at > 0, 'the last turn of eight players is taller than its place');
+    await page.waitForTimeout(100);
+    const id = g.awaiting().find((w) => w !== 'q0'); g.act(id, g.botAction(id)); // somebody picks a card
+    await page.evaluate((s) => { document.querySelector('.pr-last').dataset.old = '1'; window.__push(s); }, { ...state, view: g.view('q0') });
+    await page.waitForTimeout(300);
+    assert.deepEqual(await page.evaluate(() => { const l = document.querySelector('.pr-last'); return [l.dataset.old || 'new', l.scrollTop]; }), ['new', at]);
+    await ctx.close();
+  });
   await browser.close(); server.close();
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);

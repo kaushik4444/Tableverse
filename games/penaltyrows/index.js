@@ -49,6 +49,33 @@ module.exports = {
       ],
     },
     {
+      key: 'rows',
+      type: 'select',
+      label: 'Rows on the table',
+      default: '4',
+      choices: [
+        { value: '3', label: 'Three', desc: 'A tighter table: fewer places for your cards, so rows fill up fast.' },
+        { value: '4', label: 'Four', desc: 'The classic game.' },
+      ],
+    },
+    {
+      key: 'deck',
+      type: 'select',
+      label: 'The deck',
+      default: 'full',
+      choices: [
+        { value: 'full', label: '1 to 104', desc: 'The classic game: many numbers are left out of the round, so you never know what is coming.' },
+        { value: 'tight', label: 'Only what is dealt', desc: 'Just the numbers from 1 up to the number of cards dealt. Every one of them is in play, so you can work out who holds what.' },
+      ],
+    },
+    {
+      key: 'golden',
+      type: 'boolean',
+      label: 'Golden cards',
+      default: false,
+      desc: '13, 26, 39 and so on up to 104 are golden: each takes 3 penalty points away from whoever takes its row.',
+    },
+    {
       key: 'hand',
       type: 'select',
       label: 'Cards in hand',
@@ -101,8 +128,9 @@ module.exports = {
     'Below every row: if your card is lower than the last card of every row, it fits nowhere. You then take one row of your choice (with the Cheapest row option the game chooses the row with the fewest penalty points for you). Your card starts that row.',
     'Scoring a round: when everyone has played their hand, the penalty points each player took are added to their total. A new round is dealt until someone reaches the game-length target: 66 by default (35 with simple scoring), or as set under Game length.',
     'Winning: the lowest total wins, and equal totals share the win. With Starting score 66 everyone starts with 66 points instead, and penalty points are taken away. When someone reaches 0 the round is played out, then the game ends: every player who reached 0 loses, and the player with the most points left wins. If two or more reach 0 together, they all lose; if everyone reaches 0, nobody wins.',
-    'The table options change these numbers: cards in hand, cards per row, scoring (simple scoring gives every card 1 point), game length, what happens to a card below every row, and pace (how long each card stays on the table).',
+    'The table options change these numbers: how many rows there are (three or four), the deck (1 to 104, or only as many numbers as are dealt), cards in hand, cards per row, scoring (simple scoring gives every card 1 point), game length, what happens to a card below every row, and pace (how long each card stays on the table).',
     'Special bomb (table option): with Parity bomb, a marker next to one row shows odd or even (whatever its last card was when the marker came to it), and only cards of that side may go into it (a card that may go nowhere else but that row on the wrong side fits no row); when anyone takes a row, the marker moves next to the row whose last card is lowest. With Hopping bomb, a marker sits on a row and jumps to the other row with the lowest last card whenever a card is played onto it or its row is taken; a row the marker lands on with too many cards is taken too, and that can chain. The marker takes one card slot in its row, so with five cards per row, four numbered cards plus the marker make a full row. In a chain, the last card stays on the row, and the player whose card caused the chain takes the other cards.',
+    'Golden cards (table option): 13, 26, 39, 52, 65, 78, 91 and 104 are golden. A golden card takes 3 penalty points away from the player who takes its row, so some rows are worth having.',
     'Penalty Rows is Tableverse\'s own game, made with our own cards, wording and artwork. It is not affiliated with, endorsed by or licensed by the publisher of any similar game.',
   ],
 

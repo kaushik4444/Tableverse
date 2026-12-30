@@ -6,7 +6,8 @@ const { slips, choose } = require('../botSkill');
  * On your turn you ask ONE other player for a rank you hold. If they have any, they hand over all of them and you ask
  * again. If not, "Go fish": you draw the top card of the stock. Draw the rank you asked for and (with "Fish your wish")
  * you go again, otherwise the turn passes. Four of a rank is a book and is laid down at once. A player with no cards on
- * their turn draws one from the stock. The game ends when all 13 books are down; most books wins (ties share).
+ * their turn draws one from the stock. With Pairs (an option) two of a rank are laid down instead, so there are 26 to make.
+ * The game ends when all 13 books are down; most books wins (ties share).
  */
 const SUITS = ['S', 'H', 'D', 'C'];
 const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -38,7 +39,9 @@ function createGame(players, options, rng = Math.random) {
     n,
     players: players.map((p) => ({ id: p.id, name: p.name })),
     rng,
-    options: { wishAgain: !options || options.wishAgain !== false },
+    options: { wishAgain: !options || options.wishAgain !== false, pairs: !!options && options.pairs === true },
+    size: options && options.pairs === true ? 2 : 4, // cards in a book
+    toMake: options && options.pairs === true ? BOOKS * 2 : BOOKS, // books in the deck
     stock: shuffled(rng),
     hands: players.map(() => []),
     books: players.map(() => []), // ranks each player has laid down
@@ -64,12 +67,13 @@ function createGame(players, options, rng = Math.random) {
 function layBooks(g, i) {
   const laid = [];
   for (const rank of RANKS) {
-    if (g.hands[i].filter((c) => c.rank === rank).length === 4) {
-      g.hands[i] = g.hands[i].filter((c) => c.rank !== rank);
+    while (g.hands[i].filter((c) => c.rank === rank).length >= g.size) {
+      const gone = new Set(g.hands[i].filter((c) => c.rank === rank).slice(0, g.size).map((c) => c.id));
+      g.hands[i] = g.hands[i].filter((c) => !gone.has(c.id));
       g.books[i].push(rank);
       g.holds.forEach((s) => s.delete(rank));
       laid.push(rank);
-      say(g, i, `laid down a book of ${rankWord(rank)}`, 'book');
+      say(g, i, `laid down a ${g.size === 2 ? 'pair' : 'book'} of ${rankWord(rank)}`, 'book');
     }
   }
   return laid;
@@ -81,7 +85,7 @@ const targetsOf = (g, i) => g.players.map((_, k) => k).filter((k) => k !== i && 
 /** Players with no cards draw one when their turn comes; nobody who cannot play at all is waited for. */
 function startTurn(g) {
   for (let guard = 0; guard <= g.n; guard++) {
-    if (bookTotal(g) >= BOOKS) break;
+    if (bookTotal(g) >= g.toMake) break;
     const i = g.turn;
     if (g.hands[i].length === 0 && g.stock.length) {
       const card = g.stock.pop();
@@ -141,7 +145,7 @@ function ask(g, who, targetId, rank) {
   }
   const laid = layBooks(g, who);
   if (laid.length && g.event) g.event.books = laid; // the ask that completed a book says so
-  if (bookTotal(g) >= BOOKS) { finish(g); return { ok: true }; }
+  if (bookTotal(g) >= g.toMake) { finish(g); return { ok: true }; }
   if (again) startTurn(g); else nextPlayer(g);
   return { ok: true };
 }
@@ -157,7 +161,7 @@ function draw(g, who) {
   emit(g, { type: 'draw', by: who });
   say(g, who, 'drew a card (nobody had cards to ask)', 'draw');
   layBooks(g, who);
-  if (bookTotal(g) >= BOOKS) { finish(g); return { ok: true }; }
+  if (bookTotal(g) >= g.toMake) { finish(g); return { ok: true }; }
   nextPlayer(g);
   return { ok: true };
 }
@@ -213,6 +217,7 @@ function viewFor(g, playerId) {
     turn: g.turn,
     myTurn,
     stock: g.stock.length,
+    pairs: g.size === 2, toMake: g.toMake,
     hand: me >= 0 ? g.hands[me].map((c) => ({ ...c })) : [],
     askRanks: myTurn ? [...new Set(g.hands[me].map((c) => c.rank))] : [],
     targets: targets.map((k) => g.players[k].id),

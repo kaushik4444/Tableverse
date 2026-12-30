@@ -352,6 +352,7 @@
     null, // card 6 (the scoring and pace options) has a real picture
     // card 7: the bomb marker next to a row, showing odd or even
     () => penRows([[12, 15], [31], [48, 50], [77, 80]], [], '<circle cx="19" cy="48" r="11" fill="' + C.gold + '"/>' + T(19, 48, 'odd', 7, C.ink) + T(262, 22, 'Parity bomb', 12, C.gold)),
+    () => felt(card(120, 65, '26', '#16182b', { bg: '#ffc93c', w: 44, h: 62 }) + T(214, 65, '3 points off', 20, C.ink)),
   ]);
   A.hiddenminers = pick([
     () => felt(T(160, 65, '⛏️  🕳️', 38, C.ink)),

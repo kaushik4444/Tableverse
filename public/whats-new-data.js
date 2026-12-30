@@ -44,6 +44,12 @@
         text: 'A merciless way to play: bigger draw cards, stacking, and a hand limit that puts you out. Choose it when you open a table.'
       },
       {
+        level: 'major',
+        ico: '🎯',
+        title: 'New ways to play',
+        text: 'Carrom for points, Go Fish with pairs, and Penalty Rows with three rows, a tight deck or golden cards. Choose them when you open a table.'
+      },
+      {
         level: 'minor',
         ico: '🛍️',
         title: 'More to collect',
@@ -59,7 +65,7 @@
         level: 'minor',
         ico: '💬',
         title: 'Chat that is easier to follow',
-        text: 'See where the new messages start, jump to the newest, notice when somebody says your name, and answer with one tap.'
+        text: 'See where the new messages start, jump to the newest, notice when somebody says your name, and answer with one tap. New messages no longer move the ones you are reading.'
       },
       {
         level: 'minor',

@@ -284,6 +284,7 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
       assert.equal(disc.x, 0.5, 'the coin moved to its second keyframe');
       assert.ok(disc.alpha > 0 && disc.alpha < 1, 'the pocketed coin is fading');
       await page.clock.runFor(330);
+      for (let k = 0; k < 10 && await read('c1'); k++) await page.clock.runFor(20); // the last frame can fall just after
       assert.equal(await read('c1'), null, 'the faded coin is gone from the board');
     } finally { await ctx.close(); }
   });

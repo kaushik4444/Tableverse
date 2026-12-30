@@ -358,4 +358,32 @@ test('bots aim: with a coin in front of a pocket a sharp bot nearly always pocke
   assert.ok(sharp > 0.7, `sharp ${sharp}`); assert.ok(easy < sharp - 0.1, `easy ${easy}, sharp ${sharp}`);
 });
 
+const points = (n = 2) => E.createGame(names(n), { mode: 'points' });
+test('points: any coin counts for whoever pockets it and earns another shot, black 10 and white 20', () => {
+  const g = points(); g.coins = [coin('b1', 'b', 0.14, 0.8), coin('w1', 'w', 0.86, 0.8), coin('w2', 'w', 0.5, 0.5), queen(0.6, 0.6)];
+  const a = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8].map((x) => findShot(g, 0, x, (s) => !s.foul && s.pocketed.length === 1 && s.pocketed[0].colour === 'b')).find(Boolean);
+  assert.ok(a, 'a shot that pockets the black coin'); assert.equal(act(g, 'p0', a).ok, true);
+  assert.deepEqual(g.score, { w: 10, b: 0 }); assert.deepEqual(g.held.w, { w: 0, b: 1 }); assert.equal(g.turn, 0, 'White goes again'); assert.equal(onBoard(g, 'b'), 0, 'it does not go back');
+  assert.equal(two().points, false, 'the classic game is the default'); assert.equal(E.viewFor(two(), 'p0').goal, 9); assert.equal(E.viewFor(g, 'p0').goal, 160);
+});
+test('points: a foul puts back the coins of the shot and one the team holds, a black one first', () => {
+  const g = points(); g.coins = [queen(0.5, 0.9)]; g.held.w = { w: 2, b: 1 }; g.score.w = 50;
+  let a = null; for (const x of [0.2, 0.35, 0.5, 0.65, 0.8]) a = a || findShot(g, 0, x, (s) => s.foul);
+  assert.ok(a, 'a shot that loses the striker'); act(g, 'p0', a);
+  assert.equal(g.score.w, 40); assert.deepEqual(g.held.w, { w: 2, b: 0 }); assert.equal(onBoard(g, 'b'), 1);
+});
+test('points: bots finish every game, no coin is lost on the way, and the winner has 160 or more', () => {
+  const { withSkill } = require('../games/botSkill');
+  for (let i = 0; i < 12; i++) {
+    const rng = withSkill(mulberry32(i + 5), i % 2 ? 'fair' : 'sharp'), n = 2 + (i % 3), g = points(n);
+    while (g.phase === 'playing') {
+      act(g, g.players[g.turn].id, E.botAction(g, g.turn, rng));
+      const held = g.held.w.w + g.held.w.b + g.held.b.w + g.held.b.b;
+      assert.equal(held + g.coins.filter((c) => c.kind === 'coin').length, 18);
+      for (const c of ['w', 'b']) assert.equal(g.score[c], g.held[c].w * 20 + g.held[c].b * 10 + (g.queenHeld === c ? 50 : 0));
+    }
+    assert.equal(g.draw, false, `game ${i} is decided`); assert.ok(g.score[g.winner] >= 160 && g.score[g.winner === 'w' ? 'b' : 'w'] < 160);
+  }
+});
+
 console.log(`\n${passed} carrom engine tests passed`);

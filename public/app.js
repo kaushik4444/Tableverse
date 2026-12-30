@@ -2691,6 +2691,24 @@
   const pickTab = (tab) => (tab === 'public' || !S.room ? 'public' : 'table');
   const publicCountText = () => `${S.pOnline || 0} online`;
   let lastPinnedCard = null;
+  /** Draws the messages, keeping every row that is the same as before. A new message only adds a row, so somebody scrolling through older ones is not interrupted. */
+  function patchChat(list, rows) {
+    const old = new Map();
+    if (chatRows.length === list.children.length) chatRows.forEach((m, i) => old.set(m, list.children[i]));
+    const make = document.createElement('template');
+    const next = rows.map((r) => {
+      const had = old.get(r.m);
+      if (had && had.tvHtml === r.html) return had;
+      make.innerHTML = r.html.trim();
+      const el = make.content.firstElementChild;
+      el.tvHtml = r.html;
+      return el;
+    });
+    const keep = new Set(next);
+    [...list.children].forEach((c) => { if (!keep.has(c)) c.remove(); });
+    next.forEach((el, i) => { if (list.children[i] !== el) list.insertBefore(el, list.children[i] || null); });
+    chatRows = rows.map((r) => r.m);
+  }
   function drawChat() {
     const list = document.getElementById('chat-list');
     if (!list) return;
@@ -2715,15 +2733,18 @@
     }
     const msgs = msgsNow();
     const rows = msgs.map((m) => ({ m, html: msgHTML(m, isPublicTab()) })).filter((r) => r.html);
-    list.innerHTML = msgs.length ? rows.map((r) => r.html).join('') : `<p class="hint">${isPublicTab() ? 'No public messages yet. Say hello!' : 'No messages yet. Say hello!'}</p>`;
-    chatRows = rows.map((r) => r.m);
+    if (!rows.length) { list.innerHTML = `<p class="hint">${isPublicTab() ? 'No public messages yet. Say hello!' : 'No messages yet. Say hello!'}</p>`; chatRows = []; }
+    else patchChat(list, rows);
     restoreChatFocus(list, focusSig);
     // Do not auto-scroll a focused moderation control out of view when new chat arrives.
     const at = anchor ? chatRows.indexOf(anchor.msg) : -1;
-    const line = fresh && chatNew ? list.querySelector('.first-new') : null;
+    // up to a dozen new messages: open where they start. After a long absence the newest ones matter more, as before
+    const line = fresh && chatNew && list.querySelectorAll('.first-new ~ .msg').length < 12 ? list.querySelector('.first-new') : null;
+    // written only when it differs: setting it again would stop a finger's own scrolling on a phone
+    const put = (y) => { if (Math.abs(list.scrollTop - y) > 1) list.scrollTop = y; };
     if (fresh) { list.scrollTop = list.scrollHeight; if (line) { const up = line.getBoundingClientRect().top - list.getBoundingClientRect().top; if (up < 0) list.scrollTop += up; } } // more than a screenful came: start where the reader left off
-    else if (!focusSig && at >= 0 && list.children[at]) list.scrollTop = list.children[at].offsetTop + anchor.dy;
-    else list.scrollTop = focusSig || !atBottom ? previousScrollTop : list.scrollHeight;
+    else if (!focusSig && at >= 0 && list.children[at]) put(list.children[at].offsetTop + anchor.dy);
+    else put(focusSig || !atBottom ? previousScrollTop : list.scrollHeight - list.clientHeight);
     if (list.scrollHeight - list.scrollTop - list.clientHeight <= 24) chatBelow = 0;
     drawBelow(); drawQuick();
     const w = S.room && S.room.spectators && S.room.spectators.length ? `${ico('eye')} ${S.room.spectators.map((x) => esc(x.name)).join(', ')} watching` : '';
@@ -2826,10 +2847,15 @@
     x.reactions = Array.isArray(m.reactions) ? m.reactions : [];
     if (S.chatOpen) drawChat();
   }
+  /** How many messages to keep. Nothing is dropped from under somebody who has scrolled up to read; the old ones go once they are back at the newest. */
+  function keepMsgs(tab, n) {
+    const l = S.chatOpen && isPublicTab() === (tab === 'public') && document.getElementById('chat-list');
+    return l && l.scrollHeight - l.scrollTop - l.clientHeight > 24 ? 500 : n;
+  }
   function onChat(m) {
     if (m.id) clearTyper(m.id); // their message arrived, so they have stopped typing
     S.chat.push(m);
-    if (S.chat.length > 60) S.chat.shift();
+    while (S.chat.length > keepMsgs('table', 60)) S.chat.shift();
     if (S.chatOpen && !isPublicTab()) { if (!m.sys && m.id !== S.id && !muted.has(m.id)) chatBelow++; drawChat(); }
     else if (!m.sys && m.id !== S.id && !muted.has(m.id)) {
       if (!firstUnread.table || !S.unread) firstUnread.table = m;
@@ -2842,7 +2868,7 @@
   function onPublic(m) {
     if (m.id) clearTyper(m.id, ptypers);
     S.pchat.push(m);
-    if (S.pchat.length > 100) S.pchat.shift();
+    while (S.pchat.length > keepMsgs('public', 100)) S.pchat.shift();
     if (S.chatOpen && isPublicTab()) { if (!m.sys && m.id !== S.id && !muted.has(m.id)) chatBelow++; drawChat(); }
     else if (!m.sys && m.id !== S.id && !muted.has(m.id)) {
       if (!firstUnread.public || !S.punread) firstUnread.public = m;
@@ -4685,9 +4711,25 @@
   const scrollTop = () => (stillPage() ? $app.scrollTop : window.scrollY);
   const scrollToY = (y) => { if (stillPage()) $app.scrollTop = y; else window.scrollTo(0, y); };
   $app.addEventListener('scroll', () => { const tk = document.getElementById('turnToken'); if (tk && !tk.hidden) { placeTurnToken(true); } window.dispatchEvent(new Event('scroll')); }, { passive: true });
+  // Panels inside a screen that somebody has scrolled (a side list, the last turn, a card's text). A redraw builds them anew, at the top; keepPanels puts
+  // them back. A game that places a panel itself is left alone: only one that stands at the start is moved.
+  const scrolledPanels = new Set();
+  $app.addEventListener('scroll', (e) => { if (e.target !== $app && e.target.classList) scrolledPanels.add(e.target); }, { passive: true, capture: true });
+  function keepPanels() {
+    const was = [];
+    for (const el of scrolledPanels) {
+      if (!el.isConnected || !(el.scrollTop > 0 || el.scrollLeft > 0) || !el.classList[0]) { if (!el.isConnected) scrolledPanels.delete(el); continue; }
+      const sel = '.' + CSS.escape(el.classList[0]);
+      was.push({ el, sel, n: [...$app.querySelectorAll(sel)].indexOf(el), top: el.scrollTop, left: el.scrollLeft });
+    }
+    return () => was.forEach(({ el, sel, n, top, left }) => {
+      const now = el.isConnected ? el : $app.querySelectorAll(sel)[n];
+      if (now && !now.scrollTop && !now.scrollLeft) { now.scrollTop = top; now.scrollLeft = left; }
+    });
+  }
   function render() {
     showTried();
-    const scrollBefore = scrollTop(), screenBefore = screenKey();
+    const scrollBefore = scrollTop(), screenBefore = screenKey(), putPanels = keepPanels();
     const ae = document.activeElement;
     const focusedId = ae && KEEP_FIELDS.includes(ae.id) ? ae.id : null;
     // A folded panel the person opened (game options, spectators) stays open when the screen redraws, and a changed option
@@ -4728,6 +4770,7 @@
     if ($chat && S.chatOpen) drawChat();
     showLevelUpDialog();
     for (const id of openFolds) { const d = document.getElementById(id); if (d && d.tagName === 'DETAILS') d.open = true; }
+    if (screenKey() === screenBefore) putPanels();
     if (screenKey() !== screenBefore) { if (stillPage()) $app.scrollTop = 0; } else if (Math.abs(scrollTop() - scrollBefore) > 1) scrollToY(scrollBefore);
     if (focusedOpt) { const el = $app.querySelector(`[data-opt="${CSS.escape(focusedOpt)}"]`); if (el && el !== document.activeElement) el.focus({ preventScroll: true }); }
     if (focusedSeat) { const el = $app.querySelector(focusedSeat.vid ? `[data-act="${focusedSeat.act}"][data-vid="${CSS.escape(focusedSeat.vid)}"]` : `[data-act="${focusedSeat.act}"]`); if (el && el !== document.activeElement) el.focus({ preventScroll: true }); }

@@ -14,11 +14,17 @@
   - Rule texts and first-game tips say what the games do, with every option.
 - **Everything in its place:** Home, Games, Friends, Leaders, Shop and Profile were sorted again, so each thing has one home and nothing is shown twice.
 - **Color Clash Overload:** a merciless mode with bigger draw cards, stacking and a hand limit, next to new options for the pile and for drawing.
+- **More ways to play** (options; the classic rules stay the default):
+  - **Carrom, Points:** every coin counts for whoever pockets it, black 10, white 20 and the queen 50. First to 160 wins.
+  - **Penalty Rows:** three rows instead of four, a deck of only the numbers that are dealt, and golden cards that take 3 penalty points away.
+  - **Go Fish, Pairs:** two of a kind are laid down instead of four. These games do not count for Most books.
 - **Moves in the Shop:** your character can hop, twirl, levitate, turn a somersault and more on your turn, when you win, on the winners' stand and on your profile. Everybody sees it (`MOVES` in `lib/shop.js`, column `doll_move`, migration 059). Reduced motion keeps everybody still.
 - **More in the Shop:** four hats, two outfits, four card backs, two dice, ducks and ghosts as pawns, balloons, bubbles and crowns to win with, two tabletops and three sets. Some arrive by themselves in January, February and June 2027.
 - **The menu at the table** is in three groups: the game, sound and look, and inviting. Sound and look opens a sheet over the game: volumes, music, a buzz on your turn, and your own card backs, dice, pawns, tabletops and moves to swap without leaving.
+- **Chat stays where you read:** a new message adds one row and leaves the others alone, so nothing interrupts scrolling on a phone, and old messages are not dropped while you are reading them.
 - **Chat:** a line above the messages you have not read, a button down to the newest ones, a highlight when somebody says your name, and one-tap phrases in table chat.
 - **Daily puzzle and game of the day** say when the next one comes in your own time. Every day still starts at midnight UTC for everybody.
+- **Admin console, sorted again:** fourteen sections in five groups, at the side on a wide screen. Overview says first what waits for you (reports, feedback, errors) with a way there, and folds the details away. Feedback and Reports carry a count. The address keeps the section, so reloading comes back to it. Shop & badges shows today's game, this week's offer and everything that goes on sale later.
 - **Admin console:** Popular games shows finished and started games in one row ("12 of 15") and says which days it counts. Counting itself is right and now has a test (`tests/finished-count-server.test.js`).
 - **Tablets, foldables and large screens:** tables use the height there is, six at Mystic Tricks no longer overlap, the weather and the pot are not covered, and the header fits between 520 and 600 pixels. `UI_SIZES=768x1024,1920x1080 node tests/ui/extremes-ui.js` checks any size.
 

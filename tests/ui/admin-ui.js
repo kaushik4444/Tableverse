@@ -34,7 +34,7 @@ const gamesFixture = (days) => ({ ok: true, days, games: [
 const tablesFixture = (before) => (before
   ? { ok: true, tables: [{ id: '22222222-2222-4222-8222-222222222222', roomCode: 'XYZ789', gameId: 'poker', seats: 2, humans: 2, bots: 0, startedAt: '2026-11-16T10:00:00.000Z', finishedAt: '2026-11-16T11:00:00.000Z', completed: false }], nextCursor: null }
   : { ok: true, tables: [{ id: '11111111-1111-4111-8111-111111111111', roomCode: 'ABC123', gameId: 'wizard', seats: 4, humans: 3, bots: 1, startedAt: '2026-11-17T10:00:00.000Z', finishedAt: '2026-11-17T10:30:00.000Z', completed: true }], nextCursor: '2026-11-17T10:30:00.000Z|11111111-1111-4111-8111-111111111111' });
-const economyFixture = (days) => ({ ok: true, days, earned: { games: 1200, firstWin: 90, badges: 150 }, spent: 480, buyers: 4, held: { coins: 960, players: 7 },
+const economyFixture = (days) => ({ ok: true, days, auto: require('../../lib/adminRoutes').runsItself(Date.UTC(2026, 11, 29)), earned: { games: 1200, firstWin: 90, badges: 150 }, spent: 480, buyers: 4, held: { coins: 960, players: 7 },
   items: [{ id: 'chef', name: 'Chef hat', kind: 'hat', price: 120, sold: 3, coins: 360, total: 5, worn: 2 }, { id: 'top-marble', name: EVIL, kind: 'top', price: 260, sold: 0, coins: 0, total: 1, worn: 1 }, { id: 'viking', name: 'Viking helmet', kind: 'hat', price: 200, sold: 0, coins: 0, total: 0, worn: 0 }],
   badges: [{ id: 'first-game', name: 'Pull up a chair', text: 'Finish your first game', players: 6 }, { id: 'games-500', name: 'Pillar of the table', text: 'Finish 500 games', players: 0 }] });
 const api = (role) => ({
@@ -106,10 +106,11 @@ const api = (role) => ({
     const s = await open('admin', { width: 360, height: 740 }); await tab(s.page, 'shop'); await s.page.waitForSelector('#shopKind');
     const text = () => s.page.textContent('#adMain');
     assert.match(await text(), /1,440\s*coins earned/); assert.match(await text(), /Never bought \(1\):\s*Viking helmet/); assert.match(await text(), /Not reached yet:\s*Pillar of the table/);
-    assert.equal(await s.page.locator('#adMain .ad-t tbody tr').count(), 2, 'one row for each item that has sold');
+    const sold = s.page.locator('#adMain .ad-t:has(td[data-l="Worn now"]) tbody tr');
+    assert.equal(await sold.count(), 2, 'one row for each item that has sold');
     assert.equal(await s.page.evaluate(() => window.__xss), undefined, 'names are escaped');
     await s.page.selectOption('#shopKind', 'hat');
-    assert.equal(await s.page.locator('#adMain .ad-t tbody tr').count(), 1);
+    assert.equal(await sold.count(), 1);
     await s.page.click('[data-sd="7"]'); await s.page.waitForSelector('[data-sd="7"][aria-pressed="true"]');
     assert.equal(await s.page.inputValue('#shopKind'), 'hat', 'the filter is kept when the range changes');
     assert.ok(await s.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
@@ -165,16 +166,31 @@ const api = (role) => ({
     const s = await open('admin');
     await s.page.waitForSelector('.ad-grid');
     assert.match(await s.page.textContent('#adMain'), /active today/);
-    for (const [name, text] of [['users', /Users/], ['feedback', /Feedback/], ['announcements', /Announcements/], ['health', /Platform health/], ['logs', /Logs/], ['audit', /role\.grant_admin/]]) {
+    for (const [name, text] of [['users', /Accounts/], ['feedback', /Feedback/], ['announcements', /Announcements/], ['health', /Platform health/], ['logs', /Logs/], ['audit', /role\.grant_admin/]]) {
       await tab(s.page, name);
       await until(async () => text.test(await s.page.textContent('#adMain')), name);
     }
     assert.deepEqual(s.errors, []);
     await s.close();
   });
+  await test('what waits is said first and leads to its section; the address keeps the section over a reload; Shop says what comes by itself', async () => {
+    const s = await open('admin', { width: 1280, height: 900 });
+    await s.page.waitForSelector('.ad-wait');
+    assert.match(await s.page.textContent('.ad-wait'), /1 error in this range/);
+    await s.page.click('.ad-todo[data-goto="logs"]');
+    await s.page.waitForSelector('[data-tab="logs"][aria-selected="true"]');
+    assert.equal(await s.page.evaluate(() => location.hash), '#logs');
+    await tab(s.page, 'shop');
+    await until(async () => /Running by itself/.test(await s.page.textContent('#adMain')), 'shop');
+    assert.match(await s.page.textContent('#adMain'), /game of the day[\s\S]*theme of the month[\s\S]*2027-02-01/);
+    await s.page.reload();
+    await s.page.waitForSelector('[data-tab="shop"][aria-selected="true"]');
+    assert.deepEqual(s.errors, []);
+    await s.close();
+  });
   await test('the overview shows invites, sharing and guest conversion: counts, labelled dimensions, and stored text as text', async () => {
     const s = await open('admin');
-    await s.page.waitForSelector('#growthTiles');
+    await s.page.waitForSelector('#growthTiles', { state: 'attached' }); // folded away under its heading
     const tiles = await s.page.textContent('#growthTiles');
     for (const [n, label] of [['6', 'invitations sent'], ['4', 'joined through'], ['9', 'share buttons'], ['20', 'guest sessions'], ['5', 'guests who made an account'], ['25%', 'share']]) assert.ok(new RegExp(n.replace('%', '%') + '[\\s\\S]*' + label).test(tiles), n + ' ' + label);
     const main = await s.page.textContent('#adMain');
