@@ -29,6 +29,7 @@ const { matchXpOf } = require('./lib/progress');
 const { leaveStateOf, rejoinGraceMs, rejoinDecision, voluntaryLeave, reclaimSeat } = require('./lib/leavePolicy');
 const { startPlay, stopPlay, stopAllPlay } = require('./lib/playTime');
 const idlePolicy = require('./lib/idlePolicy');
+const learnedWords = require('./db/learnedWords'); // words tables approved in Name Place Animal Thing
 const readyGate = require('./lib/readyGate'); // everybody presses Ready before a round starts // three bot turns in a row for one person: removed with a penalty
 const dbPlayers = require('./db/players');
 const dbGuestTrials = require('./db/guestTrials');
@@ -1502,6 +1503,7 @@ function start(opts = {}) {
     const g = room.game;
     if (g) {
       if (g.isOver() && room.status !== 'finished') finishGame(room, g);
+      if (typeof g.takeWords === 'function') { const words = g.takeWords(); if (words.length) learnedWords.note(words).catch((e) => console.error('[words] not counted: ' + e.message)); }
       // a trick just finished: give everyone a moment to see it being collected before the next card
       const lt = g.stamp ? g.stamp() : null;
       if (lt && lt !== room.lastStamp && trickPauseMs > 0) room.pauseUntil = Date.now() + trickPauseMs;
@@ -3610,6 +3612,7 @@ function start(opts = {}) {
           const igRead = dbAdmin.getInstagramLink ? dbAdmin.getInstagramLink().then((v) => { if (!flagsStopped) instagramLinks.apply(v, igToken); }).catch((e) => (opts.log || console).error('[links] the Instagram link could not be read (hidden until it can): ' + e.message)) : Promise.resolve();
           const siteRead = dbAdmin.listSiteSwitches ? dbAdmin.listSiteSwitches().then((rows) => { if (!flagsStopped) siteSwitches.apply(rows, sToken); }) : Promise.resolve();
           const guestRead = dbAdmin.listGuestFeatures ? dbAdmin.listGuestFeatures().then((rows) => { if (!flagsStopped) guestFeatures.apply(rows, gToken); }) : Promise.resolve();
+          if (dbPool.hasDatabase()) learnedWords.load().catch((e) => (opts.log || console).error('[words] accepted words could not be read (the built-in list is used): ' + e.message));
           return Promise.all([dbAdmin.listGameFlags().then((rows) => { if (!flagsStopped) gameFlags.apply(rows, token); }), guestRead, siteRead])
             .then(() => true, (e) => {
               (opts.log || console).error('[games] switches not loaded (games stay unavailable until they are): ' + e.message);

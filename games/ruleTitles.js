@@ -24,7 +24,7 @@ module.exports = {
   stagerummy: ['Goal', 'Sets and runs', 'Your turn', 'Skip cards', 'Going out', 'The stages', 'Winning', 'About Stage Rummy'],
   hiddenminers: ['Secret roles', 'The tunnel', 'Your turn', 'Breaking tools', 'Rounds', 'The move log', 'The long mine', 'How many Saboteurs', 'Winning', 'About Hidden Miners'],
   secretclues: ['Two teams', 'The secret key', 'Giving a clue', 'Guessing', 'Whose word was it?', 'Winning a round', 'Winning the game', 'About Secret Clues'],
-  placeanimal: ['Fill the boxes', 'Calling stop', 'Looking at the answers', 'Points', 'Winning', 'House rules'],
+  placeanimal: ['Fill the boxes', 'Calling stop', 'Looking at the answers', 'Time to vote', 'Points', 'Winning', 'House rules'],
   chess: ['Moving', 'The pieces', 'Check and the result', 'Resigning and draws', 'The clock'],
   pool: ['The table', 'Aim and shoot', 'Spin', 'Your balls', 'Fouls', 'The 8'],
   cuppong: ['The table', 'Throwing', 'Your turn', 'Off the table', 'Close up', 'One last chance'],

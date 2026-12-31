@@ -28,7 +28,8 @@ module.exports = {
   rules: [
     'Every round brings a new letter. Fill each of the four boxes on your own screen with a word that begins with it: a name, a place, an animal and a thing.',
     'The first player with all four boxes filled may call stop. Everybody else then has 8 seconds to finish. If you run out of ideas, say that is all you have and wait for the others.',
-    'Then all answers are turned over. A word from the game\'s list always counts. Any other word counts only when more than half of the other players tap it to approve it. With two players, the other player must approve it. So random letters count for nothing, unless the table lets them.',
+    'Then all answers are turned over. A word from the game\'s list always counts. Any other word counts only when more than half of the other players tap it to approve it. With two players, the other player must approve it. Everybody sees who voted for what, and a vote counts for everybody who wrote the same word.',
+    'There is no hurry when you vote: the scores come as soon as everybody has pressed All checked, and at the latest after five minutes.',
     'A word nobody else has in that box scores 10. If two or more players wrote the same word, they score 5 each. An empty box, a wrong letter or a word the table turned down scores 0.',
     'After the last round the highest total wins. Players with the same total share the win.',
     'The host can choose other boxes (food, jobs, clothes, nature and more), the number of rounds, hard letters and the time to write.',
@@ -42,7 +43,7 @@ module.exports = {
     return {
       view: (playerId) => engine.viewFor(g, playerId),
       // answers are free text, so a deleted person's name leaves them too; the set and its boxes are the game's own words
-      scrub: (names, to) => { scrubDeep([g.seats, g.answers, g.log, players], names, to); },
+      scrub: (names, to) => { scrubDeep([g.seats, g.answers, g.log, g.learned, players], names, to); },
       act: (playerId, action) => { try { return engine.applyAction(g, playerId, action, rng); } catch (e) { return { ok: false, error: 'Invalid action' }; } },
       awaiting: () => engine.awaitingSeats(g).map((i) => g.seats[i].id),
       botAction: (playerId) => engine.botAction(g, playerId, rng),
@@ -56,6 +57,10 @@ module.exports = {
       resumeClock: (now) => { if (g.frozen) engine.shiftClock(g, now - g.frozen); g.frozen = 0; },
       holdMs: () => pacing.remaining(g),
       setPacingScale: (s) => pacing.setScale(g, s),
+      // voting is not writing: the table gets five minutes to look at the answers, also when the time to write is short
+      turnTimeFactor: () => { const s = Number((options || {}).timeLimit) || Number(TIME.default); return g.phase === 'check' ? Math.max(1, engine.CHECK_S / s) : 1; },
+      /** Words people voted on since the last call (games never talk to the database; the server saves them). */
+      takeWords: () => (g.learned || []).splice(0),
       autoAction: () => (g.phase === 'grace' ? { type: 'close' } : g.phase === 'roundEnd' ? { type: 'continue' } : null),
       autoDelayMs: () => (g.phase === 'grace' ? Math.max(60, g.graceEnd - Date.now()) : 0),
       isOver: () => g.phase === 'gameOver',

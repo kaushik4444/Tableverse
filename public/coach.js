@@ -66,8 +66,8 @@
     chess: [[mine, '.ch-board', 'Tap a piece to see where it can go, then tap the square. Trap the king to win.']],
     pool: [[mine, '.pl-pull', 'Tap the table to aim, slide to turn the line. Then pull the cue down and let go.'], [mine, '.pl-spin', 'Touch the ball here to give the white some spin.']],
     cuppong: [[mine, '.cu-stage', 'Pull back on the table and let go. The further back, the further it flies.']],
-    darts: [[mine, '.sa-stage', 'Hold a finger on the board and the ring sways above it. Wait until it is steady, then let go.']],
-    archery: [[mine, '.sa-stage', 'Hold to draw the bow and move the sight. Let go when it is full.'], [(v) => v.myTurn && v.windy, '.ar-wind', 'The wind pushes your arrow this way. Aim a little against it.']],
+    darts: [[mine, '.sa-stage', 'Hold the dart and slide to move the ring. When it is steady, flick up to throw.']],
+    archery: [[mine, '.sa-stage', 'Pull back to draw the bow. Then slide to aim, and let go.'], [(v) => v.myTurn && v.windy, '.ar-wind', 'The wind pushes your arrow this way. Aim a little against it.']],
     smashbricks: [[(v) => v.myTurn && v.running, '.sb-stage', 'Slide anywhere here and the bar follows. Tap to let the ball go.']],
     carrom: [[mine, '.cb-slider', 'Slide the striker along the line, then pull back and let go. Pocket the coins of your own colour.']],
     colorclash: [

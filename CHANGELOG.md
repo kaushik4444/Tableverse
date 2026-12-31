@@ -1,5 +1,13 @@
 # Changelog
 
+## A fair start, words from votes, saved scorecards, and darts you throw
+- **Ready means everybody:** until every seat has pressed Ready, nobody can play or type in any game, also not a player who is ready already. Text boxes and sliders are off (`gate-shut` and `shutFields` in `public/app.js`). In Name Place Animal Thing the letter stays hidden until then.
+- **Name Place Animal Thing:** the words of the last game no longer come back in a rematch. They were kept in the browser per table and round, and a rematch has the same table and rounds; each game now has its own key. Votes show who gave them. A vote counts for everybody who wrote the same word in that box. Checking has five minutes, whatever the time to write is.
+- **More words:** about 5,200 more in `games/placeanimal/more-words.js`. Words that tables approve are counted in `learned_words` (migration 060) without any player; an admin adds or refuses them under Games in the console, and an added word counts at once.
+- **Mystic Tricks scorecard:** points, tabs, steps and the score table can be read again on the green ground. Games are saved to the account (`scorecards`, migration 060; thirty per account) and on the device, so it works without a connection and catches up later.
+- **Darts:** the dart is in the hand and the others wait beside the board. Slide to aim, flick up to throw. The aiming ring was hidden by a site-wide rule and shows now.
+- **Archery:** pull back to draw the bow, slide to aim, let go. The arrows still to shoot stand beside the archer. With a keyboard or a screen reader both games play as before, and the server's rules did not change.
+
 ## Leaders, Profile, What's new and the waiting room
 - **Leaders:** the first three stand on a winners' stand with their characters, everybody else has theirs beside the name, and whoever is not listed sees how many points are missing. The board answer carries avatar, hat, outfit and move of the listed players (they switched their name on themselves).
 - **Profile:** today's goal and the win streak are tiles, as on the game-over screen, and the record is one card with a bar.

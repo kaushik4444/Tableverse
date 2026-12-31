@@ -2138,7 +2138,7 @@
         break;
       }
       case 'left':
-        $app.classList.remove('gate-locked', 'ready-wait');
+        $app.classList.remove('gate-locked', 'gate-shut', 'ready-wait');
         voice.reset();
         S.card = null; closeModal();
         S.rosterOpen = false; // the next table's voice list starts closed
@@ -5266,13 +5266,13 @@
    * (marked data-ready-here); every other game gets it in place of the status line just above the hand. It never covers the table,
    * and while you have not pressed it the bid panels are hidden (the table accepts no moves until everybody is ready).
    */
-  /* Until this seat has pressed Ready, the table takes no input: every press, drag and key on the game is stopped before it
+  /* Until everybody at the table has pressed Ready, it takes no input from anybody, also not from those who have: every press, drag and key on the game is stopped before it
      reaches the game. The Ready box, the top bar, chat, and the leave, rules and player-card buttons stay usable. The server refuses moves too. */
   const GATE_OPEN_ACTS = new Set(['readyUp', 'leave', 'activityLog', 'showRules', 'playerCard', 'toggleTools', 'rules']);
   // the table's top bar (data-table-tools): leaving, rules, reactions and sound stay open; a game's own buttons in it (Resign) do not
   const TOOLBAR_OPEN = new Set(['leave', 'rules', 'emotes', 'sound', 'tableMusic', 'tableLook', 'copyLink', 'gameSettings', 'chat', 'toggleTools', 'showRules', 'activityLog', 'voiceRoster']);
   const gateGuard = (e) => {
-    if (!$app.classList.contains('gate-locked')) return;
+    if (!$app.classList.contains('gate-shut')) return;
     const t = e.target;
     if (!(t instanceof Element)) return;
     if (t.closest('.ready-box, .v2-top, .v2-bar, .chat, [data-chat], [data-keep-open], .bell-panel')) return; // the bell's friend requests are app chrome, not game moves
@@ -5292,7 +5292,13 @@
     }
     e.stopPropagation(); e.preventDefault();
   };
-  ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'mousedown', 'mouseup', 'touchstart', 'touchmove', 'touchend', 'click', 'dblclick', 'keydown', 'keyup', 'dragstart'].forEach((type) => $app.addEventListener(type, gateGuard, { capture: true, passive: false }));
+  ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'mousedown', 'mouseup', 'touchstart', 'touchmove', 'touchend', 'click', 'dblclick', 'keydown', 'keyup', 'beforeinput', 'paste', 'drop', 'dragstart'].forEach((type) => $app.addEventListener(type, gateGuard, { capture: true, passive: false }));
+
+  /** Text boxes, number boxes and sliders of the game are off while the table waits for Ready (a phone's keyboard does not open on them), and on again after. */
+  function shutFields(shut) {
+    if (shut) $app.querySelectorAll('.wz :is(input, textarea, select):not(:disabled)').forEach((el) => { if (!el.closest('.ready-box, .chat, [data-chat], [data-keep-open], [data-table-tools]')) { el.disabled = true; el.dataset.gateShut = ''; } });
+    else $app.querySelectorAll('[data-gate-shut]').forEach((el) => { el.disabled = false; delete el.dataset.gateShut; });
+  }
 
   /** The Ready bar: shown while the table waits for everybody to press Ready (the first round, and each round between). Generic for every game. */
   function placeReady() {
@@ -5300,6 +5306,8 @@
     const gate = gateInfo();
     $app.classList.toggle('ready-wait', !!gate); // while the table waits, the bid panels keep their place and stop taking input
     $app.classList.toggle('gate-locked', !!(gate && gate.seated && !gate.youReady)); // this seat must press Ready before anything else
+    $app.classList.toggle('gate-shut', !!(gate && gate.seated)); // nobody plays or types before the whole table is ready
+    shutFields(!!gate);
     // The Ready strip is fixed to the viewport, so the table never changes size when it comes or goes.
     // Use the app root as a fallback for a shared gate on a game without a .wz wrapper.
     const root = $app.querySelector('.wz') || (gate ? $app : null);
@@ -5364,9 +5372,9 @@
       game: gameMeta(S.room.gameId),
       isHost: S.room.hostId === S.id,
       activityLog: () => { if (!S.room || S.room.gameId !== 'gofish') openActivityLog(); },
-      // a seat that has not pressed Ready sends no game action (the same seats the gate-locked page guard blocks)
+      // nothing is sent before everybody has pressed Ready (the page guard above and the server refuse it too)
       // a watcher can see the board but cannot play it: no action is sent (the server would refuse it anyway)
-      act: (action) => { if (isSpectator()) { toast('You are watching this table'); return; } const g = gateInfo(); if (!(g && g.seated && !g.youReady)) send({ t: 'act', action }); },
+      act: (action) => { if (isSpectator()) { toast('You are watching this table'); return; } if (!gateInfo()) send({ t: 'act', action }); },
       ready: () => send({ t: 'ready' }), // this seat is ready for the next round (or the first)
       // a game that redraws its own table (Sudoku does, between app renders) calls this, so the Ready bar and the board lock come back with it
       // a game redrew its own table: the Ready bar goes back, and at the end the shared result (its actions, the XP card) with it
