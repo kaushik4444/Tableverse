@@ -1,4 +1,4 @@
-/* Wizard scorecard: a scorekeeper for games played with real cards. */
+/* Mystic Tricks scorecard: a scorekeeper for games played with real cards. */
 .sc { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 30px); display: grid; gap: 14px; }
 .sc-top { display: flex; align-items: center; gap: 8px; }
 .sc-top h1 { font-size: 22px; flex: 1; }
@@ -23,9 +23,9 @@
 .prow .who { flex: 1; min-width: 0; }
 .prow .who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .prow .who small { color: var(--muted); }
-.bdg { font: 800 9.5px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; padding: 3px 7px; border-radius: 999px; margin-left: 4px; vertical-align: 2px; }
+.bdg { display: inline-block; font: 600 13px/1 var(--font); padding: 4px 9px; border-radius: 999px; margin-left: 6px; vertical-align: 1px; }
 .bdg.d { background: #fff; color: var(--night); }
-.bdg.f { background: var(--first); color: #052b25; }
+.bdg.f { background: var(--yellow); color: var(--night); }
 .step { display: inline-flex; align-items: center; gap: 6px; }
 .step button { width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--panel-line); background: var(--paper); font-size: 24px; font-weight: 700; line-height: 1; }
 .step button:active { background: var(--paper-line); }
@@ -49,7 +49,6 @@
 .gate-panel { display: grid; justify-items: center; gap: 12px; padding: clamp(22px, 5vw, 36px); text-align: center; }
 .gate-panel h2 { margin: 0; }
 .gate-panel .sub { max-width: 38ch; line-height: 1.5; }
-.gate-icon { font-size: 38px; }
 .gate-actions { justify-content: center; flex-wrap: wrap; width: 100%; }
 .gate-actions a { text-decoration: none; text-align: center; }
 @media (max-width: 420px) { .sc-gate { padding-inline: 12px; } .gate-actions > * { width: 100%; } }
@@ -57,3 +56,13 @@
 /* One Box: the scorecard is a sheet of paper on the ground colour */
 .stage span.on { color: var(--night); font-weight: 600; } .tabs { background: var(--lift); } .prow, .sumbar { color: var(--night); } .step button { color: var(--night); }
 html body { background: var(--ground); color: var(--on); } .sc-top h1, .sc-top a, .sc .sub { color: var(--on); } .sc .panel { background: var(--paper); border: 0; border-radius: 22px; color: var(--night); --muted: var(--soft); --ink: var(--night); box-shadow: 0 6px 0 var(--ground-edge); } .sc .panel :is(.label, .hint, .sub, h2, h3) { color: var(--night); }
+/* everything that is read on paper is dark; the parts on the ground are light */
+.prow { background: var(--paper); border: 0; box-shadow: 0 4px 0 var(--ground-edge); } .prow.dealer { box-shadow: 0 4px 0 var(--ground-edge), inset 5px 0 0 var(--red); } .prow.first { box-shadow: 0 4px 0 var(--ground-edge), inset 5px 0 0 var(--yellow); } .bdg.d { background: var(--red); color: #fff; }
+.prow .who b { font-size: 18px; font-weight: 600; } .prow .who small { display: block; margin-top: 3px; color: var(--night); font-size: 15px; } .prow .who small strong { font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.step button { background: var(--paper-2); border: 0; } .step output { color: var(--night); font-family: var(--font); }
+.tabs button { color: var(--on); font-size: 17px; } .tabs button.on { color: var(--night); } .stage { font-size: 15px; } .stage span { background: var(--lift); color: var(--on); } .sc h2 { color: var(--on); } .sc .panel h2 { font-size: 20px; }
+.sc .score-wrap { background: var(--paper); border-radius: 18px; padding: 4px 8px; box-shadow: 0 6px 0 var(--ground-edge); overflow-x: auto; } .sc table.score { width: 100%; } .sc table.score :is(th, td) { color: var(--night); border-color: var(--paper-line); } .sc table.score .hint { color: var(--night); }
+.sc table.score th { font-size: 15px; font-weight: 600; } .sc table.score td.cell { font-size: 18px; font-weight: 700; } .sc table.score td.cell small { color: var(--soft); font-size: 14px; font-weight: 500; } .sc table.score .pos { color: #0b5c3b; } .sc table.score .neg { color: #b3260e; } .sc table.score tfoot td { font-size: 19px; } .sc table.score tfoot td.lead { color: var(--night); background: var(--yellow); border-radius: 0 0 10px 10px; }
+.podium { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .podium li { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; background: var(--paper); color: var(--night); font-size: 19px; font-weight: 600; box-shadow: 0 4px 0 var(--ground-edge); } .podium li:first-child { background: var(--yellow); box-shadow: 0 4px 0 var(--yellow-edge); } .podium .pts { color: var(--night); font-size: 24px; font-weight: 700; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .cards li { display: flex; align-items: center; gap: 10px; } .card-open { flex: 1; min-width: 0; min-height: 60px; display: grid; gap: 3px; align-content: center; padding: 9px 14px; border: 0; border-radius: 14px; background: var(--paper-2); color: var(--night); font: 500 15px/1.25 var(--font); text-align: left; cursor: pointer; } .card-open b { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; } .card-open:hover { background: var(--paper-line); }
+.sync { margin: 0; color: var(--on); font-size: 15px; text-align: center; } .panel .sync { color: var(--night); text-align: left; }

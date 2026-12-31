@@ -1,5 +1,5 @@
-/* Archery (games/archery): the field on a canvas, and shooting by holding still and letting go (steady-aim.js). Styles in archery.css and
- * steady-aim.css. The bow is drawn while the hold lasts; the sight says where the arrow would go without any wind. The server says where
+/* Archery (games/archery): the field on a canvas, and shooting by pulling back, aiming and letting go (steady-aim.js). Styles in archery.css and
+ * steady-aim.css. The bow is drawn as far as the hand pulls (or, with a key, while it is held); the sight says where the arrow would go without any wind. The server says where
  * the arrow struck, and the page flies it there. */
 (() => {
   'use strict';
@@ -12,13 +12,13 @@
   const play = (n, p) => { const s = window.CardTable.sound; if (s) s.play(n, p); };
   const canShoot = () => { const v = ui.v; return !!(v && v.phase === 'playing' && v.myTurn && !ui.anim && ui.sentSeq !== v.seq && !(ui.ctx.room && ui.ctx.room.paused) && !ui.ctx.gate); };
   const keyOf = (v, ctx) => `${ctx && ctx.room ? ctx.room.code : ''}|${v.phase}|${v.seq}`;
-  const drawOf = (held) => { const p = clamp(held / DRAW_MS, 0, 1); return p * (2 - p); };
+  const drawOf = (a) => { if (a.pull !== null && a.pull !== undefined) return a.pull; const p = clamp(a.held / DRAW_MS, 0, 1); return p * (2 - p); };
   const tell = window.SteadyAim.teller(LIMIT, () => ui.v.seq, () => ui.v && ui.v.myTurn);
   const aim = window.SteadyAim({
-    can: canShoot, key: () => (ui.v ? keyOf(ui.v, ui.ctx) : ''), limit: LIMIT, sway: 0.045, tire: 4, min: 260, short: 'Hold until the bow is drawn, then let go',
+    style: 'pull', can: canShoot, key: () => (ui.v ? keyOf(ui.v, ui.ctx) : ''), limit: LIMIT, sway: 0.045, tire: 4, min: 260, short: 'Pull further back until the ring is full, then let go', full: () => { if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) { /* not allowed */ } } play('tick'); status(); },
     at(px, py) { const r = ui.canvas.getBoundingClientRect(), c = scene(r.width, r.height); return { x: (px - r.left - c.x) / c.R, y: (py - r.top - c.y) / c.R }; },
-    paint: () => paint(), note: (t) => note(t), tell: (on) => tell(on, aim.now(), drawOf(aim.now().held)), start: () => play('string'), done: () => flush(),
-    fire(s) { const v = ui.v; ui.sentSeq = v.seq; ui.note = ''; clearTimeout(ui.sentTimer); ui.sentTimer = setTimeout(() => { if (ui.sentSeq === v.seq && ui.v.seq === v.seq) { ui.sentSeq = null; ui.ctx.rerender(); } }, 2500); ui.ctx.act({ type: 'shoot', x: s.x, y: s.y, draw: Math.max(0.3, drawOf(s.held)), seq: v.seq }); play('loose'); paint(); status(); },
+    paint: () => paint(), note: (t) => note(t), tell: (on) => tell(on, aim.now(), drawOf(aim.now())), start: () => play('string'), done: () => flush(),
+    fire(s) { const v = ui.v; ui.sentSeq = v.seq; ui.note = ''; clearTimeout(ui.sentTimer); ui.sentTimer = setTimeout(() => { if (ui.sentSeq === v.seq && ui.v.seq === v.seq) { ui.sentSeq = null; ui.ctx.rerender(); } }, 2500); ui.ctx.act({ type: 'shoot', x: s.x, y: s.y, draw: Math.max(0.3, drawOf(s)), seq: v.seq }); play('loose'); paint(); status(); },
   });
 
   // ---- the field ----
@@ -59,7 +59,7 @@
   function stuck(g, c, a, colour) { const X = c.x + a.x * c.R, Y = Math.min(c.y + a.y * c.R, c.h - 70), s = 0.55 + c.k * 0.45; g.fillStyle = 'rgba(22,24,43,.35)'; g.beginPath(); g.ellipse(X + 3, Y + 3, 4, 2.5, 0.6, 0, TAU); g.fill(); arrow(g, X, Y, 0.35, 1, 30 * s, 2.4 * s, colour); }
   /** The bow from above, at the front of the stage, turned towards the sight and drawn by `d`. */
   function bow(g, c, at, d, colour, loaded) {
-    const bx = c.w / 2, by = c.h - Math.min(94, c.h * 0.24), span = Math.min(c.w * 0.34, 150), a = Math.atan2(at.x - bx, by - at.y), pull = d * 38, curve = 26 + d * 14;
+    const bx = c.w / 2, by = c.h - Math.min(94, c.h * 0.24), span = Math.min(c.w * 0.34, 150), a = Math.atan2(at.x - bx, by - at.y), pull = d * 46, curve = 26 + d * 14;
     g.save(); g.translate(bx, by); g.rotate(clamp(a, -0.7, 0.7)); g.lineCap = 'round'; g.lineJoin = 'round';
     g.strokeStyle = 'rgba(22,24,43,.25)'; g.lineWidth = 11; g.beginPath(); g.moveTo(-span + d * 12, curve + 6); g.quadraticCurveTo(0, -curve + 10, span - d * 12, curve + 6); g.stroke();
     g.strokeStyle = '#fff'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(-span + d * 12, curve); g.lineTo(0, curve + pull); g.lineTo(span - d * 12, curve); g.stroke();
@@ -67,6 +67,10 @@
     if (loaded) arrow(g, 0, -46 + pull, 0, 1, 72 + curve - 26, 3.6, colour);
     g.strokeStyle = colour; g.lineWidth = 14; g.beginPath(); g.moveTo(-13, 1); g.lineTo(13, 1); g.stroke(); g.restore();
   }
+  /** The arrows still to shoot after the one on the string, standing beside the archer. */
+  function quiver(g, c, n, colour) { const x = c.w - 26, y = c.h - 14; if (!n) return; g.fillStyle = 'rgba(22,24,43,.25)'; g.beginPath(); g.ellipse(x - (n - 1) * 9, y, 10 + n * 9, 5, 0, 0, TAU); g.fill(); for (let i = 0; i < n; i++) arrow(g, x - i * 18, y, 0.06 - i * 0.05, -1, 70, 3.4, colour); }
+  /** Before the bow is touched: which way to pull. */
+  function pullHint(g, c, t) { const x = c.w / 2 + 34, y = c.h - 52 + (reduced() ? 0 : Math.sin(t / 260) * 4); g.lineCap = g.lineJoin = 'round'; for (const [col, wd] of [['#16182b', 8], ['#f9c846', 4]]) { g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); g.moveTo(x, y - 14); g.lineTo(x, y + 14); g.moveTo(x - 9, y + 5); g.lineTo(x, y + 14); g.lineTo(x + 9, y + 5); g.stroke(); } }
   function sight(g, x, y, d, ready, colour) {
     g.lineWidth = 7; g.strokeStyle = 'rgba(22,24,43,.55)'; g.beginPath(); g.arc(x, y, 19, 0, TAU); g.stroke(); g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.65)'; g.stroke();
     g.strokeStyle = ready ? '#f9c846' : '#fff'; g.beginPath(); g.arc(x, y, 19, -Math.PI / 2, -Math.PI / 2 + TAU * d); g.stroke();
@@ -81,7 +85,9 @@
     const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const c = scene(w, h), fly = ui.anim, s = v.shot; field(g, c, now); target(g, c);
     const list = fly ? v.stuck.slice(0, -1) : v.old && !ui.hold ? [] : v.stuck; for (const a of list) stuck(g, c, a, COLOURS[s ? s.seat : 0]);
-    const seat = fly ? s.seat : v.turn, colour = COLOURS[seat === null ? 0 : seat], a = aim.now(), mine = canShoot() && (a.on || a.lined), p = mine ? { x: a.x, y: a.y, d: a.on ? drawOf(a.held) : 0 } : fly ? null : peerAim(v), at = p ? { x: c.x + p.x * c.R, y: c.y + p.y * c.R } : { x: c.x, y: c.y };
+    const seat = fly ? s.seat : v.turn, colour = COLOURS[seat === null ? 0 : seat], a = aim.now(), mine = canShoot() && (a.on || a.lined), p = mine ? { x: a.x, y: a.y, d: a.on ? drawOf(a) : 0 } : fly ? null : peerAim(v), at = p ? { x: c.x + p.x * c.R, y: c.y + p.y * c.R } : { x: c.x, y: c.y };
+    if (v.phase === 'playing' || fly) quiver(g, c, fly ? v.arrowsEach - v.stuck.length : v.arrowsEach - v.arrows - 1, colour);
+    if (canShoot() && !a.on) pullHint(g, c, now);
     if (fly) {
       const q = clamp((now - fly.t0) / FLIGHT, 0, 1), k = c.R * s.metres / 50 * PUSH, X = c.x + s.x * c.R, Y = Math.min(c.y + s.y * c.R, h - 70), px = s.wind.x * k, sx = w / 2, sy = h - Math.min(130, h * 0.32);
       const pos = (u) => { const e = 1 - (1 - u) * (1 - u); return [sx + (X - px - sx) * e + px * u * u, sy + (Y - sy) * e - Math.sin(Math.PI * u) * h * 0.1]; }, [x0, y0] = pos(q), [x1, y1] = pos(Math.max(0, q - 0.03)), z = 1 - q * 0.62 * (0.7 + 0.3 * c.k);
@@ -113,7 +119,8 @@
     if (v.phase === 'gameOver') return esc(endText(v));
     if (v.myTurn && ui.sentSeq === v.seq) return 'Away it goes…';
     const nth = ['first', 'second', 'last'][v.arrows];
-    if (v.myTurn) return ui.note ? esc(ui.note) : v.arrows === 0 ? 'Your turn: hold to draw the bow, let go to shoot' : `Your ${nth} arrow${v.windy ? ', mind the wind' : ''}`;
+    if (v.myTurn && aim.now().pull === 1) return 'Aim, then let go';
+    if (v.myTurn) return ui.note ? esc(ui.note) : v.arrows === 0 ? 'Your turn: pull back to draw the bow, aim, let go' : `Your ${nth} arrow${v.windy ? ', mind the wind' : ''}`;
     return `${esc(v.players[v.turn].name)} shoots the ${nth} arrow`;
   }
   const names = (v) => v.winners.map((i) => v.players[i].name).join(' and ');

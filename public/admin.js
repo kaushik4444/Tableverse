@@ -567,8 +567,32 @@
       <p><button class="ad-btn" id="tablesMore" hidden>Load older tables</button></p></div>`);
     loadTables(gen, null).catch(() => {}); // not awaited: owner game switches must not wait for the table history
     featuresSection(gen).catch(() => {}); // not awaited: the game switches below do not wait for it
+    wordsSection(gen).catch(() => {}); // not awaited either
     if (gen !== state.gen) return;
     if (state.me.isOwner) await gameSwitches(switches);
+  }
+
+  // Name Place Animal Thing: words tables approved that the game does not know. Adding one makes it count everywhere at once.
+  async function wordsSection(gen) {
+    const box = document.createElement('section');
+    box.id = 'wordsSection';
+    const draw = (o, note = '') => {
+      const btn = (w, status, text, primary) => `<button class="ad-btn ${primary ? 'primary' : ''}" data-word="${esc(w.word)}" data-box="${esc(w.box)}" data-status="${status}" aria-label="${text}: ${esc(w.shown)}, ${esc(w.boxName)}">${text}</button>`;
+      box.innerHTML = `<h3 style="margin-top:24px">Words for ${esc(gname('placeanimal'))}</h3>
+        <p class="ad-muted">Words that tables approved but the game does not know yet, the most approved first. Add one and it counts for everybody from now on. Nobody who wrote it or voted is stored.</p>
+        <div class="ad-msg" id="wordsMsg" role="status">${esc(note)}</div>
+        ${o.open.length ? `<div class="ad-scroll"><table class="ad-t stack"><thead><tr><th>Word</th><th>Box</th><th>Approved</th><th>Turned down</th><th></th></tr></thead><tbody>${o.open.map((w) => `<tr><td data-l="Word"><b>${esc(w.shown)}</b></td><td data-l="Box">${esc(w.boxName)}</td><td data-l="Approved">${w.approved}</td><td data-l="Turned down">${w.refused}</td><td data-l=""><span class="ad-row">${btn(w, 'in', 'Add', true)}${btn(w, 'out', 'No')}</span></td></tr>`).join('')}</tbody></table></div>` : '<p>No words are waiting.</p>'}
+        ${o.added.length ? `<details class="ad-more"><summary>Added words (${o.added.length})</summary><p class="ad-row">${o.added.map((w) => btn(w, 'out', `Remove ${esc(w.shown)}`)).join('')}</p></details>` : ''}`;
+    };
+    let o;
+    try { o = await api('/api/admin/words'); } catch (e) { if (e.name === 'AbortError' || gen !== state.gen) return; box.innerHTML = `<h3 style="margin-top:24px">Words for ${esc(gname('placeanimal'))}</h3><div class="ad-msg err">${esc(e.message)}</div>`; main.appendChild(box); return; }
+    if (gen !== state.gen) return;
+    draw(o); main.appendChild(box);
+    box.onclick = async (e) => {
+      const b = e.target.closest('button[data-word]'); if (!b) return;
+      b.disabled = true;
+      try { draw(await api('/api/admin/words', { box: b.dataset.box, word: b.dataset.word, status: b.dataset.status }, false, true), 'Saved.'); } catch (err) { b.disabled = false; say('wordsMsg', err.message, 'err'); }
+    };
   }
 
   // Shop and badges: what coins are earned for, what sells, what is worn, which badges are reached. Totals only.

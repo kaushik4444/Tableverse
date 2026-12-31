@@ -4,12 +4,14 @@
  * all four may call stop, the others get a few more seconds, then the table checks the answers. A word from the game's list counts;
  * any other word counts only when more than half of the other players approve it, so random letters do not score.
  */
-const { BOX, SETS, KNOWN, knows, BY_LETTER, EASY_LETTERS, ALL_LETTERS, plain } = require('./words');
+const { BOX, SETS, KNOWN, knows, suggestable, BY_LETTER, EASY_LETTERS, ALL_LETTERS, plain } = require('./words');
 const { skillOf, pickOne } = require('../botSkill');
 const pacing = require('../pacing');
+const { randomUUID } = require('crypto');
 
 const MAX = 24;          // letters in one answer
 const GRACE_MS = 8000;   // after "stop"
+const CHECK_S = 300;     // the least time to look at everybody's answers and vote, whatever the time to write is
 const ALONE = 10, SHARED = 5;
 
 /** What a person typed, made safe to keep and show: one line, no control or invisible direction signs, not too long. */
@@ -23,8 +25,9 @@ function createGame(players, options, rng) {
   const o = options || {};
   const set = Object.hasOwn(SETS, o.boxes) ? o.boxes : 'classic';
   const g = {
-    seats: players.map((p) => ({ id: p.id, name: p.name, total: 0 })), set, boxes: SETS[set].boxes,
-    rounds: [3, 5, 8, 10].includes(Number(o.rounds)) ? Number(o.rounds) : 5, round: 0, letters: [], pool: o.letters === 'all' ? ALL_LETTERS : EASY_LETTERS,
+    key: randomUUID().slice(0, 8), // names this game: a rematch at the same table is another one, so nothing written before comes back
+    seats: players.map((p) => ({ id: p.id, name: p.name, bot: Boolean(p.bot), total: 0 })), set, boxes: SETS[set].boxes,
+    rounds: [3, 5, 8, 10].includes(Number(o.rounds)) ? Number(o.rounds) : 5, round: 0, letters: [], learned: [], pool: o.letters === 'all' ? ALL_LETTERS : EASY_LETTERS,
     seq: 0, event: null, winners: [], log: [],
   };
   newRound(g, rng);
@@ -79,8 +82,21 @@ function pointsOf(g) {
   }));
 }
 
+/** Words of this round that are not on the list and that people voted on, for the server's list of suggestions. Never who wrote or approved them. */
+function noteWords(g) {
+  const seen = new Set();
+  g.answers.forEach((row, s) => row.forEach((text, b) => {
+    const box = g.boxes[b], p = plain(text), k = `${box}.${p}`;
+    if (g.seats[s].bot || seen.has(k) || !p || !startsRight(text, g.letter) || knows(box, text) || !suggestable(box, text)) return;
+    seen.add(k);
+    const people = (g.approvals[`${s}.${b}`] || []).filter((i) => !g.seats[i].bot).length;
+    g.learned.push({ box, word: text.trim(), approved: !fault(g, s, b) && people > 0 });
+  }));
+}
+
 function toScores(g) {
   g.points = pointsOf(g);
+  noteWords(g);
   g.seats.forEach((s, i) => { const gain = g.points[i].reduce((n, x) => n + x, 0); s.total += gain; note(g, i, `scored ${gain} with ${g.letter}, ${s.total} in all`, 'score'); });
   if (g.round >= g.rounds) {
     const top = Math.max(...g.seats.map((s) => s.total));
@@ -130,8 +146,13 @@ function applyAction(g, playerId, a, rng) {
     const text = plain(g.answers[s][b]);
     if (!text || !startsRight(g.answers[s][b], g.letter)) return { ok: false, error: 'That answer scores nothing already' };
     if (knows(g.boxes[b], text)) return { ok: false, error: 'The game knows this word already' };
-    const k = `${s}.${b}`, list = g.approvals[k] || [];
-    g.approvals[k] = list.includes(seat) ? list.filter((x) => x !== seat) : [...list, seat];
+    // a vote is about the word: everybody who wrote the same word in this box gets it, except the voter
+    const take = (g.approvals[`${s}.${b}`] || []).includes(seat);
+    g.seats.forEach((_, t) => {
+      if (t === seat || plain(g.answers[t][b]) !== text) return;
+      const k = `${t}.${b}`, list = (g.approvals[k] || []).filter((x) => x !== seat);
+      g.approvals[k] = take ? list : [...list, seat];
+    });
     return { ok: true };
   }
   if (a.type === 'done' || a.type === 'endTurn') {
@@ -213,7 +234,7 @@ function viewFor(g, playerId) {
   const open = g.phase === 'write' || g.phase === 'grace'; // answers are secret until everybody has stopped writing
   const wait = awaitingSeats(g);
   return {
-    phase: g.phase, round: g.round, rounds: g.rounds, letter: g.letter, letters: [...g.letters], boxes: g.boxes.map((b) => BOX[b]), max: MAX, me,
+    phase: g.phase, key: g.key || '', round: g.round, rounds: g.rounds, letter: g.letter, letters: [...g.letters], boxes: g.boxes.map((b) => BOX[b]), max: MAX, me,
     myTurn: me >= 0 && wait.includes(me), batch: `${g.round}`,
     players: g.seats.map((s, i) => ({ id: s.id, name: s.name, total: s.total, done: g.done[i], filled: g.answers[i].filter((a) => plain(a)).length, ...(g.points ? { gain: g.points[i].reduce((n, x) => n + x, 0) } : {}) })),
     mine: me >= 0 && open ? [...g.answers[me]] : null,
@@ -221,7 +242,7 @@ function viewFor(g, playerId) {
     needed: needed(g),
     sheet: open ? null : g.answers.map((row, s) => row.map((text, b) => {
       const yes = g.approvals[`${s}.${b}`] || [];
-      return { text, fault: fault(g, s, b), known: knows(g.boxes[b], text), votes: yes.length, mine: me >= 0 && yes.includes(me), ...(g.points ? { points: g.points[s][b] } : {}) };
+      return { text, fault: fault(g, s, b), known: knows(g.boxes[b], text), votes: yes.length, by: [...yes], mine: me >= 0 && yes.includes(me), ...(g.points ? { points: g.points[s][b] } : {}) };
     })),
     event: g.event, winners: [...g.winners], log: g.log.slice(-60),
   };
@@ -229,4 +250,4 @@ function viewFor(g, playerId) {
 
 const results = (g) => (g.phase === 'gameOver' ? g.seats.map((s, i) => ({ score: s.total, winner: g.winners.includes(i) })) : null);
 
-module.exports = { createGame, applyAction, awaitingSeats, botAction, botDelay, viewFor, results, clean, looksWrong, shiftClock, wroteSomething, GRACE_MS, MAX };
+module.exports = { createGame, applyAction, awaitingSeats, botAction, botDelay, viewFor, results, clean, looksWrong, shiftClock, wroteSomething, GRACE_MS, CHECK_S, MAX };

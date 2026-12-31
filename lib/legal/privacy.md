@@ -34,6 +34,8 @@ Tableverse is a free, beta multiplayer card and board game service, run by {{IMP
 - Your coins: how many you have, what you earned them for, and the shop items and badges you own or wear. Coins are earned by playing. They cannot be bought, sold, transferred or exchanged for money.
 - Your friends, friend requests, blocks, and tables you have recently visited.
 - Your daily puzzle results and the number of games you finished each month. Your friends see your result for the day.
+- Offline scorecards you keep: the names you type for the players, with their bids and tricks. Only you see them. You can delete each one, and they go with your account.
+- Words in Name Place Animal Thing that other players voted on, with how often they were approved. They are stored without who wrote them or who voted.
 - Game nights and cups you start or are asked to: the game, the time, the people and their answers, and who won each cup match. Only the people taking part see them.
 - Notifications, only if you turn them on: the address your browser gives us for sending them, two public keys, and which kinds you want. Turning them off or logging out removes the address.
 - Chat messages you send at a table. Chat is kept in memory while a table is open and is not stored as a history, except when a message is reported (see below).

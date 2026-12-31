@@ -46,7 +46,11 @@ const people = [{ name: 'Aarav' }, { name: 'Bo' }];
       const ready = await open(waiting('carrom', ['me']));
       try {
         assert.equal(await pull(ready.page), 'ok');
-        assert.equal(await acts(ready.page), 1, 'after Ready, the pull should be sent as a flick (proves the test can see a flick)');
+        assert.equal(await acts(ready.page), 0, 'this seat is ready, but the other is not: nobody plays yet');
+        const [, state] = waiting('carrom', ['me']); state.room.gate = null;
+        await ready.page.evaluate((m) => window.__push(m), state); await ready.page.waitForTimeout(200);
+        assert.equal(await pull(ready.page), 'ok');
+        assert.equal(await acts(ready.page), 1, 'when everybody is ready, the pull is sent as a flick (proves the test can see a flick)');
       } finally { await ready.ctx.close(); }
     });
     await test('wizard: a card press is not sent before Ready, and the Ready button blinks', async () => {
@@ -59,6 +63,22 @@ const people = [{ name: 'Aarav' }, { name: 'Bo' }];
         assert.notEqual(anim, 'none', 'the Ready button should blink');
       } finally { await ctx.close(); }
     });
+    for (const mine of [[], ['me']]) {
+      await test(`every game: before everybody is ready no box, slider or list of the game can be used (${mine.length ? 'I am ready, the other is not' : 'nobody is ready'})`, async () => {
+        const games = require('../../games').list().filter((g) => g.seats.max > 1 && !g.ownReadyUp).map((g) => g.id), left = [...games], open2 = [];
+        await Promise.all(Array.from({ length: 6 }, async () => {
+          for (let id; (id = left.shift());) {
+            const def = require('../../games').get(id), n = Math.max(2, def.seats.min), names = ['Aarav', 'Bo', 'Cy', 'Dee', 'Eva', 'Finn'].slice(0, n).map((name) => ({ name })), ids = names.map((_, i) => (i ? 'p' + i : 'me'));
+            const { page, ctx } = await open(tableMessages(id, names, { roomExtra: { gate: { ready: mine, waiting: ids.filter((x) => !mine.includes(x)) } } }));
+            const free = await page.evaluate(() => [...document.querySelectorAll('#app .wz :is(input, textarea, select)')].filter((e) => !e.disabled && !e.closest('.chat, [data-keep-open], [data-table-tools], .ready-box')).map((e) => e.className || e.type));
+            if (free.length) open2.push(`${id}: ${free.join(', ')}`);
+            if (await acts(page)) open2.push(`${id} sent a move by itself`);
+            await ctx.close();
+          }
+        }));
+        assert.deepEqual(open2, []);
+      });
+    }
     for (const gameId of ['wizard', 'twentynine']) {
       await test(`${gameId}: player cards open before Ready while the table remains locked`, async () => {
         const { page, ctx } = await open(waiting(gameId));

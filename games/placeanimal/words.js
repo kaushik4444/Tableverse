@@ -71,8 +71,9 @@ for (const [box, list] of Object.entries(LISTS)) {
   for (const w of words) (BY_LETTER[box][w[0].toUpperCase()] = BY_LETTER[box][w[0].toUpperCase()] || []).push(w);
 }
 
-/** More words that count without asking the table: every country, and the cities time zones are named after. The bots do not write them. */
-const ALSO = Object.fromEntries(Object.keys(LISTS).map((box) => [box, new Set()]));
+/** More words that count without asking the table: more-words.js, every country, and the cities time zones are named after. The bots do not write them. */
+const MORE = require('./more-words');
+const ALSO = Object.fromEntries(Object.keys(LISTS).map((box) => [box, new Set((MORE[box] || '').trim().split(/\s+/).map((w) => plain(w.replace(/_/g, ' '))))]));
 try {
   const country = new Intl.DisplayNames(['en'], { type: 'region' }), AZ = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
   for (const a of AZ) for (const b of AZ) {
@@ -83,9 +84,15 @@ try {
 } catch { /* a server without these names has the lists above */ }
 for (const w of ['England', 'Scotland', 'Wales', 'USA', 'America', 'UK', 'Holland', 'Czech Republic', 'Burma', 'Ivory Coast', 'Turkey', 'Europe', 'Africa', 'Asia', 'Antarctica']) ALSO.place.add(plain(w));
 /** Does the game itself know this answer for this box? */
-const knows = (box, text) => { const p = plain(text); return KNOWN[box].has(p) || ALSO[box].has(p); };
+const knows = (box, text) => { const p = plain(text); return KNOWN[box].has(p) || ALSO[box].has(p) || LEARNED[box].has(p); };
+
+/** Words that tables approved and an admin then put on the list (db/learnedWords.js). They count like the words above. */
+const LEARNED = Object.fromEntries(Object.keys(LISTS).map((box) => [box, new Set()]));
+const learn = (box, text, on = true) => { const set = LEARNED[box], p = plain(text); if (!set || !p) return false; if (on) set.add(p); else set.delete(p); return true; };
+/** Can this answer be suggested for the list? Letters only (with spaces, hyphens and apostrophes), and for a name one word, never a full name. */
+const suggestable = (box, text) => { const t = String(text || '').trim(); return Boolean(BOX[box]) && /^\p{L}[\p{L}\p{M}' ’-]{1,23}$/u.test(t) && (box !== 'name' || !/\s/.test(t)); };
 
 const EASY_LETTERS = 'ABCDFGHLMPRST'.split('');
 const ALL_LETTERS = 'ABCDEFGHIJKLMNOPRSTUVWYZ'.split(''); // Q and X never come: hardly any box can be filled with them
 
-module.exports = { BOX, SETS, KNOWN, knows, BY_LETTER, EASY_LETTERS, ALL_LETTERS, plain };
+module.exports = { BOX, SETS, KNOWN, knows, learn, suggestable, BY_LETTER, EASY_LETTERS, ALL_LETTERS, plain };

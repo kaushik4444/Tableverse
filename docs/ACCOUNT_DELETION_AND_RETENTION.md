@@ -130,6 +130,8 @@ Operations, backups and how to check the counts: docs/OPERATIONS_RUNBOOK.md, "Re
 - Confirm the provider list against the live configuration before publishing it.
 
 
+**Scorecards (migration 060).** Offline scorecards go with the account (CASCADE); at most 30 are kept. `learned_words` holds words and counts without any player, so there is nothing to delete with an account; undecided words go after 180 days.
+
 **What a character wears (up to migration 059).** Hat, outfit, move, dice, pawns, card back, tabletop, celebration and theme are columns of the account's own row in `players`, so they go with the account.
 
 **Badge tallies (migration 052).** `player_tallies` holds, per account, how many games were hosted, how many were played with a friend at the table, and the run of days on which the daily goal was met (with the last such day). It names no match, friend or room, and is removed with the account (`ON DELETE CASCADE`). The worn outfit, dice, pawns and celebration are columns on the account row.

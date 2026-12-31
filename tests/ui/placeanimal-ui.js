@@ -63,6 +63,20 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
     await u.ctx.close();
   });
 
+    await test('before everybody is ready the letter is hidden and no box takes text; a rematch starts with empty boxes; votes carry names', async () => {
+      const H = require('./harness'), games = require('../../games'), names = ['Ann', 'Bo', 'Cy'], ids = ['me', 'p1', 'p2'];
+      const [wel, st] = H.tableMessages('placeanimal', names.map((name) => ({ name }))), at = (g, gate) => ({ ...st, room: { ...st.room, gate }, view: JSON.parse(JSON.stringify(g.view('me'))) });
+      const fresh = () => games.get('placeanimal').create(ids.map((id, i) => ({ id, name: names[i] })), {}, () => 0.3), first = fresh(), L = first.view('me').letter;
+      const { page, ctx } = await H.scriptedPage(browser, { viewport: { width: 1280, height: 800 }, messages: [wel, at(first, { ready: ['me'], waiting: ['p1', 'p2'] })] }), push = async (m) => { await page.evaluate((x) => window.__push(x), m); await page.waitForTimeout(250); };
+      await page.goto(url + '/'); await page.waitForSelector('.pa-in'); await page.waitForTimeout(250);
+      const boxes = () => page.evaluate(() => [...document.querySelectorAll('.pa-in')].map((e) => [e.disabled, e.value]));
+      assert.deepEqual(await boxes(), Array(4).fill([true, ''])); assert.ok(!(await page.textContent('.wz.pa .wz-status, .wz.pa')).includes(`begin with ${L}`), 'the letter is not given away');
+      await push(at(first, null)); assert.deepEqual(await boxes(), Array(4).fill([false, ''])); await page.locator('.pa-in').first().fill(`${L}zorg`); await page.waitForTimeout(100);
+      await push(at(fresh(), { ready: [], waiting: ids })); assert.deepEqual(await boxes(), Array(4).fill([true, '']), 'the same table, round and letter, but another game'); await push(at(fresh(), null)); assert.deepEqual((await boxes()).map((b) => b[1]), ['', '', '', '']);
+      const g = fresh(); ids.forEach((id) => { g.act(id, { type: 'draft', round: 1, answers: id === 'me' ? ['', '', '', ''] : [`${L}q${id}`.replace(/\d/, id === 'p1' ? 'a' : 'b'), '', '', ''] }); }); ids.forEach((id) => g.act(id, { type: 'endTurn' }));
+      g.act('me', { type: 'approve', seat: 1, box: 0 }); g.act('p2', { type: 'approve', seat: 1, box: 0 }); await push(at(g, null)); assert.deepEqual(await page.locator('.pa-by').allTextContents().then((l) => l.map((t) => t.trim().split(/\s*(?=You)/).pop())), ['You, Cy']); await ctx.close();
+    });
+
   await test('answers are shown as text, never as markup; a word not on the list needs approvals, and a tap approves it', async () => {
     const t = await open(3), L = t.g.view('me').letter;
     t.g.act('p1', { type: 'draft', round: 1, answers: [`${L}<img src=x>&"'`, L + 'x', '', ''] });
