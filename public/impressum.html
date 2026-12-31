@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,18 +18,18 @@
 <body>
   <main>
     <!-- DRAFT: legal review and approval still pending. Remove this comment and the banner only after approval. The owner's details are not in Git: the server fills the IMPRESSUM_NAME, IMPRESSUM_ADDRESS and IMPRESSUM_EMAIL placeholders from Render environment variables when publication is on. -->
-    <p class="draft">Entwurf. Noch nicht rechtlich geprüft und nicht freigegeben.</p>
+    <p class="draft">Draft. Not yet legally reviewed and not approved for publication.</p>
 
     <h1>Impressum</h1>
 
-    <p>Angaben gemäß § 5 DDG</p>
+    <p>Legal notice. Information in accordance with Section 5 of the German Digital Services Act (<span lang="de">§ 5 Digitale-Dienste-Gesetz, DDG</span>).</p>
 
-    <h2>Diensteanbieter und verantwortliche Person</h2>
+    <h2>Service provider</h2>
     <p>{{IMPRESSUM_NAME}}</p>
     <p>{{IMPRESSUM_ADDRESS}}</p>
 
-    <h2>Kontakt</h2>
-    <p>E-Mail: {{IMPRESSUM_EMAIL}}</p>
+    <h2>Contact</h2>
+    <p>Email: <a href="mailto:{{IMPRESSUM_EMAIL}}">{{IMPRESSUM_EMAIL}}</a></p>
 
   </main>
 </body>

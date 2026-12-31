@@ -20,13 +20,13 @@ async function test(name, fn) {
   const srv = await start({ port: 0, trustProxy: false, impressumPublished: true, env: { ...process.env, ...DETAILS }, matchLog: { log() {}, warn() {}, error() {} } });
   const base = `http://127.0.0.1:${srv.port}`;
   try {
-    // The shipped template still carries the "Entwurf" draft banner, so with publication switched on the page must still
+    // The shipped template still carries the draft banner, so with publication switched on the page must still
     // refuse to render until the owner has reviewed the text and removed the banner. Removing it is an owner action.
     await test('with the draft banner still in the template, the Impressum answers 404 even with publication on', async () => {
       const res = await fetch(base + '/impressum.html', { redirect: 'manual' });
       assert.equal(res.status, 404);
       const body = await res.text();
-      assert.doesNotMatch(body, /Entwurf/);
+      assert.doesNotMatch(body, /Not yet legally reviewed/);
     });
 
     await test('the refusal for the draft is a plain 404, not a redirect to sign-in, even with an invalid session cookie', async () => {
@@ -139,7 +139,7 @@ async function test(name, fn) {
       assert.ok(body, 'renders');
       assert.match(body, /<p>Test Person<\/p>/);
       assert.match(body, /<p>Teststraße 1, 10115 Berlin<\/p>/);
-      assert.match(body, /E-Mail: test@example\.invalid/);
+      assert.match(body, /Email: <a href="mailto:test@example\.invalid">test@example\.invalid<\/a>/);
       assert.doesNotMatch(body, /\{\{IMPRESSUM_/);
     });
 
