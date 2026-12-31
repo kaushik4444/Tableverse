@@ -47,7 +47,7 @@ for (const section of ['cloud-backup', 'device-transfer']) {
 }
 const gradle = read('android/app/build.gradle');
 assert.match(gradle, /applicationId "com\.playtableverse\.app"/);
-assert.match(read('android/variables.gradle'), /minSdkVersion = 23/);
+assert.match(read('android/variables.gradle'), /minSdkVersion = 24/);
 // Google Play requires targetSdk 36 for new apps and updates from 31 August 2026 (extension to 1 November 2026).
 assert.match(read('android/variables.gradle'), /targetSdkVersion = 36/, 'targetSdk must be 36 for Google Play');
 
@@ -153,7 +153,7 @@ assert.match(main, /public void onNewIntent\(Intent intent\)/);
 const variables = read('android/variables.gradle');
 assert.match(variables, /compileSdkVersion = 36\b/, 'compileSdk must be 36');
 assert.match(variables, /targetSdkVersion = 36\b/, 'targetSdk must be 36');
-assert.match(variables, /minSdkVersion = 23\b/, 'minSdk is unchanged');
+assert.match(variables, /minSdkVersion = 24\b/, 'minSdk must be at least 24 for Play automatic protection');
 const rootGradle = read('android/build.gradle');
 const agp = rootGradle.match(/com\.android\.tools\.build:gradle:(\d+)\.(\d+)\.(\d+)/);
 assert.ok(agp, 'the Android Gradle Plugin version must be pinned');
