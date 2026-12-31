@@ -176,6 +176,11 @@ test('owner-confirmed 2026-12-31: guest play counts 12 months (enforced), hand-m
   assert.ok(read('docs/OPERATIONS_RUNBOOK.md').includes('Delete each dump within **30 days**'));
 });
 
+test('suspensions and remembered devices: what is stored is described', () => {
+  assert.ok(read('db/admin.js').includes('suspended_reason = NULL') && /If we suspend your account: when, and the reason/.test(notice));
+  assert.ok(read('db/migrations/018_trusted_devices.sql').includes('label VARCHAR') && notice.includes('a short label (browser and system)'));
+});
+
 test('newer features: invites, table challenges and public chat are described with their retention', () => {
   assert.match(notice, /- Friend invites: if you create/); assert.match(notice, /- \*\*Friend invites\*\*: until/);
   assert.ok(read('db/tableChallenge.js').includes('KEEP_WEEKS = 8') && notice.includes('about eight weeks'));

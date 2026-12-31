@@ -36,7 +36,7 @@ Tableverse is a free, beta multiplayer card and board game service, run by {{IMP
 - Your daily puzzle results and the number of games you finished each month. Your friends see your result for the day.
 - Offline scorecards you keep: the names you type for the players, with their bids and tricks. Only you see them. You can delete each one, and they go with your account.
 - Words in Name Place Animal Thing that other players voted on, with how often they were approved. They are stored without who wrote them or who voted.
-- Friend invites: if you create your account after opening another player's invite link, we store who invited you and when the reward was paid. The two of you can see this. Your browser keeps the inviter's username until your account is made.
+- Friend invites: if you create your account after opening another player's invite link, we store who invited you and when the reward was paid. The two of you can see this, and the inviter sees how many of the first 3 games you have finished. Your browser keeps the inviter's username until your account is made.
 - Weekly table challenges you join: the team, who invited you, and how many games you added.
 - Game nights and cups you start or are asked to: the game, the time, the people and their answers, and who won each cup match. Only the people taking part see them.
 - Notifications, only if you turn them on: the address your browser gives us for sending them, two public keys, and which kinds you want. Turning them off or logging out removes the address.
@@ -50,7 +50,8 @@ Tableverse is a free, beta multiplayer card and board game service, run by {{IMP
 
 **Technical and security data:**
 - Your network address, which we record when you make requests, so that we can limit repeated attempts (rate limiting). These records are deleted after one day.
-- A login session cookie. A "keep me signed in" device cookie, only if you choose it.
+- A login session cookie. A "keep me signed in" device cookie, only if you choose it. For such a device we also store a short label (browser and system), and when it was added and last used, so that you can recognise and remove it.
+- If we suspend your account: when, and the reason we typed. You see the reason when you sign in. It is deleted when the suspension is lifted; the audit log keeps it for 365 days.
 - Aggregate usage statistics, such as how many players were active on a day and how many games finished. The figures shown to staff contain no names, e-mail addresses, IP addresses or messages. Behind the daily counts of active players, the server keeps one keyed hash per player per day, so that each player is counted once. The hash is not your account ID, but it is linked to your account by the server's secret key, so this data is pseudonymous, not anonymous. It is deleted after 35 days.
 - Operational logs held by our hosting provider, which record technical events such as errors and requests. These logs are kept for up to 7 days.
 

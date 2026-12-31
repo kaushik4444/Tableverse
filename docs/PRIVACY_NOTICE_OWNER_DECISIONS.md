@@ -211,7 +211,7 @@ Sections 1 to 8 are the record of 2026-11-17; where they differ, this section an
 
 | Purpose | Why it is needed | Effect on players | Safeguards |
 |---|---|---|---|
-| Security and rate limits | Stops password guessing and flooding | Low: addresses are kept hashed | Deleted after one day |
+| Security and rate limits | Stops password guessing and flooding | Low: the network address and a count | Deleted after one day; e-mail addresses only as a hash |
 | Moderation and reports | Keeps chat safe | Medium: a message and a name are kept | Limited to 200 characters; deleted 12 months after resolution; a person decides |
 | Usage statistics and logs | Finds faults, shows whether the service is used | Low | Keyed hash, 35 days; logs 7 days; no tracking scripts |
 | Feedback | Fixing problems | Low: the player chooses what to write | 180 days |
