@@ -20,6 +20,7 @@ const { C, mark } = require('../brand/build-brand');
 const SIZES = { post: [1080, 1350], story: [1080, 1920], cover: [1080, 1920] };
 const STORE = {
   'google-play/phone': { size: [1080, 1920], limit: 8, view: [390, 760] },
+  'google-play/tablet': { size: [1440, 2560], limit: 8, view: [800, 1280] },
   'app-store/iphone-6.9': { size: [1320, 2868], limit: 10, view: [390, 844] },
   'app-store/ipad-13': { size: [2064, 2752], limit: 10, view: [820, 1000] },
 };
@@ -82,7 +83,7 @@ async function main(argv = process.argv.slice(2)) {
         const shot = await photograph(browser, url, what, { view: s.view, dir: path.join(work, folder, String(i)), scale: Math.min(3, (s.size[0] * pw) / 100 / s.view[0]) });
         console.log(await poster(browser, url, { size: s.size, shot, out: path.join(out, folder, `${i + 1}-${what.home ? 'home' : what.game}.png`), words: what.words, ground: what.ground, piece: what.home ? '' : what.game, pw, round: pad ? 4 : 8, big: pad ? 9 : what.home ? 11.4 : 12.6, top: pad ? 5 : 8 }));
       });
-      console.log(await poster(browser, url, { size: FEATURE, out: path.join(out, 'google-play/feature-graphic.png'), wide: true, words: 'Your friends.<br>Your games. One table.', ground: 'baize', shot: '' }));
+      console.log(await poster(browser, url, { size: FEATURE, out: path.join(out, 'google-play/feature-graphic.png'), wide: true, words: 'Your friends.<br>Your games.<br>One table.', ground: 'baize', shot: '' }));
       fs.copyFileSync(path.join(__dirname, '../../public/icon-512.png'), path.join(out, 'google-play/icon-512.png'));
       return;
     }

@@ -9,10 +9,10 @@ const test = async (name, fn) => { try { await fn(); console.log('  ok  ' + name
 
 (async () => {
   const list = games.list().map((g) => ({ ...g, access: g.id === 'chess' ? 'guests' : 'on', enabled: true }));
-  let table = { code: 'ABCDEF', gameId: 'ludo', status: 'lobby', seats: 4, members: 1, humans: 1, host: 'Zoe', spectators: 0 }, guestPlay = true;
+  let table = { code: 'ABCDEF', gameId: 'ludo', status: 'lobby', seats: 4, members: 1, humans: 1, host: 'Zoe', spectators: 0 }, guestPlay = true, live = false;
   const { server, url, calls } = await serve({
     'GET /api/auth/session': () => ({ ok: true, authenticated: false, csrfToken: 'x' }),
-    'GET /api/games': () => ({ ok: true, gamesV: 'v1', games: list, tables: table ? [table] : [], guestPlay, guestHours: 72 }),
+    'GET /api/games': () => ({ ok: true, gamesV: 'v1', games: list, tables: table ? [table] : [], guestPlay, guestHours: 72, privacyPublished: live, termsPublished: live, impressumPublished: false }),
     'POST /api/auth/guest': ({ body }) => ({ ok: true, guest: true, expiresInHours: 72, csrfToken: 'x', player: { id: 'me', name: JSON.parse(body).displayName || 'Guest', avatar: '🧙', isGuest: true } }),
   });
   const browser = await chromium.launch();
@@ -35,6 +35,23 @@ const test = async (name, fn) => { try { await fn(); console.log('  ok  ' + name
     assert.equal(await page.locator('[data-join-mode]').count(), 0, 'no second question');
     assert.match(calls.find((c) => c.path === '/api/auth/guest').body, /Mia/);
     await ctx.close();
+  });
+  await test('a guest is told about the terms on both guest screens, only once the terms are live', async () => {
+    for (live of [true, false]) {
+      const { page, ctx } = await open();
+      await page.waitForSelector('.invite-sheet', { timeout: 8000 });
+      if (live) {
+        await page.waitForSelector('.invite-sheet .auth-legal a[href="/terms"]', { timeout: 8000 });
+        assert.match(await page.textContent('.invite-sheet .auth-legal'), /By playing as a guest you accept the Terms\./);
+        await page.click('.invite-sheet [data-act="showLogin"]');
+        await page.waitForSelector('.auth-sheet .auth-legal, #auth-overlay .auth-tabs');
+        assert.match(await page.textContent('#auth-overlay .auth-legal'), /By creating an account you accept the Terms\./);
+        await page.click('#auth-overlay [data-act="playAsGuest"]');
+        await page.waitForSelector('.guest-sheet #guestName');
+        assert.match(await page.textContent('.guest-sheet .auth-legal'), /By playing as a guest/);
+      } else assert.equal(await page.locator('.auth-legal').count(), 0);
+      await ctx.close();
+    }
   });
   await test('the page names the game list it kept, and rebuilds it from the switches alone', async () => {
     const { page, ctx } = await open();
