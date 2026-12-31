@@ -135,7 +135,7 @@ npm run db:backup -- --verify "$HOME/tableverse-backups/tableverse-2026-11-06-21
 - `db:restore-check` refuses a dump with no `.sha256` file, a malformed one, or one that does not match its bytes. Read-only `--verify` may report a dump without a checksum, and says so.
 - Needs `pg_dump` and `pg_restore` at least as new as the database server. Check the server's major version in Neon before relying on the tools in a new environment (manual).
 
-**Storage recommendations (manual):** keep dumps off Render and off the repository. Use an encrypted location you control (for example an encrypted disk or a password manager's file attachment for small dumps). Keep at least one copy older than a week. Treat a dump as personal data: it contains e-mail addresses and password hashes.
+**Storage recommendations (manual):** Delete each dump within **30 days**: the privacy notice promises this. keep dumps off Render and off the repository. Use an encrypted location you control (for example an encrypted disk or a password manager's file attachment for small dumps). Keep at least one copy older than a week. Treat a dump as personal data: it contains e-mail addresses and password hashes.
 
 ## Restore test (rehearsal, never production)
 Run this at least once a quarter and after any change to migrations. It never touches production data.

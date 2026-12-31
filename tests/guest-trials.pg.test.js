@@ -75,6 +75,12 @@ async function test(name, fn) {
       await q('UPDATE players SET is_anonymous = FALSE WHERE id = $1', [upgraded]);
       assert.equal((await trials.trialKeysFor([upgraded])).has(upgraded), false);
     });
+    await test('counts unchanged for 12 months are deleted by the scheduled run, newer ones stay', async () => {
+      await q('DELETE FROM guest_game_trials');
+      await q("INSERT INTO guest_game_trials (trial_key, game_id, plays, updated_at) VALUES ($1, 'chess', 2, NOW() - INTERVAL '13 months'), ($1, 'ludo', 1, NOW() - INTERVAL '11 months')", [deviceA]);
+      await require('../db/retention').runRetention();
+      assert.deepEqual((await q('SELECT game_id FROM guest_game_trials')).map((r) => r.game_id), ['ludo']);
+    });
     await test('the owner sets a per-game guest limit: a repeat is not audited, and the limit can be removed', async () => {
       const admin = require('../db/admin');
       const owner = (await q(`INSERT INTO players (username, display_name) VALUES ('trialowner', 'Owner') RETURNING id`))[0].id;

@@ -135,8 +135,6 @@ Rollback: unset `LEGAL_PRIVACY_PUBLISHED` (the privacy page returns 404 and Goog
 
 ## 9. Publication blockers (as of this PR)
 
-- Manual backup retention: how long hand-made backup files are kept.
-- Guest play counts per device: approve a deletion period; the code then needs a purge for `guest_game_trials`.
 - Publication date.
 
 <!-- /coderabbit-ai-generated:v1 -->
@@ -205,6 +203,9 @@ Sections 1 to 8 are the record of 2026-11-17; where they differ, this section an
 | Keep me signed in | Consent through the unticked box: Section 25(1) TDDDG; WP29 Opinion 04/2012, section 3.2, on persistent login cookies |
 | Records required by law | Purpose removed, because no such duty was identified; answering data requests is the legal obligation that applies |
 | Records after deletion | The notice no longer leaves open whether they are anonymous: it says they may not be fully so |
+| Hand-made backups | Owner decision: deleted within 30 days (`docs/OPERATIONS_RUNBOOK.md`) |
+| Guest play counts | Owner decision: 12 months after the last change, by the scheduled run (`db/guestTrials.js`) |
+| Admins, promotional e-mail, locations | Owner confirmed: the only admin; none sent now; Render Oregon, Neon Singapore. Promotional e-mail may come later: **update the notice (audience, purpose, consent, opt-out) before the first one** |
 
 **Legitimate interests, short balancing record** (for the owner to adopt)
 
@@ -217,4 +218,4 @@ Sections 1 to 8 are the record of 2026-11-17; where they differ, this section an
 | Audit log | Shows what staff did | Low for players | 365 days; no e-mail address |
 | 18-or-over confirmation | Adults-only service | Low: a yes and a date | No birth date |
 | Friend invites | Thanks players, prevents abuse | Low: both know each other | Only the two people see it; goes with the account |
-| Guest limits per device | Fair trial | Low: a hash and a count | No name or account; period open (section 9) |
+| Guest limits per device | Fair trial | Low: a hash and a count | No name or account; 12 months |

@@ -306,7 +306,7 @@ async function completeGuestUpgrade(rawToken) {
 
       const p = await client.query(
         `UPDATE players SET username = $2, is_anonymous = FALSE, adult_confirmed_at = NOW(), last_seen_at = NOW(),
-                display_name = COALESCE($3, display_name)
+                display_name = COALESCE($3, display_name), guest_trial_key = NULL
          WHERE id = $1
          RETURNING id, username, display_name`,
         [pending.player_id, pending.username, pending.display_name]

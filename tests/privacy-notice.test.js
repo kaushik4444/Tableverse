@@ -168,6 +168,13 @@ test('providers: every one has a transfer basis, and the right to object stands 
   assert.match(notice, /\n## Your right to object\n/);
 });
 
+test('owner-confirmed 2026-12-31: guest play counts 12 months (enforced), hand-made backups up to 30 days', () => {
+  assert.ok(read('db/guestTrials.js').includes('KEEP_MONTHS = 12') && read('db/retention.js').includes("guestTrials').purgeStale()"));
+  assert.ok(notice.includes('**Guest play counts per device**: deleted 12 months after'));
+  assert.ok(notice.includes('Copies that the owner makes by hand are kept for up to 30 days'));
+  assert.ok(read('docs/OPERATIONS_RUNBOOK.md').includes('Delete each dump within **30 days**'));
+});
+
 test('newer features: invites, table challenges and public chat are described with their retention', () => {
   assert.match(notice, /- Friend invites: if you create/); assert.match(notice, /- \*\*Friend invites\*\*: until/);
   assert.ok(read('db/tableChallenge.js').includes('KEEP_WEEKS = 8') && notice.includes('about eight weeks'));
@@ -216,8 +223,6 @@ test('the notice marks every unresolved item that section 9 of the decisions doc
   const blockers = section.split('\n').filter((line) => line.startsWith('- '));
   // Each section 9 item maps to its marker-bearing notice lines. Extra markers are allowed.
   const required = [
-    ['Manual backup retention', [/Copies that the owner makes by hand[^\n]*\[OWNER:/]],
-    ['Guest play counts per device', [/how many games one device plays as a guest[^\n]*\[OWNER:/]],
     ['Publication date', [/Last updated: \[OWNER:/]],
   ];
   assert.equal(blockers.length, required.length, 'map every section 9 blocker');
