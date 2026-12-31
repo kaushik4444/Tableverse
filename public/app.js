@@ -129,7 +129,7 @@
     el.className = 'toast';
     el.textContent = text;
     $toasts.appendChild(el);
-    setTimeout(() => el.remove(), 3200);
+    setTimeout(() => el.remove(), Math.max(3200, String(text).length * 60)); // a long message stays long enough to read
   }
 
   /**

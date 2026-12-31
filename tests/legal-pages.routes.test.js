@@ -17,7 +17,7 @@ const base = (srv) => `http://127.0.0.1:${srv.port}`;
 (async () => {
   console.log('legal pages (routes and Google gating)');
   const env = { ...process.env, ...DETAILS, GOOGLE_CLIENT_ID: CLIENT_ID };
-  // Both switches on: the approved privacy notice is live, the terms still have owner items and stay off.
+  // Both switches on: the approved privacy notice and terms are live.
   const switchOn = await start({ port: 0, trustProxy: false, legalPrivacyPublished: true, legalTermsPublished: true, env, matchLog: quiet });
   // Switches off: nothing is published, regardless of the text.
   const switchOff = await start({ port: 0, trustProxy: false, env, matchLog: quiet });
@@ -26,21 +26,20 @@ const base = (srv) => `http://127.0.0.1:${srv.port}`;
       for (const p of ['/privacy', '/terms', '/delete-account']) assert.equal((await fetch(base(switchOff) + p, { redirect: 'manual' })).status, 404, p);
     });
 
-    await test('switched on, /privacy and /delete-account are served complete; /terms stays 404 while its text has owner items', async () => {
-      for (const p of ['/privacy', '/delete-account']) {
+    await test('switched on, /privacy, /terms and /delete-account are served complete', async () => {
+      for (const p of ['/privacy', '/terms', '/delete-account']) {
         const res = await fetch(base(switchOn) + p, { redirect: 'manual' });
         assert.equal(res.status, 200, p);
         const html = await res.text();
         assert.ok(html.includes('test@example.invalid'), p); assert.doesNotMatch(html, /\{\{|\[OWNER|\[LEGAL/, p);
       }
-      assert.equal((await fetch(base(switchOn) + '/terms', { redirect: 'manual' })).status, 404);
     });
 
     await test('/api/games reports each legal link on its own', async () => {
       const body = await (await fetch(base(switchOn) + '/api/games')).json();
       assert.equal(body.privacyPublished, true);
       assert.equal((await (await fetch(base(switchOff) + '/api/games')).json()).privacyPublished, false);
-      assert.equal(body.termsPublished, false);
+      assert.equal(body.termsPublished, true);
       assert.equal(body.impressumPublished, false, 'Impressum is its own switch and stays off');
     });
 

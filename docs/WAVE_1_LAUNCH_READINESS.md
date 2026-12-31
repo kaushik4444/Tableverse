@@ -158,7 +158,7 @@ Test accounts must not be the testers' accounts. Record times and account ids, n
 | O-10 | Approval of the four policy documents and who answers beta reports | Pending owner action |
 | O-11 | Privacy notice: the remaining owner and legal items in `lib/legal/privacy.md` (see section 7) | Pending owner action. Blocks `LEGAL_PRIVACY_PUBLISHED` and therefore Google sign-in |
 | O-12 | Google sign-in: web client ID, consent scopes (openid, email, profile only), Branding privacy URL, and the Render variable `GOOGLE_CLIENT_ID` | Pending owner action. Set after O-11 |
-| O-13 | Terms: approval of the wording and open items in `lib/legal/terms.md` | Pending owner action. Does not block Google sign-in |
+| O-13 | Terms: approval of the wording and open items in `lib/legal/terms.md` | Done: approved by the owner on 2026-12-31, dated 1 January 2027; a lawyer's review follows later. Goes live with `LEGAL_TERMS_PUBLISHED` |
 
 ## 7. Blockers, grouped
 

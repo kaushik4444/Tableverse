@@ -41,9 +41,11 @@ test('a page is live only when its switch is on, the details are set and no plac
   assert.equal(legal.legalPageLive(COMPLETE, { ...DETAILS }, true), true);
 });
 
-test('the shipped privacy notice is approved; the terms still have open items and stay hidden even when switched on', () => {
+test('the shipped privacy notice and terms are approved: live with their switch, hidden without it', () => {
   assert.equal(legal.legalPageLive(shipped('privacy'), { ...DETAILS }, true), true);
-  assert.equal(legal.legalPageLive(shipped('terms'), { ...DETAILS }, true), false);
+  assert.equal(legal.legalPageLive(shipped('terms'), { ...DETAILS }, true), true);
+  for (const name of ['privacy', 'terms']) assert.equal(legal.legalPageLive(shipped(name), { ...DETAILS }, false), false, name);
+  assert.match(shipped('terms'), /^Last updated: 1 January 2027$/m);
 });
 
 test('the account-deletion page is complete, says both ways to delete, and the server shows it only while the privacy notice is live', () => {
