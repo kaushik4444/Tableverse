@@ -41,6 +41,7 @@ first. Pictures: `npm run promo:pictures -- --store` puts them into `store/` (no
 | Google Play | Icon | 512 x 512 | `google-play/icon-512.png` |
 | Google Play | Feature graphic (required) | 1024 x 500 | `google-play/feature-graphic.png` |
 | Google Play | Phone, 8 pictures | 1080 x 1920 | `google-play/phone/` |
+| Google Play | Tablet, 8 pictures (7 and 10 inch: the same) | 1440 x 2560 | `google-play/tablet/` |
 | Apple | iPhone 6.9 inch, 8 pictures | 1320 x 2868 | `app-store/iphone-6.9/` |
 | Apple | iPad 13 inch, 8 pictures | 2064 x 2752 | `app-store/ipad-13/` |
 
@@ -57,23 +58,59 @@ Apple changes its sizes now and then: App Store Connect says beside the upload f
 Voice chat is off on the server at the moment. If it stays off, reviewers may ask why the app can use the microphone: answer that voice chat is
 turned on later, or take the permission out until then.
 
+## Google Play: App content, page by page
+
+| Page | Answer |
+|---|---|
+| Privacy policy | https://playtableverse.com/privacy |
+| Ads | No, the app contains no ads |
+| App access | Some parts need an account: enter the test account (see "Notes for the reviewers") |
+| Content rating | see "Age rating" |
+| Target audience | 18 and over only; turn on "Restrict minor access" |
+| Data safety | below |
+| Advertising ID | No, the app does not use it |
+| Government app, financial features, health, news | No |
+
 ## Google Play: Data safety
 
-- Data is encrypted on the way: **yes**. People can ask for deletion: **yes**, in the app and at the address above.
-- Shared with others: **no** (the hosting, database and e-mail providers work for you, which Google does not count as sharing).
-- Tracking or ads: **none**.
+Checked against the privacy notice and Google's definitions on 2026-12-31. Data that is not in the table is **not collected**.
 
-| Data | Collected | Required | Purpose |
-|---|---|---|---|
-| E-mail address | yes | for an account | account management |
-| Name (display name), user IDs | yes | yes | app functionality, account management |
-| Other personal info (country) | yes | no | app functionality |
-| Messages, other in-app messages (public chat, reported messages) | yes | no | app functionality, safety |
-| App interactions (games, scores, days played) | yes | yes | app functionality, analytics |
-| Other user content (feedback, reports) | yes | no | app functionality, safety |
-| Device or other IDs (notification address, if turned on) | yes | no | app functionality |
+- Does the app collect or share user data: **yes**. Encrypted in transit: **yes**.
+- Account creation: **username and password**, and **OAuth** once Google sign-in is on.
+- Deletion: **yes**, in the app and at https://playtableverse.com/delete-account.
+- Shared: **no** for every row. The hosting, database and e-mail companies are service providers, and what players see of each other is what
+  they choose to show at a table. Google does not count either as sharing.
+- Processed only for a moment (ephemeral): **no** for every row.
 
-The network address is kept for a day against abuse. Location, contacts, photos, files, health, payment data: **not collected**.
+| Google's data type | Required or optional | Purposes |
+|---|---|---|
+| Personal info: Name (display name) | Required | App functionality, Account management |
+| Personal info: Email address | Optional (guests give none) | Account management |
+| Personal info: User IDs (username, account number) | Required | App functionality, Account management |
+| Personal info: Other info (country, the 18-or-over confirmation) | Optional | App functionality, Account management |
+| Messages: Other in-app messages (chat, reported messages) | Optional | App functionality, Fraud prevention, security, and compliance |
+| App activity: App interactions (days played, games opened) | Required | App functionality, Analytics |
+| App activity: Other user-generated content (feedback, reports, scorecards) | Optional | App functionality, Fraud prevention, security, and compliance |
+| App activity: Other actions (games, scores, coins) | Required | App functionality |
+| Device or other IDs (notification address if turned on; a random number for guest limits) | Optional | App functionality, Fraud prevention, security, and compliance |
+
+- **Network address:** Google has no type for it. It is kept for one day against abuse and never used to work out where somebody is, so
+  Location stays "not collected". The privacy notice describes it.
+- **Friends:** made inside Tableverse; the app never reads the phone's contacts, so Contacts stays "not collected".
+- **Voice:** not recorded or stored. If voice is switched on, read Google's rules for audio again before the next release.
+- Answer again whenever the privacy notice changes.
+
+## Google Play: chat rules (user-generated content)
+
+| Google asks for | In Tableverse |
+|---|---|
+| People accept the terms before they can write | A line at sign-up and on both guest screens, shown once `/terms` is live |
+| Terms that forbid objectionable content | Terms, sections 3 and 4 |
+| Reporting and blocking in the app | A Report button on every message from somebody else; report and block on the player's card |
+| Action on reports | Terms: usually within 24 hours |
+
+**Check before you submit:** guests can be kept from reporting and blocking. In the admin console, in the guest features, unlock "Report chat
+messages" and "Block players", because guests can chat at a table.
 
 ## Apple: App privacy
 
@@ -95,8 +132,8 @@ Tableverse asks people to confirm that they are 18 or older. So:
 
 > Tableverse is a multiplayer card and board game app. You can play at once against bots: open Ludo, choose "Start a table" and add bots.
 > Test account: [OWNER: make one for the review, with its e-mail already verified, and enter it in the store's sign-in fields, never here]
-> Chat is filtered for strong language. Every message from somebody else has a Report button; block a player from their profile. Reports are read by the owner
-> within 24 hours. Contact: [OWNER: the public contact address]
+> Chat is filtered for strong language. Every message from somebody else has a Report button; block a player from their profile. Reports are read by the owner,
+> usually within 24 hours. Contact: [the public contact address, as on /privacy]
 > Account deletion: Profile, Account, Delete account.
 > Coins are earned by playing. They cannot be bought or cashed out. There are no purchases and no ads.
 
@@ -105,5 +142,7 @@ Tableverse asks people to confirm that they are 18 or older. So:
 - **Apple 4.2, a website in an app.** The app is an interactive multiplayer game, opens invite links and has its own offline page, but it does
   load the website. This is the largest risk. If Apple refuses it, the next step is to put the frontend inside the app
   ([android-readiness.md](android-readiness.md), "Migration to a bundled frontend").
-- **Legal pages missing.** Both stores need the privacy page live, and Google the deletion page. Both are off until you publish them.
+- **Legal pages missing.** Both stores need the privacy page live, and Google the deletion page. Open both once before you submit.
+- **Words Google refuses** in the name, texts and pictures: prices, ranks and awards ("best", "#1", "free", "new"), emojis, and "download now" or "play now". The texts
+  above use none.
 - **Names.** All games have generic or own names; keep it that way in the listing.

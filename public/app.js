@@ -1161,6 +1161,7 @@
     const overlay = document.createElement('div');
     overlay.id = 'auth-overlay';
     overlay.className = 'overlay';
+    overlay.dataset.guest = '1';
     overlay.innerHTML = (html || window.TvGuest.guestSheetHTML({ hours: S.guestHours })) + (msg ? `<p class="auth-msg" role="status">${esc(msg)}</p>` : '');
     overlay.addEventListener('click', (e) => { if (e.target === overlay) closeOverlay(); });
     // Tab stays inside the sheet, as in the other dialogs
@@ -1176,6 +1177,7 @@
     authOpener = origin;
     authOpenerSel = openerSelector(origin);
     document.body.appendChild(overlay);
+    syncImpressumLink(); // guests can chat too, so they are told about the terms before they start
     // a text field would open the on-screen keyboard on touch screens, so focus a button there
     const coarse = matchMedia('(pointer: coarse)').matches;
     const target = coarse ? overlay.querySelector('button') : document.getElementById('guestName');
@@ -1709,19 +1711,19 @@
     if (typeof m.termsPublished === 'boolean') S.termsPublished = m.termsPublished;
   }
   /** Links for the sign-in and sign-up sheet. Empty when no legal page is live. */
-  function legalLinksHtml() {
+  function legalLinksHtml(guest = false) {
     const links = [];
     if (S.privacyPublished) links.push('<a href="/privacy">Privacy notice</a>');
     if (S.termsPublished) links.push('<a href="/terms">Terms</a>');
     if (S.impressumPublished) links.push('<a href="/impressum.html">Impressum</a>');
-    return links.length ? `<p class="hint auth-legal">${S.termsPublished ? 'By creating an account you accept the Terms.<br>' : ''}${links.join(' · ')}</p>` : '';
+    return links.length ? `<p class="hint auth-legal">${S.termsPublished ? (guest ? 'By playing as a guest you accept the Terms.<br>' : 'By creating an account you accept the Terms.<br>') : ''}${links.join(' · ')}</p>` : '';
   }
   // A sign-in sheet that was already open when the flags arrived gets the links added (or removed) in place, so typed input survives.
   function syncImpressumLink() {
     const sheet = document.querySelector('#auth-overlay .sheet');
     if (!sheet) return;
     sheet.querySelectorAll('.auth-legal').forEach((el) => el.remove());
-    const html = legalLinksHtml();
+    const html = legalLinksHtml(document.getElementById('auth-overlay').dataset.guest === '1');
     if (html) sheet.insertAdjacentHTML('beforeend', html);
   }
 
