@@ -349,11 +349,11 @@ The project owner is the decision-maker for every item in this section and for e
 ## Cleanup safeguards (checked against code, 2026-11-10)
 Production cleanup stays disabled. There are two scripts with **different** guards. Check which one a command uses.
 
-**`scripts/cleanup-unverified.js`** removes unverified accounts older than 30 days. It is the only script the scheduled workflow and the deletion job run.
+**`scripts/cleanup-unverified.js`** removes unverified accounts older than 30 days. It is the only script the workflow's dry run and the deletion job run.
 1. Nothing in the server runs it. Without `--execute` it is a dry run.
 2. The dry run runs in a READ ONLY transaction and refuses a database role that is a superuser or has any write privilege (`db/unverifiedCleanup.js`, error `READONLY_ROLE_REQUIRED`).
 3. `--execute` refuses, and deletes nothing, when more accounts qualify than `--max` (default 1000, exit code 3). It has **no** `--confirm` or `--expect-host` guard: its only target is the URL in `DATABASE_URL`.
-4. The daily workflow (`.github/workflows/cleanup-unverified.yml`, 03:17 UTC) is a dry run only, with the read-only secret `CLEANUP_DRYRUN_DATABASE_URL`.
+4. The workflow (`.github/workflows/cleanup-unverified.yml`) runs only by hand since 2026-12-31. Its default is a dry run, with the read-only secret `CLEANUP_DRYRUN_DATABASE_URL`.
 5. The deletion job runs only when someone starts the workflow by hand with `execute=true` **and** the repository variable `CLEANUP_EXECUTE` is `true`, and only after a reviewer approves the `production-cleanup` environment. It uses `CLEANUP_DATABASE_URL`. Check the reviewer and the variable on GitHub (manual check M-5).
 
 **`scripts/cleanup-user-data.js`** is manual and is not used by any workflow.

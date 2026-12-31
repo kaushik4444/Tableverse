@@ -134,7 +134,7 @@ checking it in the UI.
   Berlin window (02:00 to 08:59, to allow for late starts), a `workflow_dispatch` dry run that is ticked by default, and `concurrency: daily-release`.
 - Least-privilege workflow permissions: `contents: write` and `pull-requests: write` for the release, `checks: read` and
   `statuses: read` for the gates. No personal access token and no new secret. CI (`ci.yml`) has `contents: read` and uses no
-  secrets; the cleanup job runs only on a schedule or a manual dispatch, and its deletion step needs the `production-cleanup`
+  secrets; the cleanup job runs only on a manual dispatch, and its deletion step needs the `production-cleanup`
   environment.
 - The release merges with a **merge commit** (`RELEASE_MERGE_METHOD` unset means merge; see *Merge history*).
 - `npm test` runs `tests/daily-release.test.js` (35 cases, no network, no database).

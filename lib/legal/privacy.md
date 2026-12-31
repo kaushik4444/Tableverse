@@ -105,7 +105,7 @@ We use the following providers. Some of them are located outside the European Ec
 
 - **Render** (United States, Oregon): hosts the application and its logs. Data is processed in the United States. Its [data processing terms](https://render.com/dpa) rely on the Data Privacy Framework and, if that does not apply, on the standard contractual clauses. Traffic to our site also passes through Cloudflare's network as part of this hosting.
 - **Neon** (AWS Asia Pacific, Singapore): hosts the PostgreSQL database that holds account and game data. The primary database is in Singapore, which is outside the EEA. Singapore does not have an EU adequacy decision, so the transfer is based on the standard contractual clauses in the [data processing terms](https://www.databricks.com/legal/dpa) of Databricks, Inc., Neon's parent company in the United States.
-- **GitHub** (global, including the United States): holds the source code and runs a daily maintenance job that reads the database to count old accounts whose e-mail address was never verified. Its output contains only the counts. GitHub states that it follows the Data Privacy Framework and uses the standard contractual clauses ([privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)).
+- **GitHub** (global, including the United States): holds the source code. No scheduled job there reads the database. Only if the operator starts the cleanup of old, never verified accounts there by hand does it connect to the database, to count and delete those accounts; its output contains only counts. GitHub states that it follows the Data Privacy Framework and uses the standard contractual clauses ([privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)).
 - **Resend** (United States): delivers verification and password-reset e-mail. Its [data processing terms](https://resend.com/legal/dpa) are based on the standard contractual clauses; Resend also states that it is certified under the Data Privacy Framework.
 - **Google** (global infrastructure): provides Google sign-in, and Google confirmation for account deletion. Google receives the request needed for that step and returns your Google account details to us. Google's own privacy policy applies to Google's handling of your data. Google states that it is certified under the Data Privacy Framework and uses the standard contractual clauses where needed ([Google's frameworks page](https://policies.google.com/privacy/frameworks)).
 - **Metered** (primary systems in Canada): relays voice traffic when a direct connection cannot be made. Relay processing can occur in regions that serve traffic, including outside the EEA. Used only when voice is switched on. The EU Commission has decided that Canada protects data adequately at commercial organisations. For other regions, Metered's [data processing terms](https://www.metered.ca/gdpr) apply.
@@ -174,8 +174,8 @@ Passwords are stored as one-way hashes. Sign-in sessions are stored as hashes an
 
 ## Changes to this notice
 
-We will update this notice when our practices change and state the date of the change at the top of the page.
+We will update this notice when our practices change and state the date of the change below.
 
-Last updated: [OWNER: publication date. Use the actual date of approval and publication, not a planned date.]
+Last updated: 1 January 2027
 
 <!-- /coderabbit-ai-generated:v1 -->

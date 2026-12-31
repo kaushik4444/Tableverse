@@ -2,20 +2,18 @@ name: Cleanup unverified accounts
 
 # Two jobs, two database roles.
 #
-#  cleanup-dry-run (daily, and by hand): counts the candidates with CLEANUP_DRYRUN_DATABASE_URL, a SELECT-only role.
+#  cleanup-dry-run (by hand only: the daily schedule was removed on 2026-12-31, see the privacy notice): counts the candidates with CLEANUP_DRYRUN_DATABASE_URL, a SELECT-only role.
 #    It has no environment and does not read the deletion secret. The script refuses any role that can write, and the
 #    count runs in a READ ONLY transaction, so this job cannot delete anything.
 #
 #  cleanup-delete: deletes, and only when someone starts the workflow by hand with `execute` set AND the repository
 #    variable CLEANUP_EXECUTE is 'true'. It runs in the production-cleanup environment, so a required reviewer must
-#    approve it before the job starts; no input can skip that. It never runs on the schedule. It uses CLEANUP_DATABASE_URL.
+#    approve it before the job starts; no input can skip that. It uses CLEANUP_DATABASE_URL.
 #
 # The script removes only accounts that are unverified, older than 30 days, not guests, and not admins or owners
 # (db/unverifiedCleanup.js). It refuses to delete more than --max accounts in one run (default 1000).
 
 on:
-  schedule:
-    - cron: '17 3 * * *'
   workflow_dispatch:
     inputs:
       execute:

@@ -121,7 +121,7 @@ Operations, backups and how to check the counts: docs/OPERATIONS_RUNBOOK.md, "Re
 - **Resend**: sends verification, password-reset and (owner-approved) broadcast e-mail. Receives the address and the message.
 - **Metered**: TURN relay for voice. Players' network addresses and relayed voice traffic pass through it when a relay is used. Voice media is encrypted between the peers; the relay still carries it.
 - **Google and Cloudflare STUN servers (`lib/voiceRelay.js`)**: receive the player's network address during voice setup.
-- **GitHub**: holds the source code and runs the scheduled cleanup workflow (`.github/workflows/cleanup-unverified.yml`). That workflow holds two database credentials as repository secrets: a read-only one for the daily dry run (counts only), and one for the deletion job, which runs only when started by hand with `CLEANUP_EXECUTE=true` and an approval in the `production-cleanup` environment. Job summaries keep counts. The workflow is not meant to print individual player records, but a player's data is reachable by anyone with those secrets, so their boundary is part of this disclosure.
+- **GitHub**: holds the source code and runs the cleanup workflow, by hand only (`.github/workflows/cleanup-unverified.yml`). That workflow holds two database credentials as repository secrets: a read-only one for the dry run (counts only), and one for the deletion job, which runs only when started by hand with `CLEANUP_EXECUTE=true` and an approval in the `production-cleanup` environment. Job summaries keep counts. The workflow is not meant to print individual player records, but a player's data is reachable by anyone with those secrets, so their boundary is part of this disclosure.
 
 ## Open items for the owner
 

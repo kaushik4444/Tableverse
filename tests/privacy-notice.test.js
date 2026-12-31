@@ -23,10 +23,12 @@ test('the notice names no literal e-mail address; the contact is the {{IMPRESSUM
   assert.ok(notice.includes('{{IMPRESSUM_EMAIL}}'));
 });
 
-test('the notice cannot be published while owner or legal markers remain', () => {
-  assert.ok(/\[(OWNER|LEGAL)\b/.test(notice), 'the markers are the open items');
-  assert.equal(legal.legalPageLive(notice, { ...DETAILS }, true), false, 'live with markers');
+test('the approved notice is live only with the switch and the details, and any new open item blocks it again', () => {
+  assert.equal(/\[(OWNER|LEGAL)\b/.test(notice), false, 'no open items');
+  assert.equal(legal.legalPageLive(notice, { ...DETAILS }, true), true);
   assert.equal(legal.legalPageLive(notice, { ...DETAILS }, false), false, 'switch off');
+  assert.equal(legal.legalPageLive(notice, {}, true), false, 'details missing');
+  for (const marker of ['[OWNER: x]', '[LEGAL: x]']) assert.equal(legal.legalPageLive(notice + '\n' + marker, { ...DETAILS }, true), false, marker);
 });
 
 test('generated prose provenance stays out of the rendered privacy notice', () => {
@@ -37,9 +39,8 @@ test('generated prose provenance stays out of the rendered privacy notice', () =
   assert.ok(html.includes('purge-eligibility thresholds'));
 });
 
-test('the publication date is not filled in before approval', () => {
-  assert.equal(/18 November 2026/.test(notice), false);
-  assert.ok(notice.includes('Last updated: [OWNER:'));
+test('the notice carries the date the owner approved', () => {
+  assert.match(notice, /^Last updated: 1 January 2027$/m);
 });
 
 test('retention: rate-limit records qualify for purge after one day, as the code does', () => {
@@ -211,27 +212,8 @@ test('complaints follow GDPR Art. 77 and name no authority that the owner has no
   assert.equal(/\[LEGAL: name the competent/.test(notice), false);
 });
 
-test('the contact is only the token, and no date is filled in before publication', () => {
+test('the contact is only the token', () => {
   assert.equal(/playtableverse@gmail\.com/.test(notice), false);
-  assert.equal(/Last updated: 18 November 2026/.test(notice), false);
-});
-
-test('the notice marks every unresolved item that section 9 of the decisions doc lists', () => {
-  const doc = read('docs/PRIVACY_NOTICE_OWNER_DECISIONS.md');
-  const section = doc.split('## 9. Publication blockers')[1];
-  assert.ok(section, 'section 9 exists');
-  const blockers = section.split('\n').filter((line) => line.startsWith('- '));
-  // Each section 9 item maps to its marker-bearing notice lines. Extra markers are allowed.
-  const required = [
-    ['Publication date', [/Last updated: \[OWNER:/]],
-  ];
-  assert.equal(blockers.length, required.length, 'map every section 9 blocker');
-  for (const [item, patterns] of required) {
-    assert.ok(blockers.some((line) => line.startsWith('- ' + item)), item + ' is listed');
-    for (const pattern of patterns) assert.match(notice, pattern, item + ' has its corresponding marker');
-  }
-  assert.equal(legal.legalPageLive(notice, DETAILS, true), false,
-    'publication stays blocked until the owner resolves the open items');
 });
 
 console.log(`\n${passed} privacy notice checks passed`);

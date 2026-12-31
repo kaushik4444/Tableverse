@@ -41,9 +41,8 @@ test('a page is live only when its switch is on, the details are set and no plac
   assert.equal(legal.legalPageLive(COMPLETE, { ...DETAILS }, true), true);
 });
 
-test('the shipped privacy notice is not live until its owner and legal items are resolved', () => {
-  // Fail closed: the shipped text still carries owner/legal items, so the page stays hidden even with everything switched on.
-  assert.equal(legal.legalPageLive(shipped('privacy'), { ...DETAILS }, true), false);
+test('the shipped privacy notice is approved; the terms still have open items and stay hidden even when switched on', () => {
+  assert.equal(legal.legalPageLive(shipped('privacy'), { ...DETAILS }, true), true);
   assert.equal(legal.legalPageLive(shipped('terms'), { ...DETAILS }, true), false);
 });
 

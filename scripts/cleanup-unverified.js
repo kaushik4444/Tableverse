@@ -10,7 +10,7 @@
  *
  * --execute refuses (exit 3, nothing deleted) when more accounts qualify than --max (default 1000). That stops a
  * wrong rule or a wrong database from removing a large number of accounts in one run. Raise --max only after reviewing the dry run.
- * Read docs/DATA_CLEANUP.md before running it against a real database. The scheduled job is .github/workflows/cleanup-unverified.yml.
+ * Read docs/DATA_CLEANUP.md before running it against a real database. The workflow (by hand only) is .github/workflows/cleanup-unverified.yml.
  * Prints counts only; no e-mail address, name or account id is printed.
  */
 const { cleanUnverified, countUnverified, DEFAULT_DAYS } = require('../db/unverifiedCleanup');

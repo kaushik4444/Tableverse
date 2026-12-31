@@ -193,10 +193,10 @@ Two jobs, two database roles:
 
 | Job | When | Database secret | Environment |
 |---|---|---|---|
-| `cleanup-dry-run` | every day at 03:17 UTC, and by hand | `CLEANUP_DRYRUN_DATABASE_URL` (SELECT only) | none |
+| `cleanup-dry-run` | only by hand | `CLEANUP_DRYRUN_DATABASE_URL` (SELECT only) | none |
 | `cleanup-delete` | only by hand, with `execute` ticked **and** the variable `CLEANUP_EXECUTE` = `true`; runs after the dry run | `CLEANUP_DATABASE_URL` (can delete) | `production-cleanup` (required reviewer) |
 
-- The dry run never reads the deletion secret, and the schedule never reaches the deletion job.
+- The dry run never reads the deletion secret, and nothing runs on a schedule.
 - The `production-cleanup` environment's required reviewer approves the deletion job whatever the inputs say. The input
   only requests it; it cannot skip the approval.
 - `CLEANUP_EXECUTE` is a second switch. Keep it `false` until a deletion has been approved on purpose.
@@ -236,7 +236,7 @@ referenced by a workflow without protection rules, so the name alone is not an a
 
 **4. Keep the kill switch.** Repository variable `CLEANUP_EXECUTE` stays `false` until you approve a deletion.
 
-**5. Check the first scheduled run** in the Actions tab: the dry run should show a count and "Records deleted by this
+**5. Start the workflow by hand and check the run** in the Actions tab: the dry run should show a count and "Records deleted by this
 run: 0." Nothing is deleted until you start the workflow by hand with `execute` ticked, the variable set to `true`, and
 you approve the `production-cleanup` deployment.
 

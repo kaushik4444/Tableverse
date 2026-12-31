@@ -135,7 +135,7 @@ Rollback: unset `LEGAL_PRIVACY_PUBLISHED` (the privacy page returns 404 and Goog
 
 ## 9. Publication blockers (as of this PR)
 
-- Publication date.
+None. The owner approved the text and the date (1 January 2027) on 2026-12-31. A lawyer's review follows after publication, by the owner's decision. What remains is the switch `LEGAL_PRIVACY_PUBLISHED` on Render.
 
 <!-- /coderabbit-ai-generated:v1 -->
 ## 10. Launch readiness for Germany and the EU: what the owner must supply or verify
@@ -197,7 +197,7 @@ Sections 1 to 8 are the record of 2026-11-17; where they differ, this section an
 | Render | render.com/dpa: part of the terms; Data Privacy Framework, then standard contractual clauses |
 | Neon | Databricks DPA (databricks.com/legal/dpa), modules 2 and 3, incorporated by the Databricks service agreement. The document also has a signature page: check whether the account offers one to sign |
 | Resend | resend.com/legal/dpa: part of the terms; standard contractual clauses |
-| GitHub | Privacy statement and customer DPA. The DPA speaks of business customers; cover for a free personal account is **not confirmed**. The daily job only outputs counts |
+| GitHub | Privacy statement and customer DPA. The DPA speaks of business customers; cover for a free personal account is **not confirmed**. The daily job was removed on 2026-12-31; a job started by hand still connects to the database |
 | Google | policies.google.com/privacy/frameworks |
 | Metered | metered.ca/gdpr; EU adequacy decision for Canada (commercial organisations). Singapore has none |
 | Keep me signed in | Consent through the unticked box: Section 25(1) TDDDG; WP29 Opinion 04/2012, section 3.2, on persistent login cookies |

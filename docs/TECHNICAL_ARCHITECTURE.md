@@ -442,7 +442,7 @@ The full ER diagram is not drawn here; the migrations are the authority. Add one
 
 - Account deletion: `/api/me/delete-account` in `lib/accountRoutes.js`, logic in `db/account.js`. Policy: `docs/ACCOUNT_DELETION_AND_RETENTION.md`.
   The repository has no account data-export endpoint.
-- Unverified accounts: `db/unverifiedCleanup.js`, run by `.github/workflows/cleanup-unverified.yml`. The scheduled run is the dry run only.
+- Unverified accounts: `db/unverifiedCleanup.js`, run by `.github/workflows/cleanup-unverified.yml`. It runs only by hand; its default is the dry run.
   Deletion (`cleanup-delete`) runs only when all of these hold: a manual `workflow_dispatch`, input `execute: true`, the repository variable
   `CLEANUP_EXECUTE` set to `true`, the dry run passed, and a reviewer approves the `production-cleanup` environment. The script refuses to
   delete more than `--max` accounts in one run (default 1000).

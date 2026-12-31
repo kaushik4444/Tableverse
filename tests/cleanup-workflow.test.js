@@ -70,8 +70,10 @@ check('the only job that runs --execute is the approval-gated deletion job', () 
   assert.deepEqual(executing, ['cleanup-delete']);
 });
 
-check('the scheduled trigger exists and the workflow keeps read-only permissions', () => {
-  assert.match(text, /^on:\n\s+schedule:\n\s+- cron: '17 3 \* \* \*'/m);
+check('there is no scheduled run (the privacy notice says so) and the workflow keeps read-only permissions', () => {
+  assert.match(text, /^on:\n\s+workflow_dispatch:/m);
+  assert.doesNotMatch(text, /^\s+(schedule|- cron):/m);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'lib', 'legal', 'privacy.md'), 'utf8'), /No scheduled job there reads the database/);
   assert.match(text, /^permissions:\n\s+contents: read\s*$/m);
 });
 
