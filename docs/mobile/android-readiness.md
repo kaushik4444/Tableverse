@@ -113,7 +113,7 @@ Status of the targetSdk 36 change on branch `feat/android-api36`. Nothing here i
 - **Back.** Android 16 turns predictive back on for targetSdk 36 and stops calling `onBackPressed()`. `MainActivity` uses an `OnBackPressedCallback` instead (checked by `tests/android-config.test.js`).
 - **Edge-to-edge.** Targeting 36 cannot opt out of edge-to-edge. The layout on phones is unverified (see the audit row).
 - **Large screens.** On Android 16 targets, orientation, resizability and aspect-ratio limits are ignored on screens 600dp wide or more. The app does not lock orientation, so no code changes were needed for that.
-- **Version code.** `versionCode` is 1 in `android/app/build.gradle`. It is right for the first upload only if the Play Console has never received a bundle for `com.playtableverse.app`. Check this before uploading; the repository cannot show it.
+- **Version code.** Set by `android-release.yml`, one higher with every run: see [RELEASE.md](RELEASE.md).
 - **Not verified here.** Gradle build, `assembleDebug`, a signed release AAB, and every device check (predictive back, edge-to-edge, keyboard, rotation). The sandbox used for this PR cannot reach Google's Maven and SDK hosts.
 
 Manual steps before upload are in [ANDROID_BUILD.md](ANDROID_BUILD.md), section 6.

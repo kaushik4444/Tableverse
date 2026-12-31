@@ -20,7 +20,15 @@ const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 
   assert.match(JSON.parse(read('mobile/version.json')).version, VERSION);
   assert.equal(tagName('android', '1.0.0', new Date('2026-12-31T12:30:00Z')), 'app-android-v1.0.0-263651230');
+  assert.equal(tagName('android', '1.0.0', new Date(), '263651914'), 'app-android-v1.0.0-263651914', 'the tag carries the number of the build');
   assert.throws(() => tagName('ios', '1.0'), /version/);
+
+  // Google Play: every upload needs a higher version code than the last (263651913, run 3), at most 2,100,000,000, and a local build takes none
+  const release = read('.github/workflows/android-release.yml'), start = Number((release.match(/code=\$\(\((\d+) \+ GITHUB_RUN_NUMBER\)\)/) || [])[1]);
+  assert.ok(start + 4 > 263651913 && start + 1e6 < 2100000000, 'run 4 is above everything uploaded before');
+  assert.ok(release.indexOf('TV_BUILD_NUMBER=$code') < release.indexOf('bundleRelease'), 'set before the build');
+  assert.match(read('android/app/build.gradle'), /System\.getenv\('TV_BUILD_NUMBER'\) \?: '1'\)\.toInteger\(\)/);
+  assert.match(read('android/app/src/main/AndroidManifest.xml'), /android\.hardware\.microphone" android:required="false"/, 'devices without a microphone can install it');
 
   const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
   const calls = [];

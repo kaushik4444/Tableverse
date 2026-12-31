@@ -14,11 +14,15 @@ send it out in the Play Console or App Store Connect.
 
 ## Every release
 
-1. Raise `version` in `mobile/version.json` (for example `1.0.1`) and merge it to `main`. The build number is the time of the build; leave it alone.
+1. Raise `version` in `mobile/version.json` (for example `1.0.1`) and merge it to `main`. The build number counts up by itself; leave it alone.
 2. Actions, **Android release** or **iPhone release**, **Run workflow**, then approve it.
 3. Play Console: check the draft and send it out. App Store Connect: test the build in TestFlight, then send it to review.
 
-The tags `android-v1.0.1` and `ios-v1.0.1` say which commit was sent.
+The tags `app-android-v1.0.1-…` and `app-ios-v1.0.1-…` say which commit was sent.
+
+**Android version code.** 263651910 plus the number of the workflow run, shown in the run's summary: run 4 is 263651914. Google Play wants
+a higher number for every update, so never go back to small ones, and treat a number as used once its file was uploaded, even as a draft. So for every upload start a **new** run (not "Re-run"), and do not upload
+bundles built anywhere else. "Version code already used" means that this file is in Google Play already: choose it with **Add from library**.
 
 ## Set up once: Google Play
 

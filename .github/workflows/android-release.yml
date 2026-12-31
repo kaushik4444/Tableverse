@@ -48,6 +48,13 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
       - run: npx cap sync android
+      # Google Play wants a higher number with every upload and never takes one twice. 263651913 was uploaded on 2026-12-31 (run 3), so run 4 is
+      # 263651914, run 5 is 263651915, and so on. Never lower the start. Renaming this file restarts GitHub's run numbers: raise the start then.
+      - name: Version code
+        run: |
+          code=$((263651910 + GITHUB_RUN_NUMBER))
+          echo "TV_BUILD_NUMBER=$code" >> "$GITHUB_ENV"
+          echo "Version $(node -p "require('./mobile/version.json').version"), version code **$code**" >> "$GITHUB_STEP_SUMMARY"
       - name: Build
         working-directory: android
         run: ./gradlew --no-daemon bundleRelease

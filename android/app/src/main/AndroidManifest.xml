@@ -61,4 +61,6 @@
     <!-- Voice chat: the WebView requests these at runtime only when a page asks for the microphone. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Without this line Google Play hides the app from every device that has no microphone. -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 </manifest>

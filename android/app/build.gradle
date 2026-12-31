@@ -1,9 +1,9 @@
 apply plugin: 'com.android.application'
 
-// The version people see comes from mobile/version.json, shared with the iPhone app. The version code must grow with every upload, so it is the
-// time of the build in UTC (year, day of the year, hour, minute: 263651230), or TV_BUILD_NUMBER when a workflow sets it.
+// The version people see comes from mobile/version.json, shared with the iPhone app. The version code must grow with every upload:
+// android-release.yml counts it up and passes it as TV_BUILD_NUMBER. Any other build gets 1, so it can never jump ahead of the count.
 def appVersion = new groovy.json.JsonSlurper().parse(file('../../mobile/version.json')).version
-def buildNumber = (System.getenv('TV_BUILD_NUMBER') ?: java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC).format(java.time.format.DateTimeFormatter.ofPattern('yyDDDHHmm'))).toInteger()
+def buildNumber = (System.getenv('TV_BUILD_NUMBER') ?: '1').toInteger()
 
 android {
     namespace "com.playtableverse.app"
