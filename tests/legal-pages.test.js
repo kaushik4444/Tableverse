@@ -114,7 +114,7 @@ test('terms: no silent consent, no blanket disclaimer, a way to report and to co
   assert.doesNotMatch(t, /Continued use|"as is"|no appeal/i);
   assert.match(t, /saying nothing does not count as agreement/); assert.match(t, /without limit for intent and gross negligence, for injury to life, body or health/);
   assert.match(t, /report illegal content by writing to/); assert.match(t, /A person looks at it again/);
-  assert.match(fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8'), /S\.termsPublished \? 'By creating an account you accept the Terms\./);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8'), /S\.termsPublished \? \(guest \? 'By playing as a guest you accept the Terms\.<br>' : 'By creating an account you accept the Terms\./);
 });
 
 test('CSP allows Google\'s script whenever a client ID is set (deletion confirmation does not depend on the sign-in gate)', () => {
