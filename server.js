@@ -20,6 +20,8 @@ const dbCups = require('./db/cups');
 const dbNotify = require('./db/notify');
 const { createSender } = require('./lib/webPush');
 const { createNotifier } = require('./lib/notifier');
+const { createAppSender, joinSenders } = require('./lib/appPush');
+const { createReminders, releasesIn } = require('./lib/reminders');
 const { createNightKeeper, REMIND_MS } = require('./lib/nightKeeper');
 const pacing = require('./games/pacing');
 const dbPool = require('./db/pool');
@@ -567,8 +569,12 @@ function start(opts = {}) {
   };
   // Notifications for people who are not looking (lib/notifier.js): off without a database or without this server's push keys.
   const notifier = createNotifier({
-    sender: dbPool.hasDatabase() ? (opts.pushSender || createSender(env)) : null, store: dbNotify, log: opts.log || console,
+    sender: dbPool.hasDatabase() ? (opts.pushSender || joinSenders(createSender(env), createAppSender(env))) : null, store: dbNotify, log: opts.log || console,
     isWatching: (id) => { const p = players.get(id); return Boolean(p && p.connected && !p.away); },
+  });
+  const reminders = createReminders({
+    store: dbNotify, notifier, log: opts.log || console, dailyOn: () => gameFlags.isEnabled('sudoku', 'user'),
+    releases: () => releasesIn(fs.readFileSync(path.join(__dirname, 'public', 'whats-new-data.js'), 'utf8')),
   });
   const gameName = (id) => (games.get(id) || {}).name || 'A game';
   /** A line for somebody who is here now, and a notification for somebody who is not. */
@@ -673,7 +679,7 @@ function start(opts = {}) {
       onEvent: (event) => (event.type === 'friend-removed' ? onFriendRemoved(event.playerId, event.friendId) : notifyAccount(event.playerId, event)),
     },
     togetherContext: {
-      dailyOpen: (id) => dailyShelf.get(id), pushKey: () => notifier.publicKey,
+      dailyOpen: (id) => dailyShelf.get(id), pushKey: () => notifier.publicKey, pushApp: () => notifier.app,
       gameFor: (playerId, gameId) => { const p = players.get(playerId); return games.get(gameId) && gameFlags.isEnabled(gameId, p ? roleOf(p) : 'user') ? games.get(gameId) : null; },
       nightsChanged: () => nightKeeper.refresh(), tellPeople, tellCupMatch, afterCupResult,
       cupTableBusy: (id, round, slot) => { const r = rooms.get(specialRooms.get(`cup:${id}:${round}:${slot}`)); return Boolean(r && r.status === 'playing'); },
@@ -3558,6 +3564,7 @@ function start(opts = {}) {
       } catch { /* already closing */ }
     }
     nightKeeper.stop();
+    reminders.stop();
     notifier.close();
     clearInterval(ticker);
     clearTimeout(tablesTimer);
@@ -3665,6 +3672,7 @@ function start(opts = {}) {
       dbAdmin.bootstrapOwner(env).then((r) => { if (r.claimed) (opts.log || console).log('[admin] owner account set from server configuration'); }, (e) => (opts.log || console).error('[admin] owner bootstrap failed: ' + e.message));
       analytics.start();
       nightKeeper.refresh();
+      reminders.start();
       purge();
       purgeAdmin();
       purgeRetention();

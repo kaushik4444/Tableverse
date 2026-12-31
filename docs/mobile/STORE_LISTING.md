@@ -53,6 +53,7 @@ Apple changes its sizes now and then: App Store Connect says beside the upload f
 | Permission | Why |
 |---|---|
 | Internet (Android) | the game is online |
+| Notifications (Android) | asked only when the player turns them on; your turn, invitations, daily puzzle, challenges, news |
 | Microphone (Android and iPhone) | voice chat, asked only when you join a call |
 
 Voice chat is off on the server at the moment. If it stays off, reviewers may ask why the app can use the microphone: answer that voice chat is
@@ -92,7 +93,7 @@ Checked against the privacy notice and Google's definitions on 2026-12-31. Data 
 | App activity: App interactions (days played, games opened) | Required | App functionality, Analytics |
 | App activity: Other user-generated content (feedback, reports, scorecards) | Optional | App functionality, Fraud prevention, security, and compliance |
 | App activity: Other actions (games, scores, coins) | Required | App functionality |
-| Device or other IDs (notification address if turned on; a random number for guest limits) | Optional | App functionality, Fraud prevention, security, and compliance |
+| Device or other IDs (notification address or Firebase installation ID if turned on; a random number for guest limits) | Optional | App functionality, Fraud prevention, security, and compliance |
 
 - **Network address:** Google has no type for it. It is kept for one day against abuse and never used to work out where somebody is, so
   Location stays "not collected". The privacy notice describes it.

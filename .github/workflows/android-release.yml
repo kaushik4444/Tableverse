@@ -55,6 +55,13 @@ jobs:
           code=$GITHUB_RUN_NUMBER
           echo "TV_BUILD_NUMBER=$code" >> "$GITHUB_ENV"
           echo "Version $(node -p "require('./mobile/version.json').version"), version code **$code**" >> "$GITHUB_STEP_SUMMARY"
+      # Notifications in the app (docs/NOTIFICATIONS.md). Without this secret the app is built without them.
+      - name: Firebase
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json; echo 'Notifications: on' >> "$GITHUB_STEP_SUMMARY"
+          else echo '::warning::GOOGLE_SERVICES_JSON is not set, so this build has no notifications'; echo 'Notifications: **off** (GOOGLE_SERVICES_JSON is not set)' >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Build
         working-directory: android
         run: ./gradlew --no-daemon bundleRelease

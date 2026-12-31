@@ -1,7 +1,7 @@
 /* What friends plan together: the cards for game nights and cups (Home and the Friends page), the sheets that start one, and notifications on
  * this device. app.js owns the state (S.plans, from GET /api/me/plans; S.notify, from GET /api/me/notify) and sends the requests. */
 'use strict';
-window.TVPlans = function TVPlans({ S, esc, gameMeta }) {
+window.TVPlans = function TVPlans({ S, esc, gameMeta, store }) {
   const OPENS_MS = 15 * 60 * 1000; // a night's table opens this long before its time
   const CUP_GAMES = ['fourinarow', 'chess', 'carrom', 'pool', 'bowling'];
   const face = (p) => (window.TvAvatars ? window.TvAvatars.svg((p && p.avatar) || '🧙', '', (p && p.hat) || undefined, (p && p.outfit) || undefined, (p && p.move) || undefined) : '');
@@ -66,7 +66,7 @@ window.TVPlans = function TVPlans({ S, esc, gameMeta }) {
     return `<section class="home-section challenge plans" aria-label="Plans with friends"><div class="ch-head"><h2 class="section">${any ? 'Your plans' : 'Play at a set time'}</h2></div>
       ${any ? '' : '<p class="ch-text">Pick a game, a day and a time. Your friends say if they can come, everybody gets a reminder, and the table opens by itself. Or start a tournament: a knockout cup for four to eight.</p>'}
       ${any ? `<ul class="gn-list">${p.nights.map(nightHTML).join('')}${p.cups.map(cupHTML).join('')}</ul>` : ''}
-      <div class="ch-keys plan-keys">${start}${any && canAsk() ? button('notifyOn', 'Remind me on this device', {}, 'linklike') : ''}</div></section>`;
+      <div class="ch-keys plan-keys">${start}${any && canAsk() ? button('openSettings', 'Turn on notifications', {}, 'linklike') : ''}</div></section>`;
   }
 
   // ---- the sheets
@@ -104,34 +104,65 @@ window.TVPlans = function TVPlans({ S, esc, gameMeta }) {
 
   // ---- notifications on this device
   const isApp = () => /\bTableverseApp\b/.test(navigator.userAgent || '');
+  /** The Android app has no web push: it registers with Firebase itself (AppNotifications.java). The page asks it through an address the app
+   *  catches, and it answers with an event: { state: 'on' | 'off' | 'blocked' | 'failed', id }. Older app versions do not say TableversePush. */
+  const appCan = () => isApp() && /\bTableversePush\b/.test(navigator.userAgent || '');
+  const askApp = (what, ms) => new Promise((resolve) => {
+    const done = (d) => { clearTimeout(timer); window.removeEventListener('tv-app-push', hear); resolve(d); };
+    const hear = (e) => { if (e.detail && e.detail.state) done(e.detail); }, timer = setTimeout(() => done({ state: 'failed' }), ms);
+    window.addEventListener('tv-app-push', hear);
+    location.href = `tableverse-app://push/${what}`;
+  });
+  const appDevice = (d) => (d && d.state === 'on' && d.id ? { endpoint: `app:${d.id}`, unsubscribe: () => askApp('off', 8000) } : null);
+  /** Whether this server can reach this device at all. */
+  const reachable = () => Boolean(S.notify && (isApp() ? S.notify.app && appCan() : S.notify.key));
+  const blocked = () => (isApp() ? Boolean(S.notify && S.notify.blocked) : Notification.permission === 'denied');
   const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const appleBrowser = () => /iPad|iPhone|iPod/.test(navigator.userAgent || '') && !(navigator.standalone === true);
-  const canAsk = () => Boolean(S.notify && S.notify.key && !S.notify.on && !isApp() && canPush() && Notification.permission !== 'denied');
+  const canAsk = () => reachable() && !S.notify.on && (isApp() || canPush()) && !blocked();
   const bytes = (b64) => Uint8Array.from(atob(b64.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
   const sameKey = (sub, key) => { const k = sub.options && sub.options.applicationServerKey; return !k || String(new Uint8Array(k)) === String(bytes(key)); };
   const reg = () => navigator.serviceWorker.getRegistration('/');
   /** This device's subscription, if there is one. */
-  const current = async () => { if (!canPush() || isApp()) return null; const r = await reg(); return r ? r.pushManager.getSubscription() : null; };
+  const current = async () => { if (isApp()) return appCan() ? appDevice(await askApp('status', 8000)) : null; if (!canPush()) return null; const r = await reg(); return r ? r.pushManager.getSubscription() : null; };
   /** Asks for permission and subscribes. Must run from a tap. Throws with words for the player. */
   async function subscribe(key) {
+    if (isApp()) {
+      const d = await askApp('on', 120000); // Android may ask the player first
+      if (d.state === 'blocked') { S.notify.blocked = true; throw new Error('Notifications are blocked for Tableverse. You can allow them in your phone’s settings, under Apps.'); }
+      if (!appDevice(d)) throw new Error('Your phone could not turn notifications on. Check your connection and try again.');
+      return { app: 'android', id: d.id };
+    }
     if ((await Notification.requestPermission()) !== 'granted') throw new Error('Notifications are blocked for this site. You can allow them in your browser’s settings.');
     await navigator.serviceWorker.register('/sw.js'); const r = await navigator.serviceWorker.ready;
     const old = await r.pushManager.getSubscription();
     if (old && !sameKey(old, key)) await old.unsubscribe();
     return (await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) })).toJSON();
   }
-  const KINDS = [['turn', 'It’s your turn', 'When a game waits for you and you are not looking.'], ['friends', 'A friend opened a table', 'At most once every three hours.'], ['invites', 'Invitations and plans', 'Friend requests, table invitations, game nights and cups.']];
+  const KINDS = [['turn', 'It’s your turn', 'When a game waits for you and you are not looking.'], ['friends', 'A friend opened a table', 'At most once every three hours.'], ['invites', 'Invitations and plans', 'Friend requests, table invitations, game nights and cups.'],
+    ['daily', 'Daily puzzle', 'A reminder in the afternoon while today’s puzzle is open.'], ['challenge', 'Table challenge', 'On the last day of the week, when your team is not there yet.'], ['news', 'News', 'What is new in Tableverse, at most once a week.']];
   /** The rows in Settings, or nothing where notifications cannot work. */
   function settingsHTML() {
     const n = S.notify;
-    if (!n || !n.key || S.isGuest || isApp()) return '';
+    if (!reachable() || S.isGuest) return '';
     const row = (title, text, key) => `<div class="setting-row"><div><b>${title}</b><small>${text}</small></div>${key}</div>`;
-    if (!canPush()) return appleBrowser() ? row('Notifications', 'On iPhone and iPad, first add Tableverse to your Home Screen (Share, then Add to Home Screen) and open it from there.', '') : '';
-    if (Notification.permission === 'denied') return row('Notifications', 'They are blocked for this site. Allow them in your browser’s settings, then come back here.', '');
+    if (!isApp() && !canPush()) return appleBrowser() ? row('Notifications', 'On iPhone and iPad, first add Tableverse to your Home Screen (Share, then Add to Home Screen) and open it from there.', '') : '';
+    if (blocked()) return row('Notifications', isApp() ? 'They are blocked for Tableverse. Allow them in your phone’s settings, under Apps, then open Tableverse again.' : 'They are blocked for this site. Allow them in your browser’s settings, then come back here.', '');
     const sw = (on, act, extra, label) => `<button type="button" class="btn ${on ? '' : 'ghost'} small" data-modal-act="${act}" ${extra} aria-pressed="${on}" aria-label="${esc(label)}">${on ? 'On' : 'Off'}</button>`;
-    return row('Notifications', 'Reach you on this device when Tableverse is closed.', sw(n.on, n.on ? 'notifyOff' : 'notifyOn', '', 'Notifications on this device'))
+    return row('Notifications', n.on ? 'Reach you on this device when Tableverse is closed.' : 'When Tableverse is closed: your turn, invitations, the daily puzzle, challenges and news. You choose which.', sw(n.on, n.on ? 'notifyOff' : 'notifyOn', '', 'Notifications on this device'))
       + (n.on ? KINDS.map(([k, t, d]) => row(t, d, sw(n.prefs[k], 'notifyKind', `data-kind="${k}" data-theme="${k}"`, t))).join('') : '');
   }
 
-  return { cardHTML, needFriendsHTML, lacksFriends, planned: () => Boolean(S.plans && (S.plans.nights.length || S.plans.cups.length)), nightFormHTML, cupFormHTML, throughHTML, settingsHTML, isOpen, OPENS_MS, current, subscribe, canAsk };
+  // ---- the question on Home: at most three times, two weeks apart
+  const ASK_GAP_MS = 14 * 24 * 60 * 60 * 1000, ASK_MAX = 3;
+  const asked = () => { const [n, at] = String(store.get('tv_push_ask') || '').split(':').map(Number); return { n: n || 0, at: at || 0 }; };
+  function notNow() { store.set('tv_push_ask', `${asked().n + 1}:${Date.now()}`); }
+  function askHTML() {
+    const a = asked();
+    if (S.guest || S.isGuest || !canAsk() || a.n >= ASK_MAX || Date.now() - a.at < ASK_GAP_MS) return '';
+    return `<section class="notice-bar push-ask" aria-label="Notifications"><div class="welcome-text"><strong>Never miss your turn</strong><span>We can tell you on this ${isApp() ? 'phone' : 'device'} when it is your turn, when friends invite you, and about the daily puzzle, challenges and news. You choose which in Settings.</span></div>
+      <div class="push-ask-keys">${button('notifyOn', 'Turn on')}${button('notifyLater', 'Not now', {}, 'btn ghost')}</div></section>`;
+  }
+
+  return { askHTML, notNow, reachable, cardHTML, needFriendsHTML, lacksFriends, planned: () => Boolean(S.plans && (S.plans.nights.length || S.plans.cups.length)), nightFormHTML, cupFormHTML, throughHTML, settingsHTML, isOpen, OPENS_MS, current, subscribe, canAsk };
 };

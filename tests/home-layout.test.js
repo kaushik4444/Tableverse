@@ -77,7 +77,7 @@ function home({ old = null, tables = true, guest = false, games = [] } = {}) {
     },
   };
   const context = {
-    location: { origin: 'https://example.test' }, navigator: {},
+    location: { origin: 'https://example.test' }, navigator: {}, store: { get: () => null, set: () => {} },
     $app: app, S: { games, guest, named: false }, window: {},
     paintApp: (html) => { app.innerHTML = html; }, // the app's memo (skip an unchanged redraw) is covered by tests/ui/polish-ui.js
     esc: (value) => String(value == null ? '' : value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'),

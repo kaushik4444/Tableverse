@@ -12,7 +12,7 @@ const people = ['zoe', 'max', 'ida', 'ben'].map((u, i) => ({ id: 'f' + i, userna
 (async () => {
   const list = games.list().map((g) => ({ ...g, access: 'on', enabled: true }));
   const posts = [];
-  let plans = { nights: [], cups: [] }, notify = { key: null, prefs: { turn: true, friends: true, invites: true } }, refuse = null;
+  let plans = { nights: [], cups: [] }, notify = { key: null, prefs: { turn: true, friends: true, invites: true, daily: true, challenge: true, news: true } }, refuse = null;
   const post = (path, answer) => ({ body }) => { posts.push([path, JSON.parse(body || '{}')]); return refuse ? { ok: false, error: refuse } : { ok: true, ...answer() }; };
   const { server, url } = await serve({
     'GET /api/auth/session': () => sessionOk(), 'GET /api/me/friends': () => ({ ok: true, friends: people }), 'GET /api/me/plans': () => ({ ok: true, ...plans }), 'GET /api/me/notify': () => ({ ok: true, ...notify }),
@@ -26,7 +26,7 @@ const people = ['zoe', 'max', 'ida', 'ben'].map((u, i) => ({ id: 'f' + i, userna
     s.page.setDefaultTimeout(5000);
     await s.page.goto(url + '/'); await s.page.waitForSelector('.home, .lobby', { timeout: 8000 }); return s;
   };
-  const shot = (page, n) => (process.env.SHOT ? page.locator(n === 'cup-wait' ? '#app' : /form|notify/.test(n) ? '.modal-sheet' : '.plans').first().screenshot({ path: `${process.env.SHOT}-${n}.png` }) : null);
+  const shot = (page, n) => (process.env.SHOT ? page.locator(n === 'cup-wait' ? '#app' : /form|notify/.test(n) ? '.modal-sheet' : n === 'ask' ? '.push-ask' : '.plans').first().screenshot({ path: `${process.env.SHOT}-${n}.png` }) : null);
   const guest = (u, answer, me = false) => ({ username: u, name: u[0].toUpperCase() + u.slice(1), avatar: '🦊', answer, me });
   const night = (o) => ({ id: NIGHT, gameId: 'ludo', startsAt: new Date(Date.now() + 26 * 3600000).toISOString(), mine: false, answer: 'asked', host: { username: 'zoe', name: 'Zoe', avatar: '🦊' }, guests: [guest('aarav', 'asked', true), guest('max', 'yes'), guest('ida', 'no')], ...o });
 
@@ -110,11 +110,27 @@ const people = ['zoe', 'max', 'ida', 'ben'].map((u, i) => ({ id: 'f' + i, userna
     notify = { ...notify, key: 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8' }; posts.length = 0;
     const s = await home({ before: fakePush }), p = s.page; await settings(p);
     await p.click('[data-modal-act="notifyOn"]'); await p.waitForSelector('[data-modal-act="notifyKind"]'); assert.equal(posts[0][0], 'device'); assert.equal(posts[0][1].subscription.endpoint, 'https://push.example/1'); assert.equal(await p.evaluate(() => window.__pushKey), 65);
-    assert.equal(await p.locator('[data-modal-act="notifyKind"]').count(), 3); await shot(p, 'notify');
+    assert.equal(await p.locator('[data-modal-act="notifyKind"]').count(), 6); await shot(p, 'notify');
     await p.click('[data-kind="friends"]'); await p.waitForSelector('[data-kind="friends"][aria-pressed="false"]'); assert.deepEqual(posts[1], ['prefs', { kind: 'friends', on: false }]);
     await p.click('[data-modal-close]'); await p.click('[data-act="toggleMenu"]').catch(() => {}); if (!await p.locator('[data-act="logout"]').isVisible()) await p.click('[data-act="toggleMenu"]');
     await p.click('[data-act="logout"]'); await p.waitForFunction(() => /Logged out/.test(document.body.textContent), null, { timeout: 6000 }); assert.deepEqual(posts.filter((x) => x[0] === 'off'), [['off', { endpoint: 'https://push.example/1' }]]);
     await s.ctx.close();
+  });
+  await test('Home asks once: "Not now" is respected, "Turn on" turns them on', async () => {
+    posts.length = 0; const s = await home({ before: fakePush }), p = s.page; await p.waitForSelector('.push-ask'); await shot(p, 'ask');
+    await p.click('[data-act="notifyLater"]'); await p.waitForSelector('.push-ask', { state: 'detached' }); assert.match(await p.evaluate(() => localStorage.getItem('tv_push_ask')), /^1:\d+$/); assert.equal(posts.length, 0);
+    await p.evaluate(() => localStorage.setItem('tv_push_ask', '1:1')); await p.click('[data-act="toggleMenu"]'); await p.waitForSelector('.push-ask'); await p.keyboard.press('Escape');
+    await p.click('.push-ask [data-act="notifyOn"]'); await p.waitForSelector('.push-ask', { state: 'detached' }); assert.equal(posts[0][0], 'device'); await s.ctx.close();
+  });
+  await test('in the Android app the page asks the app, and the app’s own answer counts', async () => {
+    const app = (state) => `(() => { const ua = navigator.userAgent + ' TableverseApp TableversePush'; Object.defineProperty(navigator, 'userAgent', { get: () => ua }); window.__state = '${state}'; })()`;
+    const answer = (p, d) => p.evaluate((x) => window.dispatchEvent(new CustomEvent('tv-app-push', { detail: x })), d);
+    notify = { ...notify, key: null, app: true }; posts.length = 0;
+    const s = await home({ before: app('off') }), p = s.page; await p.waitForTimeout(300); await answer(p, { state: 'off' }); await p.waitForSelector('.push-ask'); assert.match(await p.textContent('.push-ask'), /on this phone/);
+    await p.click('.push-ask [data-act="notifyOn"]'); await p.waitForTimeout(200); await answer(p, { state: 'on', id: 'cXyZ0123456789_-AbCdEf' }); await p.waitForSelector('.push-ask', { state: 'detached' });
+    assert.deepEqual(posts[0], ['device', { subscription: { app: 'android', id: 'cXyZ0123456789_-AbCdEf' } }]);
+    await answer(p, { open: '#news' }); await p.waitForSelector('#modal-overlay'); await s.ctx.close();
+    notify = { ...notify, key: 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8', app: false };
   });
   await test('the server hears when nobody looks at the page', async () => {
     const s = await home(); await s.page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });

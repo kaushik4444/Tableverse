@@ -21,7 +21,7 @@ Everything below that changes by date is worked out from the date. There is no l
 ## Needs you, once
 
 1. **Leaderboards:** turn on the `leaderboards` switch in the admin console if players should see them.
-2. **Notifications:** run `npm run push:keys` and put the three `VAPID_` settings into Render ([NOTIFICATIONS.md](NOTIFICATIONS.md)). Until then, players see plans only inside the app. On an iPhone they work after Add to Home Screen. The Android app also needs Firebase.
+2. **Notifications:** run `npm run push:keys` and put the three `VAPID_` settings into Render, and set up Firebase for the Android app ([NOTIFICATIONS.md](NOTIFICATIONS.md)). The daily puzzle, challenge and news reminders then go out by themselves. Until then, players see plans only inside the app. On an iPhone they work after Add to Home Screen. The Android app also needs Firebase.
 3. **Before December 2027:** plan the next Shop pieces. Add an item with `from: 'YYYY-MM-DD'` and its picture. Without new ones, the Shop keeps working with everything it has.
 
 GitHub pauses scheduled workflows in a public repository after 60 days without a commit. It sends an email first; **Enable workflow** on the Actions page starts them again. The game itself does not depend on them.

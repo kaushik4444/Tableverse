@@ -302,6 +302,7 @@ html:not([data-theme="light"]) .chip[aria-pressed="true"] { background: var(--ye
 .notice-bar:is(.notice-warning, .notice-success, .notice-info) { background: var(--paper); color: var(--night); }
 .notice-bar.notice-warning { background: #ffe3c2; } .notice-bar.notice-success { background: #cdebd6; } .notice-bar.notice-info { background: #d7e6fb; }
 .welcome-text { display: grid; }
+.push-ask .welcome-text { flex: 1 1 280px; } .push-ask-keys { display: flex; flex-wrap: wrap; gap: 10px; }
 .welcome-text strong { font-size: 19px; }
 .wn-close { display: grid; place-items: center; width: 44px; height: 44px; margin: -6px -10px -6px 0; border: 0; border-radius: 12px; background: none; color: inherit; font-size: 18px; }
 .wn-close:hover { background: rgba(22, 24, 43, .08); color: inherit; }

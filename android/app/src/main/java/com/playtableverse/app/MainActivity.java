@@ -6,6 +6,7 @@ import android.content.pm.ApplicationInfo;
 import android.net.Uri;
 import android.graphics.Color;
 import android.os.Build;
+import android.os.Bundle;
 import android.view.ViewGroup.MarginLayoutParams;
 import android.webkit.WebView;
 
@@ -23,6 +24,12 @@ import com.getcapacitor.BridgeActivity;
 import java.util.regex.Pattern;
 
 public class MainActivity extends BridgeActivity {
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(AppNotifications.class); // native only: the page cannot call plugins (detachNativeBridge)
+        super.onCreate(savedInstanceState);
+    }
 
     /** Google sign-in returns from the system browser as a verified App Link: https://<site>/api/auth/google/app-return?t=<ticket>. */
     static final String APP_RETURN_PATH = "/api/auth/google/app-return";
@@ -88,6 +95,11 @@ public class MainActivity extends BridgeActivity {
             return;
         }
 
+        if (AppNotifications.available(this)) {
+            // tells the site that this app can turn notifications on (public/plans.js)
+            webView.getSettings().setUserAgentString(webView.getSettings().getUserAgentString() + " TableversePush");
+        }
+
         // removeJavascriptInterface takes effect only for documents created after removal, so the site
         // is loaded here, after removal, and never before it. A sign-in ticket that launched the app is
         // redeemed on the site's own origin instead of loading the home page.
@@ -101,15 +113,22 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        String note = webView != null ? AppNotifications.placeFrom(intent) : null;
+        if (note != null && AppNotifications.onHomePage(webView, getBridge().getAppUrl())) {
+            AppNotifications.tellPage(webView, getBridge().getAppUrl(), "open", note); // no reload, so a running game goes on
+            return;
+        }
         String url = webView != null ? startUrl(intent) : null;
         if (url != null) {
             webView.loadUrl(url);
         }
     }
 
-    /** The page an App Link asks for: a sign-in ticket or an invitation. Null for anything else, so the home page opens. */
+    /** The page an App Link or a tapped notification asks for. Null for anything else, so the home page opens. */
     private String startUrl(Intent intent) {
         String appUrl = getBridge().getAppUrl();
+        String note = AppNotifications.placeFrom(intent);
+        if (note != null) return Uri.parse(appUrl).buildUpon().path("/").build().toString() + note;
         String ticket = ticketFrom(intent, appUrl);
         return ticket != null ? ticketUrl(ticket) : inviteFrom(intent, appUrl);
     }

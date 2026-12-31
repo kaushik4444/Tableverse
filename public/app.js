@@ -1447,16 +1447,23 @@
     const gen = sessionGen, who = S.id;
     const data = await fetch('/api/me/notify', { credentials: 'same-origin' }).then((r) => r.json()).catch(() => null);
     if (gen !== sessionGen || !data || !data.ok || !data.prefs) return;
-    const sub = data.key ? await plans.current().catch(() => null) : null;
+    const sub = data.key || data.app ? await plans.current().catch(() => null) : null;
     if (sub && store.get('tv_push') !== who) await sub.unsubscribe().catch(() => {}); // it was somebody else's, who did not log out
     if (gen !== sessionGen) return;
-    S.notify = { key: data.key, prefs: data.prefs, on: Boolean(sub && store.get('tv_push') === who) };
-    if (S.plans && !S.room) render();
+    S.notify = { key: data.key, app: data.app, prefs: data.prefs, on: Boolean(sub && store.get('tv_push') === who) };
+    // Firebase can give the app a new address: the server hears of it on the next visit
+    if (S.notify.on && sub.endpoint.startsWith('app:') && sub.endpoint !== store.get('tv_push_app')) saveDevice({ app: 'android', id: sub.endpoint.slice(4) }).catch(() => {});
+    if (!S.room) render();
+  }
+  async function saveDevice(subscription) {
+    await postJson('/api/me/notify/device', { subscription });
+    store.set('tv_push', S.id);
+    if (subscription.app) store.set('tv_push_app', `app:${subscription.id}`);
   }
   async function turnNotify(on) {
     const n = S.notify; if (!n) return;
     try {
-      if (on) { const subscription = await plans.subscribe(n.key); await postJson('/api/me/notify/device', { subscription }); store.set('tv_push', S.id); n.on = true; toast('Notifications are on for this device.'); }
+      if (on) { await saveDevice(await plans.subscribe(n.key)); n.on = true; toast('Notifications are on. You can change them in Settings.'); }
       else { await dropDevice(); n.on = false; toast('Notifications are off for this device.'); }
     } catch (error) { toast(error.message || 'Could not change notifications on this device.'); }
     if (!S.room) render();
@@ -1471,6 +1478,18 @@
   }
   /** A notification or a link that names a game night or a cup (#night=…, #cup=…) goes to its table. */
   function followPlanLink() {
+    const to = /^(daily|challenge|news)$/.exec(safeHash());
+    if (to) {
+      setHash(S.room ? S.room.code : '');
+      if (S.room) return;
+      if (to[1] === 'news') { openWhatsNewDialog(); return; }
+      if (S.page !== 'home') openPage('home');
+      const sel = to[1] === 'daily' ? '.daily' : '[aria-label="This week\'s table challenge"]';
+      let tries = 20; // the cards load after the page
+      const show = () => { const el = document.querySelector(sel); if (el) el.scrollIntoView({ block: 'center' }); else if (tries-- > 0) setTimeout(show, 250); };
+      show();
+      return;
+    }
     const m = /^(night|cup)=([0-9a-f-]{36})$/i.exec(safeHash());
     if (!m) return;
     setHash(S.room ? S.room.code : '');
@@ -2216,13 +2235,14 @@
   // the server sends a notification only while nobody looks at the page
   document.addEventListener('visibilitychange', () => { if (S.ready && ws && ws.readyState === 1) send({ t: 'away', on: document.hidden }); });
   // a tapped notification opens here when Tableverse is already open (public/sw.js)
-  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
-    const hash = e.data && e.data.t === 'open' && typeof e.data.hash === 'string' ? e.data.hash : null;
-    if (hash === null || !S.ready) return;
-    if (/^#(night|cup)=/.test(hash)) { try { history.replaceState(null, '', hash); } catch { return; } followPlanLink(); }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.t === 'open') openNote(e.data.hash); });
+  window.addEventListener('tv-app-push', (e) => { if (e.detail && 'open' in e.detail) openNote(e.detail.open); }); // the same from the Android app
+  function openNote(hash) {
+    if (typeof hash !== 'string' || !S.ready) return;
+    if (/^#((night|cup)=|(daily|challenge|news)$)/.test(hash)) { try { history.replaceState(null, '', hash); } catch { return; } followPlanLink(); }
     else if (/^#[A-Z]{6}$/.test(hash)) { if (!S.room) askJoinMode(hash.slice(1), tableByCode(hash.slice(1)), 'link'); }
     else if (hash === '#friends' && !S.room) openPage('friends');
-  });
+  }
 
   document.addEventListener('submit', async (e) => {
     if (e.target.id === 'loginForm') {
@@ -4011,7 +4031,7 @@
   const challenge = window.TVChallenge({ S, esc });
   const invites = window.TVInvites({ S, esc, origin: location.origin });
   const together = window.TVTogether({ S, esc, gameMark: (g) => gameMark(g) });
-  const plans = window.TVPlans({ S, esc, gameMeta });
+  const plans = window.TVPlans({ S, esc, gameMeta, store });
   const HU = window.TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial: () => pendingSocial(), challenge, invites, plans });
   const { socialHTML, inviteFriendsHTML, friendsStripHTML, friendsPageHTML, bellHTML, comingSoonHTML } = HU;
   /** Friend requests + table invitations waiting for an answer (drives the menu badge and the home strip). */
@@ -4444,7 +4464,7 @@
         redraw(el);
       };
       settingsRedraw = redraw;
-      loadNotify().then(() => { if (o.isConnected && S.notify && S.notify.key) redraw(null); });
+      loadNotify().then(() => { if (o.isConnected && plans.reachable()) redraw(null); });
       modalActions.notifyOn = modalActions.notifyOff = async (el) => { const on = el.dataset.modalAct === 'notifyOn'; el.disabled = true; await turnNotify(on); if (o.isConnected) { redraw(el); const b = o.querySelector(`[data-modal-act="${S.notify && S.notify.on ? 'notifyOff' : 'notifyOn'}"]`); if (b) b.focus(); } };
       modalActions.notifyKind = async (el) => {
         const kind = el.dataset.kind, n = S.notify; if (!n) return;
@@ -4918,7 +4938,7 @@
           </form>
         </div>
       </section>
-      <div class="home-notes">${guestNudge('home')}${bannersHTML()}${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}${welcomeHTML()}</div>
+      <div class="home-notes">${guestNudge('home')}${plans.askHTML()}${bannersHTML()}${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}${welcomeHTML()}</div>
       ${plans.planned() ? plans.cardHTML() : ''}
       ${publicTablesHTML()}
       ${recentTablesHTML()}
@@ -6096,6 +6116,7 @@
     cupThrough: (el) => { modalActions.cupThroughYes = (b) => { closeModal(); planPost('cups/through', { id: b.dataset.id, username: b.dataset.username }, 'Done. They go on to the next round.', 'Saving…'); }; openModal('Somebody never came?', plans.throughHTML(el.dataset.id)); },
     cupCancel: (el) => confirmPlan('Call off the cup?', 'The matches played so far are not kept as a cup.', () => planPost('cups/cancel', { id: el.dataset.id }, 'The cup is off.', 'Calling it off…')),
     notifyOn: () => turnNotify(true),
+    notifyLater: () => { plans.notNow(); render(); },
     dailyPlay: () => gateLogin(() => send({ t: 'daily' })),
     dailyShare: async () => {
       const text = together.shareText(), url = `${location.origin}/`;

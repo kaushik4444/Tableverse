@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.0.0, beta launch, 1 January 2027
+- **Notifications in the Android app** through Firebase, and three new kinds everywhere: the daily puzzle, the table challenge and news (`lib/appPush.js`, `lib/reminders.js`, migration 062). Home asks once, politely. Off until the owner sets the keys: `docs/NOTIFICATIONS.md`.
 - **Versions start again:** the website and the apps are both 1.0.0 (`package.json`, `mobile/version.json`). Accounts, coins and matches are not touched. For the next app version raise `mobile/version.json`.
 - **Android version code** is the number of the release run, starting at 4. A time stamp made 263651913, which Google Play refused as too big a jump. Devices without a microphone can install the app.
 

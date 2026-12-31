@@ -45,6 +45,7 @@ update and refuses a big jump (263651913, a date, was refused on 2026-12-31 and 
 | `ANDROID_KEY_ALIAS` | `upload`, or the alias you chose |
 | `ANDROID_KEY_PASSWORD` | only when it differs from the keystore's |
 | `PLAY_SERVICE_ACCOUNT_JSON` | the whole JSON key file, for uploads |
+| `GOOGLE_SERVICES_JSON` | the whole `google-services.json`, for notifications in the app ([NOTIFICATIONS.md](../NOTIFICATIONS.md)) |
 
 A personal developer account made after 13 November 2023 must run a closed test with at least 12 testers for 14 days in a row before it may
 publish to everybody ([Google](https://support.google.com/googleplay/android-developer/answer/14151465)). Start it early.
