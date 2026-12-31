@@ -89,7 +89,7 @@ Companion: `docs/STAGE_20_6_BETA_READINESS.md` (the Stage 20.6 record and the re
 
 | Check | Status | Evidence / next step |
 |---|---|---|
-| `CLEANUP_EXECUTE` is not `true` | Pending owner action | M-5 |
+| `CLEANUP_EXECUTE` is not `true` | Not needed: the workflow and its secrets were removed on 2026-12-31 | M-5 |
 | Production-cleanup environment reviewer | Pending owner action | M-5: a required reviewer is set |
 | Read-only role for cleanup dry runs | Pending owner action | M-5: `CLEANUP_DRYRUN_DATABASE_URL` is a read-only role (names only, never values in Git) |
 | Cleanup remains disabled | Verified in code/CI only | Runbook records zero eligible accounts; the scheduled workflow is a dry run. Known gap: no database-name confirmation (STAGE_20_6 C-E), for the owner to accept or approve |
@@ -119,7 +119,7 @@ No policy text is published, and no personal placeholder is filled, by this revi
 | M-1 | Latest `main` deployed; `/healthz` 200; `/readyz` 200 `ready`; `server.started` shows `store: postgres` | Health owner-confirmed; deployed commit pending owner action |
 | M-3 | Render restart behaviour; `MATCH_SPOOL_DIR` unset | Pending owner action |
 | M-4 | Uptime monitor (optional) | Deferred |
-| M-5 | Cleanup environment reviewer; `CLEANUP_EXECUTE` not `true`; read-only dry-run role | Pending owner action |
+| M-5 | Cleanup environment reviewer; `CLEANUP_EXECUTE` not `true`; read-only dry-run role | Not needed: the workflow and its secrets were removed on 2026-12-31 |
 | M-6 | Only the owner has a non-user role | Pending owner action |
 | M-7 | No anonymous players | Pending owner action |
 | M-8 | Neon plan, backup and point-in-time window | Pending owner action |
@@ -158,7 +158,7 @@ Test accounts must not be the testers' accounts. Record times and account ids, n
 | O-10 | Approval of the four policy documents and who answers beta reports | Pending owner action |
 | O-11 | Privacy notice: the remaining owner and legal items in `lib/legal/privacy.md` (see section 7) | Pending owner action. Blocks `LEGAL_PRIVACY_PUBLISHED` and therefore Google sign-in |
 | O-12 | Google sign-in: web client ID, consent scopes (openid, email, profile only), Branding privacy URL, and the Render variable `GOOGLE_CLIENT_ID` | Pending owner action. Set after O-11 |
-| O-13 | Terms: approval of the wording and open items in `lib/legal/terms.md` | Pending owner action. Does not block Google sign-in |
+| O-13 | Terms: approval of the wording and open items in `lib/legal/terms.md` | Done: approved by the owner on 2026-12-31, dated 1 January 2027; a lawyer's review follows later. Goes live with `LEGAL_TERMS_PUBLISHED` |
 
 ## 7. Blockers, grouped
 
@@ -174,7 +174,7 @@ Test accounts must not be the testers' accounts. Record times and account ids, n
 1. Live smoke tests in section 5, after the deployed commit is confirmed.
 2. After any deploy, repeat S-1, S-6 and S-13 (as in STAGE_20_6 section 5): health endpoints and logs, and a short game with its results in both histories. Do not reuse gameplay evidence from an earlier deployment.
 3. Optional before Wave 1: C-E (database-name confirmation for the cleanup job), unless the owner accepts the gap.
-4. To publish the Impressum: legal approval of the text, remove the draft banner and comment from `public/impressum.html` through a PR, then set `LEGAL_IMPRESSUM_PUBLISHED`, `IMPRESSUM_NAME` and `IMPRESSUM_ADDRESS` in Render, and the public contact address in `PUBLIC_CONTACT_EMAIL` (or `IMPRESSUM_EMAIL` if that is what is set). Do not do this without owner approval.
+4. To publish the Impressum: the text is approved and the draft banner is off; set `IMPRESSUM_PHONE`, `LEGAL_IMPRESSUM_PUBLISHED`, `IMPRESSUM_NAME` and `IMPRESSUM_ADDRESS` in Render, and the public contact address in `PUBLIC_CONTACT_EMAIL` (or `IMPRESSUM_EMAIL` if that is what is set). Do not do this without owner approval.
 
 **Legal and policy decisions**
 1. Approve the Privacy Notice, Beta Terms and Impressum wording and the 14 open questions (O-6).

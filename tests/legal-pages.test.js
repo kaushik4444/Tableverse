@@ -41,10 +41,11 @@ test('a page is live only when its switch is on, the details are set and no plac
   assert.equal(legal.legalPageLive(COMPLETE, { ...DETAILS }, true), true);
 });
 
-test('the shipped privacy notice is not live until its owner and legal items are resolved', () => {
-  // Fail closed: the shipped text still carries owner/legal items, so the page stays hidden even with everything switched on.
-  assert.equal(legal.legalPageLive(shipped('privacy'), { ...DETAILS }, true), false);
-  assert.equal(legal.legalPageLive(shipped('terms'), { ...DETAILS }, true), false);
+test('the shipped privacy notice and terms are approved: live with their switch, hidden without it', () => {
+  assert.equal(legal.legalPageLive(shipped('privacy'), { ...DETAILS }, true), true);
+  assert.equal(legal.legalPageLive(shipped('terms'), { ...DETAILS }, true), true);
+  for (const name of ['privacy', 'terms']) assert.equal(legal.legalPageLive(shipped(name), { ...DETAILS }, false), false, name);
+  assert.match(shipped('terms'), /^Last updated: 1 January 2027$/m);
 });
 
 test('the account-deletion page is complete, says both ways to delete, and the server shows it only while the privacy notice is live', () => {
@@ -97,7 +98,7 @@ test('privacy notice describes Google sign-in, deletion, 18+, voice and what is 
   assert.match(t, /signing in with Google again/);
   assert.match(t, /"Deleted player"/);
   assert.match(t, /18 or over/);
-  assert.match(t, /Voice chat\*\* is switched off/);
+  assert.match(t, /Voice chat\*\* may be switched off\. While it is off, no voice connection details are handed out[^\n]*does not record or store voice audio/);
   assert.match(t, /does not record or store voice audio/i);
   assert.match(t, /\{\{IMPRESSUM_EMAIL\}\}/);
 });
@@ -108,6 +109,13 @@ test('terms cover the sections the product relies on, and contact is taken from 
   assert.match(t, /\{\{IMPRESSUM_EMAIL\}\}/);
 });
 
+test('terms: no silent consent, no blanket disclaimer, a way to report and to contest, and sign-up refers to them once live', () => {
+  const t = shipped('terms');
+  assert.doesNotMatch(t, /Continued use|"as is"|no appeal/i);
+  assert.match(t, /saying nothing does not count as agreement/); assert.match(t, /without limit for intent and gross negligence, for injury to life, body or health/);
+  assert.match(t, /report illegal content by writing to/); assert.match(t, /A person looks at it again/);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8'), /S\.termsPublished \? 'By creating an account you accept the Terms\./);
+});
 
 test('CSP allows Google\'s script whenever a client ID is set (deletion confirmation does not depend on the sign-in gate)', () => {
   assert.match(cspFor({ GOOGLE_CLIENT_ID: 'x.apps.googleusercontent.com' }), /accounts\.google\.com\/gsi\/client/);

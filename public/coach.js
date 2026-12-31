@@ -69,10 +69,12 @@
     darts: [[mine, '.sa-stage', 'Hold the dart and slide to move the ring. When it is steady, flick up to throw.']],
     archery: [[mine, '.sa-stage', 'Pull back to draw the bow. Then slide to aim, and let go.'], [(v) => v.myTurn && v.windy, '.ar-wind', 'The wind pushes your arrow this way. Aim a little against it.']],
     smashbricks: [[(v) => v.myTurn && v.running, '.sb-stage', 'Slide anywhere here and the bar follows. Tap to let the ball go.']],
-    carrom: [[mine, '.cb-slider', 'Slide the striker along the line, then pull back and let go. Pocket the coins of your own colour.']],
+    carrom: [[mine, '.cb-slider', 'Slide the striker along the line, then pull back and let go. Pocket the coins of your own colour.'],
+      [(v) => v.myTurn && v.queenDue, '.cb-score', 'The queen is in. Pocket a coin with this shot to cover it, or it goes back to the centre.']],
     colorclash: [
       [mine, '.hand', 'Play a card that matches the colour or the number on the pile. First to empty their hand wins.'],
       [(v) => v.myTurn && v.pile, '.hand, .cc-stock', 'Take cards are piling up. Answer with one as big or bigger, or draw them all.'],
+      [(v) => v.mustCall || (v.options && v.options.strict && v.myTurn && v.hand.length === 2), '.wz-status', 'Nearly out! Press One card before the next move, or you draw two.'],
       [(v) => v.myTurn && v.hand.some((c) => c.k === 'swap'), '.hand', 'Swap changes your whole hand for another player\'s. Best when they hold fewer cards.'],
       [(v) => v.myTurn && v.canDraw && v.discards > 3, '.cc-stock', 'Nothing fits? Draw a card.'],
     ],

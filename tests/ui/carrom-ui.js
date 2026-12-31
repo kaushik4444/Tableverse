@@ -312,6 +312,27 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
     return { g, first: before[0], table: before[1], end: { t: 'state', room: before[1].room, view: E.viewFor(g, 'p0') } };
   }
 
+  await test('the real rules on the table: cover the queen now, a coin for the other team, and a last coin that came too soon', async () => {
+    const at = (id, colour, x, y) => ({ id, kind: id === 'q' ? 'queen' : 'coin', colour, x, y, r: 0.022 }), IN = [0.03, 0.03];
+    for (const [w, h] of [[320, 568], [1280, 800]]) for (const [coins, score, call, status] of [
+      [[at('q', null, ...IN), at('w1', 'w', 0.6, 0.6)], { w: 3, b: 2 }, /Now cover it/, /Cover the queen/],
+      [[at('b1', 'b', ...IN), at('q', null, 0.6, 0.6)], { w: 3, b: 2 }, /for Black/, /is aiming/],
+      [[at('w9', 'w', ...IN), at('q', null, 0.6, 0.6)], { w: 8, b: 2 }, /Too soon/, /is aiming/],
+    ]) {
+      const g = fresh(); g.coins = coins; g.score = { ...score }; const before = msgsFor(g, 'p0');
+      const { page, ctx } = await scriptedPage(browser, { messages: before, viewport: { width: w, height: h } }); await page.goto(url + '/'); await page.waitForSelector('.cb-svg');
+      if (score.w === 8) assert.match(await page.textContent('.wz-status'), /The queen first/);
+      E.applyAction(g, 'p0', { seq: g.seq, type: 'flick', x: 0.5, angle: 0, power: 0.05 });
+      await page.evaluate((m) => window.__push(m), { t: 'state', room: before[1].room, view: E.viewFor(g, 'p0') });
+      await page.waitForFunction(() => { const e = document.querySelector('.cb-call'); return e && !e.hidden && e.textContent; }, null, { timeout: 9000 });
+      assert.match(await page.textContent('.cb-call'), call); assert.match(await page.textContent('.wz-status'), status);
+      const out = await page.evaluate(() => { const r = document.querySelector('.cb-call').getBoundingClientRect(), t = document.querySelector('.wz-status'); return r.left < 0 || r.right > innerWidth || t.scrollWidth > t.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth; }); assert.equal(out, false, `${w}: everything fits`);
+      const dots = await page.evaluate(() => [...document.querySelectorAll('.cb-rack i')].map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; })); assert.equal(dots.length, 20); assert.ok(dots.every(([x, y]) => x > 6 && Math.abs(x - y) < 1), `${w}: the coins in the racks are round: ${dots[0]}`);
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/cr-${w}-${coins[0].id}.png` });
+      await ctx.close();
+    }
+  });
+
   await test('game over: the result sheet waits for the final shot to finish playing, then appears', async () => {
     const { first, table, end } = winningShot();
     const { page, ctx } = await scriptedPage(browser, { messages: [first, table], viewport: { width: 390, height: 844 } });

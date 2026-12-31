@@ -56,6 +56,19 @@ function scene(n, edit) {
     await ctx.close();
   });
 
+  await test('strict rules: One card is a switch before the card and a call after it, and fits a small phone', async () => {
+    for (const viewport of [{ width: 320, height: 568 }, { width: 1280, height: 800 }]) {
+      const two = scene(4, (v) => { v.options.strict = true; v.hand = [card('R9a', 'R', 'n', 9), card('T1', 'W', 'take4', null, false)]; });
+      const { page, ctx } = await open(two, viewport); await page.click('.hand .card[data-id="T1"]', { force: true }); assert.match(await page.textContent('.toast, #toast, [class*=toast]'), /still hold a Ruby/); assert.equal((await sent(page)).length, 0);
+      await page.click('.cc-call'); assert.equal(await page.getAttribute('.cc-call', 'aria-pressed'), 'true');
+      const fits = () => page.evaluate(() => { const b = document.querySelector('.cc-call').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.height >= 32 && document.documentElement.scrollWidth <= innerWidth; }); assert.ok(await fits());
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/fl-before-${viewport.width}.png` });
+      await page.click('.hand .card[data-id="R9a"]'); assert.deepEqual((await sent(page)).at(-1).action, { type: 'play', card: 'R9a', call: true }); await ctx.close();
+      const one = scene(4, (v) => { v.options.strict = true; v.mustCall = true; v.myTurn = false; v.turn = 1; v.canDraw = false; v.hand = [card('B5a', 'B', 'n', 5, false)]; });
+      const b = await open(one, viewport); assert.match(await b.page.textContent('.wz-status'), /call it before the next move/); if (process.env.SHOTS) await b.page.screenshot({ path: `${process.env.SHOTS}/fl-now-${viewport.width}.png` }); await b.page.click('.cc-call'); assert.deepEqual((await sent(b.page)).at(-1).action, { type: 'call' }); await b.ctx.close();
+    }
+  });
+
   await test('a Wild asks for a colour first (and can be cancelled); the colour is sent with the card', async () => {
     const { page, ctx } = await open(scene(4));
     await page.click('.hand .card[data-id="W1"]');

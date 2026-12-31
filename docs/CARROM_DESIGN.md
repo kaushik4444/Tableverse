@@ -18,13 +18,14 @@ Built and open to players (the owner's switch is in the admin console, Games tab
 - Your own shot starts as you let go. The server's answer finds it already moving; if the shot was refused, the striker goes back to its place. When a shot is over the table always shows the server's board.
 - After a reconnect the last shot is not played again.
 
-## Rules (simplified on purpose)
+## Rules (the usual ones, with mild penalties)
 
 - With four, partners sit opposite each other and share a colour: seats 0 and 2 play White, seats 1 and 3 Black. Three may play too (seats 0 and 2 White, seat 1 Black). Each seat plays from its own baseline.
-- Pocketing one of your own coins gives another shot. Coins of the other colour go back to the centre.
-- The queen is covered when your team pockets it in the same shot as one of its coins, or once it holds all nine. An uncovered queen goes back.
-- Pocketing the striker is a foul: the coins of that shot go back, and one coin the team holds goes back too.
-- The first team with all nine coins and the queen wins. Resigning, and a limit of 300 shots (a draw), also end a game.
+- Pocketing one of your own coins gives another shot. Coins of the other colour stay down and count for the other team, with no extra shot; they can win that team the game.
+- The queen may be taken once the team has a coin down, and is covered by one of its coins in the same shot or the next (`queenDue`), which the shooter always gets. An uncovered queen goes back.
+- Until the queen is covered by either team, a team's last coin goes back to the centre when it is pocketed. In tournaments that loses the board; here it only ends the turn.
+- Pocketing the striker is a foul: the shooter's coins of that shot and an uncovered queen go back, and one coin the team holds goes back too. The other team's coins stay down.
+- The first team with all nine coins down wins once the queen is covered. Resigning, and a limit of 300 shots (a draw), also end a game.
 
 ## Aiming
 

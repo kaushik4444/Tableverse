@@ -26,6 +26,7 @@ module.exports = {
     },
     { key: 'pile', type: 'boolean', label: 'Take cards pile up', default: false, desc: 'Answer a Take card with one as big or bigger. The amounts add up until somebody has no answer and draws them all. Always on in Overload.' },
     { key: 'keep', type: 'boolean', label: 'Keep drawing', default: false, desc: 'When you draw, you draw until a card fits instead of just one. Always on in Overload.' },
+    { key: 'strict', type: 'boolean', label: 'Strict rules', default: false, desc: 'Wild Take 4 only when you hold no card of the colour in play. Call your last card or draw two. A last Take card is still drawn.' },
     {
       key: 'target',
       type: 'select',
@@ -50,6 +51,7 @@ module.exports = {
     'Keep drawing (an option, always on in Overload): when you draw, you go on until a card fits. You may play that card or keep it.',
     'Overload adds 20 cards. Freeze: everybody else misses a turn and you go again. Clear Out: every other card of its colour leaves your hand with it. Swap: you change hands with a player you choose. Wild Take 6 and Wild Take 10 work like Wild Take 4. Wild Hunt: you choose a colour, and the next player draws until it turns up and misses the turn. Whoever holds 25 cards is out until the next round. The last player left wins the round, and each player who is out is worth 50 more points. Freeze, Clear Out and Swap count 20, the Wilds 50.',
     'Two sides uses 112 cards, each with a day side and a night side. You see the other side of your own cards in their corner. Turn Over turns every card over: the hands, the stock and the pile, and the number on its other side is the one to match. By day it plays like Classic. The night has its own colours (Plum, Amber, Lagoon and Rose): Take Five makes the next player draw five and miss their turn, Freeze makes everybody else miss a turn, and Wild Hunt makes the next player draw until your colour turns up. Turn Over again brings the day back. Only the side that is up counts for points; Turn Over, Take Five and Freeze count 20.',
+    'Strict rules (an option): you may play Wild Take 4, or any other Wild that makes somebody draw, only when you hold no card of the colour in play. When you are about to have one card left, press One card, just before or right after you play. If the next move is made before you call it, you draw two cards. A last Take card is still drawn by the next player before the points are counted.',
     'If the stock is empty and nobody has played for two turns each, the round goes to the hand with the fewest points.',
     'The match ends when a player reaches the target score you chose (or after one round). The highest score wins; equal scores share the win.',
     'Flup is Tableverse\'s own game, made with our own cards, wording and artwork. It is not affiliated with, endorsed by or licensed by the publisher of any similar game.',

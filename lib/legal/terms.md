@@ -2,21 +2,23 @@
 
 ## 1. The service is in beta
 
-Tableverse is a beta service. It is provided free of charge, and features may change, be removed or be added at any time.
+Tableverse is run by {{IMPRESSUM_NAME}}, {{IMPRESSUM_ADDRESS}}. These terms are the agreement between you and us when you create an account or play as a guest.
+
+Tableverse is a beta service and free of charge. We may add, change or remove features when there is a good reason, for example to fix a fault, keep the service safe, meet a legal duty or improve a game. This never costs you anything. If a change takes away something important, we tell you in good time beforehand, and you can delete your account at any time.
 
 - **Availability:** the service may be unavailable, slow or interrupted, including for planned maintenance and during redeployments. The game runs on one server instance.
-- **Games in progress are not kept:** tables, games in progress, table chat and presence exist only in the server's memory. A restart or redeployment ends them, and an unfinished game is not recorded. Finished results are saved to the database. A game that is still in progress is not kept if the server restarts or is updated. In rare cases a finished game may not be saved, for example if the server is replaced while the save is pending. Do not rely on Tableverse as the only record of anything important.
+- **Games in progress are not kept:** tables, games in progress, table chat and presence exist only in the server's memory. A restart or redeployment ends them, and an unfinished game is not recorded. Finished results are saved to the database. In rare cases a finished game may not be saved, for example if the server is replaced while the save is pending.
 - **Possible data loss:** we make reasonable efforts to keep your data, but beta services can lose data. Do not rely on Tableverse as the only record of anything important.
-- **Voice chat** is switched off during the beta. If it is switched on later, these terms will be updated before that happens.
+- **Voice chat** may be switched off, and is available only where it is offered at a table.
 
 ## 2. Your account
 
-- You must be 18 or over to create an account. Registration asks you to confirm this; it is a self-declaration. [OWNER: approve the wording.]
+- You must be 18 or over to create an account. Registration asks you to confirm this; it is a self-declaration.
 - To create an account you need a working e-mail address, and you must verify it before you can play with that account. You can look at the public pages without an account. Playing needs a signed-in account or, where the owner has turned guest play on, a guest visit (see the privacy notice). Guests must follow these terms too.
 - You are responsible for keeping your password and your signed-in devices safe. Tell us at once if you think someone else has used your account (contact: {{IMPRESSUM_EMAIL}}). In the menu, **Log out** ends your session on this device, and **Log out everywhere** ends your sessions on every device. Do this if a device you no longer control is signed in.
 - You may delete your account at any time from your profile. The privacy notice, under "Your choices and rights", describes what is removed and what is kept. Deletion cannot be undone.
-- Only one account per person [OWNER: confirm whether multiple accounts are allowed in the beta].
-- Use a username and display name that do not impersonate another person or contain offensive material. We may change a name that does.
+- One account per person.
+- Use a username and display name that do not impersonate another person or contain offensive material. If a name does, we may ask you to change it or suspend the account.
 
 ## 3. Acceptable conduct
 
@@ -36,9 +38,9 @@ You agree not to:
   - **Chat is one way.** After you block someone, you stop seeing their table chat. They still see yours, and they are not told about the block.
   - **Voice is two ways** (when voice is available).
   - You cannot invite each other or become friends, and you can still share a table, including one hosted by someone else. A host may keep a blocked player at their own table.
-- Players can **report** a message with a reason. Reports go to a review list that the owner works through by hand. There is no appeal process yet. [OWNER: approve this wording, and how soon a report is read. Apple expects action on abusive content within 24 hours.]
-- We may remove content, rename an account or suspend an account when we believe this terms document has been broken. Strong insults and slurs are hidden automatically in chat. Accounts are never suspended automatically.
-
+- Players can **report** a message or a player with a reason. A person reads every report, usually within 24 hours.
+- Anyone, with or without an account, can also report illegal content by writing to {{IMPRESSUM_EMAIL}}. Please say what it is, where you saw it and why you think it is illegal. We confirm that we received it and tell you what we decided.
+- Strong insults and slurs are hidden automatically in chat. Everything else is decided by a person. We may remove content, or suspend or end an account, when these terms or the law are broken. We look at how serious it was, whether it was repeated and what the person says about it.
 - There is no tolerance for abusive content or abusive players.
 
 ## 5. Coins, shop items and badges
@@ -54,23 +56,28 @@ You agree not to:
 
 ## 7. Suspension and termination
 
-- We may suspend an account, with a reason, while we review a concern. A suspended account cannot sign in or keep an existing session.
-- We may end an account for serious or repeated breaches of section 3. There is no appeal process during the beta. [OWNER: approve this wording.]
+- We may suspend an account when there are signs of a breach of section 3, and end it for a serious or repeated breach. A suspended account cannot sign in or keep an existing session.
+- We tell you the reason when you sign in.
+- If you think a decision is wrong, write to {{IMPRESSUM_EMAIL}} and say why. A person looks at it again and answers you. You can also go to court.
+- We may close Tableverse as a whole. We say so in the app at least 30 days before, unless the law or a serious security problem leaves no time.
 - You may stop using the service and delete your account at any time.
 - On termination, the rules for deletion in section 2 apply.
 
-## 8. The service and its limits
+## 8. Liability
 
-- The service is provided "as is" during the beta, without any warranty that it will be available, error-free or secure.
-- [OWNER: approve the wording of this section. No lawyer wording has been obtained, and none is claimed.]
-- Nothing in these terms limits any right you have under law that cannot be excluded.
+- We are liable without limit for intent and gross negligence, for injury to life, body or health, under the German Product Liability Act, and where we have given a guarantee.
+- For slight negligence we are liable only if we break a duty that is essential to this agreement, meaning one you can normally rely on. Our liability is then limited to the damage that is typical and foreseeable.
+- Otherwise we are not liable for slight negligence. The same applies to people who act for us.
+- Your legal rights as a consumer, including those for digital services, stay as they are.
 
-## 9. Changes
+## 9. Changes to these terms
 
-We may change these terms during the beta. We will say the date of the change at the top of this page. Continued use after a change means you accept it. [OWNER: approve the notice period.]
+We may change these terms when there is a good reason, for example a new feature, a change in the law or a security need. We tell you at least 30 days before, by e-mail or by a notice in the app, and say what changes. If a change needs your agreement, we ask for it; saying nothing does not count as agreement. If you do not want the new terms, you can delete your account at any time. The date of the latest version is at the end of this page.
 
-## 10. Contact
+## 10. Law and contact
 
-Questions about these terms, and reports of breaches: {{IMPRESSUM_EMAIL}}.
+- German law applies. If you live in another country, you keep the protection of the mandatory consumer rules there.
+- If one part of these terms is not valid, the rest still applies.
+- Questions, reports and complaints, also from authorities: {{IMPRESSUM_EMAIL}}. You can write to us in English or German.
 
-Last updated: [OWNER: date].
+Last updated: 1 January 2027

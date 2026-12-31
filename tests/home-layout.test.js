@@ -77,6 +77,7 @@ function home({ old = null, tables = true, guest = false, games = [] } = {}) {
     },
   };
   const context = {
+    location: { origin: 'https://example.test' }, navigator: {},
     $app: app, S: { games, guest, named: false }, window: {},
     paintApp: (html) => { app.innerHTML = html; }, // the app's memo (skip an unchanged redraw) is covered by tests/ui/polish-ui.js
     esc: (value) => String(value == null ? '' : value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'),
@@ -93,7 +94,7 @@ function home({ old = null, tables = true, guest = false, games = [] } = {}) {
   };
   vm.createContext(context);
   vm.runInContext(challengeCard, context);
-  for (const f of ['together', 'plans']) vm.runInContext(fs.readFileSync(require.resolve(`../public/${f}.js`), 'utf8'), context); // the daily puzzle, the month and the plans with friends
+  for (const f of ['invites', 'together', 'plans']) vm.runInContext(fs.readFileSync(require.resolve(`../public/${f}.js`), 'utf8'), context); // the daily puzzle, the month and the plans with friends
   vm.runInContext(renderer, context);
   return { app, context, writes, render: () => context.renderHome(), get list() { return list; }, get calls() { return calls; } };
 }

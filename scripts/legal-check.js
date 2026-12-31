@@ -23,6 +23,7 @@ function openItems() {
 function missingSettings(env) {
   const need = ['IMPRESSUM_NAME', 'IMPRESSUM_ADDRESS'].filter((k) => !String(env[k] || '').trim());
   if (!String(legal.publicContactEmail(env) || '').trim()) need.push('PUBLIC_CONTACT_EMAIL');
+  if (!legal.impressumPhone(env)) need.push('IMPRESSUM_PHONE');
   return need;
 }
 module.exports = { openItems, missingSettings };

@@ -23,10 +23,12 @@ test('the notice names no literal e-mail address; the contact is the {{IMPRESSUM
   assert.ok(notice.includes('{{IMPRESSUM_EMAIL}}'));
 });
 
-test('the notice cannot be published while owner or legal markers remain', () => {
-  assert.ok(/\[(OWNER|LEGAL)\b/.test(notice), 'the markers are the open items');
-  assert.equal(legal.legalPageLive(notice, { ...DETAILS }, true), false, 'live with markers');
+test('the approved notice is live only with the switch and the details, and any new open item blocks it again', () => {
+  assert.equal(/\[(OWNER|LEGAL)\b/.test(notice), false, 'no open items');
+  assert.equal(legal.legalPageLive(notice, { ...DETAILS }, true), true);
   assert.equal(legal.legalPageLive(notice, { ...DETAILS }, false), false, 'switch off');
+  assert.equal(legal.legalPageLive(notice, {}, true), false, 'details missing');
+  for (const marker of ['[OWNER: x]', '[LEGAL: x]']) assert.equal(legal.legalPageLive(notice + '\n' + marker, { ...DETAILS }, true), false, marker);
 });
 
 test('generated prose provenance stays out of the rendered privacy notice', () => {
@@ -37,9 +39,8 @@ test('generated prose provenance stays out of the rendered privacy notice', () =
   assert.ok(html.includes('purge-eligibility thresholds'));
 });
 
-test('the publication date is not filled in before approval', () => {
-  assert.equal(/18 November 2026/.test(notice), false);
-  assert.ok(notice.includes('Last updated: [OWNER:'));
+test('the notice carries the date the owner approved', () => {
+  assert.match(notice, /^Last updated: 1 January 2027$/m);
 });
 
 test('retention: rate-limit records qualify for purge after one day, as the code does', () => {
@@ -152,6 +153,40 @@ test('country: the field the code stores is described in the notice', () => {
   assert.ok(notice.includes('Your country, only if you choose one'));
 });
 
+test('cookies: every cookie the server sets is named in the notice', () => {
+  const src = read('lib/authRoutes.js');
+  const names = new Set([...src.matchAll(/`(ct_[a-z]+)=/g)].map((m) => m[1]).concat(src.match(/TRIAL_COOKIE = '([a-z_]+)'/)[1]));
+  assert.ok(names.size >= 5);
+  for (const name of names) assert.ok(notice.includes(`**${name}**`), name);
+});
+
+test('providers: every one has a transfer basis, and the right to object stands on its own (Art. 21(4))', () => {
+  for (const name of ['Render', 'Neon', 'Resend', 'Google', 'Metered']) {
+    const line = notice.split('\n').find((l) => l.startsWith(`- **${name}**`));
+    assert.match(line, /standard contractual clauses|Data Privacy Framework|protects data adequately/, name);
+    assert.match(line, /\]\(https:\/\//, name + ' links to its terms');
+  }
+  assert.match(notice, /\n## Your right to object\n/);
+});
+
+test('owner-confirmed 2026-12-31: guest play counts 12 months (enforced), hand-made backups up to 30 days', () => {
+  assert.ok(read('db/guestTrials.js').includes('KEEP_MONTHS = 12') && read('db/retention.js').includes("guestTrials').purgeStale()"));
+  assert.ok(notice.includes('**Guest play counts per device**: deleted 12 months after'));
+  assert.ok(notice.includes('Copies that the owner makes by hand are kept for up to 30 days'));
+  assert.ok(read('docs/OPERATIONS_RUNBOOK.md').includes('Delete each dump within **30 days**'));
+});
+
+test('suspensions and remembered devices: what is stored is described', () => {
+  assert.ok(read('db/admin.js').includes('suspended_reason = NULL') && /If we suspend your account: when, and the reason/.test(notice));
+  assert.ok(read('db/migrations/018_trusted_devices.sql').includes('label VARCHAR') && notice.includes('a short label (browser and system)'));
+});
+
+test('newer features: invites, table challenges and public chat are described with their retention', () => {
+  assert.match(notice, /- Friend invites: if you create/); assert.match(notice, /- \*\*Friend invites\*\*: until/);
+  assert.ok(read('db/tableChallenge.js').includes('KEEP_WEEKS = 8') && notice.includes('about eight weeks'));
+  assert.ok(read('db/learnedWords.js').includes('KEEP_DAYS = 180') && notice.includes('deleted 180 days after'));
+});
+
 test('the superseded draft says it is superseded and points to the live notice', () => {
   const draft = read('docs/PRIVACY_NOTICE_DRAFT.md');
   assert.ok(draft.includes('Superseded (2026-11-17)'));
@@ -182,40 +217,8 @@ test('complaints follow GDPR Art. 77 and name no authority that the owner has no
   assert.equal(/\[LEGAL: name the competent/.test(notice), false);
 });
 
-test('the contact is only the token, and no date is filled in before publication', () => {
+test('the contact is only the token', () => {
   assert.equal(/playtableverse@gmail\.com/.test(notice), false);
-  assert.equal(/Last updated: 18 November 2026/.test(notice), false);
-});
-
-test('the notice marks every unresolved item that section 9 of the decisions doc lists', () => {
-  const doc = read('docs/PRIVACY_NOTICE_OWNER_DECISIONS.md');
-  const section = doc.split('## 9. Publication blockers')[1];
-  assert.ok(section, 'section 9 exists');
-  const blockers = section.split('\n').filter((line) => line.startsWith('- '));
-  // Each section 9 item maps to its marker-bearing notice lines. Extra markers are allowed.
-  const required = [
-    ['Provider DPA and transfer mechanism:', ['Render', 'Neon', 'GitHub', 'Resend', 'Metered', 'Google'].map((provider) => new RegExp('^- \\*\\*' + provider + '\\*\\*.*\\[OWNER:', 'm'))],
-    ['Manual backup retention', [/Copies that the owner makes by hand[^\n]*\[OWNER:/]],
-    ['Guest count M-7', [/\*\*Guests:\*\*[^\n]*\[OWNER:/]],
-    ['`[LEGAL]` legal-basis and related entries', [
-      /Keeping you signed in on a device[^\n]*\[LEGAL:/,
-      /Confirming that you are 18 or over[^\n]*\[LEGAL:/,
-      /Operational diagnostics, logs and aggregate usage statistics[^\n]*\[LEGAL:/,
-      /Feedback you send\*\*[^\n]*\[LEGAL:/,
-      /Keeping records we must keep by law[^\n]*\[LEGAL:/,
-      /Staff audit log of administrative actions[^\n]*\[LEGAL:/,
-      /The match records still contain[^\n]*\[LEGAL:/,
-      /Tableverse is for adults aged 18[^\n]*\[LEGAL:/,
-    ]],
-    ['Publication date', [/Last updated: \[OWNER:/]],
-  ];
-  assert.equal(blockers.length, required.length, 'map every section 9 blocker');
-  for (const [item, patterns] of required) {
-    assert.ok(blockers.some((line) => line.startsWith('- ' + item)), item + ' is listed');
-    for (const pattern of patterns) assert.match(notice, pattern, item + ' has its corresponding marker');
-  }
-  assert.equal(legal.legalPageLive(notice, DETAILS, true), false,
-    'publication stays blocked until the owner resolves the open items');
 });
 
 console.log(`\n${passed} privacy notice checks passed`);

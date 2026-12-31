@@ -237,7 +237,7 @@ function mkState() {
       const L = require('../../lib/shop');
       const own = ['chef'], worn = { hat: null }; let purse = 400; const sent = [];
       const at = Date.UTC(2026, 11, 29), list = (items) => items.map((i) => { const price = L.priceOf(i, at); return { ...i, price, ...(price < i.price ? { was: i.price } : {}), owned: own.includes(i.id) }; });
-      const full = () => ({ ok: true, coins: purse, equipped: worn.hat, wear: { ...worn }, earnedToday: 0, dailyCap: 100, hats: list(L.HATS), moves: list(L.MOVES), colours: list(L.COLOURS), backs: list(L.BACKS), outfits: list(L.OUTFITS), dice: list(L.DICE), pawns: list(L.PAWNS), cheers: list(L.CHEERS), tops: list(L.TOPS),
+      const full = () => ({ ok: true, coins: purse, equipped: worn.hat, wear: { ...worn }, earnedToday: 0, dailyCap: 100, hats: list(L.HATS), moves: list(L.MOVES), colours: list(L.COLOURS), backs: list(L.BACKS), outfits: list(L.OUTFITS), dice: list(L.DICE), pawns: list(L.PAWNS), cheers: list(L.CHEERS), tops: list(L.TOPS), chars: list(L.CHARS),
         sets: L.SETS.map((x) => { const p = L.setPrice(x, own); return { ...x, price: p.price, was: p.was, left: p.missing.length, owned: !p.missing.length }; }), weekly: L.weekly(at) });
       const s = await serve({
         'GET /api/auth/session': () => sessionOk({ welcome: false }), 'GET /api/me/shop': full,

@@ -12,13 +12,14 @@ const { choose, skillOf } = require('../botSkill');
  * x is the striker's position along the seat's own baseline (0.2 to 0.8), angle is in radians from straight ahead
  * (positive to the player's right, at most 75 degrees) and power is 0 to 1.
  *
- * Rules (simplified):
- *  - Your team pockets its own colour. Pocket all nine coins of your colour, with the queen held, to win for your team.
- *  - The queen is covered when your team pockets it in the same shot as one of its coins, or once it has all nine. A
- *    covered queen is held by the team; an uncovered one goes back to the centre.
+ * Rules (the usual ones, with the penalties kept mild):
+ *  - Your team pockets its own colour. The first team with all nine coins down wins, but the queen has to be covered first, by either team.
+ *  - A pocketed coin of the other colour stays down and counts for the other team. It earns no other shot, and it can win them the game.
+ *  - The queen may be pocketed once your team has a coin down. She must then be covered: one of your coins in the same shot, or in your
+ *    next one, which you always get. Not covered, she goes back to the centre.
+ *  - No team's last coin counts before the queen is covered: it goes back to the centre, and your own ends your turn.
  *  - Pocketing one of your own coins gives you another shot. Any other shot passes the turn.
- *  - Coins of the other colour that are pocketed go back to the centre.
- *  - Foul: the striker is pocketed. Every coin pocketed on that shot goes back, and one coin the team holds goes back too.
+ *  - Foul: the striker is pocketed. Your coins of that shot and an uncovered queen go back, and one coin your team holds goes back too.
  *  - Points (a table option): any coin counts for whoever pockets it, a black 10, a white 20 and the queen 50. The first team to 160 of
  *    the 320 on the board wins. Any coin covers the queen, and so does pocketing it when it is the last disc left.
  *  - The striker is taken off the board after each shot and placed again from the baseline each turn.
@@ -94,6 +95,7 @@ function createGame(players, options) {
     coins: opening(),           // coins and the queen on the board, in the bottom side's frame
     score: { w: 0, b: 0 },      // own-colour coins held by each team
     queenHeld: null,            // the colour of the team holding the queen
+    queenDue: null,             // the colour that has just pocketed the queen and must cover her with this shot
     turn: 0,
     phase: 'playing',
     winner: null,               // the colour that won
@@ -150,26 +152,28 @@ function plan(g, seat, a, { quick = false } = {}) {
   const foul = res.pocketed.some((p) => p.kind === 'striker');
   const own = res.pocketed.filter((p) => p.kind === 'coin' && (g.points || p.colour === colour));
   const queenIn = res.pocketed.some((p) => p.kind === 'queen');
+  const theirs = colour === 'w' ? 'b' : 'w', others = g.points ? [] : res.pocketed.filter((p) => p.kind === 'coin' && p.colour === theirs);
   const score = { ...g.score };
   const held = { w: { ...g.held.w }, b: { ...g.held.b } };
-  let queenHeld = g.queenHeld;
+  let queenHeld = g.queenHeld, queenDue = null, queen = null, early = null; // early: whose last coin went in before the queen was covered
+  const loose = queenIn || !!g.queenDue; // the queen is off the board and nobody's yet
   const back = []; // discs going back on the board: { kind, colour }
   if (foul) {
-    for (const p of res.pocketed) if (p.kind !== 'striker') back.push({ kind: p.kind, colour: p.colour });
+    for (const p of own) back.push({ kind: 'coin', colour: p.colour });
     if (g.points) {
       const c = held[colour].b > 0 ? 'b' : held[colour].w > 0 ? 'w' : null; // the cheapest coin the team holds
       if (c) { held[colour][c] -= 1; score[colour] -= POINTS[c]; back.push({ kind: 'coin', colour: c }); }
     } else if (score[colour] > 0) { score[colour] -= 1; back.push({ kind: 'coin', colour }); }
-  } else {
-    if (g.points) for (const p of own) { held[colour][p.colour] += 1; score[colour] += POINTS[p.colour]; }
-    else score[colour] += own.length;
-    for (const p of res.pocketed) if (!g.points && p.kind === 'coin' && p.colour !== colour) back.push({ kind: 'coin', colour: p.colour });
-    if (queenIn) {
-      const covered = own.length > 0 || (g.points ? !res.discs.some((d) => d.kind === 'coin') : g.score[colour] >= COINS_EACH);
-      if (covered) { queenHeld = colour; if (g.points) score[colour] += POINTS.queen; }
-      else back.push({ kind: 'queen', colour: null });
-    }
+  } else if (g.points) for (const p of own) { held[colour][p.colour] += 1; score[colour] += POINTS[p.colour]; }
+  else score[colour] += own.length;
+  score[theirs] += others.length; // the other team's coins stay down, and are theirs
+  if (loose) {
+    const bare = g.points && !res.discs.some((d) => d.kind === 'coin'); // points: the last disc on the board needs no cover
+    if (!foul && (own.length > 0 || bare)) { queenHeld = colour; queen = 'covered'; if (g.points) score[colour] += POINTS.queen; }
+    else if (!foul && !g.queenDue && (g.points || score[colour] > 0)) { queenDue = colour; queen = 'cover'; }
+    else { back.push({ kind: 'queen', colour: null }); queen = 'back'; }
   }
+  if (!g.points && queenHeld === null) for (const c of [theirs, colour]) if (score[c] >= COINS_EACH) { score[c] = COINS_EACH - 1; back.push({ kind: 'coin', colour: c }); early = c; }
 
   // The new board: what stayed on it (the striker is taken off), then the discs going back.
   const coins = res.discs.filter((d) => d.kind !== 'striker').map(({ id, kind, colour: c, x: px, y: py, r: pr }) => ({ id, kind, colour: c, x: px, y: py, r: pr }));
@@ -180,18 +184,18 @@ function plan(g, seat, a, { quick = false } = {}) {
     coins.push({ id: (b.kind === 'queen' ? 'q' : 'c') + (nextId++), kind: b.kind, colour: b.colour, x: spot.x, y: spot.y, r: rr });
   }
 
-  // Once the queen is covered, by either side, the first side to clear its nine wins: nobody can be left with no way to win.
-  const winner = !foul && (g.points ? score[colour] >= POINTS_GOAL : score[colour] >= COINS_EACH && queenHeld !== null) ? colour : null;
-  const extra = !foul && own.length > 0 && winner === null;
+  // Once the queen is covered, by either side, the first side with its nine down wins, whoever pocketed the last one; both at once is the shooter's.
+  const winner = g.points ? (!foul && score[colour] >= POINTS_GOAL ? colour : null) : [colour, theirs].find((c) => score[c] >= COINS_EACH) || null;
+  const extra = !foul && winner === null && (queenDue !== null || (own.length > 0 && early !== colour));
   const shot = {
     seat, colour, foul, scored: foul ? 0 : own.length, gained: g.points && !foul ? score[colour] - g.score[colour] : 0, keyframes: res.keyframes, events: res.events,
     pocketed: res.pocketed.map((p) => ({ id: p.id, kind: p.kind, colour: p.colour })), // the id lets a player who joins mid-shot know the colour of each disc
-    queen: queenHeld === colour && g.queenHeld !== colour ? 'covered' : queenIn && !foul ? 'back' : null, // what became of the queen, for the call over the board
+    queen, others: others.length, early, // for the call over the board: covered, to be covered now, or back; the other team's coins; a last coin that came too soon
     // what a phone needs to play this very shot through the same physics; without it (an older app) the keyframes are played
     start: { v: P.VERSION, striker: [sx, sy, vx, vy], board: g.coins.map((c) => ({ id: c.id, kind: c.kind, colour: c.colour, x: c.x, y: c.y, r: c.r })) },
   };
   const nextTurn = extra ? seat : after(g, seat);
-  return { next: { coins, score, held, queenHeld, nextId }, shot, winner, extra, nextTurn };
+  return { next: { coins, score, held, queenHeld, queenDue, nextId }, shot, winner, extra, nextTurn };
 }
 
 function finish(g, { winner, seat, draw, reason }) {
@@ -225,17 +229,22 @@ function applyAction(g, playerId, action) {
   g.score = p.next.score;
   g.held = p.next.held;
   g.queenHeld = p.next.queenHeld;
+  g.queenDue = p.next.queenDue;
   g.nextId = p.next.nextId;
   g.shots += 1;
   g.shot = { ...p.shot, seq: ++g.seq };
   // Match the viewer's setup pause and playback tail in public/games/carrom.js, with a small buffer for delivery and rendering.
   const playbackMs = 1250 + p.shot.keyframes[p.shot.keyframes.length - 1].t * 1000 + 250;
   pacing.holdLatest(g, playbackMs + 150);
-  const name = g.players[seat].name;
+  const name = g.players[seat].name, side = (c) => (c === 'w' ? 'white' : 'black');
   g.log.push(p.shot.foul ? `${name}: foul, the striker was pocketed`
     : g.points && p.shot.gained ? `${name}: ${p.shot.gained} points`
     : p.shot.scored ? `${name} pocketed ${p.shot.scored} ${p.shot.colour === 'w' ? 'white' : 'black'}`
+    : p.shot.queen === 'cover' ? `${name} pocketed the queen and has one shot to cover her`
+    : p.shot.others ? `${name} pocketed ${p.shot.others} ${side(p.shot.colour === 'w' ? 'b' : 'w')} for the other team`
     : `${name} missed`);
+  if (p.shot.queen === 'covered') g.log.push(`${name} covered the queen`); else if (p.shot.queen === 'back') g.log.push('The queen went back to the centre');
+  if (p.shot.early) g.log.push(`The last ${side(p.shot.early)} coin went back: the queen has to be covered first`);
   if (p.winner !== null) { finish(g, { winner: p.winner, seat, reason: g.points ? 'points' : 'all nine coins' }); return { ok: true }; }
   if (g.shots >= MAX_SHOTS) { finish(g, { winner: null, draw: true, reason: 'move limit' }); return { ok: true }; }
   if (colourOf(seat) === 'w') g.lastWhite = seat;
@@ -259,7 +268,7 @@ function viewFor(g, playerId) {
     board: g.coins.map((c) => ({ id: c.id, kind: c.kind, colour: c.colour, x: c.x, y: c.y, r: c.r })),
     score: { ...g.score },
     points: g.points, goal: g.points ? POINTS_GOAL : COINS_EACH,
-    queenHeld: g.queenHeld,
+    queenHeld: g.queenHeld, queenDue: g.phase === 'playing' ? g.queenDue : null,
     shots: g.shots,
     seq: g.seq,
     shot: g.shot,
@@ -295,10 +304,11 @@ function sightings(g, seat) {
   const colour = colourOf(seat), k = g.sides[seat], R = P.RADIUS.striker;
   // the board as this seat sees it: its own baseline at the bottom
   const coins = g.coins.map((c) => { const [x, y] = rotPoint([c.x, c.y], -k); return { ...c, x, y }; });
-  const last = g.points ? !coins.some((c) => c.kind === 'coin') : g.score[colour] >= COINS_EACH, out = [];
+  const only = !g.points && g.score[colour] === COINS_EACH - 1, last = g.points ? !coins.some((c) => c.kind === 'coin') : only, out = [];
+  const useless = only && g.queenHeld === null && g.queenDue !== colour; // the last coin does not count yet: go for the queen
   for (const c of coins) {
     const queen = c.kind === 'queen';
-    if (queen ? g.queenHeld : !g.points && c.colour !== colour) continue;
+    if (queen ? g.queenHeld || (!g.points && g.score[colour] === 0) : !g.points && (c.colour !== colour || useless)) continue;
     for (const [px, py] of P.CORNERS) {
       const aim = [px + (0.5 - px) * 0.05, py + (0.5 - py) * 0.05], gx = aim[0] - c.x, gy = aim[1] - c.y, go = Math.hypot(gx, gy) || 1;
       const ghost = [c.x - (gx / go) * (c.r + R), c.y - (gy / go) * (c.r + R)];
@@ -331,8 +341,7 @@ function botAction(g, seat, rng) {
   for (const { x, angle, power } of cands) {
     const a = { type: 'flick', x, angle, power, seq: g.seq }, p = plan(g, seat, a, { quick: true });
     if (p.error) continue;
-    const other = p.shot.pocketed.filter((c) => c.kind === 'coin' && !g.points && c.colour !== colour).length;
-    legal.push({ a, score: (g.points ? p.shot.gained / 2 : p.shot.scored * 10) - (p.shot.foul ? 12 : 0) - other * 4 + (p.shot.queen === 'covered' ? 8 : 0) + (p.winner !== null ? 50 : 0) + rng() * 0.1 });
+    legal.push({ a, score: (g.points ? p.shot.gained / 2 : p.shot.scored * 10) - (p.shot.foul ? 12 : 0) - p.shot.others * 7 - (p.shot.early === colour ? 14 : 0) + (p.shot.queen === 'covered' ? 8 : p.shot.queen === 'cover' ? 5 : 0) + (p.winner === null ? 0 : p.winner === colour ? 50 : -60) + rng() * 0.1 });
   }
   if (legal.length) {
     const { a } = choose(rng, legal, (s) => s.score);

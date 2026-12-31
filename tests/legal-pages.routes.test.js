@@ -17,46 +17,47 @@ const base = (srv) => `http://127.0.0.1:${srv.port}`;
 (async () => {
   console.log('legal pages (routes and Google gating)');
   const env = { ...process.env, ...DETAILS, GOOGLE_CLIENT_ID: CLIENT_ID };
-  // Privacy switch on, but the shipped text still has owner items: the page and Google sign-in must stay off.
+  // Both switches on: the approved privacy notice and terms are live.
   const switchOn = await start({ port: 0, trustProxy: false, legalPrivacyPublished: true, legalTermsPublished: true, env, matchLog: quiet });
   // Switches off: nothing is published, regardless of the text.
   const switchOff = await start({ port: 0, trustProxy: false, env, matchLog: quiet });
   try {
     await test('with a switch off, its page answers 404', async () => {
-      for (const srv of [switchOff, switchOn]) {
-        const res = await fetch(base(srv) + '/privacy', { redirect: 'manual' });
-        assert.equal(res.status, 404);
-      }
+      for (const p of ['/privacy', '/terms', '/delete-account']) assert.equal((await fetch(base(switchOff) + p, { redirect: 'manual' })).status, 404, p);
     });
 
-    await test('while the shipped text has owner items, /privacy and /terms stay 404 even with the switches on', async () => {
-      for (const p of ['/privacy', '/terms']) {
+    await test('switched on, /privacy, /terms and /delete-account are served complete', async () => {
+      for (const p of ['/privacy', '/terms', '/delete-account']) {
         const res = await fetch(base(switchOn) + p, { redirect: 'manual' });
-        assert.equal(res.status, 404, p);
+        assert.equal(res.status, 200, p);
+        const html = await res.text();
+        assert.ok(html.includes('test@example.invalid'), p); assert.doesNotMatch(html, /\{\{|\[OWNER|\[LEGAL/, p);
       }
     });
 
-    await test('/api/games reports the legal links as not live, and Impressum separately', async () => {
+    await test('/api/games reports each legal link on its own', async () => {
       const body = await (await fetch(base(switchOn) + '/api/games')).json();
-      assert.equal(body.privacyPublished, false);
-      assert.equal(body.termsPublished, false);
+      assert.equal(body.privacyPublished, true);
+      assert.equal((await (await fetch(base(switchOff) + '/api/games')).json()).privacyPublished, false);
+      assert.equal(body.termsPublished, true);
       assert.equal(body.impressumPublished, false, 'Impressum is its own switch and stays off');
     });
 
     await test('Google sign-in is not offered while the privacy notice is not live; deletion confirmation still is', async () => {
-      const body = await (await fetch(base(switchOn) + '/api/auth/google/config')).json();
+      const body = await (await fetch(base(switchOff) + '/api/auth/google/config')).json();
       assert.equal(body.enabled, false, 'sign-in offer');
       assert.equal(body.deleteConfirm, true, 'deletion confirmation for existing Google accounts');
       assert.equal(body.clientId, CLIENT_ID);
+      assert.equal((await (await fetch(base(switchOn) + '/api/auth/google/config')).json()).enabled, true, 'offered once the notice is live');
     });
 
     await test('Google sign-in routes answer 404 while the privacy notice is not live', async () => {
       // Fetch a real CSRF token first, so the request reaches the sign-in gate rather than the CSRF guard.
-      const csrfRes = await fetch(base(switchOn) + '/api/auth/csrf');
+      const csrfRes = await fetch(base(switchOff) + '/api/auth/csrf');
       const csrf = await csrfRes.json();
       const ctCsrf = /ct_csrf=([^;]+)/.exec(csrfRes.headers.get('set-cookie') || '');
       assert.ok(ctCsrf, 'csrf cookie');
-      const res = await fetch(base(switchOn) + '/api/auth/google', { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: 'ct_csrf=' + ctCsrf[1], 'X-CSRF-Token': csrf.csrfToken }, body: '{}' });
+      const res = await fetch(base(switchOff) + '/api/auth/google', { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: 'ct_csrf=' + ctCsrf[1], 'X-CSRF-Token': csrf.csrfToken }, body: '{}' });
       assert.equal(res.status, 404, 'the publication gate answers 404');
     });
 

@@ -25,7 +25,7 @@
     turn: '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 8a22 22 0 0 1 0 44z" fill="#16182b"/><path d="M30 8a22 22 0 0 0 0 44z" fill="#f9c846"/><circle cx="30" cy="30" r="22" fill="none" stroke="#fff" stroke-width="4"/><path d="M42 22a9 9 0 1 0 0 16 11 11 0 0 1 0-16z" fill="#fff"/><path d="M20 20v20M14 24l12 12M14 36l12-12M12 30h14" stroke="#16182b" stroke-width="3" stroke-linecap="round"/></svg>',
     take5: `<svg viewBox="0 0 60 60" aria-hidden="true">${[-40, -20, 0, 20, 40].map((a) => `<rect x="21" y="9" width="18" height="28" rx="3" fill="#fff" stroke="#16182b" stroke-width="2" transform="rotate(${a} 30 50)"/>`).join('')}<text x="30" y="56" text-anchor="middle" font-size="20" font-weight="600" fill="#fff" stroke="#16182b" stroke-width="4" paint-order="stroke">+5</text></svg>`,
   };
-  const ui = { ctx: null, latest: null, seq: null, shown: null, pending: null, seenRound: null, turnKey: '', table: null, holdUntil: 0, holdTimer: null, log: [], logOpen: false, summaryKey: null, summaryTimer: null, feeds: new Map() };
+  const ui = { call: false, ctx: null, latest: null, seq: null, shown: null, pending: null, seenRound: null, turnKey: '', table: null, holdUntil: 0, holdTimer: null, log: [], logOpen: false, summaryKey: null, summaryTimer: null, feeds: new Map() };
   // Gaps between plays, as Wizard does between tricks: after each move the table holds still for a moment, and the round or game summary waits a moment after the last move.
   const HOLD_MS = 1100;
   const SUMMARY_MS = 2100;
@@ -49,8 +49,13 @@
   /** Overload: who has just reached the card limit. */
   const outText = (v, e) => (e.out || []).map((i) => ` <b>${nameOf(v, i)} ${i === v.me ? 'are' : 'is'} out of this round.</b>`).join('');
 
+  /** Strict rules: who did not say that they were down to one card. */
+  const forgotText = (v, e) => (e.forgot ? ` <b>${nameOf(v, e.forgot.target)} forgot to call one card and drew ${e.forgot.count}.</b>` : '');
+  const drewText = (v, e) => (e.penalised ? ` ${nameOf(v, e.penalised.target)} drew ${e.penalised.count} first.` : '');
+  function eventText(v) { const e = v.event, t = plainEvent(v); return t && e ? t + forgotText(v, e) : t; }
+
   /** What just happened, in words. Only public facts (and, for the player who drew, the card they drew). */
-  function eventText(v) {
+  function plainEvent(v) {
     const e = v.event;
     if (!e) return '';
     const by = nameOf(v, e.by);
@@ -66,14 +71,15 @@
         if (e.skipped !== undefined) t += `: ${nameOf(v, e.skipped)} ${e.skipped === v.me ? 'are' : 'is'} skipped`;
         if (e.night !== undefined) t += e.night ? ': every card shows its night side' : ': every card shows its day side';
         if (e.card.k === 'flip') t += ': the direction turns round';
-        if (e.last) t += '. <b>One card left!</b>';
+        if (e.last) t += e.called ? `. <b>${nameOf(v, e.by) === 'You' ? 'You called' : 'Called'}: one card!</b>` : '. <b>One card left!</b>';
         return t + outText(v, e);
       }
       case 'draw': return e.by === v.me && v.myDraw ? `You drew ${cardHTML(v.myDraw.card, 'tiny', '', 'span')}${e.count > 1 ? `, the last of ${e.count} cards` : ''}${outText(v, e)}` : e.count ? `${by} drew ${e.count > 1 ? `${e.count} cards` : 'a card'}.${outText(v, e)}` : `${by} could not draw: no cards left.`;
       case 'took': return `${by} took the pile: <b>${e.count} cards</b>.${outText(v, e)}`;
+      case 'call': return `${by} called: <b>one card!</b>`;
       case 'pass': return `${by} kept the card.`;
-      case 'roundEnd': return `${by} ${e.last ? 'won the round' : 'went out'} and scored <b>${e.total}</b>. A new round starts.`;
-      case 'over': return `${by} ${e.last ? 'won the round' : 'went out'}. The match is over.`;
+      case 'roundEnd': return `${by} ${e.last ? 'won the round' : 'went out'} and scored <b>${e.total}</b>.${drewText(v, e)} A new round starts.`;
+      case 'over': return `${by} ${e.last ? 'won the round' : 'went out'}.${drewText(v, e)} The match is over.`;
       default: return '';
     }
   }
@@ -94,7 +100,7 @@
     // a drawn card is private to the drawer: the shared feed says only that a card was drawn
     const text = e.type === 'draw' && e.by === v.me && v.myDraw ? `You drew ${e.count > 1 ? `${e.count} cards` : 'a card'}.${outText(v, e)}` : eventText(v);
     if (!text) return;
-    const tone = e.type === 'over' || e.type === 'roundEnd' ? 'round' : e.penalised || e.type === 'took' || e.out ? 'take' : e.skipped !== undefined || (e.card && e.card.k === 'flip') ? 'skip' : 'play';
+    const tone = e.type === 'over' || e.type === 'roundEnd' ? 'round' : e.penalised || e.type === 'took' || e.out || e.forgot ? 'take' : e.skipped !== undefined || (e.card && e.card.k === 'flip') ? 'skip' : 'play';
     window.GameFeed.add(key, [{ id: `cc-${key}-${st.epoch}-${e.seq}`, tone, html: text }]);
     const notable = e.type === 'play' && e.card && (e.card.k !== 'n');
     if (notable && (e.by !== v.me || (e.penalised && e.penalised.target === v.me))) {
@@ -107,11 +113,13 @@
     if (v.phase === 'gameOver') return v.winners.includes(v.me) ? 'You won!' : 'Game over';
     if (v.me < 0) return `Watching: ${esc(v.players[v.turn].name)} is playing`;
     if (v.me >= 0 && v.players[v.me].out && v.phase === 'playing') return 'You are out of this round. You are back in the next one';
+    if (v.mustCall) return 'One card left: call it before the next move';
     if (v.held) return v.turn === v.me ? 'Your turn is next…' : `${esc(v.players[v.turn].name)} is next…`;
     if (!v.myTurn) return `${esc(v.players[v.turn].name)} is playing…`;
     if (ui.pending) return swapping(v) ? 'Choose who you swap hands with' : 'Choose the colour for your Wild';
     if (v.pile) return v.hand.some((c) => c.ok) ? `Answer with a Take ${v.pile.min} or bigger, or draw ${v.pile.count}` : `No answer: draw ${v.pile.count} cards`;
     if (v.drawn) return 'You drew a card that fits: play it or keep it';
+    if (v.options.strict && v.hand.length === 2 && v.hand.some((c) => c.ok)) return ui.call ? 'Called. Now play' : 'Nearly out: call it';
     if (v.hand.some((c) => c.ok)) return 'Your turn: play a card that matches, or draw';
     return 'Nothing fits: draw a card';
   }
@@ -170,8 +178,9 @@
 
   /** Drawing is small and sits in the status bar: the stock pile on the table is the big target. */
   function drawInline(v) {
+    if (v.mustCall) return '<span class="cc-controls"><button class="btn small cc-call now" data-cc="call">One card!</button></span>';
     if (v.phase !== 'playing' || v.me < 0 || !v.myTurn || ui.pending || v.drawn) return '';
-    return `<span class="cc-controls"><button class="btn small" data-cc="draw" aria-disabled="${v.canDraw ? 'false' : 'true'}">${v.pile ? `Draw ${v.pile.count}` : 'Draw'}</button></span>`;
+    return `<span class="cc-controls">${v.options.strict && v.hand.length === 2 && v.hand.some((c) => c.ok) ? `<button class="btn small cc-call" data-cc="call" aria-pressed="${ui.call}">One card!</button>` : ''}<button class="btn small${v.options.strict && v.hand.length === 2 ? ' ghost' : ''}" data-cc="draw" aria-disabled="${v.canDraw ? 'false' : 'true'}">${v.pile ? `Draw ${v.pile.count}` : 'Draw'}</button></span>`;
   }
 
   function overlayHTML(v) {
@@ -216,6 +225,8 @@
     else if (e.type === 'took') snd.play('collect');
     else if (e.type === 'draw') snd.play('deal');
     else if (e.type === 'pass') snd.play('fold');
+    else if (e.type === 'call') snd.play('tick');
+    if (e.forgot) setTimeout(() => snd.play('collect'), 200);
   }
 
   /** The moves so far, in words, newest first. Plain text: the page escapes it when it draws the list. */
@@ -258,7 +269,7 @@
     armSummary(state);
     feedSync(v);
     const key = `${v.turn}:${v.event ? v.event.seq : 0}`;
-    if (key !== ui.turnKey) { ui.turnKey = key; ui.pending = null; }
+    if (key !== ui.turnKey) { ui.turnKey = key; ui.pending = null; ui.call = false; }
     if (!v.myTurn || (ui.pending && !v.hand.some((c) => c.id === ui.pending && c.ok))) ui.pending = null;
     const z = sizes(v);
     const handEl = root.querySelector('.hand');
@@ -270,7 +281,7 @@
         ${CardTable.toolbarSeed('<button class="btn ghost small" data-cc="rules">Rules</button>', 'cc')}
       </div>
       ${tableHTML(v, ctx)}
-      <div class="wz-status ${v.myTurn && v.phase === 'playing' ? 'mine' : ''}"><span>${guidance(v)}</span>${drawInline(v)}</div>
+      <div class="wz-status ${(v.myTurn || v.mustCall) && v.phase === 'playing' ? 'mine' : ''}"><span>${guidance(v)}</span>${drawInline(v)}</div>
       ${logHTML()}
       ${controlsHTML(v)}
       ${handHTML(v, z)}
@@ -282,6 +293,7 @@
     root.onclick = onClick;
   }
 
+  const called = (a) => (ui.call ? { ...a, call: true } : a); // One card! was pressed before the card
   function onClick(e) {
     const el = e.target.closest('[data-cc]');
     const v = ui.latest;
@@ -291,13 +303,15 @@
     if (['play', 'colour', 'with', 'draw', 'keep'].includes(el.dataset.cc) && (held() || summaryWaiting)) { window.CardTable.toast('Wait a moment: the last move is still being shown'); return; }
     switch (el.dataset.cc) {
       case 'log': ui.logOpen = !ui.logOpen; ctx.rerender(); break;
+      case 'call': if (v.mustCall) ctx.act({ type: 'call' }); else { ui.call = !ui.call; ctx.rerender(); } break;
       case 'play': {
         const c = v.hand.find((x) => x.id === el.dataset.id);
+        if (v.myTurn && c && !c.ok && v.options.strict && !v.pile && !v.drawn && ['take4', 'take6', 'take10', 'hunt'].includes(c.k)) { window.CardTable.toast(`Strict rules: you still hold a ${COLOURS[v.colour].name} card`); return; }
         if (!v.myTurn || !c || !c.ok) return;
-        if (c.c === 'W' || (c.k === 'swap' && v.hand.length > 1 && v.players.filter((p) => !p.out).length > 2)) { ui.pending = ui.pending === c.id ? null : c.id; ctx.rerender(); } else ctx.act({ type: 'play', card: c.id });
+        if (c.c === 'W' || (c.k === 'swap' && v.hand.length > 1 && v.players.filter((p) => !p.out).length > 2)) { ui.pending = ui.pending === c.id ? null : c.id; ctx.rerender(); } else ctx.act(called({ type: 'play', card: c.id }));
         break;
       }
-      case 'colour': if (v.myTurn && ui.pending) { const a = { type: 'play', card: ui.pending, colour: el.dataset.colour }; ui.pending = null; ctx.act(a); } break;
+      case 'colour': if (v.myTurn && ui.pending) { const a = { type: 'play', card: ui.pending, colour: el.dataset.colour }; ui.pending = null; ctx.act(called(a)); } break;
       case 'with': if (v.myTurn && ui.pending) { const a = { type: 'play', card: ui.pending, target: Number(el.dataset.seat) }; ui.pending = null; ctx.act(a); } break;
       case 'cancel': ui.pending = null; ctx.rerender(); break;
       case 'draw': if (v.canDraw) ctx.act({ type: 'draw' }); break;

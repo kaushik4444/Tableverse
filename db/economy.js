@@ -27,7 +27,7 @@ async function economy({ days = 30 } = {}) {
   const paid = new Map(badges.rows.map((r) => [r.id, r.n]));
   return {
     days: n,
-    earned: { games: coins('game'), firstWin: coins('bonus'), badges: coins('badge'), teams: coins('team') },
+    earned: { games: coins('game'), firstWin: coins('bonus'), badges: coins('badge'), teams: coins('team'), invites: coins('invite') },
     spent: coins('buy'),
     buyers: (by.get('buy') || { players: 0 }).players,
     held: { coins: Number(held.rows[0].coins), players: held.rows[0].players },
