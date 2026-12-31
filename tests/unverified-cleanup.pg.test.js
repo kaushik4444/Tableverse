@@ -262,7 +262,7 @@ const DAY = 24 * 60 * 60 * 1000;
         coin_ledger: ['c'],
         player_tallies: ['c'],
         daily_results: ['c'], scorecards: ['c'], push_subscriptions: ['c'], notify_prefs: ['c'], game_night_guests: ['c'], game_nights: ['c'], cup_matches: ['n'], cup_players: ['c'], cups: ['c', 'n'], season_progress: ['c'],
-        table_challenge_members: ['c', 'n'],
+        table_challenge_members: ['c', 'n'], friend_invites: ['c', 'n'],
         player_match_archive: ['c'],
         player_start_slot: ['c'],
         player_streak_archive: ['c'],

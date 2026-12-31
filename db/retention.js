@@ -311,6 +311,7 @@ async function runRetention({ maxBatches = MAX_BATCHES_PER_RUN } = {}) {
   await require('./gameNights').purgePast(); // game nights a week after they took place
   await require('./cups').purgeStale(); // cups nobody finished in two weeks
   await require('./learnedWords').purgeStale(); // suggested words nobody decided on in half a year
+  await require('./guestTrials').purgeStale(); // guest play counts that have not changed for a year
   let matches = 0;
   let archivedRows = 0;
   let batches = 0;

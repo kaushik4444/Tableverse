@@ -148,7 +148,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
       await wallet.buyItem(g, 'back-stripes');
       await wallet.equipItem(g, 'back', 'back-stripes');
       s = await wallet.shopState(g);
-      assert.deepEqual(s.wear, { colour: 'colour-walnut', back: 'back-stripes', outfit: null, dice: null, pawn: null, cheer: null, top: null, move: null });
+      assert.deepEqual(s.wear, { colour: 'colour-walnut', back: 'back-stripes', outfit: null, dice: null, pawn: null, cheer: null, top: null, move: null, char: null });
       await wallet.equipItem(g, 'colour', null);
       assert.equal((await wallet.shopState(g)).wear.colour, null);
     });

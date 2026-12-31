@@ -62,6 +62,24 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
     await ctx.close();
   });
 
+  await test('the little ones have their own shelf: one is picked, saved and named, and has no parts to change', async () => {
+    const { PETS } = require('../../lib/look');
+    for (const viewport of [{ width: 320, height: 568 }, { width: 1280, height: 900 }]) {
+      const { page, ctx } = await scriptedPage(browser, { messages: [welcome({ avatar: '🧙', avatars: [...IDS, ...PETS] })], viewport });
+      await page.goto(url + '/#profile'); await page.click('[data-tab="character"]'); await page.waitForSelector('.wd-pick');
+      assert.deepEqual(await page.$$eval('.wd-all h3', (h) => h.map((x) => x.textContent)), ['Little ones', 'People']);
+      const labels = await page.$$eval('.wd-grid:first-of-type .wd-pick', (b) => b.map((x) => x.getAttribute('aria-label'))); assert.equal(labels.length, PETS.length); assert.ok(labels.includes('Baby penguin') && labels.includes('Baby panda'));
+      assert.equal(await page.locator('.look-editor').count(), 1);
+      const before = calls.length; await page.click('.wd-pick[data-a="pet-panda"]'); await page.waitForSelector('.wd-pick.on[data-a="pet-panda"]');
+      assert.equal(JSON.parse(calls.slice(before).find((c) => c.path === '/api/me/avatar').body).avatar, 'pet-panda');
+      assert.equal(await page.locator('.look-editor').count(), 0); assert.equal(await page.locator('.wd-pet').count(), 1);
+      await page.waitForFunction(() => [...document.querySelectorAll('.wd-stage image')].length === 4);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing scrolls sideways');
+      if (process.env.SHOTS) { await page.waitForTimeout(700); await page.locator('.profile-character').screenshot({ path: `${process.env.SHOTS}/pick-${viewport.width}.png` }); }
+      await ctx.close();
+    }
+  });
+
   await test('narrow phones: no sideways scroll', async () => {
     const { page, ctx } = await scriptedPage(browser, { messages: msgs, viewport: { width: 320, height: 568 } });
     await page.goto(url + '/#profile');

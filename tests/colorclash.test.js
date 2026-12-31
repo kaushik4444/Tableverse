@@ -81,6 +81,40 @@ test('playing a card moves the turn on, sets the colour and tells the table', ()
   assert.equal(g.event.last, true, 'one card left is announced');
 });
 
+const strict = (g) => { g.options.strict = true; return g; };
+test('strict: Wild Take 4 only without a card of the colour in play; a plain Wild and an answer to a pile stay free', () => {
+  const g = strict(setup(3, [[take4(), wild(), num('R', 2), num('B', 1)]], num('R', 5)));
+  bad(g, 0, { type: 'play', card: 'T1', colour: 'B' }, /still hold a Ruby/); assert.equal(g.hands[0].length, 4);
+  const ok4 = (v, id) => v.hand.find((c) => c.id === id).ok; assert.equal(ok4(E.viewFor(g, 'p0'), 'T1'), false); assert.equal(ok4(E.viewFor(g, 'p0'), 'W1'), true);
+  g.pile = { count: 4, min: 4, by: 2 }; assert.equal(ok4(E.viewFor(g, 'p0'), 'T1'), true, 'an answer'); g.pile = null;
+  g.hands[0] = [take4(), num('B', 5), num('B', 1)]; ok(g, 0, { type: 'play', card: 'T1', colour: 'B' }); // the same number is no reason to hold it back
+  const f = setup(3, [[take4(), num('R', 2)]], num('R', 5)); ok(f, 0, { type: 'play', card: 'T1', colour: 'B' }); // without the option
+});
+
+test('strict: the last card is called before or right after the card, or two are drawn when the next move is made', () => {
+  const start = () => strict(setup(3, [[num('R', 9), num('B', 2)], [num('R', 1), num('R', 3), num('G', 7)]], num('R', 5)));
+  const a = start(); ok(a, 0, { type: 'play', card: 'R9a', call: true }); assert.equal(a.event.called, true); ok(a, 1, { type: 'play', card: 'R1a' }); assert.equal(a.hands[0].length, 1);
+  const b = start(); ok(b, 0, { type: 'play', card: 'R9a' }); assert.equal(E.viewFor(b, 'p0').mustCall, true); assert.equal(E.viewFor(b, 'p1').mustCall, false);
+  bad(b, 1, { type: 'call' }, /nothing to call/); ok(b, 0, { type: 'call' }); assert.equal(b.event.type, 'call'); assert.equal(b.turn, 1, 'the turn stays'); bad(b, 0, { type: 'call' }); ok(b, 1, { type: 'play', card: 'R1a' }); assert.equal(b.hands[0].length, 1);
+  for (const move of [{ type: 'play', card: 'R1a' }, { type: 'draw' }]) { const c = start(); ok(c, 0, { type: 'play', card: 'R9a' }); bad(c, 1, { type: 'play', card: 'G7a' }); assert.equal(c.hands[0].length, 1, 'a refused move costs nothing'); ok(c, 1, move); assert.equal(c.hands[0].length, 1 + E.FORGOT); assert.deepEqual(c.event.forgot, { target: 0, count: 2 }); assert.equal(E.viewFor(c, 'p0').mustCall, false); }
+  const plain = setup(3, [[num('R', 9), num('B', 2)]], num('R', 5)); ok(plain, 0, { type: 'play', card: 'R9a' }); assert.equal(E.viewFor(plain, 'p0').mustCall, false);
+});
+
+test('strict: a last Take card is drawn before the points are counted, with the pile it answers', () => {
+  const g = strict(setup(3, [[act('R', 'take2')], [num('R', 1)], [num('R', 3)]], num('R', 5))); ok(g, 0, { type: 'play', card: 'Rtake2a' });
+  assert.equal(g.phase, 'roundEnd'); assert.deepEqual(g.event.penalised, { target: 1, count: 2 }); assert.equal(g.roundResult.hands[1].length, 3); assert.equal(g.scores[0], 1 + 7 + 6 + 3);
+  const h = strict(setup(3, [[act('R', 'take2')], [num('R', 1)], [num('R', 3)]], act('B', 'take2'))); h.options.pile = true; h.pile = { count: 2, min: 2, by: 2 }; ok(h, 0, { type: 'play', card: 'Rtake2a' }); assert.equal(h.event.penalised.count, 4);
+  const f = setup(3, [[act('R', 'take2')], [num('R', 1)], [num('R', 3)]], num('R', 5)); ok(f, 0, { type: 'play', card: 'Rtake2a' }); assert.equal(f.scores[0], 4, 'as before without the option');
+});
+
+test('strict: bots finish matches in every mode and never forget', () => {
+  for (const mode of ['classic', 'overload', 'twosided']) for (let s = 1; s <= 6; s++) {
+    const g = E.createGame(people(2 + s), { mode, strict: true, target: '100', pile: s % 2 === 0 }, seeded(s * 31)); let moves = 0;
+    while (g.phase !== 'gameOver' && moves++ < 6000) { if (g.phase === 'roundEnd') { E.applyAction(g, null, { type: 'continue' }); continue; } const id = E.awaiting(g)[0], r = E.applyAction(g, id, E.botAction(g, id)); assert.equal(r.ok, true, JSON.stringify(r)); assert.ok(!(g.event && g.event.forgot)); }
+    assert.equal(g.phase, 'gameOver', `${mode} ${s}`);
+  }
+});
+
 test('Stop skips the next player', () => {
   const g = setup(4, [[act('R', 'stop'), num('B', 1)], [num('R', 1)], [num('R', 2)], [num('R', 3)]], num('R', 5));
   ok(g, 0, { type: 'play', card: 'Rstopa' });
@@ -305,8 +339,8 @@ const W = (id, k) => card(id, 'W', k);
 const filler = (n, tag = 'f') => Array.from({ length: n }, (_, i) => num('G', (i % 9) + 1, tag + i));
 
 test('options are off unless they are chosen, and Overload turns both on and adds 20 cards', () => {
-  assert.deepEqual(E.createGame(people(3), {}, seeded(1)).options, { target: '200', mode: 'classic', pile: false, keep: false });
-  assert.deepEqual(E.createGame(people(3), { mode: 'overload' }, seeded(1)).options, { target: '200', ...OVER });
+  assert.deepEqual(E.createGame(people(3), {}, seeded(1)).options, { target: '200', mode: 'classic', pile: false, keep: false, strict: false });
+  assert.deepEqual(E.createGame(people(3), { mode: 'overload' }, seeded(1)).options, { target: '200', strict: false, ...OVER });
   const d = E.buildDeck(true);
   assert.equal(d.length, 124); assert.equal(new Set(d.map((c) => c.id)).size, 124);
   for (const [k, n] of [['freeze', 4], ['clear', 4], ['swap', 4], ['take6', 3], ['take10', 2], ['hunt', 3]]) assert.equal(d.filter((c) => c.k === k).length, n, k);

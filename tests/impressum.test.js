@@ -5,9 +5,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { start } = require('../server');
-const { impressumPublished, renderImpressum } = require('../lib/legalPages');
+const { impressumPublished, renderImpressum, legalPageLive } = require('../lib/legalPages');
 
-const DETAILS = { IMPRESSUM_NAME: 'Test Person', IMPRESSUM_ADDRESS: 'Teststraße 1, 10115 Berlin', IMPRESSUM_EMAIL: 'test@example.invalid' };
+const DETAILS = { IMPRESSUM_NAME: 'Test Person', IMPRESSUM_ADDRESS: 'Teststraße 1, 10115 Berlin', IMPRESSUM_EMAIL: 'test@example.invalid', IMPRESSUM_PHONE: '+49 (0)30 000 000' };
+const BANNER = '<p class="draft">Draft. Not yet legally reviewed.</p>';
+const shipped = () => fs.readFileSync(path.join(__dirname, '..', 'public', 'impressum.html'), 'utf8');
 
 const guard = setTimeout(() => { console.error('FAIL impressum test timed out'); process.exit(1); }, 60000);
 let passed = 0;
@@ -20,34 +22,35 @@ async function test(name, fn) {
   const srv = await start({ port: 0, trustProxy: false, impressumPublished: true, env: { ...process.env, ...DETAILS }, matchLog: { log() {}, warn() {}, error() {} } });
   const base = `http://127.0.0.1:${srv.port}`;
   try {
-    // The shipped template still carries the "Entwurf" draft banner, so with publication switched on the page must still
-    // refuse to render until the owner has reviewed the text and removed the banner. Removing it is an owner action.
-    await test('with the draft banner still in the template, the Impressum answers 404 even with publication on', async () => {
-      const res = await fetch(base + '/impressum.html', { redirect: 'manual' });
-      assert.equal(res.status, 404);
-      const body = await res.text();
-      assert.doesNotMatch(body, /Entwurf/);
+    await test('switched on with every detail set, the page is served to anyone, also with an invalid session cookie', async () => {
+      for (const headers of [{}, { Cookie: 'ct_session=not-a-real-token' }]) {
+        const res = await fetch(base + '/impressum.html', { redirect: 'manual', headers });
+        assert.equal(res.status, 200);
+        const body = await res.text();
+        assert.match(body, /<h1>Impressum<\/h1>/); assert.match(body, /Test Person/); assert.match(body, /§ 5/);
+        assert.doesNotMatch(body, /\{\{|class="draft"|TMG/);
+        assert.doesNotMatch(body, /<script/i, 'the page carries no script, so it cannot depend on the app or a session');
+      }
     });
 
-    await test('the refusal for the draft is a plain 404, not a redirect to sign-in, even with an invalid session cookie', async () => {
-      const res = await fetch(base + '/impressum.html', { redirect: 'manual', headers: { Cookie: 'ct_session=not-a-real-token' } });
-      assert.equal(res.status, 404);
-      assert.equal(res.headers.get('location'), null);
+    await test('a template with a draft banner is never rendered, even with every detail set (unit)', () => {
+      assert.ok(renderImpressum(shipped(), DETAILS), 'the shipped text is approved');
+      assert.equal(renderImpressum(shipped().replace('<h1>', BANNER + '<h1>'), DETAILS), null);
     });
 
-    await test('the renderer returns nothing while the draft banner is present, even with every detail set (unit)', async () => {
-      const template = fs.readFileSync(path.join(__dirname, '..', 'public', 'impressum.html'), 'utf8');
-      assert.match(template, /class="draft"/, 'the shipped template still has the banner');
-      assert.equal(renderImpressum(template, DETAILS), null);
+    await test('the phone number: shown, dialled without the (0), and nothing that is not a number', () => {
+      assert.match(renderImpressum(shipped(), DETAILS), /Phone: <a href="tel:\+4930000000">\+49 \(0\)30 000 000<\/a>/);
+      for (const bad of [undefined, '', '   ', 'later', '+49', '"><script>1234567', '- - - - - -']) assert.equal(renderImpressum(shipped(), { ...DETAILS, IMPRESSUM_PHONE: bad }), null, String(bad));
     });
 
-    await test('the renderer returns the page with no script once the draft banner is removed (unit)', async () => {
-      const template = fs.readFileSync(path.join(__dirname, '..', 'public', 'impressum.html'), 'utf8');
-      const approved = template.replace(/<p class="draft">[^<]*<\/p>\s*/, '');
-      const html = renderImpressum(approved, DETAILS);
-      assert.ok(html, 'page renders once the banner is gone and details are set');
-      assert.match(html, /<h1>Impressum<\/h1>/);
-      assert.doesNotMatch(html, /<script/i, 'the page carries no script, so it cannot depend on the app or a session');
+    await test('without the phone number the Impressum stays off, and the other legal pages do not need it', async () => {
+      const env = { ...process.env, ...DETAILS }; delete env.IMPRESSUM_PHONE;
+      const s2 = await start({ port: 0, trustProxy: false, impressumPublished: true, env, matchLog: { log() {}, warn() {}, error() {} } });
+      try {
+        assert.equal((await fetch(`http://127.0.0.1:${s2.port}/impressum.html`)).status, 404);
+        assert.equal((await (await fetch(`http://127.0.0.1:${s2.port}/api/games`)).json()).impressumPublished, false);
+        assert.equal(legalPageLive('# Notice\n\nRun by {{IMPRESSUM_NAME}}.', env, true), true);
+      } finally { await s2.close(); }
     });
 
     await test('the rendered page is served with the site security headers when it is live', async () => {
@@ -132,14 +135,13 @@ async function test(name, fn) {
       assert.doesNotMatch(body, /\[(OWNER|LEGAL|TODO|PLATZHALTER)[^\]]*\]/i);
     });
 
-    await test('the approved page (banner removed) shows the details from env, and no token is left', async () => {
-      // The route stays 404 until the owner removes the draft banner, so the detail check runs on the approved template.
+    await test('the page shows the details from env, and no token is left', async () => {
       const template = fs.readFileSync(path.join(__dirname, '..', 'public', 'impressum.html'), 'utf8');
-      const body = renderImpressum(template.replace(/<p class="draft">[^<]*<\/p>\s*/, ''), DETAILS);
+      const body = renderImpressum(template, DETAILS);
       assert.ok(body, 'renders');
       assert.match(body, /<p>Test Person<\/p>/);
       assert.match(body, /<p>Teststraße 1, 10115 Berlin<\/p>/);
-      assert.match(body, /E-Mail: test@example\.invalid/);
+      assert.match(body, /Email: <a href="mailto:test@example\.invalid">test@example\.invalid<\/a>/);
       assert.doesNotMatch(body, /\{\{IMPRESSUM_/);
     });
 
@@ -180,7 +182,8 @@ async function test(name, fn) {
 
     await test('guard: the repository holds no personal details, only the tokens', () => {
       const body = fs.readFileSync(path.join(__dirname, '..', 'public', 'impressum.html'), 'utf8');
-      for (const token of ['{{IMPRESSUM_NAME}}', '{{IMPRESSUM_ADDRESS}}', '{{IMPRESSUM_EMAIL}}']) assert.ok(body.includes(token), token);
+      for (const token of ['{{IMPRESSUM_NAME}}', '{{IMPRESSUM_ADDRESS}}', '{{IMPRESSUM_EMAIL}}', '{{IMPRESSUM_PHONE}}']) assert.ok(body.includes(token), token);
+      assert.doesNotMatch(body, /\+49|tel:\d/, 'no phone number');
       assert.doesNotMatch(body, /chandapet|Chandapet|Bruno|Baum|12685|@gmail/i);
     });
 

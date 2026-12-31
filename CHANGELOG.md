@@ -1,5 +1,23 @@
 # Changelog
 
+## Legal pages, ready to publish
+- **Privacy notice, Terms and Impressum** are complete and dated 1 January 2027. Each is served only once its switch is on and the owner's details are set; until then it answers 404. The privacy notice also turns on `/delete-account` and lets Google sign-in be offered.
+- **Suspended accounts** are told the reason typed in the console, after the right password or Google sign-in. Long messages stay on screen longer.
+- **Less data kept:** guest play counts are deleted after 12 months, and a guest who registers loses the device hash. The cleanup workflow on GitHub is gone, so GitHub has no access to the database.
+
+## Bring a friend, and special characters
+- **Bring a friend:** every account has its own link (Friends page). When somebody new makes an account through it, confirms the address and finishes 3 games with other people, the friend gets 50 coins and you get 100, for up to 10 friends. The third friend brings Maple, the red panda. Rules in `lib/invites.js`, table `friend_invites` (migration 061), ledger reasons `invite` and `gift`.
+- **Special characters:** six more to play as, from 1,000 to 5,000 coins: Tinker, Stardust, Aurora, Ember, Maple and Goldmane. They are never the item of the week and never given to bots, and the server only lets somebody play as one they own.
+
+## Little ones, and strict rules for Flup
+- **Fourteen new characters:** a baby penguin, panda, koala, bunny, kitten, puppy, bear cub, tiger cub, fox cub, owlet, frog and monkey, and two of our own: Drizzle, a little storm cloud, and Comet, a baby hero. All drawn for Tableverse. Every hat and outfit fits them.
+- **Flup, Strict rules (off by default):** Wild Take 4 only without a card of the colour in play, call your last card or draw two, and a last Take card is still drawn before the points are counted.
+
+## Carrom by its own rules
+- Carrom borrowed too much from pool. Now a coin of the other colour stays down and counts for the other team; it used to go back to the centre.
+- The queen comes before the last coin: until a team has covered it, nobody's last coin counts and it goes back. Until now a team could clear its nine and take the queen alone at the end.
+- The queen can be covered in the same shot or the next one, which the shooter always gets, and only a team with a coin down may take it. The table says when to cover, and the bots play by the same rules.
+
 ## A fair start, words from votes, saved scorecards, and darts you throw
 - **Ready means everybody:** until every seat has pressed Ready, nobody can play or type in any game, also not a player who is ready already. Text boxes and sliders are off (`gate-shut` and `shutFields` in `public/app.js`). In Name Place Animal Thing the letter stays hidden until then.
 - **Name Place Animal Thing:** the words of the last game no longer come back in a rematch. They were kept in the browser per table and round, and a rematch has the same table and rounds; each game now has its own key. Votes show who gave them. A vote counts for everybody who wrote the same word in that box. Checking has five minutes, whatever the time to write is.

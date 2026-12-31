@@ -40,7 +40,7 @@ function cutoffFor(now, days) {
 const COUNT_SQL = `SELECT COUNT(*)::int AS n FROM players p WHERE ${CANDIDATE}`;
 
 // Privileges that could change data. A role with any of them on any table in the public schema is refused by the dry run:
-// the dry run is meant to run with the SELECT-only role (CLEANUP_DRYRUN_DATABASE_URL), and a superuser bypasses grants.
+// the dry run is meant to run with a SELECT-only role, and a superuser bypasses grants.
 const WRITE_PRIVILEGES = ['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE'];
 
 /**

@@ -76,4 +76,8 @@ async function reservePlays({ gameId, limit, trialKeys }) {
   }
 }
 
-module.exports = { hashTrialKey, trialKeysFor, reservePlays, TrialLimitReached, playsOf, releasePlays };
+const KEEP_MONTHS = 12;
+/** Deletes the counts that have not changed for KEEP_MONTHS (the privacy notice states the period). */
+const purgeStale = async () => (await db.query(`DELETE FROM guest_game_trials WHERE updated_at < NOW() - INTERVAL '${KEEP_MONTHS} months'`)).rowCount;
+
+module.exports = { KEEP_MONTHS, purgeStale, hashTrialKey, trialKeysFor, reservePlays, TrialLimitReached, playsOf, releasePlays };

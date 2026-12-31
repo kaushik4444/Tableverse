@@ -88,7 +88,7 @@ Housekeeping (`server.js`, `db/auth.js` `purgeExpired`, `db/admin.js` `purge`) r
 | Feedback text | 180 days | `RETENTION.feedbackDays` |
 | Admin audit log | 365 days | `RETENTION.auditDays` |
 | Announcements (ended) | 90 days after they end | `RETENTION.announcementDays` |
-| Unverified e-mail accounts (older than 30 days) | **not removed by any automatic job.** The scheduled workflow is a dry run. Deletion runs only by hand, through the `production-cleanup` approval, with `CLEANUP_EXECUTE` set to `true` on GitHub. The live value is a manual check (M-5), not something the repository proves. | `docs/DATA_CLEANUP.md`, `docs/OPERATIONS_RUNBOOK.md`, `db/unverifiedCleanup.js` |
+| Unverified e-mail accounts (older than 30 days) | **not removed by any automatic job.** The owner runs `scripts/cleanup-unverified.js` by hand on their own computer. | `docs/DATA_CLEANUP.md`, `docs/OPERATIONS_RUNBOOK.md`, `db/unverifiedCleanup.js` |
 
 ## Data with no automatic deletion
 
@@ -121,7 +121,7 @@ Operations, backups and how to check the counts: docs/OPERATIONS_RUNBOOK.md, "Re
 - **Resend**: sends verification, password-reset and (owner-approved) broadcast e-mail. Receives the address and the message.
 - **Metered**: TURN relay for voice. Players' network addresses and relayed voice traffic pass through it when a relay is used. Voice media is encrypted between the peers; the relay still carries it.
 - **Google and Cloudflare STUN servers (`lib/voiceRelay.js`)**: receive the player's network address during voice setup.
-- **GitHub**: holds the source code and runs the scheduled cleanup workflow (`.github/workflows/cleanup-unverified.yml`). That workflow holds two database credentials as repository secrets: a read-only one for the daily dry run (counts only), and one for the deletion job, which runs only when started by hand with `CLEANUP_EXECUTE=true` and an approval in the `production-cleanup` environment. Job summaries keep counts. The workflow is not meant to print individual player records, but a player's data is reachable by anyone with those secrets, so their boundary is part of this disclosure.
+- **GitHub**: holds the source code. Since 2026-12-31 no workflow connects to the database and no database credential is stored there.
 
 ## Open items for the owner
 

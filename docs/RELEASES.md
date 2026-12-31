@@ -134,8 +134,7 @@ checking it in the UI.
   Berlin window (02:00 to 08:59, to allow for late starts), a `workflow_dispatch` dry run that is ticked by default, and `concurrency: daily-release`.
 - Least-privilege workflow permissions: `contents: write` and `pull-requests: write` for the release, `checks: read` and
   `statuses: read` for the gates. No personal access token and no new secret. CI (`ci.yml`) has `contents: read` and uses no
-  secrets; the cleanup job runs only on a schedule or a manual dispatch, and its deletion step needs the `production-cleanup`
-  environment.
+  secrets. No workflow has access to the production database.
 - The release merges with a **merge commit** (`RELEASE_MERGE_METHOD` unset means merge; see *Merge history*).
 - `npm test` runs `tests/daily-release.test.js` (35 cases, no network, no database).
 
@@ -158,17 +157,15 @@ Tick each item only after checking it in the GitHub or Render UI. Re-check after
       Copilot's quota runs out.
 - [ ] **Security features (public repository, GitHub Free):** Settings → Code security: private vulnerability reporting, Dependabot
       alerts, secret scanning and push protection are enabled. The code cannot check these.
-- [ ] **Environments:** the `production-cleanup` environment has the required reviewers you intend.
 - [ ] **Visibility:** the repository stays **public** (decided). Do not change it without a new decision.
 
 ## Public repository and GitHub Free
 
 The repository is public and stays public. The audit of this change checked the following by reading the workflows:
 
-- **CI** (`ci.yml`) and the **cleanup dry run** use no secrets on pull requests. A pull request from a fork runs without
+- **CI** (`ci.yml`) uses no secrets on pull requests. A pull request from a fork runs without
   repository secrets, and the workflow permissions are `contents: read`.
-- **Cleanup deletion** (`cleanup-unverified.yml`) runs only from the `production-cleanup` environment, which has the required
-  reviewers the owner sets.
+- **Database:** no workflow connects to production and no database credential is stored on GitHub (since 2026-12-31).
 - **Release** (`daily-release.yml`) has write permission only for contents and pull requests, plus read access to checks and
   statuses. It uses the built-in `GITHUB_TOKEN` and no other secret.
 

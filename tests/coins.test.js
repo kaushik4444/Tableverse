@@ -71,3 +71,12 @@ assert.strictEqual(weekly(mon).until, new Date(mon + 7 * 864e5).toISOString());
 assert.ok(new Set(Array.from({ length: 40 }, (_, w) => weekly(mon + w * 7 * 864e5).id)).size === 40, 'forty weeks without a repeat');
 assert.strictEqual([...ITEM_BY_ID.values()].filter((i) => priceOf(i, mon) < i.price).length, 1);
 console.log('coins: ok');
+
+// special characters: far dearer than anything else, and never cheaper for a week
+const { CHARS } = require('../lib/shop');
+const dearest = Math.max(...[...ITEM_BY_ID.values()].filter((i) => i.kind !== 'char').map((i) => i.price));
+assert.ok(CHARS.every((c) => c.price >= 2 * dearest && c.price >= 10 * DAILY_CAP), 'at least ten full days of play each');
+for (let w = 0; w < 200; w++) assert.notStrictEqual(weekly(mon + w * 7 * 864e5).kind, 'char');
+const inv = require('../lib/invites');
+assert.ok(CHARS.some((c) => c.id === inv.GIFT_ITEM) && inv.GIFT_AT <= inv.MAX_PAID_FRIENDS && inv.INVITE_GAMES > 0 && inv.INVITER_COINS <= 100);
+console.log('special characters and invite rules: ok');

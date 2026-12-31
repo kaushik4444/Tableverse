@@ -43,7 +43,7 @@ async function retireDevice(client, replaceDevice, ended) {
 async function lookupGoogle(claims) {
   if (!db.hasDatabase()) throw new AuthError('Sign in with Google requires PostgreSQL (set DATABASE_URL).', 503);
   const r = await db.query(
-    `SELECT p.id, p.username, p.display_name, p.avatar, p.created_at, p.suspended_at, i.email, i.email_verified_at
+    `SELECT p.id, p.username, p.display_name, p.avatar, p.created_at, p.suspended_at, p.suspended_reason, i.email, i.email_verified_at
        FROM auth_identities i JOIN players p ON p.id = i.player_id
       WHERE i.provider = $1 AND i.provider_user_id = $2 LIMIT 1`,
     [PROVIDER_GOOGLE, claims.sub]
@@ -56,18 +56,18 @@ async function lookupGoogle(claims) {
 
 /** Signs an existing Google account in: one transaction, the suspension re-checked under the account lock, the older session ended. */
 async function signInGoogle(player, replaceDevice = null, { rememberDevice = false, userAgent = '' } = {}) {
-  if (player.suspended_at) throw new AuthError('This account is suspended.', 403);
+  if (player.suspended_at) throw dbAuth.suspendedError(player.suspended_reason);
   const ended = [];
   const owner = await deviceOwner(replaceDevice);
   const raw = await db.withTransaction(async (client) => {
     // both accounts are locked in sorted-id order, the same as a password login, so two sign-ins that replace each other's devices cannot deadlock
-    let suspendedAt;
+    let suspendedAt, reason;
     for (const id of [...new Set([player.id, owner].filter(Boolean))].sort()) {
-      const r = (await client.query('SELECT suspended_at FROM players WHERE id = $1 FOR UPDATE', [id])).rows[0];
-      if (id === player.id) suspendedAt = r ? r.suspended_at : undefined;
+      const r = (await client.query('SELECT suspended_at, suspended_reason FROM players WHERE id = $1 FOR UPDATE', [id])).rows[0];
+      if (id === player.id) { suspendedAt = r ? r.suspended_at : undefined; reason = r && r.suspended_reason; }
     }
     if (suspendedAt === undefined) throw new AuthError('Sign in with Google failed. Please try again.', 401);
-    if (suspendedAt) throw new AuthError('This account is suspended.', 403);
+    if (suspendedAt) throw dbAuth.suspendedError(reason);
     await retireDevice(client, replaceDevice, ended);
     // a new trusted device ("Keep me signed in") is issued under the same account lock; the session is linked to it
     const device = rememberDevice ? await dbAuth.insertDevice(client, player.id, userAgent) : null;

@@ -16,8 +16,9 @@ const { chromium } = loadPlaywright();
     await page.click('.v2-me');
     await page.click('.menu [data-act="openWhatsNew"]', { timeout: 5000 });
     await page.click('[data-modal-act="versionHistory"]', { timeout: 5000 });
-    await page.waitForSelector('#modal-overlay [role="dialog"]', { timeout: 5000 });
-    assert.ok(await page.$('#modal-overlay .wn-release h3.wn-date'), 'each date is shown in its heading');
+    // A dialog that says "Loading the history" comes first, so wait for the history itself, not for any dialog.
+    const dated = await page.waitForSelector('#modal-overlay .wn-release h3.wn-date', { timeout: 5000 }).catch(() => null);
+    assert.ok(dated, 'each date is shown in its heading');
     assert.ok(await page.$('#modal-overlay .wn-minor > summary'), 'minor updates are behind a Show minor updates disclosure');
     assert.match(await page.locator('#modal-overlay .wn-release').first().innerText(), /2030[\s\S]*Written after this build[\s\S]*A <b>note<\/b>\./, 'a note written after this build comes first, as plain text');
     assert.equal(await page.locator('#modal-overlay .wn-release b', { hasText: /^Run a tournament$/ }).count(), 1, 'a note the app already has is not shown twice');

@@ -130,16 +130,22 @@ test('a partner (seat 2, White) pockets for the White team, and the turn goes on
   assert.equal(g.turn, 2, 'a pocket gives the same seat another shot');
 });
 
-test('pocketing the other colour sends it back and passes the turn', () => {
+test('a coin of the other colour stays down, counts for the other team and passes the turn', () => {
   const g = four();
-  g.coins = [coin('b1', 'b', 0.03, 0.03)];
+  g.coins = [coin('b1', 'b', 0.03, 0.03), coin('w1', 'w', 0.6, 0.6)];
   act(g, 'p0', flick(0.2, 0.05));
-  assert.equal(g.score.w, 0);
+  assert.deepEqual(g.score, { w: 0, b: 1 });
   assert.equal(g.turn, 1);
-  assert.equal(onBoard(g, 'b'), 1);
+  assert.equal(onBoard(g, 'b'), 0, 'it does not go back to the centre');
+  assert.equal(g.shot.others, 1); assert.match(g.log.at(-1), /for the other team/);
 });
 
-test('a foul when the striker is pocketed: the coins of that shot go back, and one held coin goes back too', () => {
+test('one of each colour in a shot: both count for their own team, and the shooter goes on', () => {
+  const g = four(); g.coins = [coin('b1', 'b', 0.03, 0.03), coin('w1', 'w', 0.97, 0.03), coin('w2', 'w', 0.6, 0.6)];
+  act(g, 'p0', flick(0.5, 0.05)); assert.deepEqual(g.score, { w: 1, b: 1 }); assert.equal(g.turn, 0);
+});
+
+test('a foul when the striker is pocketed: the shooter\'s coins of that shot go back, and one held coin goes back too', () => {
   const g = four();
   g.coins = [coin('w1', 'w', 0.6, 0.6)];
   g.score = { w: 2, b: 0 };
@@ -151,12 +157,17 @@ test('a foul when the striker is pocketed: the coins of that shot go back, and o
   assert.match(g.log.at(-1), /foul/);
 });
 
-test('an uncovered queen goes back to the centre', () => {
-  const g = four();
-  g.coins = [queen(0.03, 0.03)];
-  act(g, 'p0', flick(0.2, 0.05));
-  assert.equal(g.queenHeld, null);
-  assert.ok(g.coins.some((c) => c.kind === 'queen'));
+test('the queen taken alone gives one shot to cover it: with an own coin it is held, without one it goes back and the turn passes', () => {
+  const start = () => { const g = four(); g.score = { w: 2, b: 0 }; g.coins = [queen(0.03, 0.03), coin('w1', 'w', 0.6, 0.6), coin('b1', 'b', 0.7, 0.7)]; act(g, 'p0', flick(0.5, 0.05)); return g; };
+  const g = start(); assert.equal(g.queenHeld, null); assert.equal(g.queenDue, 'w'); assert.equal(g.shot.queen, 'cover'); assert.equal(g.turn, 0, 'the same seat shoots again'); assert.equal(E.viewFor(g, 'p1').queenDue, 'w');
+  assert.ok(!g.coins.some((c) => c.kind === 'queen'), 'it waits beside the board');
+  g.coins[0].x = 0.03; g.coins[0].y = 0.03; act(g, 'p0', flick(0.5, 0.05)); assert.equal(g.queenHeld, 'w'); assert.equal(g.queenDue, null); assert.equal(g.shot.queen, 'covered'); assert.equal(g.turn, 0);
+  for (const other of [false, true]) { const m = start(); if (other) { m.coins[1].x = 0.03; m.coins[1].y = 0.03; } act(m, 'p0', flick(0.5, 0.05)); assert.equal(m.shot.queen, 'back'); assert.equal(m.queenDue, null); assert.equal(m.turn, 1); assert.equal(m.coins.filter((c) => c.kind === 'queen').length, 1); assert.equal(m.score.b, other ? 1 : 0, 'a coin of the other colour covers nothing'); }
+});
+
+test('before the team has a coin down the queen goes straight back', () => {
+  const g = four(); g.coins = [queen(0.03, 0.03), coin('w1', 'w', 0.6, 0.6)]; act(g, 'p0', flick(0.2, 0.05));
+  assert.equal(g.queenHeld, null); assert.equal(g.queenDue, null); assert.equal(g.turn, 1); assert.ok(g.coins.some((c) => c.kind === 'queen'));
 });
 
 test('the queen is covered by the team pocketing one of its coins in the same shot', () => {
@@ -167,11 +178,11 @@ test('the queen is covered by the team pocketing one of its coins in the same sh
   assert.equal(g.queenHeld, 'w');
 });
 
-test('winning: a team with all nine coins and the queen wins, and the team is named', () => {
+test('winning: the queen is covered with the last coin, and the team is named', () => {
   const g = four();
-  g.coins = [queen(0.03, 0.03)];
-  g.score = { w: 9, b: 0 };
-  act(g, 'p0', flick(0.2, 0.05));
+  g.coins = [queen(0.03, 0.03), coin('w9', 'w', 0.97, 0.03), coin('b1', 'b', 0.6, 0.6)];
+  g.score = { w: 8, b: 0 };
+  act(g, 'p0', flick(0.5, 0.05));
   assert.equal(g.phase, 'gameOver');
   assert.equal(g.winner, 'w');
   assert.equal(g.reason, 'all nine coins');
@@ -179,17 +190,38 @@ test('winning: a team with all nine coins and the queen wins, and the team is na
   assert.equal(E.viewFor(g, 'p2').winner, 'w');
 });
 
-test('a team with nine coins is not stuck: the queen still covers when it goes in alone', () => {
-  const g = four();
-  g.coins = [queen(0.03, 0.03)];
-  g.score = { w: 9, b: 0 };
-  act(g, 'p0', flick(0.2, 0.05));
-  assert.equal(g.winner, 'w');
+test('the queen comes before the last coin: pocketed too soon, anybody\'s last coin goes back', () => {
+  const g = four(); g.coins = [queen(0.6, 0.6), coin('w9', 'w', 0.03, 0.03), coin('b1', 'b', 0.7, 0.7)]; g.score = { w: 8, b: 0 };
+  act(g, 'p0', flick(0.5, 0.05)); assert.equal(g.phase, 'playing'); assert.equal(g.score.w, 8); assert.equal(onBoard(g, 'w'), 1); assert.equal(g.turn, 1, 'and the turn is over'); assert.equal(g.shot.early, 'w');
+  const h = four(); h.coins = [queen(0.6, 0.6), coin('b9', 'b', 0.03, 0.03), coin('w1', 'w', 0.7, 0.7)]; h.score = { w: 0, b: 8 };
+  act(h, 'p0', flick(0.5, 0.05)); assert.equal(h.phase, 'playing'); assert.equal(h.score.b, 8); assert.equal(onBoard(h, 'b'), 1);
+});
+
+test('once the queen is covered, the other team\'s last coin wins them the game, also in a foul', () => {
+  const g = four(); g.coins = [coin('b9', 'b', 0.03, 0.03), coin('w1', 'w', 0.6, 0.6)]; g.score = { w: 3, b: 8 }; g.queenHeld = 'w';
+  act(g, 'p0', flick(0.5, 0.05)); assert.equal(g.phase, 'gameOver'); assert.equal(g.winner, 'b');
+  const h = four(); h.coins = [coin('b9', 'b', 0.97, 0.97), coin('w1', 'w', 0.5, 0.9)]; h.score = { w: 3, b: 8 }; h.queenHeld = 'w';
+  const a = [0.2, 0.35, 0.5, 0.65, 0.8].map((x) => findShot(h, 0, x, (s) => s.foul)).find(Boolean); act(h, 'p0', a); assert.equal(h.winner, 'b'); assert.equal(h.score.w, 2, 'the penalty is still paid');
+});
+
+test('a foul while covering puts the queen back', () => {
+  const g = four(); g.coins = [coin('w1', 'w', 0.6, 0.6)]; g.score = { w: 2, b: 0 }; g.queenDue = 'w';
+  act(g, 'p0', findShot(g, 0, 0.3, (s) => s.foul)); assert.equal(g.queenDue, null); assert.equal(g.score.w, 1); assert.equal(g.coins.filter((c) => c.kind === 'queen').length, 1); assert.equal(g.turn, 1);
+});
+
+test('bots finish classic games by the rules: never nine without the queen covered, and hardly ever a draw', () => {
+  const { withSkill } = require('../games/botSkill'); let draws = 0;
+  for (let i = 0; i < 10; i++) {
+    const rng = withSkill(mulberry32(i + 40), i % 2 ? 'fair' : 'sharp'), g = E.createGame(names(2 + (i % 3)));
+    while (g.phase === 'playing') { assert.equal(act(g, g.players[g.turn].id, E.botAction(g, g.turn, rng)).ok, true); if (g.queenHeld === null) assert.ok(g.score.w < 9 && g.score.b < 9); assert.equal(g.coins.filter((c) => c.kind === 'queen').length + (g.queenHeld ? 1 : 0) + (g.queenDue ? 1 : 0), 1); }
+    if (g.draw) draws++; else { assert.equal(g.score[g.winner], 9); assert.notEqual(g.queenHeld, null); }
+  }
+  assert.ok(draws <= 1, `${draws} draws`);
 });
 
 test('a returned disc never shares an id with a disc already on the board (the opening uses c1 to c18)', () => {
   const g = four();
-  g.coins = [...E.opening(), coin('b99', 'b', 0.03, 0.03)]; // a black coin in a pocket goes back to the centre
+  g.coins = [...E.opening(), coin('b99', 'b', 0.03, 0.03)]; g.score.b = 8; // the last black coin goes in before the queen: back to the centre
   assert.equal(act(g, 'p0', flick(0.2, 0.05)).ok, true);
   const ids = g.coins.map((c) => c.id);
   assert.equal(new Set(ids).size, ids.length, 'every disc on the board has its own id');
@@ -258,7 +290,7 @@ test('a four-player bot game keeps the pieces consistent: each colour has nine b
     assert.equal(onBoard(g, 'w') + g.score.w, 9, 'white coins: board plus held');
     assert.equal(onBoard(g, 'b') + g.score.b, 9, 'black coins: board plus held');
     const queens = g.coins.filter((c) => c.kind === 'queen').length;
-    assert.equal(queens + (g.queenHeld === null ? 0 : 1), 1, 'the queen is on the board or held, never both');
+    assert.equal(queens + (g.queenHeld === null ? 0 : 1) + (g.queenDue ? 1 : 0), 1, 'the queen is on the board, waiting for its cover or held, never two of them');
   }
 });
 
@@ -365,6 +397,10 @@ test('points: any coin counts for whoever pockets it and earns another shot, bla
   assert.ok(a, 'a shot that pockets the black coin'); assert.equal(act(g, 'p0', a).ok, true);
   assert.deepEqual(g.score, { w: 10, b: 0 }); assert.deepEqual(g.held.w, { w: 0, b: 1 }); assert.equal(g.turn, 0, 'White goes again'); assert.equal(onBoard(g, 'b'), 0, 'it does not go back');
   assert.equal(two().points, false, 'the classic game is the default'); assert.equal(E.viewFor(two(), 'p0').goal, 9); assert.equal(E.viewFor(g, 'p0').goal, 160);
+});
+test('points: the queen taken alone may be covered by any coin in the next shot, for 50 more', () => {
+  const g = points(); g.coins = [queen(0.03, 0.03), coin('b1', 'b', 0.6, 0.6), coin('w1', 'w', 0.7, 0.7)]; act(g, 'p0', flick(0.5, 0.05)); assert.equal(g.queenDue, 'w'); assert.equal(g.score.w, 0); assert.equal(g.turn, 0);
+  g.coins[0].x = 0.03; g.coins[0].y = 0.03; act(g, 'p0', flick(0.5, 0.05)); assert.equal(g.queenHeld, 'w'); assert.equal(g.score.w, 60);
 });
 test('points: a foul puts back the coins of the shot and one the team holds, a black one first', () => {
   const g = points(); g.coins = [queen(0.5, 0.9)]; g.held.w = { w: 2, b: 1 }; g.score.w = 50;

@@ -62,6 +62,7 @@ this code version.
 | 24h | `table_challenge_games` | How many games of each kind a team finished on each day; no match, player or score (migration 054) | **Empty** | `table_challenges` (CASCADE) |
 | 24i | `table_challenge_members` | Who is on, or was asked onto, a weekly challenge team, who asked, and games played (migration 054) | **Empty** | `table_challenges`, `players` (CASCADE) |
 | 24j | `table_challenges` | One row per team and week: the goal and when it was reached (migration 054) | **Empty** | none |
+| 24k | `friend_invites` | Who joined through whose invite link, and when the reward was paid (migration 061) | **Empty** | `players` (CASCADE), `players` (SET NULL) |
 | 24f | `retention_marks` | Retention job markers (for example that finished matches were purged); a name and a time, no personal data (migration 050) | **Empty** | none |
 | 25 | `players` | Accounts: registered players and **legacy anonymous players** | **Empty** (last) | referenced by the tables above |
 | – | `schema_migrations` | Which migration files were applied | **PRESERVE, never touched** | none, not in the plan |
@@ -186,62 +187,15 @@ the wrong URL is used.
 - `tests/unverified-cleanup.pg.test.js` checks every foreign key to `players`: each must cascade or set NULL. A new
   reference that does neither fails the test until it is classified here.
 
-### The workflow (.github/workflows/cleanup-unverified.yml)
+### Where it runs
 
-Two jobs, two database roles:
-
-| Job | When | Database secret | Environment |
-|---|---|---|---|
-| `cleanup-dry-run` | every day at 03:17 UTC, and by hand | `CLEANUP_DRYRUN_DATABASE_URL` (SELECT only) | none |
-| `cleanup-delete` | only by hand, with `execute` ticked **and** the variable `CLEANUP_EXECUTE` = `true`; runs after the dry run | `CLEANUP_DATABASE_URL` (can delete) | `production-cleanup` (required reviewer) |
-
-- The dry run never reads the deletion secret, and the schedule never reaches the deletion job.
-- The `production-cleanup` environment's required reviewer approves the deletion job whatever the inputs say. The input
-  only requests it; it cannot skip the approval.
-- `CLEANUP_EXECUTE` is a second switch. Keep it `false` until a deletion has been approved on purpose.
-- Both job summaries say how many accounts were counted. The dry run states "Records deleted by this run: 0."
-
-### Setup the owner does (not done by this repository)
-
-**1. Create the read-only Neon role** (Neon console, project, branch of production). Run this SQL in the SQL
-editor as the database owner; it creates the role and grants read-only access. Replace the placeholders; generate the
-password yourself and store it only in GitHub:
-
-```sql
-CREATE ROLE cleanup_readonly LOGIN PASSWORD '<generated password>';
-GRANT CONNECT ON DATABASE <database name> TO cleanup_readonly;
-GRANT USAGE ON SCHEMA public TO cleanup_readonly;
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO cleanup_readonly;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO cleanup_readonly;
-```
-
-`ALTER DEFAULT PRIVILEGES` covers tables later created by the role that runs it (the owner, which runs the migrations).
-Check that the new role cannot delete (in a session as that role, `DELETE FROM players WHERE false;` must fail with
-"permission denied"). Build its connection string from the same host and database, with the new user and password.
-
-**2. Add the GitHub secret for the dry run.** Repository Settings, Secrets and variables, Actions, New repository secret:
-name `CLEANUP_DRYRUN_DATABASE_URL`, value the read-only connection string. Do not paste it anywhere else.
-
-**3. Create and protect the deletion environment before any execute run.** Settings, Environments, create
-`production-cleanup` (do not rely on the workflow creating it automatically). GitHub creates a missing environment
-referenced by a workflow without protection rules, so the name alone is not an approval gate. Configure:
-- Required reviewers: add the person who must approve each deletion; tick "Prevent self-review" if another person should approve;
-- Deployment branches and tags: "Selected branches", only `main`;
-- add the secret `CLEANUP_DATABASE_URL` to this environment. After confirming it is present there, remove the
-  repository-level secret with the same name so the deletion credential is scoped to the protected job. The dry-run job
-  never reads either deletion-secret location.
-- Before any manual execute request, verify the environment page visibly lists the required reviewer and the branch rule.
-  A manual input cannot bypass a configured environment gate, but workflow YAML cannot create the reviewer rule itself.
-
-**4. Keep the kill switch.** Repository variable `CLEANUP_EXECUTE` stays `false` until you approve a deletion.
-
-**5. Check the first scheduled run** in the Actions tab: the dry run should show a count and "Records deleted by this
-run: 0." Nothing is deleted until you start the workflow by hand with `execute` ticked, the variable set to `true`, and
-you approve the `production-cleanup` deployment.
+Only on the owner's computer, by hand. The GitHub workflow that ran it was removed on 2026-12-31 together with its two database secrets,
+so GitHub has no access to the database (the privacy notice says so). Use a read-only role for the dry run and the owner's connection
+string for `--execute`; pass them in the environment for that one command and never store them in the repository or on GitHub.
 
 - `--execute` refuses to delete more than 1000 accounts in a run (exit 3, nothing deleted). Review the dry run before raising `--max`.
 - Tests: `tests/unverified-cleanup.pg.test.js` (PostgreSQL, part of `npm run test:pg`), `tests/cleanup-workflow.test.js`
-  (the workflow's structure, in `npm test`).
+  (no GitHub workflow reads a stored database secret, in `npm test`).
 
 ## Production dry run: evidence (Stage 20.3, 2026-11-09)
 
@@ -265,6 +219,8 @@ Consequence: nothing was deleted and no production data was changed. Any later `
 **Migration 047 (coins and hats) adds one table, `coin_ledger`, and one nullable column, `players.hat`.** The ledger references `players` with `ON DELETE CASCADE`, so an account deletion removes the account's coins and purchases; it holds no name or other personal data (account id, reason, match or hat id, amount, time). It is emptied by the cleanup plan before `players`. `players.hat` is the worn hat id (or NULL) and goes with the account row.
 
 **Migration 054 (weekly table challenge) adds three tables**, `table_challenges`, `table_challenge_members` and `table_challenge_games`. They hold account ids, a week, a goal and counts; no names and no chat. They are emptied before `players`. Teams are also removed eight weeks after their week (`purgeOldChallenges` in `db/tableChallenge.js`).
+
+**Migration 061 (friend invites) adds one table, `friend_invites`**: two account ids and two times. It goes with the new account; when the inviter's account is deleted only the link to them is cleared. It is emptied before `players`. The coin ledger gets two more reasons, `invite` and `gift`; an invite row carries a running number, never the friend's id.
 
 **Migration 060 (scorecards and learned words) adds two tables.** `scorecards` references `players` with `ON DELETE CASCADE`. `learned_words` refers to nobody; words no admin decided on are deleted 180 days after they were last seen.
 

@@ -15,6 +15,11 @@ class AuthError extends Error {
   }
 }
 
+/** Told only to somebody who has proved the account is theirs (the right password, or Google): the reason the owner typed, as the terms promise. */
+function suspendedError(reason) {
+  return new AuthError(`This account is suspended.${reason ? ` Reason: ${reason}` : ''}`, 403);
+}
+
 const TOKEN_BYTES = 32;
 const positive = (v, fallback) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : fallback);
 const sessionTtlDays = () => dbPlayers.sessionTtlDays();
@@ -306,7 +311,7 @@ async function completeGuestUpgrade(rawToken) {
 
       const p = await client.query(
         `UPDATE players SET username = $2, is_anonymous = FALSE, adult_confirmed_at = NOW(), last_seen_at = NOW(),
-                display_name = COALESCE($3, display_name)
+                display_name = COALESCE($3, display_name), guest_trial_key = NULL
          WHERE id = $1
          RETURNING id, username, display_name`,
         [pending.player_id, pending.username, pending.display_name]
@@ -350,7 +355,7 @@ async function loginEmail({ email, password, rememberDevice = false, userAgent =
   let r;
   try {
     r = await db.query(
-      `SELECT p.id, p.username, p.display_name, p.avatar, p.created_at, p.suspended_at,
+      `SELECT p.id, p.username, p.display_name, p.avatar, p.created_at, p.suspended_at, p.suspended_reason,
               i.password_hash, i.email, i.email_verified_at
        FROM auth_identities i
        JOIN players p ON p.id = i.player_id
@@ -370,7 +375,7 @@ async function loginEmail({ email, password, rememberDevice = false, userAgent =
   }
   const row = r.rows[0];
   if (!(await verifyPassword(row.password_hash, password))) throw new AuthError('Invalid email or password.', 401);
-  if (row.suspended_at) throw new AuthError('This account is suspended.', 403);
+  if (row.suspended_at) throw suspendedError(row.suspended_reason);
 
   // Re-check under the account lock, the same lock a password reset takes. A reset that committed while this login was
   // checking the old password has changed the stored hash by now, so no session is issued for a password that no longer works.
@@ -383,10 +388,10 @@ async function loginEmail({ email, password, rememberDevice = false, userAgent =
     const lockIds = [...new Set([row.id, replacedOwner].filter(Boolean))].sort();
     const locked = new Map();
     for (const id of lockIds) {
-      locked.set(id, (await client.query('SELECT suspended_at FROM players WHERE id = $1 FOR UPDATE', [id])).rows[0]);
+      locked.set(id, (await client.query('SELECT suspended_at, suspended_reason FROM players WHERE id = $1 FOR UPDATE', [id])).rows[0]);
     }
     // a suspension that committed during the password check has already revoked the older sessions: issue none
-    if (locked.get(row.id) && locked.get(row.id).suspended_at) throw new AuthError('This account is suspended.', 403);
+    if (locked.get(row.id) && locked.get(row.id).suspended_at) throw suspendedError(locked.get(row.id).suspended_reason);
     const now = await client.query(
       'SELECT password_hash FROM auth_identities WHERE player_id = $1 AND provider = $2 AND provider_user_id = $3',
       [row.id, PROVIDER_EMAIL, normEmail(email)]
@@ -788,6 +793,7 @@ module.exports = {
   normEmail,
   sessionTtlDays,
   purgeExpired,
+  suspendedError,
   isEmailVerificationRequired,
   registerEmail,
   requestGuestUpgrade,

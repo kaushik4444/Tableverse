@@ -139,9 +139,9 @@ function idToken({ sub, email, nonce, ...over }) {
 
     await test('a suspended Google account cannot sign in', async () => {
       const p = await page();
-      await q('UPDATE players SET suspended_at = NOW() WHERE id = (SELECT player_id FROM auth_identities WHERE provider_user_id = $1)', [firstWho.sub]);
+      await q("UPDATE players SET suspended_at = NOW(), suspended_reason = 'Spam' WHERE id = (SELECT player_id FROM auth_identities WHERE provider_user_id = $1)", [firstWho.sub]);
       const r = await p.b.post('/api/auth/google', { credential: cred(p, firstWho) });
-      assert.equal(r.status, 403); assert.ok(!p.b.cookies.has('ct_session'));
+      assert.equal(r.status, 403); assert.match(JSON.stringify(r), /suspended\. Reason: Spam/); assert.ok(!p.b.cookies.has('ct_session'));
     });
 
     await test('a Google-only account has no password: the email login and password reset do nothing for it', async () => {
