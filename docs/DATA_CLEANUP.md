@@ -62,6 +62,7 @@ this code version.
 | 24h | `table_challenge_games` | How many games of each kind a team finished on each day; no match, player or score (migration 054) | **Empty** | `table_challenges` (CASCADE) |
 | 24i | `table_challenge_members` | Who is on, or was asked onto, a weekly challenge team, who asked, and games played (migration 054) | **Empty** | `table_challenges`, `players` (CASCADE) |
 | 24j | `table_challenges` | One row per team and week: the goal and when it was reached (migration 054) | **Empty** | none |
+| 24k | `friend_invites` | Who joined through whose invite link, and when the reward was paid (migration 061) | **Empty** | `players` (CASCADE), `players` (SET NULL) |
 | 24f | `retention_marks` | Retention job markers (for example that finished matches were purged); a name and a time, no personal data (migration 050) | **Empty** | none |
 | 25 | `players` | Accounts: registered players and **legacy anonymous players** | **Empty** (last) | referenced by the tables above |
 | – | `schema_migrations` | Which migration files were applied | **PRESERVE, never touched** | none, not in the plan |
@@ -265,6 +266,8 @@ Consequence: nothing was deleted and no production data was changed. Any later `
 **Migration 047 (coins and hats) adds one table, `coin_ledger`, and one nullable column, `players.hat`.** The ledger references `players` with `ON DELETE CASCADE`, so an account deletion removes the account's coins and purchases; it holds no name or other personal data (account id, reason, match or hat id, amount, time). It is emptied by the cleanup plan before `players`. `players.hat` is the worn hat id (or NULL) and goes with the account row.
 
 **Migration 054 (weekly table challenge) adds three tables**, `table_challenges`, `table_challenge_members` and `table_challenge_games`. They hold account ids, a week, a goal and counts; no names and no chat. They are emptied before `players`. Teams are also removed eight weeks after their week (`purgeOldChallenges` in `db/tableChallenge.js`).
+
+**Migration 061 (friend invites) adds one table, `friend_invites`**: two account ids and two times. It goes with the new account; when the inviter's account is deleted only the link to them is cleared. It is emptied before `players`. The coin ledger gets two more reasons, `invite` and `gift`; an invite row carries a running number, never the friend's id.
 
 **Migration 060 (scorecards and learned words) adds two tables.** `scorecards` references `players` with `ON DELETE CASCADE`. `learned_words` refers to nobody; words no admin decided on are deleted 180 days after they were last seen.
 

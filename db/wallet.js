@@ -5,9 +5,10 @@
  */
 const db = require('./pool');
 const { AuthError } = require('./auth');
-const { MOVES, TOPS, OUTFITS, DICE, PAWNS, CHEERS, SETS, SET_BY_ID, setPrice, weekly, priceOf, onSale, isNew, setOnSale, nextArrival, HATS, COLOURS, BACKS, KINDS, ITEM_BY_ID, DAILY_CAP, FIRST_WIN_BONUS, COINS_PER_GAME, COINS_PER_WIN, coinsForGame } = require('../lib/shop');
+const { CHARS, MOVES, TOPS, OUTFITS, DICE, PAWNS, CHEERS, SETS, SET_BY_ID, setPrice, weekly, priceOf, onSale, isNew, setOnSale, nextArrival, HATS, COLOURS, BACKS, KINDS, ITEM_BY_ID, DAILY_CAP, FIRST_WIN_BONUS, COINS_PER_GAME, COINS_PER_WIN, coinsForGame } = require('../lib/shop');
 const { getTallies } = require('./tallies');
 const { defOf, achievementsFor } = require('../lib/achievements');
+const { SPECIAL } = require('../lib/look');
 const { seasonOf, MONTHS } = require('../lib/seasons');
 const { dayFor, GAME_DAY_COINS } = require('../lib/gameOfDay');
 
@@ -31,11 +32,11 @@ const lockForWrite = async (client, playerId) => {
 async function readState(q, playerId) {
   // one after the other: inside a transaction these share a single connection
   const bal = await q('SELECT COALESCE(SUM(delta), 0)::int AS coins FROM coin_ledger WHERE player_id = $1', [playerId]);
-  const owned = await q("SELECT ref FROM coin_ledger WHERE player_id = $1 AND reason = 'buy'", [playerId]);
-  const me = await q('SELECT hat, colour, card_back, outfit, dice, pawn, cheer, table_top, doll_move, is_anonymous FROM players WHERE id = $1', [playerId]);
+  const owned = await q("SELECT ref FROM coin_ledger WHERE player_id = $1 AND reason IN ('buy', 'gift')", [playerId]);
+  const me = await q('SELECT avatar, hat, colour, card_back, outfit, dice, pawn, cheer, table_top, doll_move, is_anonymous FROM players WHERE id = $1', [playerId]);
   const today = await q(`SELECT COALESCE(SUM(delta), 0)::int AS n FROM coin_ledger WHERE player_id = $1 AND ${CAPPED} AND created_at >= ${DAY_START}`, [playerId]);
   if (!me.rows.length) throw new AuthError('Account not found.', 404);
-  return { coins: bal.rows[0].coins, owned: owned.rows.map((r) => r.ref), equipped: me.rows[0].hat || null, wear: { colour: me.rows[0].colour || null, back: me.rows[0].card_back || null, outfit: me.rows[0].outfit || null, dice: me.rows[0].dice || null, pawn: me.rows[0].pawn || null, cheer: me.rows[0].cheer || null, top: me.rows[0].table_top || null, move: me.rows[0].doll_move || null }, guest: Boolean(me.rows[0].is_anonymous), earnedToday: today.rows[0].n };
+  return { coins: bal.rows[0].coins, owned: owned.rows.map((r) => r.ref), equipped: me.rows[0].hat || null, wear: { colour: me.rows[0].colour || null, back: me.rows[0].card_back || null, outfit: me.rows[0].outfit || null, dice: me.rows[0].dice || null, pawn: me.rows[0].pawn || null, cheer: me.rows[0].cheer || null, top: me.rows[0].table_top || null, move: me.rows[0].doll_move || null, char: SPECIAL.includes(me.rows[0].avatar) ? me.rows[0].avatar : null }, guest: Boolean(me.rows[0].is_anonymous), earnedToday: today.rows[0].n };
 }
 
 /**
@@ -100,7 +101,7 @@ async function shopState(playerId, { earnedBadges } = {}) {
   return {
     coins: s.coins, equipped: s.equipped, wear: s.wear, earnedToday: s.earnedToday, dailyCap: DAILY_CAP,
     hats: list(HATS), colours: list(COLOURS), backs: list(BACKS),
-    outfits: list(OUTFITS), dice: list(DICE), pawns: list(PAWNS), cheers: list(CHEERS), tops: list(TOPS), moves: list(MOVES),
+    outfits: list(OUTFITS), dice: list(DICE), pawns: list(PAWNS), cheers: list(CHEERS), tops: list(TOPS), moves: list(MOVES), chars: list(CHARS),
     sets: SETS.filter((set) => setOnSale(set, now) || set.items.every((id) => s.owned.includes(id))).map((set) => { const p = setPrice(set, s.owned); return { ...set, price: p.price, was: p.was, left: p.missing.length, owned: !p.missing.length }; }),
     weekly: weekly(now),
     next: nextArrival(now),
@@ -135,7 +136,7 @@ async function buyItem(playerId, itemId) {
 }
 const buyHat = buyItem; // the first release's name
 
-/** Wear an owned item of a kind (hat, outfit, colour, back, dice, pawn, cheer, top, move), or null to go back to the default. Anything not bought is refused. */
+/** Wear an owned item of a kind (hat, outfit, colour, back, dice, pawn, cheer, top, move, char), or null to go back to the default. Anything not bought is refused. */
 async function equipItem(playerId, kind, itemId) {
   need();
   const k = typeof kind === 'string' && Object.prototype.hasOwnProperty.call(KINDS, kind) ? KINDS[kind] : null;
@@ -143,6 +144,7 @@ async function equipItem(playerId, kind, itemId) {
   const id = itemId === null || itemId === '' || itemId === undefined ? null : itemId;
   const item = id === null ? null : (typeof id === 'string' ? ITEM_BY_ID.get(id) : undefined);
   if (id !== null && (!item || item.kind !== kind)) throw new AuthError('That item is not in the shop.', 400);
+  if (kind === 'char' && id === null) throw new AuthError('Pick another character instead.', 400); // everybody is somebody
   await db.withTransaction(async (client) => {
     await lockForWrite(client, playerId);
     const s = await readState((sql, p) => client.query(sql, p), playerId);

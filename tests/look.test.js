@@ -4,7 +4,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { PARTS, PETS, baseOf, isAllowedAvatar, partsOf, encodeLook } = require('../lib/look');
+const { PARTS, PETS, SPECIAL, baseOf, isAllowedAvatar, partsOf, encodeLook } = require('../lib/look');
 
 const BASES = ['🧙', '🧝', '👑'];
 assert.ok(isAllowedAvatar('🧙', BASES), 'a plain character is allowed');
@@ -47,6 +47,11 @@ const files = new Set();
 PARTS.forEach((p, i) => { for (let v = 0; v < p.max; v++) for (let h = 0; h < PARTS[1].max; h++) for (const hat of [undefined, 'crown']) { const parts = [0, h, 0, 0, 0, 0, 0]; parts[i] = v; drawn(win.TvAvatars.svg(encodeLook('🧙', parts), '', hat)).forEach((f) => files.add(f)); } });
 for (const f of files) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', f)), `${f} exists`);
 // the little ones: whole characters without parts, the same list on both sides, with their pictures; hats and outfits go on top
+assert.deepEqual(win.TvAvatars.special, SPECIAL); assert.deepEqual(require('../lib/shop').CHARS.map((c) => c.id).sort(), SPECIAL.slice().sort(), 'every special character is for sale');
+for (const id of SPECIAL) {
+  assert.ok(!isAllowedAvatar(id, PETS) && !PETS.includes(id), id + ' is not offered to everybody'); assert.ok(win.TvAvatars.ids.includes(id));
+  for (const f of [id, id + '-body']) assert.ok(require('fs').existsSync(__dirname + `/../public/pegs/${f}.webp`), f);
+}
 assert.deepEqual(win.TvAvatars.pets, PETS); assert.ok(PETS.length >= 14 && PETS.every((p) => p.length <= 16));
 for (const id of PETS) {
   assert.ok(isAllowedAvatar(id, PETS)); assert.ok(!isAllowedAvatar(id + ':0000000', PETS), 'no parts'); assert.ok(win.TvAvatars.ids.includes(id)); assert.match(win.TvAvatars.colourOf(id), /^#[0-9A-F]{6}$/); assert.ok(!win.TvAvatars.nameOf(id).includes('pet-'));

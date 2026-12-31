@@ -596,7 +596,7 @@
   }
 
   // Shop and badges: what coins are earned for, what sells, what is worn, which badges are reached. Totals only.
-  const KIND_NAMES = { hat: 'Hat', outfit: 'Outfit', move: 'Move', colour: 'Table theme', top: 'Tabletop', back: 'Card back', dice: 'Dice', pawn: 'Pawns', cheer: 'Win celebration' };
+  const KIND_NAMES = { hat: 'Hat', outfit: 'Outfit', move: 'Move', colour: 'Table theme', top: 'Tabletop', back: 'Card back', dice: 'Dice', pawn: 'Pawns', cheer: 'Win celebration', char: 'Special character' };
   /** What the Shop and Home change by themselves: today's game, this week's offer, this month, and what goes on sale next. */
   const autoHTML = (a) => (a ? `<h3>Running by itself</h3>
         <div class="ad-grid">${[[gname(a.gameDay) || '—', 'game of the day'], [a.weekly.name, `offer until ${a.weekly.until.slice(0, 10)}, ${a.weekly.price} instead of ${a.weekly.was}`], [a.season.name, 'theme of the month']].map(([n, l]) => `<div class="ad-card ad-word"><b>${esc(n)}</b><small>${esc(l)}</small></div>`).join('')}</div>
@@ -607,7 +607,7 @@
     if (gen !== state.gen) return;
     const num = (n) => Number(n).toLocaleString('en-GB');
     const tile = (n, l) => `<div class="ad-card"><b>${esc(num(n))}</b><small>${esc(l)}</small></div>`;
-    const earned = o.earned.games + o.earned.firstWin + o.earned.badges + (o.earned.teams || 0);
+    const earned = o.earned.games + o.earned.firstWin + o.earned.badges + (o.earned.teams || 0) + (o.earned.invites || 0);
     const draw = (k) => {
       const items = o.items.filter((i) => !k || i.kind === k);
       const unsold = items.filter((i) => !i.total);
@@ -615,7 +615,7 @@
         <div class="ad-row" role="group" aria-label="Range" style="margin-bottom:12px">${RANGES.map((d) => `<button class="ad-btn ${d === o.days ? 'primary' : ''}" data-sd="${d}" aria-pressed="${d === o.days}">${rangeLabel(d)}</button>`).join('')}</div>
         <div class="ad-grid">${tile(earned, 'coins earned')}${tile(o.spent, 'coins spent')}${tile(o.buyers, 'players who bought something')}${tile(o.held.coins, 'coins held now, all players')}${tile(o.held.players, 'players with coins')}</div>
         ${autoHTML(o.auto)}
-        <h3>Where coins come from</h3>${bars([{ name: 'Finished games and wins', total: o.earned.games }, { name: 'First win of the day', total: o.earned.firstWin }, { name: 'Badges', total: o.earned.badges }, { name: 'Weekly table challenge', total: o.earned.teams || 0 }].filter((r) => r.total), 'No coins were earned in this range.')}
+        <h3>Where coins come from</h3>${bars([{ name: 'Finished games and wins', total: o.earned.games }, { name: 'First win of the day', total: o.earned.firstWin }, { name: 'Badges', total: o.earned.badges }, { name: 'Weekly table challenge', total: o.earned.teams || 0 }, { name: 'Friend invites', total: o.earned.invites || 0 }].filter((r) => r.total), 'No coins were earned in this range.')}
         <h3>What sells</h3>
         <div class="ad-row" style="margin-bottom:12px"><label>Kind <select id="shopKind"><option value="">Everything</option>${Object.entries(KIND_NAMES).map(([id, n]) => `<option value="${id}"${id === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
         <div class="ad-scroll"><table class="ad-t stack"><thead><tr><th>Item</th><th>Kind</th><th>Price</th><th>Sold in range</th><th>Coins in range</th><th>Sold in all</th><th>Worn now</th></tr></thead><tbody>${items.filter((i) => i.total).map((i) => `<tr><td data-l="Item">${esc(i.name)}</td><td data-l="Kind">${KIND_NAMES[i.kind] || esc(i.kind)}</td><td data-l="Price">${i.price}</td><td data-l="Sold in range">${i.sold}</td><td data-l="Coins in range">${num(i.coins)}</td><td data-l="Sold in all">${i.total}</td><td data-l="Worn now">${i.worn}</td></tr>`).join('') || '<tr><td colspan="7">Nothing has been sold yet.</td></tr>'}</tbody></table></div>

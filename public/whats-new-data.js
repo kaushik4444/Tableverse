@@ -15,6 +15,18 @@
     items: [
       {
         level: 'major',
+        ico: '🎁',
+        title: 'Bring a friend, and both of you get coins',
+        text: 'Your Friends page has a link of your own. When somebody new joins through it and finishes 3 games with other people, you get 100 coins and they get 50. Bring three and you can play as Maple, the red panda.'
+      },
+      {
+        level: 'major',
+        ico: '🐉',
+        title: 'Special characters to save up for',
+        text: 'Ember the little dragon, Stardust the night unicorn, Goldmane the lion king and three more are in the Shop. They cost a lot, and everybody at the table sees who you are.'
+      },
+      {
+        level: 'major',
         ico: '🐧',
         title: 'Little ones to play as',
         text: 'Pick a baby penguin, a panda, a koala, a fox cub or one of ten more. Meet Drizzle, the little storm cloud, and Comet, the baby hero. Your hats and outfits fit them. You find them on your Profile.'

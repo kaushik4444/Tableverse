@@ -36,7 +36,9 @@ const dbGuestTrials = require('./db/guestTrials');
 const dbAuth = require('./db/auth');
 const dbMatches = require('./db/matches');
 const dbWallet = require('./db/wallet');
-const { isAllowedAvatar, PETS } = require('./lib/look');
+const { isAllowedAvatar, PETS, SPECIAL } = require('./lib/look');
+const { INVITE_GAMES } = require('./lib/invites');
+const dbInvites = require('./db/invites');
 const dbRatings = require('./db/ratings');
 const { createMatchQueue, defaultSpoolDir } = require('./db/matchQueue');
 const gameFlags = require('./lib/gameFlags');
@@ -239,7 +241,12 @@ function start(opts = {}) {
   // Finished games are saved in the background with retries; see db/matchQueue.js. `rooms` is declared below, which is fine:
   // the callback only runs later.
   const matchQueue = opts.matchQueue || createMatchQueue({
-    record: opts.matchRecord || ((rec) => dbMatches.recordMatch(rec)), // opts.matchRecord / matchLog: test hooks (failure injection, quiet logs)
+    record: opts.matchRecord || (async (rec) => {
+      const out = await dbMatches.recordMatch(rec);
+      // the third game of somebody who joined through a friend's link pays both of them; a failure is paid the next time either looks
+      payInvites((rec.participants || []).filter((p) => !p.isBot && !p.isGuest).map((p) => p.playerId));
+      return out;
+    }), // opts.matchRecord / matchLog: test hooks (failure injection, quiet logs)
     log: opts.matchLog || console,
     spoolDir: dbPool.hasDatabase() ? (opts.matchSpoolDir !== undefined ? opts.matchSpoolDir : defaultSpoolDir(env)) : null, // memory mode cannot fail, so it needs no spool
     delays: opts.matchRetryDelays,
@@ -653,6 +660,7 @@ function start(opts = {}) {
     // Is this table code still open on this server? ('lobby' | 'playing' | null). Used to drop stale recent tables.
     tableStatus: (code) => { const r = rooms.get(code); return r ? r.status : null; },
     friendsContext: {
+      payInvites,
       presence: presenceView,
       validateRoomInvite: async (inviterId, gameId, roomCode) => {
         const room = rooms.get(roomCode);
@@ -699,24 +707,25 @@ function start(opts = {}) {
     },
     // the display name and/or avatar was changed over HTTP (profile page): same effect as the lobby's own change
     onProfileChanged: ({ playerId, displayName, avatar, hat, outfit, move }) => {
+      // a special character comes here only after the wallet checked that it is owned (lib/accountRoutes.js)
       const p = players.get(playerId);
       if (!p) return;
       if (hat !== undefined) p.hat = hat || null; // the worn shop hat; shown through hatOf() wherever the player is listed
       if (outfit !== undefined) p.outfit = outfit || null; // the same for the worn outfit
       if (move !== undefined) p.move = move || null; // and for the character's move
       if (displayName) p.name = displayName;
-      if (avatar && isAllowedAvatar(avatar, AVATARS)) p.avatar = avatar;
+      if (avatar && (SPECIAL.includes(avatar) || isAllowedAvatar(avatar, AVATARS))) p.avatar = avatar;
       const room = rooms.get(p.room);
       if (!room) return;
       const m = room.members.find((x) => x.id === p.id);
       if (m) {
         if (displayName && room.status !== 'playing') m.name = p.name; // a running game keeps the names it started with
-        if (avatar && isAllowedAvatar(avatar, AVATARS)) m.avatar = p.avatar;
+        if (avatar && (SPECIAL.includes(avatar) || isAllowedAvatar(avatar, AVATARS))) m.avatar = p.avatar;
       }
       const s = room.spectators.find((x) => x.id === p.id);
       if (s) {
         if (displayName) s.name = p.name;
-        if (avatar && isAllowedAvatar(avatar, AVATARS)) s.avatar = p.avatar;
+        if (avatar && (SPECIAL.includes(avatar) || isAllowedAvatar(avatar, AVATARS))) s.avatar = p.avatar;
       }
       broadcast(room);
     },
@@ -974,6 +983,13 @@ function start(opts = {}) {
     const mp = players.get(m.id);
     return !mp || !gameFlags.isEnabled(room.gameId, roleOf(mp));
   });
+  /** Pays the friend invites that became due for these accounts and tells everybody who got something. Never throws. */
+  function payInvites(playerIds) {
+    const ids = [...new Set(playerIds)].filter((id) => /^[0-9a-f-]{36}$/i.test(String(id)));
+    if (!ids.length || !dbPool.hasDatabase()) return Promise.resolve();
+    return dbInvites.settle(ids).then((paid) => { for (const p of paid) notifyAccount(p.playerId, { type: p.friend ? 'invite-paid' : 'invite-welcome', ...p }); })
+      .catch((e) => console.error('[invites] could not be paid now:', e && e.message));
+  }
   function notifyAccount(playerId, event) {
     const recipient = players.get(playerId);
     const text = {
@@ -981,6 +997,8 @@ function start(opts = {}) {
       'friend-accepted': event.by ? `${event.by} accepted your friend request.` : 'Your friend request was accepted.',
       'table-invitation': 'You have a new private-table invitation.',
       'challenge-invite': `${event.by || 'A friend'} wants you on their table challenge team this week.`,
+      'invite-paid': `${event.friend} joined through your link and played ${INVITE_GAMES} games: +${event.coins} coins.${event.gift ? ` You can now play as ${event.gift}.` : ''}`,
+      'invite-welcome': `Your welcome gift${event.by ? ` for joining through ${event.by}` : ''}: +${event.coins} coins.`,
       'invitation-declined': 'A friend declined your table invitation. You can invite them again.',
     }[event.type];
     if (!text) return;

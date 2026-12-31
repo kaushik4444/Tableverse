@@ -29,7 +29,16 @@
     'pet-drizzle': ['Drizzle, the little storm cloud', '#3E6FC4'],
     'pet-comet': ['Comet, the baby hero', '#5B2E83']
   };
-  function petOf(key) { return Object.prototype.hasOwnProperty.call(PETS, key) ? PETS[key] : null; }
+  // bought in the Shop or won (lib/look.js, SPECIAL): drawn the same way
+  var SPECIAL = {
+    'pet-tinker': ['Tinker, the wind-up robot', '#5FA8A0'],
+    'pet-stardust': ['Stardust, the night unicorn', '#3D4A8F'],
+    'pet-aurora': ['Aurora, the snow fox', '#8FB7E8'],
+    'pet-ember': ['Ember, the little dragon', '#C8402F'],
+    'pet-maple': ['Maple, the red panda', '#B5482A'],
+    'pet-goldmane': ['Goldmane, the lion king', '#D99A22']
+  };
+  function petOf(key) { return Object.prototype.hasOwnProperty.call(PETS, key) ? PETS[key] : Object.prototype.hasOwnProperty.call(SPECIAL, key) ? SPECIAL[key] : null; }
   var MAP = {};
   IDS.forEach(function (id, i) { MAP[id] = i; });
   function hash(s) { var h = 0; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
@@ -84,5 +93,5 @@
   }
   /** The lacquer colour of a doll's body: the table takes it on that player's turn. */
   function colourOf(key, name) { var pet = petOf(baseOf(key)); if (pet) return pet[1]; var l = splitLook(key); return SH[(l ? l.parts : config(baseOf(key), name).parts)[3]]; }
-  window.TvAvatars = { moves: MOVES.map(function (n) { return 'move-' + n; }), svg: svg, colourOf: colourOf, ids: IDS.concat(Object.keys(PETS)), pets: Object.keys(PETS), nameOf: function (key) { var pet = petOf(baseOf(key)); return pet ? pet[0] : 'Character ' + baseOf(key); }, shopHats: SHOP.slice(), outfits: WEAR.map(function (n) { return 'wear-' + n; }), baseOf: baseOf, lookOf: lookOf, encodeLook: encodeLook, lookMax: LOOK_MAX.slice(), skins: SK.slice(), hairs: HC.slice(), shirts: SH.slice() };
+  window.TvAvatars = { moves: MOVES.map(function (n) { return 'move-' + n; }), svg: svg, colourOf: colourOf, ids: IDS.concat(Object.keys(PETS), Object.keys(SPECIAL)), pets: Object.keys(PETS), special: Object.keys(SPECIAL), nameOf: function (key) { var pet = petOf(baseOf(key)); return pet ? pet[0] : 'Character ' + baseOf(key); }, shopHats: SHOP.slice(), outfits: WEAR.map(function (n) { return 'wear-' + n; }), baseOf: baseOf, lookOf: lookOf, encodeLook: encodeLook, lookMax: LOOK_MAX.slice(), skins: SK.slice(), hairs: HC.slice(), shirts: SH.slice() };
 })();

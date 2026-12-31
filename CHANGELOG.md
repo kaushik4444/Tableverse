@@ -1,5 +1,9 @@
 # Changelog
 
+## Bring a friend, and special characters
+- **Bring a friend:** every account has its own link (Friends page). When somebody new makes an account through it, confirms the address and finishes 3 games with other people, the friend gets 50 coins and you get 100, for up to 10 friends. The third friend brings Maple, the red panda. Rules in `lib/invites.js`, table `friend_invites` (migration 061), ledger reasons `invite` and `gift`.
+- **Special characters:** six more to play as, from 1,000 to 5,000 coins: Tinker, Stardust, Aurora, Ember, Maple and Goldmane. They are never the item of the week and never given to bots, and the server only lets somebody play as one they own.
+
 ## Little ones, and strict rules for Flup
 - **Fourteen new characters:** a baby penguin, panda, koala, bunny, kitten, puppy, bear cub, tiger cub, fox cub, owlet, frog and monkey, and two of our own: Drizzle, a little storm cloud, and Comet, a baby hero. All drawn for Tableverse. Every hat and outfit fits them.
 - **Flup, Strict rules (off by default):** Wild Take 4 only without a card of the colour in play, call your last card or draw two, and a last Take card is still drawn before the points are counted.
