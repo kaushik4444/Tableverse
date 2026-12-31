@@ -97,7 +97,7 @@ test('privacy notice describes Google sign-in, deletion, 18+, voice and what is 
   assert.match(t, /signing in with Google again/);
   assert.match(t, /"Deleted player"/);
   assert.match(t, /18 or over/);
-  assert.match(t, /Voice chat\*\* is switched off/);
+  assert.match(t, /Voice chat\*\* may be switched off\. While it is off, no voice connection details are handed out[^\n]*does not record or store voice audio/);
   assert.match(t, /does not record or store voice audio/i);
   assert.match(t, /\{\{IMPRESSUM_EMAIL\}\}/);
 });

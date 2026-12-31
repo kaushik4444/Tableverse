@@ -152,6 +152,28 @@ test('country: the field the code stores is described in the notice', () => {
   assert.ok(notice.includes('Your country, only if you choose one'));
 });
 
+test('cookies: every cookie the server sets is named in the notice', () => {
+  const src = read('lib/authRoutes.js');
+  const names = new Set([...src.matchAll(/`(ct_[a-z]+)=/g)].map((m) => m[1]).concat(src.match(/TRIAL_COOKIE = '([a-z_]+)'/)[1]));
+  assert.ok(names.size >= 5);
+  for (const name of names) assert.ok(notice.includes(`**${name}**`), name);
+});
+
+test('providers: every one has a transfer basis, and the right to object stands on its own (Art. 21(4))', () => {
+  for (const name of ['Render', 'Neon', 'GitHub', 'Resend', 'Google', 'Metered']) {
+    const line = notice.split('\n').find((l) => l.startsWith(`- **${name}**`));
+    assert.match(line, /standard contractual clauses|Data Privacy Framework|protects data adequately/, name);
+    assert.match(line, /\]\(https:\/\//, name + ' links to its terms');
+  }
+  assert.match(notice, /\n## Your right to object\n/);
+});
+
+test('newer features: invites, table challenges and public chat are described with their retention', () => {
+  assert.match(notice, /- Friend invites: if you create/); assert.match(notice, /- \*\*Friend invites\*\*: until/);
+  assert.ok(read('db/tableChallenge.js').includes('KEEP_WEEKS = 8') && notice.includes('about eight weeks'));
+  assert.ok(read('db/learnedWords.js').includes('KEEP_DAYS = 180') && notice.includes('deleted 180 days after'));
+});
+
 test('the superseded draft says it is superseded and points to the live notice', () => {
   const draft = read('docs/PRIVACY_NOTICE_DRAFT.md');
   assert.ok(draft.includes('Superseded (2026-11-17)'));
@@ -194,19 +216,8 @@ test('the notice marks every unresolved item that section 9 of the decisions doc
   const blockers = section.split('\n').filter((line) => line.startsWith('- '));
   // Each section 9 item maps to its marker-bearing notice lines. Extra markers are allowed.
   const required = [
-    ['Provider DPA and transfer mechanism:', ['Render', 'Neon', 'GitHub', 'Resend', 'Metered', 'Google'].map((provider) => new RegExp('^- \\*\\*' + provider + '\\*\\*.*\\[OWNER:', 'm'))],
     ['Manual backup retention', [/Copies that the owner makes by hand[^\n]*\[OWNER:/]],
-    ['Guest count M-7', [/\*\*Guests:\*\*[^\n]*\[OWNER:/]],
-    ['`[LEGAL]` legal-basis and related entries', [
-      /Keeping you signed in on a device[^\n]*\[LEGAL:/,
-      /Confirming that you are 18 or over[^\n]*\[LEGAL:/,
-      /Operational diagnostics, logs and aggregate usage statistics[^\n]*\[LEGAL:/,
-      /Feedback you send\*\*[^\n]*\[LEGAL:/,
-      /Keeping records we must keep by law[^\n]*\[LEGAL:/,
-      /Staff audit log of administrative actions[^\n]*\[LEGAL:/,
-      /The match records still contain[^\n]*\[LEGAL:/,
-      /Tableverse is for adults aged 18[^\n]*\[LEGAL:/,
-    ]],
+    ['Guest play counts per device', [/how many games one device plays as a guest[^\n]*\[OWNER:/]],
     ['Publication date', [/Last updated: \[OWNER:/]],
   ];
   assert.equal(blockers.length, required.length, 'map every section 9 blocker');

@@ -135,11 +135,9 @@ Rollback: unset `LEGAL_PRIVACY_PUBLISHED` (the privacy page returns 404 and Goog
 
 ## 9. Publication blockers (as of this PR)
 
-- Provider DPA and transfer mechanism: Render, Neon, GitHub, Resend, Metered, Google (section 5, item 1).
-- Manual backup retention (section 5, item 2).
-- Guest count M-7 (section 5, item 3).
-- `[LEGAL]` legal-basis and related entries (section 5, item 5, and section 6).
-- Publication date (section 5, item 7).
+- Manual backup retention: how long hand-made backup files are kept.
+- Guest play counts per device: approve a deletion period; the code then needs a purge for `guest_game_trials`.
+- Publication date.
 
 <!-- /coderabbit-ai-generated:v1 -->
 ## 10. Launch readiness for Germany and the EU: what the owner must supply or verify
@@ -188,3 +186,35 @@ Added on branch `legal/launch-readiness`. It does not publish anything. Three sw
 22. Remove the Impressum draft banner after review.
 23. Remove every `[OWNER]` and `[LEGAL]` marker, set the publication date, and merge PR #637 (then remove the retention marker).
 24. Only then set the switches on Render, one at a time, as described in Stage D above. Keep them off until this list is complete.
+
+## 11. Items settled on 2026-12-31
+
+Sections 1 to 8 are the record of 2026-11-17; where they differ, this section and the notice apply. This is an engineering check of public documents, not legal advice.
+
+| Item | Settled from |
+|---|---|
+| Guest session | The live site reports 48 hours (`guestHours`). Changing `GUEST_SESSION_TTL_HOURS` needs a notice update |
+| Match and report periods | `db/retention.js` and migration 050 are on `main` |
+| Database encryption | `db/poolConfig.js`, and Neon rejects connections without TLS (neon.com/docs/connect/connect-securely) |
+| Render | render.com/dpa: part of the terms; Data Privacy Framework, then standard contractual clauses |
+| Neon | Databricks DPA (databricks.com/legal/dpa), modules 2 and 3, incorporated by the Databricks service agreement. The document also has a signature page: check whether the account offers one to sign |
+| Resend | resend.com/legal/dpa: part of the terms; standard contractual clauses |
+| GitHub | Privacy statement and customer DPA. The DPA speaks of business customers; cover for a free personal account is **not confirmed**. The daily job only outputs counts |
+| Google | policies.google.com/privacy/frameworks |
+| Metered | metered.ca/gdpr; EU adequacy decision for Canada (commercial organisations). Singapore has none |
+| Keep me signed in | Consent through the unticked box: Section 25(1) TDDDG; WP29 Opinion 04/2012, section 3.2, on persistent login cookies |
+| Records required by law | Purpose removed, because no such duty was identified; answering data requests is the legal obligation that applies |
+| Records after deletion | The notice no longer leaves open whether they are anonymous: it says they may not be fully so |
+
+**Legitimate interests, short balancing record** (for the owner to adopt)
+
+| Purpose | Why it is needed | Effect on players | Safeguards |
+|---|---|---|---|
+| Security and rate limits | Stops password guessing and flooding | Low: addresses are kept hashed | Deleted after one day |
+| Moderation and reports | Keeps chat safe | Medium: a message and a name are kept | Limited to 200 characters; deleted 12 months after resolution; a person decides |
+| Usage statistics and logs | Finds faults, shows whether the service is used | Low | Keyed hash, 35 days; logs 7 days; no tracking scripts |
+| Feedback | Fixing problems | Low: the player chooses what to write | 180 days |
+| Audit log | Shows what staff did | Low for players | 365 days; no e-mail address |
+| 18-or-over confirmation | Adults-only service | Low: a yes and a date | No birth date |
+| Friend invites | Thanks players, prevents abuse | Low: both know each other | Only the two people see it; goes with the account |
+| Guest limits per device | Fair trial | Low: a hash and a count | No name or account; period open (section 9) |
