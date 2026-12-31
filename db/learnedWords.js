@@ -12,8 +12,8 @@ async function note(list) {
     if (!words.suggestable(box, word) || words.knows(box, word) || mask(word) !== word) continue;
     await db.query(
       `INSERT INTO learned_words (box, word, shown, approved, refused)
-         SELECT $1, $2, $3, $4, $5 WHERE EXISTS (SELECT 1 FROM learned_words WHERE box = $1 AND word = $2) OR (SELECT COUNT(*) FROM learned_words WHERE status = 'new') < ${MOST_NEW}
-       ON CONFLICT (box, word) DO UPDATE SET approved = learned_words.approved + $4, refused = learned_words.refused + $5, last_at = NOW()`,
+         SELECT $1::varchar, $2::varchar, $3::varchar, $4::int, $5::int WHERE EXISTS (SELECT 1 FROM learned_words WHERE box = $1::varchar AND word = $2::varchar) OR (SELECT COUNT(*) FROM learned_words WHERE status = 'new') < ${MOST_NEW}
+       ON CONFLICT (box, word) DO UPDATE SET approved = learned_words.approved + $4::int, refused = learned_words.refused + $5::int, last_at = NOW()`,
       [box, words.plain(word), word, approved ? 1 : 0, approved ? 0 : 1]);
   }
 }
