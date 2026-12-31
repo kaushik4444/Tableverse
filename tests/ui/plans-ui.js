@@ -12,10 +12,10 @@ const people = ['zoe', 'max', 'ida', 'ben'].map((u, i) => ({ id: 'f' + i, userna
 (async () => {
   const list = games.list().map((g) => ({ ...g, access: 'on', enabled: true }));
   const posts = [];
-  let plans = { nights: [], cups: [] }, notify = { key: null, prefs: { turn: true, friends: true, invites: true, daily: true, challenge: true, news: true } }, refuse = null;
+  let plans = { nights: [], cups: [] }, notify = { key: null, prefs: { turn: true, friends: true, invites: true, daily: true, challenge: true, news: true } }, refuse = null, session = {};
   const post = (path, answer) => ({ body }) => { posts.push([path, JSON.parse(body || '{}')]); return refuse ? { ok: false, error: refuse } : { ok: true, ...answer() }; };
   const { server, url } = await serve({
-    'GET /api/auth/session': () => sessionOk(), 'GET /api/me/friends': () => ({ ok: true, friends: people }), 'GET /api/me/plans': () => ({ ok: true, ...plans }), 'GET /api/me/notify': () => ({ ok: true, ...notify }),
+    'GET /api/auth/session': () => sessionOk(session), 'POST /api/me/release-seen': () => ({ ok: true }), 'POST /api/me/welcome-seen': () => ({ ok: true }), 'GET /api/me/friends': () => ({ ok: true, friends: people }), 'GET /api/me/plans': () => ({ ok: true, ...plans }), 'GET /api/me/notify': () => ({ ok: true, ...notify }),
     ...Object.fromEntries(['nights', 'nights/answer', 'nights/cancel', 'cups', 'cups/answer', 'cups/begin', 'cups/through', 'cups/cancel'].map((p) => [`POST /api/me/${p}`, post(p, () => plans)])),
     'POST /api/me/notify/device': post('device', () => notify), 'POST /api/me/notify/off': post('off', () => ({})), 'POST /api/me/notify/prefs': post('prefs', () => ({ ...notify, prefs: { ...notify.prefs, friends: false } })),
   });
@@ -121,6 +121,20 @@ const people = ['zoe', 'max', 'ida', 'ben'].map((u, i) => ({ id: 'f' + i, userna
     await p.click('[data-act="notifyLater"]'); await p.waitForSelector('.push-ask', { state: 'detached' }); assert.match(await p.evaluate(() => localStorage.getItem('tv_push_ask')), /^1:\d+$/); assert.equal(posts.length, 0);
     await p.evaluate(() => localStorage.setItem('tv_push_ask', '1:1')); await p.click('[data-act="toggleMenu"]'); await p.waitForSelector('.push-ask'); await p.keyboard.press('Escape');
     await p.click('.push-ask [data-act="notifyOn"]'); await p.waitForSelector('.push-ask', { state: 'detached' }); assert.equal(posts[0][0], 'device'); await s.ctx.close();
+  });
+  for (const [name, answer, viewport] of [['the welcome of a new player', { welcome: true, releaseSeen: null }, { width: 390, height: 844 }], ['the window after a release', { releaseSeen: '2026-01-01' }, { width: 360, height: 640 }], ['the window after a release on a computer', { releaseSeen: '2026-01-01' }, { width: 1280, height: 800 }]]) await test(`${name} has the button, and it turns them on there`, async () => {
+    session = answer; posts.length = 0; const s = await home({ before: fakePush, viewport }), p = s.page; await p.waitForSelector('.push-line'); await p.waitForTimeout(500);
+    const key = await p.locator('.push-line button').boundingBox(); assert.ok(key.y + key.height <= viewport.height, 'the button is seen without scrolling');
+    if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}-line-${viewport.width}.png` });
+    const close = p.locator('#modal-overlay .row button').last(); await close.scrollIntoViewIfNeeded(); const box = await close.boundingBox(); assert.ok(box.y + box.height <= viewport.height, 'the closing button can be reached');
+    await p.click('.push-line [data-modal-act="pushOn"]'); await p.waitForSelector('.push-done'); assert.equal(await p.locator('.push-line').count(), 0); assert.equal(posts[0][0], 'device'); assert.equal(await p.locator('#modal-overlay').count(), 1, 'the window stays open');
+    await close.click(); await p.waitForSelector('#modal-overlay', { state: 'detached' }); assert.equal(await p.locator('.push-ask').count(), 0, 'Home does not ask again');
+    await p.click('[data-act="toggleMenu"]'); await p.click('[data-act="openWhatsNew"]'); await p.waitForSelector('#modal-overlay .wn-release'); assert.equal(await p.locator('.push-line').count(), 0, 'nothing to ask any more'); await s.ctx.close(); session = {};
+  });
+  await test('What’s new in the menu has the button too, also after "Not now" on Home, and not where the server cannot send', async () => {
+    const open = async () => { const s = await home({ before: fakePush }); await s.page.evaluate(() => localStorage.setItem('tv_push_ask', `3:${Date.now()}`)); await s.page.waitForTimeout(300); await s.page.click('[data-act="toggleMenu"]'); await s.page.click('[data-act="openWhatsNew"]'); await s.page.waitForSelector('#modal-overlay .wn-release'); return s; };
+    const s = await open(); await s.page.waitForSelector('.push-line'); if (process.env.SHOT) await s.page.screenshot({ path: `${process.env.SHOT}-line-menu.png` }); await s.ctx.close();
+    const was = notify; notify = { ...notify, key: null, app: false }; const none = await open(); assert.equal(await none.page.locator('.push-line').count(), 0); await none.ctx.close(); notify = was;
   });
   await test('in the Android app the page asks the app, and the app’s own answer counts', async () => {
     const app = (state) => `(() => { const ua = navigator.userAgent + ' TableverseApp TableversePush'; Object.defineProperty(navigator, 'userAgent', { get: () => ua }); window.__state = '${state}'; })()`;

@@ -65,7 +65,7 @@ Tables, games in progress, table chat and presence live in memory and are **lost
 
 Neon's free plan allows 100 compute-hours a month, and the compute autosuspends after 5 minutes without a query. A recurring query keeps it awake, so what matters is which background work asks the database while nobody is playing.
 
-**Expected behaviour when nobody is connected:** the server runs no recurring database query. The only periodic work is in-memory (socket keep-alives, table clean-up, a stats log line), the 6-hourly clean-up of expired sessions and old rows (a few short queries; it wakes Neon briefly four times a day), a file check for unsaved match results every 10 minutes (it queries only when a file is waiting), and analytics, which write only when a counter changed. Neon should suspend 5 minutes after the last real request and stay suspended until the next one. `/healthz` does not touch the database; `/readyz` does (one `SELECT 1`), so do not point an uptime monitor at `/readyz` every few minutes.
+**Expected behaviour when nobody is connected:** the server runs no recurring database query. The only periodic work is in-memory (socket keep-alives, table clean-up, a stats log line), the 6-hourly clean-up of expired sessions and old rows (a few short queries; it wakes Neon briefly four times a day), the notification reminders once a day after 16:00 when notifications are set up, a file check for unsaved match results every 10 minutes (it queries only when a file is waiting), and analytics, which write only when a counter changed. Neon should suspend 5 minutes after the last real request and stay suspended until the next one. `/healthz` does not touch the database; `/readyz` does (one `SELECT 1`), so do not point an uptime monitor at `/readyz` every few minutes.
 
 **While the site is in use** (a socket connected or sent a message in the last 30 minutes; a tab left open with nobody at it stops counting after that), the background work runs as below (all values are constants in `server.js`, overridable in tests):
 
@@ -224,6 +224,14 @@ Voice is off until both of these allow it. Nothing here changes production by it
 - Each change takes effect at once on the server that handles it. Other server instances pick it up at their next read (the same as the guest switches), so a change may take a short while to reach every instance.
 - Unknown switch names and non-boolean values are refused with HTTP 400 and change nothing. There is no per-game audio setting.
 - Changes are recorded in the audit log (`site.switch`) with the changer and the switch.
+
+## Release 2027-01-01: what the owner sets (beta launch, 1.0.0)
+
+Migration 062 runs at startup and only adds columns. Nothing else is needed to start. Optional:
+
+- **Notifications in the Android app:** `FIREBASE_SERVICE_ACCOUNT` (secret) in Render, `GOOGLE_SERVICES_JSON` in the GitHub environment `google-play`, then a new Android build. Browsers need the `VAPID_` keys below. Steps: `docs/NOTIFICATIONS.md`.
+- **To stop all notifications at once:** remove these settings in Render and redeploy. Players keep their choices.
+- **If a key leaks:** make a new one at Firebase and delete the old one there, or run `npm run push:keys` again (browsers then have to turn notifications on again).
 
 ## Release 2026-12-28: what the owner sets (PR #693)
 

@@ -164,5 +164,11 @@ window.TVPlans = function TVPlans({ S, esc, gameMeta, store }) {
       <div class="push-ask-keys">${button('notifyOn', 'Turn on')}${button('notifyLater', 'Not now', {}, 'btn ghost')}</div></section>`;
   }
 
-  return { askHTML, notNow, reachable, cardHTML, needFriendsHTML, lacksFriends, planned: () => Boolean(S.plans && (S.plans.nights.length || S.plans.cups.length)), nightFormHTML, cupFormHTML, throughHTML, settingsHTML, isOpen, OPENS_MS, current, subscribe, canAsk };
+  /** The same question inside the welcome and What's new, where the player already is reading: there on every release, until they are on. */
+  function askLineHTML() {
+    if (S.guest || S.isGuest || !canAsk()) return '';
+    return `<div class="push-line"><p><b>Hear about it first</b><span>Get a notification on this ${isApp() ? 'phone' : 'device'} for news, your turn, invitations and the daily puzzle. You choose which in Settings.</span></p><button type="button" class="btn small" data-modal-act="pushOn">Turn on notifications</button></div>`;
+  }
+
+  return { askHTML, askLineHTML, notNow, reachable, cardHTML, needFriendsHTML, lacksFriends, planned: () => Boolean(S.plans && (S.plans.nights.length || S.plans.cups.length)), nightFormHTML, cupFormHTML, throughHTML, settingsHTML, isOpen, OPENS_MS, current, subscribe, canAsk };
 };

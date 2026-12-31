@@ -1454,7 +1454,11 @@
     // Firebase can give the app a new address: the server hears of it on the next visit
     if (S.notify.on && sub.endpoint.startsWith('app:') && sub.endpoint !== store.get('tv_push_app')) saveDevice({ app: 'android', id: sub.endpoint.slice(4) }).catch(() => {});
     if (!S.room) render();
+    fillPushSlot();
   }
+  /** The welcome and What's new have a place for the notification question. It is filled when the server's answer is here, which can be after they opened. */
+  const PUSH_SLOT = '<div data-push-slot></div>';
+  function fillPushSlot() { const slot = document.querySelector('#modal-overlay [data-push-slot]'); if (slot) slot.innerHTML = plans.askLineHTML(); }
   async function saveDevice(subscription) {
     await postJson('/api/me/notify/device', { subscription });
     store.set('tv_push', S.id);
@@ -4173,6 +4177,12 @@
     previewBuy: (el) => { const item = el.dataset.item; closeModal(); actions.shopBuy({ dataset: { item } }); },
     versionHistory: () => openVersionHistoryDialog(),
     welcomeStart: () => closeModal(),
+    pushOn: async (el, o) => {
+      el.disabled = true; await turnNotify(true);
+      if (!o.isConnected) return;
+      const slot = o.querySelector('[data-push-slot]');
+      if (S.notify && S.notify.on) { slot.innerHTML = '<p class="push-done" role="status" tabindex="-1">Notifications are on.</p>'; slot.firstChild.focus({ preventScroll: true }); } else if (plans.canAsk()) { el.disabled = false; el.focus({ preventScroll: true }); } else slot.innerHTML = ''; // blocked: the message has said where to allow them
+    },
     cardAdd: () => { const p = S.card && S.card.last; if (p && p.username) cardAction('/api/me/friend-requests', { username: p.username }, 'Friend request sent.', 'Sending request…'); },
     cardCancel: () => { const r = relationTo(S.card && S.card.last); if (r.request) cardAction('/api/me/friend-requests/cancel', { requestId: r.request.id }, undefined, 'Cancelling…'); },
     cardAccept: () => { const r = relationTo(S.card && S.card.last); if (r.request) cardAction('/api/me/friend-requests/accept', { requestId: r.request.id }, 'Friend request accepted.', 'Accepting…'); },
@@ -4515,7 +4525,8 @@
     store.set('ct_wn_seen', S.wnSeen);
     render();
     const newest = RELEASES[0] || { items: [] };
-    openModal('What’s new', `${releaseSectionHTML(newest, true)}<div class="row" style="margin-top:12px"><button type="button" class="btn ghost small" data-modal-act="versionHistory">All versions</button></div>`, (o) => { const box = o.querySelector('.sheet') || o; box.scrollTop = 0; requestAnimationFrame(() => { box.scrollTop = 0; }); }); // it opens at the newest, not at the button that has the focus
+    openModal('What’s new', `${PUSH_SLOT}${releaseSectionHTML(newest, true)}<div class="row" style="margin-top:12px"><button type="button" class="btn ghost small" data-modal-act="versionHistory">All versions</button></div>`, (o) => { const box = o.querySelector('.sheet') || o; box.scrollTop = 0; requestAnimationFrame(() => { box.scrollTop = 0; }); }); // it opens at the newest, not at the button that has the focus
+    fillPushSlot();
   }
 
   /**
@@ -4527,7 +4538,8 @@
     const newest = RELEASES[0] || { items: [] };
     const list = (newest.items || []).filter((w) => w.level === 'major' && (S.voiceEnabled || !w.voice)).slice(0, 3)
       .map(releaseItemHTML).join('');
-    openModal('Welcome to Tableverse', `<p class="hint" style="text-align:left">Tableverse is a place to play classic card and board games online, with friends and other players. Find a table, sit down and play. Your games and progress are kept on your profile, so you can see how you are getting on.</p>${list ? `<h3>What’s new</h3><ul class="wn-list">${list}</ul>` : ''}<div class="row" style="margin-top:12px"><button type="button" class="btn primary" data-modal-act="welcomeStart">Start playing</button></div>`);
+    openModal('Welcome to Tableverse', `<p class="hint" style="text-align:left">Tableverse is a place to play classic card and board games online, with friends and other players. Find a table, sit down and play. Your games and progress are kept on your profile, so you can see how you are getting on.</p>${PUSH_SLOT}${list ? `<h3>What’s new</h3><ul class="wn-list">${list}</ul>` : ''}<div class="row" style="margin-top:12px"><button type="button" class="btn primary" data-modal-act="welcomeStart">Start playing</button></div>`);
+    fillPushSlot();
     postJson('/api/me/welcome-seen', {}, false, { quiet: true }).catch(() => {}); // shown: remember it on the account (a failed save only means it may show once more)
     S.releaseSeen = WHATS_NEW_VERSION; // the welcome lists the newest release's highlights, so the release popup is not shown after it
     if (WHATS_NEW_VERSION) postJson('/api/me/release-seen', { version: WHATS_NEW_VERSION }, false, { quiet: true }).catch(() => {});
@@ -4564,11 +4576,12 @@
     const minors = newest.items.filter((w) => w.level !== 'major' && shown(w)).map(releaseItemHTML).join('');
     const when = newest.date ? new Date(newest.date + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
     // the list scrolls inside its box, so the OK button stays in view on a phone
-    openModal('What’s new in Tableverse', `<p class="hint" style="text-align:left">Released ${esc(when)}</p>`
+    openModal('What’s new in Tableverse', `<p class="hint" style="text-align:left">Released ${esc(when)}</p>${PUSH_SLOT}`
       + `<div class="release-list" style="max-height:52vh;overflow-y:auto;padding-right:4px">`
       + (majors ? `<h3 style="text-align:left">Major updates</h3><ul class="wn-list">${majors}</ul>` : '')
       + (minors ? `<h3 style="text-align:left">Minor updates</h3><ul class="wn-list">${minors}</ul>` : '')
       + '</div><div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" class="btn big" data-modal-close>OK</button></div>');
+    fillPushSlot();
   }
 
   /** Every date, newest first. Major updates are shown; minor updates are behind "Show minor updates" (voice items only when voice chat is on). */

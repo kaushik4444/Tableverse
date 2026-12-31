@@ -1,7 +1,8 @@
 # Notifications
 
 Tableverse can reach a player when it is closed, in a browser and in the Android app. Only signed-in players who said yes get anything. Home asks
-them (at most three times, two weeks apart), and Settings has a switch for everything and one for each kind.
+them (at most three times, two weeks apart). The welcome for new players, the window after a release and What's new in the menu have the same button until
+notifications are on. Settings has a switch for everything and one for each kind.
 
 ## Turn it on: browsers, on phones and computers
 1. Run `npm run push:keys` once. It prints three lines.
@@ -29,7 +30,7 @@ Neither file belongs in the repository (`.gitignore`). Without them the app is t
 | News | The newest first entry of What's new | At most once a week, never older than two weeks |
 
 The last three go out once a day between 16:00 and 20:00 in Berlin (`lib/reminders.js`), and a player gets **one of them a day at most**. The day is
-claimed in `site_settings`, so a restart does not send them again. Nothing is sent to somebody who is looking at the page.
+claimed in `site_settings`, so a restart does not send them again. They need a running server: if Render's free plan has it asleep for all of that time, that day has none. Nothing is sent to somebody who is looking at the page.
 
 Messages hold names, a game and a link to the table. For browsers they are encrypted for the one browser they go to (RFC 8291). In the Android app
 Google can read them; the privacy notice says so.

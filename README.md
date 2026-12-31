@@ -4,7 +4,7 @@
 
 Live site: **https://playtableverse.com**
 
-Tableverse is a browser-based multiplayer game arena for quick social sessions with no install.
+Tableverse is a browser-based multiplayer game arena for quick social sessions with no install. An Android app is in preparation for Google Play; an iPhone app follows.
 
 ## Current games
 
@@ -79,6 +79,18 @@ Tableverse is open to players, with all thirty-three games available.
 - **Owner e-mail broadcasts** (owner only, admin console): mail to everyone, verified or unverified accounts, or accounts inactive for 30 days. Promotional mail needs `PUBLIC_APP_URL` for its unsubscribe link.
 - **Blocking**: a block hides the other player's table chat and voice, and stops invitations between you. A block never removes anyone from a table, so you can still share one.
 - Cookie-based auth (`HttpOnly` session cookie), CSRF double-submit protection, rate limits, one active session per account.
+
+## How it is built
+
+One Node.js server on Render, PostgreSQL on Neon, a plain JavaScript website, and Android and iPhone apps that show the same website. Every service, console, setting and flow is in [docs/TECHNICAL_ARCHITECTURE.md](docs/TECHNICAL_ARCHITECTURE.md).
+
+## Release 2027-01-01: beta launch, version 1.0.0
+
+- **Notifications** in the Android app as well as in browsers, and new kinds: the daily puzzle, the table challenge and news. Home, the welcome and What's new offer to turn them on; every kind has its switch in Settings. Off until the owner sets the keys: [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md).
+- **Privacy notice, terms and imprint** are on the site.
+- **One version** for the website and the apps, starting at 1.0.0.
+
+To deploy: migration 062 is additive and runs at startup.
 
 ## Release 2026-12-29: a new logo and promo videos (PR #698)
 

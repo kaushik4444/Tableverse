@@ -60,7 +60,7 @@ const PLAN = [
   { table: 'coin_ledger', stores: 'Coins earned from finished games and spent in the shop: per account, a reason (game, buy, badge, bonus, team, invite or gift), the match, item, badge id, date or a running number, the amount and the time', references: ['players'] },
   { table: 'player_tallies', stores: 'Per-player badge counts: games hosted, games with a friend at the table, and the run of days the daily goal was met (no match, opponent or room; migration 052)', references: ['players'] },
   { table: 'daily_results', stores: 'Daily puzzle: per player and UTC day, whether it was solved, the seconds and the wrong numbers (migration 055)', references: ['players'] },
-  { table: 'push_subscriptions', stores: 'Browsers that get notifications: per account, the push address the browser gave and its two public keys (migration 056)', references: ['players'] },
+  { table: 'push_subscriptions', stores: 'Devices that get notifications: per account, the push address the browser gave and its two public keys, or the Firebase installation ID of the Android app (migration 056)', references: ['players'] },
   { table: 'notify_prefs', stores: 'Which kinds of notifications an account wants (migration 056)', references: ['players'] },
   { table: 'game_night_guests', stores: 'Game nights: who was asked and what they answered (migration 056)', references: ['game_nights', 'players'] },
   { table: 'game_nights', stores: 'Game nights: the host, the game and the time (migration 056)', references: ['players'] },

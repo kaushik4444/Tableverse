@@ -51,7 +51,7 @@ this code version.
 | 24g1 | `daily_results` | Daily puzzle: per player and UTC day, solved or not, the seconds and the wrong numbers (migration 055) | **Empty** | `players` (CASCADE) |
 | 24g1a | `scorecards` | Offline scorecards kept with an account: names typed for the players, bids and tricks (migration 060) | **Empty** | `players` (CASCADE) |
 | 24g1b | `learned_words` | Name Place Animal Thing: words tables voted on, with counts and whether an admin added them; no player (migration 060) | **Empty** | none |
-| 24g2 | `push_subscriptions` | Browsers that get notifications: per account, the push address the browser gave and its two public keys (migration 056) | **Empty** | `players` (CASCADE) |
+| 24g2 | `push_subscriptions` | Devices that get notifications: per account, the push address the browser gave and its two public keys, or the Firebase installation ID of the Android app (migration 056) | **Empty** | `players` (CASCADE) |
 | 24g3 | `notify_prefs` | Which kinds of notifications an account wants (migration 056) | **Empty** | `players` (CASCADE) |
 | 24g4 | `game_night_guests` | Game nights: who was asked and what they answered (migration 056) | **Empty** | `game_nights` (CASCADE), `players` (CASCADE) |
 | 24g5 | `game_nights` | Game nights: the host, the game and the time (migration 056) | **Empty** | `players` (CASCADE) |
