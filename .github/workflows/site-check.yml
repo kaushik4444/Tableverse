@@ -1,0 +1,39 @@
+name: Site check
+
+# Asks the live site seven times a day whether it and its database answer. When they do not, this run fails and GitHub sends its owner an
+# e-mail (GitHub, Settings, Notifications, Actions). It has no secret and changes nothing. Not more often on purpose: every start of a
+# sleeping server uses some of the database's free hours. The runs at 15:20 and 17:20 UTC are between 16:00 and 20:00 in Berlin, summer and
+# winter, so a sleeping server is awake for the day's reminders (docs/NOTIFICATIONS.md).
+on:
+  schedule:
+    - cron: '20 5,8,11,15,17,19,22 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: site-check
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: The site answers
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Ask the site and its database
+        env:
+          SITE: ${{ vars.PRODUCTION_URL || 'https://playtableverse.com' }}
+        run: |
+          for path in /healthz /readyz /; do
+            ok=
+            for try in 1 2 3 4 5 6; do
+              code=$(curl -sS -o /dev/null -m 60 -w '%{http_code}' "${SITE%/}$path" || true)
+              if [ "$code" = 200 ]; then ok=1; break; fi
+              echo "$path answered ${code:-nothing} (try $try)"; sleep 20
+            done
+            if [ -z "$ok" ]; then
+              echo "::error::Tableverse does not answer at $path. Look at Render (Events, Logs) and Neon."; exit 1
+            fi
+            echo "$path answers"
+          done

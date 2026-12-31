@@ -14,11 +14,15 @@ send it out in the Play Console or App Store Connect.
 
 ## Every release
 
-1. Raise `version` in `mobile/version.json` (for example `1.0.1`) and merge it to `main`. The build number is the time of the build; leave it alone.
+1. Raise `version` in `mobile/version.json` (for example `1.0.1`) and merge it to `main`. The build number counts up by itself; leave it alone.
 2. Actions, **Android release** or **iPhone release**, **Run workflow**, then approve it.
 3. Play Console: check the draft and send it out. App Store Connect: test the build in TestFlight, then send it to review.
 
-The tags `android-v1.0.1` and `ios-v1.0.1` say which commit was sent.
+The tags `app-android-v1.0.1-…` and `app-ios-v1.0.1-…` say which commit was sent.
+
+**Android version code.** The number of the workflow run, shown in the run's summary: run 4 is 4. Google Play wants a higher number for every
+update and refuses a big jump (263651913, a date, was refused on 2026-12-31 and never released). Start a **new** run for every upload, not
+"Re-run", and do not upload bundles built anywhere else. "Already used" means that this file is in Google Play: choose it with **Add from library**.
 
 ## Set up once: Google Play
 
@@ -41,6 +45,7 @@ The tags `android-v1.0.1` and `ios-v1.0.1` say which commit was sent.
 | `ANDROID_KEY_ALIAS` | `upload`, or the alias you chose |
 | `ANDROID_KEY_PASSWORD` | only when it differs from the keystore's |
 | `PLAY_SERVICE_ACCOUNT_JSON` | the whole JSON key file, for uploads |
+| `GOOGLE_SERVICES_JSON` | the whole `google-services.json`, for notifications in the app ([NOTIFICATIONS.md](../NOTIFICATIONS.md)) |
 
 A personal developer account made after 13 November 2023 must run a closed test with at least 12 testers for 14 days in a row before it may
 publish to everybody ([Google](https://support.google.com/googleplay/android-developer/answer/14151465)). Start it early.

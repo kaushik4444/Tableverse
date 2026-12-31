@@ -28,5 +28,12 @@ window.TVInvites = function TVInvites({ S, esc, origin }) {
       ${joined ? `<ul class="ch-team">${joined}</ul>` : ''}</section>`;
   }
 
-  return { cardHTML, welcomeHTML, link };
+  /** In the Shop, where coins are short: the same offer in one line. */
+  function shopHTML() {
+    if (!ready() || S.invites.paid >= S.invites.rules.max) return '';
+    const r = S.invites.rules;
+    return `<section class="iv-shop" aria-label="Bring a friend"><i class="wd-coin" aria-hidden="true"></i><p><b>${r.coins} coins for every friend you bring</b><span>They get ${r.friendCoins}. Paid once they finish ${games(r.games)} with other people.</span></p><div class="iv-shop-keys"><button type="button" class="btn small" data-act="inviteShare">${navigator.share ? 'Share link' : 'Copy link'}</button><button type="button" class="linklike" data-act="openInvite">Who has joined</button></div></section>`;
+  }
+
+  return { cardHTML, welcomeHTML, shopHTML, link };
 };

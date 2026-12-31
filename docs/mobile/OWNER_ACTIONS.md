@@ -14,10 +14,11 @@ In this order; the details are in the linked pages. Everything else is in the re
 **Render** (Environment)
 - [ ] `IMPRESSUM_NAME`, `IMPRESSUM_ADDRESS`, `PUBLIC_CONTACT_EMAIL`, `IMPRESSUM_PHONE` (for example `+49 30 1234567`; only the Impressum needs it)
 - [ ] `ANDROID_APP_SHA256` and `APPLE_TEAM_ID` ([RELEASE.md](RELEASE.md))
+- [ ] Notifications: the three `VAPID_` values for browsers, `FIREBASE_SERVICE_ACCOUNT` for the Android app ([NOTIFICATIONS.md](../NOTIFICATIONS.md))
 - [ ] `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` ([GOOGLE_SIGNIN.md](../GOOGLE_SIGNIN.md)); the first deployment with them turns the button on
 
 **GitHub** (Settings, Environments)
-- [ ] `google-play` and `app-store`: you as required reviewer, only `main`, and the secrets in [RELEASE.md](RELEASE.md)
+- [ ] `google-play` and `app-store`: you as required reviewer, only `main`, and the secrets in [RELEASE.md](RELEASE.md); `GOOGLE_SERVICES_JSON` before the next Android build
 - [ ] `production`: you as required reviewer, so the nightly web release waits for your click ([RELEASES.md](../RELEASES.md))
 
 **Stores** ([STORE_LISTING.md](STORE_LISTING.md))

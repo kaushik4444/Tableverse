@@ -48,6 +48,20 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
       - run: npx cap sync android
+      # The number of this run: 4, 5, 6 and so on. Google Play wants a higher number for every update, and refuses a big jump: 263651913 (the time
+      # of the build, run 3) was refused on 2026-12-31 and never released. Renaming this file restarts the run numbers: add the last code then.
+      - name: Version code
+        run: |
+          code=$GITHUB_RUN_NUMBER
+          echo "TV_BUILD_NUMBER=$code" >> "$GITHUB_ENV"
+          echo "Version $(node -p "require('./mobile/version.json').version"), version code **$code**" >> "$GITHUB_STEP_SUMMARY"
+      # Notifications in the app (docs/NOTIFICATIONS.md). Without this secret the app is built without them.
+      - name: Firebase
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json; echo 'Notifications: on' >> "$GITHUB_STEP_SUMMARY"
+          else echo '::warning::GOOGLE_SERVICES_JSON is not set, so this build has no notifications'; echo 'Notifications: **off** (GOOGLE_SERVICES_JSON is not set)' >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Build
         working-directory: android
         run: ./gradlew --no-daemon bundleRelease

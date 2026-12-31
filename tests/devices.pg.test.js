@@ -225,6 +225,25 @@ const PW = 'TestPass123!';
       assert.equal((await (await restoreOn(device)).get('/api/auth/session')).json.authenticated, true);
       assert.equal((await q("SELECT expires_at > NOW() + INTERVAL '20 days' AS renewed FROM auth_devices WHERE player_id = $1", [u.id]))[0].renewed, true);
     });
+    await test('the list shows each device without its token, and one can be signed out from another', async () => {
+      const u = await newUser('List'), other = await newUser('Other');
+      const phone = await login(u.email, true), device = phone.cookies.get('ct_device');
+      const here = await login(u.email, true);
+      const list = (await here.get('/api/auth/devices')).json.devices;
+      assert.deepEqual(list.map((d) => d.current), [true, false]); assert.deepEqual(Object.keys(list[0]).sort(), ['addedAt', 'current', 'id', 'label', 'usedAt']);
+      const forget = async (b, id) => b.post('/api/auth/devices/forget', { id });
+      assert.equal((await forget(await login(other.email), list[1].id)).ok, false, 'not from another account'); assert.equal((await forget(here, 'nonsense')).ok, false); assert.equal((await forget(new Browser(srv.port), list[1].id)).ok, false);
+      assert.equal((await restoreOn(device)).cookies.has('ct_device'), true);
+      const after = await forget(here, list[1].id); assert.equal(after.ok, true); assert.deepEqual(after.json.devices.map((d) => d.id), [list[0].id]);
+      assert.equal((await here.get('/api/auth/session')).json.authenticated, true, 'this device stays signed in');
+      assert.equal((await (await restoreOn(device)).get('/api/auth/session')).json.authenticated, false, 'the other one does not come back');
+      assert.equal((await forget(here, list[1].id)).ok, false, 'once');
+    });
+    await test('signing out a device ends the session it holds now', async () => {
+      const u = await newUser('Held'), here = await login(u.email, true);
+      const id = (await here.get('/api/auth/devices')).json.devices[0].id;
+      assert.equal((await here.post('/api/auth/devices/forget', { id })).ok, true); assert.equal(await activeSessions(u.id), 0); assert.equal((await here.get('/api/auth/devices')).ok, false);
+    });
     console.log(`${passed} device-trust checks passed`);
   } finally {
     if (srv) await srv.close();

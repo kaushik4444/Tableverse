@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0, beta launch, 1 January 2027
+- **Alerts for the owner:** error mails (`lib/alerts.js`), errors from players' pages (`public/page-errors.js`), and a check from outside seven times a day (`site-check.yml`).
+- **Devices that stay signed in** are listed on Profile, Account, and can be signed out one by one. **Broadcasts** can be stopped (migration 063). **Invite a friend** is in the account menu and the Shop.
+- **Notifications in the Android app** through Firebase, and three new kinds everywhere: the daily puzzle, the table challenge and news (`lib/appPush.js`, `lib/reminders.js`, migration 062). Home asks once, politely. Off until the owner sets the keys: `docs/NOTIFICATIONS.md`.
+- **Versions start again:** the website and the apps are both 1.0.0 (`package.json`, `mobile/version.json`). Accounts, coins and matches are not touched. For the next app version raise `mobile/version.json`.
+- **Android version code** is the number of the release run, starting at 4. A time stamp made 263651913, which Google Play refused as too big a jump. Devices without a microphone can install the app.
+
 ## Legal pages, ready to publish
 - **Privacy notice, Terms and Impressum** are complete and dated 1 January 2027. Each is served only once its switch is on and the owner's details are set; until then it answers 404. The privacy notice also turns on `/delete-account` and lets Google sign-in be offered.
 - **Suspended accounts** are told the reason typed in the console, after the right password or Google sign-in. Long messages stay on screen longer.
