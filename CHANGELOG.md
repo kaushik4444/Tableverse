@@ -1,5 +1,9 @@
 # Changelog
 
+## Little ones, and strict rules for Flup
+- **Fourteen new characters:** a baby penguin, panda, koala, bunny, kitten, puppy, bear cub, tiger cub, fox cub, owlet, frog and monkey, and two of our own: Drizzle, a little storm cloud, and Comet, a baby hero. All drawn for Tableverse. Every hat and outfit fits them.
+- **Flup, Strict rules (off by default):** Wild Take 4 only without a card of the colour in play, call your last card or draw two, and a last Take card is still drawn before the points are counted.
+
 ## Carrom by its own rules
 - Carrom borrowed too much from pool. Now a coin of the other colour stays down and counts for the other team; it used to go back to the centre.
 - The queen comes before the last coin: until a team has covered it, nobody's last coin counts and it goes back. Until now a team could clear its nine and take the queen alone at the end.

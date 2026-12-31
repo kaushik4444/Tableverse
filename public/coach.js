@@ -74,6 +74,7 @@
     colorclash: [
       [mine, '.hand', 'Play a card that matches the colour or the number on the pile. First to empty their hand wins.'],
       [(v) => v.myTurn && v.pile, '.hand, .cc-stock', 'Take cards are piling up. Answer with one as big or bigger, or draw them all.'],
+      [(v) => v.mustCall || (v.options && v.options.strict && v.myTurn && v.hand.length === 2), '.wz-status', 'Nearly out! Press One card before the next move, or you draw two.'],
       [(v) => v.myTurn && v.hand.some((c) => c.k === 'swap'), '.hand', 'Swap changes your whole hand for another player\'s. Best when they hold fewer cards.'],
       [(v) => v.myTurn && v.canDraw && v.discards > 3, '.cc-stock', 'Nothing fits? Draw a card.'],
     ],

@@ -32,7 +32,7 @@ module.exports = {
   archery: ['An end', 'Shooting', 'The wind', 'The rings', 'Winning', 'Last archer standing'],
   smashbricks: ['Your board', 'The bar', 'The ball', 'Points', 'Gifts', 'Stones', 'Winning'],
   carrom: ['The board', 'Take the shot', 'Pocketing', 'The queen', 'The striker', 'Winning', 'Points'],
-  colorclash: ['The deck', 'Your turn', 'Action cards', 'One card left', 'Scoring a round', 'Take cards pile up', 'Keep drawing', 'Overload', 'Two sides', 'When the stock is empty', 'Winning', 'About Flup'],
+  colorclash: ['The deck', 'Your turn', 'Action cards', 'One card left', 'Scoring a round', 'Take cards pile up', 'Keep drawing', 'Overload', 'Two sides', 'Strict rules', 'When the stock is empty', 'Winning', 'About Flup'],
   mindicoat: ['Teams and cards', 'The four tens', 'Playing a trick', 'Finding the trump', 'Winning a hand', 'Points'],
   wildweather: ['The cards', 'Your turn', 'Specials', 'Black cards', 'The Umbrella', 'Storms', 'Scoring', 'About Wild Weather'],
   tictactoe: ['Taking turns', 'Winning', 'A draw', 'Nine boards', 'A match'],

@@ -133,3 +133,6 @@
 
 /* a phone: your hand comes right under the message, and the list of moves after it */
 @media (max-width: 520px) { .wz.cc-game { display: flex; flex-direction: column; } .wz.cc-game > .cc-log { order: 2; } }
+/* Strict rules: One card! is a switch before you play, and a call right after */
+.cc-call[aria-pressed="true"] { background: var(--night); color: #fff; }
+.cc-call.now { background: #c8351c; color: #fff; }

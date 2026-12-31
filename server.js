@@ -36,7 +36,7 @@ const dbGuestTrials = require('./db/guestTrials');
 const dbAuth = require('./db/auth');
 const dbMatches = require('./db/matches');
 const dbWallet = require('./db/wallet');
-const { isAllowedAvatar } = require('./lib/look');
+const { isAllowedAvatar, PETS } = require('./lib/look');
 const dbRatings = require('./db/ratings');
 const { createMatchQueue, defaultSpoolDir } = require('./db/matchQueue');
 const gameFlags = require('./lib/gameFlags');
@@ -118,7 +118,7 @@ const MAX_ROOMS = 500;
 const DEFAULT_MAX_SPECTATORS = 20;
 const CHAT_KEEP = 60; // messages remembered per table
 const TIME_BONUS_CAP_MS = 60 * 1000; // trade moves add at most a minute to a turn in all, and never leave more than a minute on the clock
-const AVATARS = ['🧙', '🧝', '🧛', '🧞', '🦊', '🐺', '🦉', '🐉', '🦄', '🐙', '🐸', '🦁', '🐼', '🐯', '🦅', '🐲', '🦸', '🦹', '🦇', '⚡', '🔨', '🦾', '🤖', '👽', '🎬', '🍿', '🏹', '💎', '🧲', '🌟', '👑', '🥷'];
+const AVATARS = ['🧙', '🧝', '🧛', '🧞', '🦊', '🐺', '🦉', '🐉', '🦄', '🐙', '🐸', '🦁', '🐼', '🐯', '🦅', '🐲', '🦸', '🦹', '🦇', '⚡', '🔨', '🦾', '🤖', '👽', '🎬', '🍿', '🏹', '💎', '🧲', '🌟', '👑', '🥷', ...PETS];
 /** Games in which the others see a player line up a shot (the `aim` message). */
 const AIMED = new Set(['bowling', 'carrom', 'pool', 'cuppong', 'darts', 'archery']);
 const EMOTES = ['👍', '👏', '😂', '🤣', '😮', '😱', '😡', '🤔', '🔥', '😎', '🥳', '😜', '😭', '🙌', '💪', '🤝', '👀', '😴', '🏆', '💀', '🎉'];

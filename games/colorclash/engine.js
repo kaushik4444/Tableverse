@@ -13,6 +13,8 @@ const { choose } = require('../botSkill');
  * Options, all off by default:
  *  - pile: a Take card may be answered with a Take card as big or bigger. The amounts add up, and whoever does not answer draws them all.
  *  - keep: when nothing fits you draw until something does.
+ *  - strict: a Wild that makes somebody draw only when you hold no card of the colour in play; whoever comes down to one card says so
+ *    before the next move (action `call`, or call: true with the card) or draws FORGOT; and a last Take card is still drawn before the points.
  *  - mode 'overload': both of these, 20 more cards (Freeze, Clear Out, Swap, Wild Take 6, Wild Take 10, Wild Hunt), and a player
  *    who holds LIMIT cards is out of the round. The last player left wins it, and each player who is out is worth OUT_POINTS.
  *  - mode 'twosided': 112 cards with a day side and a night side. A Turn Over card turns every card over, in the hands, in the stock and
@@ -28,6 +30,7 @@ const TAKES = { take2: 2, take4: 4, take5: 5, take6: 6, take10: 10 };
 const LIMIT = 25; // Overload: this many cards in hand and you are out of the round
 const OUT_POINTS = 50; // Overload: what every player who is out adds to the winner's score
 const HAND = 7;
+const FORGOT = 2; // strict: the cards for not calling the last one
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 8;
 const TARGETS = { round: 0, '100': 100, '200': 200, '300': 300 };
@@ -36,6 +39,7 @@ const indexOf = (g, id) => g.players.findIndex((p) => p.id === id);
 const emit = (g, e) => { g.event = { seq: ++g.seq, ...e }; };
 const say = (g, by, text, kind) => { g.log.push({ by: by === null ? 'Table' : g.players[by].name, card: text, kind }); if (g.log.length > 60) g.log.shift(); };
 const points = (c) => (c.k === 'n' ? c.v : c.c === 'W' ? 50 : 20);
+const WILD_DRAWS = new Set(['take4', 'take6', 'take10', 'hunt']);
 const label = (c) => (c.k === 'n' ? `${COLOUR_NAMES[c.c]} ${c.v}` : c.c === 'W' ? ACTION_NAMES[c.k] : `${COLOUR_NAMES[c.c]} ${ACTION_NAMES[c.k]}`);
 const pub = (c) => ({ id: c.id, c: c.c, k: c.k, v: c.v });
 const coloursOf = (g) => (g.night ? NIGHT : COLOURS);
@@ -98,7 +102,7 @@ function createGame(players, options, rng = Math.random) {
     n,
     players: players.map((p) => ({ id: p.id, name: p.name })),
     rng,
-    options: { target, mode: overload ? 'overload' : options && options.mode === 'twosided' ? 'twosided' : 'classic', pile: overload || !!(options && options.pile === true), keep: overload || !!(options && options.keep === true) },
+    options: { target, mode: overload ? 'overload' : options && options.mode === 'twosided' ? 'twosided' : 'classic', pile: overload || !!(options && options.pile === true), keep: overload || !!(options && options.keep === true), strict: !!(options && options.strict === true) },
     scores: players.map(() => 0),
     round: 0,
     stock: [],
@@ -111,6 +115,7 @@ function createGame(players, options, rng = Math.random) {
     out: players.map(() => false), // Overload: out of this round
     pile: null, // { count, min, by }: Take cards waiting for an answer from the player whose turn it is
     idle: 0, // turns in a row in which nobody could draw or played: two rounds of that end the round
+    uncalled: null, // strict: the seat that is down to one card and has not said so
     drawn: null, // the id of the card this player has just drawn and may still play (or keep by passing)
     phase: 'playing', // playing | gameOver
     event: null,
@@ -129,7 +134,7 @@ function startRound(g) {
   g.round++;
   g.night = false;
   g.stock = shuffle(g.options.mode === 'twosided' ? buildTwoSided(g.rng) : buildDeck(g.options.mode === 'overload'), g.rng);
-  g.out = g.players.map(() => false); g.pile = null; g.idle = 0;
+  g.out = g.players.map(() => false); g.pile = null; g.idle = 0; g.uncalled = null;
   g.discard = [];
   g.hands = g.players.map(() => []);
   for (let k = 0; k < HAND; k++) for (let i = 0; i < g.n; i++) g.hands[i].push(g.stock.pop());
@@ -164,6 +169,20 @@ function playable(g, c) {
   if (c.c === g.colour) return true;
   if (c.k === 'n') return t.k === 'n' && t.v === c.v;
   return t.k === c.k;
+}
+
+/** Strict: a Wild that makes somebody draw is held back while its owner has a card of the colour in play. An answer to a pile is always free. */
+const heldBack = (g, who, c) => g.options.strict && !g.pile && WILD_DRAWS.has(c.k) && g.hands[who].some((x) => x.c === g.colour);
+const may = (g, who, c) => playable(g, c) && !heldBack(g, who, c);
+
+/** Strict: a move is made while somebody has not said that they are down to one card. They draw, and the event of the move tells it. */
+function forgot(g) {
+  const who = g.uncalled;
+  g.uncalled = null;
+  if (who === null || g.hands[who].length !== 1) return null;
+  const got = drawCards(g, who, FORGOT);
+  say(g, who, `forgot to call one card and drew ${got.length}`, 'penalty');
+  return { target: who, count: got.length };
 }
 
 /** Draws up to `count` cards for a player, turning the discards (all but the top card) into a new stock when it runs out. */
@@ -209,7 +228,7 @@ function endRound(g, who) {
   g.scores[who] += total;
   const last = g.hands[who].length > 0; // still holding cards: the last player left, or nobody could move any more
   g.roundResult = { round: g.round, winner: who, gains, hands, total, last, out: g.out.map((x, i) => (x ? i : -1)).filter((i) => i >= 0) };
-  g.pile = null; g.drawn = null;
+  g.pile = null; g.drawn = null; g.uncalled = null;
   say(g, who, last ? `won the round and scored ${total}` : `went out and scored ${total}`, 'out');
   const limit = TARGETS[g.options.target];
   const best = Math.max(...g.scores);
@@ -273,8 +292,15 @@ function applyAction(g, playerId, action) {
   if (g.phase === 'gameOver') return { ok: false, error: 'The game is over' };
   const who = indexOf(g, playerId);
   if (who < 0) return { ok: false, error: 'You are not a player in this game' };
-  if (who !== g.turn) return { ok: false, error: 'Not your turn' };
   if (!action || typeof action !== 'object') return { ok: false, error: 'Invalid action' };
+  if (action.type === 'call') { // strict: said out of turn, right after the card
+    if (g.uncalled !== who) return { ok: false, error: 'There is nothing to call' };
+    g.uncalled = null; g.version++;
+    emit(g, { type: 'call', by: who });
+    say(g, who, 'called one card', 'last');
+    return { ok: true };
+  }
+  if (who !== g.turn) return { ok: false, error: 'Not your turn' };
   g.version++;
   if (action.type === 'draw') return draw(g, who);
   if (action.type === 'pass') return pass(g, who);
@@ -287,6 +313,7 @@ function play(g, who, action) {
   if (!card) return { ok: false, error: 'You do not have that card' };
   if (g.drawn && card.id !== g.drawn) return { ok: false, error: 'You drew a card: play that one or keep it' };
   if (!playable(g, card)) return { ok: false, error: 'That card does not match' };
+  if (heldBack(g, who, card)) return { ok: false, error: `Strict rules: you still hold a ${COLOUR_NAMES[g.colour]} card` };
   const wild = card.c === 'W';
   if (wild && !coloursOf(g).includes(action.colour)) return { ok: false, error: 'Pick a colour' };
   // the last card in the hand ends the round, so there is nothing to swap; with one other player there is nobody to choose
@@ -294,6 +321,7 @@ function play(g, who, action) {
   const swapWith = card.k !== 'swap' || g.hands[who].length === 1 ? null : others.length === 1 ? others[0] : action.target;
   if (swapWith !== null && !others.includes(swapWith)) return { ok: false, error: 'Choose who you swap hands with' };
   g.idle = 0;
+  const late = forgot(g);
   g.hands[who] = g.hands[who].filter((c) => c.id !== card.id);
   // Clear Out takes every other card of its colour along
   const along = card.k === 'clear' ? g.hands[who].filter((c) => c.c === card.c) : [];
@@ -301,53 +329,72 @@ function play(g, who, action) {
   g.discard.push(card);
   g.colour = wild ? action.colour : card.c;
   emit(g, { type: 'play', by: who, card: pub(card), colour: g.colour, left: g.hands[who].length });
+  if (late) g.event.forgot = late;
   if (along.length) g.event.along = along.length;
   if (swapWith !== null) { [g.hands[who], g.hands[swapWith]] = [g.hands[swapWith], g.hands[who]]; g.event.swap = swapWith; g.event.left = g.hands[who].length; }
   say(g, who, `played ${label(card)}${wild ? ` and chose ${COLOUR_NAMES[g.colour]}` : ''}${along.length ? ` and put down ${along.length} more` : ''}${swapWith !== null ? ` and swapped hands with ${g.players[swapWith].name}` : ''}`, 'play');
   if (g.hands[who].length === 0) {
     g.drawn = null;
+    let drew = null;
+    if (g.options.strict && (TAKES[card.k] || card.k === 'hunt')) { // strict: the last Take card is still drawn, and counts
+      const victim = step(g, who), got = [];
+      if (card.k === 'hunt') { let one; do { one = drawCards(g, victim, 1); got.push(...one); } while (one.length && one[0].c !== g.colour && !(g.options.mode === 'overload' && g.hands[victim].length >= LIMIT)); }
+      else got.push(...drawCards(g, victim, TAKES[card.k] + (g.pile ? g.pile.count : 0)));
+      drew = { target: victim, count: got.length };
+      say(g, who, `made ${g.players[victim].name} draw ${got.length}`, 'penalty');
+    }
     endRound(g, who);
+    if (drew) g.event.penalised = drew;
+    if (late) g.event.forgot = late;
     return { ok: true };
   }
-  if (g.hands[who].length === 1) { g.event.last = true; say(g, who, 'has one card left', 'last'); }
+  if (g.hands[who].length === 1) {
+    g.event.last = true;
+    if (!g.options.strict || swapWith !== null) say(g, who, 'has one card left', 'last');
+    else if (action.call === true) { g.event.called = true; say(g, who, 'called one card', 'last'); }
+    else g.uncalled = who;
+  }
   advance(g, who, card);
   return { ok: true };
 }
 
 function draw(g, who) {
   if (g.drawn) return { ok: false, error: 'You have already drawn' };
+  const late = forgot(g), told = () => { if (late) g.event.forgot = late; };
   if (g.pile) { // no answer: this player takes the whole pile and misses the turn
     const { count } = g.pile;
     g.pile = null;
     const took = drawCards(g, who, count);
-    emit(g, { type: 'took', by: who, count: took.length });
+    emit(g, { type: 'took', by: who, count: took.length }); told();
     say(g, who, `took the pile and drew ${took.length}`, 'penalty');
     advance(g, who, null);
     return { ok: true };
   }
   const got = drawCards(g, who, 1);
-  if (got.length && g.options.keep) while (!playable(g, got[got.length - 1]) && !(g.options.mode === 'overload' && g.hands[who].length >= LIMIT)) { const more = drawCards(g, who, 1); if (!more.length) break; got.push(more[0]); }
+  if (got.length && g.options.keep) while (!may(g, who, got[got.length - 1]) && !(g.options.mode === 'overload' && g.hands[who].length >= LIMIT)) { const more = drawCards(g, who, 1); if (!more.length) break; got.push(more[0]); }
   if (!got.length) {
     if (++g.idle >= inPlay(g) * 2) { // the stock is empty and nobody plays: the round goes to the hand with the fewest points
       const worth = g.hands.map((h, i) => (g.out[i] ? Infinity : h.reduce((s, c) => s + points(c), 0)));
       say(g, null, 'No cards are left and nobody can move', 'round');
       endRound(g, worth.indexOf(Math.min(...worth)));
       return { ok: true };
-    } emit(g, { type: 'draw', by: who, count: 0 }); say(g, who, 'could not draw (no cards left)', 'draw'); advance(g, who, null); return { ok: true }; }
+    } emit(g, { type: 'draw', by: who, count: 0 }); told(); say(g, who, 'could not draw (no cards left)', 'draw'); advance(g, who, null); return { ok: true }; }
   const card = got[got.length - 1];
   g.idle = 0;
   g.lastDraw = { seq: g.seq + 1, by: who, card: pub(card) };
-  emit(g, { type: 'draw', by: who, count: got.length });
+  emit(g, { type: 'draw', by: who, count: got.length }); told();
   say(g, who, got.length === 1 ? 'drew a card' : `drew ${got.length} cards`, 'draw');
   if (g.options.mode === 'overload' && g.hands[who].length >= LIMIT) advance(g, who, null);
-  else if (playable(g, card)) g.drawn = card.id; // may be played now, or kept
+  else if (may(g, who, card)) g.drawn = card.id; // may be played now, or kept
   else advance(g, who, null);
   return { ok: true };
 }
 
 function pass(g, who) {
   if (!g.drawn) return { ok: false, error: 'Draw a card first' };
+  const late = forgot(g);
   emit(g, { type: 'pass', by: who });
+  if (late) g.event.forgot = late;
   say(g, who, 'kept the card and passed', 'pass');
   advance(g, who, null);
   return { ok: true };
@@ -360,7 +407,7 @@ function botAction(g, playerId) {
   const who = indexOf(g, playerId);
   if (g.phase !== 'playing' || who !== g.turn) return null;
   const hand = g.hands[who];
-  const fits = hand.filter((c) => playable(g, c) && (!g.drawn || c.id === g.drawn));
+  const fits = hand.filter((c) => may(g, who, c) && (!g.drawn || c.id === g.drawn));
   if (!fits.length) return g.drawn ? { type: 'pass' } : { type: 'draw' };
   const next = step(g, who);
   const threat = g.hands[next].length <= 2;
@@ -369,6 +416,7 @@ function botAction(g, playerId) {
   const score = (c) => (c.k === 'swap' || c.k === 'clear' || c.k === 'freeze' ? extra(c) : g.pile ? 30 - TAKES[c.k] : c.c === 'W' ? (threat ? 25 : -5) : c.k === 'n' ? c.v : threat && c.k !== 'flip' ? 40 : 18) + (c.c ? hand.filter((x) => x.c === c.c).length * 1.5 : 0) + g.rng(); // a colour it holds plenty of keeps its next turn open
   const card = choose(g.rng, fits, score);
   const action = { type: 'play', card: card.id };
+  if (g.options.strict) action.call = true; // a bot, or a bot playing for somebody, does not forget
   if (card.k === 'swap') action.target = fewest;
   if (card.c === 'W') {
     const count = (col) => hand.filter((c) => c.c === col).length;
@@ -400,9 +448,10 @@ function viewFor(g, playerId) {
     top: pub(top(g)),
     stock: g.stock.length,
     discards: g.discard.length,
-    hand: mine.map((c) => ({ ...pub(c), ...(c.back ? { back: { ...c.back } } : {}), ok: myTurn && playable(g, c) && (!g.drawn || c.id === g.drawn) })),
+    hand: mine.map((c) => ({ ...pub(c), ...(c.back ? { back: { ...c.back } } : {}), ok: myTurn && may(g, me, c) && (!g.drawn || c.id === g.drawn) })),
     pile: g.pile ? { ...g.pile } : null,
     limit: g.options.mode === 'overload' ? LIMIT : null,
+    mustCall: me >= 0 && g.uncalled === me && g.phase === 'playing',
     drawn: myTurn ? g.drawn : null,
     canDraw: myTurn && !g.drawn,
     players: g.players.map((p, i) => ({ id: p.id, name: p.name, cards: g.hands[i].length, score: g.scores[i], out: g.out[i] })),
@@ -419,4 +468,4 @@ function results(g) {
   return g.players.map((_, i) => ({ score: g.scores[i], winner: g.phase === 'gameOver' && g.winners.includes(i) }));
 }
 
-module.exports = { COLOURS, NIGHT, COLOUR_NAMES, ACTION_NAMES, HAND, MIN_PLAYERS, MAX_PLAYERS, TARGETS, TAKES, LIMIT, OUT_POINTS, points, label, buildDeck, buildTwoSided, playable, createGame, applyAction, awaiting, botAction, viewFor, results };
+module.exports = { COLOURS, NIGHT, COLOUR_NAMES, ACTION_NAMES, HAND, MIN_PLAYERS, MAX_PLAYERS, TARGETS, TAKES, LIMIT, OUT_POINTS, FORGOT, points, label, buildDeck, buildTwoSided, playable, createGame, applyAction, awaiting, botAction, viewFor, results };

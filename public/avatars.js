@@ -12,6 +12,24 @@
   var PEOPLE = ['0000000', '1311001', '3324100', '4235001', '2343002', '1456021', '5361201', '0670003', '2387000', '3392010', '4506113', '1094330',
     '0487100', '5312002', '2323000 beret', '4151020', '3366001', '0245003', '1300010', '5374001', '0137000 beanie', '3352302', '4713100', '2301030',
     '1026000 cap', '5385000', '0520113', '4434001', '2397010', '3342100 headband', '1543001', '0251001'];
+  // the little ones (lib/look.js, PETS): one picture for the body and one for the head, on the same doll, so hats and outfits fit. Name, then the colour of the body.
+  var PETS = {
+    'pet-penguin': ['Baby penguin', '#2C3350'],
+    'pet-panda': ['Baby panda', '#24263A'],
+    'pet-koala': ['Baby koala', '#7F8899'],
+    'pet-bunny': ['Bunny', '#F2A9B4'],
+    'pet-kitten': ['Kitten', '#F0A24A'],
+    'pet-puppy': ['Puppy', '#8A5A34'],
+    'pet-bear': ['Bear cub', '#8D5B36'],
+    'pet-tiger': ['Tiger cub', '#F08A2C'],
+    'pet-fox': ['Fox cub', '#E2622B'],
+    'pet-owl': ['Owlet', '#8A6BB8'],
+    'pet-frog': ['Little frog', '#5DB04B'],
+    'pet-monkey': ['Baby monkey', '#7A4A2E'],
+    'pet-drizzle': ['Drizzle, the little storm cloud', '#3E6FC4'],
+    'pet-comet': ['Comet, the baby hero', '#5B2E83']
+  };
+  function petOf(key) { return Object.prototype.hasOwnProperty.call(PETS, key) ? PETS[key] : null; }
   var MAP = {};
   IDS.forEach(function (id, i) { MAP[id] = i; });
   function hash(s) { var h = 0; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
@@ -57,13 +75,14 @@
     var m = /^move-/.test(move || '') && MOVES.indexOf(move.slice(5)) >= 0 ? move.slice(5) : '';
     var wear = /^wear-/.test(outfit || '') && WEAR.indexOf(outfit.slice(5)) >= 0 ? outfit : '';
     var look = splitLook(key), c = config(baseOf(key), name), p = look ? look.parts : c.parts;
-    var hat = SHOP.indexOf(shopHat) >= 0 ? shopHat : c.hat;
+    var pet = petOf(baseOf(key)), hat = SHOP.indexOf(shopHat) >= 0 ? shopHat : pet ? '' : c.hat;
+    var head = '<svg class="tvav"' + (m ? ' data-move="' + m + '"' : '') + ' viewBox="56 78 176 250" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">' + layer('shadow');
+    if (pet) return head + layer(baseOf(key) + '-body') + (wear ? layer(wear) : '') + layer('neck') + layer(baseOf(key)) + (hat ? layer('hat-' + hat) : '') + '</svg>';
     // the view box is the doll without a hat: hats rise above it (.tvav has overflow: visible), so every doll keeps the same head size
-    return '<svg class="tvav"' + (m ? ' data-move="' + m + '"' : '') + ' viewBox="56 78 176 250" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">' + layer('shadow') +
-      layer('body' + p[3]) + (wear ? layer(wear) : '') + layer('neck') + layer('head' + p[0]) + layer('face' + p[6]) + (p[5] ? layer('beard' + p[5] + p[1]) : '') +
+    return head + layer('body' + p[3]) + (wear ? layer(wear) : '') + layer('neck') + layer('head' + p[0]) + layer('face' + p[6]) + (p[5] ? layer('beard' + p[5] + p[1]) : '') +
       layer(hat ? 'capd' + CAPD[p[2]] + p[1] : 'hair' + p[2] + p[1]) + (p[4] ? layer('glasses' + p[4]) : '') + (hat ? layer('hat-' + hat) : '') + '</svg>';
   }
   /** The lacquer colour of a doll's body: the table takes it on that player's turn. */
-  function colourOf(key, name) { var l = splitLook(key); return SH[(l ? l.parts : config(baseOf(key), name).parts)[3]]; }
-  window.TvAvatars = { moves: MOVES.map(function (n) { return 'move-' + n; }), svg: svg, colourOf: colourOf, ids: IDS.slice(), shopHats: SHOP.slice(), outfits: WEAR.map(function (n) { return 'wear-' + n; }), baseOf: baseOf, lookOf: lookOf, encodeLook: encodeLook, lookMax: LOOK_MAX.slice(), skins: SK.slice(), hairs: HC.slice(), shirts: SH.slice() };
+  function colourOf(key, name) { var pet = petOf(baseOf(key)); if (pet) return pet[1]; var l = splitLook(key); return SH[(l ? l.parts : config(baseOf(key), name).parts)[3]]; }
+  window.TvAvatars = { moves: MOVES.map(function (n) { return 'move-' + n; }), svg: svg, colourOf: colourOf, ids: IDS.concat(Object.keys(PETS)), pets: Object.keys(PETS), nameOf: function (key) { var pet = petOf(baseOf(key)); return pet ? pet[0] : 'Character ' + baseOf(key); }, shopHats: SHOP.slice(), outfits: WEAR.map(function (n) { return 'wear-' + n; }), baseOf: baseOf, lookOf: lookOf, encodeLook: encodeLook, lookMax: LOOK_MAX.slice(), skins: SK.slice(), hairs: HC.slice(), shirts: SH.slice() };
 })();

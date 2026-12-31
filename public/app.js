@@ -3585,15 +3585,16 @@
     const known = (S.avatars || []).includes(base);
     const cur = known ? S.avatar : null;
     const parts = cur && A ? A.lookOf(cur) : null;
-    const grid = (S.avatars || []).map((a) => '<button type="button" class="wd-pick ' + (a === base ? 'on' : '') + '" data-act="avatar" data-a="' + esc(a) + '" aria-label="Character ' + esc(a) + '" aria-pressed="' + (a === base) + '">' + avatarFace(a) + '</button>').join('');
+    const pets = A ? A.pets : [], pick = (list) => '<div class="wd-grid">' + list.map((a) => '<button type="button" class="wd-pick ' + (a === base ? 'on' : '') + '" data-act="avatar" data-a="' + esc(a) + '" aria-label="' + esc(A ? A.nameOf(a) : a) + '" aria-pressed="' + (a === base) + '">' + avatarFace(a) + '</button>').join('') + '</div>';
+    const all = S.avatars || [], little = all.filter((a) => pets.includes(a));
     return '<section class="profile-character" aria-label="Your character"><div class="wd-layout">' +
       '<section class="wd-now" aria-label="Your character">' +
       '<div class="wd-stage">' + (cur ? avatarFace(cur, S.hat || undefined, S.outfit || undefined, S.move || undefined) : '<span class="wd-none">Pick one</span>') + '</div>' +
       '<div class="wd-tag">' + esc(name) + '</div>' +
       (S.guest ? '<p class="hint">Guests keep a character for this visit only. Create a free account to keep it.</p>' : '<p class="hint">Saved to your account when you pick.</p>') +
       '</section>' +
-      '<section class="wd-all" aria-label="All characters"><div class="wd-grid">' + grid + '</div></section>' +
-      '</div>' + (cur && parts ? lookEditorHTML(parts) : '') + '</section>';
+      '<section class="wd-all" aria-label="All characters">' + (little.length ? '<h3 class="wd-sub">Little ones</h3>' + pick(little) + '<h3 class="wd-sub">People</h3>' : '') + pick(all.filter((a) => !pets.includes(a))) + '</section>' +
+      '</div>' + (cur && parts && !pets.includes(base) ? lookEditorHTML(parts) : cur && pets.includes(base) ? '<p class="hint wd-pet">The little ones keep their own look. Hats and outfits from the Shop fit them too.</p>' : '') + '</section>';
   }
   function wardrobeHTML() {
     return `<main class="page wardrobe" id="wardrobe">
@@ -4262,7 +4263,7 @@
   function openEditProfileDialog() {
     const body = () => {
       const name = S.named ? S.name : '';
-      const picks = S.avatars.map((a) => `<button type="button" class="av-pick ${a === S.avatar ? 'on' : ''}" data-modal-act="pickAvatar" data-a="${esc(a)}" aria-label="Avatar ${esc(a)}" aria-pressed="${a === S.avatar}">${avatarFace(a)}</button>`).join('');
+      const picks = S.avatars.map((a) => `<button type="button" class="av-pick ${a === S.avatar ? 'on' : ''}" data-modal-act="pickAvatar" data-a="${esc(a)}" aria-label="${esc(window.TvAvatars ? window.TvAvatars.nameOf(a) : a)}" aria-pressed="${a === S.avatar}">${avatarFace(a)}</button>`).join('');
       return `<form id="nameForm" class="auth-form">
           <label class="label" for="profileName">Display name</label>
           <input id="profileName" type="text" minlength="2" maxlength="20" required autocomplete="nickname" value="${esc(name)}">
@@ -5773,7 +5774,7 @@
       if (!A || !S.avatar) return;
       const idx = LOOK_KEYS.indexOf(el.dataset.part);
       const base = A.baseOf(S.avatar);
-      if (idx < 0 || !base) return;
+      if (idx < 0 || !base || A.pets.includes(base)) return;
       const parts = A.lookOf(S.avatar);
       parts[idx] = Number(el.dataset.v);
       const next = A.encodeLook(base, parts);
@@ -5781,7 +5782,7 @@
     },
     lookRandom: async () => {
       const A = window.TvAvatars, base = A && S.avatar && A.baseOf(S.avatar);
-      if (!base) return;
+      if (!base || A.pets.includes(base)) return;
       const any = (n) => Math.floor(Math.random() * n);
       const parts = A.lookMax.map(any);
       if (any(2)) parts[4] = 0; // glasses on half of them, a beard on a third
