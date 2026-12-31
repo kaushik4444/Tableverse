@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0, beta launch, 1 January 2027
+- **Versions start again:** the website and the apps are both 1.0.0 (`package.json`, `mobile/version.json`). Accounts, coins and matches are not touched. For the next app version raise `mobile/version.json`.
+- **Android version code** is the number of the release run, starting at 4. A time stamp made 263651913, which Google Play refused as too big a jump. Devices without a microphone can install the app.
+
 ## Legal pages, ready to publish
 - **Privacy notice, Terms and Impressum** are complete and dated 1 January 2027. Each is served only once its switch is on and the owner's details are set; until then it answers 404. The privacy notice also turns on `/delete-account` and lets Google sign-in be offered.
 - **Suspended accounts** are told the reason typed in the console, after the right password or Google sign-in. Long messages stay on screen longer.

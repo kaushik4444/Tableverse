@@ -20,9 +20,9 @@ send it out in the Play Console or App Store Connect.
 
 The tags `app-android-v1.0.1-…` and `app-ios-v1.0.1-…` say which commit was sent.
 
-**Android version code.** 263651910 plus the number of the workflow run, shown in the run's summary: run 4 is 263651914. Google Play wants
-a higher number for every update, so never go back to small ones, and treat a number as used once its file was uploaded, even as a draft. So for every upload start a **new** run (not "Re-run"), and do not upload
-bundles built anywhere else. "Version code already used" means that this file is in Google Play already: choose it with **Add from library**.
+**Android version code.** The number of the workflow run, shown in the run's summary: run 4 is 4. Google Play wants a higher number for every
+update and refuses a big jump (263651913, a date, was refused on 2026-12-31 and never released). Start a **new** run for every upload, not
+"Re-run", and do not upload bundles built anywhere else. "Already used" means that this file is in Google Play: choose it with **Add from library**.
 
 ## Set up once: Google Play
 
