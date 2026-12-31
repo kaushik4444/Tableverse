@@ -107,6 +107,13 @@ test('terms cover the sections the product relies on, and contact is taken from 
   assert.match(t, /\{\{IMPRESSUM_EMAIL\}\}/);
 });
 
+test('terms: no silent consent, no blanket disclaimer, a way to report and to contest, and sign-up refers to them once live', () => {
+  const t = shipped('terms');
+  assert.doesNotMatch(t, /Continued use|"as is"|no appeal/i);
+  assert.match(t, /saying nothing does not count as agreement/); assert.match(t, /without limit for intent and gross negligence, for injury to life, body or health/);
+  assert.match(t, /report illegal content by writing to/); assert.match(t, /A person looks at it again/);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8'), /S\.termsPublished \? 'By creating an account you accept the Terms\./);
+});
 
 test('CSP allows Google\'s script whenever a client ID is set (deletion confirmation does not depend on the sign-in gate)', () => {
   assert.match(cspFor({ GOOGLE_CLIENT_ID: 'x.apps.googleusercontent.com' }), /accounts\.google\.com\/gsi\/client/);

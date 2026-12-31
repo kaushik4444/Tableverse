@@ -1714,7 +1714,7 @@
     if (S.privacyPublished) links.push('<a href="/privacy">Privacy notice</a>');
     if (S.termsPublished) links.push('<a href="/terms">Terms</a>');
     if (S.impressumPublished) links.push('<a href="/impressum.html">Impressum</a>');
-    return links.length ? `<p class="hint auth-legal">${links.join(' · ')}</p>` : '';
+    return links.length ? `<p class="hint auth-legal">${S.termsPublished ? 'By creating an account you accept the Terms.<br>' : ''}${links.join(' · ')}</p>` : '';
   }
   // A sign-in sheet that was already open when the flags arrived gets the links added (or removed) in place, so typed input survives.
   function syncImpressumLink() {
