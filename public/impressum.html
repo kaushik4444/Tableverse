@@ -11,15 +11,12 @@
     h1 { font-size: 26px; margin: 0 0 16px; }
     h2 { font-size: 18px; margin: 24px 0 8px; }
     p, li { margin: 0 0 8px; }
-    .draft { background: #fff7d6; border: 1px solid #e0c35c; padding: 8px 12px; border-radius: 8px; font-size: 14px; }
     a { color: #0d3b2c; }
   </style>
 </head>
 <body>
   <main>
-    <!-- DRAFT: legal review and approval still pending. Remove this comment and the banner only after approval. The owner's details are not in Git: the server fills the IMPRESSUM_NAME, IMPRESSUM_ADDRESS and IMPRESSUM_EMAIL placeholders from Render environment variables when publication is on. -->
-    <p class="draft">Draft. Not yet legally reviewed and not approved for publication.</p>
-
+    <!-- The owner's details are not in Git: the server fills the IMPRESSUM_* placeholders from its environment variables, and serves the page only when LEGAL_IMPRESSUM_PUBLISHED is on and every detail is set (lib/legalPages.js). -->
     <h1>Impressum</h1>
 
     <p>Legal notice. Information in accordance with Section 5 of the German Digital Services Act (<span lang="de">§ 5 Digitale-Dienste-Gesetz, DDG</span>).</p>
@@ -30,6 +27,7 @@
 
     <h2>Contact</h2>
     <p>Email: <a href="mailto:{{IMPRESSUM_EMAIL}}">{{IMPRESSUM_EMAIL}}</a></p>
+    <p>Phone: <a href="tel:{{IMPRESSUM_PHONE_LINK}}">{{IMPRESSUM_PHONE}}</a></p>
 
   </main>
 </body>

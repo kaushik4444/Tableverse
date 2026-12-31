@@ -187,7 +187,7 @@ function start(opts = {}) {
   const voiceEligible = (p) => Boolean(p && p.ws && p.ws.authToken && p.isAnonymous !== true && p.role !== 'guest' && !p.bot);
   // The Impressum is off unless LEGAL_IMPRESSUM_PUBLISHED=true (fail closed); see lib/legalPages.js.
   // Reported as on only when the page can actually be rendered (flag on and every detail set), so the links never point at a 404.
-  const impressumOn = (opts.impressumPublished ?? legalPages.impressumPublished(env)) && legalPages.detailsComplete(env);
+  const impressumOn = (opts.impressumPublished ?? legalPages.impressumPublished(env)) && legalPages.impressumComplete(env);
   // The privacy notice and the terms have separate switches (LEGAL_PRIVACY_PUBLISHED, LEGAL_TERMS_PUBLISHED), each off unless
   // exactly "true". A page is live only when its switch is on AND its text is complete (see lib/legalPages.js). Google
   // sign-in is offered only while the privacy notice is live, so the Terms never block it.

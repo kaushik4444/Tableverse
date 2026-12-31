@@ -174,7 +174,7 @@ Test accounts must not be the testers' accounts. Record times and account ids, n
 1. Live smoke tests in section 5, after the deployed commit is confirmed.
 2. After any deploy, repeat S-1, S-6 and S-13 (as in STAGE_20_6 section 5): health endpoints and logs, and a short game with its results in both histories. Do not reuse gameplay evidence from an earlier deployment.
 3. Optional before Wave 1: C-E (database-name confirmation for the cleanup job), unless the owner accepts the gap.
-4. To publish the Impressum: legal approval of the text, remove the draft banner and comment from `public/impressum.html` through a PR, then set `LEGAL_IMPRESSUM_PUBLISHED`, `IMPRESSUM_NAME` and `IMPRESSUM_ADDRESS` in Render, and the public contact address in `PUBLIC_CONTACT_EMAIL` (or `IMPRESSUM_EMAIL` if that is what is set). Do not do this without owner approval.
+4. To publish the Impressum: the text is approved and the draft banner is off; set `IMPRESSUM_PHONE`, `LEGAL_IMPRESSUM_PUBLISHED`, `IMPRESSUM_NAME` and `IMPRESSUM_ADDRESS` in Render, and the public contact address in `PUBLIC_CONTACT_EMAIL` (or `IMPRESSUM_EMAIL` if that is what is set). Do not do this without owner approval.
 
 **Legal and policy decisions**
 1. Approve the Privacy Notice, Beta Terms and Impressum wording and the 14 open questions (O-6).
