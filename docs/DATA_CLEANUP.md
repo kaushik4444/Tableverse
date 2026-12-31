@@ -187,62 +187,15 @@ the wrong URL is used.
 - `tests/unverified-cleanup.pg.test.js` checks every foreign key to `players`: each must cascade or set NULL. A new
   reference that does neither fails the test until it is classified here.
 
-### The workflow (.github/workflows/cleanup-unverified.yml)
+### Where it runs
 
-Two jobs, two database roles:
-
-| Job | When | Database secret | Environment |
-|---|---|---|---|
-| `cleanup-dry-run` | only by hand | `CLEANUP_DRYRUN_DATABASE_URL` (SELECT only) | none |
-| `cleanup-delete` | only by hand, with `execute` ticked **and** the variable `CLEANUP_EXECUTE` = `true`; runs after the dry run | `CLEANUP_DATABASE_URL` (can delete) | `production-cleanup` (required reviewer) |
-
-- The dry run never reads the deletion secret, and nothing runs on a schedule.
-- The `production-cleanup` environment's required reviewer approves the deletion job whatever the inputs say. The input
-  only requests it; it cannot skip the approval.
-- `CLEANUP_EXECUTE` is a second switch. Keep it `false` until a deletion has been approved on purpose.
-- Both job summaries say how many accounts were counted. The dry run states "Records deleted by this run: 0."
-
-### Setup the owner does (not done by this repository)
-
-**1. Create the read-only Neon role** (Neon console, project, branch of production). Run this SQL in the SQL
-editor as the database owner; it creates the role and grants read-only access. Replace the placeholders; generate the
-password yourself and store it only in GitHub:
-
-```sql
-CREATE ROLE cleanup_readonly LOGIN PASSWORD '<generated password>';
-GRANT CONNECT ON DATABASE <database name> TO cleanup_readonly;
-GRANT USAGE ON SCHEMA public TO cleanup_readonly;
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO cleanup_readonly;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO cleanup_readonly;
-```
-
-`ALTER DEFAULT PRIVILEGES` covers tables later created by the role that runs it (the owner, which runs the migrations).
-Check that the new role cannot delete (in a session as that role, `DELETE FROM players WHERE false;` must fail with
-"permission denied"). Build its connection string from the same host and database, with the new user and password.
-
-**2. Add the GitHub secret for the dry run.** Repository Settings, Secrets and variables, Actions, New repository secret:
-name `CLEANUP_DRYRUN_DATABASE_URL`, value the read-only connection string. Do not paste it anywhere else.
-
-**3. Create and protect the deletion environment before any execute run.** Settings, Environments, create
-`production-cleanup` (do not rely on the workflow creating it automatically). GitHub creates a missing environment
-referenced by a workflow without protection rules, so the name alone is not an approval gate. Configure:
-- Required reviewers: add the person who must approve each deletion; tick "Prevent self-review" if another person should approve;
-- Deployment branches and tags: "Selected branches", only `main`;
-- add the secret `CLEANUP_DATABASE_URL` to this environment. After confirming it is present there, remove the
-  repository-level secret with the same name so the deletion credential is scoped to the protected job. The dry-run job
-  never reads either deletion-secret location.
-- Before any manual execute request, verify the environment page visibly lists the required reviewer and the branch rule.
-  A manual input cannot bypass a configured environment gate, but workflow YAML cannot create the reviewer rule itself.
-
-**4. Keep the kill switch.** Repository variable `CLEANUP_EXECUTE` stays `false` until you approve a deletion.
-
-**5. Start the workflow by hand and check the run** in the Actions tab: the dry run should show a count and "Records deleted by this
-run: 0." Nothing is deleted until you start the workflow by hand with `execute` ticked, the variable set to `true`, and
-you approve the `production-cleanup` deployment.
+Only on the owner's computer, by hand. The GitHub workflow that ran it was removed on 2026-12-31 together with its two database secrets,
+so GitHub has no access to the database (the privacy notice says so). Use a read-only role for the dry run and the owner's connection
+string for `--execute`; pass them in the environment for that one command and never store them in the repository or on GitHub.
 
 - `--execute` refuses to delete more than 1000 accounts in a run (exit 3, nothing deleted). Review the dry run before raising `--max`.
 - Tests: `tests/unverified-cleanup.pg.test.js` (PostgreSQL, part of `npm run test:pg`), `tests/cleanup-workflow.test.js`
-  (the workflow's structure, in `npm test`).
+  (no GitHub workflow reads a stored database secret, in `npm test`).
 
 ## Production dry run: evidence (Stage 20.3, 2026-11-09)
 

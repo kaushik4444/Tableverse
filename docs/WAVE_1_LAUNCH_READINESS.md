@@ -89,7 +89,7 @@ Companion: `docs/STAGE_20_6_BETA_READINESS.md` (the Stage 20.6 record and the re
 
 | Check | Status | Evidence / next step |
 |---|---|---|
-| `CLEANUP_EXECUTE` is not `true` | Pending owner action | M-5 |
+| `CLEANUP_EXECUTE` is not `true` | Not needed: the workflow and its secrets were removed on 2026-12-31 | M-5 |
 | Production-cleanup environment reviewer | Pending owner action | M-5: a required reviewer is set |
 | Read-only role for cleanup dry runs | Pending owner action | M-5: `CLEANUP_DRYRUN_DATABASE_URL` is a read-only role (names only, never values in Git) |
 | Cleanup remains disabled | Verified in code/CI only | Runbook records zero eligible accounts; the scheduled workflow is a dry run. Known gap: no database-name confirmation (STAGE_20_6 C-E), for the owner to accept or approve |
@@ -119,7 +119,7 @@ No policy text is published, and no personal placeholder is filled, by this revi
 | M-1 | Latest `main` deployed; `/healthz` 200; `/readyz` 200 `ready`; `server.started` shows `store: postgres` | Health owner-confirmed; deployed commit pending owner action |
 | M-3 | Render restart behaviour; `MATCH_SPOOL_DIR` unset | Pending owner action |
 | M-4 | Uptime monitor (optional) | Deferred |
-| M-5 | Cleanup environment reviewer; `CLEANUP_EXECUTE` not `true`; read-only dry-run role | Pending owner action |
+| M-5 | Cleanup environment reviewer; `CLEANUP_EXECUTE` not `true`; read-only dry-run role | Not needed: the workflow and its secrets were removed on 2026-12-31 |
 | M-6 | Only the owner has a non-user role | Pending owner action |
 | M-7 | No anonymous players | Pending owner action |
 | M-8 | Neon plan, backup and point-in-time window | Pending owner action |

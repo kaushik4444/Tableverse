@@ -305,9 +305,7 @@ Render dashboard or GitHub settings.
 |---|---|---|---|---|---|---|
 | `NODE_ENV` | `production` on Render; enables secure cookies, HSTS and production checks | Yes in production | `render.yaml` | `server.js`, `db/*`, `lib/*` | Edit `render.yaml` through a PR | Redeploy |
 | `DATABASE_URL` | PostgreSQL connection for the app | Yes in production | Render (secret) | `db/pool.js`, `db/poolConfig.js` | Rotate in Neon, update Render | Redeploy |
-| `CLEANUP_DATABASE_URL` | Connection for the guarded cleanup job | Only for cleanup | GitHub environment `production-cleanup` (secret) | `.github/workflows/cleanup-unverified.yml`, `db/unverifiedCleanup.js` | Rotate in Neon, update the environment | Next job run |
-| `CLEANUP_DRYRUN_DATABASE_URL` | Connection for the cleanup dry run | Only for dry run | GitHub secret | `.github/workflows/cleanup-unverified.yml` | Rotate, update secret | Next run |
-| `CLEANUP_EXECUTE` | Must be `true` before the deletion job can run | Only for deletion | GitHub repository variable | `.github/workflows/cleanup-unverified.yml` | Owner sets it; unset it to disable deletion | Next run |
+| `CLEANUP_DATABASE_URL` | The database `scripts/cleanup-user-data.js` works on | Only for that command | The owner's computer, for one command; never stored | `db/cleanup.js` | Rotate in Neon | Next run |
 | `RESTORE_TEST_DATABASE_URL` | Scratch database for restore checks | Only for restore check | Local or CI secret | `scripts/db-restore-check.js` | Use a scratch database only | Next run |
 | `GUEST_PLAY_ENABLED` | `true` allows new guest sessions (`POST /api/auth/guest`). Anything else, including unset, refuses them. Off by default. The owner decided to turn it on for the beta launch (2026-11-28); confirm it is set in Render | Optional | Render (not `render.yaml`) | `lib/guestPolicy.js`, `lib/authRoutes.js` | Owner sets it in Render only after the guest decisions in `docs/GUEST_PLAY.md` | Redeploy or restart |
 | `GUEST_SESSION_TTL_HOURS` | Guest session length in hours (1–168, default 72) | Optional | Render | `lib/guestPolicy.js`, `db/players.js` | Owner, in Render | Redeploy or restart |
@@ -376,7 +374,6 @@ through the app. Nothing in the repository needs editing for a rotation.
 | Conversation resolution rule | MANUAL (ruleset) and checked by the release gate | `scripts/release/promote.js`, ruleset | Unaddressed review findings | Review threads |
 | Workflow permissions | IMPLEMENTED | `permissions:` in each workflow. CI: `contents: read` and no secrets. Release: `contents: write`, `pull-requests: write`, `checks: read`, `statuses: read`. | Token misuse | Read the workflow files |
 | Fork PR safety | IMPLEMENTED (no secrets in CI; `pull_request` only; no `pull_request_target`) | `.github/workflows/ci.yml` | Fork code reading secrets | Read `.github/workflows/ci.yml`; no `pull_request_target` appears in `.github/workflows` |
-| Environment approval for cleanup deletion | MANUAL (environment reviewers) and IMPLEMENTED (`environment: production-cleanup` on the deletion job) | `.github/workflows/cleanup-unverified.yml` | Unreviewed deletion | Settings → Environments |
 | Release refusal rules (freeze, pinned head, no bypass) | IMPLEMENTED and tested | `scripts/release/promote.js`, `tests/daily-release.test.js` | Unsafe or duplicate releases | `npm test` |
 | Authentication, password policy, validation | IMPLEMENTED | `db/auth.js`, `public/password-policy.js`, `lib/authRoutes.js` | Credential attacks, weak passwords | `tests/password-policy.test.js`, auth tests |
 | Session token storage and revocation | IMPLEMENTED | Only SHA-256 of the token in `auth_sessions`; `revoked_at`; expiry checked on every lookup (`db/auth.js`) | Token theft from a database dump; reuse after logout | `tests/*auth*`, session tests |
@@ -442,9 +439,7 @@ The full ER diagram is not drawn here; the migrations are the authority. Add one
 
 - Account deletion: `/api/me/delete-account` in `lib/accountRoutes.js`, logic in `db/account.js`. Policy: `docs/ACCOUNT_DELETION_AND_RETENTION.md`.
   The repository has no account data-export endpoint.
-- Unverified accounts: `db/unverifiedCleanup.js`, run by `.github/workflows/cleanup-unverified.yml`. It runs only by hand; its default is the dry run.
-  Deletion (`cleanup-delete`) runs only when all of these hold: a manual `workflow_dispatch`, input `execute: true`, the repository variable
-  `CLEANUP_EXECUTE` set to `true`, the dry run passed, and a reviewer approves the `production-cleanup` environment. The script refuses to
+- Unverified accounts: `db/unverifiedCleanup.js`, run by hand on the owner's computer (`scripts/cleanup-unverified.js`); its default is a dry run. The script refuses to
   delete more than `--max` accounts in one run (default 1000).
 - Finished matches are purged 24 months after they finish, and resolved chat and player reports 12 months after resolution, by the retention job (`db/retention.js`, started with the 6-hourly housekeeping; `docs/ACCOUNT_DELETION_AND_RETENTION.md`, "Retention job"). Each player's totals are archived first (`player_match_archive`). `db/cleanup.js` and `docs/DATA_CLEANUP.md` describe a manual destructive wipe run by `scripts/cleanup-user-data.js`, not retention housekeeping, and no workflow runs it.
 
@@ -494,8 +489,7 @@ production `DATABASE_URL` into a local file.
   the console, handle announcements and feedback. Signing another account out is owner-only, even for an ordinary user (`checkSignOut`, `lib/adminPolicy.js`), so moderators must not rely on it. Source: `lib/adminPolicy.js`.
 - **Audit:** `admin_audit_log` records admin actions and profile views (no e-mail, network address or chat text in the view).
 - **Moderation:** chat reports (`chat_reports`) are reviewed in order (`db/reportQueue.js`). Blocks and reports are described in `docs/CHAT_MODERATION.md`.
-- **Cleanup safeguards:** the schedule only dry-runs. Deletion needs a manual dispatch with `execute: true`, the repository variable
-  `CLEANUP_EXECUTE=true`, a passed dry run, and approval in the `production-cleanup` environment, and it stays within `--max`.
+- **Cleanup safeguards:** no workflow connects to the database. The owner runs the script by hand; it only dry-runs without `--execute` and stays within `--max`.
 - **Health:** `/healthz` (liveness) and `/readyz` (database `SELECT 1`). Render uses `/healthz` for its health check. The release job uses both
   after each production release (`docs/RELEASES.md`).
 - **Logs:** structured logs through `lib/log.js` with redaction; `lib/logBuffer.js` keeps recent lines for the admin console; `lib/renderLogs.js`

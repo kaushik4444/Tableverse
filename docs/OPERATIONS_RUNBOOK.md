@@ -312,7 +312,7 @@ The owner account is the highest-impact target: it can send e-mail to every regi
    - **A queued or sending broadcast cannot be cancelled in the app.** Its only statuses are `queued`, `sending` and `sent` (migration 016), and the worker resumes unfinished jobs after a restart, so a restart does not stop it. Stopping one needs a database change, which needs owner approval, or a proposed cancel control (C-G, not built). Wave 1 sends no broadcasts at all, so this should never arise during the beta.
    - Announcements: check the admin console's Announcements list for banners the owner did not write.
 5. **Check the providers the owner account could reach**, and rotate what might have been seen (owner-run; see "Accidental exposure of credentials" for the list of secrets and where each is stored):
-   - **GitHub:** account password and two-factor sign-in, personal access tokens, repository and environment secrets, the `production-cleanup` environment's reviewers, the Actions run history (any manual run of the cleanup workflow the owner did not start), and the Protect-Main ruleset.
+   - **GitHub:** account password and two-factor sign-in, personal access tokens, repository and environment secrets, the Actions run history, and the Protect-Main ruleset.
    - **Render:** account access, deploy history (any deploy not from `main`), and the environment values of the web service (`DATABASE_URL`, `RESEND_API_KEY`, `METERED_API_KEY`, TURN values, `ADMIN_OWNER_*`). Compare with `render.yaml`.
    - **Neon:** account access and database roles. Rotate the database password only after the Render value is ready to change, and redeploy.
    - **Resend** and **Metered**: account access and API or secret keys.
@@ -328,7 +328,6 @@ Secrets in use: `DATABASE_URL` (Neon), `RESEND_API_KEY`, `METERED_API_KEY` (and 
 3. Where the value is in git history, the owner decides how to remove it. Do not force-push `main` without approval.
 4. After rotation (owner-run), update every store that holds the value and verify each consumer. Do not assume Render is the only place:
    - Render's secret environment for the web service (`DATABASE_URL`, `RESEND_API_KEY`, `METERED_API_KEY`, TURN values). Redeploy, then confirm `/readyz` and a voice test.
-   - GitHub repository secrets for the cleanup workflow (`.github/workflows/cleanup-unverified.yml`): `CLEANUP_DRYRUN_DATABASE_URL` (read-only dry run) and `CLEANUP_DATABASE_URL` (the gated deletion job, in the production-cleanup environment). If the database role changed, the dry-run job fails until its secret is updated, and the deletion job cannot run.
    - Any local or shell copy the owner keeps.
    Each of these updates is an owner action.
 5. Check the logs for the value and note the result. The Metered key is never logged by design (`lib/meteredTurn.js`).
@@ -336,7 +335,7 @@ Secrets in use: `DATABASE_URL` (Neon), `RESEND_API_KEY`, `METERED_API_KEY` (and 
 ## Decisions that always need explicit owner approval (added 2026-11-10)
 Nobody else, and no automated job, may do these without the owner's explicit approval recorded in writing:
 - change any Render setting or environment variable, or any Neon configuration;
-- run a destructive migration, a data cleanup, or set `CLEANUP_EXECUTE=true`;
+- run a destructive migration, or a data cleanup;
 - delete accounts or data in bulk, or restore a database;
 - rotate or revoke any production credential, or change the Metered TURN configuration, including the static-to-dynamic cutover;
 - disable email verification, or change the session lifetime;
@@ -349,12 +348,11 @@ The project owner is the decision-maker for every item in this section and for e
 ## Cleanup safeguards (checked against code, 2026-11-10)
 Production cleanup stays disabled. There are two scripts with **different** guards. Check which one a command uses.
 
-**`scripts/cleanup-unverified.js`** removes unverified accounts older than 30 days. It is the only script the workflow's dry run and the deletion job run.
+**`scripts/cleanup-unverified.js`** removes unverified accounts older than 30 days. It is run by hand only.
 1. Nothing in the server runs it. Without `--execute` it is a dry run.
 2. The dry run runs in a READ ONLY transaction and refuses a database role that is a superuser or has any write privilege (`db/unverifiedCleanup.js`, error `READONLY_ROLE_REQUIRED`).
 3. `--execute` refuses, and deletes nothing, when more accounts qualify than `--max` (default 1000, exit code 3). It has **no** `--confirm` or `--expect-host` guard: its only target is the URL in `DATABASE_URL`.
-4. The workflow (`.github/workflows/cleanup-unverified.yml`) runs only by hand since 2026-12-31. Its default is a dry run, with the read-only secret `CLEANUP_DRYRUN_DATABASE_URL`.
-5. The deletion job runs only when someone starts the workflow by hand with `execute=true` **and** the repository variable `CLEANUP_EXECUTE` is `true`, and only after a reviewer approves the `production-cleanup` environment. It uses `CLEANUP_DATABASE_URL`. Check the reviewer and the variable on GitHub (manual check M-5).
+4. The owner runs it by hand on their own computer. The GitHub workflow and its database secrets were removed on 2026-12-31.
 
 **`scripts/cleanup-user-data.js`** is manual and is not used by any workflow.
 1. It ignores `DATABASE_URL` and `.env` files; the target is `CLEANUP_DATABASE_URL` only.

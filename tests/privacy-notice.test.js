@@ -161,7 +161,7 @@ test('cookies: every cookie the server sets is named in the notice', () => {
 });
 
 test('providers: every one has a transfer basis, and the right to object stands on its own (Art. 21(4))', () => {
-  for (const name of ['Render', 'Neon', 'GitHub', 'Resend', 'Google', 'Metered']) {
+  for (const name of ['Render', 'Neon', 'Resend', 'Google', 'Metered']) {
     const line = notice.split('\n').find((l) => l.startsWith(`- **${name}**`));
     assert.match(line, /standard contractual clauses|Data Privacy Framework|protects data adequately/, name);
     assert.match(line, /\]\(https:\/\//, name + ' links to its terms');
