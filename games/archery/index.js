@@ -15,7 +15,7 @@ module.exports = {
   stats: { kind: 'none', bestLabel: null, bestOf: null },
   rules: [
     'Two to six archers shoot at the same target. An end is three arrows each. Then the target moves back, from 30 metres to 70, and the wind turns.',
-    'Hold a finger on the field: the bow is drawn and the sight shows above your finger. Move it, wait until the bow is full, and let go. An arrow from a bow that is not full falls short. Hold too long and your arms begin to shake. With a keyboard, move the sight with the arrow keys, hold the space bar and let go.',
+    'Pull back anywhere on the field to draw the bow. Once the ring is full the bow stays drawn: slide to move the sight, then let go. If you let go before that, the arrow stays on the string. Hold too long and your arms begin to shake. With a keyboard, move the sight with the arrow keys, hold the space bar until the bow is full and let go. Let go early and the arrow falls short.',
     'The flag shows which way the wind blows and how strongly. It pushes your arrow that way, and further when the target is far. Aim against it. Everybody has the same wind in an end.',
     'The middle of the gold counts 10, and each ring outside it one less, down to 1 in the outer white. An arrow outside the rings counts nothing.',
     'After the last end the most points win. If two are level, the one with more tens wins, then the one with more arrows in the very middle. Still level, they share it.',

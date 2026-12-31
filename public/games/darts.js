@@ -1,6 +1,6 @@
-/* Darts (games/darts): the board, and throwing by holding still and letting go (steady-aim.js). Styles in darts.css and steady-aim.css.
+/* Darts (games/darts): the board, the darts in the hand, and throwing with a flick (steady-aim.js). Styles in darts.css and steady-aim.css.
  *
- * The page sends the point the ring was on when the finger let go; the server lets the hand stray a little, says where the dart struck and
+ * The page sends the point the ring was on when the flick began; the server lets the hand stray a little, says where the dart struck and
  * counts it. While a dart flies the plates still show the score from before it. */
 (() => {
   'use strict';
@@ -16,10 +16,10 @@
   const keyOf = (v, ctx) => `${ctx && ctx.room ? ctx.room.code : ''}|${v.phase}|${v.seq}`;
   const tell = window.SteadyAim.teller(1.4, () => ui.v.seq, () => ui.v && ui.v.myTurn);
   const aim = window.SteadyAim({
-    can: canThrow, key: () => (ui.v ? keyOf(ui.v, ui.ctx) : ''), limit: 1.2, sway: 0.03, tire: 3.5, min: MIN_HOLD, short: 'Hold a moment to steady your hand, then let go',
+    style: 'flick', near: (p) => Math.hypot(p.x, p.y) < 1.2, can: canThrow, key: () => (ui.v ? keyOf(ui.v, ui.ctx) : ''), limit: 1.2, sway: 0.03, tire: 3.5, min: MIN_HOLD, short: 'To throw, slide up quickly and let go',
     at(px, py) { const r = ui.root.querySelector('.dt-board').getBoundingClientRect(), k = Math.min(r.width, r.height) / (2 * VIEW); return { x: (px - r.left - r.width / 2) / k, y: (py - r.top - r.height / 2) / k }; },
-    paint: () => ring(), note: (t) => note(t), tell: (on) => tell(on, aim.now()), done: () => flush(),
-    fire(shot) { const v = ui.v; ui.sentSeq = v.seq; ui.note = ''; clearTimeout(ui.sentTimer); ui.sentTimer = setTimeout(() => { if (ui.sentSeq === v.seq && ui.v.seq === v.seq) { ui.sentSeq = null; ui.ctx.rerender(); } }, 2500); ui.ctx.act({ type: 'throw', x: shot.x, y: shot.y, seq: v.seq }); play('toss'); ring(); status(); },
+    paint: () => { ring(); hand(); }, note: (t) => note(t), tell: (on) => tell(on, aim.now()), done: () => flush(),
+    fire(shot) { const v = ui.v; ui.sentSeq = v.seq; ui.sentAt = performance.now(); ui.note = ''; clearTimeout(ui.sentTimer); ui.sentTimer = setTimeout(() => { if (ui.sentSeq === v.seq && ui.v.seq === v.seq) { ui.sentSeq = null; ui.ctx.rerender(); } }, 2500); ui.ctx.act({ type: 'throw', x: shot.x, y: shot.y, seq: v.seq }); play('toss'); ring(); away(shot); status(); },
   });
 
   // ---- the board ----
@@ -34,6 +34,38 @@
   })();
   /** A dart in the board, seen a little from below: the point, a steel barrel and the flight in the player's colour. */
   const dartHTML = (d, colour, cls, fly) => `<g class="dt-dart ${cls}" transform="translate(${d.x.toFixed(4)} ${d.y.toFixed(4)})"><g class="${fly ? 'dt-fly' : ''}"><path d="M.012 .012L.13 .15" stroke="rgba(0,0,0,.35)" stroke-width=".035" stroke-linecap="round"/><path d="M0 0L.035 .055" stroke="#eef0f6" stroke-width=".014"/><path d="M.035 .055L.085 .134" stroke="#aab0c4" stroke-width=".036" stroke-linecap="round"/><path d="M.085 .134L.12 .19" stroke="${colour}" stroke-width=".018"/><path d="M.1 .158L.168 .176L.2 .282L.15 .262L.118 .302L.088 .2Z" fill="${colour}" stroke="#fff" stroke-width=".011" stroke-linejoin="round"/></g></g>`;
+  // ---- the darts still to throw: one in the hand, the others waiting beside it ----
+  /** Where the hand rests, in the board's units: under the board, or beside it when the stage is wide. */
+  function restAt() {
+    const el = ui.root.querySelector('.dt-board'), r = el.getBoundingClientRect(), st = el.parentElement.getBoundingClientRect(), size = Math.min(r.width, r.height), k = size / (2 * VIEW) || 1, side = (st.width - size) / 2;
+    if (side > 44) { const s = Math.min(2.8, side / k / 0.3); return { x: (size / 2 + side / 2) / k - 0.1 * s, y: -0.15, s, dx: 0, k }; }
+    return { x: -0.24, y: (st.bottom - r.top - r.height / 2 - 70) / k, s: Math.min(2, 62 / k / 0.3), dx: 0.36, k };
+  }
+  const heldAt = () => { const a = aim.now(); if (!a.hand) return null; const r = ui.root.querySelector('.dt-board').getBoundingClientRect(), k = Math.min(r.width, r.height) / (2 * VIEW); return { x: (a.px - r.left - r.width / 2) / k, y: (a.py - r.top - r.height / 2) / k + 0.12 }; };
+  const pose = (p, s) => `translate(${p.x.toFixed(4)} ${p.y.toFixed(4)}) scale(${s.toFixed(3)})`;
+  function hand() {
+    const el = ui.root && ui.root.querySelector('.dt-hand'), v = ui.v; if (!el || !v) return;
+    const flying = !!ui.anim, gone = flying || (v.myTurn && ui.sentSeq === v.seq), seat = flying ? v.board.seat : v.turn, left = v.phase !== 'playing' && !flying ? 0 : 3 - (flying ? v.board.darts.length : v.thrown);
+    const rest = restAt(), waiting = Math.max(0, flying ? left : left - 1), key = `${seat}|${waiting}|${gone}|${left}|${rest.x.toFixed(2)}|${rest.y.toFixed(2)}`;
+    if (el.dataset.k !== key) {
+      el.dataset.k = key; const one = (p, s, cls) => `<g class="${cls}" transform="${pose(p, s)}">${dartHTML({ x: 0, y: 0 }, COLOURS[seat], '', false)}</g>`;
+      el.innerHTML = Array.from({ length: waiting }, (_, i) => one({ x: rest.x + (rest.dx ? rest.dx + 0.24 + i * 0.26 : i * 0.11 * rest.s), y: rest.y + (rest.dx ? 0.14 : 0.32 * rest.s) }, rest.s * 0.55, 'dt-wait')).join('') + (gone || left < 1 ? '' : one(rest, rest.s, 'dt-held'));
+    }
+    const held = el.querySelector('.dt-held'), at = heldAt(); if (held) { held.setAttribute('transform', at ? pose(at, Math.max(rest.s, 2.1)) : pose(rest, rest.s)); el.classList.toggle('mine', canThrow() && !at); }
+    if (at) ui.from = { ...at, s: Math.max(rest.s, 2.1) }; else if (!gone) ui.from = { x: rest.x, y: rest.y, s: rest.s };
+  }
+  const flyFrames = (from, to) => [{ transform: `translate(${from.x}px, ${from.y}px) scale(${from.s})` }, { transform: `translate(${to.x}px, ${to.y}px) scale(1)` }];
+  const FLY = { duration: FLIGHT, easing: 'cubic-bezier(.25, .3, .6, 1)', fill: 'both' };
+  /** The dart leaves the hand at once, before the server has said where it strikes. */
+  function away(shot) {
+    hand(); const el = ui.root.querySelector('.dt-hand'); if (reduced() || !el || !ui.from) return;
+    el.insertAdjacentHTML('beforeend', `<g class="dt-away">${dartHTML({ x: 0, y: 0 }, COLOURS[ui.v.turn], '', false)}</g>`); el.lastElementChild.animate(flyFrames(ui.from, shot), FLY);
+  }
+  /** The thrown dart on the board flies from the hand; `gone` ms of the way are already behind it. */
+  function launch() {
+    const el = ui.root.querySelector('.dt-fly'); if (!el || !ui.anim || el.dataset.off) return; el.dataset.off = '1';
+    const s = ui.v.shot, from = ui.from || { x: 0.2, y: 1.5, s: 2 }, a = el.animate(flyFrames({ x: from.x - s.x, y: from.y - s.y, s: from.s }, { x: 0, y: 0 }), FLY); a.currentTime = performance.now() - ui.anim.t0;
+  }
   function hitField(h) { if (!h || !h.n) return ''; if (h.n === 25) return `<circle class="dt-hit" r="${h.m === 2 ? B.R.bull : B.R.ring}" fill="#fff"/>`; const i = B.ORDER.indexOf(h.n), [a, b] = h.m === 3 ? [B.R.t1, B.R.t2] : h.m === 2 ? [B.R.d1, B.R.d2] : Math.hypot(h.x, h.y) < B.R.t1 ? [B.R.ring, B.R.t1] : [B.R.t2, B.R.d1]; return `<path class="dt-hit" d="${field(i, a, b)}" fill="#fff"/>`; }
   /** The fields worth aiming at now, with a line round them: the next number of the clock, or the first step of a finish. */
   function wanted(v) {
@@ -43,7 +75,7 @@
   }
   function boardHTML(v) {
     const fly = ui.anim, c = COLOURS[v.board.seat === null ? 0 : v.board.seat], n = v.board.darts.length;
-    return `<svg class="dt-board" viewBox="${-VIEW} ${-VIEW} ${2 * VIEW} ${2 * VIEW}" role="img" aria-label="Dartboard${n ? `, with ${v.board.darts.map((d) => d.label).join(', ')}` : ''}">${FACE}${wanted(v)}${fly ? hitField(v.shot) : ''}${v.board.darts.map((d, i) => dartHTML(d, c, v.board.old && !fly ? 'old' : '', fly && i === n - 1 && !reduced())).join('')}<g class="dt-ring" hidden></g></svg>`;
+    return `<svg class="dt-board" viewBox="${-VIEW} ${-VIEW} ${2 * VIEW} ${2 * VIEW}" role="img" aria-label="Dartboard${n ? `, with ${v.board.darts.map((d) => d.label).join(', ')}` : ''}">${FACE}${wanted(v)}${fly ? hitField(v.shot) : ''}${v.board.darts.map((d, i) => dartHTML(d, c, v.board.old && !fly ? 'old' : '', fly && i === n - 1 && !reduced())).join('')}<g class="dt-ring" style="display:none"></g><g class="dt-hand" aria-hidden="true"></g></svg>`;
   }
   const peerAim = (v) => (ui.peer && ui.peer.on && !v.myTurn && v.phase === 'playing' && ui.peer.seq === v.seq && v.players[v.turn].id === ui.peer.id ? { x: ui.peer.x * 1.4, y: (ui.peer.y || 0) * 1.4 } : null);
   function ring() {
@@ -77,7 +109,7 @@
     if (v.phase === 'gameOver') return esc(endText(v));
     if (v.myTurn && ui.sentSeq === v.seq) return 'Away it goes…';
     const nth = ['first', 'second', 'last'][v.thrown], who = v.players[v.turn].name;
-    if (v.myTurn) return ui.note ? esc(ui.note) : v.thrown === 0 ? `Your turn${v.kind === 'clock' ? `, hit ${targetText(v)}` : ''}: hold on the board, let go to throw` : `Your ${nth} dart${v.kind === 'clock' ? `, for ${targetText(v)}` : ''}`;
+    if (v.myTurn) return ui.note ? esc(ui.note) : v.thrown === 0 ? `Your turn${v.kind === 'clock' ? `, hit ${targetText(v)}` : ''}: slide to aim, flick up to throw` : `Your ${nth} dart${v.kind === 'clock' ? `, for ${targetText(v)}` : ''}`;
     return `${esc(who)} throws the ${nth} dart${v.kind === 'clock' ? ` at ${targetText(v)}` : ''}`;
   }
   function endText(v) {
@@ -122,7 +154,8 @@
     };
     clearTimeout(ui.flight);
     if (reduced() || document.hidden) { ui.anim = { before }; setTimeout(land, 0); return; }
-    ui.anim = { before }; if (s.seat !== v.me) play('toss'); ui.flight = setTimeout(land, FLIGHT);
+    const gone = s.seat === v.me && ui.sentAt ? Math.min(FLIGHT * 0.7, performance.now() - ui.sentAt) : 0; ui.sentAt = 0; // my own dart is already on its way
+    ui.anim = { before, t0: performance.now() - gone }; if (s.seat !== v.me) play('toss'); ui.flight = setTimeout(land, FLIGHT - gone);
   }
 
   function render(root, v, ctx) {
@@ -141,9 +174,10 @@
       ${rowHTML(v)}
       <div class="wz-status ${canThrow() ? 'mine' : ''}"><span>${guidance(v)}</span></div>
       ${overlayHTML(v)}</div>`;
-    aim.bind(root); root.onclick = onClick; ring();
+    aim.bind(root); root.onclick = onClick; ring(); hand(); launch();
     if (had) { const k = root.querySelector('[data-aim-key]'); if (k) k.focus({ preventScroll: true }); }
   }
+  if (window.ResizeObserver) new ResizeObserver(() => { if (ui.root && ui.root.isConnected && ui.v && ui.root.querySelector('.dt-hand')) hand(); }).observe(document.documentElement);
   function flush() { if (ui.deferred) { ui.deferred = false; ui.ctx.rerender(); } }
   const heardBefore = window.CardTable.onAim;
   window.CardTable.onAim = (m) => { if (heardBefore) heardBefore(m); if (!ui.v || ui.v.game !== 'darts' || !ui.root || !ui.root.isConnected || !ui.root.querySelector('.dt-game')) return; ui.peer = m; ring(); };

@@ -185,6 +185,7 @@ when the person is seated and connected again (`lib/playTime.js`). Rules: `docs/
   Only the owner may send e-mail broadcasts (`checkBroadcast`).
 - Every admin POST passes the CSRF check; errors are answered the same way (`lib/adminRoutes.js`). Sensitive reads, such as opening a
   player profile, are written to `admin_audit_log`.
+- Scorecards and words (migration 060): `scorecards` (kept with an account), `learned_words` (Name Place Animal Thing, no player).
 - Analytics: `analytics_daily`, `analytics_active`, `analytics_batches`, `analytics_meta`, written by `lib/analytics.js`.
   `analytics_daily` holds aggregate counters. `analytics_active` holds one row per account per day, keyed by a stable hash of the
   account ID. That is a pseudonymous, linkable record, not an anonymous aggregate: the account-deletion path recomputes the hash to

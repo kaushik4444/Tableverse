@@ -37,6 +37,7 @@
 .pa .pa-a.mine { box-shadow: 0 4px 0 var(--red-edge), inset 0 0 0 3px var(--red); }
 .pa .pa-votes, .pa .pa-pts { position: absolute; right: 7px; top: 50%; transform: translateY(-50%) rotate(-7deg); display: grid; place-items: center; min-width: 34px; height: 30px; padding: 0 3px; box-sizing: border-box; border: 2px solid var(--red); border-radius: 8px; color: var(--red); background: #fffdf6; font: 700 16px/1 var(--font); }
 .pa .pa-pts.p10 { border-color: #0f7a50; background: #0f7a50; color: #fff; } .pa .pa-pts.p5 { border-color: #1d4ed8; color: #1d4ed8; }
+.pa .pa-by { display: flex; align-items: center; gap: 5px; max-width: 100%; color: #0b5c3b; font: 600 14px/1.2 var(--font); overflow-wrap: anywhere; } .pa .pa-byfaces { flex: none; display: flex; } .pa .pa-byfaces > * { width: 20px; height: 20px; } .pa .pa-byfaces > * + * { margin-left: -5px; } .pa .pa-byfaces .face-letter { font-size: 12px; }
 .pa .pa-foot { display: flex; gap: 9px; } .pa .pa-foot .btn { flex: 1; min-width: 0; min-height: 52px; padding-inline: 8px; }
 .pa .pa-scores { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .pa .pa-scores li { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 40px; padding: 2px 13px 2px 10px; border-radius: 12px; background: var(--paper); color: var(--night); font: 500 17px/1.1 var(--font); text-align: left; } .pa .sheet .pa-scores li { background: var(--paper-2); } .pa .pa-scores li.me { background: var(--yellow) !important; }
 .pa .pa-scores i { flex: none; min-width: 16px; font-style: normal; font-weight: 700; } .pa .pa-scores b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pa .pa-scores strong { min-width: 34px; text-align: right; font-size: 21px; } .pa .pa-gain { color: #0b6340; font-weight: 600; } .pa .me .pa-gain { color: inherit; } .pa .pa-scores .pa-face { width: 30px; height: 30px; }
@@ -60,5 +61,5 @@
   .pa .pa-tabs, .pa .pa-next { display: none; } .pa .pa-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } .pa .scored .pa-cols { grid-template-columns: 1.9fr repeat(4, minmax(0, 1fr)); } .pa .pa-col { display: block; } .pa .pa-col h3 { display: block; margin: 0 0 8px; color: var(--on); font: 700 20px/1.2 var(--font); } .pa .pa-scorecol { padding-top: 32px; } .pa .pa-list { grid-template-columns: 1fr !important; gap: 7px; } .pa .pa-a { min-height: 48px; padding-block: 3px; gap: 1px; } .pa .pa-foot { justify-content: center; } .pa .pa-foot .btn { flex: 0 1 340px; }
 }
 /* once a round is counted, the letter and the line about it are not something to wait for */
-.gate-locked .wz.pa > .pa-head { opacity: 1 !important; }
+.gate-shut .wz.pa > .pa-head { opacity: 1 !important; }
 @media (prefers-reduced-motion: reduce) { .pa .pa-letter.fresh, .pa .btn.pa-big { animation: none; } }

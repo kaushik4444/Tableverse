@@ -16,6 +16,30 @@
       {
         level: 'major',
         ico: '🎯',
+        title: 'Throw darts, pull the bow',
+        text: 'In Darts the dart is in your hand now: slide to aim, then flick up to throw. In Archery you pull back to draw the bow, slide to aim and let go. You see what you still have to throw or shoot.'
+      },
+      {
+        level: 'major',
+        ico: '✏️',
+        title: 'Name Place Animal Thing: a fair start and thousands more words',
+        text: 'The letter shows when everybody is ready. While you check the answers you see who voted for a word, and you have five minutes. The game knows about five thousand more words.'
+      },
+      {
+        level: 'minor',
+        ico: '📋',
+        title: 'Your scorecards are saved to your account',
+        text: 'The Mystic Tricks scorecard keeps your games, on every device where you are signed in. It works without a connection, and the points are easy to read.'
+      },
+      {
+        level: 'minor',
+        ico: '✅',
+        title: 'Nobody starts before everybody is ready',
+        text: 'In every game the table opens for all players at the same moment.'
+      },
+      {
+        level: 'major',
+        ico: '🎯',
         title: 'Three new games: Darts, Archery and Smash Bricks',
         text: 'Hold to steady your hand and let go: at the dartboard, or with a bow in the wind. In Smash Bricks you keep the ball up and knock down the wall, alone or against three others at once.'
       },

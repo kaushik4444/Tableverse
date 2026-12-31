@@ -5,7 +5,7 @@ const vm = require('node:vm');
 
 async function boot(sessionResponse) {
   const root = { innerHTML: '', listeners: {}, addEventListener(type, fn) { this.listeners[type] = fn; }, querySelector() { return null; } };
-  const toasts = { appendChild() {} };
+  const toasts = { appendChild() {}, dataset: {} };
   const document = {
     activeElement: null,
     getElementById(id) { return id === 'sc' ? root : toasts; },
@@ -19,6 +19,8 @@ async function boot(sessionResponse) {
     navigator: {},
     fetch: async () => ({ ok: true, json: async () => sessionResponse }),
     setTimeout: () => 0,
+    clearTimeout: () => {},
+    window: { addEventListener() {} },
   };
   vm.runInNewContext(fs.readFileSync(require.resolve('../public/scorecard.js'), 'utf8'), context);
   await new Promise((resolve) => setImmediate(resolve));

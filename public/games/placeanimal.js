@@ -7,7 +7,12 @@
   const nameOf = (v, i) => window.CardTable.playerName(v, i);
   const FAULT = { blank: 'empty', letter: 'wrong letter', out: 'not approved' };
   const open = (v) => v.phase === 'write' || v.phase === 'grace';
-  const store = (v) => `tv_pa_${ui.table}_${v.round}`; // what is being written survives a reload, even with no connection
+  const gameKey = (v) => `${ui.table}_${v.key || ''}`; // one game at one table: a rematch is another one
+  const store = (v) => `tv_pa_${gameKey(v)}_${v.round}`; // what is being written survives a reload, even with no connection
+  /** What was written in earlier games is no longer needed. */
+  const forgetOthers = (v) => { try { for (const k of Object.keys(sessionStorage)) if (k.startsWith('tv_pa_') && !k.startsWith(`tv_pa_${gameKey(v)}_`)) sessionStorage.removeItem(k); } catch { /* no storage */ } };
+  /** A round nobody may write in yet: somebody still has to press Ready. The letter stays hidden, so everybody starts at the same moment. */
+  const early = (v) => v.phase === 'write' && !!(ui.ctx && ui.ctx.gate);
   const saved = (v) => { try { const a = JSON.parse(sessionStorage.getItem(store(v)) || 'null'); return Array.isArray(a) && a.length === v.boxes.length ? a.map(String) : null; } catch { return null; } };
   const keep = (v, list) => { try { sessionStorage.setItem(store(v), JSON.stringify(list)); } catch { /* the server has a copy too */ } };
   /** The same rule as the server's: the first letter, without "the", "a" or "an". */
@@ -19,13 +24,13 @@
 
   function paperHTML(v) {
     const mine = saved(v) || v.mine || v.boxes.map(() => '');
-    const stopped = v.me < 0 || (v.phase === 'grace' && v.stopper === v.me);
-    return `<form class="pa-paper" data-keep="${esc(ui.table)}.${v.round}.${stopped}" autocomplete="off">${v.boxes.map((b, i) => `<label class="pa-line"><span>${esc(b)}</span><span class="pa-field"><input class="pa-in" type="text" data-box="${i}" maxlength="${v.max}" value="${esc(v.me < 0 ? '' : mine[i])}" ${stopped ? 'disabled' : ''} placeholder="${v.me < 0 ? '' : `${esc(v.letter)}…`}" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="${i < v.boxes.length - 1 ? 'next' : 'done'}"><i class="pa-ok" aria-hidden="true"></i></span></label>`).join('')}</form>`;
+    const wait = early(v), stopped = wait || v.me < 0 || (v.phase === 'grace' && v.stopper === v.me);
+    return `<form class="pa-paper" data-keep="${esc(gameKey(v))}.${v.round}.${stopped}" autocomplete="off">${v.boxes.map((b, i) => `<label class="pa-line"><span>${esc(b)}</span><span class="pa-field"><input class="pa-in" type="text" data-box="${i}" maxlength="${v.max}" value="${esc(v.me < 0 ? '' : mine[i])}" ${stopped ? 'disabled' : ''} placeholder="${v.me < 0 || wait ? '' : `${esc(v.letter)}…`}" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="${i < v.boxes.length - 1 ? 'next' : 'done'}"><i class="pa-ok" aria-hidden="true"></i></span></label>`).join('')}</form>`;
   }
 
   /** The button under the sheet: stop when all four fit the letter, otherwise a quiet way to say "I have no more". */
   function stopHTML(v) {
-    if (v.me < 0) return '';
+    if (v.me < 0 || early(v)) return '';
     if (v.phase === 'grace') return `<div class="pa-stop"><p class="pa-hurry">${v.stopper === v.me ? 'You called stop!' : `${esc(v.players[v.stopper].name)} called stop!`} <b class="pa-secs">${Math.ceil(v.graceMs / 1000)}</b></p></div>`;
     const now = document.querySelector('.pa-paper') ? written() : saved(v) || v.mine || [];
     const full = now.length > 0 && now.every((t) => fits(t, v.letter)), done = v.players[v.me].done;
@@ -47,8 +52,11 @@
     const cls = ['pa-a', a.fault ? 'bad ' + a.fault : '', a.mine ? 'mine' : '', a.known && !a.fault ? 'known' : '', s === v.me ? 'me' : ''].filter(Boolean).join(' ');
     const text = a.fault === 'blank' ? '<em>nothing</em>' : esc(a.text);
     const note = scored ? `<span class="pa-pts p${a.points}">${a.points ? `+${a.points}` : '0'}</span>` : !a.known && a.votes ? `<span class="pa-votes">${a.votes}/${v.needed}</span>` : a.fault === 'letter' ? '<span class="pa-votes">0</span>' : '';
-    const say = `${s === v.me ? 'You' : p.name}: ${a.fault === 'blank' ? 'nothing' : a.text}${a.fault ? `, ${FAULT[a.fault]}` : a.known ? ', on the list' : ''}${!a.known && a.fault !== 'blank' && a.fault !== 'letter' ? `, ${a.votes} of ${v.needed} approvals` : ''}${scored ? `, ${a.points} points` : ''}`;
-    const inner = `<span class="pa-text ${a.text.length > 13 ? 'long' : ''}">${text}</span><small>${s === v.me ? 'You' : esc(p.name)}${a.fault && a.fault !== 'blank' ? ` · ${a.fault === 'out' && !scored ? (can ? 'tap to approve' : 'needs approval') : FAULT[a.fault]}` : a.mine ? ' · you approve it' : a.known ? ' · on the list' : ''}</small>${note}`;
+    const say = `${s === v.me ? 'You' : p.name}: ${a.fault === 'blank' ? 'nothing' : a.text}${a.fault ? `, ${FAULT[a.fault]}` : a.known ? ', on the list' : ''}${!a.known && a.fault !== 'blank' && a.fault !== 'letter' ? `, ${a.votes} of ${v.needed} approvals${a.by && a.by.length ? `, from ${a.by.map((i) => (i === v.me ? 'you' : v.players[i].name)).join(', ')}` : ''}` : ''}${scored ? `, ${a.points} points` : ''}`;
+    // who approved it, by name: "You, Ben"
+    const voters = a.known || !a.by ? [] : a.by.map((i) => (i === v.me ? 'You' : v.players[i].name));
+    const by = voters.length ? `<span class="pa-by"><span class="pa-byfaces" aria-hidden="true">${a.by.slice(0, 4).map((i) => pt.faceHTML(ui.ctx.room, v.players[i])).join('')}</span><span>${esc(voters.join(', '))}</span></span>` : '';
+    const inner = `<span class="pa-text ${a.text.length > 13 ? 'long' : ''}">${text}</span><small>${s === v.me ? 'You' : esc(p.name)}${a.fault && a.fault !== 'blank' ? ` · ${a.fault === 'out' && !scored ? (can ? 'tap to approve' : 'needs approval') : FAULT[a.fault]}` : a.mine ? ' · you approve it' : a.known ? ' · on the list' : ''}</small>${by}${note}`;
     return can ? `<button type="button" class="${cls}" data-approve="${s}.${b}" aria-pressed="${a.mine}" aria-label="${esc(say)}. ${a.mine ? 'Take your approval back' : 'Approve it'}">${inner}</button>` : `<div class="${cls}" role="group" aria-label="${esc(say)}">${inner}</div>`;
   }
 
@@ -73,9 +81,11 @@
 
   function guidance(v) {
     const L = v.letter;
+    if (early(v)) return 'The letter comes when everybody is ready';
     if (v.phase === 'write') return v.me < 0 ? `Everybody is writing words with ${L}` : v.players[v.me].done ? 'You can still change your words until the round closes' : `Four words that begin with ${L}`;
     if (v.phase === 'grace') return v.stopper === v.me ? 'The others get a few seconds more' : 'Quick, the last seconds!';
-    if (v.phase === 'check') return v.me < 0 ? 'The table is checking the answers' : v.players[v.me].done ? `${v.players.filter((p) => p.done).length} of ${v.players.length} have checked` : `Tap an answer you approve. ${v.needed === 1 ? 'One approval counts it' : `${v.needed} approvals count it`}. Words from the list count already`;
+    if (v.phase === 'check') return v.me < 0 ? 'The table is checking the answers' : v.players[v.me].done ? `Waiting for ${v.players.filter((p) => !p.done).map((p) => esc(p.name)).join(', ')}. You can still change your votes`
+      : !v.sheet.some((row, s) => s !== v.me && row.some((a) => !a.known && a.fault !== 'blank' && a.fault !== 'letter')) ? 'Nothing to vote on. Have a look, then press All checked' : `Tap an answer you approve. ${v.needed === 1 ? 'One approval counts it' : `${v.needed} approvals count it`}. Words from the list count already`;
     if (v.phase === 'roundEnd') return v.me < 0 ? `Round ${v.round} is counted` : `You scored ${v.players[v.me].gain} with ${L}`;
     return v.winners.includes(v.me) ? 'You won!' : `${v.winners.map((i) => esc(v.players[i].name)).join(' and ')} won`;
   }
@@ -92,7 +102,7 @@
     clearTimeout(ui.timer); ui.timer = null;
     const v = ui.v, boxes = inputs();
     if (!v || !open(v) || v.me < 0 || !boxes.length || boxes[0].disabled) return;
-    const answers = written(), key = v.round + JSON.stringify(answers);
+    const answers = written(), key = gameKey(v) + v.round + JSON.stringify(answers);
     if (key === ui.sent) return;
     ui.sent = key;
     ui.ctx.act({ type: 'draft', round: v.round, answers });
@@ -109,12 +119,15 @@
   function react(v) {
     const code = ui.ctx.room ? ui.ctx.room.code : '';
     if (ui.table !== code) { ui.table = code; ui.seq = null; ui.sent = ''; }
+    if (ui.game !== gameKey(v)) { ui.game = gameKey(v); ui.seq = null; ui.sent = ''; clearTimeout(ui.timer); ui.timer = null; forgetOthers(v); }
+    const waited = ui.waited; ui.waited = early(v);
     const e = v.event, snd = window.CardTable.sound;
-    ui.fresh = false;
+    ui.fresh = Boolean(waited && !ui.waited); // everybody is ready: the letter drops onto the table
+    if (ui.fresh && snd) snd.play('land');
     if (ui.seq === null) { ui.seq = e ? e.seq : 0; return; }
     if (!e || e.seq === ui.seq) return;
     ui.seq = e.seq;
-    ui.fresh = e.type === 'letter';
+    ui.fresh = ui.fresh || (e.type === 'letter' && !ui.waited);
     if (!snd) return;
     if (e.type === 'over') snd.play(v.me < 0 || v.winners.includes(v.me) ? 'win' : 'lose');
     else snd.play({ letter: 'land', stop: 'notify', check: 'collect', scores: 'round' }[e.type] || 'place');
@@ -135,14 +148,14 @@
     ui.ctx = ctx; react(v);
     const before = ui.v; ui.v = v;
     if (v.phase === 'grace') ui.graceAt = Date.now() + v.graceMs;
-    const tabKey = `${ui.table}.${v.round}.${v.phase === 'check'}`;
+    const tabKey = `${gameKey(v)}.${v.round}.${v.phase === 'check'}`;
     if (ui.tabKey !== tabKey) { ui.tabKey = tabKey; ui.tab = 0; }
     const active = root.contains(document.activeElement) ? document.activeElement : null;
     const focus = active ? (active.dataset.approve ? `[data-approve="${active.dataset.approve}"]` : active.dataset.tab ? `[data-tab="${active.dataset.tab}"]` : active.dataset.pa ? `[data-pa="${active.dataset.pa}"]` : null) : null;
-    pt.drawAround(root, `<div class="wz pa" data-game="placeanimal" data-phase="${v.phase}">
+    pt.drawAround(root, `<div class="wz pa ${early(v) ? 'pa-early' : ''}" data-game="placeanimal" data-phase="${v.phase}">
       <div class="wz-top"><div class="wz-round"><b>Round ${v.round}</b><span class="label"> of ${v.rounds}</span></div>
         ${window.CardTable.toolbarSeed('<button class="btn ghost small" data-pa="rules">Rules</button>', 'pa')}</div>
-      <div class="pa-head"><span class="pa-letter ${ui.fresh ? 'fresh' : ''}" role="img" aria-label="The letter is ${esc(v.letter)}">${esc(v.letter)}</span><div class="wz-status ${v.myTurn ? 'mine' : ''}"><span>${guidance(v)}</span></div></div>
+      <div class="pa-head"><span class="pa-letter ${ui.fresh ? 'fresh' : ''}" role="img" aria-label="${early(v) ? 'The letter is still hidden' : `The letter is ${esc(v.letter)}`}">${early(v) ? '?' : esc(v.letter)}</span><div class="wz-status ${v.myTurn ? 'mine' : ''}"><span>${guidance(v)}</span></div></div>
       ${open(v) ? `<div class="pa-desk">${paperHTML(v)}${stopHTML(v)}</div>${playersHTML(v)}` : answersHTML(v)}
       ${overlayHTML(v)}</div>`, '.pa-paper');
     if (open(v)) markLines(v);
@@ -152,7 +165,7 @@
     root.onmousedown = (e) => { if (e.target.closest('.pa-stop button')) e.preventDefault(); };
     // the last words must reach the server before the round closes; after a lost connection the sheet is sent again
     if (before && before.phase === 'write' && v.phase === 'grace') send();
-    if (open(v) && v.me >= 0 && v.mine && inputs().length && JSON.stringify(written()) !== JSON.stringify(v.mine)) { if (!ui.timer) ui.sent = ''; later(v.phase === 'grace' ? 150 : 900); }
+    if (open(v) && !early(v) && v.me >= 0 && v.mine && inputs().length && JSON.stringify(written()) !== JSON.stringify(v.mine)) { if (!ui.timer) ui.sent = ''; later(v.phase === 'grace' ? 150 : 900); }
     countdown();
   }
 
@@ -184,7 +197,7 @@
     const el = e.target.closest('[data-pa]');
     if (!el || el.disabled) return;
     switch (el.dataset.pa) {
-      case 'finish': { clearTimeout(ui.timer); ui.timer = null; const answers = written(); ui.sent = v.round + JSON.stringify(answers); ctx.act({ type: 'finish', round: v.round, answers }); break; }
+      case 'finish': { clearTimeout(ui.timer); ui.timer = null; const answers = written(); ui.sent = gameKey(v) + v.round + JSON.stringify(answers); ctx.act({ type: 'finish', round: v.round, answers }); break; }
       case 'next': ui.tab++; ctx.rerender(); break;
       case 'done': ctx.act({ type: 'done' }); break;
       case 'rules': ctx.showRules(); break;

@@ -52,7 +52,6 @@ const FULL = ['Bella', 'Berlin', 'Bear', 'Bucket'];
   const toCheck = (rows, n = rows.length) => { const t = make(n); rows.forEach((r, i) => t.act(i, draft(t.g, r))); rows.forEach((_, i) => t.act(i, { type: 'endTurn' })); assert.equal(t.g.phase, 'check'); return t; };
   await test('points: 10 alone, 5 shared (whatever the case, accent, article or plural), 0 for empty or a wrong letter', () => {
     const { g, act } = toCheck([['Bella', 'Berlin', 'the Bears', 'Bag'], ['béllA', 'Bern', 'bear', ''], ['Ben', 'Rome', 'Bat', 'B']]);
-    act(0, { type: 'approve', seat: 1, box: 1 }); act(2, { type: 'approve', seat: 1, box: 1 }); // "Bern" is not on the list: two others approve it
     [0, 1, 2].forEach((i) => act(i, { type: 'done' }));
     assert.deepEqual(g.points, [[5, 10, 5, 10], [5, 10, 5, 0], [10, 0, 10, 0]]);
     assert.deepEqual(g.seats.map((s) => s.total), [30, 20, 20]);
@@ -69,9 +68,10 @@ const FULL = ['Bella', 'Berlin', 'Bear', 'Bucket'];
     act(3, { type: 'approve', seat: 0, box: 0 }); assert.equal(e.viewFor(g, null).sheet[0][0].fault, 'out', 'an approval can be taken back');
     act(3, { type: 'approve', seat: 0, box: 0 });
     [0, 1, 2, 3].forEach((i) => act(i, { type: 'done' }));
-    // Approvals belong to one answer: seat 0's "Bzorg" stands, seat 1's identical one was never approved, so it scores alone.
-    // "Bob" is not on the list and nobody approved it, so it scores nothing.
-    assert.deepEqual(g.points.map((r) => r[0]), [10, 0, 10, 0]);
+    // A vote is about the word: seat 1 wrote the same "Bzorg", so the two approvals count for it as well and they share the points.
+    // "Bob" is on the list. Nobody can approve their own word that way.
+    assert.deepEqual(g.points.map((r) => r[0]), [5, 5, 10, 10]);
+    assert.deepEqual(e.viewFor(g, null).sheet[1][0].by, [2, 3], 'and the table can see who voted');
   });
 
   await test('at a table of two, a word the game knows stands and an unknown one needs the other player to approve it', () => {
@@ -81,6 +81,38 @@ const FULL = ['Bella', 'Berlin', 'Bear', 'Bucket'];
     assert.equal(act(1, { type: 'approve', seat: 0, box: 0 }).ok, false, 'a word the game knows needs no approval');
     assert.equal(act(1, { type: 'approve', seat: 0, box: 1 }).ok, true);
     assert.equal(e.viewFor(g, null).sheet[0][1].fault, null, 'the one other player approved it');
+  });
+
+  await test('one vote counts for everybody who wrote the word, never for the voter, and is taken back for all of them', () => {
+    const { g, act } = toCheck([['Bzorg', '', '', ''], ['bzorg', '', '', ''], ['', '', '', '']]), by = () => e.viewFor(g, 'p2').sheet.map((r) => r[0].by);
+    act(0, { type: 'approve', seat: 1, box: 0 }); assert.deepEqual(by(), [[], [0], []], 'seat 0 wrote it too: no vote for the own copy');
+    act(2, { type: 'approve', seat: 0, box: 0 }); assert.deepEqual(by(), [[2], [0, 2], []]);
+    act(2, { type: 'approve', seat: 1, box: 0 }); assert.deepEqual(by(), [[], [0], []]);
+  });
+
+  await test('voting has five minutes whatever the time to write is, and a rematch is another game', () => {
+    for (const [timeLimit, s] of [['30', 30], ['90', 90], ['120', 120]]) {
+      const def = games.get('placeanimal').create([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], { timeLimit }, seeded(3));
+      assert.equal(def.turnTimeFactor(), 1); def.act('a', { type: 'endTurn' }); def.act('b', { type: 'endTurn' });
+      assert.equal(def.view('a').phase, 'check'); assert.equal(Math.round(def.turnTimeFactor() * s), 300);
+    }
+    const key = () => games.get('placeanimal').create([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], {}, seeded(3)).view('a').key;
+    assert.match(key(), /^[0-9a-f]{8}$/); assert.notEqual(key(), key());
+  });
+
+  await test('words people voted on are handed over once, without who wrote or approved them; bots, known words and full names are not', () => {
+    const def = games.get('placeanimal').create([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C', bot: true }], {}, seeded(3)), L = def.view('a').letter, low = L.toLowerCase();
+    def.act('a', { type: 'draft', round: 1, answers: [`${L}zorg Smith`, `${L}zorgia`, `${L}zorgfish`, `${L}4!`] }); def.act('c', { type: 'draft', round: 1, answers: ['', `${L}qqbot`, '', ''] });
+    for (const id of ['a', 'b', 'c']) def.act(id, { type: 'endTurn' });
+    def.act('b', { type: 'approve', seat: 0, box: 0 }); def.act('b', { type: 'approve', seat: 0, box: 1 }); def.act('c', { type: 'approve', seat: 0, box: 1 });
+    assert.deepEqual(def.takeWords(), []); for (const id of ['a', 'b', 'c']) def.act(id, { type: 'done' });
+    assert.deepEqual(def.takeWords(), [{ box: 'place', word: `${L}zorgia`, approved: true }, { box: 'animal', word: `${L}zorgfish`, approved: false }]); assert.deepEqual(def.takeWords(), []);
+    assert.equal(w.knows('place', `${low}zorgia`), false); w.learn('place', `${L}zorgia`); assert.equal(w.knows('place', `${low}zorgia`), true); w.learn('place', `${L}zorgia`, false); assert.equal(w.knows('place', `${L}zorgia`), false);
+  });
+
+  await test('the longer list knows everyday answers, every one of them starts with a letter, and no box has almost nothing for a letter', () => {
+    for (const [box, list] of Object.entries({ name: 'Kaushik Priyanka Charlotte Mohammed Zoya', place: 'Hyderabad Bengaluru London Kerala Zurich', animal: 'Hummingbird Pigeon Tortoise Mosquito Zebra', thing: 'Toothbrush Bicycle Umbrella Scooter Television', food: 'Biryani Paneer Spaghetti Dosa', job: 'Policeman Cook' })) for (const x of list.split(' ')) assert.ok(w.knows(box, x), `${box}: ${x}`);
+    for (const [box, list] of Object.entries(require('../games/placeanimal/more-words'))) for (const x of list.trim().split(/\s+/)) assert.match(x, /^\p{Lu}[\p{L}\d_-]+$/u, `${box}: ${x}`);
   });
 
   await test('free text is one short, visible line; anything that is not text is refused or empty', () => {

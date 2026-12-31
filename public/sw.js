@@ -1,6 +1,6 @@
 /* Caches the scorecard so it opens without a connection after the first visit, and shows notifications (lib/notifier.js) while Tableverse is closed. */
-const CACHE = 'ct-scorecard-v2';
-const FILES = ['/scorecard.html', '/scorecard.js', '/scorecard.css', '/style.css', '/icon.svg'];
+const CACHE = 'ct-scorecard-v3';
+const FILES = ['/scorecard.html', '/scorecard.js', '/scorecard.css', '/style.css', '/onebox.css', '/palette.js', '/icon.svg', '/fonts/jost.woff2'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 // older cache versions are removed, so they do not pile up
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
@@ -9,7 +9,8 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || url.origin !== location.origin || !FILES.includes(url.pathname)) return;
   // network first so updates arrive; fall back to the cache when offline
   // only a good answer replaces the cached copy (an error page during a deploy must not)
-  e.respondWith(fetch(e.request).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return res; }).catch(() => caches.open(CACHE).then((c) => c.match(e.request))));
+  // the scorecard's address may carry a query (?game=…): the cached copy is found without it
+  e.respondWith(fetch(e.request).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return res; }).catch(() => caches.open(CACHE).then((c) => c.match(e.request, { ignoreSearch: true }))));
 });
 
 // The browser asks that every push shows something, so a page in front of the player gets a quiet one that goes away at once.

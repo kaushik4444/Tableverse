@@ -744,6 +744,8 @@ module.exports = {
   resolveReport: (opts) => require('./reportQueue').resolveReport(opts), // marks a report resolved; writes a reports.resolve audit row
   funnel: (opts) => require('./funnel').funnel(opts), // signup funnel; a CSV export writes a funnel.export audit row
   seatBalance: (opts) => require('./seatBalance').seatBalance(opts), // seat-order win check (read-only)
+  learnedWords: () => require('./learnedWords').review(), // words tables approved in Name Place Animal Thing (no player)
+  decideWord: (opts) => require('./learnedWords').decide(opts), // puts one on the game's list or not; writes a word.decide audit row
   economy: (opts) => require('./economy').economy(opts), // coins, sales and badges (read-only totals)
   createFeedback, listFeedback, setFeedbackStatus,
   createAnnouncement, listAnnouncements, updateAnnouncement, endAnnouncement, listLiveAnnouncements, dismissAnnouncement, listDismissed,
