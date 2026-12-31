@@ -42,3 +42,7 @@ backup*.sql
 *-dump.sql
 db-dump*
 /store/
+
+# Firebase: the app's config comes from the google-play environment, the server's key file from Render
+google-services.json
+*firebase-adminsdk*.json

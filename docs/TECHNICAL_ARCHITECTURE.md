@@ -1,8 +1,12 @@
 # Tableverse technical architecture
 
 This is the single source of truth for how Tableverse works, why each part exists, how security is applied and how the system
-is operated. It describes the code on `development` as of 2026-11-15, after PR #204 (level hints) and before the release merge of PR #200 to `main`. Later changes are listed in `CHANGELOG.md` under Unreleased. Where a control is planned, not running, it
-is labelled so.
+is operated. It describes version 1.0.0, the beta launch of 1 January 2027 (reviewed against the code on 2026-12-31). Later changes are listed in
+`CHANGELOG.md`. Where a control is planned, not running, it is labelled so.
+
+**In one paragraph:** Tableverse is one Node.js process on Render that serves a plain JavaScript website, runs every table in memory over WebSockets
+and keeps accounts and results in PostgreSQL on Neon. The Android and iPhone apps are shells (Capacitor) that show the same website. Everything
+else is a helper: Resend sends e-mail, Google does sign-in and app notifications, Metered relays voice, GitHub tests, releases and builds the apps.
 
 Status labels used throughout:
 
@@ -17,6 +21,7 @@ Where a provider price, plan limit or backup setting is not verified from the co
 Related documents: `docs/LOCAL_DEVELOPMENT.md`, `docs/RELEASES.md`, `docs/OPERATIONS_RUNBOOK.md`, `docs/ADMIN.md`,
 `docs/ACCOUNT_DELETION_AND_RETENTION.md`, `docs/DATA_CLEANUP.md`, `docs/PRIVATE_TABLES.md`,
 `docs/SESSION_POLICY.md`, `docs/CHAT_MODERATION.md`, `docs/MATCH_RESULT_DURABILITY.md`, `docs/PERFORMANCE.md`,
+`docs/NOTIFICATIONS.md`, `docs/GOOGLE_SIGNIN.md`, `docs/GUEST_PLAY.md`, `docs/RUNS_BY_ITSELF.md`, `docs/mobile/RELEASE.md`,
 `docs/PRIVACY_NOTICE_DRAFT.md`, `docs/WAVE_1_LAUNCH_READINESS.md`.
 
 ---
@@ -27,16 +32,20 @@ Related documents: `docs/LOCAL_DEVELOPMENT.md`, `docs/RELEASES.md`, `docs/OPERAT
 
 | Component | Where | Responsibility |
 |---|---|---|
-| Browser client | `public/` (`index.html`, `app.js`, `table-ui.js`, `home-ui.js`, `style.css`, `table.css`, `game-ux.css`) | Renders lobby and tables. Talks to the server by HTTP for accounts and by WebSocket for tables. Holds no session token in JavaScript. |
-| Application server | `server.js` (about 2,100 lines), `lib/*.js` | One Node.js process. Serves static files, HTTP APIs, the WebSocket endpoint, runs every table in memory, and owns the rules for who may do what. |
+| Browser client | `public/`: `index.html`, `app.js` (pages, sign-in, connection), `table-ui.js` (the table), `home-ui.js`, `plans.js`, `together.js`, `public/games/*` (loaded when a game is opened), `style.css`, `table.css`, `game-ux.css`, `onebox.css` (the current look) | Plain JavaScript, no framework and no build step. Talks to the server by HTTP for accounts and by WebSocket for tables. Holds no session token in JavaScript. |
+| Service worker | `public/sw.js` | Shows browser notifications and keeps the scorecard page usable offline. Nothing else is cached. |
+| Application server | `server.js` (about 3,700 lines), `lib/*.js` | One Node.js process. Serves static files, HTTP APIs, the WebSocket endpoint, runs every table in memory, and owns the rules for who may do what. |
 | Game engines | `games/` (`index.js` registry, `common.js`, one folder per game) | Pure game logic, one folder per game. Registered in `games/index.js`. |
 | Database layer | `db/*.js`, `db/migrations/*.sql` | PostgreSQL access through `pg`. Accounts, sessions, match records, admin data, moderation, analytics. |
 | Admin console | `public/admin.html`, `admin.js`, `admin.css` | The page shell is public static content (`server.js` serves it without a role check); `admin.js` asks `/api/admin/me` after load. The staff-only boundary is the `/api/admin/*` API, where authorization is enforced on the server (`lib/adminPolicy.js`, `lib/adminRoutes.js`). |
 | Voice | `public/voice.js`, `lib/voiceRelay.js`, `lib/meteredTurn.js` | Browser WebRTC audio, peer to peer. The server relays setup messages and provides TURN logins. It never handles audio. |
-| Release automation | `.github/workflows/*.yml`, `scripts/release/promote.js` | CI on pull requests, the daily promotion from `development` to `main`, and the guarded cleanup job. |
+| Notifications | `lib/notifier.js`, `lib/webPush.js`, `lib/appPush.js`, `lib/reminders.js`, `db/notify.js` | Decides who hears what, and sends it to browsers (Web Push) and the Android app (Firebase). Section A.11. |
+| Android app | `android/`, `capacitor.config.json`, `mobile/www` | Capacitor 7 shell for Android 7.0 (SDK 24) and later that shows the website. Its own code: `MainActivity.java` (links, removal of the page's access to native code) and `AppNotifications.java`. |
+| iPhone and iPad app | `ios/` | The same shell for iOS. No notifications yet. |
+| Release automation | `.github/workflows/*.yml`, `scripts/release/*` | CI on pull requests, the daily promotion from `development` to `main`, release notes, and the app builds (Section H). |
 
-Game ids in the registry (`games/index.js`): `wizard`, `twentynine`, `poker`, `themind`, `ludo`, `gofish`, `snakesladders`,
-`propertyrivals`, `colorclash`, `hiddenminers`, `secretclues`, `placeanimal`, `sudoku`, `dotsboxes`, `seabattle`, `memorymatch`, `fallingblocks`, plus two engines from `games/linegames`: Tic-Tac-Toe and Four in a Row (four or five in a row).
+The 33 games, by the id in the registry (`games/index.js`): `wizard` (Mystic Tricks), `twentynine` (29), `poker` (Poker), `themind` (Silent Count), `ludo` (Ludo), `gofish` (Go Fish), `snakesladders` (Snakes and Ladders), `propertyrivals` (Property Rivals), `penaltyrows` (Penalty Rows), `stagerummy` (Stage Rummy), `hiddenminers` (Hidden Miners), `secretclues` (Secret Clues), `placeanimal` (Name Place Animal Thing), `chess` (Chess), `carrom` (Carrom), `pool` (Pool), `colorclash` (Flup), `mindicoat` (Mindicoat), `wildweather` (Wild Weather), `bingo` (Bingo), `sudoku` (Sudoku), `dotsboxes` (Dots and Boxes), `seabattle` (Sea Battle), `fallingblocks` (Falling Blocks), `memorymatch` (Memory Match), `resourceisles` (Resource Isles), `bowling` (Bowling), `cuppong` (Cup Pong), `darts` (Darts), `archery` (Archery), `smashbricks` (Smash Bricks), `tictactoe` (Tic-Tac-Toe), `fourinarow` (Four in a Row).
+Two of them share the engine in `games/linegames`.
 
 ### A.2 Request flows
 
@@ -51,12 +60,19 @@ flowchart LR
   W -->|finished matches| Q[Match queue with retries]
   Q --> DB
   H -->|verification and reset e-mail| RS[Resend]
+  B -->|sign in with Google| G[Google]
+  H -->|checks the sign-in| G
+  A[Android and iPhone app: a shell] -->|shows the same website| R
+  S -->|notifications, encrypted| PS[Push service of the browser]
+  S -->|notifications for the Android app| FCM[Firebase Cloud Messaging]
+  PS --> B
+  FCM --> A
   S -->|TURN logins| MT[Metered TURN API]
   B <-->|voice audio, peer to peer| B2[Other browsers]
   B <-->|TURN relay when direct fails| MT
 ```
 
-Browser to Render to the Node process to PostgreSQL is the only data path. Voice audio does not pass through the server.
+Browser to Render to the Node process to PostgreSQL is the only path for game and account data. Voice audio does not pass through the server.
 
 ### A.3 HTTP surface (verified in `server.js` and `lib/`)
 
@@ -65,19 +81,29 @@ Browser to Render to the Node process to PostgreSQL is the only data path. Voice
 | `/healthz` | Liveness: 200 while the process runs. Does not touch the database. | `lib/health.js` |
 | `/readyz` | Readiness: 200 only when `SELECT 1` answers within a timeout. Fixed text on failure. | `lib/health.js`, `db/pool.js` |
 | `/api/games` | Public game list (from the registry). | `server.js` |
-| `/api/auth/*` | Register, login, logout, e-mail verification, password reset, session info, device restore. Sign in with Google: `GET /api/auth/google/config`, `POST /api/auth/google`, `POST /api/auth/google/complete`; on only when `GOOGLE_CLIENT_ID` is set (see `docs/GOOGLE_SIGNIN.md`). | `lib/authRoutes.js`, `lib/googleAuth.js`, `db/authGoogle.js` |
+| `/api/auth/*` | Register, login, logout (here and everywhere), guest visits and upgrades, e-mail verification, password reset, session info. Google: `google/config`, `google/start`, `google/callback`, `google/signup`, and `google/app-return` and `google/ticket` for the apps (`docs/GOOGLE_SIGNIN.md`). | `lib/authRoutes.js`, `lib/googleAuth.js`, `lib/googleFlows.js`, `db/authGoogle.js` |
 | `/api/me/profile`, `/api/me/display-name`, `/api/me/country`, `/api/me/avatar` | The signed-in player's own profile settings. | `lib/accountRoutes.js` |
 | `/api/me/history`, `/api/me/recent`, `/api/me/recent/clear` | Own match history and recent tables. | `lib/accountRoutes.js` |
 | `/api/me/delete-account` | Account deletion. | `lib/accountRoutes.js` |
 | `/api/me/friends`, `/api/me/friends/search`, `/api/me/friend-requests*` | Friends and friend requests. | `lib/friendRoutes.js` |
 | `/api/me/table-invitations*` | Private-table invitations (accept, decline, revoke). | `lib/friendRoutes.js` |
+| `/api/me/plans`, `/nights*`, `/cups*`, `/daily`, `/challenge*` | Game nights, cups, the daily puzzle and the weekly table challenge. | `lib/togetherRoutes.js` |
+| `/api/me/notify`, `/notify/device`, `/notify/off`, `/notify/prefs` | Whether notifications are possible, this device's address, and which kinds the player wants. | `lib/togetherRoutes.js`, `db/notify.js` |
+| `/api/me/shop*`, `/scorecards*`, `/invites`, `/invited` | Shop and coins, saved scorecards, invite a friend. | `lib/accountRoutes.js`, `lib/togetherRoutes.js`, `db/wallet.js` |
+| `/api/ratings/board`, `/api/ratings/solo` | Leaders. | `lib/accountRoutes.js`, `db/ratings.js` |
+| `/api/release-notes` | Notes written after this version was built. | `lib/releaseNotes.js` |
+| `/.well-known/assetlinks.json`, `/.well-known/apple-app-site-association` | Lets the apps open links of the site. | `lib/appLinks.js` |
+| `/play/<game>` | Page of a game, for sharing and invitations. | `lib/sharePages.js` |
 | `/api/players/*` | Public player information. | `server.js`, `db/players.js` |
-| `/api/feedback` | Feedback form. | `server.js` |
+| `/api/feedback` | Feedback form. | `lib/adminRoutes.js` |
+| `/api/page-error` | An error in a player's page, for the log. | `lib/pageErrors.js` |
+| `/api/auth/devices`, `/api/auth/devices/forget` | The devices that stay signed in, and ending one. | `lib/authRoutes.js`, `db/auth.js` |
 | `/api/announcements`, `/api/announcements/dismiss` | Site banner. | `lib/announcements.js` |
 | `/api/email/unsubscribe` | Unsubscribe from broadcast e-mail. | `lib/broadcast.js` |
 | `/api/admin/*` | Admin data and actions (staff only, enforced on the server). | `lib/adminRoutes.js` |
 | `/ws` (WebSocket upgrade) | Tables, chat, voice signalling. Authenticated by the session cookie on the upgrade request. | `server.js` |
-| `/verify-email.html`, `/reset-password.html`, `/impressum.html` | Static pages used by e-mail links. | `lib/staticFiles.js`, `lib/legalPages.js` |
+| `/verify-email.html`, `/reset-password.html` | Static pages used by e-mail links. | `lib/staticFiles.js` |
+| `/impressum.html`, `/privacy`, `/terms`, `/delete-account` | Legal pages. The first three answer 404 until their switch is on and their details are set. | `lib/legalPages.js`, `lib/legal/` |
 
 ### A.4 WebSocket messages (client to server, verified by name in `server.js`)
 
@@ -86,7 +112,8 @@ object in `server.js`: `setName`, `emote`, `voice`, `ice`, `rtc`, `chat`, `repor
 `block`, `unblock` and `reportPlayer` also accept `{ username }` in place of `{ id }`. The server resolves the name with `db/account.js` `idForUsername`; public profiles never include a player id, so a page only ever sends a username.
 `sit`, `leave`, `addBot`, `removeBot`, `setOptions`, `getStats`, `makeHost`, `kick`, `setVisibility`, `setSeats`, `start`, `act`
 (game actions, carried in an `action` envelope), `rematchVote`, `rematch`, `changeGame` (host, lobby), `daily` (today's puzzle),
-`night` and `cup` (`{ id }`: go to the table of a game night or of your next cup match) and `away` (`{ on }`: the page is in the background). Any other `t` is ignored. A JSON `ping` is not a
+also `arrangeSeats`, `shuffleSeats`, `tableVoice`, `spectateFriend`, `tableRatings`, `gameTotals`, `aim`, `typing`, `react`, `share`, and for Public chat `pjoin`, `pleave`,
+`pchat`, `ptyping`, `pshareTable`; and `night` and `cup` (`{ id }`: go to the table of a game night or of your next cup match) and `away` (`{ on }`: the page is in the background). Any other `t` is ignored. A JSON `ping` is not a
 handler, so it is dropped; WebSocket ping/pong are transport control frames. The server validates each message before it changes
 state; the browser is never trusted to enforce a rule.
 
@@ -222,6 +249,8 @@ flowchart TD
   A -->|Bad release| R4[Health check fails. Recover by Render redeploy of the last good build. Do not roll back the database.]
   A -->|Metered TURN unavailable| R5[Voice falls back to direct connections where possible; otherwise voice is unavailable. Text play is unaffected.]
   A -->|Resend unavailable| R6[Registration and reset e-mails fail. Users can retry; rate limits apply.]
+  A -->|Google unavailable| R7[Google sign-in and app notifications fail. Password sign-in and every game go on.]
+  A -->|Push service unavailable| R8[Those notifications are lost, not repeated. The address is kept.]
 ```
 
 Failure behaviour is described from the code. The match spool directory is `MATCH_SPOOL_DIR` when set, otherwise the operating system's
@@ -229,9 +258,72 @@ temporary directory (`db/matchQueue.js`). That temporary directory is ephemeral,
 a match that was not written before a restart can be lost. `render.yaml` has the variable commented out, so the production setting is
 **MANUAL / unverified**.
 
+### A.11 Notifications
+
+```mermaid
+sequenceDiagram
+  participant P as Player
+  participant W as Page or app
+  participant S as Server
+  participant X as Push service or Firebase
+  P->>W: Turn on (Home, What's new, Settings)
+  W->>P: the browser's or the phone's own permission question
+  W->>S: POST /api/me/notify/device (push address, or Firebase installation ID)
+  Note over S: something happens and the player is not looking
+  S->>X: title, text, link
+  X->>P: notification, a tap opens the right place
+```
+
+- Six kinds, each with its own switch: your turn, a friend opened a table, invitations and plans, daily puzzle, table challenge, news.
+- Browsers: the Web Push standard with our own keys (`VAPID_*`), text encrypted for the browser. No account at a provider.
+- Android app: Firebase Cloud Messaging. The page cannot call native code, so it opens `tableverse-app://push/on` (or `off`, `status`), which the app
+  catches, and the app answers with an event in the page. Nothing is registered with Firebase before the player says yes.
+- The last three kinds are sent by `lib/reminders.js` once a day between 16:00 and 20:00 in Berlin, one for each player at most. The day is claimed in
+  `site_settings`, so a restart does not repeat it. **It is a timer in the web process:** when Render's free plan has put the service to sleep for that whole
+  time, that day's reminders are not sent. The site check at 15:20 and 17:20 UTC wakes it in that window.
+- Status: IMPLEMENTED; off until the settings in Section C exist. A real phone test is **MANUAL**. Details: `docs/NOTIFICATIONS.md`.
+
+### A.12 What the process does by itself
+
+| Job | How often | Where |
+|---|---|---|
+| Turn clocks and bots | every second | `server.js` |
+| Empty and abandoned tables are closed | every minute | `server.js` |
+| Match results that could not be saved are tried again | with growing pauses, and leftovers every 10 minutes | `db/matchQueue.js` |
+| Game nights: reminder, and the table opens by itself | at their time | `lib/nightKeeper.js` |
+| Daily puzzle, challenge and news notifications | checked every 10 minutes, sent once a day | `lib/reminders.js` |
+| Expired sessions, tokens and old counters; retention periods | at start and every 6 hours | `db/auth.js`, `db/admin.js`, `db/retention.js` |
+| Owner's e-mail broadcasts | when queued, continued after a restart | `lib/broadcast.js` |
+
+### A.13 How the owner hears about trouble
+
+| What | How | Who sends it |
+|---|---|---|
+| The site or its database does not answer | `.github/workflows/site-check.yml`, seven times a day | GitHub, by e-mail |
+| An error on the server | `lib/alerts.js` reads every error line; one mail a minute after the first, then at most every six hours | Resend, to `ALERT_EMAIL` or `ADMIN_OWNER_EMAIL` |
+| A crash | the same, at once, before the process ends | Resend |
+| An error in a player's page | `public/page-errors.js` to `POST /api/page-error`, at most three a visit; into the log (admin console, Logs, component `page`), not the database | Resend, in the same mail |
+
 ---
 
 ## B. Infrastructure and provider decisions
+
+**Every service and console**
+
+| Service | Used for | Console | What is set there |
+|---|---|---|---|
+| Render | Runs the website and server | dashboard.render.com | Environment (all secrets of the server), deploys, logs |
+| Neon | PostgreSQL database | console.neon.tech | Connection string, backups |
+| GitHub | Code, tests, releases, app builds | github.com, repository Settings | Rulesets, environments `production`, `google-play`, `app-store` with their secrets |
+| Resend | Verification, reset and broadcast e-mail | resend.com | API key, sending domain |
+| Google Cloud | Sign in with Google | console.cloud.google.com | OAuth client: its ID and secret go to Render |
+| Firebase | Notifications in the Android app | console.firebase.google.com | `google-services.json` (to GitHub), service account key (to Render) |
+| Google Play | The Android app | play.google.com/console | Releases, testers, listing, data safety, app signing |
+| App Store Connect, Apple Developer | The iPhone app (needs the paid Apple membership) | appstoreconnect.apple.com, developer.apple.com | App ID, Team ID, API key, TestFlight |
+| Metered | Relay for voice chat | dashboard.metered.ca | API key |
+| Domain registrar and DNS | `playtableverse.com` | **unverified**: the owner knows which | Records for Render and Resend |
+
+Browser notifications need no console: the keys come from `npm run push:keys`. The admin console of Tableverse itself is `/admin.html` (`docs/ADMIN.md`).
 
 For each provider: purpose, reason, what breaks without it, verified plan, where configured, cost, alternatives.
 
@@ -286,13 +378,24 @@ For each provider: purpose, reason, what breaks without it, verified plan, where
 
 ### B.6 GitHub and GitHub Actions
 
-- **Does:** source control, pull requests, the five required CI checks, Copilot review, rulesets, and the release and cleanup workflows.
+- **Does:** source control, pull requests, the five required CI checks, Copilot review, rulesets, the release workflows and the app builds. It has no access to the database.
 - **Why:** the team workflow and the release automation depend on it.
 - **Plan:** GitHub Free, public repository. Rulesets, environment protection rules and Copilot code review are available on this setup
   per `docs/RELEASES.md`; the owner confirms on GitHub's plan page.
 - **Visibility:** the repository is public and stays public (decided). It is not a private-repository plan.
 - **If unavailable:** no releases, no merges. Production keeps running from the last deployed `main`.
 - **Alternatives:** none planned.
+
+### B.7 Google: sign-in, Firebase, Play
+
+- **Sign-in:** optional second way in besides the password (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`). Offered only while the privacy notice is live. Without it, password sign-in is unaffected.
+- **Firebase Cloud Messaging:** delivers notifications to the Android app. Free of charge; Google Analytics stays off. Google can read the text of these
+  notifications, which the privacy notice says. Without it the app works and offers no notifications. **Why:** Android has no other way to wake a closed app that works on every phone with Google Play.
+- **Google Play:** distributes the Android app, signs it (Play App Signing) and runs the tests. The Android release workflow can upload drafts; only the owner publishes.
+
+### B.8 Apple
+
+- Distributes the iPhone app through TestFlight and the App Store. Needs the Apple Developer Program (paid yearly) and a Mac or the GitHub macOS runner to build. Not set up yet (**MANUAL**). Notifications in the iPhone app would also need Apple's push key: **NOT IMPLEMENTED**.
 
 ---
 
@@ -349,12 +452,35 @@ Render dashboard or GitHub settings.
 | `PRODUCTION_URL` | Health-check target for the release job | Yes for releases | GitHub repository variable | `scripts/release/promote.js` | Owner sets it | Next release run |
 | `RELEASE_MERGE_METHOD` | `merge` (default when unset) or `squash` | Optional | GitHub repository variable | `scripts/release/promote.js` | Owner decision | Next release run |
 | `RELEASE_FREEZE` | `true` stops releases | Optional | GitHub repository variable | `scripts/release/promote.js` | Owner, during incidents | Next run |
-| `GITHUB_TOKEN` | Built-in workflow token | Provided by GitHub | Workflow | release and cleanup jobs | none; not a secret you set | per run |
+| `GITHUB_TOKEN` | Built-in workflow token | Provided by GitHub | Workflow | release jobs | none; not a secret you set | per run |
 | `RENDER_API_KEY`, `RENDER_SERVICE_ID`, `RENDER_OWNER_ID` | Render API access: the admin Logs view (`lib/renderLogs.js`) and the owner's redeploy (`lib/renderDeploy.js`, which needs the key to have deploy rights on the service). `RENDER_OWNER_ID` is used by the log view only. | Optional | Render (secret for the key) | `lib/renderLogs.js`, `lib/renderDeploy.js` | Rotate in Render | Redeploy |
-| `RENDER_GIT_COMMIT` | Commit that Render built (set by Render) | Set by Render | Render | `server.js` | none | none |
+| `RENDER_GIT_COMMIT`, `RENDER` | Commit that Render built, and that it runs on Render | Set by Render | Render | `server.js` | none | none |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sign in with Google. The ID is public, the secret is not | Optional | Render (secret) | `lib/googleAuth.js`, `lib/googleFlows.js` | Google Cloud, then Render | Redeploy |
+| `ANDROID_APP_SHA256` | Fingerprints of the Android signing keys, with commas: links and Google sign-in open in the app | With the Android app | Render | `lib/appLinks.js` | Play Console, App integrity | Redeploy |
+| `APPLE_TEAM_ID` | The same for the iPhone app | With the iPhone app | Render; GitHub variable for the build | `lib/appLinks.js` | Apple Developer | Redeploy |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Browser notifications; all three or none | Optional | Render (private key is secret) | `lib/webPush.js` | `npm run push:keys`; a new pair ends every subscription | Redeploy |
+| `FIREBASE_SERVICE_ACCOUNT` | Notifications in the Android app: the whole JSON key file | Optional | Render (secret) | `lib/appPush.js` | New key in Firebase, replace it here, delete the old one | Redeploy |
+| `ALERT_EMAIL` | Where error mails go. Without it `ADMIN_OWNER_EMAIL` is used; without both there are none | Optional | Render | `lib/alerts.js` | Edit | Redeploy |
+| `RATINGS_LIVE` | `0` pauses the skill ratings | Optional | Render | `db/ratings.js` | Edit | Redeploy |
+| `RELEASE_NOTES`, `RELEASE_NOTES_REPO` | `0` stops reading release notes from GitHub; another repository to read | Optional | Render | `lib/releaseNotes.js` | Edit | Redeploy |
+| `ANALYTICS_ENABLED` | `0` turns the server's own counters off | Optional | Render | `lib/analytics.js` | Edit | Redeploy |
+| `ALLOWED_ORIGINS` | More addresses the WebSocket accepts, with commas | Optional | Render | `server.js` | Edit | Redeploy |
+| `ANNOUNCEMENT_CACHE_MS`, `DB_STARTUP_WAIT_MS` | How long banners are cached, and how long a start waits for the database (at most 2 minutes) | Optional | Render | `lib/adminRoutes.js`, `db/startup.js` | Edit | Redeploy |
+| `ALLOW_REMOTE_DEV_DB` | Local commands may use a database on another computer | Never in production | Local | `lib/devEnv.js` | Local only | none |
+| other `RL_*` | Limits for sign-in, friends, feedback, admin and more; the defaults are in the code | Optional | Render | `lib/authRoutes.js` and the other route files | Edit | Redeploy |
 
-Local development uses `.env.local` (copy of `.env.local.example`, git-ignored). `.env.example` is created in the local development PR
-(Phase 2). `render.yaml` is the source of the production names and is the only file that lists production variables in the repository.
+**GitHub environments** (Settings, Environments; each waits for the owner's click and accepts only `main`)
+
+| Environment | Name | Purpose |
+|---|---|---|
+| `google-play` | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Signs the Android app |
+| `google-play` | `PLAY_SERVICE_ACCOUNT_JSON` | Uploads drafts to Google Play |
+| `google-play` | `GOOGLE_SERVICES_JSON` | Notifications in the app; without it the build has none |
+| `app-store` | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, variable `APPLE_TEAM_ID` | Signs the iPhone app and sends it to TestFlight |
+| `production` | none | The daily web release waits here |
+
+Local development uses `.env.local` (copy of `.env.local.example`, git-ignored). `render.yaml` holds the settings a deployment needs to start; this
+table is the complete list.
 
 Rotation rule: rotate a secret at its provider first, then update the Render or GitHub setting, then confirm `/readyz` and a sign-in
 through the app. Nothing in the repository needs editing for a rotation.
@@ -372,7 +498,7 @@ through the app. Nothing in the repository needs editing for a rotation.
 | Five required CI checks | IMPLEMENTED (checks run in `.github/workflows/ci.yml`); enforcement is MANUAL (ruleset) | `.github/workflows/ci.yml`, ruleset | Broken or insecure code merged | Check runs on each PR |
 | Copilot review | IMPLEMENTED in the release gate; enforcement MANUAL | `scripts/release/promote.js` `copilot-pull-request-reviewer` | Review gap | Check run on each PR head |
 | Conversation resolution rule | MANUAL (ruleset) and checked by the release gate | `scripts/release/promote.js`, ruleset | Unaddressed review findings | Review threads |
-| Workflow permissions | IMPLEMENTED | `permissions:` in each workflow. CI: `contents: read` and no secrets. Release: `contents: write`, `pull-requests: write`, `checks: read`, `statuses: read`. | Token misuse | Read the workflow files |
+| Workflow permissions | IMPLEMENTED | `permissions:` in each workflow. CI: `contents: read` and no secrets. Release: `contents: write`, `pull-requests: write`, `checks: read`, `statuses: read`. App builds: `contents: read`, and their secrets only after the owner's approval. | Token misuse | Read the workflow files |
 | Fork PR safety | IMPLEMENTED (no secrets in CI; `pull_request` only; no `pull_request_target`) | `.github/workflows/ci.yml` | Fork code reading secrets | Read `.github/workflows/ci.yml`; no `pull_request_target` appears in `.github/workflows` |
 | Release refusal rules (freeze, pinned head, no bypass) | IMPLEMENTED and tested | `scripts/release/promote.js`, `tests/daily-release.test.js` | Unsafe or duplicate releases | `npm test` |
 | Authentication, password policy, validation | IMPLEMENTED | `db/auth.js`, `public/password-policy.js`, `lib/authRoutes.js` | Credential attacks, weak passwords | `tests/password-policy.test.js`, auth tests |
@@ -393,6 +519,8 @@ through the app. Nothing in the repository needs editing for a rotation.
 | Dependency audit | IMPLEMENTED: `Production dependency audit` check | `.github/workflows/ci.yml` | Known vulnerable packages | CI check |
 | Backups and restore | PARTIAL: scripts exist (`scripts/db-backup.js`, `scripts/db-restore-check.js`); Neon backup settings and restore tests MANUAL / unverified | `scripts/`, `docs/OPERATIONS_RUNBOOK.md` | Data loss | Run the restore check against a scratch database |
 | Data retention and deletion | IMPLEMENTED for account deletion and unverified-account cleanup; policy text in `docs/ACCOUNT_DELETION_AND_RETENTION.md` | `db/account.js`, `db/unverifiedCleanup.js`, `db/cleanup.js` | Keeping data longer than needed | Cleanup dry run |
+| The page inside the apps | IMPLEMENTED: the page's access to native code is removed after load; links from outside and tapped notifications are matched against strict patterns; other sites open in the system browser | `MainActivity.java`, `AppNotifications.java` | A script in the page reaching the phone; another app sending the player elsewhere | `tests/android-config.test.js`, `tests/app-push.test.js` |
+| Notification addresses | IMPLEMENTED: only known push services over HTTPS, or a Firebase installation ID; keys are never logged | `lib/webPush.js`, `lib/appPush.js` | The server being made to call other addresses; leaked keys | `tests/web-push.test.js`, `tests/app-push.test.js` |
 
 ### D.2 Known gaps (not hidden)
 
@@ -416,18 +544,22 @@ through the app. Nothing in the repository needs editing for a rotation.
 Tables (from `db/migrations/*.sql`, which run in order and are recorded in `schema_migrations`):
 
 - Accounts and auth: `players`, `auth_identities`, `auth_sessions`, `auth_devices`, `auth_email_tokens`, `auth_rate_limits`.
-- Social: `friendships`, `friend_requests`, `player_blocks`, `player_recent_tables`, `private_table_invitations`.
-- Matches: `matches`, `match_participants`.
-- Moderation and support: `chat_reports`, `feedback`, `player_blocks`.
+- Guests: `guest_upgrades`, `guest_features` (the owner's switches, locked by default; `updated_by` is a plain id and is kept when that account is deleted), `guest_game_trials`.
+- Social: `friendships`, `friend_requests`, `friend_invites`, `player_blocks`, `player_recent_tables`, `private_table_invitations`, `public_chat_messages`.
+- Matches and ratings: `matches`, `match_participants`, `player_match_archive`, `player_streak_archive`, `player_start_slot`, `player_tallies`, `player_ratings`, `rating_events`.
+- Coins and Shop: `coin_ledger` (every coin gained or spent; what a player wears is on `players`).
+- Play together: `daily_results`, `game_nights`, `game_night_guests`, `cups`, `cup_players`, `cup_matches`, `season_progress`, `table_challenges`, `table_challenge_members`, `table_challenge_games`.
+- Notifications: `push_subscriptions` (a browser's address and keys, or `app:` and the Firebase installation ID), `notify_prefs` (six switches; migrations 056 and 062).
+- Extras: `scorecards`, `learned_words`.
+- Moderation and support: `chat_reports`, `player_reports`, `feedback`.
 - Admin and communication: `admin_audit_log`, `announcements`, `announcement_dismissals`, `email_broadcasts`, `email_broadcast_recipients`.
-- Guest play: `guest_upgrades` (pending guest-to-account requests, migration 031), `guest_features` (the owner's guest switches, migration 032; locked by default; `updated_by` is the staff account's id, with no foreign key, so it is kept as a plain id when that account is deleted; the table is configuration and is kept by cleanup).
-- Play together (migrations 055 to 058): `daily_results`, `push_subscriptions`, `notify_prefs`, `game_nights`, `game_night_guests`, `cups`, `cup_players`, `cup_matches`, `season_progress`.
+- Settings of the site: `game_flags`, `site_switches`, `site_settings` (also the days on which reminders and news went out), `retention_marks`, `schema_migrations`.
 - Analytics: `analytics_daily`, `analytics_active`, `analytics_batches`, `analytics_meta`.
 
 Relationships in short: `players` is the root. `auth_identities`, `auth_sessions` and `auth_devices` reference a player. `matches` has many
 `match_participants`, each referencing a player (bots excluded from statistics by `is_bot`). Friend and block rows reference two players.
 
-The full ER diagram is not drawn here; the migrations are the authority. Add one when the schema next changes.
+The full ER diagram is not drawn here; the migrations (003 to 063) are the authority. What each table stores and what deletes it: `docs/DATA_CLEANUP.md`.
 
 ### E.2 Migrations
 
@@ -490,6 +622,7 @@ production `DATABASE_URL` into a local file.
 - **Audit:** `admin_audit_log` records admin actions and profile views (no e-mail, network address or chat text in the view).
 - **Moderation:** chat reports (`chat_reports`) are reviewed in order (`db/reportQueue.js`). Blocks and reports are described in `docs/CHAT_MODERATION.md`.
 - **Cleanup safeguards:** no workflow connects to the database. The owner runs the script by hand; it only dry-runs without `--execute` and stays within `--max`.
+- **What runs without anybody:** `docs/RUNS_BY_ITSELF.md`.
 - **Health:** `/healthz` (liveness) and `/readyz` (database `SELECT 1`). Render uses `/healthz` for its health check. The release job uses both
   after each production release (`docs/RELEASES.md`).
 - **Logs:** structured logs through `lib/log.js` with redaction; `lib/logBuffer.js` keeps recent lines for the admin console; `lib/renderLogs.js`
@@ -540,6 +673,20 @@ Stale or already-fixed findings are still checked against the code before dismis
 - Dry run: manual `workflow_dispatch` with `dry_run` ticked (the default). It evaluates every gate and writes the result to the summary only.
 - Full procedure and owner checklist: `docs/RELEASES.md`.
 
+### H.5a The other workflows
+
+| Workflow | Starts | Does |
+|---|---|---|
+| `mobile-ci.yml` | Pull requests that touch the apps | Builds both apps, unsigned, without secrets |
+| `android-release.yml` | By hand, from `main`, after approval | Builds and signs the app; the version code is the run number; can upload a draft to Google Play |
+| `ios-release.yml` | By hand, from `main`, after approval | Builds, signs and sends the app to TestFlight |
+| `site-check.yml` | Seven times a day | Asks whether the site and its database answer; a failed run is an e-mail to the owner |
+| `release-notes.yml` | Every push to `main` | Writes the notes for players on GitHub; the site shows them in Version history |
+| `promo.yml` | First of the month, or by hand | Films the promo videos and keeps them with the run |
+
+Website and apps share one version (`package.json`, `versionName`). The apps show the live website, so a web release reaches them at once; a new app
+build is needed only for changes in `android/`, `ios/` or `capacitor.config.json`.
+
 ### H.6 Merge-history reconciliation (checked 2026-11-14)
 
 Facts checked on the live repository on 2026-11-14 (`main` `70ccd35`, `development` `9a166ff`):
@@ -570,6 +717,9 @@ See `docs/RELEASES.md`, "Hotfixes". Rule: nothing reaches `main` without reachin
 | Resend | **Unverified** plan | Monthly e-mail volume (**unverified**) | Verification and reset e-mail volume approaches the plan |
 | Metered TURN | **Unverified** plan | Monthly TURN usage (**unverified**) | Voice quota status `quota` appears |
 | GitHub Free | Public repository | Actions minutes for public repositories are not charged here (owner to confirm) | CI queueing or minute limits |
+| Firebase Cloud Messaging | Not a paid product | No charge for messages | None expected |
+| Google Play | One-time registration fee | 12 testers for 14 days before a personal account may publish | None |
+| Apple Developer Program | Not joined yet | Yearly fee | When the iPhone app is wanted |
 | Domain | **Unverified** renewal | Annual renewal | Before expiry |
 
 Estimates are not recorded because the repository holds no billing data. The owner records actual spend in the owner's private notes.
@@ -577,6 +727,7 @@ Estimates are not recorded because the repository holds no billing data. The own
 Scaling triggers:
 - A second Render instance requires shared room state (Section F). Do not add one before that work.
 - Neon: move to a paid plan when storage, connections or backup needs exceed the free tier.
+- Render: the free plan sleeps without visitors, which also skips that day's reminders when it lasts from 16:00 to 20:00. A paid instance ends that; the owner decides.
 - Voice: monitor the TURN status; add capacity only after `quota` appears.
 - No paid service is bought or enabled by this document.
 
@@ -594,6 +745,9 @@ Scaling triggers:
 | 6 | No Neon Auth, storage, realtime or functions | Milestone brief and decision | Keep one provider for data | Using Neon add-ons | Auth code is in the app | Owner approval |
 | 7 | Tables are in memory; single instance | `server.js` maps | Simple, fast game state | Shared store (not implemented) | No horizontal scaling | Traffic requires more than one instance |
 | 8 | Public-by-default tables | PR #143 (commit `b77079b`; released to `main` by #165) | Easier discovery for friends | Private by default (the behaviour before PR #143) | Changes the default for new tables only; the host can still choose private or use Make private in the lobby | Revisit if friends report unwanted strangers at public tables |
+| 9 | The apps show the live website | `capacitor.config.json` | One code base; web changes need no store review | A separate native app | Needs a connection; the stores may ask for more than a website | A store refuses the app |
+| 10 | Firebase for notifications in the Android app | `lib/appPush.js`, 2026-12-31 | The only free way to reach a closed Android app reliably | A connection held open by the app (battery, blocked by Android) | Google can read the text; named in the privacy notice | Google changes price or terms |
+| 11 | GitHub has no access to the database | 2026-12-31 | Fewer places with player data | A scheduled cleanup job (removed) | The owner runs cleanup by hand | Never without the owner |
 
 ---
 

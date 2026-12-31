@@ -20,7 +20,15 @@ const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 
   assert.match(JSON.parse(read('mobile/version.json')).version, VERSION);
   assert.equal(tagName('android', '1.0.0', new Date('2026-12-31T12:30:00Z')), 'app-android-v1.0.0-263651230');
+  assert.equal(tagName('android', '1.0.0', new Date(), '4'), 'app-android-v1.0.0-4', 'the tag carries the number of the build');
   assert.throws(() => tagName('ios', '1.0'), /version/);
+
+  // Google Play wants a higher version code for every update and refuses a big jump, so it is the workflow's run number, never a date
+  const release = read('.github/workflows/android-release.yml');
+  assert.match(release, /\n          code=\$GITHUB_RUN_NUMBER\n/); assert.doesNotMatch(release, /date /);
+  assert.ok(release.indexOf('TV_BUILD_NUMBER=$code') < release.indexOf('bundleRelease'), 'set before the build');
+  assert.match(read('android/app/build.gradle'), /System\.getenv\('TV_BUILD_NUMBER'\) \?: '1'\)\.toInteger\(\)/);
+  assert.match(read('android/app/src/main/AndroidManifest.xml'), /android\.hardware\.microphone" android:required="false"/, 'devices without a microphone can install it');
 
   const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
   const calls = [];

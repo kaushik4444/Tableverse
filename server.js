@@ -20,6 +20,8 @@ const dbCups = require('./db/cups');
 const dbNotify = require('./db/notify');
 const { createSender } = require('./lib/webPush');
 const { createNotifier } = require('./lib/notifier');
+const { createAppSender, joinSenders } = require('./lib/appPush');
+const { createReminders, releasesIn } = require('./lib/reminders');
 const { createNightKeeper, REMIND_MS } = require('./lib/nightKeeper');
 const pacing = require('./games/pacing');
 const dbPool = require('./db/pool');
@@ -50,6 +52,7 @@ const instagramLinks = require('./lib/instagramLink'); // the Instagram link (pi
 const guestPolicy = require('./lib/guestPolicy');
 const gameAccess = require('./public/game-access');
 const { makeAuthEmailSender } = require('./lib/email');
+const { createAlerts } = require('./lib/alerts');
 const { cspFor } = require('./lib/googleAuth');
 const { createAuthRoutes } = require('./lib/authRoutes');
 const dbAccount = require('./db/account');
@@ -418,6 +421,7 @@ function start(opts = {}) {
       }
       return true;
     }, (e) => {
+      if (e && e.code === 'LEASE_LOST') { setTimeout(() => kickBroadcasts(), 1000).unref(); return true; } // the owner stopped it, or another run has it: look for the next one
       (opts.log || console).error('[broadcast] sending failed: ' + e.message);
       return false;
     });
@@ -567,8 +571,12 @@ function start(opts = {}) {
   };
   // Notifications for people who are not looking (lib/notifier.js): off without a database or without this server's push keys.
   const notifier = createNotifier({
-    sender: dbPool.hasDatabase() ? (opts.pushSender || createSender(env)) : null, store: dbNotify, log: opts.log || console,
+    sender: dbPool.hasDatabase() ? (opts.pushSender || joinSenders(createSender(env), createAppSender(env))) : null, store: dbNotify, log: opts.log || console,
     isWatching: (id) => { const p = players.get(id); return Boolean(p && p.connected && !p.away); },
+  });
+  const reminders = createReminders({
+    store: dbNotify, notifier, log: opts.log || console, dailyOn: () => gameFlags.isEnabled('sudoku', 'user'),
+    releases: () => releasesIn(fs.readFileSync(path.join(__dirname, 'public', 'whats-new-data.js'), 'utf8')),
   });
   const gameName = (id) => (games.get(id) || {}).name || 'A game';
   /** A line for somebody who is here now, and a notification for somebody who is not. */
@@ -673,7 +681,7 @@ function start(opts = {}) {
       onEvent: (event) => (event.type === 'friend-removed' ? onFriendRemoved(event.playerId, event.friendId) : notifyAccount(event.playerId, event)),
     },
     togetherContext: {
-      dailyOpen: (id) => dailyShelf.get(id), pushKey: () => notifier.publicKey,
+      dailyOpen: (id) => dailyShelf.get(id), pushKey: () => notifier.publicKey, pushApp: () => notifier.app,
       gameFor: (playerId, gameId) => { const p = players.get(playerId); return games.get(gameId) && gameFlags.isEnabled(gameId, p ? roleOf(p) : 'user') ? games.get(gameId) : null; },
       nightsChanged: () => nightKeeper.refresh(), tellPeople, tellCupMatch, afterCupResult,
       cupTableBusy: (id, round, slot) => { const r = rooms.get(specialRooms.get(`cup:${id}:${round}:${slot}`)); return Boolean(r && r.status === 'playing'); },
@@ -3558,6 +3566,7 @@ function start(opts = {}) {
       } catch { /* already closing */ }
     }
     nightKeeper.stop();
+    reminders.stop();
     notifier.close();
     clearInterval(ticker);
     clearTimeout(tablesTimer);
@@ -3665,6 +3674,7 @@ function start(opts = {}) {
       dbAdmin.bootstrapOwner(env).then((r) => { if (r.claimed) (opts.log || console).log('[admin] owner account set from server configuration'); }, (e) => (opts.log || console).error('[admin] owner bootstrap failed: ' + e.message));
       analytics.start();
       nightKeeper.refresh();
+      reminders.start();
       purge();
       purgeAdmin();
       purgeRetention();
@@ -3689,6 +3699,9 @@ function start(opts = {}) {
 module.exports = { start };
 
 if (require.main === module) {
+  // the owner hears about errors by e-mail (lib/alerts.js); on the live site only
+  const alerts = process.env.NODE_ENV === 'production' ? createAlerts({ sender: makeAuthEmailSender({ env: process.env }) }) : null;
+  if (alerts) alerts.watch();
   start().then(
     ({ port, database, close }) => {
       // Last-resort guards. An unhandled rejection means a code path we did not anticipate has gone wrong; the process
@@ -3701,7 +3714,8 @@ if (require.main === module) {
         serverLog.error('process.crash', { reason: label, err: reason });
         if (crashing) return;
         crashing = true;
-        close({ drainMs: 5000 }).then(() => process.exit(1), () => process.exit(1));
+        const told = alerts ? alerts.flush('crash') : null; // at most ten seconds, while the match results are written
+        close({ drainMs: 5000 }).catch(() => {}).then(() => told).then(() => process.exit(1), () => process.exit(1));
       };
       process.on('unhandledRejection', (reason) => crashShutdown('unhandled rejection', reason));
       process.on('uncaughtException',  (err)    => crashShutdown('uncaught exception',  err));
@@ -3722,7 +3736,8 @@ if (require.main === module) {
     (err) => {
       serverLog.error('server.start_failed', { err });
       console.error('[server] FATAL: refusing to start:', err.message); // operators and tests read this line
-      process.exit(1);
+      if (!alerts) process.exit(1);
+      alerts.flush('crash').then(() => process.exit(1));
     }
   );
 }

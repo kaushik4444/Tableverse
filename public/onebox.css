@@ -302,6 +302,12 @@ html:not([data-theme="light"]) .chip[aria-pressed="true"] { background: var(--ye
 .notice-bar:is(.notice-warning, .notice-success, .notice-info) { background: var(--paper); color: var(--night); }
 .notice-bar.notice-warning { background: #ffe3c2; } .notice-bar.notice-success { background: #cdebd6; } .notice-bar.notice-info { background: #d7e6fb; }
 .welcome-text { display: grid; }
+.push-ask .welcome-text { flex: 1 1 280px; } .push-ask-keys { display: flex; flex-wrap: wrap; gap: 10px; }
+.iv-shop { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 18px; padding: 14px 18px; border-radius: 18px; background: var(--paper); color: var(--night); }
+.iv-shop p { flex: 1 1 260px; display: grid; gap: 2px; margin: 0; } .iv-shop-keys { display: flex; align-items: center; gap: 16px; } @media (max-width: 560px) { .iv-shop > .wd-coin { display: none; } } .menu .mi-coins { margin-left: auto; font-size: 15px; color: var(--soft); } .iv-shop b { font-size: 17px; } .iv-shop span { font-size: 15px; }
+.dev-list { outline: none; }
+.push-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 14px 0; padding: 14px 16px; border-radius: 16px; background: #eceff7; color: var(--night); text-align: left; }
+.push-line p { flex: 1 1 260px; display: grid; gap: 2px; margin: 0; } .push-line b { font-size: 17px; } .push-line span { font-size: 15px; } .push-done { margin: 14px 0; text-align: left; font-weight: 600; }
 .welcome-text strong { font-size: 19px; }
 .wn-close { display: grid; place-items: center; width: 44px; height: 44px; margin: -6px -10px -6px 0; border: 0; border-radius: 12px; background: none; color: inherit; font-size: 18px; }
 .wn-close:hover { background: rgba(22, 24, 43, .08); color: inherit; }

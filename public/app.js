@@ -785,7 +785,7 @@
     // nor a bought table colour: the next person has not bought it (applied without a render; the caller renders next)
     if (!FREE_COLOURS.includes(themeMode())) { themeChoice = 'baize'; try { localStorage.setItem('tv_palette', 'baize'); } catch { /* applied now anyway */ } applyTheme(); }
     store.set('ct_csrf', ''); // older versions kept it in localStorage
-    S.ping = null; S.page = 'home'; S.profile = null; S.account = null; S.boardsOn = undefined; S.perGame = null; S.levelUp = null; S.country = undefined; sessionGen += 1; levelRequest += 1; S.latestProgress = null; S.latestProgressUser = null; S.latestProgressRequest = 0; closeModal(); S.player = null; S.recentTables = []; // nothing of the old account stays on screen
+    S.ping = null; S.page = 'home'; S.profile = null; S.devices = null; S.account = null; S.boardsOn = undefined; S.perGame = null; S.levelUp = null; S.country = undefined; sessionGen += 1; levelRequest += 1; S.latestProgress = null; S.latestProgressUser = null; S.latestProgressRequest = 0; closeModal(); S.player = null; S.recentTables = []; // nothing of the old account stays on screen
     S.friends = []; S.friendRequests = { incoming: [], outgoing: [] }; S.invitations = { incoming: [], outgoing: [] }; S.friendSearch = []; S.friendQuery = ''; S.socialError = ''; socialKeys = null;
     if (location.hash === '#profile') { try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ } }
   }
@@ -1447,16 +1447,27 @@
     const gen = sessionGen, who = S.id;
     const data = await fetch('/api/me/notify', { credentials: 'same-origin' }).then((r) => r.json()).catch(() => null);
     if (gen !== sessionGen || !data || !data.ok || !data.prefs) return;
-    const sub = data.key ? await plans.current().catch(() => null) : null;
+    const sub = data.key || data.app ? await plans.current().catch(() => null) : null;
     if (sub && store.get('tv_push') !== who) await sub.unsubscribe().catch(() => {}); // it was somebody else's, who did not log out
     if (gen !== sessionGen) return;
-    S.notify = { key: data.key, prefs: data.prefs, on: Boolean(sub && store.get('tv_push') === who) };
-    if (S.plans && !S.room) render();
+    S.notify = { key: data.key, app: data.app, prefs: data.prefs, on: Boolean(sub && store.get('tv_push') === who) };
+    // Firebase can give the app a new address: the server hears of it on the next visit
+    if (S.notify.on && sub.endpoint.startsWith('app:') && sub.endpoint !== store.get('tv_push_app')) saveDevice({ app: 'android', id: sub.endpoint.slice(4) }).catch(() => {});
+    if (!S.room) render();
+    fillPushSlot();
+  }
+  /** The welcome and What's new have a place for the notification question. It is filled when the server's answer is here, which can be after they opened. */
+  const PUSH_SLOT = '<div data-push-slot></div>';
+  function fillPushSlot() { const slot = document.querySelector('#modal-overlay [data-push-slot]'); if (slot) slot.innerHTML = plans.askLineHTML(); }
+  async function saveDevice(subscription) {
+    await postJson('/api/me/notify/device', { subscription });
+    store.set('tv_push', S.id);
+    if (subscription.app) store.set('tv_push_app', `app:${subscription.id}`);
   }
   async function turnNotify(on) {
     const n = S.notify; if (!n) return;
     try {
-      if (on) { const subscription = await plans.subscribe(n.key); await postJson('/api/me/notify/device', { subscription }); store.set('tv_push', S.id); n.on = true; toast('Notifications are on for this device.'); }
+      if (on) { await saveDevice(await plans.subscribe(n.key)); n.on = true; toast('Notifications are on. You can change them in Settings.'); }
       else { await dropDevice(); n.on = false; toast('Notifications are off for this device.'); }
     } catch (error) { toast(error.message || 'Could not change notifications on this device.'); }
     if (!S.room) render();
@@ -1471,6 +1482,18 @@
   }
   /** A notification or a link that names a game night or a cup (#night=…, #cup=…) goes to its table. */
   function followPlanLink() {
+    const to = /^(daily|challenge|news)$/.exec(safeHash());
+    if (to) {
+      setHash(S.room ? S.room.code : '');
+      if (S.room) return;
+      if (to[1] === 'news') { openWhatsNewDialog(); return; }
+      if (S.page !== 'home') openPage('home');
+      const sel = to[1] === 'daily' ? '.daily' : '[aria-label="This week\'s table challenge"]';
+      let tries = 20; // the cards load after the page
+      const show = () => { const el = document.querySelector(sel); if (el) el.scrollIntoView({ block: 'center' }); else if (tries-- > 0) setTimeout(show, 250); };
+      show();
+      return;
+    }
     const m = /^(night|cup)=([0-9a-f-]{36})$/i.exec(safeHash());
     if (!m) return;
     setHash(S.room ? S.room.code : '');
@@ -2216,13 +2239,14 @@
   // the server sends a notification only while nobody looks at the page
   document.addEventListener('visibilitychange', () => { if (S.ready && ws && ws.readyState === 1) send({ t: 'away', on: document.hidden }); });
   // a tapped notification opens here when Tableverse is already open (public/sw.js)
-  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
-    const hash = e.data && e.data.t === 'open' && typeof e.data.hash === 'string' ? e.data.hash : null;
-    if (hash === null || !S.ready) return;
-    if (/^#(night|cup)=/.test(hash)) { try { history.replaceState(null, '', hash); } catch { return; } followPlanLink(); }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.t === 'open') openNote(e.data.hash); });
+  window.addEventListener('tv-app-push', (e) => { if (e.detail && 'open' in e.detail) openNote(e.detail.open); }); // the same from the Android app
+  function openNote(hash) {
+    if (typeof hash !== 'string' || !S.ready) return;
+    if (/^#((night|cup)=|(daily|challenge|news)$)/.test(hash)) { try { history.replaceState(null, '', hash); } catch { return; } followPlanLink(); }
     else if (/^#[A-Z]{6}$/.test(hash)) { if (!S.room) askJoinMode(hash.slice(1), tableByCode(hash.slice(1)), 'link'); }
     else if (hash === '#friends' && !S.room) openPage('friends');
-  });
+  }
 
   document.addEventListener('submit', async (e) => {
     if (e.target.id === 'loginForm') {
@@ -3501,7 +3525,7 @@
     return `<section class="wd-shop" aria-label="Shop">
       <div class="wd-shop-head"><h2>Shop</h2><span class="wd-coins" role="status" aria-label="${d.coins} coins"><i class="wd-coin" aria-hidden="true"></i><b>${d.coins}</b> coins</span></div>
       <details class="wd-earn"><summary>How to earn coins <small>${d.earnedToday} of ${d.dailyCap} today</small></summary><p class="hint">Earn ${r.game} coins for every game you finish with other people and ${r.win} more for a win, plus ${r.firstWinBonus} for your first win each day, up to ${d.dailyCap} a day (${d.earnedToday} so far today). The game of the day pays 20 on top. Each badge you earn pays coins once. Games against bots alone do not count.${iv ? ` <button type="button" class="linklike" data-act="openFriendsPage">Bring a new friend</button> for ${iv.coins} more.` : ''}</p></details>
-      ${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : ''}
+      ${invites.shopHTML()}${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : ''}
       <div class="wd-floor">${fit}<div class="wd-shelves">${week}${month}${next}<nav class="wd-jumps" aria-label="Shelves">${jumps}</nav>
       ${goalHTML}<div class="wd-view" role="group" aria-label="Show">${[['all', 'Everything'], ['new', 'New'], ['can', 'I can buy'], ['mine', 'Mine']].map(([k, label]) => `<button type="button" class="chip" data-act="shopView" data-kind="${k}" aria-pressed="${view === k}">${label}</button>`).join('')}</div>
       ${sets && view === 'all' ? `<section class="wd-shelf" id="shelf-set" aria-label="Sets"><h3 class="wd-sub">Sets</h3><p class="hint">A fifth off, and you only pay for what you do not own yet.</p><ul class="wd-sets">${sets}</ul></section>` : ''}
@@ -3861,6 +3885,21 @@
     return `${head}${rows}`;
   }
 
+  /** The devices this account stays signed in on ("keep me signed in"). */
+  async function loadDevices() {
+    if (S.isGuest) return;
+    const gen = sessionGen;
+    const list = await getJson('/api/auth/devices', { quiet: true }).then((r) => r.devices, () => []);
+    if (gen !== sessionGen) return;
+    S.devices = list;
+    if (S.page === 'profile' && S.profile && S.profile.tab === 'account') render();
+  }
+  function devicesHTML() {
+    if (S.isGuest || !S.devices || !S.devices.length) return '';
+    const day = (d) => new Date(d).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' });
+    return `<div class="setting-row"><div><b>Devices that stay signed in</b><small>Sign out a phone or computer you no longer use. If one is lost, use “Log out everywhere” below: it stops notifications there too.</small></div></div><div class="dev-list" tabindex="-1" role="group" aria-label="Devices that stay signed in">${S.devices.map((d) => `<div class="setting-row"><div><b>${esc(d.label)}</b><small>${d.current ? 'This device' : `Last used ${esc(day(d.usedAt))}`}, added ${esc(day(d.addedAt))}</small></div>${d.current ? '' : `<button type="button" class="btn ghost small" data-act="forgetDevice" data-id="${esc(d.id)}" aria-label="Sign out ${esc(d.label)}, last used ${esc(day(d.usedAt))}">Sign out</button>`}</div>`).join('')}</div>`;
+  }
+
   /** Badges on your own profile. The server works them out from your record (lib/achievements.js); this only draws them. */
   const badgeArt = (id) => (/^[a-z0-9-]+$/.test(id || '') ? `<img class="badge-art" src="/badges/${id}.webp" alt="" width="88" height="88" loading="lazy">` : '');
   const BADGE_GROUPS = [['Playing', 'Playing'], ['Winning', 'Winning'], ['Exploring', 'Exploring the box'], ['Together', 'Together'], ['Daily', 'Day after day'], ['Seasons', 'Seasons'], ['Levels', 'Levels']];
@@ -3896,6 +3935,7 @@
             <div class="setting-row"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Public profile</b><small>Anyone with the link can see your username, display name, avatar, join date and win totals.</small></div><button type="button" class="btn ghost small" data-act="copyProfileLink">Copy link</button></div>
             ${boardRowHTML()}
             ${blockedHTML()}
+            ${devicesHTML()}
             <div class="setting-row"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Log out everywhere</b><small>Signs you out on every phone and computer, this one too.</small></div><button type="button" class="btn ghost small" data-act="logoutAll">Log out everywhere</button></div>
             <div class="danger-zone"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Delete account</b><small>Permanently removes your account and sign-in. This cannot be undone.</small></div><button type="button" class="btn danger small" data-act="openDeleteAccount">Delete account…</button></div>
           </div>`
@@ -4011,7 +4051,7 @@
   const challenge = window.TVChallenge({ S, esc });
   const invites = window.TVInvites({ S, esc, origin: location.origin });
   const together = window.TVTogether({ S, esc, gameMark: (g) => gameMark(g) });
-  const plans = window.TVPlans({ S, esc, gameMeta });
+  const plans = window.TVPlans({ S, esc, gameMeta, store });
   const HU = window.TVHomeUI({ S, esc, gameMeta, pingBadge, pendingSocial: () => pendingSocial(), challenge, invites, plans });
   const { socialHTML, inviteFriendsHTML, friendsStripHTML, friendsPageHTML, bellHTML, comingSoonHTML } = HU;
   /** Friend requests + table invitations waiting for an answer (drives the menu badge and the home strip). */
@@ -4035,6 +4075,7 @@
         ${item('openProfilePage', ico('user'), 'Profile and history')}
         ${item('openCharacter', ico('sparkle'), 'Your character')}
         ${item('openSettings', ico('gear'), 'Settings')}
+        ${S.isGuest ? '' : item('openInvite', ico('users'), 'Invite a friend', S.invites && S.invites.rules && S.invites.paid < S.invites.rules.max ? `<span class="mi-coins">${Number(S.invites.rules.coins)} coins</span>` : '')}
         ${item('openWhatsNew', ico('history'), 'What’s new', hasNewNews() ? '<span class="mi-new">New</span>' : '')}
         ${item('openFeedback', ico('feedback'), 'Send feedback')}
         ${S.isStaff ? item('openAdmin', ico('tools'), 'Admin console') : ''}
@@ -4153,6 +4194,12 @@
     previewBuy: (el) => { const item = el.dataset.item; closeModal(); actions.shopBuy({ dataset: { item } }); },
     versionHistory: () => openVersionHistoryDialog(),
     welcomeStart: () => closeModal(),
+    pushOn: async (el, o) => {
+      el.disabled = true; await turnNotify(true);
+      if (!o.isConnected) return;
+      const slot = o.querySelector('[data-push-slot]');
+      if (S.notify && S.notify.on) { slot.innerHTML = '<p class="push-done" role="status" tabindex="-1">Notifications are on.</p>'; slot.firstChild.focus({ preventScroll: true }); } else if (plans.canAsk()) { el.disabled = false; el.focus({ preventScroll: true }); } else slot.innerHTML = ''; // blocked: the message has said where to allow them
+    },
     cardAdd: () => { const p = S.card && S.card.last; if (p && p.username) cardAction('/api/me/friend-requests', { username: p.username }, 'Friend request sent.', 'Sending request…'); },
     cardCancel: () => { const r = relationTo(S.card && S.card.last); if (r.request) cardAction('/api/me/friend-requests/cancel', { requestId: r.request.id }, undefined, 'Cancelling…'); },
     cardAccept: () => { const r = relationTo(S.card && S.card.last); if (r.request) cardAction('/api/me/friend-requests/accept', { requestId: r.request.id }, 'Friend request accepted.', 'Accepting…'); },
@@ -4444,7 +4491,7 @@
         redraw(el);
       };
       settingsRedraw = redraw;
-      loadNotify().then(() => { if (o.isConnected && S.notify && S.notify.key) redraw(null); });
+      loadNotify().then(() => { if (o.isConnected && plans.reachable()) redraw(null); });
       modalActions.notifyOn = modalActions.notifyOff = async (el) => { const on = el.dataset.modalAct === 'notifyOn'; el.disabled = true; await turnNotify(on); if (o.isConnected) { redraw(el); const b = o.querySelector(`[data-modal-act="${S.notify && S.notify.on ? 'notifyOff' : 'notifyOn'}"]`); if (b) b.focus(); } };
       modalActions.notifyKind = async (el) => {
         const kind = el.dataset.kind, n = S.notify; if (!n) return;
@@ -4495,7 +4542,8 @@
     store.set('ct_wn_seen', S.wnSeen);
     render();
     const newest = RELEASES[0] || { items: [] };
-    openModal('What’s new', `${releaseSectionHTML(newest, true)}<div class="row" style="margin-top:12px"><button type="button" class="btn ghost small" data-modal-act="versionHistory">All versions</button></div>`, (o) => { const box = o.querySelector('.sheet') || o; box.scrollTop = 0; requestAnimationFrame(() => { box.scrollTop = 0; }); }); // it opens at the newest, not at the button that has the focus
+    openModal('What’s new', `${PUSH_SLOT}${releaseSectionHTML(newest, true)}<div class="row" style="margin-top:12px"><button type="button" class="btn ghost small" data-modal-act="versionHistory">All versions</button></div>`, (o) => { const box = o.querySelector('.sheet') || o; box.scrollTop = 0; requestAnimationFrame(() => { box.scrollTop = 0; }); }); // it opens at the newest, not at the button that has the focus
+    fillPushSlot();
   }
 
   /**
@@ -4507,7 +4555,8 @@
     const newest = RELEASES[0] || { items: [] };
     const list = (newest.items || []).filter((w) => w.level === 'major' && (S.voiceEnabled || !w.voice)).slice(0, 3)
       .map(releaseItemHTML).join('');
-    openModal('Welcome to Tableverse', `<p class="hint" style="text-align:left">Tableverse is a place to play classic card and board games online, with friends and other players. Find a table, sit down and play. Your games and progress are kept on your profile, so you can see how you are getting on.</p>${list ? `<h3>What’s new</h3><ul class="wn-list">${list}</ul>` : ''}<div class="row" style="margin-top:12px"><button type="button" class="btn primary" data-modal-act="welcomeStart">Start playing</button></div>`);
+    openModal('Welcome to Tableverse', `<p class="hint" style="text-align:left">Tableverse is a place to play classic card and board games online, with friends and other players. Find a table, sit down and play. Your games and progress are kept on your profile, so you can see how you are getting on.</p>${PUSH_SLOT}${list ? `<h3>What’s new</h3><ul class="wn-list">${list}</ul>` : ''}<div class="row" style="margin-top:12px"><button type="button" class="btn primary" data-modal-act="welcomeStart">Start playing</button></div>`);
+    fillPushSlot();
     postJson('/api/me/welcome-seen', {}, false, { quiet: true }).catch(() => {}); // shown: remember it on the account (a failed save only means it may show once more)
     S.releaseSeen = WHATS_NEW_VERSION; // the welcome lists the newest release's highlights, so the release popup is not shown after it
     if (WHATS_NEW_VERSION) postJson('/api/me/release-seen', { version: WHATS_NEW_VERSION }, false, { quiet: true }).catch(() => {});
@@ -4544,11 +4593,12 @@
     const minors = newest.items.filter((w) => w.level !== 'major' && shown(w)).map(releaseItemHTML).join('');
     const when = newest.date ? new Date(newest.date + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
     // the list scrolls inside its box, so the OK button stays in view on a phone
-    openModal('What’s new in Tableverse', `<p class="hint" style="text-align:left">Released ${esc(when)}</p>`
+    openModal('What’s new in Tableverse', `<p class="hint" style="text-align:left">Released ${esc(when)}</p>${PUSH_SLOT}`
       + `<div class="release-list" style="max-height:52vh;overflow-y:auto;padding-right:4px">`
       + (majors ? `<h3 style="text-align:left">Major updates</h3><ul class="wn-list">${majors}</ul>` : '')
       + (minors ? `<h3 style="text-align:left">Minor updates</h3><ul class="wn-list">${minors}</ul>` : '')
       + '</div><div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" class="btn big" data-modal-close>OK</button></div>');
+    fillPushSlot();
   }
 
   /** Every date, newest first. Major updates are shown; minor updates are behind "Show minor updates" (voice items only when voice chat is on). */
@@ -4918,7 +4968,7 @@
           </form>
         </div>
       </section>
-      <div class="home-notes">${guestNudge('home')}${bannersHTML()}${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}${welcomeHTML()}</div>
+      <div class="home-notes">${guestNudge('home')}${plans.askHTML()}${bannersHTML()}${S.announcement && S.dismissedAnnouncement !== S.announcement ? `<div class="notice-bar" role="status"><span>${esc(S.announcement)}</span><button type="button" class="wn-close" data-act="dismissAnnouncement" aria-label="Dismiss announcement">✕</button></div>` : ''}${welcomeHTML()}</div>
       ${plans.planned() ? plans.cardHTML() : ''}
       ${publicTablesHTML()}
       ${recentTablesHTML()}
@@ -5853,7 +5903,13 @@
       document.querySelector(`[data-act="ratingScope"][data-scope="${P.ratingScope}"]`)?.focus({ preventScroll: true });
     },
     linkGoogle: () => { beginBrowserGoogle('link'); },
-    profileTab: (el) => { if (S.profile) { S.profile.tab = el.dataset.tab; S.profile.game = null; if (el.dataset.tab === 'account') send({ t: 'blocks' }); render(); } },
+    profileTab: (el) => { if (S.profile) { S.profile.tab = el.dataset.tab; S.profile.game = null; if (el.dataset.tab === 'account') { send({ t: 'blocks' }); loadDevices(); } render(); } },
+    forgetDevice: async (el) => {
+      el.disabled = true;
+      try { S.devices = (await postJson('/api/auth/devices/forget', { id: el.dataset.id })).devices; toast('That device is signed out.'); } catch (err) { toast(err.message || 'Could not sign that device out. Try again.'); loadDevices(); }
+      render();
+      const next = document.querySelector('.dev-list'); if (next) next.focus({ preventScroll: true });
+    },
     // another player's page: the server finds the account from the username, so no id is needed here
     playerBlock: () => {
       const P = S.player; if (!P || !P.data) return;
@@ -6096,6 +6152,7 @@
     cupThrough: (el) => { modalActions.cupThroughYes = (b) => { closeModal(); planPost('cups/through', { id: b.dataset.id, username: b.dataset.username }, 'Done. They go on to the next round.', 'Saving…'); }; openModal('Somebody never came?', plans.throughHTML(el.dataset.id)); },
     cupCancel: (el) => confirmPlan('Call off the cup?', 'The matches played so far are not kept as a cup.', () => planPost('cups/cancel', { id: el.dataset.id }, 'The cup is off.', 'Calling it off…')),
     notifyOn: () => turnNotify(true),
+    notifyLater: () => { plans.notNow(); render(); },
     dailyPlay: () => gateLogin(() => send({ t: 'daily' })),
     dailyShare: async () => {
       const text = together.shareText(), url = `${location.origin}/`;
@@ -6103,6 +6160,12 @@
         try { await navigator.share({ title: 'Tableverse', text, url }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
       }
       try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Result copied. Paste it anywhere.'); } catch { toast('Could not copy your result on this device.'); }
+    },
+    openInvite: () => {
+      S.menuOpen = false; openPage('friends');
+      let tries = 20; // the card loads after the page
+      const show = () => { const el = document.querySelector('.invites'); if (el) { el.scrollIntoView({ block: 'center' }); el.querySelector('[data-act="inviteShare"]').focus({ preventScroll: true }); } else if (tries-- > 0) setTimeout(show, 250); };
+      show();
     },
     inviteShare: async () => {
       const url = invites.link(), text = 'Come and play board and card games with me on Tableverse. We both get coins for it.';

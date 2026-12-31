@@ -714,6 +714,31 @@ async function touchDevice(rawDevice, playerId) {
   return r.rowCount > 0;
 }
 
+/** The devices an account stays signed in on, the one that asks first. Never a token or its hash. */
+async function listDevices(playerId, rawDevice) {
+  if (!db.hasDatabase()) return [];
+  const hash = dbPlayers.isWellFormedToken(rawDevice) ? hashToken(rawDevice) : '';
+  const r = await db.query(
+    `SELECT id, label, created_at AS "addedAt", last_used_at AS "usedAt", (token_hash = $2) AS current
+       FROM auth_devices WHERE player_id = $1 AND revoked_at IS NULL AND expires_at > NOW()
+      ORDER BY current DESC, last_used_at DESC, id LIMIT 30`,
+    [playerId, hash]
+  );
+  return r.rows;
+}
+
+/** Ends one device of this account and the sessions started from it, under the account lock. Null when it is not on the account. */
+async function forgetDevice(playerId, id) {
+  if (!db.hasDatabase() || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(id || ''))) return null;
+  return db.withTransaction(async (client) => {
+    await client.query('SELECT 1 FROM players WHERE id = $1 FOR UPDATE', [playerId]);
+    const d = await client.query('UPDATE auth_devices SET revoked_at = NOW() WHERE id = $1 AND player_id = $2 AND revoked_at IS NULL RETURNING id', [id, playerId]);
+    if (!d.rows.length) return null;
+    const s = await client.query('UPDATE auth_sessions SET revoked_at = NOW() WHERE device_id = $1 AND revoked_at IS NULL RETURNING token_hash', [id]);
+    return { revoked: s.rows.map((r) => r.token_hash) };
+  });
+}
+
 /** Ends this browser's sign-in: its session and its trusted device, in one transaction, under the account lock(s). */
 async function endCurrentSession({ sessionToken, deviceToken }) {
   if (!db.hasDatabase()) { await revokeSession(sessionToken); return { signedOut: false, revoked: [] }; }
@@ -806,6 +831,8 @@ module.exports = {
   resetPassword,
   revokeSession,
   revokeAllSessionsForCurrent,
+  listDevices,
+  forgetDevice,
   readSessionFromCookie,
   sessionInfo,
   deviceLabel, restoreFromDevice, touchDevice, endCurrentSession, sessionInfoForPlayer, DEVICE_MAX_AGE_SECONDS,

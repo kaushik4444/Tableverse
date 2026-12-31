@@ -927,6 +927,21 @@ const OWNER_EMAIL = 'boss.admin@test.local';
       assert.equal(after.failed_count, before.failed_count, 'failed total is kept');
       assert.equal(after.recipient_count, expected, 'the queued count is kept');
     });
+    await test('the owner stops a broadcast that is being sent: the run ends, nobody else gets it, and the totals stay', async () => {
+      const ownerId = (await q("SELECT id FROM players WHERE role = 'owner'"))[0].id, someone = (await q("SELECT id FROM players WHERE role = 'user' LIMIT 1"))[0].id;
+      const expected = await count('all', 'account'), mail = { actorId: ownerId, audience: 'all', category: 'account', subject: 'Stop', body: 'Body', expectedCount: expected };
+      const id = (await dbBroadcast.queueBroadcast(mail)).id, job = await dbBroadcast.claimNext(); assert.equal(job.id, id);
+      const [a, b, c] = await dbBroadcast.pendingBatch(id, 3);
+      await dbBroadcast.markAttempt(id, a.player_id, job.owner); await dbBroadcast.markRecipient(id, a.player_id, 'sent', job.owner); await dbBroadcast.markAttempt(id, b.player_id, job.owner);
+      await assert.rejects(dbBroadcast.cancelBroadcast({ actorId: someone, id }), (e) => e.status === 403);
+      assert.deepEqual(await dbBroadcast.cancelBroadcast({ actorId: ownerId, id }), { sent: 2 }, 'the one on its way counts as sent');
+      assert.equal(await dbBroadcast.renewLease(id, job.owner), false); await assert.rejects(dbBroadcast.markAttempt(id, c.player_id, job.owner), (e) => e.code === 'LEASE_LOST');
+      assert.equal(await dbBroadcast.claimNext(), null, 'nobody takes it up again'); assert.equal((await dbBroadcast.pendingBatch(id, 9)).length, 0);
+      const row = (await dbBroadcast.listBroadcasts()).items.find((x) => x.id === id); assert.deepEqual([row.status, row.sent_count, row.failed_count], ['cancelled', 2, 0]);
+      await assert.rejects(dbBroadcast.cancelBroadcast({ actorId: ownerId, id }), (e) => e.status === 409);
+      const waiting = (await dbBroadcast.queueBroadcast(mail)).id; assert.deepEqual(await dbBroadcast.cancelBroadcast({ actorId: ownerId, id: waiting }), { sent: 0 }); assert.equal(await dbBroadcast.claimNext(), null);
+      assert.equal((await q("SELECT COUNT(*)::int AS n FROM admin_audit_log WHERE action = 'broadcast.cancel'"))[0].n, 2);
+    });
     await test('an opt-out from a promotion link takes effect at once and is not reversed by a second visit', async () => {
       const token = (await q("SELECT unsubscribe_token::text AS t FROM players WHERE username LIKE $1 LIMIT 1", [`bc${tag}v`]))[0].t;
       const before = await count('all', 'promo');

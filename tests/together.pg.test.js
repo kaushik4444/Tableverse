@@ -43,12 +43,27 @@ const RFC = { p256dh: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTB
     await test('devices: only real push addresses, one browser belongs to one account, each kind has its switch', async () => {
       const device = (n, id) => post(n, 'notify/device', { subscription: { endpoint: `https://fcm.googleapis.com/fcm/send/${id}`, keys: RFC } });
       assert.equal((await post('bob', 'notify/device', { subscription: { endpoint: 'https://10.0.0.1/x', keys: RFC } })).status, 400);
-      assert.deepEqual((await device('bob', 'phone')).json.prefs, { turn: true, friends: true, invites: true });
+      assert.deepEqual((await device('bob', 'phone')).json.prefs, { turn: true, friends: true, invites: true, daily: true, challenge: true, news: true });
       await device('cat', 'phone');
       assert.deepEqual((await q('SELECT player_id FROM push_subscriptions')).map((r) => r.player_id), [P.cat.id], 'the shared phone moved to cat');
       await device('bob', 'bobs'); await device('cat', 'cats'); await post('cat', 'notify/off', { endpoint: 'https://fcm.googleapis.com/fcm/send/phone' });
       assert.equal((await get('bob', 'notify')).key, 'server-key');
       assert.equal((await post('bob', 'notify/prefs', { kind: 'nonsense', on: true })).status, 400);
+    });
+    await test('the app has a device like a browser, and the daily reminders ask for the right people', async () => {
+      const store = require('../db/notify'), day = new Date().toISOString().slice(0, 10), of = async (list) => (await list).map((x) => x.id || x).sort();
+      assert.equal((await post('dan', 'notify/device', { subscription: { app: 'android', id: 'cXyZ0123456789_-AbCdEf' } })).status, 200);
+      assert.deepEqual((await q("SELECT player_id, p256dh FROM push_subscriptions WHERE endpoint = 'app:cXyZ0123456789_-AbCdEf'")), [{ player_id: P.dan.id, p256dh: '' }]);
+      assert.deepEqual(await of(store.wanting('news')), [P.bob.id, P.cat.id, P.dan.id].sort());
+      await post('cat', 'notify/prefs', { kind: 'news', on: false }); await post('cat', 'notify/prefs', { kind: 'daily', on: false });
+      assert.deepEqual(await of(store.wanting('news')), [P.bob.id, P.dan.id].sort());
+      await q("INSERT INTO daily_results (player_id, day, solved, seconds, mistakes) VALUES ($1, $2::date, TRUE, 60, 0), ($3, $2::date - 1, TRUE, 60, 0)", [P.bob.id, day, P.dan.id]);
+      const due = await store.dailyAudience(day); assert.deepEqual(due.map((x) => [x.id, x.solved.length]), [[P.dan.id, 1]], 'bob has done today’s, cat does not want it');
+      assert.deepEqual(await store.challengeAudience('2027-01-04'), []);
+      assert.deepEqual([await store.claimDay('2027-01-04'), await store.claimDay('2027-01-04'), await store.claimDay('2027-01-05')], [true, false, true]);
+      assert.equal(await store.lastNews(), null); await store.saveNews('2027-01-01', '2027-01-04'); assert.deepEqual(await store.lastNews(), { release: '2027-01-01', sentOn: '2027-01-04' });
+      await q('DELETE FROM daily_results'); await q("DELETE FROM site_settings WHERE key LIKE 'notify_%'"); await q('DELETE FROM notify_prefs');
+      await post('dan', 'notify/off', { endpoint: 'app:cXyZ0123456789_-AbCdEf' }); assert.equal((await store.wanting('news')).includes(P.dan.id), false);
     });
 
     let night;

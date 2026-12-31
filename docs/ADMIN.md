@@ -176,6 +176,7 @@ Resend verification (staff): `POST /api/admin/users/resend-verification` with `{
 | `POST /api/admin/users/resend-verification` | staff (admins only on ordinary players) |
 | `POST /api/admin/roles` | owner |
 | `GET /api/admin/broadcasts`, `GET /api/admin/broadcasts/preview?audience=&category=`, `POST /api/admin/broadcasts` (`{audience, category, subject, body, expectedCount}`) | owner |
+| `POST /api/admin/broadcasts/cancel` (`{id}`): stops one that is waiting or being sent (status `cancelled`, shown as Stopped). What has gone out stays sent. | owner |
 | `GET /api/email/unsubscribe?token=` | everyone (public, answered the same for every token) |
 | `POST /api/admin/feedback/status`, `/announcements`, `/announcements/update`, `/announcements/end` | staff |
 | `GET /api/announcements`, `POST /api/announcements/dismiss`, `POST /api/feedback` | everyone / signed-in / everyone |

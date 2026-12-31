@@ -42,6 +42,22 @@ const view = (over = {}) => ({ rules, paid: 0, friends: [], welcome: null, ...ov
       assert.equal(await o.page.evaluate(() => window.__copied), `${o.srv.url}/?from=ann`);
       await o.done();
     })),
+    ...[360, 1280].map((width) => test(`the menu and the Shop lead to the link, at ${width}px`, async () => {
+      const shop = () => ({ ok: true, coins: 40, equipped: null, wear: {}, earnedToday: 0, dailyCap: 100, hats: [], colours: [], backs: [], chars: CHARS.map((c) => ({ ...c, owned: false })), rules: { game: 10, win: 10, firstWinBonus: 10 } });
+      const o = await open({ viewport: { width, height: 800 }, routes: { 'GET /api/me/shop': shop } }), p = o.page;
+      await p.waitForSelector('[data-act="toggleMenu"]'); await p.waitForTimeout(400); await p.click('[data-act="toggleMenu"]');
+      assert.match(await p.textContent('.menu [data-act="openInvite"]'), /Invite a friend\s*100 coins/); await o.shot('menu');
+      await p.click('.menu [data-act="openInvite"]'); await p.waitForFunction(() => document.activeElement && document.activeElement.dataset.act === 'inviteShare');
+      await p.goto(o.srv.url + '/#wardrobe'); await p.reload(); await p.waitForSelector('.iv-shop'); assert.match(await p.textContent('.iv-shop'), /100 coins for every friend you bring/); await o.fits(); await o.shot('shop-invite');
+      await p.click('.iv-shop [data-act="openInvite"]'); await p.waitForSelector('.friends-page .invites'); await o.done();
+    })),
+    test('Profile, Account: the devices that stay signed in, and signing one out', async () => {
+      const dev = (id, label, current) => ({ id, label, current, addedAt: '2026-12-01T10:00:00Z', usedAt: '2026-12-20T10:00:00Z' }); let list = [dev('d1', 'Chrome on Linux', true), dev('d2', 'Safari on iOS', false)]; const sent = [];
+      const o = await open({ url: '/#profile', routes: { 'GET /api/auth/devices': () => ({ ok: true, devices: list }), 'POST /api/auth/devices/forget': ({ body }) => { sent.push(JSON.parse(body)); list = [list[0]]; return { ok: true, devices: list }; },
+        'GET /api/me/profile': () => ({ ok: true, profile: { username: 'ann', displayName: 'Ann', email: null, leaderboardOptIn: false, avatar: '🧙' }, stats: { played: 0, wins: 0, perGame: [], streak: { best: 0 }, progress: { account: { level: 1 } }, totals: {} }, achievements: [] }) } }), p = o.page;
+      await p.click('[data-act="profileTab"][data-tab="account"]'); await p.waitForSelector('.dev-list'); assert.equal(await p.locator('.dev-list .setting-row').count(), 2); assert.equal(await p.locator('[data-act="forgetDevice"]').count(), 1, 'not for this device'); await o.fits(); await o.shot('devices', '.account-list');
+      await p.click('[data-act="forgetDevice"]'); await p.waitForFunction(() => document.querySelectorAll('.dev-list .setting-row').length === 1); assert.deepEqual(sent, [{ id: 'd2' }]); await o.done();
+    }),
     test('a link is remembered and sent once when there is an account; the welcome gift is on Home', async () => {
       const sent = []; let linked = false;
       const o = await open({ url: '/?from=Bo_1', routes: {

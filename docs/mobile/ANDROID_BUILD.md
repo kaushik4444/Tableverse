@@ -66,7 +66,8 @@ cd android
 ## 3a. Build the release App Bundle (AAB)
 
 Google Play takes an Android App Bundle (`.aab`), not an APK. The easy way is the **Android release** workflow
-([RELEASE.md](RELEASE.md)), which signs with the upload key kept in GitHub's protected environment. On your own computer:
+([RELEASE.md](RELEASE.md)), which signs with the upload key kept in GitHub's protected environment and counts the version code up. Use it for
+everything you upload. To try a release build on your own computer (its version code is 1, so do not upload it):
 
 1. Run `.\gradlew.bat bundleRelease` from `android`. It builds `app\build\outputs\bundle\release\app-release.aab`, which is not signed: the
    build files know no key, on purpose.
@@ -76,9 +77,9 @@ Google Play takes an Android App Bundle (`.aab`), not an APK. The easy way is th
    ANDROID_KEYSTORE_FILE=/c/keys/tableverse-upload.jks ANDROID_KEY_ALIAS=upload bash scripts/release/sign-android.sh
    ```
 
-   The result, `tableverse-signed.aab`, is what Google Play takes. Android Studio's own signing wizard works too.
+   The result is `tableverse-signed.aab`. Android Studio's own signing wizard works too.
 
-The version people see is in `mobile/version.json`. The version code is made from the time of the build, so it always grows and there
+The version people see is in `mobile/version.json`. The version code is set by the workflow, so there
 is nothing to edit. Do not commit the keystore or its passwords. The readiness checks are in [android-readiness.md](android-readiness.md).
 
 `$env:JAVA_HOME` only lasts for the current PowerShell window. The example path is only an example:
@@ -180,11 +181,7 @@ The release bundle is built as described in section 3a. Use it only after the de
 section 5 checks, and run the Android 16 checks in [android-readiness.md](android-readiness.md) on a
 phone running Android 16 (predictive back, edge-to-edge) before uploading.
 
-Before the first upload, check in the Play Console that no bundle has ever been uploaded for
-`com.playtableverse.app` on any track. The version code is the time of the build
-(for example `263651230`), so it is above any small number used before.
-
-Then upload the AAB to the internal testing track first. Store listing, content rating, data-safety
+The version code is explained in [RELEASE.md](RELEASE.md). Upload the AAB to the internal testing track first. Store listing, content rating, data-safety
 form, privacy policy URL and the account-deletion link are completed in the Play Console and are not
 covered by the code.
 
