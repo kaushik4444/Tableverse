@@ -64,9 +64,9 @@ async function listBroadcasts({ page: p = 1 } = {}) {
   const r = await db.query(
     `SELECT b.id, b.created_at, b.audience, b.category, b.subject, b.status, b.recipient_count, b.finished_at,
             -- a finished broadcast shows the totals saved when it finished: deleting a recipient's account later must not change them
-            CASE WHEN b.status = 'sent' THEN b.sent_count
+            CASE WHEN b.status IN ('sent', 'cancelled') THEN b.sent_count
                  ELSE (SELECT COUNT(*)::int FROM email_broadcast_recipients r WHERE r.broadcast_id = b.id AND r.state = 'sent') END AS sent_count,
-            CASE WHEN b.status = 'sent' THEN b.failed_count
+            CASE WHEN b.status IN ('sent', 'cancelled') THEN b.failed_count
                  ELSE (SELECT COUNT(*)::int FROM email_broadcast_recipients r WHERE r.broadcast_id = b.id AND r.state = 'failed') END AS failed_count,
             pl.username AS created_by
        FROM email_broadcasts b LEFT JOIN players pl ON pl.id = b.created_by
@@ -216,6 +216,27 @@ async function finishBroadcast(broadcastId, owner) {
   );
 }
 
+/**
+ * The owner stops a broadcast that is waiting or being sent. The sending run checks its lease before every mail, so it stops too. One mail
+ * may be on its way at that moment: a recipient whose sending had begun is counted as sent.
+ */
+async function cancelBroadcast({ actorId, id }) {
+  return db.withTransaction(async (c) => {
+    policy.checkBroadcast({ actor: (await c.query('SELECT id, role FROM players WHERE id = $1 FOR UPDATE', [actorId])).rows[0] });
+    const b = (await c.query('SELECT status FROM email_broadcasts WHERE id = $1 FOR UPDATE', [id])).rows[0];
+    if (!b) throw new BroadcastError('That e-mail does not exist.', 404);
+    if (b.status !== 'queued' && b.status !== 'sending') throw new BroadcastError('That e-mail is already finished.', 409);
+    await c.query(`UPDATE email_broadcast_recipients SET state = CASE WHEN attempted_at IS NULL THEN 'skipped' ELSE 'sent' END WHERE broadcast_id = $1 AND state = 'pending'`, [id]);
+    const sent = (await c.query(
+      `UPDATE email_broadcasts b SET status = 'cancelled', finished_at = NOW(), lease_until = NULL, lease_owner = NULL,
+              sent_count = (SELECT COUNT(*)::int FROM email_broadcast_recipients WHERE broadcast_id = b.id AND state = 'sent'),
+              failed_count = (SELECT COUNT(*)::int FROM email_broadcast_recipients WHERE broadcast_id = b.id AND state = 'failed')
+        WHERE b.id = $1 RETURNING sent_count`, [id])).rows[0].sent_count;
+    await audit(c, { actorId, action: 'broadcast.cancel', targetType: 'broadcast', targetId: id, detail: { sent } });
+    return { sent };
+  });
+}
+
 /** One-click opt-out from promotional mail. The token is random per account and is the only thing the link carries. */
 async function unsubscribe(token) {
   const r = await db.query(
@@ -225,4 +246,4 @@ async function unsubscribe(token) {
   return r.rowCount > 0;
 }
 
-module.exports = { broadcastCount, queueBroadcast, listBroadcasts, claimNext, leaseRetryMs, leaseDelayFrom, renewLease, pendingBatch, currentRecipient, markAttempt, markRecipient, finishBroadcast, unsubscribe };
+module.exports = { broadcastCount, queueBroadcast, listBroadcasts, claimNext, leaseRetryMs, leaseDelayFrom, renewLease, pendingBatch, currentRecipient, markAttempt, markRecipient, finishBroadcast, cancelBroadcast, unsubscribe };

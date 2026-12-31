@@ -1083,7 +1083,7 @@
   const AUDIENCE_LABELS = { all: 'Everyone with an address', verified: 'Verified accounts', unverified: 'Unverified accounts',
     admins: 'Admins and the owner', players: 'Ordinary players', inactive: 'Inactive for 30 days or more' };
   const KIND_LABELS = { account: 'Account e-mail (service notice; also reaches unverified accounts)', promo: 'Promotion or greeting (verified accounts that have not opted out; adds an unsubscribe link)' };
-  const STATUS_LABELS = { queued: 'Queued', sending: 'Sending', sent: 'Sent' };
+  const STATUS_LABELS = { queued: 'Queued', sending: 'Sending', sent: 'Sent', cancelled: 'Stopped' };
   async function emailTab() {
     main.innerHTML = `
       <section class="ad-card" aria-labelledby="mailHead">
@@ -1163,7 +1163,7 @@
         <td data-l="Who">${esc(AUDIENCE_LABELS[b.audience] || b.audience)}</td>
         <td data-l="Kind">${b.category === 'promo' ? 'Promotion' : 'Account'}</td>
         <td data-l="Subject">${esc(b.subject)}</td>
-        <td data-l="Status">${esc(STATUS_LABELS[b.status] || b.status)}</td>
+        <td data-l="Status">${esc(STATUS_LABELS[b.status] || b.status)}${b.status === 'queued' || b.status === 'sending' ? ` <button type="button" class="ad-btn danger" data-stop="${esc(b.id)}" aria-label="Stop sending ${esc(b.subject)}">Stop</button>` : ''}</td>
         <td data-l="Recipients">${b.recipient_count}</td>
         <td data-l="Sent / failed">${b.sent_count} / ${b.failed_count}</td>
         <td data-l="By">${esc(b.created_by || '—')}</td></tr>`).join('');
@@ -1174,10 +1174,15 @@
     box.innerHTML = (o.items.length
       ? `<div class="ad-scroll"><table class="ad-t stack" data-paged><thead><tr><th>When</th><th>Who</th><th>Kind</th><th>Subject</th><th>Status</th><th>Recipients</th><th>Sent / failed</th><th>By</th></tr></thead><tbody>${rows}</tbody></table></div>`
       : '<p class="ad-muted">Nothing has been sent yet.</p>') + nav;
+    box.querySelectorAll('[data-stop]').forEach((el) => { el.onclick = async () => {
+      if (!confirm('Stop this e-mail? Everybody who has not got it yet will not get it. What has gone out cannot be called back.')) return;
+      try { const r = await api('/api/admin/broadcasts/cancel', { id: el.dataset.stop }); say('mMsg', `Stopped. ${r.sent} had already gone out.`, 'ok'); } catch (e) { say('mMsg', e.message, 'err'); }
+      await history(mailPage).catch(() => {});
+    }; });
     box.querySelector('#mNewer')?.addEventListener('click', () => history(page - 1).catch(() => {}));
     box.querySelector('#mOlder')?.addEventListener('click', () => history(page + 1).catch(() => {}));
     // delivery runs in the background: keep the list current until every send has finished (the timer stops with the tab)
-    if (o.items.some((b) => b.status !== 'sent')) mailTimer = setTimeout(() => history(mailPage).catch(() => {}), 15000);
+    if (o.items.some((b) => b.status === 'queued' || b.status === 'sending')) mailTimer = setTimeout(() => history(mailPage).catch(() => {}), 15000);
   }
 
   // Render history (owner only, Stage 20.8): Render's own log of this service for the last 24 hours, read on the server.

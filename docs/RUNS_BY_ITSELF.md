@@ -16,6 +16,8 @@ Everything below that changes by date is worked out from the date. There is no l
 | Clean-up of old plans (7 days) and unfinished tournaments (14 days) | every 6 hours | never | `db/retention.js` |
 | Release from `development` to `main` | every night, if the checks are green | never | [RELEASES.md](RELEASES.md) |
 | Player notes for each release | whenever something reaches `main` | never | [RELEASES.md](RELEASES.md), "Release notes" |
+| Is the site up? GitHub e-mails you when it is not | seven times a day | never | `.github/workflows/site-check.yml` |
+| E-mail to you when something breaks | when it happens, at most every six hours | never | `lib/alerts.js` |
 | Promo videos | the 1st of every month, or on demand | never | [PROMO.md](PROMO.md) |
 
 ## Needs you, once

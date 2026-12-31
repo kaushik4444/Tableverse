@@ -24,6 +24,24 @@
         ico: '📜',
         title: 'Terms and a privacy notice',
         text: 'You can read what we store, why, and for how long, and how to delete your account. The links are on the sign-in page and at the bottom of Home.'
+      },
+      {
+        level: 'minor',
+        ico: '🔔',
+        title: 'Notifications',
+        text: 'Hear when it is your turn or a friend invites you, and about the daily puzzle, challenges and news. Turn them on in Settings, and choose which ones you want.'
+      },
+      {
+        level: 'minor',
+        ico: '💌',
+        title: 'Invite a friend',
+        text: 'Your invite link is now in the menu under your character and in the Shop. You both get coins once your friend has settled in.'
+      },
+      {
+        level: 'minor',
+        ico: '📱',
+        title: 'Your devices',
+        text: 'Profile, Account lists the devices that stay signed in. Sign out one you no longer use.'
       }
     ]
   },

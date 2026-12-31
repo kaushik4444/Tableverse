@@ -184,12 +184,12 @@ Only with owner approval. Recovery replaces what players see; decide first, then
 | Failed deploys and health checks | Render service Events/Deploys; Render's health check on `/healthz` | Built in; **manual**: confirm Render's notification e-mail settings in the account |
 | Restarts and crashes | `process.crash` and `server.started` events in Render logs; repeated `server.started` close together = restart loop | Logged; **manual**: search the log view or set a log alert if the plan offers one |
 | Database unreachable | `health.db_unreachable` warn event; `/readyz` 503 | Logged; alert requires an external monitor (below) |
-| Critical application exceptions | `http.unhandled`, `process.crash`, `game.handler_failed` | Logged; no automatic notification today |
+| Critical application exceptions, and errors in players' pages (`page.error`) | Every error line | **E-mail to the owner** (`lib/alerts.js`): a minute after the first, then at most every six hours; at once after a crash. Goes to `ALERT_EMAIL`, else `ADMIN_OWNER_EMAIL` |
 | Resource use | `[stats] rssMB=…` line every 5 minutes | Logged; watch against Render free's 512 MB |
-| Downtime | External uptime monitor against `/readyz` | **Not configured.** Optional and free-tier-capable, but it needs a third-party account: awaiting your approval |
+| Downtime | `.github/workflows/site-check.yml` asks `/healthz`, `/readyz` and the page seven times a day | **E-mail from GitHub** when a run fails (GitHub, Settings, Notifications, Actions). Not more often, to save Neon's free hours: an outage can go unnoticed for some hours |
 | Neon compute and connection problems | Neon dashboard monitoring | **Manual**: not verified for this plan |
 
-**Known limitations:** which Render events send notifications on the current plan is not verified in this repository (manual). An external monitor is the only check here that tells you about downtime while nobody is watching. Log lines are only as long-lived as Render's retention for the plan.
+**Known limitations:** which Render events send notifications on the current plan is not verified in this repository (manual). GitHub's schedule can be late, and GitHub pauses it after 60 days without a commit. Log lines are only as long-lived as Render's retention for the plan.
 
 ## Incident handling
 1. Confirm scope with `/healthz`, `/readyz` and a test sign-in (see "Diagnose").
@@ -227,7 +227,7 @@ Voice is off until both of these allow it. Nothing here changes production by it
 
 ## Release 2027-01-01: what the owner sets (beta launch, 1.0.0)
 
-Migration 062 runs at startup and only adds columns. Nothing else is needed to start. Optional:
+Migrations 062 and 063 run at startup; they add columns and one more status for broadcasts. Nothing else is needed to start. Optional:
 
 - **Notifications in the Android app:** `FIREBASE_SERVICE_ACCOUNT` (secret) in Render, `GOOGLE_SERVICES_JSON` in the GitHub environment `google-play`, then a new Android build. Browsers need the `VAPID_` keys below. Steps: `docs/NOTIFICATIONS.md`.
 - **To stop all notifications at once:** remove these settings in Render and redeploy. Players keep their choices.
@@ -245,7 +245,7 @@ Migrations 055 to 058 run at startup and only add tables. Nothing else is needed
 Before any microphone test: in the admin console open **Games & Features** and switch **Audio / Voice enabled** on (a fresh database starts OFF). Then, as the table owner, in the lobby switch **Voice: off at this table** to on. Nobody can join voice until both are on.
 Set `TURN_TTL_SECONDS` before the test call starts: it is read at start-up, and changing it needs a restart, which ends the table and the call.
 Replacement logins: after 30 minutes, check that a replacement was applied and not only that audio continues. The `ice` message carries a new `iceExpiresAt`, and Metered's status stays `ready`. A failed refresh keeps the old logins until they run out.
-Voice stays off on the live site (`VOICE_ENABLED` unset). Test the relay on a separate deployment or a local run, never with the live database.
+The owner turned `VOICE_ENABLED` on for the live site (told on 2026-12-31). The relay test between two networks below has not been recorded yet: do it, or play one call between a phone on mobile data and a computer on Wi-Fi. To end voice at once, switch **Audio / Voice enabled** off in the admin console.
 - **Settings** (Render environment of the test deployment; secrets only there, never in the repo, logs or chat):
 
 | Variable | Value |
@@ -317,7 +317,7 @@ The owner account is the highest-impact target: it can send e-mail to every regi
    - `SELECT id, role FROM players WHERE role <> 'user';` must show only the owner. Any other admin is a grant the owner did not make: the owner demotes it through the console only after step 3 (`POST /api/admin/roles`).
    - `SELECT at, action, actor_id, target_type, target_id FROM admin_audit_log ORDER BY at DESC LIMIT 200;` lists every admin action with its time. Look for sign-outs, suspensions, role changes, announcements and broadcasts that the owner did not make.
    - `SELECT id, created_at, audience, category, status, recipient_count FROM email_broadcasts ORDER BY created_at DESC LIMIT 20;` A sent broadcast cannot be unsent. Record it and the recipient count.
-   - **A queued or sending broadcast cannot be cancelled in the app.** Its only statuses are `queued`, `sending` and `sent` (migration 016), and the worker resumes unfinished jobs after a restart, so a restart does not stop it. Stopping one needs a database change, which needs owner approval, or a proposed cancel control (C-G, not built). Wave 1 sends no broadcasts at all, so this should never arise during the beta.
+   - **Stop a queued or sending broadcast** in the admin console, E-mail, **Stop** (migration 063). Whoever has not got it yet will not get it. A restart does not stop one: the worker resumes it.
    - Announcements: check the admin console's Announcements list for banners the owner did not write.
 5. **Check the providers the owner account could reach**, and rotate what might have been seen (owner-run; see "Accidental exposure of credentials" for the list of secrets and where each is stored):
    - **GitHub:** account password and two-factor sign-in, personal access tokens, repository and environment secrets, the Actions run history, and the Protect-Main ruleset.

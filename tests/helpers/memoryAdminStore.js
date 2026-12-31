@@ -211,10 +211,22 @@ function createMemoryAdminStore({ now = () => new Date(), env = {} } = {}) {
       // as in the database: a finished broadcast shows its saved totals; a running one counts its recipients as they are now
       const live = (id) => [...(broadcastRecipients.get(id) || new Map()).values()];
       const items = broadcasts.slice().reverse().map(({ body, ...rest }) => {
-        const counts = rest.status === 'sent' ? {} : { sent_count: live(rest.id).filter((s) => s === 'sent').length, failed_count: live(rest.id).filter((s) => s === 'failed').length };
+        const counts = rest.status === 'sent' || rest.status === 'cancelled' ? {} : { sent_count: live(rest.id).filter((s) => s === 'sent').length, failed_count: live(rest.id).filter((s) => s === 'failed').length };
         return { ...rest, ...counts, created_by: players.get(rest.created_by)?.username || null };
       });
       return { total: items.length, pageSize: 25, items: items.slice((Math.max(1, Number(p) || 1) - 1) * 25, Math.max(1, Number(p) || 1) * 25) };
+    },
+    async cancelBroadcast({ actorId, id }) {
+      policy.checkBroadcast({ actor: players.get(actorId) });
+      const b = broadcasts.find((x) => x.id === id);
+      if (!b) throw new BroadcastError('That e-mail does not exist.', 404);
+      if (b.status !== 'queued' && b.status !== 'sending') throw new BroadcastError('That e-mail is already finished.', 409);
+      const m = broadcastRecipients.get(id) || new Map();
+      for (const [pid, s] of m) if (s === 'pending') m.set(pid, broadcastAttempts.has(`${id}|${pid}`) ? 'sent' : 'skipped');
+      const vals = [...m.values()], sent = vals.filter((s) => s === 'sent').length;
+      Object.assign(b, { status: 'cancelled', finished_at: Date.now(), leaseUntil: null, leaseOwner: null, sent_count: sent, failed_count: vals.filter((s) => s === 'failed').length });
+      log(actorId, 'broadcast.cancel', 'broadcast', id, { sent });
+      return { sent };
     },
     async claimNext() {
       const now = Date.now();

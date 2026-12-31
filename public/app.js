@@ -785,7 +785,7 @@
     // nor a bought table colour: the next person has not bought it (applied without a render; the caller renders next)
     if (!FREE_COLOURS.includes(themeMode())) { themeChoice = 'baize'; try { localStorage.setItem('tv_palette', 'baize'); } catch { /* applied now anyway */ } applyTheme(); }
     store.set('ct_csrf', ''); // older versions kept it in localStorage
-    S.ping = null; S.page = 'home'; S.profile = null; S.account = null; S.boardsOn = undefined; S.perGame = null; S.levelUp = null; S.country = undefined; sessionGen += 1; levelRequest += 1; S.latestProgress = null; S.latestProgressUser = null; S.latestProgressRequest = 0; closeModal(); S.player = null; S.recentTables = []; // nothing of the old account stays on screen
+    S.ping = null; S.page = 'home'; S.profile = null; S.devices = null; S.account = null; S.boardsOn = undefined; S.perGame = null; S.levelUp = null; S.country = undefined; sessionGen += 1; levelRequest += 1; S.latestProgress = null; S.latestProgressUser = null; S.latestProgressRequest = 0; closeModal(); S.player = null; S.recentTables = []; // nothing of the old account stays on screen
     S.friends = []; S.friendRequests = { incoming: [], outgoing: [] }; S.invitations = { incoming: [], outgoing: [] }; S.friendSearch = []; S.friendQuery = ''; S.socialError = ''; socialKeys = null;
     if (location.hash === '#profile') { try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ } }
   }
@@ -3525,7 +3525,7 @@
     return `<section class="wd-shop" aria-label="Shop">
       <div class="wd-shop-head"><h2>Shop</h2><span class="wd-coins" role="status" aria-label="${d.coins} coins"><i class="wd-coin" aria-hidden="true"></i><b>${d.coins}</b> coins</span></div>
       <details class="wd-earn"><summary>How to earn coins <small>${d.earnedToday} of ${d.dailyCap} today</small></summary><p class="hint">Earn ${r.game} coins for every game you finish with other people and ${r.win} more for a win, plus ${r.firstWinBonus} for your first win each day, up to ${d.dailyCap} a day (${d.earnedToday} so far today). The game of the day pays 20 on top. Each badge you earn pays coins once. Games against bots alone do not count.${iv ? ` <button type="button" class="linklike" data-act="openFriendsPage">Bring a new friend</button> for ${iv.coins} more.` : ''}</p></details>
-      ${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : ''}
+      ${invites.shopHTML()}${sh.error ? `<p class="hint err" role="alert">${esc(sh.error)}</p>` : ''}
       <div class="wd-floor">${fit}<div class="wd-shelves">${week}${month}${next}<nav class="wd-jumps" aria-label="Shelves">${jumps}</nav>
       ${goalHTML}<div class="wd-view" role="group" aria-label="Show">${[['all', 'Everything'], ['new', 'New'], ['can', 'I can buy'], ['mine', 'Mine']].map(([k, label]) => `<button type="button" class="chip" data-act="shopView" data-kind="${k}" aria-pressed="${view === k}">${label}</button>`).join('')}</div>
       ${sets && view === 'all' ? `<section class="wd-shelf" id="shelf-set" aria-label="Sets"><h3 class="wd-sub">Sets</h3><p class="hint">A fifth off, and you only pay for what you do not own yet.</p><ul class="wd-sets">${sets}</ul></section>` : ''}
@@ -3885,6 +3885,21 @@
     return `${head}${rows}`;
   }
 
+  /** The devices this account stays signed in on ("keep me signed in"). */
+  async function loadDevices() {
+    if (S.isGuest) return;
+    const gen = sessionGen;
+    const list = await getJson('/api/auth/devices', { quiet: true }).then((r) => r.devices, () => []);
+    if (gen !== sessionGen) return;
+    S.devices = list;
+    if (S.page === 'profile' && S.profile && S.profile.tab === 'account') render();
+  }
+  function devicesHTML() {
+    if (S.isGuest || !S.devices || !S.devices.length) return '';
+    const day = (d) => new Date(d).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' });
+    return `<div class="setting-row"><div><b>Devices that stay signed in</b><small>Sign out a phone or computer you no longer use. If one is lost, use “Log out everywhere” below: it stops notifications there too.</small></div></div><div class="dev-list" tabindex="-1" role="group" aria-label="Devices that stay signed in">${S.devices.map((d) => `<div class="setting-row"><div><b>${esc(d.label)}</b><small>${d.current ? 'This device' : `Last used ${esc(day(d.usedAt))}`}, added ${esc(day(d.addedAt))}</small></div>${d.current ? '' : `<button type="button" class="btn ghost small" data-act="forgetDevice" data-id="${esc(d.id)}" aria-label="Sign out ${esc(d.label)}, last used ${esc(day(d.usedAt))}">Sign out</button>`}</div>`).join('')}</div>`;
+  }
+
   /** Badges on your own profile. The server works them out from your record (lib/achievements.js); this only draws them. */
   const badgeArt = (id) => (/^[a-z0-9-]+$/.test(id || '') ? `<img class="badge-art" src="/badges/${id}.webp" alt="" width="88" height="88" loading="lazy">` : '');
   const BADGE_GROUPS = [['Playing', 'Playing'], ['Winning', 'Winning'], ['Exploring', 'Exploring the box'], ['Together', 'Together'], ['Daily', 'Day after day'], ['Seasons', 'Seasons'], ['Levels', 'Levels']];
@@ -3920,6 +3935,7 @@
             <div class="setting-row"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Public profile</b><small>Anyone with the link can see your username, display name, avatar, join date and win totals.</small></div><button type="button" class="btn ghost small" data-act="copyProfileLink">Copy link</button></div>
             ${boardRowHTML()}
             ${blockedHTML()}
+            ${devicesHTML()}
             <div class="setting-row"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Log out everywhere</b><small>Signs you out on every phone and computer, this one too.</small></div><button type="button" class="btn ghost small" data-act="logoutAll">Log out everywhere</button></div>
             <div class="danger-zone"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Delete account</b><small>Permanently removes your account and sign-in. This cannot be undone.</small></div><button type="button" class="btn danger small" data-act="openDeleteAccount">Delete account…</button></div>
           </div>`
@@ -4059,6 +4075,7 @@
         ${item('openProfilePage', ico('user'), 'Profile and history')}
         ${item('openCharacter', ico('sparkle'), 'Your character')}
         ${item('openSettings', ico('gear'), 'Settings')}
+        ${S.isGuest ? '' : item('openInvite', ico('users'), 'Invite a friend', S.invites && S.invites.rules && S.invites.paid < S.invites.rules.max ? `<span class="mi-coins">${Number(S.invites.rules.coins)} coins</span>` : '')}
         ${item('openWhatsNew', ico('history'), 'What’s new', hasNewNews() ? '<span class="mi-new">New</span>' : '')}
         ${item('openFeedback', ico('feedback'), 'Send feedback')}
         ${S.isStaff ? item('openAdmin', ico('tools'), 'Admin console') : ''}
@@ -5886,7 +5903,13 @@
       document.querySelector(`[data-act="ratingScope"][data-scope="${P.ratingScope}"]`)?.focus({ preventScroll: true });
     },
     linkGoogle: () => { beginBrowserGoogle('link'); },
-    profileTab: (el) => { if (S.profile) { S.profile.tab = el.dataset.tab; S.profile.game = null; if (el.dataset.tab === 'account') send({ t: 'blocks' }); render(); } },
+    profileTab: (el) => { if (S.profile) { S.profile.tab = el.dataset.tab; S.profile.game = null; if (el.dataset.tab === 'account') { send({ t: 'blocks' }); loadDevices(); } render(); } },
+    forgetDevice: async (el) => {
+      el.disabled = true;
+      try { S.devices = (await postJson('/api/auth/devices/forget', { id: el.dataset.id })).devices; toast('That device is signed out.'); } catch (err) { toast(err.message || 'Could not sign that device out. Try again.'); loadDevices(); }
+      render();
+      const next = document.querySelector('.dev-list'); if (next) next.focus({ preventScroll: true });
+    },
     // another player's page: the server finds the account from the username, so no id is needed here
     playerBlock: () => {
       const P = S.player; if (!P || !P.data) return;
@@ -6137,6 +6160,12 @@
         try { await navigator.share({ title: 'Tableverse', text, url }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
       }
       try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Result copied. Paste it anywhere.'); } catch { toast('Could not copy your result on this device.'); }
+    },
+    openInvite: () => {
+      S.menuOpen = false; openPage('friends');
+      let tries = 20; // the card loads after the page
+      const show = () => { const el = document.querySelector('.invites'); if (el) { el.scrollIntoView({ block: 'center' }); el.querySelector('[data-act="inviteShare"]').focus({ preventScroll: true }); } else if (tries-- > 0) setTimeout(show, 250); };
+      show();
     },
     inviteShare: async () => {
       const url = invites.link(), text = 'Come and play board and card games with me on Tableverse. We both get coins for it.';

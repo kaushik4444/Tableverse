@@ -35,7 +35,7 @@ Each account has at most one active session at a time.
 - The box is not ticked by default, and the page says "Only on a device you own."
 - Without PostgreSQL (memory mode) there is no device trust.
 
-Not yet built: a list of trusted devices with a per-device "forget" button in account settings. Sign-out everywhere already ends all of them.
+Profile, Account lists the trusted devices (`GET /api/auth/devices`: browser and system, added, last used; never a token). **Sign out** on one ends that device and the session it holds (`POST /api/auth/devices/forget`). Notifications belong to the browser, not to the trusted device: only Log out everywhere ends them on a lost phone.
 
 ## Where this is enforced
 

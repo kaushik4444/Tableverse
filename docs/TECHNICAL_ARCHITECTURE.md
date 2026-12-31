@@ -95,7 +95,9 @@ Browser to Render to the Node process to PostgreSQL is the only path for game an
 | `/.well-known/assetlinks.json`, `/.well-known/apple-app-site-association` | Lets the apps open links of the site. | `lib/appLinks.js` |
 | `/play/<game>` | Page of a game, for sharing and invitations. | `lib/sharePages.js` |
 | `/api/players/*` | Public player information. | `server.js`, `db/players.js` |
-| `/api/feedback` | Feedback form. | `server.js` |
+| `/api/feedback` | Feedback form. | `lib/adminRoutes.js` |
+| `/api/page-error` | An error in a player's page, for the log. | `lib/pageErrors.js` |
+| `/api/auth/devices`, `/api/auth/devices/forget` | The devices that stay signed in, and ending one. | `lib/authRoutes.js`, `db/auth.js` |
 | `/api/announcements`, `/api/announcements/dismiss` | Site banner. | `lib/announcements.js` |
 | `/api/email/unsubscribe` | Unsubscribe from broadcast e-mail. | `lib/broadcast.js` |
 | `/api/admin/*` | Admin data and actions (staff only, enforced on the server). | `lib/adminRoutes.js` |
@@ -278,7 +280,7 @@ sequenceDiagram
   catches, and the app answers with an event in the page. Nothing is registered with Firebase before the player says yes.
 - The last three kinds are sent by `lib/reminders.js` once a day between 16:00 and 20:00 in Berlin, one for each player at most. The day is claimed in
   `site_settings`, so a restart does not repeat it. **It is a timer in the web process:** when Render's free plan has put the service to sleep for that whole
-  time, that day's reminders are not sent.
+  time, that day's reminders are not sent. The site check at 15:20 and 17:20 UTC wakes it in that window.
 - Status: IMPLEMENTED; off until the settings in Section C exist. A real phone test is **MANUAL**. Details: `docs/NOTIFICATIONS.md`.
 
 ### A.12 What the process does by itself
@@ -292,6 +294,15 @@ sequenceDiagram
 | Daily puzzle, challenge and news notifications | checked every 10 minutes, sent once a day | `lib/reminders.js` |
 | Expired sessions, tokens and old counters; retention periods | at start and every 6 hours | `db/auth.js`, `db/admin.js`, `db/retention.js` |
 | Owner's e-mail broadcasts | when queued, continued after a restart | `lib/broadcast.js` |
+
+### A.13 How the owner hears about trouble
+
+| What | How | Who sends it |
+|---|---|---|
+| The site or its database does not answer | `.github/workflows/site-check.yml`, seven times a day | GitHub, by e-mail |
+| An error on the server | `lib/alerts.js` reads every error line; one mail a minute after the first, then at most every six hours | Resend, to `ALERT_EMAIL` or `ADMIN_OWNER_EMAIL` |
+| A crash | the same, at once, before the process ends | Resend |
+| An error in a player's page | `public/page-errors.js` to `POST /api/page-error`, at most three a visit; into the log (admin console, Logs, component `page`), not the database | Resend, in the same mail |
 
 ---
 
@@ -449,6 +460,7 @@ Render dashboard or GitHub settings.
 | `APPLE_TEAM_ID` | The same for the iPhone app | With the iPhone app | Render; GitHub variable for the build | `lib/appLinks.js` | Apple Developer | Redeploy |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Browser notifications; all three or none | Optional | Render (private key is secret) | `lib/webPush.js` | `npm run push:keys`; a new pair ends every subscription | Redeploy |
 | `FIREBASE_SERVICE_ACCOUNT` | Notifications in the Android app: the whole JSON key file | Optional | Render (secret) | `lib/appPush.js` | New key in Firebase, replace it here, delete the old one | Redeploy |
+| `ALERT_EMAIL` | Where error mails go. Without it `ADMIN_OWNER_EMAIL` is used; without both there are none | Optional | Render | `lib/alerts.js` | Edit | Redeploy |
 | `RATINGS_LIVE` | `0` pauses the skill ratings | Optional | Render | `db/ratings.js` | Edit | Redeploy |
 | `RELEASE_NOTES`, `RELEASE_NOTES_REPO` | `0` stops reading release notes from GitHub; another repository to read | Optional | Render | `lib/releaseNotes.js` | Edit | Redeploy |
 | `ANALYTICS_ENABLED` | `0` turns the server's own counters off | Optional | Render | `lib/analytics.js` | Edit | Redeploy |
@@ -547,7 +559,7 @@ Tables (from `db/migrations/*.sql`, which run in order and are recorded in `sche
 Relationships in short: `players` is the root. `auth_identities`, `auth_sessions` and `auth_devices` reference a player. `matches` has many
 `match_participants`, each referencing a player (bots excluded from statistics by `is_bot`). Friend and block rows reference two players.
 
-The full ER diagram is not drawn here; the migrations (003 to 062) are the authority. What each table stores and what deletes it: `docs/DATA_CLEANUP.md`.
+The full ER diagram is not drawn here; the migrations (003 to 063) are the authority. What each table stores and what deletes it: `docs/DATA_CLEANUP.md`.
 
 ### E.2 Migrations
 
@@ -668,6 +680,7 @@ Stale or already-fixed findings are still checked against the code before dismis
 | `mobile-ci.yml` | Pull requests that touch the apps | Builds both apps, unsigned, without secrets |
 | `android-release.yml` | By hand, from `main`, after approval | Builds and signs the app; the version code is the run number; can upload a draft to Google Play |
 | `ios-release.yml` | By hand, from `main`, after approval | Builds, signs and sends the app to TestFlight |
+| `site-check.yml` | Seven times a day | Asks whether the site and its database answer; a failed run is an e-mail to the owner |
 | `release-notes.yml` | Every push to `main` | Writes the notes for players on GitHub; the site shows them in Version history |
 | `promo.yml` | First of the month, or by hand | Films the promo videos and keeps them with the run |
 

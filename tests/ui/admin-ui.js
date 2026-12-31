@@ -90,8 +90,8 @@ const api = (role) => ({
 
 (async () => {
   const browser = await chromium.launch();
-  const open = async (role, viewport = { width: 1100, height: 800 }) => {
-    const { server, url, calls } = await serve(api(role));
+  const open = async (role, viewport = { width: 1100, height: 800 }, more = {}) => {
+    const { server, url, calls } = await serve({ ...api(role), ...more });
     const ctx = await browser.newContext({ viewport, hasTouch: viewport.width < 800 });
     const page = await ctx.newPage();
     const errors = [];
@@ -666,6 +666,14 @@ const api = (role) => ({
     await o.close();
   });
 
+  await test('e-mail: one that is still being sent can be stopped, after a question', async () => {
+    let status = 'sending'; const row = () => ({ id: 'b9', created_at: '2026-11-08T08:00:00Z', audience: 'all', category: 'account', subject: 'Oops', status, recipient_count: 6, sent_count: 2, failed_count: 0, created_by: 'olivia' });
+    const more = { 'GET /api/admin/broadcasts': () => ({ ok: true, total: 1, pageSize: 25, items: [row()] }), 'POST /api/admin/broadcasts/cancel': () => { status = 'cancelled'; return { ok: true, sent: 2 }; } };
+    const o = await open('owner', undefined, more); await tab(o.page, 'email'); await o.page.waitForSelector('[data-stop="b9"]');
+    await o.page.click('[data-stop="b9"]'); await o.page.waitForSelector('#mMsg:has-text("Stopped. 2 had already gone out.")');
+    await o.page.waitForSelector('#mHistory:has-text("Stopped")'); assert.equal(await o.page.locator('[data-stop]').count(), 0);
+    assert.deepEqual(o.errors, []); await o.close();
+  });
   await test('users: sign-out and suspension are owner only; an admin sees neither; lookup shows the state of an account', async () => {
     const a = await open('admin'); await tab(a.page, 'users'); await a.page.waitForSelector('.ad-t');
     assert.equal(await a.page.locator('[data-so]').count(), 0, 'admins cannot sign players out');

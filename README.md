@@ -87,10 +87,12 @@ One Node.js server on Render, PostgreSQL on Neon, a plain JavaScript website, an
 ## Release 2027-01-01: beta launch, version 1.0.0
 
 - **Notifications** in the Android app as well as in browsers, and new kinds: the daily puzzle, the table challenge and news. Home, the welcome and What's new offer to turn them on; every kind has its switch in Settings. Off until the owner sets the keys: [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md).
+- **Invite a friend** is in the account menu and the Shop. **Profile, Account** lists the devices that stay signed in, each with Sign out.
+- **For the owner:** an e-mail when something breaks or the site is down, and a Stop button for e-mail broadcasts.
 - **Privacy notice, terms and imprint** are on the site.
 - **One version** for the website and the apps, starting at 1.0.0.
 
-To deploy: migration 062 is additive and runs at startup.
+To deploy: migrations 062 and 063 run at startup.
 
 ## Release 2026-12-29: a new logo and promo videos (PR #698)
 

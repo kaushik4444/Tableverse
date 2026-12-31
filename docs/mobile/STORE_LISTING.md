@@ -56,8 +56,7 @@ Apple changes its sizes now and then: App Store Connect says beside the upload f
 | Notifications (Android) | asked only when the player turns them on; your turn, invitations, daily puzzle, challenges, news |
 | Microphone (Android and iPhone) | voice chat, asked only when you join a call |
 
-Voice chat is off on the server at the moment. If it stays off, reviewers may ask why the app can use the microphone: answer that voice chat is
-turned on later, or take the permission out until then.
+Voice chat is on (told by the owner on 2026-12-31). If it is ever switched off for long, take the microphone permission out of the apps, because reviewers will ask.
 
 ## Google Play: App content, page by page
 
@@ -98,7 +97,7 @@ Checked against the privacy notice and Google's definitions on 2026-12-31. Data 
 - **Network address:** Google has no type for it. It is kept for one day against abuse and never used to work out where somebody is, so
   Location stays "not collected". The privacy notice describes it.
 - **Friends:** made inside Tableverse; the app never reads the phone's contacts, so Contacts stays "not collected".
-- **Voice:** not recorded or stored. If voice is switched on, read Google's rules for audio again before the next release.
+- **Voice:** not recorded or stored. Voice is on: read Google's rules for audio again before the next release.
 - Answer again whenever the privacy notice changes.
 
 ## Google Play: chat rules (user-generated content)
