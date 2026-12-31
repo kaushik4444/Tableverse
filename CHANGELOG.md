@@ -1,5 +1,10 @@
 # Changelog
 
+## Carrom by its own rules
+- Carrom borrowed too much from pool. Now a coin of the other colour stays down and counts for the other team; it used to go back to the centre.
+- The queen comes before the last coin: until a team has covered it, nobody's last coin counts and it goes back. Until now a team could clear its nine and take the queen alone at the end.
+- The queen can be covered in the same shot or the next one, which the shooter always gets, and only a team with a coin down may take it. The table says when to cover, and the bots play by the same rules.
+
 ## A fair start, words from votes, saved scorecards, and darts you throw
 - **Ready means everybody:** until every seat has pressed Ready, nobody can play or type in any game, also not a player who is ready already. Text boxes and sliders are off (`gate-shut` and `shutFields` in `public/app.js`). In Name Place Animal Thing the letter stays hidden until then.
 - **Name Place Animal Thing:** the words of the last game no longer come back in a rematch. They were kept in the browser per table and round, and a rematch has the same table and rounds; each game now has its own key. Votes show who gave them. A vote counts for everybody who wrote the same word in that box. Checking has five minutes, whatever the time to write is.

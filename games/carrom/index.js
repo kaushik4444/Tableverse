@@ -16,11 +16,11 @@ module.exports = {
   rules: [
     'Two to four players. With four, partners sit opposite each other and play the same colour: White for the first and third seats, Black for the second and fourth. With three, the first and third seats play White together against Black, and Black shoots every second turn.',
     'On your turn, set the striker along your baseline with the Striker slider. Then pull back anywhere on the board and let go to flick: the striker goes the other way. The further you pull, the harder the flick. The line shows what the striker meets first, and the arrow which way that coin leaves.',
-    'Pocket your team\u2019s coins in the corners. Pocketing one of your own coins gives you another shot. Coins of the other colour go back to the centre.',
-    'The queen is covered when your team pockets it in the same shot as one of its coins, or once it has all nine. A covered queen is held by the team. An uncovered queen goes back to the centre.',
-    'Pocketing the striker is a foul: the coins of that shot go back, and one coin your team holds goes back too.',
-    'The first team to pocket all nine of its coins wins, once the queen has been covered by either team. After 300 shots with no winner it is a draw. You can resign at any time.',
-    'Points (an option): every coin counts for whoever pockets it, a black 10 and a white 20, and any coin gives you another shot. The queen is worth 50 and any coin covers it. When it is the last disc on the board it needs no cover. A foul also puts one of your team\u2019s coins back, a black one if it has any. The first team to 160 points wins.',
+    'Pocket your team\u2019s coins in the corners. Pocketing one of your own coins gives you another shot. A coin of the other colour stays down as well, but it counts for the other team and your turn is over.',
+    'You may go for the queen once your team has pocketed a coin. The queen must be covered: pocket one of your own coins in the same shot, or in the shot you get right after. If you do not, the queen goes back to the centre and your turn is over.',
+    'Pocketing the striker is a foul: your coins of that shot go back, one coin your team holds goes back too, and so does a queen that is not covered yet. Coins of the other colour stay down.',
+    'The first team with all nine of its coins down wins, even if the other team pocketed the last one. But the queen comes first: until a team has covered the queen, nobody\u2019s last coin counts, and it goes back to the centre. After 300 shots with no winner it is a draw. You can resign at any time.',
+    'Points (an option): every coin counts for whoever pockets it, a black 10 and a white 20, and any coin gives you another shot. The queen is worth 50 and any coin covers it, in the same shot or the next. When it is the last disc on the board it needs no cover. A foul also puts one of your team\u2019s coins back, a black one if it has any. The first team to 160 points wins.',
   ],
 
   options: [
@@ -30,7 +30,7 @@ module.exports = {
       label: 'How to win',
       default: 'classic',
       choices: [
-        { value: 'classic', label: 'Your colour', desc: 'The classic game: the first team to pocket its nine coins wins, once the queen is covered.' },
+        { value: 'classic', label: 'Your colour', desc: 'The classic game: the first team with its nine coins down wins, and the queen has to be covered before the last one.' },
         { value: 'points', label: 'Points', desc: 'Every coin counts for whoever pockets it: black 10, white 20, the queen 50. The first to 160 points wins.' },
       ],
     },

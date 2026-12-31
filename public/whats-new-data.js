@@ -15,6 +15,12 @@
     items: [
       {
         level: 'major',
+        ico: '👑',
+        title: 'Carrom by the real rules',
+        text: 'Coins of the other colour stay down and count for the other team. Take the queen before your last coin, and cover it with one of your own coins in the same shot or the next.'
+      },
+      {
+        level: 'major',
         ico: '🎯',
         title: 'Throw darts, pull the bow',
         text: 'In Darts the dart is in your hand now: slide to aim, then flick up to throw. In Archery you pull back to draw the bow, slide to aim and let go. You see what you still have to throw or shoot.'

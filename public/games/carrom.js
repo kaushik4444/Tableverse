@@ -76,6 +76,8 @@
     if (v.me < 0) return `Watching: ${turnName} to play`;
     if (!v.myTurn) return `${turnName} is aiming…`;
     if (ui.sentSeq === v.seq) return 'Shot in play…';
+    if (v.queenDue) return `Cover the queen: pocket ${v.points ? 'any coin' : 'one of your coins'} now`;
+    if (!v.points && v.queenHeld === null && v.score[colourOfMe(v)] === 8) return 'The queen first: your last coin counts only after that';
     return 'Your turn: set the striker, then pull back on the board and let go';
   }
 
@@ -89,7 +91,7 @@
     }
     const who = v.winnerNames || 'A team';
     if (v.points) return `${v.winner === colourOfMe(v) ? 'You' : who} reached ${v.score[v.winner]} points, against ${v.score[v.winner === 'w' ? 'b' : 'w']}`;
-    return v.winner === colourOfMe(v) ? `You pocketed all nine coins (${who})` : `${who} pocketed all nine coins`;
+    return v.winner === colourOfMe(v) ? `You have all nine coins down (${who})` : `${who}: all nine coins are down`;
   }
   const colourOfMe = (v) => (v.me < 0 ? null : v.colours[v.me]);
 
@@ -370,7 +372,7 @@
       const bar = (c) => `<div class="cb-pill cb-pts${v.queenHeld === c ? ' queen' : ''}"><i class="cb-side ${c}" aria-hidden="true"></i><b>${v.score[c]}</b><span class="cb-meter" aria-hidden="true"><i style="width:${Math.min(100, (v.score[c] / v.goal) * 100)}%"></i></span><small class="sr-only">of ${v.goal} points, ${colourLabel(c)}${v.queenHeld === c ? ', with the queen' : ''}</small></div>`;
       return `<div class="cb-score" aria-label="Points, first to ${v.goal}">${bar('w')}${bar('b')}</div>`;
     }
-    const pill = (c) => `<div class="cb-pill ${c}${v.queenHeld === c ? ' queen' : ''}"><b>${v.score[c]}</b><span class="cb-rack" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<i class="${i < v.score[c] ? c : ''}"></i>`).join('')}<i class="q${v.queenHeld === c ? ' on' : ''}"></i></span><small class="sr-only">of 9 ${colourLabel(c)}${v.queenHeld === c ? ', and the queen' : ''}</small></div>`;
+    const pill = (c) => `<div class="cb-pill ${c}${v.queenHeld === c ? ' queen' : ''}"><b>${v.score[c]}</b><span class="cb-rack" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<i class="${i < v.score[c] ? c : ''}"></i>`).join('')}<i class="q${v.queenHeld === c ? ' on' : v.queenDue === c ? ' due' : ''}"></i></span><small class="sr-only">of 9 ${colourLabel(c)}${v.queenHeld === c ? ', and the queen' : v.queenDue === c ? ', the queen is not covered yet' : ''}</small></div>`;
     return `<div class="cb-score" aria-label="Coins pocketed">${pill('w')}${pill('b')}</div>`;
   }
 
@@ -411,9 +413,12 @@
   /** What to say over the board when a shot has ended. A plain miss says nothing. */
   function callOf(e) {
     if (e.foul) return 'Foul: the striker went in';
+    if (e.early) return 'Too soon: the queen first';
+    if (e.queen === 'cover') return 'The queen! Now cover it';
     if (e.queen === 'covered') return e.gained ? `The queen! ${e.gained} points` : 'Queen covered!';
     if (e.queen === 'back') return 'The queen goes back: not covered';
     if (e.gained) return `${e.gained} points! Another shot`;
+    if (e.others && !e.scored) return `${e.others > 1 ? `${e.others} coins` : 'That one is'} for ${e.colour === 'w' ? 'Black' : 'White'}`;
     return e.scored > 1 ? `${e.scored} in one shot!` : e.scored ? 'In! Another shot' : '';
   }
   function say(text) {
