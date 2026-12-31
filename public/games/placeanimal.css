@@ -63,3 +63,4 @@
 /* once a round is counted, the letter and the line about it are not something to wait for */
 .gate-shut .wz.pa > .pa-head { opacity: 1 !important; }
 @media (prefers-reduced-motion: reduce) { .pa .pa-letter.fresh, .pa .btn.pa-big { animation: none; } }
+.pa .wz-status > span { flex: 1; }

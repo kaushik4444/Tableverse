@@ -38,7 +38,7 @@
   /** Where the hand rests, in the board's units: under the board, or beside it when the stage is wide. */
   function restAt() {
     const el = ui.root.querySelector('.dt-board'), r = el.getBoundingClientRect(), st = el.parentElement.getBoundingClientRect(), size = Math.min(r.width, r.height), k = size / (2 * VIEW) || 1, side = (st.width - size) / 2;
-    if (side > 44) { const s = Math.min(2.8, side / k / 0.3); return { x: (size / 2 + side / 2) / k - 0.1 * s, y: -0.15, s, dx: 0, k }; }
+    if (st.width / st.height > 4 / 3) { /* the same turning point as in darts.css */ const s = Math.min(2.8, side / k / 0.3); return { x: (size / 2 + side / 2) / k - 0.1 * s, y: -0.15, s, dx: 0, k }; }
     return { x: -0.24, y: (st.bottom - r.top - r.height / 2 - 70) / k, s: Math.min(2, 62 / k / 0.3), dx: 0.36, k };
   }
   const heldAt = () => { const a = aim.now(); if (!a.hand) return null; const r = ui.root.querySelector('.dt-board').getBoundingClientRect(), k = Math.min(r.width, r.height) / (2 * VIEW); return { x: (a.px - r.left - r.width / 2) / k, y: (a.py - r.top - r.height / 2) / k + 0.12 }; };
@@ -46,7 +46,7 @@
   function hand() {
     const el = ui.root && ui.root.querySelector('.dt-hand'), v = ui.v; if (!el || !v) return;
     const flying = !!ui.anim, gone = flying || (v.myTurn && ui.sentSeq === v.seq), seat = flying ? v.board.seat : v.turn, left = v.phase !== 'playing' && !flying ? 0 : 3 - (flying ? v.board.darts.length : v.thrown);
-    const rest = restAt(), waiting = Math.max(0, flying ? left : left - 1), key = `${seat}|${waiting}|${gone}|${left}|${rest.x.toFixed(2)}|${rest.y.toFixed(2)}`;
+    const rest = restAt(), waiting = Math.max(0, flying ? left : left - 1), key = `${seat}|${waiting}|${gone}|${left}|${rest.x.toFixed(4)}|${rest.y.toFixed(4)}|${rest.k.toFixed(2)}`;
     if (el.dataset.k !== key) {
       el.dataset.k = key; const one = (p, s, cls) => `<g class="${cls}" transform="${pose(p, s)}">${dartHTML({ x: 0, y: 0 }, COLOURS[seat], '', false)}</g>`;
       el.innerHTML = Array.from({ length: waiting }, (_, i) => one({ x: rest.x + (rest.dx ? rest.dx + 0.24 + i * 0.26 : i * 0.11 * rest.s), y: rest.y + (rest.dx ? 0.14 : 0.32 * rest.s) }, rest.s * 0.55, 'dt-wait')).join('') + (gone || left < 1 ? '' : one(rest, rest.s, 'dt-held'));
@@ -174,10 +174,12 @@
       ${rowHTML(v)}
       <div class="wz-status ${canThrow() ? 'mine' : ''}"><span>${guidance(v)}</span></div>
       ${overlayHTML(v)}</div>`;
-    aim.bind(root); root.onclick = onClick; ring(); hand(); launch();
+    aim.bind(root); root.onclick = onClick; ring(); hand(); launch(); requestAnimationFrame(settle);
     if (had) { const k = root.querySelector('[data-aim-key]'); if (k) k.focus({ preventScroll: true }); }
   }
-  if (window.ResizeObserver) new ResizeObserver(() => { if (ui.root && ui.root.isConnected && ui.v && ui.root.querySelector('.dt-hand')) hand(); }).observe(document.documentElement);
+  const sized = window.ResizeObserver ? new ResizeObserver(() => { if (ui.root && ui.root.isConnected && ui.root.querySelector('.dt-hand')) hand(); }) : null; // the hand moves with its stage
+  /** After a redraw the page still puts its buttons in place, which can change the height of the stage: measure again then, and at every later change. */
+  function settle() { const st = ui.root && ui.root.isConnected && ui.root.querySelector('.sa-stage'); if (!st || !st.querySelector('.dt-hand')) return; hand(); if (sized && ui.stage !== st) { sized.disconnect(); sized.observe(st); ui.stage = st; } }
   function flush() { if (ui.deferred) { ui.deferred = false; ui.ctx.rerender(); } }
   const heardBefore = window.CardTable.onAim;
   window.CardTable.onAim = (m) => { if (heardBefore) heardBefore(m); if (!ui.v || ui.v.game !== 'darts' || !ui.root || !ui.root.isConnected || !ui.root.querySelector('.dt-game')) return; ui.peer = m; ring(); };

@@ -3,7 +3,7 @@
 .dt-game .sa-stage { background: var(--beech); }
 .dt-game .sa-stage { container-type: size; cursor: grab; } .dt-game .sa-stage:active { cursor: grabbing; }
 .dt-board { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
-@container (max-aspect-ratio: 5/4) { .dt-board { height: calc(100% - 78px); } } /* the darts to throw lie under the board */
+@container (max-aspect-ratio: 4/3) { .dt-board { height: calc(100% - 78px); } } /* the darts to throw lie under the board */
 .dt-hand { pointer-events: none; } .dt-held { filter: drop-shadow(.02px .04px 0 rgba(0, 0, 0, .25)); } .dt-hand:not(.mine) .dt-wait { opacity: .8; }
 .dt-dart { transition: opacity .5s 1.1s; } .dt-dart.old { opacity: .28; }
 .dt-ring { pointer-events: none; }

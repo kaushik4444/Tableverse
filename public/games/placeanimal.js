@@ -30,7 +30,8 @@
 
   /** The button under the sheet: stop when all four fit the letter, otherwise a quiet way to say "I have no more". */
   function stopHTML(v) {
-    if (v.me < 0 || early(v)) return '';
+    if (v.me < 0) return '';
+    if (early(v)) return '<div class="pa-stop"><button type="button" class="btn ghost" disabled>That is all I have</button></div>'; // the row is there already, so nothing moves when the table opens
     if (v.phase === 'grace') return `<div class="pa-stop"><p class="pa-hurry">${v.stopper === v.me ? 'You called stop!' : `${esc(v.players[v.stopper].name)} called stop!`} <b class="pa-secs">${Math.ceil(v.graceMs / 1000)}</b></p></div>`;
     const now = document.querySelector('.pa-paper') ? written() : saved(v) || v.mine || [];
     const full = now.length > 0 && now.every((t) => fits(t, v.letter)), done = v.players[v.me].done;
@@ -81,7 +82,7 @@
 
   function guidance(v) {
     const L = v.letter;
-    if (early(v)) return 'The letter comes when everybody is ready';
+    if (early(v)) return v.me < 0 ? 'The letter comes when everybody is ready' : 'Four words that begin with …'; // as long as the line that follows it
     if (v.phase === 'write') return v.me < 0 ? `Everybody is writing words with ${L}` : v.players[v.me].done ? 'You can still change your words until the round closes' : `Four words that begin with ${L}`;
     if (v.phase === 'grace') return v.stopper === v.me ? 'The others get a few seconds more' : 'Quick, the last seconds!';
     if (v.phase === 'check') return v.me < 0 ? 'The table is checking the answers' : v.players[v.me].done ? `Waiting for ${v.players.filter((p) => !p.done).map((p) => esc(p.name)).join(', ')}. You can still change your votes`
