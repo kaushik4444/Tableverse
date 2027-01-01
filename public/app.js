@@ -834,7 +834,7 @@
 
   // Always the same: a registered account verifies its e-mail first. (Not tied to the flag a guest session changes.)
   function authPolicyHintHTML() {
-    return '<p class="auth-policy-hint">Email verification is required before entering the lobby.</p>';
+    return '<p class="auth-policy-hint">We email you a link. Confirm it, then you can play.</p>';
   }
 
   /** What a guest is told when the owner has locked an area for guests (server code guest_locked, with the feature name). */
@@ -883,7 +883,7 @@
     if (!overlay) return;
     const want = S.guestPlay && !S.isGuest;
     const have = overlay.querySelector('[data-act="playAsGuest"]');
-    if (want && !have) { const tabs = overlay.querySelector('.auth-tabs'); if (tabs) tabs.insertAdjacentHTML('afterend', '<button type="button" class="btn ghost auth-guest" data-act="playAsGuest">Play as a guest</button>'); }
+    if (want && !have) { const quick = overlay.querySelector('.auth-quick'); if (quick) quick.insertAdjacentHTML('beforeend', '<button type="button" class="btn ghost auth-guest" data-act="playAsGuest">Play as a guest</button>'); }
     if (!want && have) have.remove();
   }
   // the display name the owner typed when a sign-up was refused: the sheet is rebuilt with it, not with the guest's old name
@@ -905,28 +905,27 @@
     const origin = authOpener || document.activeElement; // the control that started this sheet keeps focus-return
     closeOverlay();
     const loginOn = tab === 'login';
-    const resend = S.requireEmailVerification ? '<button class="btn ghost small" data-act="resendVerification">Resend verification email</button>' : '';
+    const resend = S.requireEmailVerification ? '<button type="button" class="linklike" data-act="resendVerification">Resend verification email</button>' : '';
     const overlay = document.createElement('div');
     overlay.id = 'auth-overlay';
     overlay.className = 'overlay';
     overlay.dataset.tab = tab;
     overlay.innerHTML = `<div class="sheet auth-sheet" data-stop="1" role="dialog" aria-label="${loginOn ? 'Log in' : 'Create account'}">
-      <div class="row" style="justify-content:space-between"><h2>${loginOn ? 'Welcome back' : 'Create your account'}</h2><button class="btn ghost small" data-auth-close aria-label="Close">✕</button></div>
-      <div class="auth-msg-slot">${msg ? `<p class="auth-msg" role="${isError ? 'alert' : 'status'}">${esc(msg)}</p>` : ''}</div>
+      <div class="row auth-head"><h2>${loginOn ? 'Welcome back' : 'New here?'}</h2><div class="auth-msg-slot">${msg ? `<p class="auth-msg" role="${isError ? 'alert' : 'status'}">${esc(msg)}</p>` : ''}</div><button class="btn ghost small" data-auth-close aria-label="Close">✕</button></div>
       <div class="row auth-tabs">
         <button class="btn ${loginOn ? '' : 'ghost'} small" data-act="showLogin">Log in</button>
         <button class="btn ${loginOn ? 'ghost' : ''} small" data-act="showRegister">Create account</button>
       </div>
-      ${S.guestPlay && !S.isGuest ? '<button type="button" class="btn ghost auth-guest" data-act="playAsGuest">Play as a guest</button>' : ''}
-      <div id="googleSlot" class="google-slot" hidden><div id="googleBtn"></div><label class="check-row"><input id="googleRemember" type="checkbox"> Keep me signed in on this device</label><p class="auth-or"><span>or use your email</span></p></div>
+      <div class="auth-quick"><div id="googleSlot" class="google-slot" hidden><div id="googleBtn"></div></div>${S.guestPlay && !S.isGuest ? '<button type="button" class="btn ghost auth-guest" data-act="playAsGuest">Play as a guest</button>' : ''}</div>
+      <p class="auth-or"><span>or use your email</span></p>
       ${loginOn ? `
         <form id="loginForm" class="auth-form">
           <input id="loginEmail" type="email" required placeholder="Email" autocomplete="email">
-          <input id="loginPassword" type="password" required minlength="8" placeholder="Password" autocomplete="current-password">
+          <span class="pw-field"><input id="loginPassword" type="password" required minlength="8" placeholder="Password" autocomplete="current-password"><button type="button" class="pw-show" data-pw-show aria-label="Show password">Show</button></span>
           <label class="check-row"><input id="loginRemember" type="checkbox"> Keep me signed in on this device <small class="hint">Only on a device you own.</small></label>
           <button class="btn big" type="submit">Log in</button>
         </form>
-        <div class="row auth-links"><button class="btn ghost small" data-act="forgotPassword">Forgot password?</button>${resend}</div>
+        <div class="row auth-links"><button type="button" class="linklike" data-act="forgotPassword">Forgot password?</button>${resend}</div>
       ` : `
         <form id="registerForm" class="auth-form">
           <input id="registerName" type="text" maxlength="20" required placeholder="Display name" autocomplete="nickname" value="${esc(draftName ?? (S.isGuest ? (S.name || '') : ''))}">
@@ -934,7 +933,7 @@
           <small id="registerUsernameHint" class="hint"></small>
           <input id="registerEmail" type="email" required placeholder="Email" autocomplete="email">
           ${authPolicyHintHTML()}
-          <input id="registerPassword" type="password" required minlength="8" placeholder="Password (8+ characters)" autocomplete="new-password" aria-describedby="registerPwHint">
+          <span class="pw-field"><input id="registerPassword" type="password" required minlength="8" placeholder="Password (8+ characters)" autocomplete="new-password" aria-describedby="registerPwHint"><button type="button" class="pw-show" data-pw-show aria-label="Show password">Show</button></span>
           <small id="registerPwHint" class="hint" aria-live="polite">Use at least 8 characters. Avoid obvious words such as "password".</small>
           <label class="auth-check"><input id="registerAdult" type="checkbox" required> I am 18 or older.</label>
           <button class="btn big" type="submit">Create account</button>
@@ -992,7 +991,7 @@
     // Google refuses sign-in inside an embedded WebView, so in the app the button opens Google in the system browser instead.
     if (window.TvGoogle.isApp()) {
       if (!(await window.TvGoogle.browserAvailable())) return;
-      btn.innerHTML = '<button type="button" class="btn big" id="googleBrowserBtn">Continue with Google</button>';
+      btn.innerHTML = '<button type="button" class="btn ghost" id="googleBrowserBtn">Continue with Google</button>';
       btn.querySelector('#googleBrowserBtn').addEventListener('click', () => beginBrowserGoogle('login'));
       slot.hidden = false;
       return;
@@ -1004,7 +1003,7 @@
 
   /** Google in the system browser: 'login' from the sign-in sheet, 'link' from the account tab. */
   async function beginBrowserGoogle(mode) {
-    const remember = !!(document.getElementById('googleRemember') || {}).checked;
+    const remember = !!(document.getElementById('loginRemember') || {}).checked;
     try { await window.TvGoogle.startBrowser({ mode, remember }); }
     catch (err) { toast(err.message || 'Google sign-in is not available right now.'); }
   }
@@ -1014,7 +1013,7 @@
     if (googleBusy) return;
     googleBusy = true;
     try {
-      const remember = !!(document.getElementById('googleRemember') || {}).checked;
+      const remember = !!(document.getElementById('loginRemember') || {}).checked;
       const out = await withBusy('Signing in with Google…', () => postJson('/api/auth/google', { credential, rememberDevice: remember }));
       if (out.needsSignup) return openGoogleSignupSheet(credential, { ...out, remember });
       finishSignIn(out);
@@ -2366,7 +2365,7 @@
   if (location.pathname.endsWith('/reset-password.html') && verifyToken) {
     // a real form (hidden password field, confirmation) instead of window.prompt, which shows the password in plain text
     loadSnapshot();
-    openModal('Choose a new password', `<form id="resetForm" class="auth-form"><input id="resetPw" type="password" minlength="8" required placeholder="New password (8+ characters)" autocomplete="new-password"><input id="resetPw2" type="password" minlength="8" required placeholder="Repeat the password" autocomplete="new-password"><p id="resetMsg" class="auth-msg" role="status" hidden></p><button class="btn big" type="submit">Update password</button></form>`, (o) => {
+    openModal('Choose a new password', `<form id="resetForm" class="auth-form"><span class="pw-field"><input id="resetPw" type="password" minlength="8" required placeholder="New password (8+ characters)" autocomplete="new-password"><button type="button" class="pw-show" data-pw-show aria-label="Show password">Show</button></span><span class="pw-field"><input id="resetPw2" type="password" minlength="8" required placeholder="Repeat the password" autocomplete="new-password"><button type="button" class="pw-show" data-pw-show aria-label="Show password">Show</button></span><p id="resetMsg" class="auth-msg" role="status" hidden></p><button class="btn big" type="submit">Update password</button></form>`, (o) => {
       o.querySelector('#resetForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const msg = o.querySelector('#resetMsg');
@@ -3999,7 +3998,7 @@
         ${viaGoogle
           ? `<p class="hint" style="text-align:left;color:var(--ink)">This account signs in with Google. Confirm it is you with Google, and it is deleted straight away.</p><div id="deleteGoogleBtn" class="google-slot"></div>`
           : `<label class="label" for="deletePw">Enter your password to confirm</label>
-        <input id="deletePw" type="password" required autocomplete="current-password" placeholder="Password">`}
+        <span class="pw-field"><input id="deletePw" type="password" required autocomplete="current-password" placeholder="Password"><button type="button" class="pw-show" data-pw-show aria-label="Show password">Show</button></span>`}
         <p id="deleteMsg" class="auth-msg" role="alert" hidden></p>
         <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn ghost" data-modal-close>Cancel</button>${viaGoogle ? '' : '<button type="submit" class="btn danger">Delete my account</button>'}</div>
       </form>`, (o) => {

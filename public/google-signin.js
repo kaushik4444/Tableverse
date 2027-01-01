@@ -43,8 +43,8 @@
       const id = window.google.accounts.id;
       // a new nonce is fetched when the page's CSRF cookie changed since: the server only accepts tokens minted for this browser
       id.initialize({ client_id: c.clientId, nonce: c.nonce, callback: (resp) => { if (resp && resp.credential) onCredential(resp.credential); }, auto_select: false, cancel_on_tap_outside: true, itp_support: true });
-      const width = Math.min(320, Math.max(200, el.clientWidth || 280));
-      id.renderButton(el, { type: 'standard', theme: 'filled_black', size: 'large', text: 'continue_with', shape: 'pill', logo_alignment: 'left', width });
+      const width = Math.min(400, Math.max(200, el.clientWidth || 280));
+      id.renderButton(el, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', logo_alignment: 'left', width });
       return true;
     } catch (err) { if (onError) onError(err); return false; }
   }
