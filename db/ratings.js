@@ -1,4 +1,6 @@
 'use strict';
+// Runs queries one after another on a single client: pg queues them anyway, and parallel calls only trigger a deprecation warning.
+const serial = async (tasks) => { const out = []; for (const t of tasks) out.push(await t()); return out; };
 /**
  * Database side of the skill ratings (design/scoring-skill-ratings.md). The rules are in lib/ratingReplay.js; this file only
  * reads the finished matches, replays them, and writes the result.
@@ -182,28 +184,28 @@ async function incrementalInTx(client) {
   const window = await loadMatches(client, { since });
   const players = [...new Set(window.flatMap((m) => m.participants.map((p) => p.playerId)).filter(Boolean))];
 
-  const [current, inWindow, counts, dayRows, prior] = await Promise.all([
-    client.query('SELECT player_id, game_id, scope, rating, rated_games FROM player_ratings WHERE player_id = ANY($1::uuid[])', [players]),
-    client.query(
+  const [current, inWindow, counts, dayRows, prior] = await serial([
+    () => client.query('SELECT player_id, game_id, scope, rating, rated_games FROM player_ratings WHERE player_id = ANY($1::uuid[])', [players]),
+    () => client.query(
       `SELECT e.match_id, e.player_id, e.game_id, e.scope, e.rating_before, m.finished_at
          FROM rating_events e JOIN matches m ON m.id = e.match_id
         WHERE m.finished_at >= $1 AND e.player_id = ANY($2::uuid[])`,
       [since, players],
     ),
-    client.query(
+    () => client.query(
       `SELECT e.player_id, e.game_id, e.scope, COUNT(*)::int AS n
          FROM rating_events e JOIN matches m ON m.id = e.match_id
         WHERE m.finished_at >= $1 AND e.player_id = ANY($2::uuid[])
         GROUP BY e.player_id, e.game_id, e.scope`,
       [since, players],
     ),
-    client.query(
+    () => client.query(
       `SELECT e.match_id, e.player_id, e.game_id, e.scope, e.delta, m.finished_at
          FROM rating_events e JOIN matches m ON m.id = e.match_id
         WHERE m.finished_at >= $1 AND m.finished_at < $2 AND e.player_id = ANY($3::uuid[])`,
       [sinceDay, since, players],
     ),
-    loadMatches(client, { since: new Date(since.getTime() - DAY_MS), before: since }),
+    () => loadMatches(client, { since: new Date(since.getTime() - DAY_MS), before: since }),
   ]);
 
   // How many rated games came before the window: the stored total minus the window's own rows. The stored total covers every
@@ -283,9 +285,9 @@ async function forwardInTx(client) {
   const recent = await loadMatches(client, { since });
   const waiting = recent.filter((m) => pendingIds.has(m.id));
   const players = [...new Set(waiting.flatMap((m) => m.participants.map((p) => p.playerId)).filter(Boolean))];
-  const [current, dayRows] = await Promise.all([
-    client.query('SELECT player_id, game_id, scope, rating, rated_games FROM player_ratings WHERE player_id = ANY($1::uuid[])', [players]),
-    client.query(
+  const [current, dayRows] = await serial([
+    () => client.query('SELECT player_id, game_id, scope, rating, rated_games FROM player_ratings WHERE player_id = ANY($1::uuid[])', [players]),
+    () => client.query(
       `SELECT e.match_id, e.player_id, e.game_id, e.scope, e.delta, m.finished_at
          FROM rating_events e JOIN matches m ON m.id = e.match_id
         WHERE m.finished_at >= $1 AND e.player_id = ANY($2::uuid[])`,
