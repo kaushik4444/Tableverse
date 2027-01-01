@@ -242,7 +242,7 @@ async function createInvitation(actorId, inviteeUsername, game, code, expiresAt,
   const username = validateUsername(inviteeUsername);
   const gameId = validateGameId(game);
   const roomCode = validateRoomCode(code);
-  if (typeof validateRoom === 'function' && !await validateRoom(actorId, gameId, roomCode)) throw new AuthError('Private table not found.', 404);
+  if (typeof validateRoom === 'function' && !await validateRoom(actorId, gameId, roomCode)) throw new AuthError('Table not found.', 404);
   const expires = new Date(expiresAt);
   if (!Number.isFinite(expires.getTime()) || expires <= new Date() || expires > new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)) badInput();
   const target = await db.query('SELECT id FROM players WHERE LOWER(username) = $1 AND is_anonymous = FALSE', [username]);

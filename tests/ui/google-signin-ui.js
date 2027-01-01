@@ -89,7 +89,7 @@ async function stubGoogle(page, hits) {
     await stubGoogle(page, []);
     await page.goto(srv.url + '/');
     await page.waitForSelector('#fakeGoogleBtn', { timeout: 8000 });
-    await page.check('#googleRemember');
+    await page.check('#loginRemember');
     await page.click('#fakeGoogleBtn');
     await page.waitForSelector('#googleSignupForm', { timeout: 8000 });
     assert.equal(seen.first.rememberDevice, true);

@@ -25,6 +25,7 @@ const load = (windows) => {
   const page = { url: 'https://play.example/#friends', visibilityState: 'visible', focused: true, postMessage: (m) => posts.push({ ...m }), focus: async () => { focused += 1; } };
   w = load([page]);
   await w.fire('push', data({ title: 'Chess', body: 'x', tag: 't' })); assert.deepEqual([w.shown[0].silent, w.shown[0].closed], [true, true], 'quiet while the player looks');
+  await w.fire('push', data({ title: 'Tableverse', body: 'x', tag: 'test', test: true })); assert.deepEqual([w.shown[1].silent, Boolean(w.shown[1].closed)], [false, false], 'a test from Settings is shown to somebody who looks');
   await w.fire('notificationclick', { notification: { close() {}, data: { url: '/#night=1' } } });
   assert.deepEqual([posts, focused, w.opened], [[{ t: 'open', hash: '#night=1' }], 1, []], 'the open page is used');
   console.log('service worker push: all passed');

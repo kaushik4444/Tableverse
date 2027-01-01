@@ -19,7 +19,8 @@ self.addEventListener('push', (e) => {
   let m = {};
   try { m = e.data.json(); } catch { /* shown with the words below */ }
   const tag = String(m.tag || 'tableverse');
-  e.waitUntil(looking().then(async (here) => {
+  e.waitUntil(looking().then(async (watching) => {
+    const here = watching && m.test !== true; // a test from Settings is meant to be seen
     await self.registration.showNotification(String(m.title || 'Tableverse'), { body: String(m.body || 'Something is waiting for you.'), tag, icon: '/icon-192.png', badge: '/icon-192.png', silent: here, data: { url: String(m.url || '/') } });
     if (here) for (const n of await self.registration.getNotifications({ tag })) n.close();
   }));

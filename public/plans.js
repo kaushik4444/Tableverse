@@ -125,6 +125,23 @@ window.TVPlans = function TVPlans({ S, esc, gameMeta, store }) {
   const reg = () => navigator.serviceWorker.getRegistration('/');
   /** This device's subscription, if there is one. */
   const current = async () => { if (isApp()) return appCan() ? appDevice(await askApp('status', 8000)) : null; if (!canPush()) return null; const r = await reg(); return r ? r.pushManager.getSubscription() : null; };
+  /** What the browser's console gets when turning on fails: the step, the error and the state of each worker. Never the key or the device's address. */
+  const pushTrouble = (step, error, r) => console.warn(`[push] ${step} failed`, { error: `${(error && error.name) || 'Error'}: ${(error && error.message) || error}`, scope: r && r.scope, active: (r && r.active && r.active.state) || null, waiting: (r && r.waiting && r.waiting.state) || null, installing: (r && r.installing && r.installing.state) || null });
+  /** The site's service worker, active. It waits for the worker of the registration just made, not for `navigator.serviceWorker.ready`: that
+   *  settles once per page and goes on naming a registration that was removed since (cleared site data), which has no active worker and
+   *  cannot subscribe. It also never settles when the worker cannot be installed. */
+  async function activeWorker(ms = 20000) {
+    const r = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    const worker = r.active || r.waiting || r.installing;
+    if (!worker) throw new Error('the registration has no worker');
+    if (worker.state !== 'activated') await new Promise((resolve, reject) => {
+      const end = (error) => { clearTimeout(timer); worker.removeEventListener('statechange', look); if (error) reject(error); else resolve(); };
+      const look = () => { if (worker.state === 'activated') end(); else if (worker.state === 'redundant') { if (r.active) end(); else end(new Error('the worker could not be installed')); } };
+      const timer = setTimeout(() => end(new Error(`the worker was still ${worker.state} after ${ms / 1000} seconds`)), ms);
+      worker.addEventListener('statechange', look); look();
+    });
+    return r;
+  }
   /** Asks for permission and subscribes. Must run from a tap. Throws with words for the player. */
   async function subscribe(key) {
     if (isApp()) {
@@ -133,23 +150,42 @@ window.TVPlans = function TVPlans({ S, esc, gameMeta, store }) {
       if (!appDevice(d)) throw new Error('Your phone could not turn notifications on. Check your connection and try again.');
       return { app: 'android', id: d.id };
     }
-    if ((await Notification.requestPermission()) !== 'granted') throw new Error('Notifications are blocked for this site. You can allow them in your browser’s settings.');
-    await navigator.serviceWorker.register('/sw.js'); const r = await navigator.serviceWorker.ready;
-    const old = await r.pushManager.getSubscription();
-    if (old && !sameKey(old, key)) await old.unsubscribe();
-    return (await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) })).toJSON();
+    const answer = await Notification.requestPermission();
+    if (answer === 'denied') throw new Error('Notifications are blocked for this site. Press the icon left of the web address, allow notifications, then try again.');
+    if (answer !== 'granted') throw new Error('Your browser has not allowed it yet. Try again and choose Allow. If no question appears, press the bell or the icon left of the web address.');
+    let r = null, step = 'service worker';
+    try {
+      r = await activeWorker(); step = 'subscription';
+      const old = await r.pushManager.getSubscription();
+      if (old && !sameKey(old, key)) await old.unsubscribe();
+      return (await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) })).toJSON();
+    } catch (error) {
+      pushTrouble(step, error, r);
+      if (step === 'subscription' && navigator.brave) throw new Error('Brave needs one more step: in its settings, under Privacy and security, turn on “Use Google services for push messaging”. Then restart Brave and try again.');
+      throw new Error(step === 'subscription' ? 'Your browser could not turn notifications on. Check its notification settings and try again.' : 'Notifications could not start. Reload the page and try again.');
+    }
   }
+  /** A new address for a browser that already said yes, when its old one is gone or was made for another key of this server; else null. Never asks. */
+  async function renew(key, sub) {
+    if (isApp() || !canPush() || Notification.permission !== 'granted' || (sub && sameKey(sub, key))) return null;
+    return subscribe(key);
+  }
+  let tested = ''; // what the last test said, until Settings is opened again
+  const setTest = (text) => { tested = text; };
   const KINDS = [['turn', 'It’s your turn', 'When a game waits for you and you are not looking.'], ['friends', 'A friend opened a table', 'At most once every three hours.'], ['invites', 'Invitations and plans', 'Friend requests, table invitations, game nights and cups.'],
     ['daily', 'Daily puzzle', 'A reminder in the afternoon while today’s puzzle is open.'], ['challenge', 'Table challenge', 'On the last day of the week, when your team is not there yet.'], ['news', 'News', 'What is new in Tableverse, at most once a week.']];
   /** The rows in Settings, or nothing where notifications cannot work. */
   function settingsHTML() {
     const n = S.notify;
-    if (!reachable() || S.isGuest) return '';
+    if (!n || S.isGuest) return '';
     const row = (title, text, key) => `<div class="setting-row"><div><b>${title}</b><small>${text}</small></div>${key}</div>`;
-    if (!isApp() && !canPush()) return appleBrowser() ? row('Notifications', 'On iPhone and iPad, first add Tableverse to your Home Screen (Share, then Add to Home Screen) and open it from there.', '') : '';
-    if (blocked()) return row('Notifications', isApp() ? 'They are blocked for Tableverse. Allow them in your phone’s settings, under Apps, then open Tableverse again.' : 'They are blocked for this site. Allow them in your browser’s settings, then come back here.', '');
+    if (isApp() && n.app && !appCan()) return row('On this device', 'This version of the app cannot show them. Update Tableverse in Google Play.', '');
+    if (!reachable()) return '';
+    if (!isApp() && !canPush()) return appleBrowser() ? row('On this device', 'On iPhone and iPad, first add Tableverse to your Home Screen (Share, then Add to Home Screen) and open it from there.', '') : row('On this device', 'This browser window cannot show them. Private windows never can: open Tableverse in a normal window of Chrome, Edge, Firefox, Opera or Safari.', '');
+    if (blocked()) return row('On this device', isApp() ? 'They are blocked for Tableverse. Allow them in your phone’s settings, under Apps, then open Tableverse again.' : 'They are blocked for this site. Press the icon left of the web address, allow notifications, then reload the page.', '');
     const sw = (on, act, extra, label) => `<button type="button" class="btn ${on ? '' : 'ghost'} small" data-modal-act="${act}" ${extra} aria-pressed="${on}" aria-label="${esc(label)}">${on ? 'On' : 'Off'}</button>`;
-    return row('Notifications', n.on ? 'Reach you on this device when Tableverse is closed.' : 'When Tableverse is closed: your turn, invitations, the daily puzzle, challenges and news. You choose which.', sw(n.on, n.on ? 'notifyOff' : 'notifyOn', '', 'Notifications on this device'))
+    return row('On this device', n.on ? 'Reach you on this device when Tableverse is closed.' : 'When Tableverse is closed: your turn, invitations, the daily puzzle, challenges and news. You choose which.', sw(n.on, n.on ? 'notifyOff' : 'notifyOn', '', 'Notifications on this device'))
+      + (n.on ? row('Check that they arrive', tested || 'Sends one to this device right away.', '<button type="button" class="btn ghost small" data-modal-act="notifyTest">Send a test</button>') : '')
       + (n.on ? KINDS.map(([k, t, d]) => row(t, d, sw(n.prefs[k], 'notifyKind', `data-kind="${k}" data-theme="${k}"`, t))).join('') : '');
   }
 
@@ -170,5 +206,5 @@ window.TVPlans = function TVPlans({ S, esc, gameMeta, store }) {
     return `<div class="push-line"><p><b>Hear about it first</b><span>Get a notification on this ${isApp() ? 'phone' : 'device'} for news, your turn, invitations and the daily puzzle. You choose which in Settings.</span></p><button type="button" class="btn small" data-modal-act="pushOn">Turn on notifications</button></div>`;
   }
 
-  return { askHTML, askLineHTML, notNow, reachable, cardHTML, needFriendsHTML, lacksFriends, planned: () => Boolean(S.plans && (S.plans.nights.length || S.plans.cups.length)), nightFormHTML, cupFormHTML, throughHTML, settingsHTML, isOpen, OPENS_MS, current, subscribe, canAsk };
+  return { renew, setTest, askHTML, askLineHTML, notNow, reachable, cardHTML, needFriendsHTML, lacksFriends, planned: () => Boolean(S.plans && (S.plans.nights.length || S.plans.cups.length)), nightFormHTML, cupFormHTML, throughHTML, settingsHTML, isOpen, OPENS_MS, current, subscribe, canAsk };
 };

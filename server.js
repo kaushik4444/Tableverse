@@ -681,7 +681,7 @@ function start(opts = {}) {
       onEvent: (event) => (event.type === 'friend-removed' ? onFriendRemoved(event.playerId, event.friendId) : notifyAccount(event.playerId, event)),
     },
     togetherContext: {
-      dailyOpen: (id) => dailyShelf.get(id), pushKey: () => notifier.publicKey, pushApp: () => notifier.app,
+      dailyOpen: (id) => dailyShelf.get(id), pushKey: () => notifier.publicKey, pushApp: () => notifier.app, pushTest: notifier.test,
       gameFor: (playerId, gameId) => { const p = players.get(playerId); return games.get(gameId) && gameFlags.isEnabled(gameId, p ? roleOf(p) : 'user') ? games.get(gameId) : null; },
       nightsChanged: () => nightKeeper.refresh(), tellPeople, tellCupMatch, afterCupResult,
       cupTableBusy: (id, round, slot) => { const r = rooms.get(specialRooms.get(`cup:${id}:${round}:${slot}`)); return Boolean(r && r.status === 'playing'); },
@@ -1003,7 +1003,7 @@ function start(opts = {}) {
     const text = {
       'friend-request': 'You have a new friend request.',
       'friend-accepted': event.by ? `${event.by} accepted your friend request.` : 'Your friend request was accepted.',
-      'table-invitation': 'You have a new private-table invitation.',
+      'table-invitation': `${event.by || 'A friend'} invited you to play ${gameName(event.gameId)}.`, // the table may be public or private
       'challenge-invite': `${event.by || 'A friend'} wants you on their table challenge team this week.`,
       'invite-paid': `${event.friend} joined through your link and played ${INVITE_GAMES} games: +${event.coins} coins.${event.gift ? ` You can now play as ${event.gift}.` : ''}`,
       'invite-welcome': `Your welcome gift${event.by ? ` for joining through ${event.by}` : ''}: +${event.coins} coins.`,

@@ -157,6 +157,43 @@ const appTicketIn = (loc) => new URL(loc).searchParams.get('t');
       assert.equal((await q("SELECT COUNT(*)::int AS n FROM auth_identities WHERE provider = 'google' AND provider_user_id = $1", [subC]))[0].n, 1, 'still held by C only');
     });
 
+    for (const client of ['web', 'app']) await test(`deleting a Google account on Google's own page (${client}): opening the address deletes nothing, the button does, once, for the right person`, async () => {
+      const D = await account('d' + client), sub = 'subD-' + rnd();
+      await linkGoogle(D.id, { sub, email: sub + '@example.com', emailVerified: true, name: 'D' });
+      const there = async () => (await q('SELECT COUNT(*)::int AS n FROM players WHERE id = $1', [D.id]))[0].n;
+      const confirm = async (b, as) => {
+        const s = await b.json('GET', `/api/auth/google/start?mode=delete&client=${client}&remember=0`); assert.equal(s.status, 200, JSON.stringify(s.json));
+        const cb = await fetch(`http://127.0.0.1:${srv.port}/api/auth/google/callback?code=${as}&state=${new URL(s.json.url).searchParams.get('state')}`, { redirect: 'manual' });
+        return b.get(`/api/auth/google/ticket?t=${client === 'app' ? appTicketIn(cb.headers.get('location')) : ticketIn(await cb.text())}`);
+      };
+      const nobody = browser(srv.port);
+      assert.equal((await nobody.json('GET', `/api/auth/google/start?mode=delete&client=${client}`)).status, 401, 'only for somebody who is signed in');
+      const b = browser(srv.port); b.jar.set('ct_session', D.session);
+      const csrf = (await b.json('GET', '/api/auth/csrf')).json.csrfToken;
+      const press = () => b.json('POST', '/api/me/delete-account', { google: true }, { 'x-csrf-token': csrf });
+      assert.equal((await press()).status, 401, 'not without Google');
+      assert.equal((await confirm(b, 'somebodyElse-' + rnd())).location, '/?google=delete');
+      assert.equal((await press()).status, 403, 'another Google account does not count');
+      assert.equal((await confirm(b, sub)).location, '/?google=delete');
+      assert.equal(await there(), 1, 'coming back from Google deletes nothing');
+      const gone = await press(); assert.equal(gone.status, 200, JSON.stringify(gone.json));
+      assert.equal(await there(), 0);
+    });
+
+    await test('a guest who signs up with Google keeps their player, so their games and coins stay', async () => {
+      const b = browser(srv.port), sub = 'subG-' + rnd(), name = 'gg' + rnd().slice(0, 12).toLowerCase().replace(/[^a-z0-9]/g, 'x');
+      const g = await require('../db/players').createAnonymousPlayer({ displayName: 'Guest Gil', ttlHours: 24 });
+      b.jar.set('ct_session', g.rawToken);
+      const { ticket } = await googleSignIn(b, { sub });
+      assert.equal((await b.get(`/api/auth/google/ticket?t=${ticket}`)).location, '/?google=signup');
+      const csrf = (await b.json('GET', '/api/auth/csrf')).json.csrfToken;
+      const done = await b.json('POST', '/api/auth/google/signup', { username: name, displayName: 'Gil', adultConfirmed: true }, { 'x-csrf-token': csrf });
+      assert.equal(done.status, 200, JSON.stringify(done.json));
+      assert.deepEqual(await q('SELECT username, display_name, is_anonymous FROM players WHERE id = $1', [g.player.id]), [{ username: name, display_name: 'Gil', is_anonymous: false }]);
+      assert.equal((await q("SELECT player_id FROM auth_identities WHERE provider_user_id = $1", [sub]))[0].player_id, g.player.id);
+      const s = (await b.json('GET', '/api/auth/session')).json; assert.equal(s.player.id, g.player.id); assert.equal(s.isGuest, false);
+    });
+
     await test('Android: the App Link return signs the WebView in, and a ticket that went to another WebView is refused', async () => {
       const appWeb = browser(srv.port); // the app's WebView: it starts the flow and redeems the ticket
       const appAtk = browser(srv.port); // a WebView on another device
