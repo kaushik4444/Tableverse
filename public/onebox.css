@@ -428,6 +428,8 @@ button.fs-chip:hover { background: var(--paper-2); }
 .lg-line { margin: 0; font: 600 22px/1.2 var(--font); } .lg-tip { max-width: 38ch; margin: 0; color: var(--muted); font-size: 17px; text-wrap: balance; }
 /* the shape of what is coming: quiet bars in the colour of the ground or the paper they stand on */
 :is(.sk-rows, .sk-head, .sk-tiles, .sk-shop) :is(i, b, s) { display: block; background: var(--lift); border-radius: 10px; animation: tv-breathe 1.6s ease-in-out infinite; }
+/* a page that loads at once shows no placeholder on the way */
+:is(.sk-rows, .sk-head, .sk-tiles, .sk-shop) { animation: tv-veil .2s ease-out .25s backwards; }
 @keyframes tv-breathe { 50% { opacity: .5; } }
 .sk-rows { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; } .sk-rows li { display: grid; grid-template-columns: 40px 1fr 56px; align-items: center; gap: 14px; }
 .sk-rows i { height: 40px; border-radius: 50%; } .sk-rows b { width: 62%; height: 16px; } .sk-rows s { height: 16px; } .sk-rows li:nth-child(even) b { width: 44%; }
