@@ -24,12 +24,15 @@ async function test(name, fn) {
     const ratings = require('../db/ratings');
 
     // players: A and B are on the boards, C is on the boards but plays too little, D is off the boards
-    const [A, B, C, D] = await Promise.all([
-      q("INSERT INTO players (username, display_name, leaderboard_opt_in, is_anonymous) VALUES ('ann','Ann',TRUE,FALSE) RETURNING id"),
-      q("INSERT INTO players (username, display_name, leaderboard_opt_in, is_anonymous) VALUES ('bob','Bo',FALSE,FALSE) RETURNING id"),
-      q("INSERT INTO players (username, display_name, leaderboard_opt_in, is_anonymous) VALUES ('cyn','Cy',TRUE,FALSE) RETURNING id"),
-      q("INSERT INTO players (username, display_name, leaderboard_opt_in, is_anonymous) VALUES ('dia','Di',FALSE,FALSE) RETURNING id"),
-    ]).then((rows) => rows.map((r) => r[0].id));
+    // one after another: the client runs one query at a time (parallel calls raise pg's deprecation warning)
+    const ids = [];
+    for (const sql of [
+      "INSERT INTO players (username, display_name, leaderboard_opt_in, is_anonymous) VALUES ('ann','Ann',TRUE,FALSE) RETURNING id",
+      "INSERT INTO players (username, display_name, leaderboard_opt_in, is_anonymous) VALUES ('bob','Bo',FALSE,FALSE) RETURNING id",
+      "INSERT INTO players (username, display_name, leaderboard_opt_in, is_anonymous) VALUES ('cyn','Cy',TRUE,FALSE) RETURNING id",
+      "INSERT INTO players (username, display_name, leaderboard_opt_in, is_anonymous) VALUES ('dia','Di',FALSE,FALSE) RETURNING id",
+    ]) ids.push((await q(sql))[0].id);
+    const [A, B, C, D] = ids;
 
     // seven chess matches between A and B, one hour apart (A wins four, B wins three)
     const matchKeys = [];
