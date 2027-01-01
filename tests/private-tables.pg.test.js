@@ -79,6 +79,7 @@ async function run() {
     const created = await host.browser.post('/api/me/table-invitations', { username: invitee.username, gameId: 'wizard', roomCode: code, expiresAt });
     assert.equal(created.status, 201, created.json.error);
     await until(() => invitee.client.notices.some((notice) => notice.kind === 'table-invitation'), 'invitation notice');
+    assert.equal(invitee.client.notices.find((notice) => notice.kind === 'table-invitation').text, `Host invited you to play ${require('../games').get('wizard').name}.`, 'who and which game, and no word on public or private');
     const notHost = await invitee.browser.post('/api/me/table-invitations', { username: stranger.username, gameId: 'wizard', roomCode: code, expiresAt });
     assert.equal(notHost.status, 404, 'non-host cannot issue invitation to another private room');
     assert.equal((await host.browser.post('/api/me/table-invitations', { username: invitee.username, gameId: 'twentynine', roomCode: code, expiresAt })).status, 404, 'wrong game rejected');

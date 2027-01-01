@@ -42,6 +42,17 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
       await ctx.route('**/api/auth/session', (r) => { const s = sessionOk(); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...s, player: { ...s.player, id: 'two' } }) }); });
       account.clear(); await ctx.route('**/api/me/scorecards', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"cards":[]}' })); await go(); await page.waitForSelector('[data-act="start"]'); assert.equal(await page.locator('.card-open').count(), 0); await ctx.close();
     });
+    await test('Scores shows the bids of the round being played, from when they are in until it is saved', async () => {
+      const { page, ctx } = await device('live'); await start(page, ['Uma', 'Vik', 'Wes']);
+      const scores = async () => { await page.click('[data-t="scores"]'); return page.locator('tr.now').count(); };
+      await page.click('[data-act="inc"][data-i="0"]'); await page.click('[data-act="inc"][data-i="2"]'); assert.equal(await scores(), 0, 'not before the bids are in');
+      await page.click('[data-t="play"]'); await page.click('[data-act="tricks"]'); assert.equal(await scores(), 1);
+      assert.deepEqual(await page.locator('tr.now td').allInnerTexts().then((a) => a.map((t) => t.replace(/\s+/g, ' ').trim())), ['1', '1 bid', '0 bid', '1 bid']); assert.match(await page.textContent('.sumbar'), /Round 1 bids: 2 for 1 trick, over by 1/);
+      if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-live-1.png` });
+      await page.click('[data-t="play"]'); await page.click('[data-act="inc"][data-i="0"]'); await page.click('[data-act="save"]'); assert.equal(await scores(), 0, 'saved: it is an ordinary round now'); assert.equal(await page.locator('tr.edit').count(), 1);
+      await page.click('[data-t="play"]'); await page.click('[data-act="inc"][data-i="1"]'); await page.click('[data-act="tricks"]'); await scores(); if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-live-2.png` });
+      await page.click('tr.edit'); await page.click('[data-act="tricks"]'); assert.equal(await scores(), 0, 'correcting an earlier round is not a round being played'); assert.deepEqual(page.errors, []); await ctx.close();
+    });
     await test('points, tabs, steps and scores have enough contrast to read', async () => {
       const { page, ctx } = await device('three'); await start(page, ['Jo', 'Kai', 'Lea']);
       const low = () => page.evaluate(() => {
@@ -49,7 +60,7 @@ async function test(name, fn) { try { await fn(); passed++; console.log('  ok  '
         const ground = (e) => { const up = []; for (let n = e; n; n = n.parentElement) { const c = rgb(getComputedStyle(n).backgroundColor); if (c[3] > 0) up.push(c); if (c[3] === 1) break; } return up.reduceRight((b, c) => [0, 1, 2].map((i) => c[i] * c[3] + b[i] * (1 - c[3])), [255, 255, 255]); };
         return [...document.querySelectorAll('.prow small, .prow small strong, .prow b, .bdg, .tabs button, .stage span, .step output, table.score td, table.score th, table.score small, #sync, .sc h2')].filter((e) => e.textContent.trim() && e.offsetParent).map((e) => { const a = lum(rgb(getComputedStyle(e).color)), b = lum(ground(e)); return [e.className || e.tagName, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)]; }).filter(([, r]) => r < 4.5);
       });
-      assert.deepEqual(await low(), []); await page.click('[data-t="scores"]'); assert.deepEqual(await low(), []); await ctx.close();
+      assert.deepEqual(await low(), []); await page.click('[data-act="tricks"]'); await page.click('[data-t="scores"]'); assert.deepEqual(await low(), []); await ctx.close();
     });
   } finally { await browser.close(); server.close(); }
   console.log(`\n${passed} scorecard UI tests passed, ${failed} failed`); process.exit(failed ? 1 : 0);

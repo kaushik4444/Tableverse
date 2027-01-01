@@ -125,6 +125,23 @@ window.TVPlans = function TVPlans({ S, esc, gameMeta, store }) {
   const reg = () => navigator.serviceWorker.getRegistration('/');
   /** This device's subscription, if there is one. */
   const current = async () => { if (isApp()) return appCan() ? appDevice(await askApp('status', 8000)) : null; if (!canPush()) return null; const r = await reg(); return r ? r.pushManager.getSubscription() : null; };
+  /** What the browser's console gets when turning on fails: the step, the error and the state of each worker. Never the key or the device's address. */
+  const pushTrouble = (step, error, r) => console.warn(`[push] ${step} failed`, { error: `${(error && error.name) || 'Error'}: ${(error && error.message) || error}`, scope: r && r.scope, active: (r && r.active && r.active.state) || null, waiting: (r && r.waiting && r.waiting.state) || null, installing: (r && r.installing && r.installing.state) || null });
+  /** The site's service worker, active. It waits for the worker of the registration just made, not for `navigator.serviceWorker.ready`: that
+   *  settles once per page and goes on naming a registration that was removed since (cleared site data), which has no active worker and
+   *  cannot subscribe. It also never settles when the worker cannot be installed. */
+  async function activeWorker(ms = 20000) {
+    const r = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    const worker = r.active || r.waiting || r.installing;
+    if (!worker) throw new Error('the registration has no worker');
+    if (worker.state !== 'activated') await new Promise((resolve, reject) => {
+      const end = (error) => { clearTimeout(timer); worker.removeEventListener('statechange', look); if (error) reject(error); else resolve(); };
+      const look = () => { if (worker.state === 'activated') end(); else if (worker.state === 'redundant') { if (r.active) end(); else end(new Error('the worker could not be installed')); } };
+      const timer = setTimeout(() => end(new Error(`the worker was still ${worker.state} after ${ms / 1000} seconds`)), ms);
+      worker.addEventListener('statechange', look); look();
+    });
+    return r;
+  }
   /** Asks for permission and subscribes. Must run from a tap. Throws with words for the player. */
   async function subscribe(key) {
     if (isApp()) {
@@ -134,10 +151,16 @@ window.TVPlans = function TVPlans({ S, esc, gameMeta, store }) {
       return { app: 'android', id: d.id };
     }
     if ((await Notification.requestPermission()) !== 'granted') throw new Error('Notifications are blocked for this site. You can allow them in your browser’s settings.');
-    await navigator.serviceWorker.register('/sw.js'); const r = await navigator.serviceWorker.ready;
-    const old = await r.pushManager.getSubscription();
-    if (old && !sameKey(old, key)) await old.unsubscribe();
-    return (await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) })).toJSON();
+    let r = null, step = 'service worker';
+    try {
+      r = await activeWorker(); step = 'subscription';
+      const old = await r.pushManager.getSubscription();
+      if (old && !sameKey(old, key)) await old.unsubscribe();
+      return (await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) })).toJSON();
+    } catch (error) {
+      pushTrouble(step, error, r);
+      throw new Error(step === 'subscription' ? 'Your browser could not turn notifications on. Check its notification settings and try again.' : 'Notifications could not start. Reload the page and try again.');
+    }
   }
   const KINDS = [['turn', 'It’s your turn', 'When a game waits for you and you are not looking.'], ['friends', 'A friend opened a table', 'At most once every three hours.'], ['invites', 'Invitations and plans', 'Friend requests, table invitations, game nights and cups.'],
     ['daily', 'Daily puzzle', 'A reminder in the afternoon while today’s puzzle is open.'], ['challenge', 'Table challenge', 'On the last day of the week, when your team is not there yet.'], ['news', 'News', 'What is new in Tableverse, at most once a week.']];

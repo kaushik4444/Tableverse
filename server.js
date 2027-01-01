@@ -1003,7 +1003,7 @@ function start(opts = {}) {
     const text = {
       'friend-request': 'You have a new friend request.',
       'friend-accepted': event.by ? `${event.by} accepted your friend request.` : 'Your friend request was accepted.',
-      'table-invitation': 'You have a new private-table invitation.',
+      'table-invitation': `${event.by || 'A friend'} invited you to play ${gameName(event.gameId)}.`, // the table may be public or private
       'challenge-invite': `${event.by || 'A friend'} wants you on their table challenge team this week.`,
       'invite-paid': `${event.friend} joined through your link and played ${INVITE_GAMES} games: +${event.coins} coins.${event.gift ? ` You can now play as ${event.gift}.` : ''}`,
       'invite-welcome': `Your welcome gift${event.by ? ` for joining through ${event.by}` : ''}: +${event.coins} coins.`,

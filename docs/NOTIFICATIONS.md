@@ -47,3 +47,7 @@ Google can read them; the privacy notice says so.
 `push_subscriptions` (the push address and two public keys, or `app:` and the Firebase installation ID; at most five for each account) and
 `notify_prefs` (migrations 056 and 062). An address is deleted on log-out, on Log out everywhere, on a password reset, when the push service says it is gone, and with the account. See `docs/DATA_CLEANUP.md`.
 Whoever turned notifications on before migration 062 has the three new kinds switched off until they choose them.
+
+**When turning on fails in a browser**, the console has one line, `[push] service worker failed` or `[push] subscription failed`, with the
+error and the state of each worker. "no active Service Worker" meant that the page held on to a registration that was removed after the page
+was opened (cleared site data): `public/plans.js` therefore waits for the worker it has just registered, not for `navigator.serviceWorker.ready`.

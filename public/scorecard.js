@@ -180,11 +180,15 @@
     const body = G.done
       .map((r, k) => `<tr class="edit" data-act="edit" data-k="${k}"><td>${k + 1}</td>${G.names.map((_, i) => { const d = scoreFor(r.bids[i], r.won[i]); return `<td class="cell"><span class="${d >= 0 ? 'pos' : 'neg'}">${d > 0 ? '+' : ''}${d}</span><small>${r.bids[i]} / ${r.won[i]}</small></td>`; }).join('')}</tr>`)
       .join('');
+    // the round on the table: its bids, once they are in
+    const r = roundNo(), now = G.editing === null && !over() && G.cur.stage === 'won', d = now ? sum(G.cur.bids) - r : 0;
+    const live = now ? `<tr class="now"><td>${r}</td>${G.cur.bids.map((b) => `<td class="cell"><span>${b}</span><small>bid</small></td>`).join('')}</tr>` : '';
     const tot = totals();
     const best = Math.max(...tot);
     const foot = G.done.length ? `<tfoot><tr><td>Total</td>${tot.map((t) => `<td class="${G.done.length && t === best ? 'lead' : ''}">${t}</td>`).join('')}</tr></tfoot>` : '';
     return `<h2>Scores</h2><p class="sub">Each cell shows the points, then bid / won. Tap a round to correct it.</p>
-      <div class="score-wrap"><table class="score"><thead>${head}</thead><tbody>${body || `<tr><td colspan="${n() + 1}" class="hint">No rounds saved yet</td></tr>`}</tbody>${foot}</table></div>`;
+      ${now ? `<div class="sumbar">Round ${r} bids: <b>${r + d}</b> for <b>${r}</b> ${r === 1 ? 'trick' : 'tricks'}${d ? `, ${d > 0 ? 'over' : 'under'} by ${Math.abs(d)}` : ''}</div>` : ''}
+      <div class="score-wrap"><table class="score"><thead>${head}</thead><tbody>${body + live || `<tr><td colspan="${n() + 1}" class="hint">No rounds saved yet</td></tr>`}</tbody>${foot}</table></div>`;
   }
 
   function finishHTML() {
