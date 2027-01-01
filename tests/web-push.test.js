@@ -18,7 +18,7 @@ const RFC = { p256dh: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTB
   });
   await test('only the known push services are accepted, and only over https', () => {
     const s = (endpoint, keys = RFC) => cleanSubscription({ endpoint, keys });
-    for (const ok of ['https://fcm.googleapis.com/fcm/send/abc', 'https://updates.push.services.mozilla.com/wpush/v2/x', 'https://web.push.apple.com/Q', 'https://db5p.notify.windows.com/w/?token=a']) assert.equal(s(ok).endpoint, ok);
+    for (const ok of ['https://fcm.googleapis.com/fcm/send/abc', 'https://jmt17.google.com/fcm/send/abc', 'https://updates.push.services.mozilla.com/wpush/v2/x', 'https://web.push.apple.com/Q', 'https://db5p.notify.windows.com/w/?token=a']) assert.equal(s(ok).endpoint, ok);
     for (const bad of ['http://fcm.googleapis.com/x', 'https://127.0.0.1/x', 'https://fcm.googleapis.com.evil.example/x', 'https://evilpush.apple.com.example/x', 'https://fcm.googleapis.com:8443/x', 'https://a@fcm.googleapis.com/x', 'nonsense', '']) assert.equal(s(bad), null, bad);
     assert.equal(s('https://fcm.googleapis.com/x', { p256dh: 'abc', auth: RFC.auth }), null);
     assert.equal(cleanSubscription(null), null);

@@ -103,6 +103,21 @@ const test = async (name, fn) => { try { await fn(); console.log('  ok  ' + name
     await ctx.close();
   });
 
+  await test('Show makes the password readable and keeps it, Hide and sending the form hide it again; nothing is asked twice', async () => {
+    const { page, ctx } = await scriptedPage(browser, { messages: [{ t: 'authRequired', message: 'Log in to play.' }] });
+    await page.goto(url + '/'); await page.waitForSelector('#loginForm', { timeout: 8000 });
+    const type = (id) => page.getAttribute(id, 'type');
+    await page.fill('#loginEmail', 'someone@example.com'); await page.fill('#loginPassword', 'wrong-password');
+    const show = page.locator('#loginForm [data-pw-show]'); assert.equal(await show.getAttribute('aria-label'), 'Show password');
+    await show.click(); assert.equal(await type('#loginPassword'), 'text'); assert.equal(await page.inputValue('#loginPassword'), 'wrong-password'); assert.equal(await show.getAttribute('aria-label'), 'Hide password');
+    await show.click(); assert.equal(await type('#loginPassword'), 'password'); await show.click();
+    await page.click('#loginForm button[type="submit"]'); await page.waitForSelector('#auth-overlay .auth-msg[role="alert"]', { timeout: 8000 }); assert.equal(await type('#loginPassword'), 'password', 'hidden once it is sent');
+    assert.equal(await page.locator('#auth-overlay input[type="checkbox"]').count(), 1, 'one "Keep me signed in"');
+    await page.click('#auth-overlay [data-act="showRegister"]'); await page.waitForSelector('#registerForm'); await page.fill('#registerPassword', 'TestPass123!'); await page.focus('#registerPassword'); await page.keyboard.press('Tab'); await page.keyboard.press('Enter'); assert.equal(await type('#registerPassword'), 'text', 'with the keyboard too');
+    await page.goto(url + '/reset-password.html?token=' + 'a'.repeat(43)); await page.waitForSelector('#resetPassword'); await page.locator('[data-pw-show]').first().click(); assert.equal(await type('#resetPassword'), 'text'); assert.equal(await type('#resetConfirm'), 'password');
+    await ctx.close();
+  });
+
   await server.close();
   await browser.close();
   if (failed) { console.error(`${failed} auth form test(s) failed`); process.exit(1); }

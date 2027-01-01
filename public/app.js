@@ -785,9 +785,9 @@
     // nor a bought table colour: the next person has not bought it (applied without a render; the caller renders next)
     if (!FREE_COLOURS.includes(themeMode())) { themeChoice = 'baize'; try { localStorage.setItem('tv_palette', 'baize'); } catch { /* applied now anyway */ } applyTheme(); }
     store.set('ct_csrf', ''); // older versions kept it in localStorage
-    S.ping = null; S.page = 'home'; S.profile = null; S.devices = null; S.account = null; S.boardsOn = undefined; S.perGame = null; S.levelUp = null; S.country = undefined; sessionGen += 1; levelRequest += 1; S.latestProgress = null; S.latestProgressUser = null; S.latestProgressRequest = 0; closeModal(); S.player = null; S.recentTables = []; // nothing of the old account stays on screen
+    S.ping = null; S.seen = false; S.page = 'home'; S.profile = S.profileSeen = null; S.devices = null; S.account = null; S.boardsOn = undefined; S.perGame = null; S.levelUp = null; S.country = undefined; sessionGen += 1; levelRequest += 1; S.latestProgress = null; S.latestProgressUser = null; S.latestProgressRequest = 0; closeModal(); S.player = null; S.recentTables = []; // nothing of the old account stays on screen
     S.friends = []; S.friendRequests = { incoming: [], outgoing: [] }; S.invitations = { incoming: [], outgoing: [] }; S.friendSearch = []; S.friendQuery = ''; S.socialError = ''; socialKeys = null;
-    if (location.hash === '#profile') { try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ } }
+    if (location.hash === '#profile' || location.hash === '#account') { try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ } }
   }
 
   async function doLogoutAll() {
@@ -834,7 +834,7 @@
 
   // Always the same: a registered account verifies its e-mail first. (Not tied to the flag a guest session changes.)
   function authPolicyHintHTML() {
-    return '<p class="auth-policy-hint">Email verification is required before entering the lobby.</p>';
+    return '<p class="auth-policy-hint">We email you a link. Confirm it, then you can play.</p>';
   }
 
   /** What a guest is told when the owner has locked an area for guests (server code guest_locked, with the feature name). */
@@ -883,7 +883,7 @@
     if (!overlay) return;
     const want = S.guestPlay && !S.isGuest;
     const have = overlay.querySelector('[data-act="playAsGuest"]');
-    if (want && !have) { const tabs = overlay.querySelector('.auth-tabs'); if (tabs) tabs.insertAdjacentHTML('afterend', '<button type="button" class="btn ghost auth-guest" data-act="playAsGuest">Play as a guest</button>'); }
+    if (want && !have) { const quick = overlay.querySelector('.auth-quick'); if (quick) quick.insertAdjacentHTML('beforeend', '<button type="button" class="btn ghost auth-guest" data-act="playAsGuest">Play as a guest</button>'); }
     if (!want && have) have.remove();
   }
   // the display name the owner typed when a sign-up was refused: the sheet is rebuilt with it, not with the guest's old name
@@ -905,28 +905,27 @@
     const origin = authOpener || document.activeElement; // the control that started this sheet keeps focus-return
     closeOverlay();
     const loginOn = tab === 'login';
-    const resend = S.requireEmailVerification ? '<button class="btn ghost small" data-act="resendVerification">Resend verification email</button>' : '';
+    const resend = S.requireEmailVerification ? '<button type="button" class="linklike" data-act="resendVerification">Resend verification email</button>' : '';
     const overlay = document.createElement('div');
     overlay.id = 'auth-overlay';
     overlay.className = 'overlay';
     overlay.dataset.tab = tab;
     overlay.innerHTML = `<div class="sheet auth-sheet" data-stop="1" role="dialog" aria-label="${loginOn ? 'Log in' : 'Create account'}">
-      <div class="row" style="justify-content:space-between"><h2>${loginOn ? 'Welcome back' : 'Create your account'}</h2><button class="btn ghost small" data-auth-close aria-label="Close">✕</button></div>
-      <div class="auth-msg-slot">${msg ? `<p class="auth-msg" role="${isError ? 'alert' : 'status'}">${esc(msg)}</p>` : ''}</div>
+      <div class="row auth-head"><h2>${loginOn ? 'Welcome back' : 'New here?'}</h2><div class="auth-msg-slot">${msg ? `<p class="auth-msg" role="${isError ? 'alert' : 'status'}">${esc(msg)}</p>` : ''}</div><button class="btn ghost small" data-auth-close aria-label="Close">✕</button></div>
       <div class="row auth-tabs">
         <button class="btn ${loginOn ? '' : 'ghost'} small" data-act="showLogin">Log in</button>
         <button class="btn ${loginOn ? 'ghost' : ''} small" data-act="showRegister">Create account</button>
       </div>
-      ${S.guestPlay && !S.isGuest ? '<button type="button" class="btn ghost auth-guest" data-act="playAsGuest">Play as a guest</button>' : ''}
-      <div id="googleSlot" class="google-slot" hidden><div id="googleBtn"></div><label class="check-row"><input id="googleRemember" type="checkbox"> Keep me signed in on this device</label><p class="auth-or"><span>or use your email</span></p></div>
+      <div class="auth-quick"><div id="googleSlot" class="google-slot" hidden><div id="googleBtn"></div></div>${S.guestPlay && !S.isGuest ? '<button type="button" class="btn ghost auth-guest" data-act="playAsGuest">Play as a guest</button>' : ''}</div>
+      <p class="auth-or"><span>or use your email</span></p>
       ${loginOn ? `
         <form id="loginForm" class="auth-form">
           <input id="loginEmail" type="email" required placeholder="Email" autocomplete="email">
-          <input id="loginPassword" type="password" required minlength="8" placeholder="Password" autocomplete="current-password">
+          <span class="pw-field"><input id="loginPassword" type="password" required minlength="8" placeholder="Password" autocomplete="current-password"><button type="button" class="pw-show" data-pw-show aria-label="Show password">Show</button></span>
           <label class="check-row"><input id="loginRemember" type="checkbox"> Keep me signed in on this device <small class="hint">Only on a device you own.</small></label>
           <button class="btn big" type="submit">Log in</button>
         </form>
-        <div class="row auth-links"><button class="btn ghost small" data-act="forgotPassword">Forgot password?</button>${resend}</div>
+        <div class="row auth-links"><button type="button" class="linklike" data-act="forgotPassword">Forgot password?</button>${resend}</div>
       ` : `
         <form id="registerForm" class="auth-form">
           <input id="registerName" type="text" maxlength="20" required placeholder="Display name" autocomplete="nickname" value="${esc(draftName ?? (S.isGuest ? (S.name || '') : ''))}">
@@ -934,7 +933,7 @@
           <small id="registerUsernameHint" class="hint"></small>
           <input id="registerEmail" type="email" required placeholder="Email" autocomplete="email">
           ${authPolicyHintHTML()}
-          <input id="registerPassword" type="password" required minlength="8" placeholder="Password (8+ characters)" autocomplete="new-password" aria-describedby="registerPwHint">
+          <span class="pw-field"><input id="registerPassword" type="password" required minlength="8" placeholder="Password (8+ characters)" autocomplete="new-password" aria-describedby="registerPwHint"><button type="button" class="pw-show" data-pw-show aria-label="Show password">Show</button></span>
           <small id="registerPwHint" class="hint" aria-live="polite">Use at least 8 characters. Avoid obvious words such as "password".</small>
           <label class="auth-check"><input id="registerAdult" type="checkbox" required> I am 18 or older.</label>
           <button class="btn big" type="submit">Create account</button>
@@ -989,23 +988,23 @@
     if (!slot || !window.TvGoogle) return;
     const btn = document.getElementById('googleBtn');
     if (!btn || !btn.isConnected) return;
-    // Google refuses sign-in inside an embedded WebView, so in the app the button opens Google in the system browser instead.
-    if (window.TvGoogle.isApp()) {
-      if (!(await window.TvGoogle.browserAvailable())) return;
-      btn.innerHTML = '<button type="button" class="btn big" id="googleBrowserBtn">Continue with Google</button>';
+    // Google's own page, in this tab or (the app) in the phone's browser. Google refuses sign-in inside an embedded WebView.
+    if (await window.TvGoogle.browserAvailable()) {
+      btn.innerHTML = window.TvGoogle.buttonHTML('Continue with Google');
       btn.querySelector('#googleBrowserBtn').addEventListener('click', () => beginBrowserGoogle('login'));
       slot.hidden = false;
       return;
     }
+    if (window.TvGoogle.isApp()) return;
     if (!(await window.TvGoogle.available())) return;
     slot.hidden = false;
     window.TvGoogle.mount(btn, onGoogleCredential, () => { slot.hidden = true; });
   }
 
-  /** Google in the system browser: 'login' from the sign-in sheet, 'link' from the account tab. */
+  /** Google's own page: 'login' from the sign-in sheet, 'link' from the account tab, 'delete' to confirm a deletion. */
   async function beginBrowserGoogle(mode) {
-    const remember = !!(document.getElementById('googleRemember') || {}).checked;
-    try { await window.TvGoogle.startBrowser({ mode, remember }); }
+    const remember = !!(document.getElementById('loginRemember') || {}).checked;
+    try { await withBusy('Opening Google…', () => window.TvGoogle.startBrowser({ mode, remember })); }
     catch (err) { toast(err.message || 'Google sign-in is not available right now.'); }
   }
 
@@ -1014,7 +1013,7 @@
     if (googleBusy) return;
     googleBusy = true;
     try {
-      const remember = !!(document.getElementById('googleRemember') || {}).checked;
+      const remember = !!(document.getElementById('loginRemember') || {}).checked;
       const out = await withBusy('Signing in with Google…', () => postJson('/api/auth/google', { credential, rememberDevice: remember }));
       if (out.needsSignup) return openGoogleSignupSheet(credential, { ...out, remember });
       finishSignIn(out);
@@ -1223,18 +1222,20 @@
   }
 
   async function doForgotPassword() {
-    const email = window.prompt('Enter your account email:');
-    if (!email) return;
+    // the address typed in the log-in form; asked for there when it is still empty
+    const box = document.getElementById('loginEmail'), email = String((box && box.value) || '').trim();
+    if (!box || !email || !box.checkValidity()) { setAuthMessage(document.getElementById('auth-overlay'), 'Type your email first, then press “Forgot password?” again.', true); if (box) box.focus(); return; }
     try {
       await withBusy('Sending the email…', () => postJson('/api/auth/forgot-password', { email }));
-      toast('If this account exists, a reset link has been sent.');
+      setAuthMessage(document.getElementById('auth-overlay'), 'If this account exists, we sent a link to choose a new password. Signed up with Google? Use “Continue with Google”.', false);
     } catch (e) {
       toast(e.message || 'Could not send the reset link. Try again in a minute.');
     }
   }
 
   // The session cookie rides along with the WebSocket upgrade, so the page never handles the session token.
-  let reconnectTimer = null;
+  let reconnectTimer = null, bannerTimer = null;
+  const noBanner = () => { clearTimeout(bannerTimer); bannerTimer = null; $banner.hidden = true; };
   // counts every socket that opens: a game can tell a reconnect from the first look at a table (the game context carries it)
   let connectionId = 0;
   // the connection that the room on screen was received on, and how many times the player has entered a table
@@ -1250,7 +1251,7 @@
       if (sock !== ws) return;
       connectionId += 1;
       retry = 0;
-      $banner.hidden = true;
+      noBanner();
       { const kept = keptGames(); send({ t: 'hello', ...(kept ? { gamesV: kept.v } : {}) }); }
     };
     ws.onmessage = (e) => {
@@ -1262,6 +1263,7 @@
     ws.onclose = (e) => {
       if (sock !== ws) return;
       S.ready = false;
+      if ([1008, 4000, 4001, 4002].includes(e.code)) noBanner(); // the connection is not coming back by itself
       // A block or unblock still waiting when the socket drops may never have reached the server, so the optimistic state on
       // screen is not trusted: show the last state the server confirmed, and check again when the socket is back (welcome).
       if (S.player && S.player.busy && S.player.data && S.player.confirmedBlockedByMe !== undefined && S.player.data.blockedByMe !== S.player.confirmedBlockedByMe) {
@@ -1297,8 +1299,8 @@
         return;
       }
       if (e.code === 1008) { if (S.signingIn) { S.signingIn = false; hideBusy(); loadSnapshot(); } return; } // refused (not logged in, not verified): the login sheet is already showing, do not loop
-      $banner.textContent = 'Reconnecting…';
-      $banner.hidden = false;
+      // most drops are over within a second: the line appears only when one lasts, and stays until the connection is back
+      if (!bannerTimer) { bannerTimer = setTimeout(() => { $banner.textContent = 'Reconnecting…'; $banner.hidden = false; }, 2000); }
       reconnectTimer = setTimeout(connect, Math.min(5000, 500 * 2 ** retry++));
     };
   }
@@ -1447,8 +1449,13 @@
     const gen = sessionGen, who = S.id;
     const data = await fetch('/api/me/notify', { credentials: 'same-origin' }).then((r) => r.json()).catch(() => null);
     if (gen !== sessionGen || !data || !data.ok || !data.prefs) return;
-    const sub = data.key || data.app ? await plans.current().catch(() => null) : null;
+    let sub = data.key || data.app ? await plans.current().catch(() => null) : null;
     if (sub && store.get('tv_push') !== who) await sub.unsubscribe().catch(() => {}); // it was somebody else's, who did not log out
+    if (gen !== sessionGen) return;
+    // A browser can drop the address by itself, and the server's key can change: whoever had turned notifications on gets a new one without being asked
+    const mine = store.get('tv_push') === who, fresh = mine && data.key ? await plans.renew(data.key, sub).catch(() => null) : null;
+    if (gen !== sessionGen) return;
+    if (fresh) { await saveDevice(fresh).catch(() => {}); sub = await plans.current().catch(() => null); }
     if (gen !== sessionGen) return;
     S.notify = { key: data.key, app: data.app, prefs: data.prefs, on: Boolean(sub && store.get('tv_push') === who) };
     // Firebase can give the app a new address: the server hears of it on the next visit
@@ -1463,6 +1470,14 @@
     await postJson('/api/me/notify/device', { subscription });
     store.set('tv_push', S.id);
     if (subscription.app) store.set('tv_push_app', `app:${subscription.id}`);
+  }
+  /** Sends a test to this device. Answers with words for the player. */
+  async function testNotify() {
+    try {
+      const sub = await plans.current();
+      const out = await postJson('/api/me/notify/test', { endpoint: sub ? sub.endpoint : '' });
+      return out.waitSeconds ? `Now leave Tableverse. The test arrives in about ${out.waitSeconds} seconds.` : 'Sent. Nothing to see? Then this computer or phone is hiding it: turn on notifications for your browser in the system settings, and turn off “Do not disturb” or “Focus”.';
+    } catch (err) { return err.message || 'The test could not be sent. Try again in a minute.'; }
   }
   async function turnNotify(on) {
     const n = S.notify; if (!n) return;
@@ -2007,7 +2022,7 @@
         if (!S.avatar) S.avatar = m.avatar;
         S.hat = typeof m.hat === 'string' ? m.hat : null;
         S.outfit = typeof m.outfit === 'string' ? m.outfit : null; S.move = typeof m.move === 'string' ? m.move : null;
-        S.ready = true;
+        S.ready = S.seen = true; // seen: this account's page has been shown
         render();
         loadRecent();
         loadSocial({ quiet: true });
@@ -2338,15 +2353,23 @@
     const q = new URLSearchParams(location.search);
     const g = q.get('google');
     if (!g) return;
-    try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ }
-    if (g === 'signedin') { location.replace('/'); return; }
+    const back = window.TvGoogle ? window.TvGoogle.takeBack() : { mode: 'login', hash: '' }; // the table or page they left for Google
+    if (g === 'signedin') { location.replace('/' + back.hash); return; }
+    const account = back.mode !== 'login'; // linking and deleting start on the Account tab, and end there
+    try { history.replaceState(null, '', location.pathname + (account || g === 'linked' || g === 'delete' ? '#account' : back.hash)); } catch { /* ignore */ }
+    if (g === 'delete') { S.pending.push(() => openDeleteAccountDialog({ confirmed: true })); return; } // once the account is connected and its tab is open
     if (g === 'linked') { loadSnapshot(); toast(q.get('already') ? 'That Google account is already linked to this account.' : 'Google account linked. You can sign in with it too.'); return; }
     if (g === 'error') {
       // the reason comes from the server in a one-minute cookie (never from the address, which anyone can write); read it once
       let why = '';
       const c = document.cookie.split('; ').find((x) => x.startsWith('tv_gerr='));
       if (c) { try { why = decodeURIComponent(c.slice(8)); } catch { /* the standard message */ } document.cookie = 'tv_gerr=; Path=/; Max-Age=0; SameSite=Lax'; }
-      loadSnapshot(); toast(why || 'Signing in with Google did not work. Try again.'); return;
+      loadSnapshot();
+      why = why || 'Signing in with Google did not work. Try again.';
+      if (account) { toast(why); return; }
+      // the log-in window opens again with the reason, unless this browser is signed in to an account anyway
+      getJson('/api/auth/session', { quiet: true }).catch(() => null).then((s) => { if (s && s.authenticated && !s.isGuest) toast(why); else openAuthSheet('login', why, true); });
+      return;
     }
     if (g === 'signup') {
       fetch('/api/auth/google/pending', { credentials: 'same-origin' })
@@ -2366,7 +2389,7 @@
   if (location.pathname.endsWith('/reset-password.html') && verifyToken) {
     // a real form (hidden password field, confirmation) instead of window.prompt, which shows the password in plain text
     loadSnapshot();
-    openModal('Choose a new password', `<form id="resetForm" class="auth-form"><input id="resetPw" type="password" minlength="8" required placeholder="New password (8+ characters)" autocomplete="new-password"><input id="resetPw2" type="password" minlength="8" required placeholder="Repeat the password" autocomplete="new-password"><p id="resetMsg" class="auth-msg" role="status" hidden></p><button class="btn big" type="submit">Update password</button></form>`, (o) => {
+    openModal('Choose a new password', `<form id="resetForm" class="auth-form"><span class="pw-field"><input id="resetPw" type="password" minlength="8" required placeholder="New password (8+ characters)" autocomplete="new-password"><button type="button" class="pw-show" data-pw-show aria-label="Show password">Show</button></span><span class="pw-field"><input id="resetPw2" type="password" minlength="8" required placeholder="Repeat the password" autocomplete="new-password"><button type="button" class="pw-show" data-pw-show aria-label="Show password">Show</button></span><p id="resetMsg" class="auth-msg" role="status" hidden></p><button class="btn big" type="submit">Update password</button></form>`, (o) => {
       o.querySelector('#resetForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const msg = o.querySelector('#resetMsg');
@@ -2580,7 +2603,7 @@
   function drawCard() {
     if (!S.card) return;
     const body = document.querySelector('#modal-overlay .modal-body');
-    if (body && body.dataset.card === S.card.pid) body.innerHTML = cardHTML();
+    if (body && body.dataset.card === S.card.pid) window.TvPatch(body, cardHTML());
     else openModal('Player', cardHTML(), (o) => { o.querySelector('.modal-body').dataset.card = S.card.pid; });
   }
   function openPlayerCard(pid) {
@@ -3197,6 +3220,7 @@
   function routeFromHash() {
     const h = safeHash();
     if (h === 'profile') return { page: 'profile' };
+    if (h === 'account') return { page: 'profile', tab: 'account' };
     if (h === 'friends') return { page: 'friends' };
     if (h === 'wardrobe') return { page: 'wardrobe' };
     if (h === 'leaders') return { page: 'leaders' };
@@ -3212,7 +3236,7 @@
     if (r.page === 'wardrobe') return void openPage('wardrobe', null, true);
     if (r.page === 'leaders') return void openPage('leaders', null, true);
     if (r.page === 'games') return void openPage('games', null, true);
-    if (r.page === 'profile') return void openPage('profile', null, true);
+    if (r.page === 'profile') { if (r.tab) S.profile = { tab: r.tab }; return void openPage('profile', null, true); }
     if (r.page === 'friends') return void openPage('friends', null, true);
     if (r.page === 'player') return void openPage('player', r.username, true);
     S.page = 'home';
@@ -3335,7 +3359,7 @@
     // the fitting room changes height when something is put on or back: what you are looking at stays where it is
     const face = [...el.querySelectorAll('button.wd-hatface')].find((b) => { const y = b.getBoundingClientRect().top; return y > innerHeight * 0.2 && y < innerHeight; });
     const at = face && face.getBoundingClientRect().top;
-    el.outerHTML = shopHTML();
+    window.TvPatch.self(el, shopHTML());
     const same = face && document.querySelector(`.wd-shop button.wd-hatface[data-kind="${face.dataset.kind}"][data-item="${face.dataset.item}"]`);
     if (same && window.scrollY > 0) { const by = same.getBoundingClientRect().top - at; if (Math.abs(by) > 1) window.scrollBy({ top: by, behavior: 'instant' }); }
     if (focusSel) { const f = document.querySelector(focusSel); if (f) f.focus({ preventScroll: true }); }
@@ -3760,7 +3784,10 @@
     const gen = sessionGen; // an answer for an account that has since signed out (or changed) is dropped
     const mine = ++levelRequest; // profile and background refreshes share one response-ordering policy
     const asked = ++welcomeAsked;
-    S.profile = { loading: true, error: '', data: null, history: null, tab: keepTab || 'overview', historyPage };
+    // what was loaded before stays on screen while the new numbers come
+    const had = S.profileSeen && S.profileSeen.who === S.id ? S.profileSeen : null;
+    S.profile = { loading: !had, error: '', data: had && had.data, history: had && had.history, tab: keepTab || 'overview', historyPage };
+    if (keepTab === 'account') loadAccountTab();
     render();
     try {
       const [me, hist] = await Promise.all([getJson('/api/me/profile'), getJson(`/api/me/history?page=${historyPage}`)]);
@@ -3784,6 +3811,7 @@
         noteLevelUp();
       }
       S.profile = { ...S.profile, loading: false, data: me, history: hist };
+      S.profileSeen = { who: S.id, data: me, history: hist };
       S.name = me.profile.displayName; S.named = true;
     } catch (e) {
       if (gen !== sessionGen) return;
@@ -3885,6 +3913,9 @@
     return `${head}${rows}`;
   }
 
+  /** What only the Account tab shows, whichever way it was opened. */
+  function loadAccountTab() { send({ t: 'blocks' }); loadDevices(); }
+  function openAccountTab() { S.menuOpen = false; S.profile = { tab: 'account' }; openPage('profile'); }
   /** The devices this account stays signed in on ("keep me signed in"). */
   async function loadDevices() {
     if (S.isGuest) return;
@@ -3930,13 +3961,16 @@
       const panel = tab === 'history' ? historyHTML(P.history)
         : tab === 'character' ? characterPickerHTML()
         : tab === 'account' ? `<div class="account-list">
+            <h2 class="set-h">Signing in</h2>
             <div class="setting-row"><div><b>Email</b><small>${esc(me.email || 'No email on this account')}${me.email ? (me.emailVerified ? ' · verified' : ' · not verified') : ''}. Only you can see this.</small></div></div>
+            <div class="setting-row"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Password</b><small>${!me.hasPassword ? 'This account has none: you sign in with Google.' : me.emailVerified ? 'We email you a link to choose a new one. After that you log in again on every device.' : 'Verify your email first. Then you can change it here.'}</small></div>${me.hasPassword && me.emailVerified ? '<button type="button" class="btn ghost small" data-act="changePassword">Change password</button>' : ''}</div>
             <div class="setting-row"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Google</b><small>${me.hasGoogle ? 'Linked. You can also sign in with Google.' : 'Not linked. Link it to sign in with Google too.'}</small></div>${me.hasGoogle ? '' : '<button type="button" class="btn ghost small" data-act="linkGoogle">Link Google</button>'}</div>
+            ${devicesHTML()}
+            <div class="setting-row"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Log out everywhere</b><small>Signs you out on every phone and computer, this one too.</small></div><button type="button" class="btn ghost small" data-act="logoutAll">Log out everywhere</button></div>
+            <h2 class="set-h">Privacy</h2>
             <div class="setting-row"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Public profile</b><small>Anyone with the link can see your username, display name, avatar, join date and win totals.</small></div><button type="button" class="btn ghost small" data-act="copyProfileLink">Copy link</button></div>
             ${boardRowHTML()}
             ${blockedHTML()}
-            ${devicesHTML()}
-            <div class="setting-row"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Log out everywhere</b><small>Signs you out on every phone and computer, this one too.</small></div><button type="button" class="btn ghost small" data-act="logoutAll">Log out everywhere</button></div>
             <div class="danger-zone"${S.isGuest ? ' hidden style="display:none"' : ''}><div><b>Delete account</b><small>Permanently removes your account and sign-in. This cannot be undone.</small></div><button type="button" class="btn danger small" data-act="openDeleteAccount">Delete account…</button></div>
           </div>`
         : P.game ? gameDetailHTML(P) : statsHTML(P.data.stats, true, true) + badgesHTML(P.data.achievements);
@@ -3988,18 +4022,18 @@
   }
 
   // ---- account deletion
-  function openDeleteAccountDialog() {
-    const viaGoogle = !!(S.profile && S.profile.data && S.profile.data.profile && S.profile.data.profile.hasPassword === false);
+  function openDeleteAccountDialog({ confirmed = false } = {}) { // confirmed: back from Google's page, which said who it is
+    const viaGoogle = !confirmed && !!(S.profile && S.profile.data && S.profile.data.profile && S.profile.data.profile.hasPassword === false);
     openModal('Delete your account', `<form id="deleteForm" class="auth-form">
         <p class="hint" style="text-align:left;color:var(--ink)">This permanently deletes your account. It cannot be undone.</p>
         <ul class="plain-list">
-          <li><b>Deleted:</b> your login (email and password), your username and display name, your avatar, your sessions on every device and your recent tables.</li>
+          <li><b>Deleted:</b> your sign-in, your username and display name, your avatar, your sessions on every device and your recent tables.</li>
           <li><b>Kept:</b> the games you finished, so other players’ history and results stay correct. Your seat in them is shown as “Deleted player” and is no longer linked to you.</li>
         </ul>
-        ${viaGoogle
-          ? `<p class="hint" style="text-align:left;color:var(--ink)">This account signs in with Google. Confirm it is you with Google, and it is deleted straight away.</p><div id="deleteGoogleBtn" class="google-slot"></div>`
+        ${confirmed ? '<p class="hint" style="text-align:left;color:var(--ink)">Google confirmed that it is you. Press the button within five minutes.</p>' : viaGoogle
+          ? `<p class="hint" style="text-align:left;color:var(--ink)">This account signs in with Google. Confirm with Google that it is you first.</p><div id="deleteGoogleBtn" class="google-slot"></div>`
           : `<label class="label" for="deletePw">Enter your password to confirm</label>
-        <input id="deletePw" type="password" required autocomplete="current-password" placeholder="Password">`}
+        <span class="pw-field"><input id="deletePw" type="password" required autocomplete="current-password" placeholder="Password"><button type="button" class="pw-show" data-pw-show aria-label="Show password">Show</button></span>`}
         <p id="deleteMsg" class="auth-msg" role="alert" hidden></p>
         <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn ghost" data-modal-close>Cancel</button>${viaGoogle ? '' : '<button type="submit" class="btn danger">Delete my account</button>'}</div>
       </form>`, (o) => {
@@ -4017,12 +4051,16 @@
       if (viaGoogle && window.TvGoogle) {
         const target = o.querySelector('#deleteGoogleBtn');
         const msg = o.querySelector('#deleteMsg');
-        window.TvGoogle.mount(target, async (credential) => {
+        window.TvGoogle.browserAvailable().then((own) => {
+          if (!target.isConnected) return;
+          if (own) { target.innerHTML = window.TvGoogle.buttonHTML('Confirm with Google'); target.querySelector('button').addEventListener('click', () => beginBrowserGoogle('delete')); return; }
+          window.TvGoogle.mount(target, async (credential) => {
           try {
             await withBusy('Deleting your account…', () => postJson('/api/me/delete-account', { credential }));
             finishDeletion();
           } catch (err) { msg.textContent = err.message || 'Could not delete the account.'; msg.hidden = false; }
         }, () => { msg.textContent = 'Google could not be loaded. Try again later.'; msg.hidden = false; }, { forDelete: true });
+        });
       }
       o.addEventListener('submit', async (e) => {
         if (e.target.id !== 'deleteForm') return;
@@ -4032,8 +4070,8 @@
         if (!btn) return; // Google accounts confirm with Google's button instead
         btn.disabled = true;
         try {
-          const pw = o.querySelector('#deletePw').value;
-          await withBusy('Deleting your account…', () => postJson('/api/me/delete-account', { password: pw }));
+          const proof = confirmed ? { google: true } : { password: o.querySelector('#deletePw').value };
+          await withBusy('Deleting your account…', () => postJson('/api/me/delete-account', proof));
           finishDeletion();
         } catch (err) {
           msg.textContent = err.message || 'Could not delete the account.';
@@ -4074,6 +4112,7 @@
         <div class="menu-head">${av}<div class="menu-who"><b>${esc(name)}</b>${S.username ? `<small>@${esc(S.username)}</small>` : ''}${S.today ? `<small class="goal">${ico('target')} ${S.today.done ? 'Daily goal done' : `Today: ${Number(S.today.games)} of ${Number(S.today.goal)} games`}</small>` : ''}</div></div>
         ${item('openProfilePage', ico('user'), 'Profile and history')}
         ${item('openCharacter', ico('sparkle'), 'Your character')}
+        ${S.isGuest ? '' : item('openAccountTab', ico('lock'), 'Account and sign-in')}
         ${item('openSettings', ico('gear'), 'Settings')}
         ${S.isGuest ? '' : item('openInvite', ico('users'), 'Invite a friend', S.invites && S.invites.rules && S.invites.paid < S.invites.rules.max ? `<span class="mi-coins">${Number(S.invites.rules.coins)} coins</span>` : '')}
         ${item('openWhatsNew', ico('history'), 'What’s new', hasNewNews() ? '<span class="mi-new">New</span>' : '')}
@@ -4367,7 +4406,7 @@
         const keep = o.querySelector('#profileName').value;
         const keepCountry = o.querySelector('#profileCountry');
         const pickedCountry = keepCountry && !keepCountry.disabled ? keepCountry.value : null;
-        o.querySelector('.modal-body').innerHTML = body();
+        window.TvPatch(o.querySelector('.modal-body'), body());
         o.querySelector('#profileName').value = keep;
         const again = o.querySelector('#profileCountry');
         if (again && pickedCountry !== null) again.value = pickedCountry;
@@ -4380,7 +4419,7 @@
           const sel = o.querySelector('#profileCountry');
           if (!sel || !sel.disabled) return; // closed, or already usable
           const name = o.querySelector('#profileName').value;
-          o.querySelector('.modal-body').innerHTML = body();
+          window.TvPatch(o.querySelector('.modal-body'), body());
           o.querySelector('#profileName').value = name;
         }).catch(() => { const m = o.querySelector('#countryMsg'); if (m) { m.textContent = 'Could not load your country. Close this window and try again.'; m.hidden = false; } });
       }
@@ -4451,6 +4490,7 @@
   }
   /** Settings, or with { table: true } the part of them that makes sense in the middle of a game: sound first, then the look, and nothing that leaves the table. */
   function openSettingsDialog({ table = false } = {}) {
+    plans.setTest('');
     const appearance = () => `<div class="setting-row colours-row"><div><b>Table theme</b><small>Changes the colours everywhere. Baize, Sky and Butter are free; ${table ? 'the others you own are here too.' : 'buy the others in the Shop with coins.'}</small></div><span class="palette-grid" role="group" aria-label="Table themes">${PALETTES.filter(([id]) => colourOpen(id) || (!table && !(Date.now() < Date.parse(ARRIVES[id])))).map(([id, label, bg, pri]) => `${colourOpen(id) ? `<button type="button" class="palette-btn" aria-pressed="${themeMode() === id}" data-modal-act="setTheme" data-theme="${id}"><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}</button>` : `<button type="button" class="palette-btn locked" data-modal-act="openShop" data-theme="${id}" aria-label="${label}, locked. Try it in the Shop."><span class="palette-sw" style="--a:${bg};--b:${pri}" aria-hidden="true"></span>${label}<small class="palette-lock">Try in the Shop</small></button>`}`).join('')}</span></div>`;
     const buzz = () => (navigator.vibrate ? `<div class="setting-row"><div><b>Buzz on your turn</b><small>A short vibration when it is your turn. Saved on this device.</small></div><button type="button" class="btn ${buzzOn() ? '' : 'ghost'} small" data-modal-act="toggleBuzz" aria-pressed="${buzzOn()}">${buzzOn() ? 'On' : 'Off'}</button></div>` : '');
     const soundRows = () => `<h3 class="set-h">Sound and music</h3>
@@ -4459,11 +4499,11 @@
       <div class="setting-row"><div><b>Music</b><small>Quiet wooden bars while you play. It rests while you talk in voice chat or leave the page.</small></div><button type="button" class="btn ${CardTable.sound.music() ? '' : 'ghost'} small" data-modal-act="toggleMusic" aria-pressed="${CardTable.sound.music() > 0}">${CardTable.sound.music() ? 'On' : 'Off'}</button></div>
       ${CardTable.sound.music() ? `<div class="setting-row"><div><b>Music volume</b><small>${CardTable.sound.isMuted() ? 'Sound is off, so the music is silent too.' : 'Set on its own, apart from the sound effects.'}</small></div><input type="range" min="5" max="100" step="5" value="${CardTable.sound.music()}" data-music-volume aria-label="Music volume" style="width:150px"></div>` : ''}
       ${buzz()}`;
-    const body = () => table ? `${soundRows()}<h3 class="set-h">Your look</h3>${wornRowsHTML()}${appearance()}` : `<h3 class="set-h">Look</h3>${appearance()}
-      ${soundRows()}
+    const body = () => table ? `${soundRows()}<h3 class="set-h">Your look</h3>${wornRowsHTML()}${appearance()}` : `${soundRows()}
       ${plans.settingsHTML() ? `<h3 class="set-h">Notifications</h3>${plans.settingsHTML()}` : ''}
+      <h3 class="set-h">Look</h3>${appearance()}
       <h3 class="set-h">Your account</h3>
-      ${S.isGuest ? '' : `<div class="setting-row"><div><b>Sign-in, privacy and blocked players</b><small>Google, your public profile, your name on the rating boards, and log out everywhere.</small></div><button type="button" class="btn ghost small" data-modal-act="openAccount">Open</button></div>`}
+      ${S.isGuest ? '' : `<div class="setting-row"><div><b>Sign-in, privacy and blocked players</b><small>Email, password, Google, your devices, your public profile, blocked players and deleting your account.</small></div><button type="button" class="btn ghost small" data-modal-act="openAccount">Open</button></div>`}
       <div class="setting-row"><div><b>Recent tables</b><small>${S.recentTables.length ? `${S.recentTables.length} still open, that you sat at or watched.` : 'Tables you sit at or watch show here while they stay open. A table closes when everyone leaves.'} Clearing removes them from this list; a table you sit at again is added back.</small></div><button type="button" class="btn ghost small" data-modal-act="clearRecent" ${S.recentTables.length ? '' : 'disabled'}>Clear</button></div>`;
     openModal(table ? 'Sound and look' : 'Settings', body(), (o) => {
       o.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-volume]')) CardTable.sound.setVolume(e.target.value); if (e.target.matches && e.target.matches('[data-music-volume]')) CardTable.sound.setMusic(e.target.value); });
@@ -4475,7 +4515,7 @@
         const active = document.activeElement;
         const keepFocus = !active || active === document.body || o.contains(active);
         const slid = ['[data-volume]', '[data-music-volume]'].find((q) => active && active.matches && active.matches(q));
-        o.querySelector('.modal-body').innerHTML = body();
+        window.TvPatch(o.querySelector('.modal-body'), body());
         if (!keepFocus) return;
         if (slid) { const slider = o.querySelector(slid); if (slider) { slider.focus(); return; } }
         const again = k && [...o.querySelectorAll('[data-modal-act]')].find((b) => key(b) === k && !b.disabled);
@@ -4491,14 +4531,15 @@
         redraw(el);
       };
       settingsRedraw = redraw;
-      loadNotify().then(() => { if (o.isConnected && plans.reachable()) redraw(null); });
+      loadNotify().then(() => { if (o.isConnected && S.notify) redraw(null); });
       modalActions.notifyOn = modalActions.notifyOff = async (el) => { const on = el.dataset.modalAct === 'notifyOn'; el.disabled = true; await turnNotify(on); if (o.isConnected) { redraw(el); const b = o.querySelector(`[data-modal-act="${S.notify && S.notify.on ? 'notifyOff' : 'notifyOn'}"]`); if (b) b.focus(); } };
       modalActions.notifyKind = async (el) => {
         const kind = el.dataset.kind, n = S.notify; if (!n) return;
         try { n.prefs = (await postJson('/api/me/notify/prefs', { kind, on: !n.prefs[kind] })).prefs; } catch (err) { toast(err.message || 'Could not save that. Try again.'); }
         if (o.isConnected) redraw(el);
       };
-      modalActions.openAccount = () => { closeModal(); S.menuOpen = false; S.profile = { tab: 'account' }; openPage('profile'); send({ t: 'blocks' }); };
+      modalActions.openAccount = () => { closeModal(); openAccountTab(); };
+      modalActions.notifyTest = async (el) => { el.disabled = true; plans.setTest(await testNotify()); if (o.isConnected) redraw(el); };
       modalActions.toggleMusic = (el) => { CardTable.sound.setMusic(CardTable.sound.music() ? 0 : 50); redraw(el); };
       modalActions.toggleSound = (el) => { CardTable.sound.toggle(); redraw(el); };
       modalActions.toggleBuzz = (el) => { store.set('ct_buzz', buzzOn() ? '0' : '1'); if (buzzOn()) { try { navigator.vibrate(70); } catch { /* ignore */ } } redraw(el); };
@@ -4693,17 +4734,18 @@
   });
   function paintApp(html) {
     if (html === lastAppHtml) return;
+    const drawn = lastAppHtml !== null; // null: a game drew the root itself, so there is nothing to go on from
     lastAppHtml = html;
     const hadCards = !!$app.querySelector('.game-tile');
     const now = performance.now();
-    $app.innerHTML = html;
+    if (drawn) window.TvPatch($app, html); else $app.innerHTML = html;
     placeWatchers(); requestAnimationFrame(allRails);
     if (!hadCards && $app.querySelector('.game-tile')) cardsShownAt = now;
     // the entrance animation of the game cards runs when they first appear, not on every redraw once they have settled
     $app.classList.toggle('no-anim', hadCards && now - cardsShownAt >= 600);
   }
   /** Which screen is showing: a redraw of the same screen keeps the person's scroll position. */
-  function screenKey() { return `${S.page}|${S.room ? S.room.code + ':' + S.room.status : ''}|${S.ready ? 1 : 0}`; }
+  function screenKey() { return `${S.page}|${S.room ? S.room.code + ':' + S.room.status : ''}|${S.ready || S.seen ? 1 : 0}`; }
   /** Why a game cannot be opened right now: the guest prompt, the admin-only note, or a plain unavailable line. */
   function gameNoteFor(g, open) {
     const guestLocked = guestLockedFor(g);
@@ -4808,7 +4850,7 @@
   /** Redraws the shelf and the pegs in place, so the search box and the tapped doll keep their focus. */
   function drawGameFilters() {
     const grid = document.getElementById('gameGrid');
-    if (grid) grid.innerHTML = gameGridHTML();
+    if (grid) window.TvPatch(grid, gameGridHTML());
     const n = groupSize();
     document.querySelectorAll('[data-act="gameFilter"]').forEach((b) => {
       const k = Number(b.dataset.seats) || 0;
@@ -4861,7 +4903,7 @@
     }
     if (!S.room || S.room.status !== 'finished') S.endFlow = null;
     if (document.body.dataset.surface !== (S.room ? 'table' : 'page')) { document.documentElement.dataset.surface = document.body.dataset.surface = S.room ? 'table' : 'page'; if (S.room) window.scrollTo(0, 0); }
-    if (!S.ready && !S.guest && !S.room) {
+    if (!S.ready && !S.seen && !S.guest && !S.room) { // not while the connection is only coming back: the page stays
       paintApp('<div class="page"><div class="brand">' + MARK.replace('tv-mark', 'tv-mark brand-seat') + `<h1>tableverse</h1>${HOP}<p>Setting up the table…</p></div></div>`);
     } else if (!S.room && S.page === 'profile' && guestLockedHere('profiles')) paintApp(topbarHTML() + lockedPageHTML('profiles', 'See player profiles and stats.'));
     else if (!S.room && S.page === 'player' && guestLockedHere('profiles')) paintApp(topbarHTML() + lockedPageHTML('profiles', 'See player profiles and stats.'));
@@ -5903,7 +5945,13 @@
       document.querySelector(`[data-act="ratingScope"][data-scope="${P.ratingScope}"]`)?.focus({ preventScroll: true });
     },
     linkGoogle: () => { beginBrowserGoogle('link'); },
-    profileTab: (el) => { if (S.profile) { S.profile.tab = el.dataset.tab; S.profile.game = null; if (el.dataset.tab === 'account') { send({ t: 'blocks' }); loadDevices(); } render(); } },
+    profileTab: (el) => { if (S.profile) { S.profile.tab = el.dataset.tab; S.profile.game = null; if (el.dataset.tab === 'account') loadAccountTab(); render(); } },
+    openAccountTab: () => openAccountTab(),
+    changePassword: async () => {
+      const me = S.profile && S.profile.data && S.profile.data.profile; if (!me || !me.email) return;
+      try { await withBusy('Sending the email…', () => postJson('/api/auth/forgot-password', { email: me.email })); toast(`We sent a link to ${me.email}. Open it to choose a new password.`); }
+      catch (err) { toast(err.message || 'Could not send the link. Try again in a minute.'); }
+    },
     forgetDevice: async (el) => {
       el.disabled = true;
       try { S.devices = (await postJson('/api/auth/devices/forget', { id: el.dataset.id })).devices; toast('That device is signed out.'); } catch (err) { toast(err.message || 'Could not sign that device out. Try again.'); loadDevices(); }

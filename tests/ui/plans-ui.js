@@ -17,7 +17,7 @@ const people = ['zoe', 'max', 'ida', 'ben'].map((u, i) => ({ id: 'f' + i, userna
   const { server, url } = await serve({
     'GET /api/auth/session': () => sessionOk(session), 'POST /api/me/release-seen': () => ({ ok: true }), 'POST /api/me/welcome-seen': () => ({ ok: true }), 'GET /api/me/friends': () => ({ ok: true, friends: people }), 'GET /api/me/plans': () => ({ ok: true, ...plans }), 'GET /api/me/notify': () => ({ ok: true, ...notify }),
     ...Object.fromEntries(['nights', 'nights/answer', 'nights/cancel', 'cups', 'cups/answer', 'cups/begin', 'cups/through', 'cups/cancel'].map((p) => [`POST /api/me/${p}`, post(p, () => plans)])),
-    'POST /api/me/notify/device': post('device', () => notify), 'POST /api/me/notify/off': post('off', () => ({})), 'POST /api/me/notify/prefs': post('prefs', () => ({ ...notify, prefs: { ...notify.prefs, friends: false } })),
+    'POST /api/me/notify/device': post('device', () => notify), 'POST /api/me/notify/test': post('test', () => ({ waitSeconds: 0 })), 'POST /api/me/notify/off': post('off', () => ({})), 'POST /api/me/notify/prefs': post('prefs', () => ({ ...notify, prefs: { ...notify.prefs, friends: false } })),
   });
   const browser = await chromium.launch();
   const home = async ({ viewport, messages = [], before } = {}) => {
@@ -98,13 +98,21 @@ const people = ['zoe', 'max', 'ida', 'ben'].map((u, i) => ({ id: 'f' + i, userna
   });
 
   const fakePush = () => {
+    const worker = { state: 'activated' };
     let sub = null; Object.defineProperty(window, 'Notification', { value: { permission: 'default', requestPermission: async () => { window.Notification.permission = 'granted'; return 'granted'; } } });
     const pm = { getSubscription: async () => sub, subscribe: async (o) => { window.__pushKey = o.applicationServerKey.length; sub = { endpoint: 'https://push.example/1', options: {}, toJSON: () => ({ endpoint: 'https://push.example/1', keys: { p256dh: 'p', auth: 'a' } }), unsubscribe: async () => { sub = null; return true; } }; return sub; } };
-    const r = { pushManager: pm }; Object.defineProperty(navigator, 'serviceWorker', { value: { ready: Promise.resolve(r), register: async () => r, getRegistration: async () => r, addEventListener() {} } }); window.PushManager = function PushManager() {};
+    const r = { pushManager: pm, active: worker }; Object.defineProperty(navigator, 'serviceWorker', { value: { ready: Promise.resolve(r), register: async () => r, getRegistration: async () => r, addEventListener() {} } }); window.PushManager = function PushManager() {};
   };
   const settings = async (page) => { await page.click('[data-act="toggleMenu"]'); await page.click('[data-act="openSettings"]'); await page.waitForSelector('.modal-sheet .setting-row'); };
   await test('notifications: not offered while the server has no keys', async () => {
     const s = await home({ before: fakePush }); await settings(s.page); await s.page.waitForTimeout(200); assert.equal(await s.page.locator('[data-modal-act="notifyOn"]').count(), 0); await s.ctx.close();
+  });
+  await test('notifications: a browser that lost its address gets a new one without a question; one that cannot show any is told why', async () => {
+    const was = notify; notify = { ...notify, key: 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8' }; posts.length = 0;
+    const s = await home({ before: `(${fakePush})(); window.Notification.permission = 'granted'; localStorage.setItem('tv_push', 'me')` }), p = s.page;
+    await p.waitForFunction(() => window.__pushKey === 65); await settings(p); await p.waitForSelector('[data-modal-act="notifyOff"]'); assert.deepEqual(posts.map((x) => x[0]), ['device']); await s.ctx.close();
+    const no = await home({ before: () => { delete window.PushManager; } }); await settings(no.page); await no.page.waitForSelector('text=This browser window cannot show them'); await no.ctx.close();
+    notify = was;
   });
   await test('notifications: on for this device, each kind has a switch, off again, and logging out ends them', async () => {
     notify = { ...notify, key: 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8' }; posts.length = 0;
@@ -112,9 +120,39 @@ const people = ['zoe', 'max', 'ida', 'ben'].map((u, i) => ({ id: 'f' + i, userna
     await p.click('[data-modal-act="notifyOn"]'); await p.waitForSelector('[data-modal-act="notifyKind"]'); assert.equal(posts[0][0], 'device'); assert.equal(posts[0][1].subscription.endpoint, 'https://push.example/1'); assert.equal(await p.evaluate(() => window.__pushKey), 65);
     assert.equal(await p.locator('[data-modal-act="notifyKind"]').count(), 6); await shot(p, 'notify');
     await p.click('[data-kind="friends"]'); await p.waitForSelector('[data-kind="friends"][aria-pressed="false"]'); assert.deepEqual(posts[1], ['prefs', { kind: 'friends', on: false }]);
+    await p.click('[data-modal-act="notifyTest"]'); await p.waitForSelector('text=Nothing to see?'); assert.deepEqual(posts[2], ['test', { endpoint: 'https://push.example/1' }]);
     await p.click('[data-modal-close]'); await p.click('[data-act="toggleMenu"]').catch(() => {}); if (!await p.locator('[data-act="logout"]').isVisible()) await p.click('[data-act="toggleMenu"]');
     await p.click('[data-act="logout"]'); await p.waitForFunction(() => /Logged out/.test(document.body.textContent), null, { timeout: 6000 }); assert.deepEqual(posts.filter((x) => x[0] === 'off'), [['off', { endpoint: 'https://push.example/1' }]]);
     await s.ctx.close();
+  });
+  // The real public/sw.js and the browser's own check for an active worker. Only the permission question and the push service are stand-ins.
+  const realWorker = () => {
+    Object.defineProperty(window, 'Notification', { value: { permission: 'default', requestPermission: async () => 'granted' } });
+    const real = PushManager.prototype.subscribe; window.__subs = 0; window.__logs = [];
+    PushManager.prototype.subscribe = async function subscribe(o) {
+      try { await real.call(this, o); } catch (e) { if (/no active/i.test(e.message)) throw e; } // no push service in a test browser: that refusal is expected
+      window.__subs++; return { endpoint: 'https://push.example/real', options: {}, toJSON: () => ({ endpoint: 'https://push.example/real', keys: { p256dh: 'p', auth: 'a' } }) };
+    };
+    const warn = console.warn; console.warn = (...a) => { window.__logs.push(a); warn(...a); };
+  };
+  const real = async () => { posts.length = 0; const s = await home({ before: realWorker }); await s.page.waitForSelector('.push-ask'); return s; };
+  await test('the worker is served from the root, becomes active, and the first visit subscribes', async () => {
+    const s = await real(), p = s.page; await p.click('.push-ask [data-act="notifyOn"]'); await p.waitForSelector('.push-ask', { state: 'detached' });
+    assert.deepEqual(posts.map((x) => x[0]), ['device']); assert.deepEqual(await p.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration('/'); return [new URL(r.scope).pathname, new URL(r.active.scriptURL).pathname, r.active.state]; }), ['/', '/sw.js', 'activated']); await s.ctx.close();
+  });
+  await test('notifications turn on again after the site data was cleared while the page stayed open', async () => {
+    const s = await real(), p = s.page; await p.evaluate(async () => { await navigator.serviceWorker.register('/sw.js'); window.__old = await navigator.serviceWorker.ready; });
+    const cdp = await s.ctx.newCDPSession(p); await cdp.send('Storage.clearDataForOrigin', { origin: url, storageTypes: 'service_workers,cache_storage' });
+    await p.waitForFunction(() => !window.__old.active); assert.equal(await p.evaluate(async () => (await navigator.serviceWorker.ready) === window.__old), true, 'the browser still names the removed one as ready');
+    await p.click('.push-ask [data-act="notifyOn"]'); await p.waitForSelector('.push-ask', { state: 'detached' });
+    assert.equal(await p.evaluate(() => window.__subs), 1); assert.deepEqual(posts.map((x) => x[0]), ['device']); await s.ctx.close();
+  });
+  await test('a worker that cannot be installed is said in plain words, logged, and can be tried again', async () => {
+    const s = await real(), p = s.page; await s.ctx.route('**/sw.js', (r) => r.fulfill({ status: 404, body: '' }));
+    await p.click('.push-ask [data-act="notifyOn"]'); await p.waitForSelector('text=Notifications could not start. Reload the page and try again.');
+    assert.equal(posts.length, 0, 'the server is told nothing'); assert.equal(await p.locator('.push-ask').count(), 1, 'the offer stays');
+    const logs = await p.evaluate(() => window.__logs.filter((l) => /^\[push\]/.test(l[0]))); assert.equal(logs.length, 1); assert.equal(logs[0][0], '[push] service worker failed'); assert.match(logs[0][1].error, /404|sw\.js/); assert.ok(!JSON.stringify(logs).includes(notify.key), 'no key in the log');
+    await s.ctx.unroute('**/sw.js'); await p.click('.push-ask [data-act="notifyOn"]'); await p.waitForSelector('.push-ask', { state: 'detached' }); assert.deepEqual(posts.map((x) => x[0]), ['device']); await s.ctx.close();
   });
   await test('Home asks once: "Not now" is respected, "Turn on" turns them on', async () => {
     posts.length = 0; const s = await home({ before: fakePush }), p = s.page; await p.waitForSelector('.push-ask'); await shot(p, 'ask');
