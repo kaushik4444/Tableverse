@@ -4720,9 +4720,12 @@
   let cardsShownAt = 0; // when the game tiles last appeared (their entrance takes about half a second)
   /** Show only the keys that lead somewhere. */
   function railKeys(rail) {
-    const row = rail.firstElementChild, more = row.scrollWidth - row.clientWidth;
-    rail.querySelector('.prev').hidden = row.scrollLeft < 16;
-    rail.querySelector('.next').hidden = row.scrollLeft > more - 16;
+    // A .rail that is still empty (or has no keys) has nothing to scroll: skip it instead of throwing on a null row.
+    const row = rail.firstElementChild, prev = rail.querySelector('.prev'), next = rail.querySelector('.next');
+    if (!row || !prev || !next) return;
+    const more = row.scrollWidth - row.clientWidth;
+    prev.hidden = row.scrollLeft < 16;
+    next.hidden = row.scrollLeft > more - 16;
   }
   const allRails = () => document.querySelectorAll('.rail').forEach(railKeys);
   document.addEventListener('scroll', (e) => { const p = e.target.parentElement; if (p && p.classList.contains('rail')) railKeys(p); }, { capture: true, passive: true });
