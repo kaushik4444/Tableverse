@@ -785,7 +785,7 @@
     // nor a bought table colour: the next person has not bought it (applied without a render; the caller renders next)
     if (!FREE_COLOURS.includes(themeMode())) { themeChoice = 'baize'; try { localStorage.setItem('tv_palette', 'baize'); } catch { /* applied now anyway */ } applyTheme(); }
     store.set('ct_csrf', ''); // older versions kept it in localStorage
-    S.ping = null; S.page = 'home'; S.profile = null; S.devices = null; S.account = null; S.boardsOn = undefined; S.perGame = null; S.levelUp = null; S.country = undefined; sessionGen += 1; levelRequest += 1; S.latestProgress = null; S.latestProgressUser = null; S.latestProgressRequest = 0; closeModal(); S.player = null; S.recentTables = []; // nothing of the old account stays on screen
+    S.ping = null; S.seen = false; S.page = 'home'; S.profile = S.profileSeen = null; S.devices = null; S.account = null; S.boardsOn = undefined; S.perGame = null; S.levelUp = null; S.country = undefined; sessionGen += 1; levelRequest += 1; S.latestProgress = null; S.latestProgressUser = null; S.latestProgressRequest = 0; closeModal(); S.player = null; S.recentTables = []; // nothing of the old account stays on screen
     S.friends = []; S.friendRequests = { incoming: [], outgoing: [] }; S.invitations = { incoming: [], outgoing: [] }; S.friendSearch = []; S.friendQuery = ''; S.socialError = ''; socialKeys = null;
     if (location.hash === '#profile' || location.hash === '#account') { try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ } }
   }
@@ -1234,7 +1234,8 @@
   }
 
   // The session cookie rides along with the WebSocket upgrade, so the page never handles the session token.
-  let reconnectTimer = null;
+  let reconnectTimer = null, bannerTimer = null;
+  const noBanner = () => { clearTimeout(bannerTimer); bannerTimer = null; $banner.hidden = true; };
   // counts every socket that opens: a game can tell a reconnect from the first look at a table (the game context carries it)
   let connectionId = 0;
   // the connection that the room on screen was received on, and how many times the player has entered a table
@@ -1250,7 +1251,7 @@
       if (sock !== ws) return;
       connectionId += 1;
       retry = 0;
-      $banner.hidden = true;
+      noBanner();
       { const kept = keptGames(); send({ t: 'hello', ...(kept ? { gamesV: kept.v } : {}) }); }
     };
     ws.onmessage = (e) => {
@@ -1262,6 +1263,7 @@
     ws.onclose = (e) => {
       if (sock !== ws) return;
       S.ready = false;
+      if ([1008, 4000, 4001, 4002].includes(e.code)) noBanner(); // the connection is not coming back by itself
       // A block or unblock still waiting when the socket drops may never have reached the server, so the optimistic state on
       // screen is not trusted: show the last state the server confirmed, and check again when the socket is back (welcome).
       if (S.player && S.player.busy && S.player.data && S.player.confirmedBlockedByMe !== undefined && S.player.data.blockedByMe !== S.player.confirmedBlockedByMe) {
@@ -1297,8 +1299,8 @@
         return;
       }
       if (e.code === 1008) { if (S.signingIn) { S.signingIn = false; hideBusy(); loadSnapshot(); } return; } // refused (not logged in, not verified): the login sheet is already showing, do not loop
-      $banner.textContent = 'Reconnecting…';
-      $banner.hidden = false;
+      // most drops are over within a second: the line appears only when one lasts, and stays until the connection is back
+      if (!bannerTimer) { bannerTimer = setTimeout(() => { $banner.textContent = 'Reconnecting…'; $banner.hidden = false; }, 2000); }
       reconnectTimer = setTimeout(connect, Math.min(5000, 500 * 2 ** retry++));
     };
   }
@@ -2020,7 +2022,7 @@
         if (!S.avatar) S.avatar = m.avatar;
         S.hat = typeof m.hat === 'string' ? m.hat : null;
         S.outfit = typeof m.outfit === 'string' ? m.outfit : null; S.move = typeof m.move === 'string' ? m.move : null;
-        S.ready = true;
+        S.ready = S.seen = true; // seen: this account's page has been shown
         render();
         loadRecent();
         loadSocial({ quiet: true });
@@ -2601,7 +2603,7 @@
   function drawCard() {
     if (!S.card) return;
     const body = document.querySelector('#modal-overlay .modal-body');
-    if (body && body.dataset.card === S.card.pid) body.innerHTML = cardHTML();
+    if (body && body.dataset.card === S.card.pid) window.TvPatch(body, cardHTML());
     else openModal('Player', cardHTML(), (o) => { o.querySelector('.modal-body').dataset.card = S.card.pid; });
   }
   function openPlayerCard(pid) {
@@ -3357,7 +3359,7 @@
     // the fitting room changes height when something is put on or back: what you are looking at stays where it is
     const face = [...el.querySelectorAll('button.wd-hatface')].find((b) => { const y = b.getBoundingClientRect().top; return y > innerHeight * 0.2 && y < innerHeight; });
     const at = face && face.getBoundingClientRect().top;
-    el.outerHTML = shopHTML();
+    window.TvPatch.self(el, shopHTML());
     const same = face && document.querySelector(`.wd-shop button.wd-hatface[data-kind="${face.dataset.kind}"][data-item="${face.dataset.item}"]`);
     if (same && window.scrollY > 0) { const by = same.getBoundingClientRect().top - at; if (Math.abs(by) > 1) window.scrollBy({ top: by, behavior: 'instant' }); }
     if (focusSel) { const f = document.querySelector(focusSel); if (f) f.focus({ preventScroll: true }); }
@@ -3782,7 +3784,9 @@
     const gen = sessionGen; // an answer for an account that has since signed out (or changed) is dropped
     const mine = ++levelRequest; // profile and background refreshes share one response-ordering policy
     const asked = ++welcomeAsked;
-    S.profile = { loading: true, error: '', data: null, history: null, tab: keepTab || 'overview', historyPage };
+    // what was loaded before stays on screen while the new numbers come
+    const had = S.profileSeen && S.profileSeen.who === S.id ? S.profileSeen : null;
+    S.profile = { loading: !had, error: '', data: had && had.data, history: had && had.history, tab: keepTab || 'overview', historyPage };
     if (keepTab === 'account') loadAccountTab();
     render();
     try {
@@ -3807,6 +3811,7 @@
         noteLevelUp();
       }
       S.profile = { ...S.profile, loading: false, data: me, history: hist };
+      S.profileSeen = { who: S.id, data: me, history: hist };
       S.name = me.profile.displayName; S.named = true;
     } catch (e) {
       if (gen !== sessionGen) return;
@@ -4401,7 +4406,7 @@
         const keep = o.querySelector('#profileName').value;
         const keepCountry = o.querySelector('#profileCountry');
         const pickedCountry = keepCountry && !keepCountry.disabled ? keepCountry.value : null;
-        o.querySelector('.modal-body').innerHTML = body();
+        window.TvPatch(o.querySelector('.modal-body'), body());
         o.querySelector('#profileName').value = keep;
         const again = o.querySelector('#profileCountry');
         if (again && pickedCountry !== null) again.value = pickedCountry;
@@ -4414,7 +4419,7 @@
           const sel = o.querySelector('#profileCountry');
           if (!sel || !sel.disabled) return; // closed, or already usable
           const name = o.querySelector('#profileName').value;
-          o.querySelector('.modal-body').innerHTML = body();
+          window.TvPatch(o.querySelector('.modal-body'), body());
           o.querySelector('#profileName').value = name;
         }).catch(() => { const m = o.querySelector('#countryMsg'); if (m) { m.textContent = 'Could not load your country. Close this window and try again.'; m.hidden = false; } });
       }
@@ -4510,7 +4515,7 @@
         const active = document.activeElement;
         const keepFocus = !active || active === document.body || o.contains(active);
         const slid = ['[data-volume]', '[data-music-volume]'].find((q) => active && active.matches && active.matches(q));
-        o.querySelector('.modal-body').innerHTML = body();
+        window.TvPatch(o.querySelector('.modal-body'), body());
         if (!keepFocus) return;
         if (slid) { const slider = o.querySelector(slid); if (slider) { slider.focus(); return; } }
         const again = k && [...o.querySelectorAll('[data-modal-act]')].find((b) => key(b) === k && !b.disabled);
@@ -4729,17 +4734,18 @@
   });
   function paintApp(html) {
     if (html === lastAppHtml) return;
+    const drawn = lastAppHtml !== null; // null: a game drew the root itself, so there is nothing to go on from
     lastAppHtml = html;
     const hadCards = !!$app.querySelector('.game-tile');
     const now = performance.now();
-    $app.innerHTML = html;
+    if (drawn) window.TvPatch($app, html); else $app.innerHTML = html;
     placeWatchers(); requestAnimationFrame(allRails);
     if (!hadCards && $app.querySelector('.game-tile')) cardsShownAt = now;
     // the entrance animation of the game cards runs when they first appear, not on every redraw once they have settled
     $app.classList.toggle('no-anim', hadCards && now - cardsShownAt >= 600);
   }
   /** Which screen is showing: a redraw of the same screen keeps the person's scroll position. */
-  function screenKey() { return `${S.page}|${S.room ? S.room.code + ':' + S.room.status : ''}|${S.ready ? 1 : 0}`; }
+  function screenKey() { return `${S.page}|${S.room ? S.room.code + ':' + S.room.status : ''}|${S.ready || S.seen ? 1 : 0}`; }
   /** Why a game cannot be opened right now: the guest prompt, the admin-only note, or a plain unavailable line. */
   function gameNoteFor(g, open) {
     const guestLocked = guestLockedFor(g);
@@ -4844,7 +4850,7 @@
   /** Redraws the shelf and the pegs in place, so the search box and the tapped doll keep their focus. */
   function drawGameFilters() {
     const grid = document.getElementById('gameGrid');
-    if (grid) grid.innerHTML = gameGridHTML();
+    if (grid) window.TvPatch(grid, gameGridHTML());
     const n = groupSize();
     document.querySelectorAll('[data-act="gameFilter"]').forEach((b) => {
       const k = Number(b.dataset.seats) || 0;
@@ -4897,7 +4903,7 @@
     }
     if (!S.room || S.room.status !== 'finished') S.endFlow = null;
     if (document.body.dataset.surface !== (S.room ? 'table' : 'page')) { document.documentElement.dataset.surface = document.body.dataset.surface = S.room ? 'table' : 'page'; if (S.room) window.scrollTo(0, 0); }
-    if (!S.ready && !S.guest && !S.room) {
+    if (!S.ready && !S.seen && !S.guest && !S.room) { // not while the connection is only coming back: the page stays
       paintApp('<div class="page"><div class="brand">' + MARK.replace('tv-mark', 'tv-mark brand-seat') + `<h1>tableverse</h1>${HOP}<p>Setting up the table…</p></div></div>`);
     } else if (!S.room && S.page === 'profile' && guestLockedHere('profiles')) paintApp(topbarHTML() + lockedPageHTML('profiles', 'See player profiles and stats.'));
     else if (!S.room && S.page === 'player' && guestLockedHere('profiles')) paintApp(topbarHTML() + lockedPageHTML('profiles', 'See player profiles and stats.'));
