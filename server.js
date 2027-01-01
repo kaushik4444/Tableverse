@@ -681,7 +681,7 @@ function start(opts = {}) {
       onEvent: (event) => (event.type === 'friend-removed' ? onFriendRemoved(event.playerId, event.friendId) : notifyAccount(event.playerId, event)),
     },
     togetherContext: {
-      dailyOpen: (id) => dailyShelf.get(id), pushKey: () => notifier.publicKey, pushApp: () => notifier.app,
+      dailyOpen: (id) => dailyShelf.get(id), pushKey: () => notifier.publicKey, pushApp: () => notifier.app, pushTest: notifier.test,
       gameFor: (playerId, gameId) => { const p = players.get(playerId); return games.get(gameId) && gameFlags.isEnabled(gameId, p ? roleOf(p) : 'user') ? games.get(gameId) : null; },
       nightsChanged: () => nightKeeper.refresh(), tellPeople, tellCupMatch, afterCupResult,
       cupTableBusy: (id, round, slot) => { const r = rooms.get(specialRooms.get(`cup:${id}:${round}:${slot}`)); return Boolean(r && r.status === 'playing'); },

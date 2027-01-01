@@ -1,6 +1,6 @@
 # Sign in with Google
 
-Status: implemented for the website (Google Identity Services button, account linking) and the Android app (browser flow with verified App Links). **Off** unless every required setting below is present. Not yet configured or verified in production.
+Status: implemented for the website and the Android app. Both open Google's own page (the browser flow below): sign in, sign up, link, and confirm an account deletion. **Off** unless every required setting below is present. Not yet configured or verified in production.
 
 ## Cost
 Free. Google sign-in has no usage charge. It needs a Google Cloud project, an OAuth consent screen and a **Web** OAuth client. Only `openid`, `email` and `profile` are requested.
@@ -28,21 +28,24 @@ hides the e-mail address as well (App Review Guideline 4.8). People sign in ther
 4. Render: set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (marked secret) and check `PUBLIC_APP_URL`. Redeploy.
 5. Keep the privacy notice unpublished-and-off until it is live: sign-in is gated on it.
 
-## Website flow (Google Identity Services)
+## Website fallback (Google Identity Services)
+Used only while `GOOGLE_CLIENT_SECRET` or `PUBLIC_APP_URL` is missing. It also needs the site's address among the client's Authorised JavaScript origins. Without it Google answers 400 for its button and the page is not told, which is why the browser flow comes first.
 1. `GET /api/auth/google/config` gives the client ID and a nonce tied to the browser's CSRF cookie.
 2. The page posts Google's ID token to `POST /api/auth/google`. The server verifies the RS256 signature against Google's keys, the issuer, the audience, expiry, the nonce and `email_verified`.
 3. A linked Google identity signs in (a suspended account is refused). A new person gets `needsSignup`, then `POST /api/auth/google/complete` creates a verified account.
 4. A Google address that already belongs to a password account is **refused**, never linked by address.
 
-## Browser flow (account-tab link, and Android)
+## Browser flow (website and Android)
+The page remembers in `sessionStorage` what was being done and the table or page it was on (`TvGoogle.takeBack`), so a person who came through a table link is back at that table. A failed sign-in opens the log-in window again with the reason; linking and deleting end on the Account tab (`/#account`).
+
 Google blocks OAuth inside embedded WebViews, so the Android app never loads `accounts.google.com`. The page asks the server for the Google address and navigates there; Capacitor opens that navigation in the system browser.
 
 The flow uses **PKCE (S256)** and a **single-use, validated state**, and it is **bound to the WebView or browser that started it**.
 
-1. `GET /api/auth/google/start?mode=login|link&client=web|app&remember=0|1`
+1. `GET /api/auth/google/start?mode=login|link|delete&client=web|app&remember=0|1`
    - The server creates a random `state`, a `nonce`, and a PKCE verifier. It sends Google only the S256 challenge; the verifier stays in the server-side flow entry.
    - It sets `ct_gflow` (random, 10 minutes, `HttpOnly`, `SameSite=Lax`) in the requesting browser or WebView, and keeps only its hash with the flow.
-   - Link mode requires a session. Android sign-in refuses when `ANDROID_APP_SHA256` is not set.
+   - Link and delete mode require a session. Android sign-in refuses when `ANDROID_APP_SHA256` is not set.
 2. Google redirects to `GET /api/auth/google/callback?code&state`. The server accepts only a 43-character `state` (32 random bytes, base64url), takes the flow once, exchanges the code with the client secret and the **PKCE verifier**, and verifies the ID token with the stored nonce. It creates a **one-time ticket** (2 minutes) bound to the flow's browser hash.
    - Website: the reply is a small page on this site that moves the browser to `/api/auth/google/ticket?t=…`. A redirect from Google would not carry the SameSite=Strict trusted-device cookie.
    - Android: the reply is a 302 to `https://playtableverse.com/api/auth/google/app-return?t=…`, which Android opens in the app as a verified App Link.
@@ -50,11 +53,14 @@ The flow uses **PKCE (S256)** and a **single-use, validated state**, and it is *
    - **Login:** starts a session and a trusted device (if "Keep me signed in"), retires the device this browser trusted before along with its sessions, and redirects to `/?google=signedin`.
    - **New person:** keeps the verified claims in a 15-minute pending entry (`ct_gsignup`), and redirects to `/?google=signup`. The username step uses `GET /api/auth/google/pending` and `POST /api/auth/google/signup`.
    - **Link:** attaches the verified subject to the signed-in account. A subject held by another account, or a second identity on this account, is refused.
+   - **Delete:** deletes nothing. It keeps the verified claims for five minutes, tied to the session that asked, and redirects to `/?google=delete`, where the person presses the button. `POST /api/me/delete-account` with `{ google: true }` then checks that the claims belong to this account and uses them once. Google Play requires that an account can be deleted inside the app; an account with only Google has no password to confirm with.
    - **Errors:** redirect to `/?google=error&m=…` with a plain message.
 
 A second Google sign-in started in the same browser (another tab, a second click) does not replace the browser's binding while it is still valid, so the first ticket still matches its own binding. Each ticket is checked against its binding before it is used, so a ticket opened in another browser is refused without spending the real sign-in.
 
 Why the callback does not sign anyone in: the callback runs in whichever browser Google returns to. Signing in there would let a crafted link sign a victim in as someone else (login CSRF). The ticket only has meaning in the browser that holds the matching `ct_gflow`.
+
+**A guest who signs up with Google** keeps the same player row (`completeGoogleSignup`, `guestId`), so games, coins and friends stay, as with an email sign-up.
 
 ## Android App Links
 - The manifest declares an intent filter with `android:autoVerify="true"` for `https://playtableverse.com/api/auth/google/app-return` only. The app's `MainActivity` accepts a ticket only from that https link, from the site's host, with a 20-128 character base64url ticket. It then loads `/api/auth/google/ticket?t=…` on the site origin in its WebView, which holds the `ct_gflow` cookie.

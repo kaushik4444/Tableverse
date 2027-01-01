@@ -11,6 +11,8 @@ async function addDevice(playerId, sub) {
   await db.query('DELETE FROM push_subscriptions WHERE player_id = $1 AND id NOT IN (SELECT id FROM push_subscriptions WHERE player_id = $1 ORDER BY created_at DESC, id LIMIT $2)', [playerId, MAX_DEVICES]);
 }
 const removeDevice = (playerId, endpoint) => db.query('DELETE FROM push_subscriptions WHERE player_id = $1 AND endpoint = $2', [playerId, String(endpoint || '')]);
+/** One device of a player, for the test notification; undefined when it is not (or no longer) theirs. */
+const deviceOf = async (playerId, endpoint) => (await db.query('SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE player_id = $1 AND endpoint = $2', [playerId, String(endpoint || '')])).rows[0];
 const removeAll = (playerId) => db.query('DELETE FROM push_subscriptions WHERE player_id = $1', [playerId]);
 const forget = (ids) => db.query('DELETE FROM push_subscriptions WHERE id = ANY($1::uuid[])', [ids]);
 
@@ -67,4 +69,4 @@ async function challengeAudience(week) {
     WHERE m.week = $1 AND m.status = 'in' AND c.done_at IS NULL AND ${DEVICE} AND ${WANTS('challenge')}`, [week])).rows.map((r) => r.id);
 }
 
-module.exports = { claimDay, lastNews, saveNews, wanting, dailyAudience, challengeAudience, KINDS, MAX_DEVICES, addDevice, removeDevice, removeAll, forget, prefsOf, setPref, devicesFor, friendsToTell };
+module.exports = { claimDay, lastNews, saveNews, wanting, dailyAudience, challengeAudience, KINDS, MAX_DEVICES, addDevice, deviceOf, removeDevice, removeAll, forget, prefsOf, setPref, devicesFor, friendsToTell };

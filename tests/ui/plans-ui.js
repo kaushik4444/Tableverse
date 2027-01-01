@@ -17,7 +17,7 @@ const people = ['zoe', 'max', 'ida', 'ben'].map((u, i) => ({ id: 'f' + i, userna
   const { server, url } = await serve({
     'GET /api/auth/session': () => sessionOk(session), 'POST /api/me/release-seen': () => ({ ok: true }), 'POST /api/me/welcome-seen': () => ({ ok: true }), 'GET /api/me/friends': () => ({ ok: true, friends: people }), 'GET /api/me/plans': () => ({ ok: true, ...plans }), 'GET /api/me/notify': () => ({ ok: true, ...notify }),
     ...Object.fromEntries(['nights', 'nights/answer', 'nights/cancel', 'cups', 'cups/answer', 'cups/begin', 'cups/through', 'cups/cancel'].map((p) => [`POST /api/me/${p}`, post(p, () => plans)])),
-    'POST /api/me/notify/device': post('device', () => notify), 'POST /api/me/notify/off': post('off', () => ({})), 'POST /api/me/notify/prefs': post('prefs', () => ({ ...notify, prefs: { ...notify.prefs, friends: false } })),
+    'POST /api/me/notify/device': post('device', () => notify), 'POST /api/me/notify/test': post('test', () => ({ waitSeconds: 0 })), 'POST /api/me/notify/off': post('off', () => ({})), 'POST /api/me/notify/prefs': post('prefs', () => ({ ...notify, prefs: { ...notify.prefs, friends: false } })),
   });
   const browser = await chromium.launch();
   const home = async ({ viewport, messages = [], before } = {}) => {
@@ -107,12 +107,20 @@ const people = ['zoe', 'max', 'ida', 'ben'].map((u, i) => ({ id: 'f' + i, userna
   await test('notifications: not offered while the server has no keys', async () => {
     const s = await home({ before: fakePush }); await settings(s.page); await s.page.waitForTimeout(200); assert.equal(await s.page.locator('[data-modal-act="notifyOn"]').count(), 0); await s.ctx.close();
   });
+  await test('notifications: a browser that lost its address gets a new one without a question; one that cannot show any is told why', async () => {
+    const was = notify; notify = { ...notify, key: 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8' }; posts.length = 0;
+    const s = await home({ before: `(${fakePush})(); window.Notification.permission = 'granted'; localStorage.setItem('tv_push', 'me')` }), p = s.page;
+    await p.waitForFunction(() => window.__pushKey === 65); await settings(p); await p.waitForSelector('[data-modal-act="notifyOff"]'); assert.deepEqual(posts.map((x) => x[0]), ['device']); await s.ctx.close();
+    const no = await home({ before: () => { delete window.PushManager; } }); await settings(no.page); await no.page.waitForSelector('text=This browser window cannot show them'); await no.ctx.close();
+    notify = was;
+  });
   await test('notifications: on for this device, each kind has a switch, off again, and logging out ends them', async () => {
     notify = { ...notify, key: 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8' }; posts.length = 0;
     const s = await home({ before: fakePush }), p = s.page; await settings(p);
     await p.click('[data-modal-act="notifyOn"]'); await p.waitForSelector('[data-modal-act="notifyKind"]'); assert.equal(posts[0][0], 'device'); assert.equal(posts[0][1].subscription.endpoint, 'https://push.example/1'); assert.equal(await p.evaluate(() => window.__pushKey), 65);
     assert.equal(await p.locator('[data-modal-act="notifyKind"]').count(), 6); await shot(p, 'notify');
     await p.click('[data-kind="friends"]'); await p.waitForSelector('[data-kind="friends"][aria-pressed="false"]'); assert.deepEqual(posts[1], ['prefs', { kind: 'friends', on: false }]);
+    await p.click('[data-modal-act="notifyTest"]'); await p.waitForSelector('text=Nothing to see?'); assert.deepEqual(posts[2], ['test', { endpoint: 'https://push.example/1' }]);
     await p.click('[data-modal-close]'); await p.click('[data-act="toggleMenu"]').catch(() => {}); if (!await p.locator('[data-act="logout"]').isVisible()) await p.click('[data-act="toggleMenu"]');
     await p.click('[data-act="logout"]'); await p.waitForFunction(() => /Logged out/.test(document.body.textContent), null, { timeout: 6000 }); assert.deepEqual(posts.filter((x) => x[0] === 'off'), [['off', { endpoint: 'https://push.example/1' }]]);
     await s.ctx.close();

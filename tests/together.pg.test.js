@@ -50,6 +50,15 @@ const RFC = { p256dh: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTB
       assert.equal((await get('bob', 'notify')).key, 'server-key');
       assert.equal((await post('bob', 'notify/prefs', { kind: 'nonsense', on: true })).status, 400);
     });
+    await test('a test notification goes to this device only, and says so when the device is no longer signed up', async () => {
+      const fcm = 'https://fcm.googleapis.com/fcm/send/';
+      pushed.length = 0;
+      assert.equal((await post('bob', 'notify/test', { endpoint: fcm + 'bobs' })).status, 200);
+      assert.deepEqual(pushed.map((p) => [p[0], p[1].test, p[1].body]), [['bobs', true, 'Notifications work on this device.']], 'also while bob is looking');
+      assert.equal((await post('bob', 'notify/test', { endpoint: fcm + 'cats' })).status, 409, 'not somebody else’s device');
+      assert.equal((await post('bob', 'notify/test', {})).status, 409);
+      assert.equal(pushed.length, 1); pushed.length = 0;
+    });
     await test('the app has a device like a browser, and the daily reminders ask for the right people', async () => {
       const store = require('../db/notify'), day = new Date().toISOString().slice(0, 10), of = async (list) => (await list).map((x) => x.id || x).sort();
       assert.equal((await post('dan', 'notify/device', { subscription: { app: 'android', id: 'cXyZ0123456789_-AbCdEf' } })).status, 200);

@@ -79,8 +79,11 @@ async function signInGoogle(player, replaceDevice = null, { rememberDevice = fal
   return result;
 }
 
-/** Creates the account for a new Google person and signs them in. */
-async function completeGoogleSignup({ claims, username, displayName, avatar, adultConfirmed, replaceDevice = null, rememberDevice = false, userAgent = '' }) {
+/**
+ * Creates the account for a new Google person and signs them in. Somebody who is playing as a guest (`guestId`, from the session of the
+ * request) keeps everything: their own player row becomes the account, as with an email sign-up (db/auth.js completeGuestUpgrade).
+ */
+async function completeGoogleSignup({ claims, username, displayName, avatar, adultConfirmed, guestId = null, replaceDevice = null, rememberDevice = false, userAgent = '' }) {
   if (!db.hasDatabase()) throw new AuthError('Sign in with Google requires PostgreSQL (set DATABASE_URL).', 503);
   if (adultConfirmed !== true) throw new AuthError('You must confirm that you are 18 or older to create an account.', 400);
   const u = dbAuth.normUsername(username);
@@ -91,7 +94,13 @@ async function completeGoogleSignup({ claims, username, displayName, avatar, adu
     const out = await db.withTransaction(async (client) => {
       if ((await client.query('SELECT 1 FROM players WHERE LOWER(username) = LOWER($1) LIMIT 1', [u])).rows.length) throw new AuthError('This username is already taken.');
       if ((await client.query('SELECT 1 FROM auth_identities WHERE LOWER(email) = LOWER($1) LIMIT 1', [claims.email])).rows.length) throw taken();
-      const p = await client.query(
+      const guest = guestId ? (await client.query('SELECT id FROM players WHERE id = $1 AND is_anonymous = TRUE AND suspended_at IS NULL FOR UPDATE', [guestId])).rows[0] : null;
+      if (guest) await client.query('DELETE FROM guest_upgrades WHERE player_id = $1', [guest.id]); // an email link still out would change the username later
+      const p = guest ? await client.query(
+        `UPDATE players SET username = $2, display_name = $3, avatar = COALESCE($4, avatar), is_anonymous = FALSE, adult_confirmed_at = NOW(), last_seen_at = NOW(), guest_trial_key = NULL
+         WHERE id = $1 RETURNING id, username, display_name, avatar, created_at`,
+        [guest.id, u, dbAuth.cleanName(displayName || claims.name), avatar ? dbAuth.cleanAvatar(avatar) : null]
+      ) : await client.query(
         `INSERT INTO players (username, display_name, avatar, is_anonymous, adult_confirmed_at)
          VALUES ($1, $2, $3, FALSE, NOW()) RETURNING id, username, display_name, avatar, created_at`,
         [u, dbAuth.cleanName(displayName || claims.name), dbAuth.cleanAvatar(avatar)]
@@ -105,10 +114,11 @@ async function completeGoogleSignup({ claims, username, displayName, avatar, adu
       await retireDevice(client, replaceDevice, ended);
       const device = rememberDevice ? await dbAuth.insertDevice(client, player.id, userAgent) : null;
       const raw = await dbAuth.createSession(client, player.id, device ? device.id : null, ended);
-      return { player, raw, device: device ? device.raw : null };
+      return { player, raw, device: device ? device.raw : null, upgraded: Boolean(guest) };
     });
     const result = dbAuth.makeSessionResult({ ...out.player, email: claims.email, email_verified_at: new Date() }, out.raw);
     if (out.device) result.device = out.device;
+    result.upgraded = out.upgraded;
     result.revokedSessions = ended.map((x) => ({ playerId: x.player_id, tokenHash: x.token_hash }));
     return result;
   } catch (err) {

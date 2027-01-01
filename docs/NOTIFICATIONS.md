@@ -51,3 +51,20 @@ Whoever turned notifications on before migration 062 has the three new kinds swi
 **When turning on fails in a browser**, the console has one line, `[push] service worker failed` or `[push] subscription failed`, with the
 error and the state of each worker. "no active Service Worker" meant that the page held on to a registration that was removed after the page
 was opened (cleared site data): `public/plans.js` therefore waits for the worker it has just registered, not for `navigator.serviceWorker.ready`.
+
+## Checking that they arrive
+Settings > Notifications > **Send a test** sends one message to this device (`POST /api/me/notify/test`, ten an hour). In a browser it shows at once, also while the page is in front. In the Android app it is sent after 8 seconds, because Android shows nothing while the app is open.
+
+- "Sent" but nothing to see: the computer or phone hides it. Windows: Settings > System > Notifications, the browser must be on. Mac: System Settings > Notifications, the same. Also check "Do not disturb" and "Focus".
+- "Not signed up any more": turn notifications off and on.
+
+| Where | What is needed |
+| --- | --- |
+| Chrome, Edge, Opera, Samsung Internet, Firefox | Allow the question. Windows, Mac, Linux and Android |
+| Brave | Settings > Privacy and security > "Use Google services for push messaging", then restart |
+| Safari on a Mac | macOS 13 or later |
+| iPhone, iPad | iOS 16.4 or later, and Tableverse added to the Home Screen |
+| Private windows | Never possible; Settings says so |
+| Android app | A build made with `google-services.json`, and `FIREBASE_SERVICE_ACCOUNT` on the server |
+
+A browser can drop its address by itself, and a new VAPID key makes the old ones useless. On the next visit the page gets a new address without asking, for whoever had turned notifications on (`plans.renew`).
