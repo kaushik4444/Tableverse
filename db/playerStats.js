@@ -1,4 +1,6 @@
 'use strict';
+// Runs queries one after another on a single client: pg queues them anyway, and parallel calls only trigger a deprecation warning.
+const serial = async (tasks) => { const out = []; for (const t of tasks) out.push(await t()); return out; };
 /**
  * Player directory and per-player profile for the admin console (read-only, staff only).
  *
@@ -118,8 +120,8 @@ async function playerProfile({ username, actorId }) {
     if (!base) return { player: null };
     const id = base.id;
     playerId = id;
-    const [total, perGame, recent, days, ...hours] = await Promise.all([
-      c.query(`SELECT SUM(x.games)::int AS games, SUM(x.rated)::int AS rated, SUM(x.wins)::int AS wins, SUM(x.draws)::int AS draws,
+    const [total, perGame, recent, days, ...hours] = await serial([
+      () => c.query(`SELECT SUM(x.games)::int AS games, SUM(x.rated)::int AS rated, SUM(x.wins)::int AS wins, SUM(x.draws)::int AS draws,
                       SUM(x.left_early)::int AS left_early, SUM(x.minutes)::float AS minutes, MIN(x.first_game) AS first_game, MAX(x.last_game) AS last_game
                  FROM (
                    SELECT ${COUNTS}, MIN(m.started_at) AS first_game, MAX(m.finished_at) AS last_game
@@ -130,7 +132,7 @@ async function playerProfile({ username, actorId }) {
                           (COALESCE(SUM(a.wall_seconds), 0) / 60.0)::float, MIN(a.first_game_at), MAX(a.last_game_at)
                      FROM player_match_archive a WHERE a.player_id = $1
                  ) x`, [id]),
-      c.query(`SELECT x.game_id, SUM(x.games)::int AS games, SUM(x.rated)::int AS rated, SUM(x.wins)::int AS wins, SUM(x.draws)::int AS draws,
+      () => c.query(`SELECT x.game_id, SUM(x.games)::int AS games, SUM(x.rated)::int AS rated, SUM(x.wins)::int AS wins, SUM(x.draws)::int AS draws,
                       SUM(x.left_early)::int AS left_early, SUM(x.minutes)::float AS minutes
                  FROM (
                    SELECT m.game_id, ${COUNTS}
@@ -143,19 +145,19 @@ async function playerProfile({ username, actorId }) {
                     GROUP BY a.game_id
                  ) x
                 GROUP BY x.game_id ORDER BY games DESC, x.game_id`, [id]),
-      c.query(`SELECT m.game_id, m.finished_at, m.seats, (${RATED} AND mp.is_winner) AS is_winner, (${RATED} AND mp.is_draw) AS is_draw, mp.left_early, (m.match_key IS NULL) AS unknown, ${UNSCORED_SQL} AS unscored,
+      () => c.query(`SELECT m.game_id, m.finished_at, m.seats, (${RATED} AND mp.is_winner) AS is_winner, (${RATED} AND mp.is_draw) AS is_draw, mp.left_early, (m.match_key IS NULL) AS unknown, ${UNSCORED_SQL} AS unscored,
                       (EXTRACT(EPOCH FROM (m.finished_at - m.started_at)) / 60.0)::float AS minutes
                  FROM match_participants mp JOIN matches m ON m.id = mp.match_id WHERE mp.player_id = $1 AND NOT mp.is_bot
                 ORDER BY m.finished_at DESC, m.id LIMIT 15`, [id]),
       // active days and start hours include the purged matches' start slots (player_start_slot, db/retention.js)
-      c.query(`SELECT COUNT(*)::int AS days FROM (
+      () => c.query(`SELECT COUNT(*)::int AS days FROM (
                  SELECT (m.started_at AT TIME ZONE 'UTC')::date AS d FROM match_participants mp JOIN matches m ON m.id = mp.match_id WHERE mp.player_id = $1 AND NOT mp.is_bot
                  UNION
                  SELECT s.day FROM player_start_slot s WHERE s.player_id = $1
                ) x`, [id]),
       // games started per hour of the day, once per supported zone, so the console can switch zones without asking (and auditing) again
       // a half-hour slot starts on a half hour, and every zone's offset is a whole number of half hours, so the local hour is exact
-      ...ZONES.map((z) => c.query(`SELECT hour, SUM(games)::int AS games FROM (
+      ...ZONES.map((z) => () => c.query(`SELECT hour, SUM(games)::int AS games FROM (
                    SELECT EXTRACT(HOUR FROM m.started_at AT TIME ZONE $2::text)::int AS hour, COUNT(*)::int AS games
                      FROM match_participants mp JOIN matches m ON m.id = mp.match_id WHERE mp.player_id = $1 AND NOT mp.is_bot GROUP BY 1
                    UNION ALL

@@ -64,7 +64,7 @@ if (connectionString && pg) {
   pool = new pg.Pool({
     connectionString: opts.connectionString,
     ...(opts.ssl !== undefined ? { ssl: opts.ssl } : {}),
-    max: 10,
+    max: 20, // the profile and shop requests used to hold several connections at once: 10 ran out under load
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 5000,
     statement_timeout: 10000, // a stuck query must not hang a player's connection forever
