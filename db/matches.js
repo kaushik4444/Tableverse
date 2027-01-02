@@ -4,6 +4,7 @@ const { liveEnabled, scheduleLiveRebuild } = require('./ratings');
 const { computeProfile } = require('./stats');
 const { isUnscoredRun, UNSCORED_SQL } = require('../lib/unscoredRuns');
 const { isForfeitOnly } = require('./matchRecord');
+const { inOrder } = require('./sequence');
 
 /** What a seat is called once its account no longer exists (see db/account.js deleteAccount). */
 const DELETED_NAME = 'Deleted player';
@@ -278,11 +279,11 @@ async function pgProfile(playerId, memberSince) {
       FROM match_participants mp JOIN matches m ON m.id = mp.match_id
       WHERE mp.player_id = $1 AND (mp.left_early = FALSE OR mp.forfeit = TRUE) AND mp.is_bot = FALSE AND m.match_key IS NOT NULL
       ORDER BY m.id, mp.seat)`;
-  const [grouped, recent, streaks, archived, archStreak] = await Promise.all([
-    db.query(`${base} SELECT game_id, options, seats, is_winner, is_draw, score, unscored, COUNT(*)::int AS n FROM mine GROUP BY game_id, options, seats, is_winner, is_draw, score, unscored`, [playerId]),
-    db.query(`${base} SELECT game_id, finished_at, is_winner, is_draw, score, unscored FROM mine ORDER BY finished_at DESC, id LIMIT 10`, [playerId]),
+  const [grouped, recent, streaks, archived, archStreak] = await inOrder([
+    () => db.query(`${base} SELECT game_id, options, seats, is_winner, is_draw, score, unscored, COUNT(*)::int AS n FROM mine GROUP BY game_id, options, seats, is_winner, is_draw, score, unscored`, [playerId]),
+    () => db.query(`${base} SELECT game_id, finished_at, is_winner, is_draw, score, unscored FROM mine ORDER BY finished_at DESC, id LIMIT 10`, [playerId]),
     // the live part of the win streak: the newest run, the oldest run (for joining to the archive), and the best run
-    db.query(`${base}, seq AS (
+    () => db.query(`${base}, seq AS (
         SELECT is_winner, ROW_NUMBER() OVER (ORDER BY finished_at DESC, id) AS rn, ROW_NUMBER() OVER (ORDER BY finished_at ASC, id DESC) AS ra,
                ROW_NUMBER() OVER (PARTITION BY is_winner ORDER BY finished_at DESC, id) AS rk FROM mine WHERE NOT unscored)
       SELECT COALESCE((SELECT MIN(rn) - 1 FROM seq WHERE NOT is_winner), (SELECT COUNT(*) FROM seq), 0)::int AS live_current,
@@ -291,8 +292,8 @@ async function pgProfile(playerId, memberSince) {
              COALESCE((SELECT MIN(ra) - 1 FROM seq WHERE NOT is_winner), (SELECT COUNT(*) FROM seq), 0)::int AS live_leading,
              (SELECT MAX(finished_at) FROM mine) AS last_played`, [playerId]),
     // every archived row, keyed or not: the keyed ones feed the profile's totals; any row means older matches were purged
-    db.query(`SELECT game_id, keyed, played_wins, played_losses, played_draws, played_unscored, best_value FROM player_match_archive WHERE player_id = $1`, [playerId]),
-    db.query(`SELECT best_run, tail_run, last_played_at FROM player_streak_archive WHERE player_id = $1`, [playerId]),
+    () => db.query(`SELECT game_id, keyed, played_wins, played_losses, played_draws, played_unscored, best_value FROM player_match_archive WHERE player_id = $1`, [playerId]),
+    () => db.query(`SELECT best_run, tail_run, last_played_at FROM player_streak_archive WHERE player_id = $1`, [playerId]),
   ]);
   const rows = grouped.rows.map((r) => ({ gameId: r.game_id, isWinner: r.is_winner, isDraw: r.is_draw, score: r.score, options: r.options || {}, seats: r.seats, unscored: r.unscored, n: r.n }));
   const archivedBest = new Map();

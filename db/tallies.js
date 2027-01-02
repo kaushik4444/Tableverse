@@ -6,6 +6,7 @@
 const db = require('./pool');
 const { DAILY_GOAL } = require('../lib/dailyGoal');
 const { seasonOf, NEED } = require('../lib/seasons');
+const { inOrder } = require('./sequence');
 const { streaksOf } = require('../lib/dailyPuzzle');
 
 const NONE = Object.freeze({ hosted: 0, withFriends: 0, goalBest: 0 });
@@ -57,12 +58,12 @@ async function tallyMatch(client, { completed, tableHumans, participants, log = 
 /** A player's counts for the badges; zeros without a database or before their first counted game. */
 async function getTallies(playerId) {
   if (!db.hasDatabase()) return { ...NONE };
-  const [r, months, cups, spots, solved] = await Promise.all([
-    db.query('SELECT hosted, with_friends, goal_best FROM player_tallies WHERE player_id = $1', [playerId]),
-    db.query('SELECT season, games FROM season_progress WHERE player_id = $1 ORDER BY season', [playerId]),
-    db.query('SELECT COUNT(*)::int AS n FROM cups WHERE winner_id = $1', [playerId]),
-    db.query("SELECT COUNT(*)::int AS n FROM coin_ledger WHERE player_id = $1 AND reason = 'bonus' AND ref LIKE 'day-%'", [playerId]), // games of the day: one row a day
-    db.query("SELECT to_char(day, 'YYYY-MM-DD') AS day FROM daily_results WHERE player_id = $1 AND solved", [playerId]),
+  const [r, months, cups, spots, solved] = await inOrder([
+    () => db.query('SELECT hosted, with_friends, goal_best FROM player_tallies WHERE player_id = $1', [playerId]),
+    () => db.query('SELECT season, games FROM season_progress WHERE player_id = $1 ORDER BY season', [playerId]),
+    () => db.query('SELECT COUNT(*)::int AS n FROM cups WHERE winner_id = $1', [playerId]),
+    () => db.query("SELECT COUNT(*)::int AS n FROM coin_ledger WHERE player_id = $1 AND reason = 'bonus' AND ref LIKE 'day-%'", [playerId]), // games of the day: one row a day
+    () => db.query("SELECT to_char(day, 'YYYY-MM-DD') AS day FROM daily_results WHERE player_id = $1 AND solved", [playerId]),
   ]);
   const t = r.rows[0], season = seasonOf().key;
   if (!months.rows.some((m) => m.season === season)) months.rows.push({ season, games: 0 });
